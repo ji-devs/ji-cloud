@@ -8,7 +8,7 @@ export class _ extends LitElement {
             css`
                 :host {
                     display: grid;
-                    grid-template-columns: repeat(2, auto) 1fr auto;
+                    grid-template-columns: repeat(2, auto) minmax(0, 1fr) auto;
                     column-gap: 16px;
                     padding: 16px;
                     cursor: pointer;
@@ -34,7 +34,7 @@ export class _ extends LitElement {
                 .thumbnail-wrapper {
                     display: grid;
                 }
-                ::slotted([slot=thumbnail]) {
+                ::slotted([slot="thumbnail"]) {
                     width: 150px;
                     border-radius: 10px;
                     aspect-ratio: 16 / 9;
@@ -57,6 +57,11 @@ export class _ extends LitElement {
                     grid-template-rows: auto auto;
                 }
                 .name {
+                    display: -webkit-box;
+                    -webkit-box-orient: vertical;
+                    -webkit-line-clamp: 3;
+                    overflow: hidden;
+                    overflow-wrap: anywhere;
                     font-size: 16px;
                     font-weight: 600;
                 }
@@ -73,7 +78,7 @@ export class _ extends LitElement {
                         font-size: 12px;
                     }
                 }
-                ::slotted([slot=play-button]) {
+                ::slotted([slot="play-button"]) {
                     height: 30px;
                     width: 30px;
                     font-size: 17px;
@@ -117,29 +122,41 @@ export class _ extends LitElement {
 
     render() {
         const renderDescription = () => {
-            if (this.hideDescription === true && this.description.length >= 100) {
+            if (
+                this.hideDescription === true &&
+                this.description.length >= 100
+            ) {
                 return html`
                     <div class="description" dir="auto">
-                    ${this.description.substring(0, 100)}</div>
+                        ${this.description.substring(0, 100)}
+                    </div>
                     <slot name="read-more"></slot>
-                
                 `;
             } else {
                 return html`
-                    <div class="description" dir="auto">${this.description}</div>
+                    <div class="description" dir="auto">
+                        ${this.description}
+                    </div>
                 `;
             }
         };
 
-
         return html`
-            <div class="index">${
-                this.done ? html`<fa-icon icon="fa-solid fa-check"></fa-icon>` : this.index
-            }</div>
+            <div class="index">
+                ${this.done
+                    ? html`<fa-icon icon="fa-solid fa-check"></fa-icon>`
+                    : this.index}
+            </div>
             <div class="thumbnail-wrapper">
-                ${ this.premium ? html`
-                    <img-ui class="premium-icon" path="icons/pro-icon.svg" title="Premium JIG"></img-ui>
-                ` : nothing }
+                ${this.premium
+                    ? html`
+                          <img-ui
+                              class="premium-icon"
+                              path="icons/pro-icon.svg"
+                              title="Premium JIG"
+                          ></img-ui>
+                      `
+                    : nothing}
                 <slot name="thumbnail"></slot>
             </div>
             <div class="column-3">
