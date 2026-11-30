@@ -1,4 +1,4 @@
-import { LitElement, html, css, customElement, property } from "lit-element";
+import { LitElement, html, css, customElement, property, internalProperty, query } from "lit-element";
 
 export type Kind = "jig" | "resource" | "playlist";
 
@@ -82,24 +82,81 @@ export class _ extends LitElement {
                     margin-bottom: 40px;
                 }
 
-                /* mobile */
-                /* @media (max-width: 1000px) {
-                    :host {
-                        padding: 5px;
+                :host([strip]) {
+                    max-width: none;
+                    margin: 0;
+                    padding: 0;
+                    gap: 0;
+                }
+                :host([strip]) .results {
+                    grid-template-columns: none;
+                    grid-auto-flow: column;
+                    justify-content: start;
+                    gap: 24px;
+                    overflow-x: auto;
+                    padding: 120px 24px 24px;
+                    scrollbar-width: thin;
+                    scrollbar-color: transparent transparent;
+                }
+                :host([strip]) .results:hover {
+                    scrollbar-color: var(--light-gray-1) transparent;
+                }
+                .advance {
+                    display: none;
+                }
+                @media (max-width: 768px) {
+                    :host([mobileRow]) {
+                        min-width: 0;
+                        grid-template-columns: minmax(0, 1fr);
+                        padding: 5px 0;
+                        row-gap: 8px;
+                        --mobile-result-width: min(248px, 76vw);
+                        --mobile-result-height: 260px;
                     }
-                    .top-line {
-                        justify-content: center;
+                    :host([mobileRow]) .top-line {
+                        padding-inline: 16px;
                     }
-                    .left-side img-ui {
+                    :host([mobileRow]) .left-side {
+                        align-items: center;
+                        gap: 6px;
+                    }
+                    :host([mobileRow]) .left-side img-ui {
                         position: static;
                     }
-                    h2 {
-                        font-size: 40px;
+                    :host([mobileRow]) .results {
+                        grid-template-columns: none;
+                        grid-auto-flow: column;
+                        grid-auto-columns: var(--mobile-result-width);
+                        justify-content: start;
+                        gap: 12px;
+                        overflow-x: auto;
+                        padding: 80px 16px 12px;
+                        scroll-padding-inline: 16px;
+                        scroll-snap-type: x proximity;
+                        scrollbar-color: var(--light-gray-1) transparent;
                     }
-                    .results {
-                        justify-content: center;
+                    :host([strip]) .results {
+                        padding-top: 100px;
                     }
-                } */
+                    :host([mobileRow]) .results ::slotted(*) {
+                        scroll-snap-align: start;
+                    }
+                    :host([mobileRow]) .advance {
+                        display: block;
+                        justify-self: center;
+                    }
+                    :host([mobileRow]) .advance,
+                    :host([mobileRow]) .load-more ::slotted(*) {
+                        margin-bottom: 16px;
+                    }
+                    :host([mobileRow]) .load-more.scrollable-row {
+                        min-height: 48px;
+                    }
+                    :host([mobileRow]) .advance[hidden],
+                    :host([mobileRow]) .load-more.behind-cards {
+                        display: none;
+                    }
+                }
             `,
         ];
     }
@@ -113,9 +170,83 @@ export class _ extends LitElement {
     @property({ type: Boolean, reflect: true })
     dense: boolean = false;
 
+    @property({ type: Boolean, reflect: true })
+    mobileRow = false;
+
+    @property({ type: Boolean, reflect: true })
+    strip = false;
+
+    @internalProperty()
+    private canAdvance = false;
+
+    @internalProperty()
+    private hasOverflow = false;
+
+    @query(".results")
+    private results!: HTMLElement;
+
+    @query("slot[name=results]")
+    private cards!: HTMLSlotElement;
+
+    private observer?: ResizeObserver;
+    private beforeLoad?: number;
+
+    connectedCallback() {
+        super.connectedCallback();
+        this.updateComplete.then(() => {
+            if (!this.isConnected || !this.mobileRow || this.observer) return;
+            this.observer = new ResizeObserver(() => this.updateOverflow());
+            this.observer.observe(this.results);
+            this.updateOverflow();
+        });
+    }
+
+    disconnectedCallback() {
+        this.observer?.disconnect();
+        this.observer = undefined;
+        super.disconnectedCallback();
+    }
+
+    private updateOverflow() {
+        if (!this.mobileRow) return;
+        const { scrollLeft, clientWidth, scrollWidth } = this.results;
+        this.hasOverflow = clientWidth < scrollWidth;
+        this.canAdvance = Math.ceil(scrollLeft + clientWidth) < scrollWidth;
+    }
+
+    private advance() {
+        const right = this.results.getBoundingClientRect().right;
+        const next = this.cards.assignedElements().find(card => card.getBoundingClientRect().right > right);
+        if (next) this.scrollToCard(next);
+        else this.results.scrollLeft = this.results.scrollWidth;
+    }
+
+    private scrollToCard(card: Element) {
+        const distance = card.getBoundingClientRect().left - this.results.getBoundingClientRect().left;
+        const inset = parseFloat(getComputedStyle(this.results).paddingLeft);
+        this.results.scrollBy({ left: distance - inset });
+    }
+
+    private rememberPage() {
+        if (this.mobileRow && window.matchMedia("(max-width: 768px)").matches) {
+            this.beforeLoad = this.cards.assignedElements().length;
+        }
+    }
+
+    private cardsChanged() {
+        if (this.beforeLoad !== undefined) {
+            const firstNew = this.cards.assignedElements()[this.beforeLoad];
+            if (firstNew) {
+                this.beforeLoad = undefined;
+                this.scrollToCard(firstNew);
+            }
+        }
+        this.updateOverflow();
+    }
+
     render() {
         return html`
-            <div class="top-line">
+            ${this.strip ? html`<slot name="heading"></slot>` : html`<div class="top-line">
                 <div class="left-side">
                     <img-ui
                         path="entry/home/search-results/${IMAGE_LOOKUP[this.kind]}"
@@ -133,11 +264,15 @@ export class _ extends LitElement {
                     </h2>
                 </div>
                 <slot name="sort"></slot>
+            </div>`}
+            <div class="results" @scroll=${this.updateOverflow}>
+                <slot name="results" @slotchange=${this.cardsChanged}></slot>
             </div>
-            <div class="results">
-                <slot name="results"></slot>
-            </div>
-            <div class="load-more">
+            ${this.mobileRow ? html`
+                <button-rect class="advance" color="blue" kind="filled" ?hidden=${!this.canAdvance}
+                    @click=${this.advance}>See more <span aria-hidden="true">→</span></button-rect>
+            ` : ""}
+            <div class="load-more ${this.hasOverflow ? "scrollable-row" : ""} ${this.canAdvance ? "behind-cards" : ""}" @click=${this.rememberPage}>
                 <slot name="load-more"></slot>
             </div>
         `;

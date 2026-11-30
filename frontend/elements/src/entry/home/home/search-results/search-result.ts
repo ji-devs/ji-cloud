@@ -61,6 +61,22 @@ export class _ extends LitElement {
                     perspective: 1000px;
                     position: relative;
                 }
+                @media (max-width: 768px) {
+                    .wrapper {
+                        width: var(--mobile-result-width, 280px);
+                        height: var(--mobile-result-height, 280px);
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+                    .thumbnails carousel-single {
+                        max-width: 100%;
+                        min-width: 0;
+                        max-height: 90px;
+                    }
+                    ::slotted([slot=front]) {
+                        width: 100%;
+                        height: 100%;
+                    }
+                }
                 :host(:hover) .wrapper, :host([flipped]) .wrapper {
                 /* .wrapper, :host([flipped]) .wrapper { */
                     transform: rotateY(180deg);

@@ -19,6 +19,7 @@ impl SearchResultsSection {
 
         html!("home-search-results-section", {
             .prop("slot", "sections")
+            .prop("mobileRow", true)
             .prop("kind", state.asset_type.as_str())
             .prop_signal("resultsCount", state.total.signal())
             .children_signal_vec(state.list.signal_vec_cloned().map(clone!(state => move |jig| {

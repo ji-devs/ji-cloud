@@ -22,7 +22,7 @@ impl SearchResults {
 
             // Map the search results render call outside of map_ref so that we don't capture
             // `section` inside the closure.
-            should_render_signal.map(move |should_render| {
+            should_render_signal.dedupe().map(move |should_render| {
                 if should_render {
                     Some(section.render())
                 } else {

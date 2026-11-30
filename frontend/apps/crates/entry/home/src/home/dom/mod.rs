@@ -1,4 +1,4 @@
-use dominator::{class, clone, html, pseudo, Dom};
+use dominator::{clone, html, Dom};
 use futures_signals::signal::{ReadOnlyMutable, SignalExt};
 use shared::domain::asset::Asset;
 use utils::init::user::{get_user_id, is_user_set};
@@ -103,15 +103,17 @@ impl Home {
     ) -> Dom {
         let state = self;
         let user_id = get_user_id();
-        html!("div", {
+        html!("home-search-results-section", {
+            .prop("strip", true)
+            .prop("mobileRow", true)
             .visible_signal(assets.signal_ref(|assets| {
                 match assets {
                     Some(assets) if assets.is_empty() => false,
                     _ => true,
                 }
             }))
-            .style("display", "grid")
             .child(html!("h3", {
+                .prop("slot", "heading")
                 .style("color", "var(--dark-blue-4)")
                 .style("font-weight", "600")
                 .style("font-size", "24px")
@@ -130,35 +132,20 @@ impl Home {
                 }))
                 .text(heading)
             }))
-            .child(html!("div", {
-                .style("overflow-x", "auto")
-                .style("padding", "120px 24px 24px 24px") // high padding top to account for the heading being absolute positioned and show the popup characters on the jigs (can't have overflow-x auto and overflow-y visible)
-                .style("display", "grid")
-                .style("grid-auto-flow", "column")
-                .style("justify-content", "start")
-                .style("gap", "24px")
-                .style("scrollbar-width", "thin")
-                .class(class! {
-                    .style("scrollbar-color", "transparent transparent")
-                    .pseudo!(":hover", {
-                        .style("scrollbar-color", "var(--light-gray-1) transparent")
-                    })
-                })
-                .children_signal_vec(assets.signal_cloned().map(clone!(state => move |assets| {
-                    match assets {
-                        None => vec![html!("progress")],
-                        Some(assets) => {
-                            assets.into_iter().map(|asset| {
-                                let asset: Asset = asset.into();
-                                let asset_id = asset.id();
-                                render_flippable_asset_card(Rc::new(asset), user_id, Box::new(clone!(state => move || {
-                                    state.play_asset.set(Some(asset_id));
-                                })))
-                            }).collect()
-                        },
-                    }
-                })).to_signal_vec())
-            }))
+            .children_signal_vec(assets.signal_cloned().map(clone!(state => move |assets| {
+                match assets {
+                    None => vec![html!("progress", { .prop("slot", "results") })],
+                    Some(assets) => {
+                        assets.into_iter().map(|asset| {
+                            let asset: Asset = asset.into();
+                            let asset_id = asset.id();
+                            render_flippable_asset_card(Rc::new(asset), user_id, Box::new(clone!(state => move || {
+                                state.play_asset.set(Some(asset_id));
+                            })))
+                        }).collect()
+                    },
+                }
+            })).to_signal_vec())
         })
     }
 }
