@@ -26,6 +26,7 @@ pub enum AssetCardBottomIndicator {
     #[default]
     Hide,
     Author,
+    AuthorName,
     Status,
 }
 
@@ -144,6 +145,15 @@ pub fn render_asset_card(asset: &Asset, config: AssetCardConfig) -> Dom {
                         dom = dom.child(html!("a", {
                             .prop("slot", "bottom-indicator")
                             .prop("href", url)
+                            .text(name)
+                        }));
+                    }
+                    dom
+                },
+                AssetCardBottomIndicator::AuthorName => {
+                    if let Some(name) = asset.author_name() {
+                        dom = dom.child(html!("span", {
+                            .prop("slot", "bottom-indicator")
                             .text(name)
                         }));
                     }

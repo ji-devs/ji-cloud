@@ -67,7 +67,7 @@ pub fn render_flippable_asset_card(
         .child(render_asset_card(
             &asset,
             AssetCardConfig {
-                bottom_indicator: AssetCardBottomIndicator::Author,
+                bottom_indicator: AssetCardBottomIndicator::AuthorName,
                 slot: Some("front"),
                 ..Default::default()
             },

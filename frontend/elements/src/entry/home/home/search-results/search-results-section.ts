@@ -1,4 +1,4 @@
-import { LitElement, html, css, customElement, property, internalProperty, query } from "lit-element";
+import { LitElement, html, css, customElement, property, query } from "lit-element";
 
 export type Kind = "jig" | "resource" | "playlist";
 
@@ -101,7 +101,7 @@ export class _ extends LitElement {
                 :host([strip]) .results:hover {
                     scrollbar-color: var(--light-gray-1) transparent;
                 }
-                .advance {
+                ::slotted(button[slot=pagination]) {
                     display: none;
                 }
                 @media (max-width: 768px) {
@@ -112,6 +112,7 @@ export class _ extends LitElement {
                         row-gap: 8px;
                         --mobile-result-width: min(248px, 76vw);
                         --mobile-result-height: 260px;
+                        --mobile-result-scale: .75;
                     }
                     :host([mobileRow]) .top-line {
                         padding-inline: 16px;
@@ -126,7 +127,7 @@ export class _ extends LitElement {
                     :host([mobileRow]) .results {
                         grid-template-columns: none;
                         grid-auto-flow: column;
-                        grid-auto-columns: var(--mobile-result-width);
+                        grid-auto-columns: max-content;
                         justify-content: start;
                         gap: 12px;
                         overflow-x: auto;
@@ -141,20 +142,28 @@ export class _ extends LitElement {
                     :host([mobileRow]) .results ::slotted(*) {
                         scroll-snap-align: start;
                     }
-                    :host([mobileRow]) .advance {
-                        display: block;
-                        justify-self: center;
+                    :host([mobileRow]) .results ::slotted(home-search-result) {
+                        zoom: var(--mobile-result-scale);
                     }
-                    :host([mobileRow]) .advance,
-                    :host([mobileRow]) .load-more ::slotted(*) {
-                        margin-bottom: 16px;
-                    }
-                    :host([mobileRow]) .load-more.scrollable-row {
-                        min-height: 48px;
-                    }
-                    :host([mobileRow]) .advance[hidden],
-                    :host([mobileRow]) .load-more.behind-cards {
+                    :host([mobileRow]) .load-more {
                         display: none;
+                    }
+                    :host([mobileRow]) ::slotted(button[slot=pagination]) {
+                        display: grid;
+                        place-items: center;
+                        cursor: pointer;
+                        scroll-snap-align: end;
+                        box-sizing: border-box;
+                        width: calc(var(--mobile-result-width) * var(--mobile-result-scale));
+                        height: calc(var(--mobile-result-height) * var(--mobile-result-scale));
+                        padding: 0;
+                        border: 2px dashed var(--light-gray-2);
+                        border-radius: 15px;
+                        background: radial-gradient(circle at center, var(--main-blue) 23.5px, transparent 24px);
+                    }
+                    :host([mobileRow]) ::slotted(button[slot=pagination]:disabled) {
+                        opacity: .6;
+                        cursor: default;
                     }
                 }
             `,
@@ -176,50 +185,13 @@ export class _ extends LitElement {
     @property({ type: Boolean, reflect: true })
     strip = false;
 
-    @internalProperty()
-    private canAdvance = false;
-
-    @internalProperty()
-    private hasOverflow = false;
-
     @query(".results")
     private results!: HTMLElement;
 
     @query("slot[name=results]")
     private cards!: HTMLSlotElement;
 
-    private observer?: ResizeObserver;
     private beforeLoad?: number;
-
-    connectedCallback() {
-        super.connectedCallback();
-        this.updateComplete.then(() => {
-            if (!this.isConnected || !this.mobileRow || this.observer) return;
-            this.observer = new ResizeObserver(() => this.updateOverflow());
-            this.observer.observe(this.results);
-            this.updateOverflow();
-        });
-    }
-
-    disconnectedCallback() {
-        this.observer?.disconnect();
-        this.observer = undefined;
-        super.disconnectedCallback();
-    }
-
-    private updateOverflow() {
-        if (!this.mobileRow) return;
-        const { scrollLeft, clientWidth, scrollWidth } = this.results;
-        this.hasOverflow = clientWidth < scrollWidth;
-        this.canAdvance = Math.ceil(scrollLeft + clientWidth) < scrollWidth;
-    }
-
-    private advance() {
-        const right = this.results.getBoundingClientRect().right;
-        const next = this.cards.assignedElements().find(card => card.getBoundingClientRect().right > right);
-        if (next) this.scrollToCard(next);
-        else this.results.scrollLeft = this.results.scrollWidth;
-    }
 
     private scrollToCard(card: Element) {
         const distance = card.getBoundingClientRect().left - this.results.getBoundingClientRect().left;
@@ -241,7 +213,6 @@ export class _ extends LitElement {
                 this.scrollToCard(firstNew);
             }
         }
-        this.updateOverflow();
     }
 
     render() {
@@ -265,16 +236,11 @@ export class _ extends LitElement {
                 </div>
                 <slot name="sort"></slot>
             </div>`}
-            <div class="results" @scroll=${this.updateOverflow}>
+            <div class="results">
                 <slot name="results" @slotchange=${this.cardsChanged}></slot>
+                <slot name="pagination" @click=${this.rememberPage}></slot>
             </div>
-            ${this.mobileRow ? html`
-                <button-rect class="advance" color="blue" kind="filled" ?hidden=${!this.canAdvance}
-                    @click=${this.advance}>See more <span aria-hidden="true">→</span></button-rect>
-            ` : ""}
-            <div class="load-more ${this.hasOverflow ? "scrollable-row" : ""} ${this.canAdvance ? "behind-cards" : ""}" @click=${this.rememberPage}>
-                <slot name="load-more"></slot>
-            </div>
+            ${this.strip ? "" : html`<div class="load-more"><slot name="load-more"></slot></div>`}
         `;
     }
 }

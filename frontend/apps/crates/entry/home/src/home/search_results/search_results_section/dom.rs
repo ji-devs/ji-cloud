@@ -7,8 +7,6 @@ use utils::{events, prelude::get_user_cloned};
 use super::super::super::dom::render_flippable_asset_card;
 use super::state::SearchResultsSection;
 
-const STR_LOAD_MORE: &str = "See more";
-
 impl SearchResultsSection {
     pub fn render(self: &Rc<Self>) -> Dom {
         let state = self;
@@ -28,25 +26,43 @@ impl SearchResultsSection {
                     state.home_state.play_asset.set(Some(jig_id.into()));
                 })))
             })))
-            .child_signal(state.all_loaded_signal().map(clone!(state => move |all_loaded| {
-                match all_loaded {
-                    true => None,
-                    false => {
-                        Some(html!("button-rect", {
-                            .prop("slot", "load-more")
-                            .prop("color", "blue")
-                            .prop("type", "filled")
-                            .prop_signal("disabled", state.loader.is_loading())
-                            .text(STR_LOAD_MORE)
-                            .event(clone!(state => move |_: events::Click| {
-                                state.loader.load(clone!(state => async move {
-                                    state.load_items().await;
-                                }));
-                            }))
-                        }))
-                    },
+            .children_signal_vec(state.all_loaded_signal().map(clone!(state => move |all_loaded| {
+                if all_loaded {
+                    return Vec::new();
                 }
-            })))
+
+                let label = format!("Load more {}s", state.asset_type.display_name());
+                let load_more = clone!(state => move |_: events::Click| {
+                    state.loader.load(clone!(state => async move {
+                        state.load_items().await;
+                    }));
+                });
+
+                vec![
+                    html!("button-rect", {
+                        .prop("slot", "load-more")
+                        .prop("color", "blue")
+                        .prop("type", "filled")
+                        .prop_signal("disabled", state.loader.is_loading())
+                        .text("See more")
+                        .event(load_more.clone())
+                    }),
+                    html!("button", {
+                        .prop("slot", "pagination")
+                        .prop("type", "button")
+                        .attr("aria-label", &label)
+                        .prop("title", label)
+                        .prop_signal("disabled", state.loader.is_loading())
+                        .child(html!("img-ui", {
+                            .prop("path", "module/_common/play/play-active.svg")
+                            .attr("aria-hidden", "true")
+                            .style("display", "block")
+                            .style("height", "24px")
+                        }))
+                        .event(load_more)
+                    }),
+                ]
+            })).to_signal_vec())
         })
     }
 }
