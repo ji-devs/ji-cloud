@@ -131,7 +131,7 @@ export class _ extends LitElement {
                         justify-content: start;
                         gap: 12px;
                         overflow-x: auto;
-                        padding: calc(80px * var(--mobile-result-scale)) 16px 12px;
+                        padding: calc(16px * var(--mobile-result-scale)) 16px 12px;
                         scroll-padding-inline: 16px;
                         scroll-snap-type: x proximity;
                         scrollbar-color: var(--light-gray-1) transparent;

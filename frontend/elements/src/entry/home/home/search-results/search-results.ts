@@ -49,6 +49,13 @@ export class _ extends LitElement {
                     width: 100%;
                     max-width: 512px;
                 }
+                @media (max-width: 768px) {
+                    slot[name="sections"] {
+                        display: grid;
+                        grid-template-columns: minmax(0, 1fr);
+                        row-gap: 2em;
+                    }
+                }
             `,
         ];
     }
