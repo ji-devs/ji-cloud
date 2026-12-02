@@ -109,7 +109,7 @@ export class _ extends LitElement {
                         min-width: 0;
                         grid-template-columns: minmax(0, 1fr);
                         padding: 5px 0;
-                        row-gap: 8px;
+                        row-gap: calc(8px * var(--mobile-result-scale));
                         --mobile-result-width: min(248px, 76vw);
                         --mobile-result-height: 260px;
                         --mobile-result-scale: .75;
@@ -131,7 +131,7 @@ export class _ extends LitElement {
                         justify-content: start;
                         gap: 12px;
                         overflow-x: auto;
-                        padding: 80px 16px 12px;
+                        padding: calc(80px * var(--mobile-result-scale)) 16px 12px;
                         scroll-padding-inline: 16px;
                         scroll-snap-type: x proximity;
                         scrollbar-color: var(--light-gray-1) transparent;
