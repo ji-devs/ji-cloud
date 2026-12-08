@@ -31,7 +31,7 @@ impl SearchResultsSection {
                     return Vec::new();
                 }
 
-                let label = format!("Load more {}s", state.asset_type.display_name());
+                let label = format!("See more {}s", state.asset_type.display_name());
                 let load_more = clone!(state => move |_: events::Click| {
                     state.loader.load(clone!(state => async move {
                         state.load_items().await;
@@ -57,8 +57,15 @@ impl SearchResultsSection {
                             .prop("path", "module/_common/play/play-active.svg")
                             .attr("aria-hidden", "true")
                             .style("display", "block")
+                            .style("box-sizing", "content-box")
+                            .style("width", "24px")
                             .style("height", "24px")
+                            .style("object-fit", "contain")
+                            .style("padding", "12px")
+                            .style("border-radius", "50%")
+                            .style("background-color", "var(--main-blue)")
                         }))
+                        .text("See more")
                         .event(load_more)
                     }),
                 ]

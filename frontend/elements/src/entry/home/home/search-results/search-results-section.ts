@@ -150,7 +150,9 @@ export class _ extends LitElement {
                     }
                     :host([mobileRow]) ::slotted(button[slot=pagination]) {
                         display: grid;
+                        place-content: center;
                         place-items: center;
+                        gap: 8px;
                         cursor: pointer;
                         scroll-snap-align: end;
                         box-sizing: border-box;
@@ -159,7 +161,9 @@ export class _ extends LitElement {
                         padding: 0;
                         border: 2px dashed var(--light-gray-2);
                         border-radius: 15px;
-                        background: radial-gradient(circle at center, var(--main-blue) 23.5px, transparent 24px);
+                        background: transparent;
+                        font: inherit;
+                        color: var(--dark-blue-4);
                     }
                     :host([mobileRow]) ::slotted(button[slot=pagination]:disabled) {
                         opacity: .6;
