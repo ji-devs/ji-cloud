@@ -39,6 +39,19 @@ export class _ extends LitElement {
                     text-decoration: none;
                     border-radius: 0 0 12px 12px;
                 }
+                @media (max-width: 1024px) {
+                    .img-wrapper {
+                        display: none;
+                    }
+                    a {
+                        text-decoration: none;
+                    }
+                    .overlay {
+                        display: block;
+                        position: static;
+                        transform: none;
+                    }
+                }
             `,
         ];
     }

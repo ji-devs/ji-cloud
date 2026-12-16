@@ -62,6 +62,25 @@ export class _ extends LitElement {
                     border-color: #fd7076;
                     color: var(--dark-red-1);
                 }
+                @media (max-width: 1024px) {
+                    .center {
+                        display: grid;
+                        grid-template-columns: 28px 1fr;
+                        text-align: left;
+                        column-gap: 12px;
+                        min-height: 44px;
+                        border-top: none;
+                        border-left: solid 6px transparent;
+                        padding-right: 22px;
+                    }
+                    img-ui {
+                        display: block;
+                        justify-self: center;
+                    }
+                    a:focus-visible {
+                        outline-offset: -2px;
+                    }
+                }
             `,
         ];
     }

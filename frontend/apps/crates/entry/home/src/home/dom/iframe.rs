@@ -37,7 +37,7 @@ impl Iframe {
 
         html!("iframe" => HtmlIFrameElement, {
             .style("width", "100%")
-            .style("border", "none")
+            .style("border-style", "none")
             .style_signal("height", state.height.signal()
                 .map(|height| {
 
