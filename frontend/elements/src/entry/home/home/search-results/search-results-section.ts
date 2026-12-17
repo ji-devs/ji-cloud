@@ -1,4 +1,4 @@
-import { LitElement, html, css, customElement, property, query } from "lit-element";
+import { LitElement, html, css, customElement, property, query, state } from "lit-element";
 
 export type Kind = "jig" | "resource" | "playlist";
 
@@ -101,6 +101,7 @@ export class _ extends LitElement {
                 :host([strip]) .results:hover {
                     scrollbar-color: var(--light-gray-1) transparent;
                 }
+                .return-to-start,
                 ::slotted(button[slot=pagination]) {
                     display: none;
                 }
@@ -123,6 +124,23 @@ export class _ extends LitElement {
                     }
                     :host([mobileRow]) .left-side img-ui {
                         position: static;
+                    }
+                    :host([mobileRow]) .return-to-start {
+                        display: grid;
+                        place-items: center;
+                        flex: 0 0 44px;
+                        height: 44px;
+                        padding: 0;
+                        border: 0;
+                        background: transparent;
+                        color: var(--dark-blue-4);
+                        font-size: 20px;
+                        cursor: pointer;
+                        transition: opacity 180ms ease, visibility 180ms;
+                    }
+                    :host([mobileRow]) .return-to-start:disabled {
+                        opacity: 0;
+                        visibility: hidden;
                     }
                     :host([mobileRow]) .results {
                         grid-template-columns: none;
@@ -195,7 +213,20 @@ export class _ extends LitElement {
     @query("slot[name=results]")
     private cards!: HTMLSlotElement;
 
+    @state()
+    private scrolled = false;
+
     private beforeLoad?: number;
+
+    private onScroll() {
+        if (this.mobileRow && !this.strip) {
+            this.scrolled = this.results.scrollLeft > 0;
+        }
+    }
+
+    private returnToStart() {
+        this.results.scrollTo({ left: 0, behavior: "smooth" });
+    }
 
     private scrollToCard(card: Element) {
         const distance = card.getBoundingClientRect().left - this.results.getBoundingClientRect().left;
@@ -239,8 +270,19 @@ export class _ extends LitElement {
                     </h2>
                 </div>
                 <slot name="sort"></slot>
+                ${this.mobileRow ? html`
+                    <button
+                        class="return-to-start"
+                        type="button"
+                        aria-label="Return to start of results"
+                        ?disabled=${!this.scrolled}
+                        @click=${this.returnToStart}
+                    >
+                        <fa-icon icon="fa-solid fa-arrow-left-to-line" aria-hidden="true"></fa-icon>
+                    </button>
+                ` : ""}
             </div>`}
-            <div class="results">
+            <div class="results" @scroll=${this.onScroll}>
                 <slot name="results" @slotchange=${this.cardsChanged}></slot>
                 <slot name="pagination" @click=${this.rememberPage}></slot>
             </div>
