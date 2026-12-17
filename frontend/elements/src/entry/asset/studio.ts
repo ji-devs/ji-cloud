@@ -44,10 +44,15 @@ export class _ extends LitElement {
                     display: flex;
                     flex-wrap: wrap;
                     justify-content: center;
-                    column-gap: 32px;
+                    gap: 32px;
                 }
                 .gallery-link {
                     width: 212px;
+                }
+                @media (width < 536px) {
+                    .gallery-link {
+                        width: 100%;
+                    }
                 }
                 .gallery-card {
                     height: 448px;
