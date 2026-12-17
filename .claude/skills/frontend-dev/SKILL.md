@@ -107,3 +107,6 @@ user rather than killing it.
   the server.
 - **Need to see console/network errors**: use the Chrome DevTools MCP
   (`chrome-devtools`, configured in `.mcp.json`) on the running app.
+  It runs with `--isolated`, so each session gets its own temporary Chrome
+  profile. That way several sessions don't fight over one profile lock, but
+  sandbox logins aren't kept between sessions.
