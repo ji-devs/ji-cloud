@@ -3,7 +3,11 @@
     {
       "target": "ji-cloud-sandbox-storybook",
       "public": "frontend/storybook/dist/storybook-build",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
       "rewrites": [
         {
           "source": "**",
@@ -14,22 +18,278 @@
     {
       "target": "ji-cloud-sandbox-docs",
       "public": "temp-docs",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
       "rewrites": [
-        {
-          "source": "book/**",
-          "destination": "/book/index.html"
-        },
         {
           "source": "crate/**",
           "destination": "/crate/shared/index.html"
+        }
+      ],
+      "redirects": [
+        {
+          "source": "/book/frontend/elements-and-stories.html",
+          "destination": "/book/frontend/elements/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/checklist.html",
+          "destination": "/book/frontend/elements/checklist/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/code-style-elements.html",
+          "destination": "/book/frontend/elements/code-style/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/code-style-stories.html",
+          "destination": "/book/frontend/storybook/code-style/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/directory-structure.html",
+          "destination": "/book/frontend/elements/directory-structure/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/element-composition.html",
+          "destination": "/book/frontend/elements/composition/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/images.html",
+          "destination": "/book/frontend/elements/images/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/overview.html",
+          "destination": "/book/frontend/elements/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/use-the-platform.html",
+          "destination": "/book/frontend/elements/platform/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/writing-stories.html",
+          "destination": "/book/frontend/storybook/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/overview.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/pipeline.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/themes.html",
+          "destination": "/book/frontend/themes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/boilerplate/boilerplate.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/boilerplate/frontend/frontend.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/design.html",
+          "destination": "/book/reference/wireframes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/themes.html",
+          "destination": "/book/frontend/themes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/wireframes.html",
+          "destination": "/book/reference/wireframes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/directory-structure/directory_structure.html",
+          "destination": "/book/reference/directory-structure/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/auth/auth.html",
+          "destination": "/book/backend/auth/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/build_utils/build_utils.html",
+          "destination": "/book/reference/tooling/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/commands/commands.html",
+          "destination": "/book/getting-started/dev-commands/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/engineering.html",
+          "destination": "/book/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/engineering_common.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/hosting-deployment/hosting_deployment.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/backend.html",
+          "destination": "/book/backend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/frontend.html",
+          "destination": "/book/frontend/pipeline/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/shared.html",
+          "destination": "/book/backend/shared/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/search/search.html",
+          "destination": "/book/backend/search/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/templates/templates.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/uploads/uploads.html",
+          "destination": "/book/backend/uploads/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/frontend/create-new-app.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/infrastructure.html",
+          "destination": "/book/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/localization/fluent.html",
+          "destination": "/book/reference/localization/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/localization/localization.html",
+          "destination": "/book/reference/localization/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/project-management/project-management.html",
+          "destination": "/book/reference/project-management/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/ci-cd/ci_cd.html",
+          "destination": "/book/operations/ci-cd/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/config/dot_env.html",
+          "destination": "/book/getting-started/env/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/cors/cors.html",
+          "destination": "/book/operations/cors/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/database/database.html",
+          "destination": "/book/getting-started/database/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/fastly/fastly.html",
+          "destination": "/book/operations/fastly/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/firebase/firebase.html",
+          "destination": "/book/operations/firebase/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/google_cloud/google_cloud.html",
+          "destination": "/book/operations/google-cloud/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/load-balancer/load_balancer.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/local-secrets/secret_keys.html",
+          "destination": "/book/getting-started/env/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/media/media.html",
+          "destination": "/book/operations/media/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/requirements/backend.html",
+          "destination": "/book/getting-started/backend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/requirements/frontend.html",
+          "destination": "/book/getting-started/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/setup.html",
+          "destination": "/book/getting-started/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/welcome/welcome.html",
+          "destination": "/book/",
+          "type": 301
         }
       ]
     },
     {
       "target": "ji-cloud-storybook",
       "public": "frontend/storybook/dist/storybook-build",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
       "rewrites": [
         {
           "source": "**",
@@ -40,15 +300,267 @@
     {
       "target": "ji-cloud-docs",
       "public": "temp-docs",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
       "rewrites": [
-        {
-          "source": "book/**",
-          "destination": "/book/index.html"
-        },
         {
           "source": "crate/**",
           "destination": "/crate/shared/index.html"
+        }
+      ],
+      "redirects": [
+        {
+          "source": "/book/frontend/elements-and-stories.html",
+          "destination": "/book/frontend/elements/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/checklist.html",
+          "destination": "/book/frontend/elements/checklist/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/code-style-elements.html",
+          "destination": "/book/frontend/elements/code-style/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/code-style-stories.html",
+          "destination": "/book/frontend/storybook/code-style/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/directory-structure.html",
+          "destination": "/book/frontend/elements/directory-structure/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/element-composition.html",
+          "destination": "/book/frontend/elements/composition/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/images.html",
+          "destination": "/book/frontend/elements/images/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/overview.html",
+          "destination": "/book/frontend/elements/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/use-the-platform.html",
+          "destination": "/book/frontend/elements/platform/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/elements-and-stories/writing-stories.html",
+          "destination": "/book/frontend/storybook/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/overview.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/pipeline.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/frontend/themes.html",
+          "destination": "/book/frontend/themes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/boilerplate/boilerplate.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/boilerplate/frontend/frontend.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/design.html",
+          "destination": "/book/reference/wireframes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/themes.html",
+          "destination": "/book/frontend/themes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/design/wireframes.html",
+          "destination": "/book/reference/wireframes/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/directory-structure/directory_structure.html",
+          "destination": "/book/reference/directory-structure/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/auth/auth.html",
+          "destination": "/book/backend/auth/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/build_utils/build_utils.html",
+          "destination": "/book/reference/tooling/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/commands/commands.html",
+          "destination": "/book/getting-started/dev-commands/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/engineering.html",
+          "destination": "/book/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/engineering_common.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/hosting-deployment/hosting_deployment.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/backend.html",
+          "destination": "/book/backend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/frontend.html",
+          "destination": "/book/frontend/pipeline/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/pipelines/shared.html",
+          "destination": "/book/backend/shared/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/search/search.html",
+          "destination": "/book/backend/search/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/templates/templates.html",
+          "destination": "/book/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/engineering/uploads/uploads.html",
+          "destination": "/book/backend/uploads/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/frontend/create-new-app.html",
+          "destination": "/book/frontend/new-app/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/infrastructure.html",
+          "destination": "/book/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/localization/fluent.html",
+          "destination": "/book/reference/localization/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/localization/localization.html",
+          "destination": "/book/reference/localization/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/project-management/project-management.html",
+          "destination": "/book/reference/project-management/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/ci-cd/ci_cd.html",
+          "destination": "/book/operations/ci-cd/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/config/dot_env.html",
+          "destination": "/book/getting-started/env/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/cors/cors.html",
+          "destination": "/book/operations/cors/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/database/database.html",
+          "destination": "/book/getting-started/database/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/fastly/fastly.html",
+          "destination": "/book/operations/fastly/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/firebase/firebase.html",
+          "destination": "/book/operations/firebase/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/google_cloud/google_cloud.html",
+          "destination": "/book/operations/google-cloud/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/load-balancer/load_balancer.html",
+          "destination": "/book/operations/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/local-secrets/secret_keys.html",
+          "destination": "/book/getting-started/env/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/media/media.html",
+          "destination": "/book/operations/media/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/requirements/backend.html",
+          "destination": "/book/getting-started/backend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/requirements/frontend.html",
+          "destination": "/book/getting-started/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/infrastructure/setup/setup.html",
+          "destination": "/book/getting-started/frontend/",
+          "type": 301
+        },
+        {
+          "source": "/book/welcome/welcome.html",
+          "destination": "/book/",
+          "type": 301
         }
       ]
     }

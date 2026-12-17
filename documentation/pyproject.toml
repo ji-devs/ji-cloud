@@ -1,0 +1,8 @@
+[project]
+name = "ji-cloud-docs"
+version = "0.1.0"
+description = "Ji Cloud developer book"
+requires-python = ">=3.12"
+dependencies = [
+    "zensical>=0.1.6",
+]

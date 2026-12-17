@@ -1,0 +1,113 @@
+[project]
+site_name = "Ji Cloud Docs"
+site_description = "Developer book for Jigzi: setup, frontend, backend and operations."
+# Published under /book/ on the docs Firebase site (see .github/workflows/documentation.yml).
+site_url = "https://ji-cloud-sandbox-docs.firebaseapp.com/book/"
+repo_url = "https://github.com/ji-devs/ji-cloud"
+repo_name = "ji-devs/ji-cloud"
+edit_uri = "edit/sandbox/documentation/docs/"
+extra_css = ["assets/book.css"]
+nav = [
+  { "Welcome" = "index.md" },
+  { "Getting started" = [
+    { "Frontend setup" = "getting-started/frontend.md" },
+    { "Running apps" = "getting-started/dev-commands.md" },
+    { "Backend setup" = "getting-started/backend.md" },
+    { ".env and secrets" = "getting-started/env.md" },
+    { "Database" = "getting-started/database.md" },
+  ] },
+  { "Frontend" = [
+    { "Overview" = "frontend/index.md" },
+    { "From code to deploy" = "frontend/pipeline.md" },
+    { "New app or module" = "frontend/new-app.md" },
+    { "Themes" = "frontend/themes.md" },
+    { "Elements" = [
+      { "Why custom elements" = "frontend/elements/index.md" },
+      { "Composing elements" = "frontend/elements/composition.md" },
+      { "Use the platform" = "frontend/elements/platform.md" },
+      { "Code style" = "frontend/elements/code-style.md" },
+      { "Images" = "frontend/elements/images.md" },
+      { "Directory structure" = "frontend/elements/directory-structure.md" },
+      { "Checklist" = "frontend/elements/checklist.md" },
+    ] },
+    { "Storybook (unmaintained)" = [
+      { "Writing stories" = "frontend/storybook/index.md" },
+      { "Code style" = "frontend/storybook/code-style.md" },
+    ] },
+  ] },
+  { "Backend" = [
+    { "Running, testing, deploying" = "backend/index.md" },
+    { "Shared code and endpoints" = "backend/shared.md" },
+    { "Authentication" = "backend/auth.md" },
+    { "Uploads" = "backend/uploads.md" },
+    { "Search" = "backend/search.md" },
+  ] },
+  { "Operations" = [
+    { "Hosting and deployment" = "operations/index.md" },
+    { "CI/CD" = "operations/ci-cd.md" },
+    { "Google Cloud" = "operations/google-cloud.md" },
+    { "Fastly" = "operations/fastly.md" },
+    { "Media" = "operations/media.md" },
+    { "CORS" = "operations/cors.md" },
+    { "Firebase" = "operations/firebase.md" },
+  ] },
+  { "Reference" = [
+    { "Directory structure" = "reference/directory-structure.md" },
+    { "Internal tooling" = "reference/tooling.md" },
+    { "Localization" = "reference/localization.md" },
+    { "Project management" = "reference/project-management.md" },
+    { "Wireframes" = "reference/wireframes.md" },
+  ] },
+]
+
+[project.theme]
+logo = "assets/icon.png"
+favicon = "assets/icon.png"
+font = false
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}

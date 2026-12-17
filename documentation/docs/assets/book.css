@@ -1,0 +1,11 @@
+:root { --book-accent: #2f5bd3; --book-tint: #eff3ff; --book-line: #d1dcff; }
+[data-md-color-scheme="slate"] { --book-accent: #a7bdff; --book-tint: #202c46; --book-line: #425584; }
+.md-typeset h1 { font-weight: 700; letter-spacing: -.03em; text-wrap: balance }
+.md-typeset h2 { font-weight: 650; letter-spacing: -.015em; text-wrap: balance }
+.md-typeset .lead { font-size: 1.15em; line-height: 1.5; text-wrap: pretty }
+.md-typeset table:not([class]) th { background: var(--book-tint); font-weight: 700 }
+.md-typeset table:not([class]) { font-size: .74rem; line-height: 1.5 }
+.md-typeset blockquote { border-inline-start: 3px solid var(--book-accent); color: var(--md-default-fg-color) }
+.md-typeset .start-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .75rem }
+.md-typeset .start-links p { border-top: 2px solid var(--book-line); margin: 0; padding: .7rem 0 }
+.md-typeset .start-links a { display: block; font-weight: 680; margin-bottom: .2em }

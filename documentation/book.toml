@@ -1,8 +1,0 @@
-[book]
-title = "Ji Cloud Docs"
-language = "en"
-src = "src"
-
-[build]
-build-dir = "output"
-create-missing = false
