@@ -18,7 +18,7 @@ The concept is identical to calling `document.querySelector()` on a webpage afte
 
 Since we are using encapsulated CSS, it means that we avoid frameworks that rely on global class definitions (bootstrap, tailwind, etc.)
 
-In the next page we'll talk about [how we can tackle reusable styles in a number of ways](./code-style-elements.html#dynamic-styles), but for now - note that CSS grid is likely to be ubiquitous for creating container structures.
+In the next page we'll talk about [how we can tackle reusable styles in a number of ways](./code-style-elements.md#dynamic-styles), but for now - note that CSS grid is likely to be ubiquitous for creating container structures.
 
 Named template areas with media queries, along with generic top-level structures with slots can effectively replace - and supercede - the grid capabilities of popular libraries, and it gives us far more control to create unique reusable patterns that fit our needs.
 

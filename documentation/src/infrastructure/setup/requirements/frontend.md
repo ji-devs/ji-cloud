@@ -2,34 +2,19 @@
 
 ## Requirements
 
-- NodeJS v15 or greater
-    - [NodeJS](https://nodejs.org/en/)
-    - Or with [nvm](https://github.com/nvm-sh/nvm/blob/master/README.md#installing-and-updating)
-        - `nvm install v15 && nvm alias default v15`
-- rustc nightly _after_ [edition 2021 was stabilized](https://github.com/rust-lang/rust/pull/88100#event-5229813170)
-    - [Install](https://www.rust-lang.org/tools/install)
-    - Update if necessary: `rustup default nightly && rustup update`
-- [cargo-make](https://github.com/sagiegurari/cargo-make)
-    - `cargo install cargo-make`
-- [cargo-watch](https://github.com/watchexec/cargo-watch)
-    - `cargo install cargo-watch`
+- [Rust](https://www.rust-lang.org/tools/install). The nightly toolchain is picked up from `rust-toolchain.toml` in the repo root. Add the Wasm target to it (it isn't installed automatically): `rustup target add wasm32-unknown-unknown`, run inside the repo.
+- [cargo-make](https://github.com/sagiegurari/cargo-make): `cargo install cargo-make`
+- [Node.js](https://nodejs.org/) with npm. CI uses Node 20.
 
 ## Setup
 
-1. Setup your Git credentials (probably easiest via [Github Desktop](https://desktop.github.com/))
-2. [Fork the repo](https://github.com/ji-devs/ji-cloud)
-3. Clone it into your local folder (using Github Desktop or manually)
-4. Install frontend dependencies
-    - `storybook` and `elements` projects require a Font Awesome auth token to
-    install fonts:
-        - `export FONTAWESOME_NPM_AUTH_TOKEN=<REPLACE_ME>`
-    - `npm install` in the following folders:
-        - `frontend/storybook`
-        - `frontend/elements`
-        - `frontend/apps`
-        - `frontend/build-utils`
-5. Install Dropbox / accept the invitation to ji-cloud-media  (we might move that over to a separate repo at some point...)
+1. Clone [ji-devs/ji-cloud](https://github.com/ji-devs/ji-cloud). The `sandbox` branch is the default to branch from.
+2. Get the team `.env` from a teammate and put it in the repo root. Don't build one from `.env.sample` unless you have to: it has no secrets, such as `FONTAWESOME_NPM_AUTH_TOKEN`. Then change the personal values:
+   - `LOCAL_API_AUTH_OVERRIDE`: a saved sandbox login. If it's someone else's, every API call runs as them. Comment it out or use your own.
+   - `LOCAL_CDN_MEDIA_DIR`: your local copy of the media folder (see [Media](../media/media.md)), or `""` if you don't have one (then use the `-no-media` tasks).
+3. Check that these are set as in `.env.sample`: `LOCAL_API_URL`, `LOCAL_UPLOADS_URL`, `LOCAL_MEDIA_URL`, `LOCAL_LEGACY_URL`, and `LOCAL_PAGES_URL_IFRAME="http://localhost:4105"`. Leave `LOCAL_PAGES_URL` and `LOCAL_FRONTEND_URL` unset, so links between apps stay on localhost.
+4. Install the npm dependencies in `frontend/apps`, `frontend/build-utils` and `frontend/elements`. `elements` needs `FONTAWESOME_NPM_AUTH_TOKEN` exported in your shell for the Font Awesome Pro packages.
 
-After all this is setup, you should be able to `npm start` from `frontend/storybook` and see it working, just without the images.
+`bash .claude/skills/frontend-dev/scripts/setup.sh` checks step 3 and does step 4: it checks the tools and `.env`, warns about values that look like someone else's, and installs missing npm dependencies (exporting the token from `.env`).
 
-(the rest of the setup is merely setting the `.env` values)
+Then start an app: see [Dev mode commands](../../engineering/commands/commands.md).

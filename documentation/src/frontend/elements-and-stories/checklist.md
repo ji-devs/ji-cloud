@@ -36,6 +36,9 @@ Tip:
 
 ### Stories
 
+> **Status:** Storybook (`frontend/storybook`) is not maintained: it hasn't changed since February 2024 and its deploy workflow (`.github/workflows/storybook.yml.disabled`) is off. To see elements in action, run the app that uses them with the [dev servers](../../infrastructure/engineering/commands/commands.md). Only relevant if you still use Storybook.
+
+
   - Headspace: "temp prototypes for QA, app reference, or Element tests"
 
   - Should mostly be about configuring and composing elements for interactivity. Move static data to the appropriate element.

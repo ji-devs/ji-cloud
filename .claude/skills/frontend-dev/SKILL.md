@@ -30,8 +30,9 @@ Fix any `FAIL` lines before continuing. Notes on what it checks:
   - `LOCAL_API_AUTH_OVERRIDE`: a saved sandbox login token. If it is
     someone else's, every API call runs as them. Comment it out (then log
     in normally) or replace it with your own token from your browser cookie.
-  - `LOCAL_CDN_MEDIA_DIR`: path to a local `ji-cloud-media` checkout. Set
-    it to `""` if you don't have one, and use the `*-no-media` tasks.
+  - `LOCAL_CDN_MEDIA_DIR`: path to a local copy of the media folder
+    (`ji-cloud-media`). Set it to `""` if you don't have one, and use the
+    `*-no-media` tasks.
 - **Must be set for frontend-only work:** `LOCAL_API_URL`,
   `LOCAL_UPLOADS_URL`, `LOCAL_MEDIA_URL`, `LOCAL_LEGACY_URL` (values as in
   `.env.sample`). Without `LOCAL_LEGACY_URL`, legacy JIGs fetch their slides
@@ -78,7 +79,7 @@ main landing site), `user`, `asset/edit`, `asset/play`,
 | Task | Port | Media server | Use for |
 |---|---|---|---|
 | `local-main-no-media` | 4104 | no | **default**, with media from `media.jigzi.org` |
-| `local-main` | 4104 | yes (4102) | only with a local `ji-cloud-media` checkout |
+| `local-main` | 4104 | yes (4102) | only with a local copy of the media folder |
 | `local-iframe` | 4105 | no | a second app that is embedded in an iframe, e.g. `module/*/play` inside `module/*/edit` |
 | `local-iframe-with-media` | 4105 | yes | same, with local media |
 
@@ -187,7 +188,9 @@ user rather than killing it.
   match an entry in `frontend/available-app.mjs`.
 - **API calls go to `localhost:8080` and fail**: `LOCAL_API_URL` isn't set in
   `.env`. Point it at `https://api.sandbox.jigzi.org`, or run the backend
-  (`cd backend/api && cargo make dev`, which needs DB and other secrets).
+  (`cd backend/api && cargo run -- local`, which needs a DB and other
+  settings; `cargo make dev` there is broken). See the book's Backend setup
+  page in `documentation/`.
 - **`.env` changes not picked up**: env is read at build start, so restart
   the server, and re-run `build-apps.sh` for apps built with it.
 - **Sign-in box for `https://sandbox.jigzi.org` when playing a JIG**:

@@ -1,7 +1,16 @@
 # Setup
 
-There are many moving parts that need to be configured in order to make it all work together. The required setup is spread across local environment settings, remote secrets, proprietary vendor administration, local configuration, and more.
+What you need to work on the project, and how the cloud side is configured.
 
-The subchapters here should point to everything needed to get the project up and running - even in a complete fork.
+For day-to-day development:
 
-When there are implementation details (such as _how_ to apply IAM permissions to google, or the permitted values in local files, or guidelines for strong secrets), please consult the additional documentation (e.g. google's documentation,  comments in the settings files, or industry-wide best-practice guidelines)
+- [Frontend](./requirements/frontend.md): tools, `.env` and npm dependencies for the frontend apps
+- [Backend](./requirements/backend.md): tools for running the API and pages servers locally
+- [.env](./config/dot_env.md): how local settings and secrets are loaded
+- [Database](./database/database.md): a local Postgres, or a proxy to the cloud databases
+
+How the deployed system is set up (mostly done once, in vendor consoles):
+
+- [Google Cloud](./google_cloud/google_cloud.md), [CI/CD](./ci-cd/ci_cd.md), [Fastly](./fastly/fastly.md), [Media](./media/media.md), [CORS](./cors/cors.md), [Firebase](./firebase/firebase.md)
+
+Console steps (IAM roles, bucket permissions, Fastly settings) can't be checked from the repo, so they're marked where the book still describes them.

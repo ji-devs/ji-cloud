@@ -38,7 +38,7 @@ else
 
     media="$(env_val LOCAL_CDN_MEDIA_DIR)"
     if [ -n "$media" ] && [ ! -d "$media" ]; then
-        warn "LOCAL_CDN_MEDIA_DIR=$media does not exist on this machine (probably a teammate's path). Set it to your ji-cloud-media checkout or \"\", and use the *-no-media tasks."
+        warn "LOCAL_CDN_MEDIA_DIR=$media does not exist on this machine (probably a teammate's path). Set it to your local copy of the media folder or \"\", and use the *-no-media tasks."
     fi
 
     for v in LOCAL_UPLOADS_URL LOCAL_MEDIA_URL LOCAL_LEGACY_URL; do

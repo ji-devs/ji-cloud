@@ -1,7 +1,6 @@
 [book]
 title = "Ji Cloud Docs"
 language = "en"
-multilingual = false
 src = "src"
 
 [build]

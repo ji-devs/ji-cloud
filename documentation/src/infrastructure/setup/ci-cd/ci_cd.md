@@ -1,36 +1,37 @@
-### Google Cloud 
+# CI/CD
 
-1. Create a service account for ci/cd (e.g. `github-actions`)
-2. Via the `IAM->Service Accounts` page, allow this service to operate as the service account for each cloud run instance
-3. In cloud storage, give this service account cloud storage admin to buckets that are deployed via ci/cd:
-   * frontend (release and sandbox)
-   * storybook (sandbox)
-   * docs (sandbox)
-   * artifacts.project.appspot.com (release and sandbox, created by google - needed for cloud run deployments)
-4. Also give the github actions service Cloud Run Admin and Cloud Functions Admin permissions 
-5. Also, give the github actions service account user for the AppEngine service account (seems to be required for cloud funcs even w/ cloud func admin)
+GitHub Actions deploys on pushes to **`master` (release)** and **`sandbox` (sandbox)**, for the paths each workflow watches. All workflows are in `.github/workflows`.
 
-Generally speaking, the very first deployment (see below) on a brand new project should be done manually via a local account first, before using ci/cd going forward.
+## Active workflows
 
-In particular, the first cloud function deployment requires hitting "yes" on "Allow unauthenticated invocations"
+| Workflow | On push deploys | Via |
+|---|---|---|
+| `frontend.yml` | every app, every module's `edit` and `play`, their element bundles, and `frontend/apps/static` | `cargo make {release\|sandbox} <app>`, then `gsutil` to the frontend bucket |
+| `backend-api.yml` | the API to Cloud Run | `cargo make {release\|sandbox}-api` |
+| `backend-pages.yml` | the pages server to Cloud Run | `cargo make {release\|sandbox}-pages` |
+| `backend-fastly-purge.yml` | the purge Cloud Functions | `cargo make {release\|sandbox}-fastly-purge` |
+| `backend-screenshot.yml` | the screenshot Cloud Functions | `cargo make {release\|sandbox}-screenshot` |
 
-### Github Secrets
+The `*-pr.yml` workflows (`frontend-pr`, `backend-api-pr`, `backend-pages-pr`) run format checks and `cargo check` on pull requests (the two backend ones also on pushes to `master` and `sandbox`). No tests run in CI: they're commented out in `frontend`, `frontend-pr` and `backend-api-pr`, and `backend-pages-pr` has none.
 
-* SLACK_BOT_TOKEN (the one that begins "xoxb-")
-* GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY - json key for service account
-* GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX - same but for dev deployment
-* FIREBASE_TOKEN (run firebase login:ci)
+`backend-pages.yml` still watches the old `backend/_core` path, so a change only to `backend/ji_core` doesn't redeploy the pages server.
 
-The GOOGLE_CLOUD keys must be base64 encoded. Literally, take the json string and run it through a bas64 encoder.
+The `{release|sandbox}-*` tasks in the root `Makefile.toml` can also be run by hand, with the Google Cloud SDK and Docker `buildx` installed and logged in. The project IDs are hard-coded in `Makefile.toml` and the Dockerfiles.
 
-### Makefiles and Dockerfiles
+## Disabled workflows
 
-Deployment is done via the top-level Makefile.toml as well as Dockerfiles as needed.
+Renamed to `*.yml.disabled`, so they don't run:
 
-The PROJECT_ID and other variables are hardcoded directly in these files as needed (even if that's the process of setting as an env var)
+- `documentation.yml` and `storybook.yml` (commit `50440517a`, 2026-04-01): published this book and Storybook to Firebase Hosting
+- `backend-media.yml` (commit `02314dd1c`, 2026-06-04): the media-watch service, which has been removed
 
-If adjusting, remember to change sandbox vs. release :)
+## GitHub secrets
 
-### Github Actions
+- `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY` / `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX`: the CI service account's JSON key for each project
+- `MIXPANEL_PROJECT_TOKEN_RELEASE` / `MIXPANEL_PROJECT_TOKEN_SANDBOX`: baked into the frontend build
+- `FONTAWESOME_NPM_AUTH_TOKEN`: for installing `frontend/elements`
+- `FIREBASE_TOKEN`: only used by the disabled workflows
 
-A new github action needs to be created for each frontend wasm project. Simply copy/paste from one of the existing actions
+## CI service account (unverified)
+
+From the original setup guide; check in the console. The CI account (e.g. `github-actions`) needs Storage Admin on the buckets it deploys to, Cloud Run Admin, Cloud Functions Admin, Artifact Registry write access, and `Service Account User` on the runtime service accounts. The first deploy of a new Cloud Function needs "Allow unauthenticated invocations" accepted by hand.

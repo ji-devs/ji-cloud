@@ -1,65 +1,47 @@
-# Google Cloud Setup
+# Google Cloud
 
-# Secrets
+There are two projects: **`ji-cloud`** (release) and **`ji-cloud-developer-sandbox`** (sandbox). Most things exist once per environment: Cloud Run services get a `-sandbox` suffix, Cloud Functions a `Release`/`Sandbox` suffix, and buckets a `ji-cloud-sandbox-` prefix. The media and legacy buckets exist only once, shared by both; the media bucket and `purgeMedia` are in the release project.
 
-The runtime secrets are accessed via Gooogle Secret Manager. 
-Some of these are also in local .env
+## What runs where
 
-  * DB_PASS: the database password
-  * INTER_SERVER: a random string to authenticate inter-server communication
-  * JWT_SECRET: a random string used to sign JWT tokens
-  * SANITY_TEST: not really necessary, just to make it easier to test that things are working correctly
-  * ALGOLIA_KEY: algolia key
-  * ALGOLIA_PROJECT_ID: algolia project id
-  * GOOGLE_S3_ACCESS_KEY: the access key for accessing cloud storage like s3
-  * GOOGLE_S3_ACCESS_SECRET: the access secret for accessing cloud storage like s3
-  * SENTRY_DSN_API: Sentry API 
-  * SENTRY_DSN_PAGES: Sentry Pages
+| What | Service | Source |
+|---|---|---|
+| API | Cloud Run `ji-cloud-api` | `backend/api` |
+| Pages (HTML) server | Cloud Run `ji-cloud-pages` | `backend/pages` |
+| CDN purge on file change | Cloud Functions `purgeFrontend*`, `purgeUploads*`, `purgeMedia` | `backend/fastly-purge` |
+| Module screenshots | Cloud Functions `queueScreenshot*`, `saveScreenshot*`, `showScreenshot*`, a Cloud Tasks queue named `screenshot`, and Firestore | `backend/screenshot` |
+| Database | Cloud SQL (Postgres), see [Database](../database/database.md) | `backend/api/migrations` |
+| Static files | Cloud Storage buckets behind [Fastly](../fastly/fastly.md) | |
+| Secrets | Secret Manager, see [.env](../config/dot_env.md) | |
 
-### Backend - Cloud Run
+Cloud Run and Cloud Functions run in `europe-west1`. Docker images go to Artifact Registry at `us-east1-docker.pkg.dev/<project>/docker/`. Deploy commands are the `release-*` and `sandbox-*` tasks in the root `Makefile.toml`; see [CI/CD](../ci-cd/ci_cd.md).
 
-1. Create a service account with a new name and:
-  * the following roles (if not done here, add the account to IAM and do later)
-    * Cloud SQL Client (optional)
-    * Compute Admin
-    * Service Account Token Creator
-    * Cloud Run Admin
-    * Secret Manager Secret Accessor
-    * EventArc Admin
-  * the CI service account as a user access (if not here, can be given `Service Account User` in permissions later)
-2. Create an initial cloud run service and assign its service account to this new one 
-    * If not part of the initial flow, edit and deploy a new revision and change in `Security` tab 
-    * at this point the deploy will fail - CI will fix it later
-3. If Cloud SQL access is needed, assign it
-4. If the Cloud Run instance needs to create files for a storage bucket - assign it as an admin for that bucket (via the bucket page)
-5. Assign the custom domain if it's exposed to the outside world
+## Buckets
 
+Names are in `frontend/config/constants.js` and `shared/rust/src/config.rs`:
 
-### Backend - Cloud Functions 
+| Bucket | Served at |
+|---|---|
+| `ji-cloud-frontend-origin-eu-001` / `ji-cloud-sandbox-frontend-origin-eu-001` | `frontend.jigzi.org` / `frontend.sandbox.jigzi.org` |
+| `ji-cloud-uploads-origin-eu-001` / `ji-cloud-sandbox-uploads-origin-eu-001` | `uploads.jigzi.org` / `uploads.sandbox.jigzi.org` |
+| `ji-cloud-media-origin-eu-001` (shared) | `media.jigzi.org` |
+| `ji-cloud-legacy-eu-001` (shared) | `legacy.jigzi.org` |
 
-Used to purge FastlyCDN when certain buckets change
+## Scheduled jobs
 
-The domain names need to be set in index.js
+Cloud Scheduler calls these API endpoints (`backend/api/src/http/endpoints/scheduler.rs`). They only accept requests with the `Google-Cloud-Scheduler` user agent and a Google OIDC token:
 
-### Backend - Compute Engine (for media sync)
+- `POST /v1/scheduler/update-algolia`: sync changed rows to Algolia
+- `POST /v1/scheduler/media-clean`: delete uploads that were never processed
+- `POST /v1/scheduler/translate-descriptions`
+- `POST /v1/scheduler/expired-emails-clean`
 
-Similar to Cloud Run, but the only access the service account needs besides compute engine is to the target media bucket
+The schedules themselves are configured in the console, not in the repo.
 
-### Database
+## Console setup (unverified)
 
-Remember to enable Cloud SQL Admin API
+The following is the original setup guide. It can't be checked from the repo, so confirm in the console before relying on it.
 
-
-### Regions
-
-Try to keep things in the same region, for example europe-west1
-
-### Buckets
-
-Every bucket has:
-  * `allUsers` w/ Object Viewer permissions
-  * Fastly CDN proxy
-  * The service account assigned as Storage Admin if it needs write access
-  * If not using a CDN, set the default index.html and 404.html (setting it anyway, via gsutil if not using an explicit domain as bucket name, doesn't hurt)
-
-See [CI/CD](../ci-cd/ci_cd.md) for more detail
+- Each Cloud Run service has its own service account, with Cloud SQL Client, Secret Manager Secret Accessor, and Storage Admin on any bucket it writes to. The CI service account needs `Service Account User` on it.
+- Buckets are public (`allUsers` as Object Viewer) and sit behind Fastly.
+- Enable the Cloud SQL Admin API.
