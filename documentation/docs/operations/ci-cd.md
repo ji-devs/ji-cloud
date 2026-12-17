@@ -11,7 +11,7 @@ GitHub Actions deploys on pushes to **`master` (release)** and **`sandbox` (sand
 | `backend-pages.yml` | the pages server to Cloud Run | `cargo make {release\|sandbox}-pages` |
 | `backend-fastly-purge.yml` | the purge Cloud Functions | `cargo make {release\|sandbox}-fastly-purge` |
 | `backend-screenshot.yml` | the screenshot Cloud Functions | `cargo make {release\|sandbox}-screenshot` |
-| `documentation.yml` | this book (`/book/`) and the `shared` crate docs (`/crate/shared/`) to Firebase Hosting | `zensical build --strict`, `cargo doc`, then `firebase deploy` with the service-account key. On pull requests it only builds the book, so broken links fail the check. |
+| `documentation.yml` | this book (`/book/`) and the `shared` crate docs (`/crate/shared/`) to Firebase Hosting | `zensical build --strict`, `cargo doc`, then `firebase deploy` with `FIREBASE_TOKEN`. On pull requests it only builds the book, so broken links fail the check. |
 
 The `*-pr.yml` workflows (`frontend-pr`, `backend-api-pr`, `backend-pages-pr`) run format checks and `cargo check` on pull requests (the two backend ones also on pushes to `master` and `sandbox`). No tests run in CI: they're commented out in `frontend`, `frontend-pr` and `backend-api-pr`, and `backend-pages-pr` has none.
 
@@ -28,7 +28,7 @@ Renamed to `*.yml.disabled`, so they don't run:
 - `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY` / `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX`: the CI service account's JSON key for each project
 - `MIXPANEL_PROJECT_TOKEN_RELEASE` / `MIXPANEL_PROJECT_TOKEN_SANDBOX`: baked into the frontend build
 - `FONTAWESOME_NPM_AUTH_TOKEN`: for installing `frontend/elements`
-- `FIREBASE_TOKEN`: only used by the disabled Storybook workflow (deprecated login token; `documentation.yml` deploys with the service-account keys instead)
+- `FIREBASE_TOKEN`: a `firebase login:ci` token, used by `documentation.yml` to deploy the docs. Firebase has deprecated these tokens; the alternative is to give the CI service accounts the Firebase Viewer and Firebase Hosting Admin roles and deploy with their keys.
 
 ## CI service account (unverified)
 
