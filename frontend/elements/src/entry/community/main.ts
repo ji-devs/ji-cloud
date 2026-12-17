@@ -68,8 +68,13 @@ export class _ extends LitElement {
                     font-weight: normal;
                     color: #383838;
                 }
+                .pincus a {
+                    width: min(100%, 312px);
+                    min-width: 0;
+                }
                 .pincus a img-ui {
-                    width: 312px;
+                    display: block;
+                    width: 100%;
                 }
             `,
         ];

@@ -93,6 +93,59 @@ section.top-circles button-rect {
     font-weight: bold;
     padding-right: 26px;
 }
+@media (width < 1024px) {
+    .top-members .members {
+        grid-template-columns: auto 40px minmax(0, 1fr) auto;
+    }
+    .top-members .members > * {
+        grid-column: 1 / -1;
+    }
+    .top-members .members .row {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+    .top-members .members .row:nth-child(even) {
+        background-color: #fff6d9;
+    }
+    .top-members .members .row .cell.index {
+        padding-inline: 8px;
+    }
+    .top-members .members .row .cell.image,
+    .top-members .members .row .cell.flag img-ui {
+        grid-area: 1 / 2;
+    }
+    .top-members .members .row .cell.image profile-image {
+        width: 40px;
+        height: 40px;
+        --profile-image-font-size: 18px;
+    }
+    .top-members .members .row .cell.name {
+        height: auto;
+        align-self: center;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        line-height: 20px;
+    }
+    .top-members .members .row .cell-header.flag {
+        display: none;
+    }
+    .top-members .members .row .cell.flag {
+        display: contents;
+    }
+    .top-members .members .row .cell.flag img-ui {
+        width: 22px;
+        place-self: end;
+        margin: 0 -4px 16px 0;
+    }
+    .top-members .members .row .cell.creation-count,
+    .top-members .members .row .cell-header.creation-count {
+        padding-right: 8px;
+        text-align: end;
+    }
+}
 video-youtube-player {
     aspect-ratio: 16 / 9;
     /* un-setting width and height because it's set in the element, but should probably not be set there in the first place */
