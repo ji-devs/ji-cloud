@@ -51,6 +51,35 @@ nav = [
     { "CORS" = "operations/cors.md" },
     { "Firebase" = "operations/firebase.md" },
   ] },
+  { "Architecture" = [
+    { "Overview" = "architecture/index.md" },
+    { "How it runs" = [
+      { "Signed iframe" = "architecture/how-it-runs/signed-iframe.md" },
+      { "Auth" = "architecture/how-it-runs/auth.md" },
+      { "Draft and live" = "architecture/how-it-runs/draft-and-live.md" },
+      { "Media and uploads" = "architecture/how-it-runs/media-and-uploads.md" },
+      { "Search" = "architecture/how-it-runs/search.md" },
+    ] },
+    { "Product rules" = [
+      { "Glossary" = "architecture/product/glossary.md" },
+      { "Billing and plans" = "architecture/product/billing-and-plans.md" },
+      { "JIG codes and student play" = "architecture/product/jig-codes.md" },
+      { "Route map" = "architecture/product/route-map.md" },
+      { "API contract map" = "architecture/product/api-contract-map.md" },
+    ] },
+    { "Code structure" = [
+      { "Crate dependencies" = "architecture/code/crate-dependencies.md" },
+      { "Database model" = "architecture/code/database-model.md" },
+      { "Module framework" = "architecture/code/module-framework.md" },
+      { "Developing a module" = "architecture/code/module-development.md" },
+    ] },
+    { "Operations" = [
+      { "Local, sandbox and release" = "architecture/operations/environments.md" },
+      { "Build and deploy" = "architecture/operations/build-and-deploy.md" },
+      { "Background jobs" = "architecture/operations/background-jobs.md" },
+      { "Risk map" = "architecture/operations/risk-map.md" },
+    ] },
+  ] },
   { "Reference" = [
     { "Directory structure" = "reference/directory-structure.md" },
     { "Internal tooling" = "reference/tooling.md" },

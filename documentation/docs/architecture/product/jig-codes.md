@@ -1,0 +1,39 @@
+---
+hide:
+  - toc
+---
+
+# JIG codes and student play
+
+A teacher turns a [JIG](glossary.md#jig) into a 6-digit code. A student types it into the kids app, plays through a signed link, and the results come back to the teacher's classroom page. No student ever signs in; a short-lived play token ties the results to the session.
+
+Related: [Signed iframe](../how-it-runs/signed-iframe.md) · [Billing and plans](billing-and-plans.md) · [Auth](../how-it-runs/auth.md)
+
+[![JIG codes and student play](../../assets/diagrams/jig-codes-flow.drawio.svg)](../../assets/diagrams/jig-codes-flow.drawio.svg)
+
+*Editable: open the .drawio.svg file in draw.io.*
+
+## Play counting and limits
+
+!!! note "Counting plays"
+    POST `/v1/jig/{id}/play` bumps `jig_play_count` for everyone; signed-in users also call `…/user-play`, which records `jig_play` and adds to `user_daily_plays`.
+
+!!! note "Free-plan nudges"
+    2 plays with no account, 5 a day on Free, counted in `localStorage` by the player. Student links from a code are exempt (`quota=false` inside the signed URL).
+
+!!! note "Tokens"
+    the play token is a 2-week PASETO whose subject is the session id; completing a session needs it, not a login. Creating codes needs a Basic or Pro plan (a frontend check).
+
+## Where this lives in the code
+
+- [`shared/rust/src/domain/jig/codes.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/domain/jig/codes.rs)
+- [`backend/api/src/http/endpoints/jig/codes.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/jig/codes.rs)
+- [`backend/api/src/db/jig/codes.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/jig/codes.rs)
+- [`backend/api/src/token.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/token.rs) (`create_player_session_instance_token`)
+- [`shared/rust/src/config.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/config.rs) (`JIG_PLAYER_SESSION_VALID_DURATION_SECS`)
+- [`frontend/apps/crates/entry/kids/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/entry/kids)
+- [`frontend/apps/crates/entry/classroom/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/entry/classroom)
+- [`frontend/apps/crates/components/src/share_asset/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/components/src/share_asset)
+- [`backend/api/src/db/jig.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/jig.rs) (`jig_play`, `jig_user_play`)
+
+*Checked against the code at commit 3f232e6 (2026-12-17).*

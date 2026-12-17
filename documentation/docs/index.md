@@ -17,6 +17,9 @@ How the Rust apps and custom elements fit together.
 [Backend](backend/index.md)
 Run, test and deploy the API and pages servers.
 
+[Architecture](architecture/index.md)
+Diagrams of how the subsystems fit together, with links to the code.
+
 </div>
 
 ## Where things are
