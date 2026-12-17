@@ -14,7 +14,7 @@ Related: [Build and deploy](build-and-deploy.md) · [Auth](../how-it-runs/auth.m
 | How it ships | your machine: `cargo make local-main / local-iframe` | push to the sandbox branch → GitHub Actions | push to master → GitHub Actions |
 | Target chosen by | frontend: cargo feature local · backend: arg local (the default) | feature sandbox · arg sandbox | feature release · arg release |
 | Google Cloud project | none needed | ji-cloud-developer-sandbox | ji-cloud |
-| Site `/` HTML shell | rollup dev server on :4104 `/` :4105; no pages server | sandbox.jigzi.org, behind HTTP Basic auth | jigzi.org |
+| Site / HTML shell | rollup dev server on :4104 / :4105; no pages server | sandbox.jigzi.org, behind HTTP Basic auth | jigzi.org |
 | Frontend bundles | `dist/` served locally; elements on :4103 | frontend.sandbox.jigzi.org | frontend.jigzi.org |
 | API | `LOCAL_API_URL`, else localhost:8080 | api.sandbox.jigzi.org | api.jigzi.org |
 | Uploads | `LOCAL_UPLOADS_URL`, else MinIO at localhost:9000 | uploads.sandbox.jigzi.org | uploads.jigzi.org |

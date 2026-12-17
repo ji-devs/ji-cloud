@@ -13,7 +13,7 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="course"></a>Course | Units of content (video, link, PDF, image, audio) with a cover; called `pro_dev` until 2023 | `course_data_unit` |
 | <a id="resource"></a>Resource | A file or link (PDF, image, audio, URL) with a resource-cover module | `resource_data_resource` |
 | <a id="additional-resource"></a>Additional resource | Files or links attached to a JIG | `jig_data_additional_resource` |
-| <a id="draft-live"></a>Draft `/` live | Every asset has two copies; editors change the draft, publishing replaces the live copy | `draft_id`, `live_id` |
+| <a id="draft-live"></a>Draft / live | Every asset has two copies; editors change the draft, publishing replaces the live copy | `draft_id`, `live_id` |
 | <a id="stable-id"></a>Stable id | A module's identity that survives publishing and cloning | `jig_data_module.stable_id` |
 | <a id="privacy-level"></a>Privacy level | Public (indexed for search) or Unlisted (reachable by id; the UI calls it Private). A true Private level is not implemented | `*_data.privacy_level` |
 | <a id="curation"></a>Curation | Admin review of an asset: per-field checks, a status and comments | `*_curation_data`, admin app |
@@ -23,11 +23,11 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="public-user"></a>Public user | The community-facing profile of a user, with followers | `public_user`, `user_follow` |
 | <a id="account"></a>Account | The billing owner: one individual, or a school with teacher seats | `account`, `user_account`, `school` |
 | <a id="plan-tier"></a>Plan tier | Free, Basic or Pro; decides creation and play limits | `subscription_plan`, `account.tier_override` |
-| <a id="scope"></a>Scope | A permission on a user: Admin, `AdminAsset`, `ManageSelfAsset`, `ManageImage…` | `user_scope`, `UserScope` |
+| <a id="scope"></a>Scope | A permission on a user: Admin, `AdminAsset`, `ManageSelfAsset`, `ManageImage`… | `user_scope`, `UserScope` |
 | <a id="session-mask"></a>Session mask | What one session token may do: general API, create profile, verify email, change password… | `session.scope_mask` |
 | <a id="remote-target"></a>Remote target | Which environment a build talks to: Local, Sandbox or Release | `shared/rust/src/config.rs` |
 | <a id="elements"></a>Elements | The TypeScript web components every screen is drawn with | `frontend/elements` |
-| <a id="sticker-trace"></a>Sticker `/` trace | Things on a design module's canvas: stickers are images, text and embeds; traces are drawn shapes that mark hot spots | `components/stickers`, `components/traces` |
+| <a id="sticker-trace"></a>Sticker / trace | Things on a design module's canvas: stickers are images, text and embeds; traces are drawn shapes that mark hot spots | `components/stickers`, `components/traces` |
 | <a id="theme"></a>Theme | A look (fonts, colours, backgrounds) set on the JIG and inherited by its modules | `frontend/config/themes.json` |
 | <a id="legacy-jig"></a>Legacy JIG | A game imported from the older player; play-only | `module/legacy`, `legacy.jigzi.org` |
 

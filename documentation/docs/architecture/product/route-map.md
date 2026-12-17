@@ -21,7 +21,7 @@ Related: [Architecture](../index.md) · [Signed iframe](../how-it-runs/signed-if
 | `/classroom/…` | classroom | a teacher's JIG codes and their results |
 | `/kids/…` | kids | student code entry |
 | `/admin/…` | admin | curation, images, categories, locale, users, schools |
-| `/asset/edit/…` | `asset/edit` | gallery, studio and the JIG `/` playlist `/` course `/` resource editors; hosts module editor iframes |
+| `/asset/edit/…` | `asset/edit` | gallery, studio and the JIG / playlist / course / resource editors; hosts module editor iframes |
 | `/asset/play/…` | `asset/play` | JIG, playlist and course players; signature check, embedding rule, link-preview metadata from the DB |
 | `/module/{kind}/{edit\|play}/…` | `module/{kind}/{edit\|play}` | for JIGs, only inside a same-host iframe |
 | `/legacy/play/{jig}[/{module}]` | `legacy/play` | old imported JIGs; CI no longer builds a bundle by this name (only `module/legacy`) |
@@ -34,7 +34,7 @@ Related: [Architecture](../index.md) · [Signed iframe](../how-it-runs/signed-if
 | anything else | (404 page) |  |
 
 !!! note "Every shell loads"
-    **Every shell loads** the app's own `custom-elements.js`, `Stripe.js` and Hotjar. Release adds Google Tag Manager, and HubSpot except on play, [module](glossary.md#module) and legacy pages.
+    **Every shell loads** the app's own `custom-elements.js`, Stripe.js and Hotjar. Release adds Google Tag Manager, and HubSpot except on play, [module](glossary.md#module) and legacy pages.
 
 !!! note "Server-side rules"
     **Server-side rules** live here too: the www → bare-domain redirect, sandbox Basic auth, play-link signatures and the [JIG](glossary.md#jig) embedding rule.
