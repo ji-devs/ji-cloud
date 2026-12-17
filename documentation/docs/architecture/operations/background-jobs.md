@@ -14,10 +14,10 @@ Related: [Search](../how-it-runs/search.md) · [Media and uploads](../how-it-run
 *Editable: open the .drawio.svg file in draw.io.*
 
 !!! note "Source"
-    This flow is described in the old setup notes; nothing in this repository runs it.
+    The last row (Dropbox to the media bucket) is described in the old setup notes; nothing in this repository runs it.
 
 !!! note "Uploads are processed inline"
-    the API resizes images and writes them to GCS through its S3 client. The media-watch service still has Dockerfile targets and deploy tasks, but its source isn't in the repo and its workflow is disabled.
+    the API resizes images and writes them to GCS through its S3 client.
 
 ## Where this lives in the code
 
@@ -33,6 +33,5 @@ Related: [Search](../how-it-runs/search.md) · [Media and uploads](../how-it-run
 - [`backend/api/src/http/endpoints/billing.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/billing.rs) (`webhook`)
 - [`backend/api/src/trending.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/trending.rs)
 - [`backend/api/src/main.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/main.rs)
-- [`backend/api/Dockerfile`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/Dockerfile) (the leftover media-watch targets)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*

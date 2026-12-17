@@ -1,6 +1,6 @@
 # Firebase
 
-Firebase is attached to both Google Cloud projects. It's used for screenshot notifications and for hosting this book, **not** for sign-in (see [Authentication](../backend/auth.md)).
+Firebase is attached to both Google Cloud projects. It's used for screenshot notifications (and used to host this book), **not** for sign-in (see [Authentication](../backend/auth.md)).
 { .lead }
 
 ## What uses it

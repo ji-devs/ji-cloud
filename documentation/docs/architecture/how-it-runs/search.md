@@ -29,7 +29,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
     a published change is searchable only after the next scheduler run. Privacy level is stored as a tag in the index and used to filter public searches.
 
 !!! note "Also Algolia"
-    trending [JIGs](../product/glossary.md#jig) come from Algolia Recommend (cached 1 hour), the player sends view and finish events to Algolia Insights, and GET `/v1/search/key` mints a 15-minute frontend key. Without `ALGOLIA_*` settings, search routes answer 501.
+    trending [JIGs](../product/glossary.md#jig) come from Algolia Recommend (cached 1 hour), the player sends view and finish events to Algolia Insights, and POST `/v1/search/key` mints a 15-minute frontend key. Without `ALGOLIA_*` settings, search routes answer 501.
 
 ## Where this lives in the code
 
@@ -40,4 +40,4 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
 - [`backend/api/src/trending.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/trending.rs)
 - [`frontend/apps/crates/utils/src/algolia_events.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/utils/src/algolia_events.rs)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*

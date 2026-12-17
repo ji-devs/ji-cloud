@@ -27,7 +27,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
 [![Media and uploads: Images from the web](../../assets/diagrams/media-web-images.drawio.svg)](../../assets/diagrams/media-web-images.drawio.svg)
 
 !!! note "Image sizes"
-    Canvas 1920×1080, Sticker 1440×810, `UserProfile` 256×256; thumbnails 256×144. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
+    `Canvas` 1920×1080, `Sticker` 1440×810, `UserProfile` 256×256; thumbnails 256×144. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
 
 !!! note "Size limits"
     images and audio 30 MB, animations 40 MB, PDFs 10 MB. An upload that never finishes is deleted after 3 days by the media-clean job.
@@ -53,4 +53,4 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
 - [`backend/api/src/db/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/media.rs)
 - [`backend/api/src/image_search.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/image_search.rs)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*

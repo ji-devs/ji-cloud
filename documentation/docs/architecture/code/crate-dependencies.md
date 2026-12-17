@@ -17,7 +17,7 @@ Related: [Architecture](../index.md) · [Module framework](module-framework.md) 
     Every app also depends on utils and shared directly; the arrows show the main layering only.
 
 !!! warning "Orphans"
-    renderer and `dev/showcase` are commented out of the workspace; templates-builder and image-upload need a config/rust crate that no longer exists; `backend/core` holds only a `Cargo.lock`.
+    renderer and `dev/showcase` are commented out of the workspace; templates-builder and image-upload need a config/rust crate that no longer exists.
 
 !!! warning "Lock files and toolchain"
     Each backend crate has its own `Cargo.lock`, and `rust-toolchain.toml` asks for nightly with no date, so the compiler can change under you.
@@ -34,4 +34,4 @@ Related: [Architecture](../index.md) · [Module framework](module-framework.md) 
 - [`backend/ji_core/Cargo.toml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/ji_core/Cargo.toml)
 - [`rust-toolchain.toml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/rust-toolchain.toml)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*
