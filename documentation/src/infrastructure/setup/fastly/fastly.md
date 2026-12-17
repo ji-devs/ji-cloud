@@ -1,40 +1,26 @@
-# Fastly CDN setup
+# Fastly CDN
 
-Used for all static assets.
+Fastly serves the static hosts `frontend.*`, `uploads.*` and `media.jigzi.org`, each with a Cloud Storage bucket as its origin (see [Google Cloud](../google_cloud/google_cloud.md#buckets)). `legacy.jigzi.org` is also a bucket; whether it's behind Fastly isn't recorded in the repo. Whether anything caches in front of the API and pages servers (on Cloud Run) isn't recorded in the repo.
 
-Dynamic backends are typically through cloud run and so cannot be efficiently cached right now, at least until Google supports straight external IP or a load balancer.
+## Purging
 
-Make sure to set interconnect location that's closest to storage (e.g. Amsterdam Fastly for Belgium Google)
+The functions in `backend/fastly-purge/index.js` run on every file added or changed (`google.storage.object.finalize`) in the frontend (release and sandbox), uploads (release and sandbox) and media buckets. For each file they:
 
-Only each origin should have host request condition, in order for that origin to be used for the domain. e.g. `req.http.host == "docs.jigzi.org"`
+1. set its cache headers: `no-cache, no-store` for `.html`, `.css` and `.js`, `public, max-age=86400` for everything else, plus `contentType: application/wasm` for `.wasm`
+2. send an HTTP `PURGE` request for its public URL
 
-A small `VCL Snippet` for the `recv` block is required to make it fetch index.html for plain directory requests:
+Deleting a file doesn't purge it; purge by hand in the Fastly console if needed. The legacy bucket isn't purged automatically.
 
-```
-if (req.url ~ "\/$") {
-  set req.url = req.url "index.html";
-}
-```
+## Service settings (unverified)
 
-Though we're not using that at the moment (pushing to firebase for docs and storybook).
+From the original setup guide; these live in the Fastly console, not the repo.
 
-We are using this VCL in order to cache things for 1 year, and then we purge things more aggressively as needed:
-
-```
-set beresp.ttl = 1y;
-if (beresp.status >= 200 && beresp.status < 300) {
-  set beresp.cacheable = true;
-}
-```
-
-See Fastly documentation for more details
-
-# Purging
-
-Some buckets are purged automatically via a google cloud function (see [google cloud](../google_cloud/google_cloud.md)) on every file change
-
-Others are not and require manual purging, either because they are never expected to be purged (i.e. uploads) or it would depend on the exact route and very rarely need to be purged (i.e. page templates, if/when that is supported for CDN cache)
-
-For buckets that are purged automatically, the file's cache-control headers are set to not cache, as per Fastly's recommendation. This setting is done immediately before the file is purged
-
-Note that purging only happens when files are changed or added, not when deleted (handling deleting and/or archiving would require an additional cloud function for each origin, and missing files aren't a common use case for the end user. a manual purge, of course, can always be done if there's a real need to remove its existence from the edge cache)
+- Each origin has a host request condition so it only serves its domain (e.g. `req.http.host == "media.jigzi.org"`).
+- Objects are cached at the edge for a year and purged as above:
+  ```
+  set beresp.ttl = 1y;
+  if (beresp.status >= 200 && beresp.status < 300) {
+    set beresp.cacheable = true;
+  }
+  ```
+- The shield (interconnect) location is the one nearest the buckets' region (e.g. Amsterdam for `europe-west1`).

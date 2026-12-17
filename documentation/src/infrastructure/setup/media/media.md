@@ -1,28 +1,7 @@
-# Media VM
+# Media
 
-Media is synced via Dropbox, in order to allow graphics, audio, and other media artists to contribute their work without going through git.
+"Media" is the static UI media (images, audio, fonts, theme backgrounds, config JSON) that the frontend loads from `https://media.jigzi.org`. Its bucket is `ji-cloud-media-origin-eu-001`, shared by release and sandbox, and the `purgeMedia` function purges Fastly when a file changes (see [Fastly](../fastly/fastly.md)).
 
-In order to have media updates automatically propogate all the way up to the CDN, a VM with a cron task needs to be setup:
+For local development you can point `LOCAL_CDN_MEDIA_DIR` at a local copy of the media folder (called `ji-cloud-media` in `.env.sample`) and use the `local-main` tasks, which serve it on port 4102 (`frontend/build-utils/src/local-media-server.js`). Where the master copy lives isn't recorded in the repo; ask the team.
 
-1. Locally install [rclone](https://rclone.org/). Not on the server, but on a dev machine
-2. Use it to create the authenticated dropbox remote
-3. Same for cloud storage (though no need for authentication - that will happen via automatic credentials)
-4. Create the bucket like all the others (and setup w/ fastly, etc.)
-5. Create a small Compute Engine instance (i.e. e2 micro) and give its service account owner access to the bucket
-6. Install rclone on that instance
-7. Copy the local config file (*which will contain the config keys*) to the remote VM (run `rclone config file` on the vm to get path)
-8. Write a small shell script and chmod u+x it with the following, replacing the remote and bucket names as needed:
-
-```
-#!/bin/sh
-rclone sync dropbox:/ji-cloud-media media-storage:/ji-cloud-media-origin-eu-001/
-```
-
-9. Setup a cron task to run rclone and sync at some interval. For example, every 2 minutes:
-
-```
-*/2 * * * * /home/david/sync.sh
-```
-
-
-
+**Unverified:** the original setup synced a Dropbox folder to the bucket every two minutes with `rclone` on a small Compute Engine VM, so that artists could contribute without git. Nothing in this repo shows whether that is still how files reach the bucket.

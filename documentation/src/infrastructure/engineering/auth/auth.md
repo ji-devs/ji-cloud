@@ -1,41 +1,33 @@
-# Authentication and Authorization
+# Authentication and authorization
 
-<p align="center">
-    <img alt="Signin and Registration" src="./signin-registration.drawio.svg">
-</p>
-<p align="center">
-    <img alt="Endpoint Authorization" src="./endpoint-authorization.drawio.svg">
-</p>
+## Signing in
 
-# Single Signin
+Users sign in with email and password, or with Google OAuth:
 
-Single Signin is accomplished by:
+- **Email/password**: `POST /v1/session` with HTTP Basic credentials. Passwords are hashed with argon2.
+- **Google OAuth**: the `/v1/session/oauth/...` endpoints (`backend/api/src/http/endpoints/session/oauth.rs`).
 
-1. Taking advantage of the pre-existing auth flow on the main site
-2. Implementing a signin flow on the secondary site
-3. Leveraging the fact that [GET / read-only requests are secure](https://security.stackexchange.com/questions/115794/should-i-use-csrf-protection-for-get-requests) despite not having the CSRF header check.
+A successful sign-in creates a session row in the database and returns:
 
-In more detail, the flow is like this (assuming user has already signed in on the main auth site):
+- an **auth token**: a PASETO v2 local token (`backend/api/src/token.rs`) holding the session ID and a CSRF value, set as an HttpOnly, SameSite=Lax cookie named `X-AUTH` (`X-AUTH-SANDBOX` on sandbox) for `jigzi.org` / `sandbox.jigzi.org`
+- the **CSRF token** in the response body. The frontend keeps it in local storage as `X-CSRF` and sends it as the `X-CSRF` header.
 
-1. Client makes a GET request to the main auth server's endpoint
-2. Main Auth Server validates the cookie (and _only_ the cookie)
-3. Main Auth Server generates and responds with a new Signin JWT (without a CSRF token)
-4. Client passes this JWT along to Secondary Auth Server's login endpoint
-5. Secondary Auth Server validates the JWT (via a validation request to Main Auth Server)
-6. Secondary Auth Server follows the same signin flow as the Main Auth Server
+Requests authenticated by the cookie must carry the matching CSRF header. The token can also be sent as `?access_token=<token>` or `Authorization: Bearer <token>`, which skip the CSRF check (`shared/rust/src/domain/session.rs`).
 
-Essentially, what's happening is that the user is really signing into the secondary site just like the main one. However, instead of actually entering their credentials, their credentials are proven, re-used, and supplied via the main auth site.
+A login session lasts two weeks. Registration, email verification and password reset use one-hour sessions limited by a `SessionMask`.
 
-# Session Expirey
+In local development, `LOCAL_API_AUTH_OVERRIDE` in `.env` makes the frontend send a saved token instead of the cookie, so you stay signed in to the sandbox API from `localhost`.
 
-The cookie is set for some amount of time (currently preconfigured at 2 weeks)
+## Authorization
 
-It can be extended at any point - however, real extending with completely fresh data would mean resetting the CSRF token as well.
+Endpoints declare what they need through the extractor they take (`backend/api/src/extractor.rs`): any signed-in user, or a user with a given `UserScope` (`Admin`, `AdminAsset`, `ManageImage`, ...; `shared/rust/src/domain/user.rs`). `Admin` implies all other scopes. Admins can also impersonate a user (`/v1/admin/session/user/{id}`).
 
-Therefore two services should be exposed:
+## Signed asset URLs
 
-1. `extend-auth-soft` - will re-use the existing CSRF token and simply re-set the cookie with an updated max-age
+Play and share links for JIGs, playlists and courses are signed by the API (`backend/api/src/share_url.rs`). The signature is an HMAC-SHA256 over the path and query (with query parameters sorted), keyed with `TOKEN_SECRET`, and added as the `s=` query parameter (`backend/ji_core/src/url_signature.rs`). Only the path and query are signed, not the host.
 
-2. `extend-auth-hard` - will also change the CSRF token and the client is expected to replace it in local storage
+When `ENABLE_URL_SIGNATURE_VERIFICATION` is on, the pages server rejects unsigned or wrongly signed play URLs (`backend/pages/src/templates/spa.rs`), except for assets that allow unsigned play, for the asset's owner, and for `Admin`/`AdminAsset` users. Adding `debug=1` to the query forces the check even when verification is off.
 
-The idea is that it's simple for a website to fire `extend-auth-soft` as some Future/Promise on startup and not need to worry about handling the response
+## Embedding
+
+The pages server also limits iframes from other sites (`backend/pages/src/templates/spa.rs`): a JIG whose settings don't allow embedding returns 403 when framed by another host, and module pages (`/module/...`) for JIGs can only be framed by the same host.

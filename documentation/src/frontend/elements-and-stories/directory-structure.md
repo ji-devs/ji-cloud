@@ -1,15 +1,19 @@
 # Directory Structure
 
-Top-level directories (both in Storybook and Elements):
+Top-level directories in `frontend/elements/src`:
 
-  - **core**: Used everywhere. Examples are "buttons" and "images"
-  - **entry**: Corresponds to the actual app entry point, follows the division of Rust code and backend routes.
-  - **modules**: Corresponds to the various module entry points 
+  - **core**: used everywhere, e.g. `buttons`, `images`, `inputs`, `page-header`
+  - **entry**: elements for one app, following the app names (`home`, `user`, `asset`, ...)
+  - **module**: elements for the module editors and players, one directory per module kind, plus `_common` and `_groups`
+  - **_bundles**: one `imports.ts` per app, listing the elements it uses. This is what gets built to `custom-elements.js`.
+  - **_styles**, **_themes**: shared styles and theme CSS variables
+  - **generic**: a few generic building blocks (`generic/buttons/flex.ts`)
+  - **mock**: example elements for Storybook
 
-Additionally, there are some optional patterns which may appear at any level:
+Patterns that can appear at any level:
 
-  - **_common**: used in multiple places from this directory's siblings and deeper (but not parent)
-  - **pages**: full pages.
-  - **buttons**, **sections**, **widgets**, etc.: exactly as they sound, used in this directory and deeper (but not parent). The names here can also be specific for a unique one-off component/element.
+  - **_common**: used by this directory's siblings and their children (but not its parent)
+  - **pages**: full pages (not used consistently)
+  - **buttons**, **sections**, **widgets**, etc.: what they sound like, used in this directory and deeper. The name can also be specific to a one-off element.
 
-When there is only one page in an entry, it should be under `pages/landing.ts`
+Import elements with the `@elements/...` alias (and TypeScript utilities with `@utils/...`, from `frontend/ts-utils`).

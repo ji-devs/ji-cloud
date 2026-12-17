@@ -1,5 +1,7 @@
 # How to Write Stories 
 
+> **Status:** Storybook (`frontend/storybook`) is not maintained: it hasn't changed since February 2024 and its deploy workflow (`.github/workflows/storybook.yml.disabled`) is off. To see elements in action, run the app that uses them with the [dev servers](../../infrastructure/engineering/commands/commands.md). This page is kept for reference.
+
 More detail and code guidelines will be broken down [later](./code-style-stories.md), but for now let's talk about the overall concept.
 
 We use Storybook for two purposes:

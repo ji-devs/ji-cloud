@@ -1,23 +1,34 @@
-# Database setup
+# Database
 
-There are 3 different database targets: local, release, and sandbox.
+Postgres, accessed with [sqlx](https://github.com/launchbadge/sqlx). Migrations are in `backend/api/migrations`, and the compile-time query data is in `backend/api/.sqlx` and `backend/pages/.sqlx`.
 
-Local means totally local to the developer machine, local password, etc. 
-Release and sandbox are on google cloud and require access through google-cloud-proxy
+There are three targets:
 
-The connection string needs to be set in different places depending on the project scope, which is covered in the rest of this Setup chapter
+- **local**: your own Postgres
+- **sandbox**: Cloud SQL instance `ji-cloud-developer-sandbox:europe-west1:ji-cloud-004-sandbox`
+- **release**: Cloud SQL instance `ji-cloud:europe-west1:ji-cloud-003`
 
-Note that "local" is up to the dev... could be in Docker, or native, it doesn't matter
+(These constants are in `backend/ji_core/src/config.rs`.)
 
-# Cloud Sql Proxy
+## Local
 
-Although the username, password, and database name are set in [config/.env](../config/config.md) files, the database instance name needs to be passed as a commandline arg to cloud-sql-proxy.
+1. Start Postgres, e.g. as in `backend/api/README.md`:
+   ```
+   docker run -d --name postgres -p 5432:5432 -e POSTGRES_PASSWORD=password -e POSTGRES_DB=ji-jicloud-dev postgres:17
+   ```
+2. Set `DATABASE_URL` in `.env`, e.g. `postgres://postgres:password@localhost/ji-jicloud-dev`.
+3. `cd backend/api && sqlx migrate run`.
 
-Set this in `build-utils/package.json`. Note that the port and instance should match `SQL_PROXY_PORT` and `DB_INSTANCE_*` in the [config](../config/config.md) too. 
+After changing queries, run `cargo sqlx prepare` in `backend/api` (and `backend/pages`) so CI can build without a database.
 
-# Local Docker
+`build-utils/db_local` has an older docker-compose setup (`cargo make db-local`, Postgres 12.3) that needs its own untracked `.env`; the commands above are simpler.
 
-Although local _can_ be anything (including native), a docker setup is provided in `build-utils/db_local`. Simply `cargo make db-local`
+## Sandbox or release, through the proxy
 
-Make sure to not conflict with other ports of other docker instances, of course :)
+1. Install the v1 `cloud_sql_proxy` binary and log in with an account that has Cloud SQL access.
+2. In `build-utils`: `npm run cloud-sql-proxy-sandbox` (or `-release`). It listens on port 6432.
+3. Run the server with the `sqlproxy` argument: `cargo run -- local sqlproxy` in `backend/api`. (`cargo make dev-proxy` is broken.) The user is `postgres`, the database `jicloud`, and the password `DB_PASS` comes from Secret Manager or `.env`.
 
+## On Cloud Run
+
+The servers connect through the Unix socket `/cloudsql/<instance>`. `INSTANCE_CONNECTION_NAME` and `DB_SOCKET_PATH` override the defaults.

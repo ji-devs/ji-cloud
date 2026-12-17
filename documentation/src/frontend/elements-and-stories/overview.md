@@ -20,7 +20,7 @@ This changed with the advance of "Web Components". The full spec and history of 
 
 ## Lit-Element
 
-That said, authoring web components directly is annoying and prone to performance problems. For that reason, it makes sense to author the web components in a framework that removes boilerplate and performs well at scale. Our choice is [lit-element](https://lit-element.polymer-project.org/) and its sister [lit-html](https://lit-html.polymer-project.org/).
+That said, authoring web components directly is annoying and prone to performance problems. For that reason, it makes sense to author the web components in a framework that removes boilerplate and performs well at scale. Our choice is lit-element 2 and lit-html 1 (the predecessors of [Lit](https://lit.dev); see the [lit-element 2 docs](https://lit.dev/docs/v1/)). Elements import from `lit-element` and `lit-html`, not `lit`.
 
 ## "Elements" not "Components"
 
@@ -29,6 +29,8 @@ Since _everything_ is a component, and it's also a term used in other contexts (
 This is technically accurate enough - "custom elements" are part of the "web component" spec, and we are ultimately rendering these custom elements.
 
 ## Storybook
+
+> **Status:** Storybook (`frontend/storybook`) is not maintained: it hasn't changed since February 2024 and its deploy workflow (`.github/workflows/storybook.yml.disabled`) is off. To see elements in action, run the app that uses them with the [dev servers](../../infrastructure/engineering/commands/commands.md). The pages about stories are kept for reference.
 
 Creating the elements is one thing, but we still need to see how they behave for QA purposes, and it's much faster to iterate on that before it gets bogged down with all the other requirements of the live app. In order to test with mock data, and prototype before signing off on the elements for further application development, we use Storybook as a visual testing environment.
 

@@ -4,8 +4,7 @@
 
 This document is a supplement, not a replacement, for the basic usage guides:
 
-* [lit-element](https://lit-element.polymer-project.org/guide) 
-* [lit-html](https://lit-html.polymer-project.org/guide)
+* [lit-element 2 / lit-html 1](https://lit.dev/docs/v1/) (we are on these versions, not Lit 2+)
 
 ----
 
@@ -67,13 +66,13 @@ cond1 ? option1
 
 When interpolating the template literals, it's often required to render "nothing". Instead of `null` or `""`, lit-html exports a special `nothing` object for this use case. Use that instead, since it will also prevent other bugs.
 
-See [lit-html docs](https://lit-html.polymer-project.org/guide/writing-templates#rendering-nothing) for details.
+See the [lit-html docs](https://lit.dev/docs/v1/lit-html/writing-templates/#rendering-nothing) for details.
 
 ### Don't hardcode data in the render function
 
 Static data should be moved out of the render function and defined as a `const` with an all-caps variable name. 
 
-For displayable strings, we will eventually have a more complex localization solution, but for now - use the `STR_` prefix in order to facilitate string replacement / localization later
+For displayable strings, use the `STR_` prefix, so they're easy to find for localization later (see [Localization](../../infrastructure/localization/localization.md)). The Rust apps follow the same convention.
 
 Example:
 
@@ -160,9 +159,9 @@ _in _styles/colors.ts_
 
 import { css} from 'lit-element';
 
-export const colorTheme = css`
-    .red { rgba(161,168,173,255) }
-    .blue { rgba(85,144,252,255) }
+export const colorStyles = css`
+    .red { color: rgba(161,168,173,255); }
+    .blue { color: rgba(85,144,252,255); }
 `;
   
 ```
@@ -171,13 +170,13 @@ _anywhere_
 
 ```typescript
 
-import {colorTheme} from "@elements/_styles/colors";
+import {colorStyles, colorValues} from "@elements/_styles/colors";
 
 @customElement('circle-button')
 export class _ extends LitElement {
 
   static get styles() {
-    return [colorTheme, css`
+    return [colorStyles, css`
       .foo {
         border-style: solid;
         border-width: 1px;

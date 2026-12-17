@@ -1,23 +1,20 @@
-# Themes 
+# Themes
+
+Themes are the color and font sets a module can use (e.g. `jigzi`, `chalkboard`).
 
 ## Configuring existing themes
 
-Themes are configured in `frontend/config/themes.json`
+Themes are defined in `frontend/config/themes.json`. Their images live on the media CDN under `ui/theme/<theme-id>/` (e.g. `ui/theme/<theme-id>/bg.jpg`).
 
-The various images are stored on the CDN in the ui/theme directory
+## Adding a new theme
 
-## Adding new themes
+1. Add it to `frontend/config/themes.json`.
+2. Add a variant to `ThemeId` in the shared crate (`shared/rust/src/domain/module/body.rs`). **Add it at the end**: the JIG `theme` column stores the variant's position as an `i16`, so reordering or removing variants changes existing JIGs' themes. Don't rename variants either: module bodies store the theme by its serde name. The variant's JSON key is its kebab-case name (strum), unless it has a `#[strum(serialize = "...")]`.
+3. Upload its images to the media CDN under `ui/theme/<theme-id>/`.
 
-Requires a couple extra steps:
+## How the code reads it
 
-1. ThemeId in Rust: in the shared crate
-2. The as_str_id definition in the Rust themes.rs 
+- Rust: `frontend/apps/crates/utils/src/themes.rs` embeds the JSON at compile time, parses it with Serde on first use, and provides helpers on `ThemeId` (`get_colors`, `css_var_color`, `map_theme`, ...).
+- Elements: `frontend/elements/src/_themes/themes.ts` imports the same JSON, with loose TypeScript types, and sets CSS variables for each theme's colors and fonts (`--theme-<id>-...`) on the document root.
 
-## Usage in code
-
-The JSON is checked via Serde on the Rust side at `crates/utils/src/themes.rs`
-It is also loosely checked on the element side via Typescript definitions at `elements/src/_themes/themes.ts`
-
-These respectively do a bit more processing too (the element sets CSS vars and Rust sets up helpers to access data)
-
-Note that modules are free to use the above settings however they wish, e.g. to use a specific theme mapping based on runtime conditions
+Modules are free to use these however they like, e.g. to pick a theme based on runtime conditions.
