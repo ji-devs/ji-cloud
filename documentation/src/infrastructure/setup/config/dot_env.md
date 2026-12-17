@@ -2,7 +2,7 @@
 
 All local configuration lives in one git-ignored `.env` file in the repo root. It's read by the backend servers (`dotenv`), by `cargo make` in `frontend/apps` (`env_files`), and by the frontend rollup configs.
 
-Get the team `.env` from a teammate. `.env.sample` lists most variables with comments, but no secret values, and it's partly stale (see below).
+Get the team `.env` from a teammate. `.env.sample` lists the variables with comments, but no secret values.
 
 ## Frontend variables
 
@@ -17,10 +17,8 @@ The servers read their secrets (database password, `TOKEN_SECRET`, Algolia, Send
 
 Required: `TOKEN_SECRET` (32 bytes, hex) and, except with a local database, `DB_PASS`. The rest are optional: if one is missing, the server logs a warning and disables that feature (search, email, payments, ...).
 
-A minimal fully-local setup is `DISABLE_GOOGLE_CLOUD=true`, `PROJECT_ID`, `TOKEN_SECRET`, `DATABASE_URL` and the three ports below; everything else is optional.
+A minimal fully-local setup is `DISABLE_GOOGLE_CLOUD=true`, `PROJECT_ID`, `TOKEN_SECRET`, `DATABASE_URL` and the two ports below; everything else is optional.
 
-Running a server locally also requires `LOCAL_API_PORT`, `LOCAL_PAGES_PORT` and `LOCAL_MEDIA_TRANSFORM_PORT`. The last one is a leftover of the removed media-watch service, but `backend/ji_core/src/settings.rs` still requires it.
+Running a server locally also requires `LOCAL_API_PORT` and `LOCAL_PAGES_PORT`.
 
-## Known gaps in `.env.sample`
-
-It still lists variables nothing reads any more (`GOOGLE_EVENTARC_*`, `BING_SEARCH_KEY`, `SENTRY_DSN_API`, `DEV_AUTH`), and it lacks some that the code does read (`ALGOLIA_USER_INDEX`, `EMAIL_INFO_ADDRESS`, `EMAIL_RESET_TEMPLATE`, `STRIPE_*`, `BLOCKED_SIGNUP_COUNTRIES`, `FONTAWESOME_NPM_AUTH_TOKEN`). `backend/ji_core/src/env/keys.rs` is the source of truth.
+`.env.sample` lists the variables you would set locally, with comments; `backend/ji_core/src/env/keys.rs` is the full list for the backend.

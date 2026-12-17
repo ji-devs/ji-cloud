@@ -52,7 +52,7 @@ const action = getAction();
 
 if (bucket === null || configFile === null || action === null) {
     console.log("invalid command");
-    return;
+    process.exit(1);
 }
 
 const configPath = path.resolve(cwd, `./${configFile}`);

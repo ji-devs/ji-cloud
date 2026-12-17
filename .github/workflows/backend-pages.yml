@@ -9,7 +9,7 @@ on:
     paths:
       - '.github/workflows/backend-pages.yml'
       - 'shared/**'
-      - 'backend/_core/rust/**'
+      - 'backend/ji_core/**'
       - 'backend/pages/**'
 
 jobs:

@@ -5,7 +5,7 @@ Needed to run the API (`backend/api`) or pages (`backend/pages`) server locally.
 ## Tools
 
 - Rust nightly (from `rust-toolchain.toml`) and [cargo-make](https://github.com/sagiegurari/cargo-make)
-- Optional: `cargo install cargo-watch` to rebuild on changes
+- `cargo install cargo-watch systemfd`: used by `cargo make dev` (watch and restart on port 8080)
 - `cargo install sqlx-cli`: migrations and `cargo sqlx prepare`
 - `cargo install cargo-insta`: snapshot tests in `backend/api`
 - Docker, for Postgres (and optionally MinIO as a local S3)
@@ -17,9 +17,7 @@ No OpenSSL or Postgres client libraries are needed: the servers use rustls, and 
 ## Run the API locally
 
 1. Set up `.env` (see [.env](../config/dot_env.md)) and a database (see [Database](../database/database.md)).
-2. `cd backend/api && cargo run -- local`. The server listens on `LOCAL_API_PORT` (e.g. 8080). For rebuild on change: `cargo watch -w . -w ../ji_core/src -w ../../shared/rust/src -x 'run -- local'`.
-3. Point the frontend at it by setting `LOCAL_API_URL=http://localhost:<LOCAL_API_PORT>` and restarting the frontend dev server.
-
-`cargo make dev` and `cargo make dev-proxy` in `backend/api` are broken: they watch `../../config/rust/src`, which no longer exists, and cargo-watch refuses to start.
+2. `cd backend/api && cargo make dev`. It rebuilds on changes to the API, `backend/ji_core` and `shared/rust`, and listens on `http://localhost:8080`. (`cargo run -- local` runs it once, on `LOCAL_API_PORT`.)
+3. Point the frontend at it by setting `LOCAL_API_URL=http://localhost:8080` and restarting the frontend dev server.
 
 See [Backend pipeline](../../engineering/pipelines/backend.md) for tests and deploys.

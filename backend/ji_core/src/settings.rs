@@ -3,8 +3,7 @@ use sqlx::postgres::PgConnectOptions;
 
 #[allow(unused_imports)]
 use crate::config::{
-    DB_INSTANCE_RELEASE, DB_INSTANCE_SANDBOX, EVENTARC_AUDITLOG_SERVICE_NAME, REMOTE_DB_NAME,
-    REMOTE_DB_USER, SQL_PROXY_PORT,
+    DB_INSTANCE_RELEASE, DB_INSTANCE_SANDBOX, REMOTE_DB_NAME, REMOTE_DB_USER, SQL_PROXY_PORT,
 };
 
 use crate::{
@@ -74,9 +73,6 @@ pub struct RuntimeSettings {
     /// The code that the pages api runs on.
     pub pages_port: u16,
 
-    /// The port that the media transformation api runs on.
-    pub media_watch_port: u16,
-
     /// When the server started.
     pub epoch: std::time::Duration,
 
@@ -123,7 +119,6 @@ impl RuntimeSettings {
         remote_target: RemoteTarget,
         api_port: u16,
         pages_port: u16,
-        media_watch_port: u16,
         pixabay_search_key: Option<String>,
         google_api_key: Option<String>,
         google_oauth: Option<GoogleOAuth>,
@@ -137,7 +132,6 @@ impl RuntimeSettings {
         Self {
             api_port,
             pages_port,
-            media_watch_port,
             epoch: get_epoch(),
             remote_target,
             pixabay_search_key,
@@ -164,14 +158,13 @@ impl RuntimeSettings {
         stripe_secret_key: Option<String>,
         stripe_webhook_secret: Option<String>,
     ) -> anyhow::Result<Self> {
-        let (api_port, pages_port, media_watch_port) = match remote_target {
+        let (api_port, pages_port) = match remote_target {
             RemoteTarget::Local => (
                 req_env("LOCAL_API_PORT")?.parse()?,
                 req_env("LOCAL_PAGES_PORT")?.parse()?,
-                req_env("LOCAL_MEDIA_TRANSFORM_PORT")?.parse()?,
             ),
 
-            RemoteTarget::Sandbox | RemoteTarget::Release => (8080_u16, 8080_u16, 8080_u16),
+            RemoteTarget::Sandbox | RemoteTarget::Release => (8080_u16, 8080_u16),
         };
 
         assert_eq!(token_secret.len(), 32);
@@ -179,7 +172,6 @@ impl RuntimeSettings {
         Ok(Self {
             api_port,
             pages_port,
-            media_watch_port,
             epoch: get_epoch(),
             remote_target,
             pixabay_search_key,
@@ -355,8 +347,6 @@ pub struct JwkAudiences {
     pub oauth_client: String,
     /// URL to API instance on Cloud Run
     pub api: String,
-    /// URL to media-watch instance on Cloud Run
-    pub media_watch: String,
 }
 
 /// Manages access to settings.
@@ -735,10 +725,6 @@ impl SettingsManager {
                 .as_ref()
                 .map_or_else(String::new, |it| it.client.clone()),
             api: self.remote_target.api_assigned_url(),
-            media_watch: self
-                .remote_target
-                .media_watch_assigned_url()
-                .map_or_else(String::new, |it| it.to_owned()),
         })
     }
 

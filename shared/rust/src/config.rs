@@ -4,11 +4,11 @@
 
 use std::env::VarError;
 
-/// currently set to 14 days
+/// currently set to 365 days
 pub const JIG_PLAYER_SESSION_VALID_DURATION_SECS: u32 = 60 * 60 * 24 * 365;
 
 /// Defines the range of possible values for JIG player session sharing codes
-/// means 0-9999 are possible. If this is changed then the DB's check constraint must also be updated.
+/// means 0-999999 are possible. If this is changed then the DB's check constraint must also be updated.
 pub const JIG_PLAYER_SESSION_CODE_MAX: i32 = 999999;
 
 /// Minimum amount of words which should be added to a list for a game.
@@ -79,32 +79,6 @@ impl RemoteTarget {
             Self::Local => "GOOGLE_APPLICATION_CREDENTIALS_DEV_SANDBOX",
             Self::Sandbox => "GOOGLE_APPLICATION_CREDENTIALS_DEV_SANDBOX",
             Self::Release => "GOOGLE_APPLICATION_CREDENTIALS_DEV_RELEASE",
-        }
-    }
-
-    pub const fn google_eventarc_media_uploaded_topic(&self) -> Option<&'static str> {
-        match self {
-            Self::Local => None,
-            Self::Sandbox => Some("eventarc-global-trigger-media-uploaded-sandbox-959"),
-            Self::Release => Some("eventarc-global-trigger-media-uploaded-197"),
-        }
-    }
-
-    pub const fn google_eventarc_media_processed_topic(&self) -> Option<&'static str> {
-        match self {
-            Self::Local => None,
-            Self::Sandbox => Some("media-processed-sandbox"),
-            Self::Release => Some("media-processed"),
-        }
-    }
-
-    pub fn media_watch_assigned_url(&self) -> Option<&'static str> {
-        match self {
-            Self::Local => None,
-            Self::Sandbox => {
-                Some("https://ji-cloud-api-media-watch-sandbox-wlv5av7voq-ew.a.run.app")
-            }
-            Self::Release => Some("https://ji-cloud-api-media-watch-zkhkelxlzq-ew.a.run.app"),
         }
     }
 

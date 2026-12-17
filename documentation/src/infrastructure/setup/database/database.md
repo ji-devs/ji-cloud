@@ -27,7 +27,7 @@ After changing queries, run `cargo sqlx prepare` in `backend/api` (and `backend/
 
 1. Install the v1 `cloud_sql_proxy` binary and log in with an account that has Cloud SQL access.
 2. In `build-utils`: `npm run cloud-sql-proxy-sandbox` (or `-release`). It listens on port 6432.
-3. Run the server with the `sqlproxy` argument: `cargo run -- local sqlproxy` in `backend/api`. (`cargo make dev-proxy` is broken.) The user is `postgres`, the database `jicloud`, and the password `DB_PASS` comes from Secret Manager or `.env`.
+3. Run the server with the `sqlproxy` argument: `cargo run -- local sqlproxy` in `backend/api`. For the sandbox database, `cargo make dev-proxy` in `backend/api` starts the proxy and the server together. The user is `postgres`, the database `jicloud`, and the password `DB_PASS` comes from Secret Manager or `.env`.
 
 ## On Cloud Run
 

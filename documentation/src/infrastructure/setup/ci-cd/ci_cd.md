@@ -14,8 +14,6 @@ GitHub Actions deploys on pushes to **`master` (release)** and **`sandbox` (sand
 
 The `*-pr.yml` workflows (`frontend-pr`, `backend-api-pr`, `backend-pages-pr`) run format checks and `cargo check` on pull requests (the two backend ones also on pushes to `master` and `sandbox`). No tests run in CI: they're commented out in `frontend`, `frontend-pr` and `backend-api-pr`, and `backend-pages-pr` has none.
 
-`backend-pages.yml` still watches the old `backend/_core` path, so a change only to `backend/ji_core` doesn't redeploy the pages server.
-
 The `{release|sandbox}-*` tasks in the root `Makefile.toml` can also be run by hand, with the Google Cloud SDK and Docker `buildx` installed and logged in. The project IDs are hard-coded in `Makefile.toml` and the Dockerfiles.
 
 ## Disabled workflows
@@ -23,7 +21,6 @@ The `{release|sandbox}-*` tasks in the root `Makefile.toml` can also be run by h
 Renamed to `*.yml.disabled`, so they don't run:
 
 - `documentation.yml` and `storybook.yml` (commit `50440517a`, 2026-04-01): published this book and Storybook to Firebase Hosting
-- `backend-media.yml` (commit `02314dd1c`, 2026-06-04): the media-watch service, which has been removed
 
 ## GitHub secrets
 
