@@ -189,7 +189,7 @@ user rather than killing it.
 - **API calls go to `localhost:8080` and fail**: `LOCAL_API_URL` isn't set in
   `.env`. Point it at `https://api.sandbox.jigzi.org`, or run the backend
   (`cd backend/api && cargo make dev`, which needs a DB and other settings;
-  see the book's Backend setup page in `documentation/`).
+  see `documentation/docs/getting-started/backend.md`).
 - **`.env` changes not picked up**: env is read at build start, so restart
   the server, and re-run `build-apps.sh` for apps built with it.
 - **Sign-in box for `https://sandbox.jigzi.org` when playing a JIG**:

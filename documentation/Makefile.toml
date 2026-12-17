@@ -1,0 +1,15 @@
+# The developer book. Needs uv (https://docs.astral.sh/uv/), which provides
+# Python and Zensical on the first run.
+
+[config]
+skip_core_tasks = true
+
+[tasks.dev]
+description = "Serve the book with live reload at http://127.0.0.1:8000/book/"
+command = "uv"
+args = ["run", "--locked", "zensical", "serve"]
+
+[tasks.build]
+description = "Build site/ from scratch, failing on warnings like broken links (same as CI)"
+command = "uv"
+args = ["run", "--locked", "zensical", "build", "--clean", "--strict"]
