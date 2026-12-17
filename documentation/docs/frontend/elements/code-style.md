@@ -1,4 +1,4 @@
-# Code Style - Elements
+# Code style for elements
 
 ### Consult the library guides for general rules
 

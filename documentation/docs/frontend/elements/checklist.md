@@ -1,69 +1,45 @@
 # Checklist
 
-The list here is meant to be consulted before a PR is submitted/merged to `sandbox`:
+Go through this before opening a pull request into `sandbox`.
+{ .lead }
 
-### Elements
+## Elements
 
-- Headspace: "raw materials to be used in building the app"
+Think of elements as the raw materials for building the app.
 
-- All the static data for the element should be hardcoded - not properties
+- [ ] The element's static data is hardcoded in it, not passed in as properties.
+- [ ] Elements are composed from other elements, to keep things DRY.
+- [ ] The element's name matches its file name.
+- [ ] There are no unused properties.
+- [ ] Every property has the correct attribute conversion type.
+- [ ] Enums or unions are used instead of primitive types where they fit.
+- [ ] Properties have sensible defaults, rather than relying on a Storybook mock to set them.
+- [ ] Displayable strings are outside the render function (or at least outside the returned `html`) and prefixed with `STR_`.
+- [ ] Templates use lit-html's `nothing` instead of `null` or `""`.
+- [ ] Multiple conditions use the [suggested conditional syntax](code-style.md#favor-a-declarative-code-style).
+- [ ] Colors come from top-level CSS variables.
+- [ ] Inheritance is used where it helps, such as for reusing styles.
 
-- Compose elements within elements - try to keep things DRY
+!!! tip "Think about how the element will be used"
+    Don't just wrap a block of HTML and CSS. Containers with nothing but slots and styles are fine, and so are static elements with no properties, or large elements that hide a lot of complexity when that's what's needed. Splitting this way often turns something like `my-custom-page` into a generic, reusable container that just gets slotted with the page's content.
 
-- Element name matches file name
+## Stories
 
-- No unused properties
+!!! warning "Storybook is no longer maintained"
+    Only relevant if you still use `frontend/storybook`, which hasn't changed since February 2024.
 
-- All properties have the correct attribute conversion type
+Think of stories as temporary prototypes for QA, app reference or element tests.
 
-- Use enums or unions instead of primitive types where appropriate
+- [ ] The story mostly configures and composes elements for interactivity; static data has moved into the element.
+- [ ] If it corresponds to an element, its name and directory match the element's.
+- [ ] The Storybook title nesting matches the directory structure.
+- [ ] Args and props are defined properly (the VS Code snippet helps).
+- [ ] Each control has the right type, such as radios for unions and enums.
+- [ ] It uses HTML directly rather than importing component functions, so the HTML is easy to copy (Storybook's "view source" has a bug with the latter).
+- [ ] Displayable strings are outside the render function and prefixed with `STR_`.
 
-- Sane defaults (don't rely on the Storybook mock to set a property)
+## Both
 
-- Displayable strings should be outside of the render function (or at least outside the return `html`) and prefixed with `STR_`
-
-- Use lit-html's `nothing` instead of `null` or `""` when inside an html template
-
-- Use the suggested conditional syntax when there are multiple conditions
-
-- Use top-level CSS Vars for colors
-
-- Use inheritance where appropriate (such as re-using styles)
-
-Tip: 
-
-- Plan the architecture carefully and consider how the element is intended to be used, not just as a wrapper for a bunch of HTML/CSS. Container elements with nothing other than slots and styles are absolutely fine, as are static elements that have no properties. Complex large elements that abstract over a ton of functionality are fine too if that's what's needed. For example, when separating this way, you may find that "my-custom-page" gets broken into a generic re-usable container which has nothing to do with that specific page, and only needs to be slotted with the custom content.
-
-### Stories
-
-> **Status:** Storybook (`frontend/storybook`) is not maintained: it hasn't changed since February 2024 and its deploy workflow (`.github/workflows/storybook.yml.disabled`) is off. To see elements in action, run the app that uses them with the [dev servers](../../getting-started/dev-commands.md). Only relevant if you still use Storybook.
-
-
-- Headspace: "temp prototypes for QA, app reference, or Element tests"
-
-- Should mostly be about configuring and composing elements for interactivity. Move static data to the appropriate element.
-
-- If it corresponds to an element, names and directory structure should match
-
-- Storybook title nesting should match directory structure
-
-- Args/Props should be defined properly (tip: use the snippet)
-
-- Set the appropriate Control type (e.g. radios for unions/enums)
-
-- For now - prefer using HTML directly instead of importing and re-using component functions (makes it easier to copy/paste the HTML for now, due to a bug in the "view source" functionality in Storybook)
-
-- Displayable strings should be outside of the render function (or at least outside the return `html`) and prefixed with `STR_`
-
-Tip:
-
-- Think of Storybook as like a visual approach to TDD. It's only a way to test and see the elements, and how they compose together - not where you _build_ the elements.
-
-
-### Both
-
-- File is in the correct directory structure
-
-- Cleanup temp code. It's okay to commit it, but clean it up with another commit before making a PR
-
-- Rebase before making a PR
+- [ ] Files are in the right place in the directory structure.
+- [ ] Temporary code is cleaned up. It's fine to commit it along the way, as long as a later commit removes it before the PR.
+- [ ] The branch is rebased on `sandbox`.

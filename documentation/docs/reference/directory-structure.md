@@ -1,5 +1,8 @@
 # Directory structure
 
+What's in each top-level folder of the repo.
+{ .lead }
+
 * `backend`: servers and tools that run on Google Cloud
     - `api`: the main API server (Rust, actix-web, sqlx), serving `/v1/...`
     - `pages`: the HTML server (Rust, askama) that renders each SPA's page and checks signed asset URLs

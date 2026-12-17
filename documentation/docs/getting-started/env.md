@@ -1,24 +1,42 @@
-# .env
+# .env and secrets
 
-All local configuration lives in one git-ignored `.env` file in the repo root. It's read by the backend servers (`dotenv`), by `cargo make` in `frontend/apps` (`env_files`), and by the frontend rollup configs.
+All local configuration lives in one git-ignored `.env` file in the repo root. The backend servers, `cargo make` in `frontend/apps` and the frontend build all read it.
+{ .lead }
 
-Get the team `.env` from a teammate. `.env.sample` lists the variables with comments, but no secret values.
+Get the team's `.env` from a teammate. `.env.sample` lists the variables with comments but no secret values.
 
 ## Frontend variables
 
-The `LOCAL_*` URLs, `LOCAL_API_AUTH_OVERRIDE`, `LOCAL_CDN_MEDIA_DIR` and `FONTAWESOME_NPM_AUTH_TOKEN` are covered in [Frontend setup](frontend.md). `bash .claude/skills/frontend-dev/scripts/setup.sh` checks them.
+The `LOCAL_*` URLs, `LOCAL_API_AUTH_OVERRIDE`, `LOCAL_CDN_MEDIA_DIR` and `FONTAWESOME_NPM_AUTH_TOKEN` are covered in [Frontend setup](frontend.md), and the setup check verifies them.
 
-## Backend secrets: Secret Manager or `.env`
+## Backend secrets
 
-The servers read their secrets (database password, `TOKEN_SECRET`, Algolia, SendGrid, Stripe, Google OAuth, ...; the full list is in `backend/ji_core/src/env/keys.rs`) in one of two ways:
+The servers need secrets such as the database password, `TOKEN_SECRET`, and keys for Algolia, SendGrid, Stripe and Google OAuth. They get them in one of two ways:
 
-- **Default: from Google Secret Manager**, using the secret of the same name in the project (`projects/<project>/secrets/<NAME>/versions/latest`). Locally, the credentials come from the service-account JSON file that `GOOGLE_APPLICATION_CREDENTIALS_DEV_SANDBOX` points to (for the `local` and `sandbox` targets) or `GOOGLE_APPLICATION_CREDENTIALS_DEV_RELEASE` (for `release`). By convention these files live in a git-ignored `_secret-keys/` folder in the repo root. On Cloud Run, the service's own account is used.
-- **With `DISABLE_GOOGLE_CLOUD=true`: from `.env`**, using the same names. `PROJECT_ID` is then required too.
+=== "From Secret Manager (default)"
 
-Required: `TOKEN_SECRET` (32 bytes, hex) and, except with a local database, `DB_PASS`. The rest are optional: if one is missing, the server logs a warning and disables that feature (search, email, payments, ...).
+    Each secret is read from Google Secret Manager under the same name (`projects/<project>/secrets/<NAME>/versions/latest`).
 
-A minimal fully-local setup is `DISABLE_GOOGLE_CLOUD=true`, `PROJECT_ID`, `TOKEN_SECRET`, `DATABASE_URL` and the two ports below; everything else is optional.
+    - **Locally**, the server authenticates with the service-account JSON file that `GOOGLE_APPLICATION_CREDENTIALS_DEV_SANDBOX` points to (for the `local` and `sandbox` targets), or `GOOGLE_APPLICATION_CREDENTIALS_DEV_RELEASE` (for `release`). By convention these files live in a git-ignored `_secret-keys/` folder in the repo root.
+    - **On Cloud Run**, the service uses its own account.
 
-Running a server locally also requires `LOCAL_API_PORT` and `LOCAL_PAGES_PORT`.
+=== "From .env"
 
-`.env.sample` lists the variables you would set locally, with comments; `backend/ji_core/src/env/keys.rs` is the full list for the backend.
+    Set `DISABLE_GOOGLE_CLOUD=true`, and the server reads the same names from `.env` instead. `PROJECT_ID` is then required too.
+
+    The smallest fully local setup is:
+
+    ```sh
+    DISABLE_GOOGLE_CLOUD=true
+    PROJECT_ID=...
+    TOKEN_SECRET=...      # 32 bytes, hex
+    DATABASE_URL=postgres://postgres:password@localhost/ji-jicloud-dev
+    LOCAL_API_PORT=8080
+    LOCAL_PAGES_PORT=8081
+    ```
+
+**Required:** `TOKEN_SECRET` (32 bytes, hex), and `DB_PASS` unless you use a local database. Locally, `LOCAL_API_PORT` and `LOCAL_PAGES_PORT` are required too.
+
+**Optional:** everything else. If one is missing, the server logs a warning and turns that feature off (search, email, payments, ...).
+
+The complete list of backend variables is `backend/ji_core/src/env/keys.rs`.

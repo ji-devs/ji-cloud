@@ -1,23 +1,56 @@
-# Backend pipeline
+# Running, testing and deploying
 
-For the one-time setup, see [Backend setup](../getting-started/backend.md).
+The day-to-day workflow for the API (`backend/api`) and the pages server (`backend/pages`). For installing the tools, see [Backend setup](../getting-started/backend.md).
+{ .lead }
 
 ## Run locally
 
-- **API**: `cd backend/api && cargo make dev` (watches `backend/api`, `backend/ji_core` and `shared/rust`, and restarts on port 8080). `cargo make dev-proxy` does the same against the sandbox database through the proxy (see [Database](../getting-started/database.md)).
-- **Pages**: `cd backend/pages && cargo make dev-noquiet` (same watching, on port 8080; run it when the API isn't, or use `cargo run -- local`, which listens on `LOCAL_PAGES_PORT`).
+=== "API"
 
-The first argument chooses the target: `local`, `sandbox` or `release` (`backend/ji_core/src/settings.rs`).
+    ```sh
+    cd backend/api
+    cargo make dev
+    ```
 
-## Database changes
+    Watches `backend/api`, `backend/ji_core` and `shared/rust`, and restarts on port 8080. `cargo make dev-proxy` does the same against the sandbox database, through the [proxy](../getting-started/database.md#sandbox-or-release-through-the-proxy).
 
-Add a migration in `backend/api/migrations` (`sqlx migrate add <name>`), run it with `sqlx migrate run`, and after changing any `query!` run `cargo sqlx prepare` (in `backend/api` and, if affected, `backend/pages`). Commit the updated `.sqlx/` files, since CI builds without a database.
+=== "Pages server"
 
-## Tests
+    ```sh
+    cd backend/pages
+    cargo make dev-noquiet
+    ```
 
-API tests need a Postgres (`DATABASE_URL`) and use [insta](https://insta.rs) snapshots; see `backend/api/README.md`. `cargo insta review` updates the snapshots. CI doesn't run the tests at the moment.
+    The same watching, also on port 8080, so run it when the API isn't running. Or use `cargo run -- local`, which listens on `LOCAL_PAGES_PORT`.
+
+The first argument to the server chooses its target: `local`, `sandbox` or `release`.
+
+## Change the database
+
+1. Add a migration:
+
+    ```sh
+    cd backend/api
+    sqlx migrate add <name>
+    sqlx migrate run
+    ```
+
+2. After changing any `query!`, refresh the offline query data, in `backend/api` and, if affected, `backend/pages`:
+
+    ```sh
+    cargo sqlx prepare
+    ```
+
+3. Commit the updated `.sqlx/` folder. CI builds without a database, so it relies on it.
+
+## Run the tests
+
+The API tests need a Postgres (`DATABASE_URL`) and use [insta](https://insta.rs) snapshots. `cargo insta review` updates the snapshots, and `backend/api/README.md` has the details.
+
+!!! note
+    CI doesn't run the tests at the moment.
 
 ## Pull requests and deploys
 
-- On a pull request, `backend-api-pr.yml` and `backend-pages-pr.yml` run `cargo fmt --check` and `cargo check`.
-- On a push to `sandbox` or `master`, `backend-api.yml` and `backend-pages.yml` build the Docker images and deploy them to Cloud Run (see [CI/CD](../operations/ci-cd.md)).
+- **Pull request:** `backend-api-pr.yml` and `backend-pages-pr.yml` run `cargo fmt --check` and `cargo check`.
+- **Push to `sandbox` or `master`:** `backend-api.yml` and `backend-pages.yml` build the Docker images and deploy them to Cloud Run. See [CI/CD](../operations/ci-cd.md).

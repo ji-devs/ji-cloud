@@ -5,7 +5,7 @@
 skip_core_tasks = true
 
 [tasks.dev]
-description = "Serve the book with live reload at http://127.0.0.1:8000/book/"
+description = "Serve the book with live reload at http://127.0.0.1:8000/ji-cloud/book/"
 command = "uv"
 args = ["run", "--locked", "zensical", "serve"]
 

@@ -2,9 +2,9 @@
 
 We only support modern, evergreen browsers, and in some specific cases don't even require supporting Safari or mobile.
 
-Since custom elements are part of the web spec, this means the full power of the web api is available to us.
+Custom elements are part of the web platform, so the whole web API is available to them.
 
-Here's a non-exuastive list of some possibilities
+Some of the possibilities:
 
 ## Direct element references
 

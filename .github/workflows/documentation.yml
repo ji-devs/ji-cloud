@@ -1,32 +1,31 @@
 name: Documentation
 
 # Builds the developer book (documentation/, Zensical) and the `shared` crate docs,
-# and deploys both to Firebase Hosting:
-#   sandbox -> https://ji-cloud-sandbox-docs.firebaseapp.com/book/ and /crate/shared/
-#   master  -> https://ji-cloud-docs.firebaseapp.com/book/        and /crate/shared/
+# and publishes both to GitHub Pages from the `sandbox` branch:
+#   https://ji-devs.github.io/ji-cloud/book/
+#   https://ji-devs.github.io/ji-cloud/crate/shared/
 # Pull requests only build (with --strict, so broken links fail the check).
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - master
       - sandbox
     paths:
       - '.github/workflows/documentation.yml'
       - 'documentation/**'
       - 'shared/rust/**'
-      - 'firebase.json'
-      - '.firebaserc'
   pull_request:
     paths:
       - '.github/workflows/documentation.yml'
       - 'documentation/**'
-      - 'firebase.json'
+
+permissions:
+  contents: read
 
 concurrency:
   group: documentation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -39,11 +38,6 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: documentation/uv.lock
-
-      - name: Point the book at the release site
-        if: github.ref == 'refs/heads/master'
-        working-directory: documentation
-        run: sed -i 's#https://ji-cloud-sandbox-docs.firebaseapp.com/#https://ji-cloud-docs.firebaseapp.com/#' zensical.toml
 
       - name: Build the book
         working-directory: documentation
@@ -62,40 +56,35 @@ jobs:
       - name: Assemble the site
         if: github.event_name != 'pull_request'
         run: |
-          mkdir -p temp-docs
-          cp -R documentation/site temp-docs/book
-          cp -R shared/rust/target/doc temp-docs/crate
-          cp documentation/site/404.html temp-docs/404.html
+          mkdir -p public
+          cp -R documentation/site public/book
+          cp -R shared/rust/target/doc public/crate
+          cp documentation/site/404.html public/404.html
+          cat > public/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Jigzi Developer Book</title>
+          <meta http-equiv="refresh" content="0; url=book/">
+          <link rel="canonical" href="book/">
+          <a href="book/">Jigzi Developer Book</a>
+          HTML
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
-          name: temp-docs
-          path: temp-docs
-          retention-days: 7
+          path: public
 
   deploy:
     name: Deploy
     needs: [build]
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/sandbox')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/sandbox'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}book/
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: temp-docs
-          path: temp-docs
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      # FIREBASE_TOKEN is a `firebase login:ci` token (deprecated by Firebase, but still accepted).
-      # The CI service accounts have no Firebase access, so they can't be used here without IAM changes.
-      - name: Deploy to Firebase Hosting
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-          PROJECT: ${{ github.ref == 'refs/heads/master' && 'ji-cloud' || 'ji-cloud-developer-sandbox' }}
-          SITE: ${{ github.ref == 'refs/heads/master' && 'ji-cloud-docs' || 'ji-cloud-sandbox-docs' }}
-        run: npx --yes firebase-tools@16 deploy --project "$PROJECT" --only "hosting:$SITE" --non-interactive
+      - id: deployment
+        uses: actions/deploy-pages@v4

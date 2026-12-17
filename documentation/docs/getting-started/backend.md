@@ -1,23 +1,39 @@
-# Backend one-time setup
+# Backend setup
 
-Needed to run the API (`backend/api`) or pages (`backend/pages`) server locally. For frontend-only work you don't need any of this: the frontend uses the sandbox API.
+Only needed to run the API (`backend/api`) or pages (`backend/pages`) server on your machine. Frontend work doesn't need any of this.
+{ .lead }
 
-## Tools
+## Install the tools
 
-- Rust nightly (from `rust-toolchain.toml`) and [cargo-make](https://github.com/sagiegurari/cargo-make)
-- `cargo install cargo-watch systemfd`: used by `cargo make dev` (watch and restart on port 8080)
-- `cargo install sqlx-cli`: migrations and `cargo sqlx prepare`
-- `cargo install cargo-insta`: snapshot tests in `backend/api`
-- Docker, for Postgres (and optionally MinIO as a local S3)
+```sh
+cargo install cargo-make cargo-watch systemfd sqlx-cli cargo-insta
+```
 
-Only for manual deploys or connecting to the cloud databases: the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install), Docker `buildx`, and the v1 `cloud_sql_proxy` binary on your `PATH` (see [Database](database.md)).
+| Tool | Used for |
+|---|---|
+| `cargo-make` | the project's tasks |
+| `cargo-watch`, `systemfd` | `cargo make dev`: rebuild and restart on changes, on port 8080 |
+| `sqlx-cli` | migrations and `cargo sqlx prepare` |
+| `cargo-insta` | the API's snapshot tests |
 
-No OpenSSL or Postgres client libraries are needed: the servers use rustls, and sqlx is pure Rust.
+You also need **Docker**, for Postgres (and optionally MinIO as a local S3).
 
-## Run the API locally
+For manual deploys or the cloud databases only, add the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install), Docker `buildx`, and the v1 `cloud_sql_proxy` binary on your `PATH`.
 
-1. Set up `.env` (see [.env](env.md)) and a database (see [Database](database.md)).
-2. `cd backend/api && cargo make dev`. It rebuilds on changes to the API, `backend/ji_core` and `shared/rust`, and listens on `http://localhost:8080`. (`cargo run -- local` runs it once, on `LOCAL_API_PORT`.)
-3. Point the frontend at it by setting `LOCAL_API_URL=http://localhost:8080` and restarting the frontend dev server.
+You don't need OpenSSL or Postgres client libraries: the servers use rustls, and sqlx is pure Rust.
 
-See [Backend pipeline](../backend/index.md) for tests and deploys.
+## Run the API
+
+1. Set up your [`.env`](env.md) and a [database](database.md).
+2. Start the API. It rebuilds when the API, `backend/ji_core` or `shared/rust` changes:
+
+    ```sh
+    cd backend/api
+    cargo make dev
+    ```
+
+    It listens on <http://localhost:8080>. To run it once without watching, use `cargo run -- local`, which listens on `LOCAL_API_PORT`.
+
+3. To use it from the frontend, set `LOCAL_API_URL=http://localhost:8080` in `.env` and restart the frontend dev server.
+
+Next: [tests, migrations and deploys](../backend/index.md).

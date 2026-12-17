@@ -1,45 +1,74 @@
-# Dev mode commands
+# Running apps
 
-Each frontend app is its own SPA. You run a dev server for the app you're working on; it watches the Rust code and the elements, rebuilds, and live-reloads the browser. For frontend-only work the apps talk to the deployed **sandbox** API (`LOCAL_API_URL` in `.env`), so no local backend is needed.
+Each frontend app is its own single-page app with its own dev server. The server watches the app's Rust code and its elements, rebuilds, and reloads the browser.
+{ .lead }
 
-The full, tested walkthrough (including troubleshooting) is the Claude Code skill in `.claude/skills/frontend-dev/SKILL.md`. Its `scripts/setup.sh` checks your tools and `.env`.
+!!! tip
+    Claude Code's `frontend-dev` skill (`.claude/skills/frontend-dev/SKILL.md`) can do all of this for you, and its troubleshooting section covers the common problems.
 
-## Start an app
+## Quick start
 
-Inside `frontend/apps`:
+To run the home page:
 
+```sh
+cd frontend/apps
+cargo make local-main-no-media home
 ```
-cargo make [task] [app]
+
+In a second terminal, from the repo root, serve the web components:
+
+```sh
+bash .claude/skills/frontend-dev/scripts/serve-elements.sh
 ```
 
-| Task | Port | Use for |
+The first build takes a minute or two. When the log says `waiting for changes...`, open <http://localhost:4104/>.
+
+## Tasks and apps
+
+Run `cargo make <task> <app>` in `frontend/apps`.
+
+| Task | Port | Use it for |
 |---|---|---|
-| `local-main-no-media` | 4104 | the usual choice; media comes from `media.jigzi.org` |
-| `local-main` | 4104 | same, plus the local media server (port 4102, needs `LOCAL_CDN_MEDIA_DIR`) |
-| `local-iframe` | 4105 | a second app that is shown in an iframe (the JIG player, module players) |
-| `local-iframe-with-media` | 4105 | same, plus the local media server |
+| `local-main-no-media` | 4104 | Most work. Media comes from `media.jigzi.org`. |
+| `local-main` | 4104 | The same, plus a local media server on port 4102 (needs `LOCAL_CDN_MEDIA_DIR`). |
+| `local-iframe` | 4105 | A second app shown in an iframe, such as the JIG player or a module player. |
+| `local-iframe-with-media` | 4105 | The same, plus the local media server. |
 
-`app` is one of the names in [`frontend/available-app.mjs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/available-app.mjs), e.g. `home`, `user`, `asset/edit`, `asset/play`, `module/memory/edit`. Modules follow `module/{kind}/{edit|play}`. `dev/scratch/001` is a scratch app for trying things out.
+`<app>` is a name from [`frontend/available-app.mjs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/available-app.mjs), such as `home`, `user`, `asset/edit`, `asset/play` or `module/memory/edit`. Modules follow the pattern `module/<kind>/edit` and `module/<kind>/play`. `dev/scratch/001` is a scratch app for experiments.
 
-The pages load their web components from `http://localhost:4103/<app>/custom-elements.js`. Only the media server serves that port, so with the `-no-media` tasks also run `bash .claude/skills/frontend-dev/scripts/serve-elements.sh`.
+!!! warning "Blank page?"
+    - Pages load their web components from `http://localhost:4103/<app>/custom-elements.js`. Only the media server serves that port, so with the `-no-media` tasks you must also run `serve-elements.sh` (see [Quick start](#quick-start)).
+    - The URL chooses a route inside the app, so open a path the app handles (`Route::from_url` in `frontend/apps/crates/utils/src/routes.rs`). For `home` that's `/`; `/home/` shows an empty page.
 
-The page URL picks the route inside the app, so open a path that the app handles (see `Route::from_url` in `frontend/apps/crates/utils/src/routes.rs`). For `home`, that's `http://localhost:4104/`.
+## Playing JIGs locally
 
-## Iframes: players and previews
+The JIG player opens in an iframe, which loads from `LOCAL_PAGES_URL_IFRAME` (`http://localhost:4105`). The player in turn loads a separate app for each module, so playing a JIG takes three steps:
 
-Iframes (the JIG player popup, module previews in the editors) load from `LOCAL_PAGES_URL_IFRAME`, which should be `http://localhost:4105`. Run the embedded app there with `local-iframe`, e.g. `cargo make local-iframe asset/play`.
+1. Run the page you're on, such as `home`, on port 4104 as above.
+2. Run the player on port 4105:
 
-Either dev server also serves any other app that has already been built into `frontend/apps/dist`, but rebuilds only its own. The JIG player loads module players (`module/<kind>/play`) in turn, so build those once with `bash .claude/skills/frontend-dev/scripts/build-apps.sh module/legacy/play` (or `--players` for all of them).
+    ```sh
+    cargo make local-iframe asset/play
+    ```
+
+3. Build the module players once. A dev server also serves any app already built into `frontend/apps/dist`, but only rebuilds its own:
+
+    ```sh
+    # From the repo root. Most sandbox content is "legacy"; --players builds all of them (about 20 minutes)
+    bash .claude/skills/frontend-dev/scripts/build-apps.sh module/legacy/play
+    ```
 
 ## Working on a module without the database
 
-Each module editor and player has a debug route that loads built-in sample data and never saves:
+Every module editor and player has a debug route that loads built-in sample data and never saves:
 
-- `http://localhost:4104/module/<kind>/edit/jig/debug` (run the editor with `local-main-no-media`)
-- `http://localhost:4105/module/<kind>/play/jig/debug` (run the player with `local-iframe`)
+| Open | Run it with |
+|---|---|
+| `http://localhost:4104/module/<kind>/edit/jig/debug` | `cargo make local-main-no-media module/<kind>/edit` |
+| `http://localhost:4105/module/<kind>/play/jig/debug` | `cargo make local-iframe module/<kind>/play` |
 
-The sample data is in each module's `debug.rs`, e.g. `frontend/apps/crates/entry/module/memory/edit/src/debug.rs`.
+The sample data is in each module's `debug.rs`, for example `frontend/apps/crates/entry/module/memory/edit/src/debug.rs`.
 
 ## Storybook
 
-Storybook is not maintained (no changes since 2024 and its deploy workflow is disabled). If you need it, `npm start` in `frontend/storybook` (or `npm run start:nomedia` without the local media server).
+Storybook is no longer maintained. If you need it anyway, run `npm start` in `frontend/storybook`, or `npm run start:nomedia` without the local media server.

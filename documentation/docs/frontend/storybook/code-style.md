@@ -1,6 +1,7 @@
-# Code style - Stories 
+# Code style for stories
 
-> **Status:** Storybook (`frontend/storybook`) is not maintained: it hasn't changed since February 2024 and its deploy workflow (`.github/workflows/storybook.yml.disabled`) is off. To see elements in action, run the app that uses them with the [dev servers](../../getting-started/dev-commands.md). This page is kept for reference.
+!!! warning "Storybook is no longer maintained"
+    `frontend/storybook` hasn't changed since February 2024, and its deploy workflow is off. To see elements in action, run the app that uses them (see [Running apps](../../getting-started/dev-commands.md)). This page is kept for reference.
 
 Here we refer explicitly to the components created in Storybook for UI/UX prototyping.
 
