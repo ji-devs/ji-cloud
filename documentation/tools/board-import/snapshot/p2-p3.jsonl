@@ -1,0 +1,68 @@
+{"id":"e40","page":"p2","size":"title","text":"Signed iframe: how play links are protected","type":"text","x":0,"y":-230}
+{"id":"e41","page":"p2","text":"JIGs, playlists and courses play inside an iframe at /asset/play/…, and that URL carries player settings (student mode, scoring, quota). The API signs it with HMAC-SHA256 and the pages server refuses an unsigned or altered link, unless the asset opts out or the viewer owns it. The check is a deployed setting (ENABLE_URL_SIGNATURE_VERIFICATION); local dev has no pages server, so nothing is verified there.","type":"text","wrap":1100,"x":0,"y":-150}
+{"id":"e42","color":"#D8F0DE","h":36,"kind":"rounded","page":"p2","size":"body","text":"Rust, in this repo","type":"shape","w":280,"x":1160,"y":-230}
+{"id":"e43","color":"#ECECEC","h":36,"kind":"rounded","page":"p2","size":"body","text":"Managed or third-party service","type":"shape","w":280,"x":1160,"y":-188}
+{"id":"e44","color":"#FFFFFF","h":36,"kind":"rounded","page":"p2","size":"body","stroke":"ink","text":"Step or note","type":"shape","w":280,"x":1160,"y":-146}
+{"id":"e45","dash":true,"from":[120,80],"head":"none","page":"p2","to":[120,700],"type":"arrow"}
+{"id":"e46","dash":true,"from":[520,80],"head":"none","page":"p2","to":[520,700],"type":"arrow"}
+{"id":"e47","dash":true,"from":[920,80],"head":"none","page":"p2","to":[920,700],"type":"arrow"}
+{"id":"e48","dash":true,"from":[1320,80],"head":"none","page":"p2","to":[1320,700],"type":"arrow"}
+{"id":"e49","color":"#D8F0DE","h":80,"kind":"rounded","page":"p2","size":"small","text":"**Player popup / share dialog**\nWASM app in the browser","type":"shape","w":240,"x":0,"y":0}
+{"id":"e50","color":"#D8F0DE","h":80,"kind":"rounded","page":"p2","size":"small","text":"**API**\nPOST /v1/jig/{id}/share-url","type":"shape","w":240,"x":400,"y":0}
+{"id":"e51","color":"#D8F0DE","h":80,"kind":"rounded","page":"p2","size":"small","text":"**Pages server**\n/asset/play/… route","type":"shape","w":240,"x":800,"y":0}
+{"id":"e52","color":"#ECECEC","h":80,"kind":"rounded","page":"p2","size":"small","text":"**PostgreSQL**\nasset + session tables","type":"shape","w":240,"x":1200,"y":0}
+{"id":"e53","from":[120,140],"label":"1 · request share URL (no login needed)","page":"p2","to":[520,140],"type":"arrow"}
+{"id":"e54","color":"#FFFFFF","h":120,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**2 · Sign**\npath + query (draft_or_live, is_student, scoring…), sorted → HMAC-SHA256 with TOKEN_SECRET → append &s=<sig>","textAlign":"left","type":"shape","w":300,"x":370,"y":180}
+{"id":"e55","dash":true,"from":[520,340],"label":"3 · share_url + student_share_url","page":"p2","to":[120,340],"type":"arrow"}
+{"id":"e56","from":[120,410],"label":"4 · <iframe src> = the signed URL, rewritten to the iframe host","page":"p2","to":[920,410],"type":"arrow"}
+{"id":"e57","color":"#FFFFFF","h":120,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**5 · Verify** (when ENABLE_URL_SIGNATURE_VERIFICATION is on, or ?debug=1)\nstrip s, re-sort, recompute HMAC, constant-time compare","textAlign":"left","type":"shape","w":300,"x":770,"y":450}
+{"id":"e58","from":[920,610],"label":"6 · bad sig: opt-out, owner or admin?","page":"p2","to":[1320,610],"type":"arrow"}
+{"id":"e59","dash":true,"from":[920,680],"label":"7 · HTML shell → player loads in the iframe (or 403 Forbidden)","page":"p2","to":[120,680],"type":"arrow"}
+{"id":"e60","color":"#FFFFFF","h":110,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Draft previews** skip the API: the editor builds the draft URL itself, and the owner passes step 6 through their auth cookie.","textAlign":"left","type":"shape","w":456,"x":0,"y":760}
+{"id":"e61","color":"#FFFFFF","h":110,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Embedding guard**: a JIG framed by another site is refused unless it's marked embeddable; /module/… pages for JIGs only load in a same-host iframe.","textAlign":"left","type":"shape","w":456,"x":480,"y":760}
+{"id":"e62","color":"#FFFFFF","h":110,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Inside the iframe**, the player talks back to the popup with postMessage: Close and CloseButtonShown.","textAlign":"left","type":"shape","w":456,"x":960,"y":760}
+{"id":"e420","color":"#FFFFFF","h":120,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Not a secret gate**: the share-url endpoints need no sign-in, so anyone can get a valid signed link to a live asset. The signature only stops hand-edited parameters.","textAlign":"left","type":"shape","w":456,"x":0,"y":894}
+{"id":"e421","color":"#FFFFFF","h":120,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Opt-out**: requires_signature sits in jig / playlist / course_admin_data and defaults to true; admins can switch it off per asset. JIG codes use the same signing, with a play token inside the link.","textAlign":"left","type":"shape","w":456,"x":480,"y":894}
+{"id":"e422","color":"#FFFFFF","h":120,"kind":"rounded","page":"p2","size":"small","stroke":"ink","text":"**Deploy trap**: signing lives in ji_core, but the pages workflow watches backend/_core/rust/**, a path that no longer exists. A ji_core-only change redeploys the API and not pages.","textAlign":"left","type":"shape","w":456,"x":960,"y":894}
+{"id":"e63","page":"p3","size":"title","text":"How auth works","type":"text","x":0,"y":-230}
+{"id":"e64","page":"p3","text":"Signing in creates a session row and returns an encrypted PASETO token in an HttpOnly cookie, plus a CSRF value the app keeps in localStorage. Every API call must present both; the API then checks the session, the user's scopes and, for assets, ownership. Sandbox and release use different cookie names and domains, so their sessions never mix.","type":"text","wrap":1100,"x":0,"y":-150}
+{"id":"e65","color":"#D8F0DE","h":36,"kind":"rounded","page":"p3","size":"body","text":"Rust, in this repo","type":"shape","w":280,"x":1160,"y":-230}
+{"id":"e66","color":"#ECECEC","h":36,"kind":"rounded","page":"p3","size":"body","text":"Managed or third-party service","type":"shape","w":280,"x":1160,"y":-188}
+{"id":"e67","color":"#FFFFFF","h":36,"kind":"rounded","page":"p3","size":"body","stroke":"ink","text":"Step or note","type":"shape","w":280,"x":1160,"y":-146}
+{"id":"e68","page":"p3","size":"large","text":"Signing in","type":"text","x":0,"y":-50}
+{"id":"e69","dash":true,"from":[120,80],"head":"none","page":"p3","to":[120,470],"type":"arrow"}
+{"id":"e70","dash":true,"from":[520,80],"head":"none","page":"p3","to":[520,470],"type":"arrow"}
+{"id":"e71","dash":true,"from":[920,80],"head":"none","page":"p3","to":[920,470],"type":"arrow"}
+{"id":"e72","dash":true,"from":[1320,80],"head":"none","page":"p3","to":[1320,470],"type":"arrow"}
+{"id":"e73","color":"#D8F0DE","h":80,"kind":"rounded","page":"p3","size":"small","text":"**Browser**\nWASM app","type":"shape","w":240,"x":0,"y":0}
+{"id":"e74","color":"#D8F0DE","h":80,"kind":"rounded","page":"p3","size":"small","text":"**API**\n/v1/session","type":"shape","w":240,"x":400,"y":0}
+{"id":"e75","color":"#ECECEC","h":80,"kind":"rounded","page":"p3","size":"small","text":"**PostgreSQL**\nsession table","type":"shape","w":240,"x":800,"y":0}
+{"id":"e76","color":"#ECECEC","h":80,"kind":"rounded","page":"p3","size":"small","text":"**Google OAuth**\nonly for Google sign-in","type":"shape","w":240,"x":1200,"y":0}
+{"id":"e77","from":[120,140],"label":"1 · POST /v1/session (Basic email:password)","page":"p3","to":[520,140],"type":"arrow"}
+{"id":"e78","from":[520,200],"label":"2 · Google path instead: exchange the OAuth code, verify the id token","page":"p3","to":[1320,200],"type":"arrow"}
+{"id":"e79","from":[520,260],"label":"3 · insert session (scopes, 2-week expiry)","page":"p3","to":[920,260],"type":"arrow"}
+{"id":"e80","dash":true,"from":[520,330],"label":"4 · Set-Cookie: PASETO token + CSRF in body","page":"p3","to":[120,330],"type":"arrow"}
+{"id":"e81","color":"#FFFFFF","h":80,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**5 ·** CSRF saved to localStorage as X-CSRF","textAlign":"left","type":"shape","w":240,"x":0,"y":370}
+{"id":"e82","color":"#FFFFFF","h":90,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Cookie**: HttpOnly, Secure, SameSite=Lax; domain jigzi.org or sandbox.jigzi.org","textAlign":"left","type":"shape","w":300,"x":370,"y":370}
+{"id":"e83","page":"p3","size":"large","text":"Every authenticated API call","type":"text","x":0,"y":540}
+{"id":"e84","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Browser** sends the cookie + X-CSRF header","textAlign":"left","type":"shape","w":190,"x":0,"y":600}
+{"id":"e85","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Token** decrypts with TOKEN_SECRET (PASETO, 'authorized' footer)","textAlign":"left","type":"shape","w":190,"x":254,"y":600}
+{"id":"e86","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**CSRF** header matches the value inside the token","textAlign":"left","type":"shape","w":190,"x":508,"y":600}
+{"id":"e87","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Session** row live, not expired, user not blocked","textAlign":"left","type":"shape","w":190,"x":762,"y":600}
+{"id":"e88","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Scope mask** fits the route; one-time tokens are deleted on use","textAlign":"left","type":"shape","w":190,"x":1016,"y":600}
+{"id":"e89","color":"#FFFFFF","h":130,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Scope + ownership**: UserScope for the route, then authz() per asset (owner or admin) → handler runs","textAlign":"left","type":"shape","w":190,"x":1270,"y":600}
+{"id":"e90","from":"e84","fromSide":"right","page":"p3","to":"e85","toSide":"left","type":"arrow"}
+{"id":"e91","from":"e85","fromSide":"right","page":"p3","to":"e86","toSide":"left","type":"arrow"}
+{"id":"e92","from":"e86","fromSide":"right","page":"p3","to":"e87","toSide":"left","type":"arrow"}
+{"id":"e93","from":"e87","fromSide":"right","page":"p3","to":"e88","toSide":"left","type":"arrow"}
+{"id":"e94","from":"e88","fromSide":"right","page":"p3","to":"e89","toSide":"left","type":"arrow"}
+{"id":"e95","page":"p3","size":"body","text":"Any check fails → 401 Unauthorized. A missing scope → 403.","type":"text","x":0,"y":750}
+{"id":"e96","page":"p3","size":"large","text":"Other ways in","type":"text","x":0,"y":810}
+{"id":"e97","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Pages server** reads the same cookie so owners and admins can open unsigned play links","textAlign":"left","type":"shape","w":341,"x":0,"y":870}
+{"id":"e98","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Scheduler routes** accept only Google Cloud Scheduler: a user-agent check plus a Google-signed token verified against Google's JWKs","textAlign":"left","type":"shape","w":341,"x":365,"y":870}
+{"id":"e99","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Bearer path**: a token sent as Authorization: Bearer or ?access_token= skips the CSRF check. LOCAL_API_AUTH_OVERRIDE uses this.","textAlign":"left","type":"shape","w":341,"x":730,"y":870}
+{"id":"e100","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Sign out**: DELETE /v1/session removes the session row","textAlign":"left","type":"shape","w":341,"x":1095,"y":870}
+{"id":"e430","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Sign-up stages**: email + password (Argon2) → verify email with a one-time token → 1-hour session that can only create the profile → full session","textAlign":"left","type":"shape","w":341,"x":0,"y":1004}
+{"id":"e431","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Admin impersonation**: a session can carry impersonator_id; it stays valid only while that user holds the Admin scope","textAlign":"left","type":"shape","w":341,"x":365,"y":1004}
+{"id":"e432","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Blocked users** (user.blocked) fail every check. Signing in before the email is verified returns 403.","textAlign":"left","type":"shape","w":341,"x":730,"y":1004}
+{"id":"e433","color":"#FFFFFF","h":110,"kind":"rounded","page":"p3","size":"small","stroke":"ink","text":"**Sandbox extra gate**: the sandbox pages server also sits behind HTTP Basic auth (user jigzi)","textAlign":"left","type":"shape","w":341,"x":1095,"y":1004}
