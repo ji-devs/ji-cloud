@@ -71,12 +71,21 @@ impl PlayerPopup {
     }
 }
 
+/// The API signs the URL with its own pages origin, e.g. `https://sandbox.jigzi.org`
+/// even when the frontend runs locally against the sandbox API. The signature
+/// covers only the path and query, so the URL keeps those and is served from this
+/// frontend's iframe origin (in local dev, the `local-iframe` server).
 fn iframe_signed_url(signed_url: &str) -> String {
     let remote_target = &SETTINGS.get().unwrap_ji().remote_target;
-    let pages_url = remote_target.pages_url();
 
-    match signed_url.strip_prefix(&pages_url) {
+    match path_and_query(signed_url) {
         Some(route_path) => remote_target.spa_iframe(route_path),
         None => signed_url.to_string(),
     }
+}
+
+/// `https://host/a/b?c` -> `/a/b?c`. `None` if `url` is not absolute.
+fn path_and_query(url: &str) -> Option<&str> {
+    let (_scheme, rest) = url.split_once("://")?;
+    rest.find('/').map(|start| &rest[start..])
 }

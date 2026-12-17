@@ -98,7 +98,10 @@ export default [
             //     // host: '0.0.0.0',
             // }),
 
-            dev({
+            // Serve and live-reload only under --watch, so that a plain
+            // `rollup --config rollup.local.mjs` builds once and exits (used to
+            // pre-build apps that the watched app embeds, e.g. module players).
+            ...(process.env.ROLLUP_WATCH === "true" ? [dev({
                 dirs: [`dist/`],
                 port: APP_PORT,
                 // enable next line to serve on the network
@@ -117,7 +120,7 @@ export default [
                 })
             }),
 
-            livereload("dist"),
+            livereload("dist")] : []),
         ],
     },
 ];
