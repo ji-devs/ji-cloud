@@ -48,6 +48,21 @@ From `frontend/apps`, run the server **in the background** (it never exits):
 cd frontend/apps && cargo make local-main-no-media <app>
 ```
 
+With any `*-no-media` task, also run the elements server **in the background**
+(it never exits):
+
+```
+bash .claude/skills/frontend-dev/scripts/serve-elements.sh
+```
+
+Every app's dev page loads its web components from
+`http://localhost:4103/<app>/custom-elements.js`, but only the media server
+(`local-main`, `local-iframe-with-media`) serves port 4103. Without this
+script the `-no-media` tasks give a **blank page** and a
+`net::ERR_CONNECTION_REFUSED` for `custom-elements.js`. Start one copy even
+if you run two apps (main + iframe); the script exits if 4103 is already
+taken.
+
 `<app>` is one of the names in `frontend/available-app.mjs`, e.g. `home` (the
 main landing site), `user`, `asset/edit`, `asset/play`,
 `module/memory/edit`, `module/memory/play`, `dev/scratch/001`.
@@ -74,8 +89,17 @@ It's ready when the log shows `waiting for changes...` and this returns 200:
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4104/<app>/
 ```
 
-Then open **http://localhost:4104/<app>/** (e.g. http://localhost:4104/home/).
-Note the app name is in the path; `/` alone does not serve the app.
+Also check that the elements server is up:
+`curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4103/<app>/custom-elements.js`.
+
+**Which URL to open:** the dev server answers almost every path with the
+running app's `index.html`, so the URL decides only which **route** the app
+renders. Open a path that `Route::from_url` in
+`frontend/apps/crates/utils/src/routes.rs` matches. For `home`, the landing
+page is **http://localhost:4104/**, and `/home/search`, `/home/pricing` and so
+on are its other pages. `http://localhost:4104/home/` matches no route and
+renders an **empty page with no console error**. For other apps, look up their
+routes there (e.g. `/user/login`, `/asset/edit/...`).
 
 Only one `local-main*` app at a time, since they share port 4104. To work
 on a module editor and its player together, run the editor with
@@ -83,17 +107,26 @@ on a module editor and its player together, run the editor with
 
 ## 3. Stop
 
-Stop the background task you started (by its task id). Then confirm nothing
-is left listening:
+Stop the background tasks you started, by task id: the app server(s) and the
+elements server. Then confirm nothing is left listening:
 
 ```
-lsof -nP -iTCP:4104 -sTCP:LISTEN; lsof -nP -iTCP:4105 -sTCP:LISTEN
+for p in 4103 4104 4105 35729; do lsof -nP -iTCP:$p -sTCP:LISTEN; done
 ```
+
+(35729 is the live-reload server.)
 
 Only stop servers you started. If a port is taken by something else, tell the
 user rather than killing it.
 
 ## Troubleshooting
+
+- **Blank white page**: if `custom-elements.js` failed to load, the elements
+  server isn't running (see section 2). If it loaded and `#root` holds only an
+  empty `<main>`, the URL doesn't match a route (e.g. `/home/` instead of `/`).
+- **`WebAssembly.instantiateStreaming(): ... fell off end` on first load**:
+  the page fetched the `.wasm` file while a build was still writing it. Reload
+  once the log shows `waiting for changes...`.
 
 - **`npm install` in `frontend/elements` fails with E401**:
   `FONTAWESOME_NPM_AUTH_TOKEN` isn't in the environment. Run `setup.sh`, which
