@@ -41,7 +41,19 @@ else
         warn "LOCAL_CDN_MEDIA_DIR=$media does not exist on this machine (probably a teammate's path). Set it to your ji-cloud-media checkout or \"\", and use the *-no-media tasks."
     fi
 
-    for v in LOCAL_PAGES_URL LOCAL_PAGES_URL_IFRAME LOCAL_FRONTEND_URL; do
+    for v in LOCAL_UPLOADS_URL LOCAL_MEDIA_URL LOCAL_LEGACY_URL; do
+        val="$(env_val "$v")"
+        if [ -n "$val" ]; then ok "$v=$val"; else warn "$v unset - set it as in .env.sample (sandbox/CDN URL), or that content tries localhost and fails"; fi
+    done
+
+    iframe="$(env_val LOCAL_PAGES_URL_IFRAME)"
+    if [ "$iframe" = "http://localhost:4105" ]; then
+        ok "LOCAL_PAGES_URL_IFRAME=$iframe"
+    else
+        fail "LOCAL_PAGES_URL_IFRAME=${iframe:-<unset>} - set it to \"http://localhost:4105\" so JIG players and module iframes load from the local-iframe dev server (the sandbox pages site asks for a password)"
+    fi
+
+    for v in LOCAL_PAGES_URL LOCAL_FRONTEND_URL; do
         [ -n "$(env_val "$v")" ] && warn "$v is set - links between apps will leave localhost. Usually leave this commented out."
     done
 fi

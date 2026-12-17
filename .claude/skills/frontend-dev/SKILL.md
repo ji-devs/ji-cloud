@@ -1,6 +1,6 @@
 ---
 name: frontend-dev
-description: Set up and run the ji-cloud frontend locally with live rebuild/reload (cargo make local-* in frontend/apps), pointed at the sandbox API. Use when asked to start, stop or restart the frontend dev server, run a specific app or module (home, user, asset/edit, module/*/edit|play, ...), do first-time frontend setup, or fix the local .env.
+description: Set up and run the ji-cloud frontend locally with live rebuild/reload (cargo make local-* in frontend/apps), pointed at the sandbox API. Use when asked to start, stop or restart the frontend dev server, run a specific app or module (home, user, asset/edit, module/*/edit|play, ...), play or preview JIGs locally, do first-time frontend setup, or fix the local .env.
 ---
 
 # Frontend dev servers
@@ -33,10 +33,18 @@ Fix any `FAIL` lines before continuing. Notes on what it checks:
   - `LOCAL_CDN_MEDIA_DIR`: path to a local `ji-cloud-media` checkout. Set
     it to `""` if you don't have one, and use the `*-no-media` tasks.
 - **Must be set for frontend-only work:** `LOCAL_API_URL`,
-  `LOCAL_UPLOADS_URL`, `LOCAL_MEDIA_URL` (sandbox / `media.jigzi.org`).
-- **Leave unset:** `LOCAL_PAGES_URL`, `LOCAL_PAGES_URL_IFRAME`,
-  `LOCAL_FRONTEND_URL`. If they're set, links between apps go to sandbox
-  instead of staying on localhost.
+  `LOCAL_UPLOADS_URL`, `LOCAL_MEDIA_URL`, `LOCAL_LEGACY_URL` (values as in
+  `.env.sample`). Without `LOCAL_LEGACY_URL`, legacy JIGs fetch their slides
+  from `localhost:4106`, and the legacy player panics in `base/state.rs`.
+- **`LOCAL_PAGES_URL_IFRAME="http://localhost:4105"`**: iframes (the JIG/
+  playlist player popup, module previews in the editors, the module players
+  inside `asset/play`) load from the `local-iframe` server. If it points at
+  sandbox, the iframe asks for the sandbox site's password. Setup fails if it's
+  set to anything else.
+- **Leave unset:** `LOCAL_PAGES_URL`, `LOCAL_FRONTEND_URL`. If they're set,
+  links between apps go to sandbox instead of staying on localhost.
+
+If you edit `.env` for the user, change only these non-secret URL lines.
 - Tools: `cargo-make` (`cargo install cargo-make`), node/npm. The Rust nightly
   toolchain comes from `rust-toolchain.toml`.
 
@@ -92,9 +100,16 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4104/<app>/
 Also check that the elements server is up:
 `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4103/<app>/custom-elements.js`.
 
-**Which URL to open:** the dev server answers almost every path with the
-running app's `index.html`, so the URL decides only which **route** the app
-renders. Open a path that `Route::from_url` in
+**What a dev server serves:** everything under `frontend/apps/dist/`. For a
+path that isn't a file, it picks the app by URL prefix (`/asset/play/...` →
+`dist/asset/play/index.html`; anything without a matching prefix → `home`).
+So **either** server can serve any app that has been built into `dist`. But
+each server **rebuilds only the app it was started with**, and an app that
+was never built gives `File doesn't exist. You might have to build this entry
+first` (404).
+
+**Which URL to open:** within an app, the URL decides only which **route**
+it renders. Open a path that `Route::from_url` in
 `frontend/apps/crates/utils/src/routes.rs` matches. For `home`, the landing
 page is **http://localhost:4104/**, and `/home/search`, `/home/pricing` and so
 on are its other pages. `http://localhost:4104/home/` matches no route and
@@ -105,16 +120,53 @@ Only one `local-main*` app at a time, since they share port 4104. To work
 on a module editor and its player together, run the editor with
 `local-main-no-media` and the player with `local-iframe` in parallel.
 
+### Playing JIGs (home, search, student code, …)
+
+Playing a JIG goes through three apps: the page (e.g. `home`) opens the
+**`asset/play`** player in an iframe on 4105, and the player loads each
+**module player** (`module/<kind>/play`, e.g. `module/legacy/play`) in an
+iframe on the same origin. To make **Play** work:
+
+1. Run the page app on 4104 (as above), then `asset/play` on 4105 **in the
+   background**. Start it after the first server says `waiting for
+   changes...`, so the two first builds don't contend:
+   ```
+   cd frontend/apps && cargo make local-iframe asset/play
+   ```
+   Ready check: `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4105/asset/play/`.
+   Its live reload falls back to port 35730 on its own.
+2. Build the module players once (no watcher, no server; ~1–2 min each),
+   either the kinds you need or all of them (~20+ min):
+   ```
+   bash .claude/skills/frontend-dev/scripts/build-apps.sh module/legacy/play module/memory/play
+   bash .claude/skills/frontend-dev/scripts/build-apps.sh --players
+   ```
+   Most sandbox content is `legacy`. To find which ones are missing, open a
+   JIG and look for 404s on `localhost:4105/module/<kind>/play/...` in the
+   network list. They stay in `dist` across restarts. Re-run the script for an
+   app after changing its code or `.env`, since these builds aren't watched.
+
+To work **on** a module player, run it with `local-iframe` instead of
+`asset/play`. The pre-built `asset/play` in `dist` keeps working from either
+server.
+
+The API signs the player URL with its own host (`sandbox.jigzi.org`). The
+player popup keeps only the path and query and swaps in
+`LOCAL_PAGES_URL_IFRAME`
+(`frontend/apps/crates/components/src/player_popup/dom.rs`). The signature
+covers only the path and query, and the local server doesn't check it anyway.
+
 ## 3. Stop
 
 Stop the background tasks you started, by task id: the app server(s) and the
 elements server. Then confirm nothing is left listening:
 
 ```
-for p in 4103 4104 4105 35729; do lsof -nP -iTCP:$p -sTCP:LISTEN; done
+for p in 4103 4104 4105 35729 35730; do lsof -nP -iTCP:$p -sTCP:LISTEN; done
 ```
 
-(35729 is the live-reload server.)
+(35729/35730 are the live-reload servers of the first and second app
+server.)
 
 Only stop servers you started. If a port is taken by something else, tell the
 user rather than killing it.
@@ -137,7 +189,18 @@ user rather than killing it.
   `.env`. Point it at `https://api.sandbox.jigzi.org`, or run the backend
   (`cd backend/api && cargo make dev`, which needs DB and other secrets).
 - **`.env` changes not picked up**: env is read at build start, so restart
-  the server.
+  the server, and re-run `build-apps.sh` for apps built with it.
+- **Sign-in box for `https://sandbox.jigzi.org` when playing a JIG**:
+  `LOCAL_PAGES_URL_IFRAME` isn't `http://localhost:4105` (run `setup.sh`), or
+  the server was started before it was set.
+- **`File doesn't exist. You might have to build this entry first` inside the
+  player**: that module player isn't built. See "Playing JIGs".
+- **Legacy player: "Oops! There is a problem" / panic in
+  `module/legacy/play/src/base/state.rs`**, after a failed request to
+  `localhost:4106`: `LOCAL_LEGACY_URL` is unset.
+- **Firebase `403 PERMISSION_DENIED` (analytics/installations) and a 401 on
+  `/v1/user/me/profile`** in the console: expected on localhost when logged
+  out, and harmless.
 - **Need to see console/network errors**: use the Chrome DevTools MCP
   (`chrome-devtools`, configured in `.mcp.json`) on the running app.
   It runs with `--isolated`, so each session gets its own temporary Chrome
