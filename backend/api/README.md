@@ -37,10 +37,9 @@ reset the database after creating/editing a database file
 sqlx db drop -y && sqlx db create && sqlx migrate run
 ```
 
-Add final edits and save query data to sqlx-data.json in the current director
+After changing queries, save the offline query data (in `.sqlx/`, which CI builds from) and commit it:
 ```bash
-cargo sqlx prepare -- --lib
-cargo sqlx prepare -- --test integration
+cargo sqlx prepare
 ```
 
 

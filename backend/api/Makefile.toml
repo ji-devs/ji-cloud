@@ -38,17 +38,17 @@ run_task = { name = [ "google-sql-proxy", "server-local-proxy", ], parallel = tr
 
 [tasks.server-local-proxy]
 command = "systemfd"
-args = ["--no-pid", "-s", "http::8080", "--", "cargo", "watch", "-w", "../../config/rust/src", "-w", "../../shared/rust/src", "-w", "../ji_core/src", "-w", ".", "-x", "run -- local sqlproxy"]
+args = ["--no-pid", "-s", "http::8080", "--", "cargo", "watch", "-w", "../../shared/rust/src", "-w", "../ji_core/src", "-w", ".", "-x", "run -- local sqlproxy"]
 
 [tasks.dev]
 run_task = { name = [ "server-local"] }
 
 [tasks.server-local]
 command = "systemfd"
-args = ["--no-pid", "-s", "http::8080", "--", "cargo", "watch", "-w", "../../config/rust/src", "-w", "../../shared/rust/src", "-w", "../ji_core/src", "-w", ".", "-x", "run -- local"]
+args = ["--no-pid", "-s", "http::8080", "--", "cargo", "watch", "-w", "../../shared/rust/src", "-w", "../ji_core/src", "-w", ".", "-x", "run -- local"]
 
-# note: this doesn't currently work, because `cloud-sql-proxy` doesn't exist.
+# Proxies the sandbox database to localhost:6432. Needs the v1 `cloud_sql_proxy` binary on PATH.
 [tasks.google-sql-proxy]
 env = { CARGO_MAKE_SCRIPT_FORCE_PIPE_STDIN = true }
-command = "yarn"
-args = ["--cwd", "./../build-utils", "cloud-sql-proxy"]
+command = "npm"
+args = ["--prefix", "../../build-utils", "run", "cloud-sql-proxy-sandbox"]

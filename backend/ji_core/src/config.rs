@@ -4,8 +4,6 @@
 pub const JWK_ISSUER_URL: &str = "https://accounts.google.com";
 /// URL to JWK verifier
 pub const JWK_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
-/// Service name for handling Auditlog push events
-pub const EVENTARC_AUDITLOG_SERVICE_NAME: &str = "cloudaudit.googleapis.com";
 
 //////////////
 // Database

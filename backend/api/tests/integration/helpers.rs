@@ -83,7 +83,6 @@ pub async fn initialize_server_and_get_db(
     let jwk_verifier = ji_cloud_api::jwk::create_verifier(JwkAudiences {
         oauth_client: "".to_string(),
         api: "".to_string(),
-        media_watch: "".to_string(),
     });
 
     // Gets database url
@@ -114,7 +113,6 @@ pub async fn initialize_server_and_get_db(
     // todo: cache this.
     let settings = RuntimeSettings::new(
         RemoteTarget::Local,
-        0,
         0,
         0,
         None,
