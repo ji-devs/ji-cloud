@@ -85,6 +85,9 @@ section.top-circles button-rect {
 .top-members .members .row .cell.name {
     font-weight: 500;
 }
+.top-members .members .row .cell.name img-ui {
+    display: none;
+}
 .top-members .members .row .cell.flag img-ui {
     width: 37px;
 }
@@ -110,35 +113,32 @@ section.top-circles button-rect {
     .top-members .members .row .cell.index {
         padding-inline: 8px;
     }
-    .top-members .members .row .cell.image,
-    .top-members .members .row .cell.flag img-ui {
-        grid-area: 1 / 2;
-    }
     .top-members .members .row .cell.image profile-image {
         width: 40px;
         height: 40px;
         --profile-image-font-size: 18px;
     }
     .top-members .members .row .cell.name {
-        height: auto;
-        align-self: center;
+        row-gap: 2px;
+    }
+    .top-members .members .row .cell.name span {
         display: -webkit-box;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
+        -webkit-line-clamp: 2;
         overflow: hidden;
         overflow-wrap: anywhere;
         line-height: 20px;
     }
-    .top-members .members .row .cell-header.flag {
-        display: none;
+    .top-members .members .row .cell.name span:only-child {
+        -webkit-line-clamp: 3;
     }
+    .top-members .members .row .cell.name img-ui {
+        display: block;
+        width: 30px;
+    }
+    .top-members .members .row .cell-header.flag,
     .top-members .members .row .cell.flag {
-        display: contents;
-    }
-    .top-members .members .row .cell.flag img-ui {
-        width: 22px;
-        place-self: end;
-        margin: 0 -4px 16px 0;
+        display: none;
     }
     .top-members .members .row .cell.creation-count,
     .top-members .members .row .cell-header.creation-count {

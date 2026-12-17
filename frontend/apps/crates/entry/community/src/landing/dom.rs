@@ -198,6 +198,14 @@ impl Component<CommunityLanding> for Rc<CommunityLanding> {
 
 impl CommunityLanding {
     fn render_member(self: &Rc<Self>, member: &PublicUser, index: usize) -> Dom {
+        let render_flag = || {
+            member.country_short.as_ref().map(|country_short| {
+                html!("img-ui", {
+                    .prop("path", format!("flags/{}.webp", country_short))
+                })
+            })
+        };
+
         utils::link!(Route::Community(CommunityRoute::Members(CommunityMembersRoute::Member(member.id))), {
             .class("row")
             .child(html!("span", {
@@ -222,19 +230,15 @@ impl CommunityLanding {
             .child(html!("span", {
                 .class("cell")
                 .class("name")
-                .text(&format!("{} {}", member.given_name, member.family_name))
+                .child(html!("span", {
+                    .text(&format!("{} {}", member.given_name, member.family_name))
+                }))
+                .children(render_flag())
             }))
             .child(html!("span", {
                 .class("cell")
                 .class("flag")
-                .apply(|mut dom| {
-                    if let Some(country_short) = &member.country_short {
-                        dom = dom.child(html!("img-ui", {
-                            .prop("path", format!("flags/{}.webp", country_short))
-                        }))
-                    }
-                    dom
-                })
+                .children(render_flag())
             }))
             .child(html!("span", {
                 .class("cell")
