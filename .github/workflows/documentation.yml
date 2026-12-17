@@ -87,16 +87,15 @@ jobs:
           name: temp-docs
           path: temp-docs
 
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ github.ref == 'refs/heads/master' && secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY || secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # FIREBASE_TOKEN is a `firebase login:ci` token (deprecated by Firebase, but still accepted).
+      # The CI service accounts have no Firebase access, so they can't be used here without IAM changes.
       - name: Deploy to Firebase Hosting
         env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           PROJECT: ${{ github.ref == 'refs/heads/master' && 'ji-cloud' || 'ji-cloud-developer-sandbox' }}
           SITE: ${{ github.ref == 'refs/heads/master' && 'ji-cloud-docs' || 'ji-cloud-sandbox-docs' }}
         run: npx --yes firebase-tools@16 deploy --project "$PROJECT" --only "hosting:$SITE" --non-interactive
