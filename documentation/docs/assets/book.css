@@ -1,4 +1,13 @@
-:root { --book-accent: #2f5bd3; --book-tint: #eff3ff; --book-line: #d1dcff; }
+/* Jigzi brand blue (theme_color in jigzi.org/manifest.json) */
+:root { --book-accent: #3558af; --book-tint: #eff3ff; --book-line: #d1dcff; }
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #3558af; --md-primary-fg-color--light: #6ca1fc; --md-primary-fg-color--dark: #26407f;
+  --md-primary-bg-color: #fff; --md-primary-bg-color--light: #ffffffb3;
+}
+[data-md-color-accent="custom"] { --md-accent-fg-color: #26407f; --md-accent-fg-color--transparent: #3558af1a; }
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] { --md-primary-fg-color: #a7bdff; --md-typeset-a-color: #a7bdff; }
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] { --md-accent-fg-color: #c3d2ff; }
+.md-header__button.md-logo img { height: 1.5rem; width: auto }
 [data-md-color-scheme="slate"] { --book-accent: #a7bdff; --book-tint: #202c46; --book-line: #425584; }
 .md-typeset h1 { font-weight: 700; letter-spacing: -.03em; text-wrap: balance }
 .md-typeset h2 { font-weight: 650; letter-spacing: -.015em; text-wrap: balance }

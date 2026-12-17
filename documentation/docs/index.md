@@ -1,4 +1,4 @@
-# Ji Cloud developer book
+# Jigzi developer book
 
 How [Jigzi](https://jigzi.org), Jewish Interactive's platform for creating and playing learning activities ("JIGs"), is built, run and deployed. The code is in [ji-devs/ji-cloud](https://github.com/ji-devs/ji-cloud).
 { .lead }
@@ -33,6 +33,6 @@ For the big picture, read [Hosting and deployment](operations/index.md) and the 
 
 ## About this book
 
-The book is built with [Zensical](https://zensical.org) from `documentation/` in the repo, and published by `.github/workflows/documentation.yml` on every push to `sandbox` (to [ji-cloud-sandbox-docs.firebaseapp.com/book](https://ji-cloud-sandbox-docs.firebaseapp.com/book/)) or `master`. The same deploy publishes the [`shared` crate's API docs](https://ji-cloud-sandbox-docs.firebaseapp.com/crate/shared/).
+The book is built with [Zensical](https://zensical.org) from `documentation/` in the repo. `.github/workflows/documentation.yml` publishes it to GitHub Pages at [ji-devs.github.io/ji-cloud/book](https://ji-devs.github.io/ji-cloud/book/) on every push to `sandbox`, together with the [`shared` crate's API docs](https://ji-devs.github.io/ji-cloud/crate/shared/).
 
-To edit it, change the Markdown under `documentation/docs/` and add new pages to `nav` in `documentation/zensical.toml`. Preview with live reload: `cargo make dev` in `documentation/` (needs [uv](https://docs.astral.sh/uv/)), then open <http://127.0.0.1:8000/book/>. `cargo make build` runs the same strict build as CI, which fails on broken links.
+To edit it, change the Markdown under `documentation/docs/` and add new pages to `nav` in `documentation/zensical.toml`. Preview with live reload: `cargo make dev` in `documentation/` (needs [uv](https://docs.astral.sh/uv/)), then open <http://127.0.0.1:8000/ji-cloud/book/>. `cargo make build` runs the same strict build as CI, which fails on broken links.

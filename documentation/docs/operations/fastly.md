@@ -1,19 +1,24 @@
-# Fastly CDN
+# Fastly
 
-Fastly serves the static hosts `frontend.*`, `uploads.*` and `media.jigzi.org`, each with a Cloud Storage bucket as its origin (see [Google Cloud](google-cloud.md#buckets)). `legacy.jigzi.org` is also a bucket; whether it's behind Fastly isn't recorded in the repo. Whether anything caches in front of the API and pages servers (on Cloud Run) isn't recorded in the repo.
+Fastly is the CDN in front of the static hosts `frontend.*`, `uploads.*` and `media.jigzi.org`. Each one's origin is a Cloud Storage bucket (see [Buckets](google-cloud.md#buckets)).
+{ .lead }
+
+The repo doesn't record whether `legacy.jigzi.org`, the API or the pages server sit behind Fastly or another cache.
 
 ## Purging
 
-The functions in `backend/fastly-purge/index.js` run on every file added or changed (`google.storage.object.finalize`) in the frontend (release and sandbox), uploads (release and sandbox) and media buckets. For each file they:
+Cloud Functions (`backend/fastly-purge/index.js`) run whenever a file is added or changed in the frontend, uploads or media buckets. For each file they:
 
-1. set its cache headers: `no-cache, no-store` for `.html`, `.css` and `.js`, `public, max-age=86400` for everything else, plus `contentType: application/wasm` for `.wasm`
-2. send an HTTP `PURGE` request for its public URL
+1. Set its cache headers: `no-cache, no-store` for `.html`, `.css` and `.js`, and `public, max-age=86400` for everything else. `.wasm` files also get `contentType: application/wasm`.
+2. Send an HTTP `PURGE` request for its public URL.
 
-Deleting a file doesn't purge it; purge by hand in the Fastly console if needed. The legacy bucket isn't purged automatically.
+!!! note
+    Deleting a file doesn't purge it; purge by hand in the Fastly console if needed. The legacy bucket isn't purged automatically.
 
-## Service settings (unverified)
+## Service settings
 
-From the original setup guide; these live in the Fastly console, not the repo.
+!!! note "Unverified"
+    From the original setup guide. These settings live in the Fastly console, not the repo.
 
 - Each origin has a host request condition so it only serves its domain (e.g. `req.http.host == "media.jigzi.org"`).
 - Objects are cached at the edge for a year and purged as above:

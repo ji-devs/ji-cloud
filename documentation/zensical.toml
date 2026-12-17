@@ -1,8 +1,8 @@
 [project]
-site_name = "Ji Cloud Docs"
+site_name = "Developer Book"
 site_description = "Developer book for Jigzi: setup, frontend, backend and operations."
-# Published under /book/ on the docs Firebase site (see .github/workflows/documentation.yml).
-site_url = "https://ji-cloud-sandbox-docs.firebaseapp.com/book/"
+# Published to GitHub Pages by .github/workflows/documentation.yml
+site_url = "https://ji-devs.github.io/ji-cloud/book/"
 repo_url = "https://github.com/ji-devs/ji-cloud"
 repo_name = "ji-devs/ji-cloud"
 edit_uri = "edit/sandbox/documentation/docs/"
@@ -36,7 +36,7 @@ nav = [
     ] },
   ] },
   { "Backend" = [
-    { "Running, testing, deploying" = "backend/index.md" },
+    { "Running, testing and deploying" = "backend/index.md" },
     { "Shared code and endpoints" = "backend/shared.md" },
     { "Authentication" = "backend/auth.md" },
     { "Uploads" = "backend/uploads.md" },
@@ -61,8 +61,8 @@ nav = [
 ]
 
 [project.theme]
-logo = "assets/icon.png"
-favicon = "assets/icon.png"
+logo = "assets/jigzi-logo.svg"
+favicon = "assets/favicon.ico"
 font = false
 language = "en"
 features = [
@@ -85,18 +85,24 @@ features = [
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
@@ -111,3 +117,5 @@ pymdownx.details = {}
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+pymdownx.tasklist.custom_checkbox = true

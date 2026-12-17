@@ -1,6 +1,9 @@
 # Google Cloud
 
-There are two projects: **`ji-cloud`** (release) and **`ji-cloud-developer-sandbox`** (sandbox). Most things exist once per environment: Cloud Run services get a `-sandbox` suffix, Cloud Functions a `Release`/`Sandbox` suffix, and buckets a `ji-cloud-sandbox-` prefix. The media and legacy buckets exist only once, shared by both; the media bucket and `purgeMedia` are in the release project.
+Everything except the CDN runs in two Google Cloud projects: **`ji-cloud`** (release) and **`ji-cloud-developer-sandbox`** (sandbox).
+{ .lead }
+
+Most things exist once per environment: Cloud Run services get a `-sandbox` suffix, Cloud Functions a `Release`/`Sandbox` suffix, and buckets a `ji-cloud-sandbox-` prefix. The media and legacy buckets exist only once, shared by both; the media bucket and `purgeMedia` are in the release project.
 
 ## What runs where
 
@@ -33,14 +36,15 @@ Cloud Scheduler calls these API endpoints (`backend/api/src/http/endpoints/sched
 
 - `POST /v1/scheduler/update-algolia`: sync changed rows to Algolia
 - `POST /v1/scheduler/media-clean`: delete uploads that were never processed
-- `POST /v1/scheduler/translate-descriptions`
-- `POST /v1/scheduler/expired-emails-clean`
+- `POST /v1/scheduler/translate-descriptions`: translate asset descriptions with Google Translate
+- `POST /v1/scheduler/expired-emails-clean`: delete user accounts whose email-verification link expired before they verified
 
-The schedules themselves are configured in the console, not in the repo.
+The schedules themselves are set in the console, not in the repo.
 
-## Console setup (unverified)
+## Console setup
 
-The following is the original setup guide. It can't be checked from the repo, so confirm in the console before relying on it.
+!!! note "Unverified"
+    From the original setup guide. It can't be checked from the repo, so confirm it in the console before relying on it.
 
 - Each Cloud Run service has its own service account, with Cloud SQL Client, Secret Manager Secret Accessor, and Storage Admin on any bucket it writes to. The CI service account needs `Service Account User` on it.
 - Buckets are public (`allUsers` as Object Viewer) and sit behind Fastly.

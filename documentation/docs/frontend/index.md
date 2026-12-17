@@ -1,16 +1,32 @@
 # Frontend overview
 
-The site is a set of single-page apps, one per area: `home`, `user`, `community`, `classroom`, `kids`, `admin`, the asset editor and player (`asset/edit`, `asset/play`), and an editor and player for each module kind (`module/<kind>/edit`, `module/<kind>/play`). The full list is in `frontend/available-app.mjs`.
+The site is a set of single-page apps written in Rust and compiled to WebAssembly, with their markup and styles in custom elements.
+{ .lead }
 
-Each app has two halves:
+## One app per area
 
-- **Rust** (`frontend/apps/crates/entry/<app>`, plus the shared `components` and `utils` crates): written with [dominator](https://github.com/Pauan/rust-dominator) and compiled to Wasm. It owns state, routing, events and API calls, using the request/response types from the `shared` crate.
-- **Elements** (`frontend/elements`): custom elements written with lit-element. They own markup and styles. Rust creates them by tag name, sets their properties and slots, and listens to their events.
+There's an app for each part of the site: `home`, `user`, `community`, `classroom`, `kids` and `admin`; the asset editor and player (`asset/edit`, `asset/play`); and an editor and a player for each module kind (`module/<kind>/edit`, `module/<kind>/play`). The full list is in `frontend/available-app.mjs`.
 
-In the browser, the `pages` server sends the app's HTML page. It loads the app's `custom-elements.js` and Wasm from the frontend CDN, and the app then talks to the API (`api.jigzi.org` / `api.sandbox.jigzi.org`). Editors and the player show other apps in iframes, such as a module's player inside its editor, or module players inside `asset/play`. The apps talk to each other with `postMessage` (`frontend/apps/crates/utils/src/iframe.rs`).
+## Two halves of each app
 
-See also:
+| | Rust | Elements |
+|---|---|---|
+| **Where** | `frontend/apps/crates/entry/<app>`, plus the shared `components` and `utils` crates | `frontend/elements` |
+| **Built with** | [dominator](https://github.com/Pauan/rust-dominator), compiled to Wasm | lit-element (web components) |
+| **Owns** | state, routing, events, API calls | markup and styles |
 
-- [Elements and Stories](elements/index.md): how to write elements
-- [Frontend pipeline](pipeline.md): from code to deploy
-- [Dev mode commands](../getting-started/dev-commands.md): running apps locally
+Rust creates elements by tag name, sets their properties and slots, and listens to their events. API requests and responses use types from the `shared` crate, so the frontend and backend can't disagree about them.
+
+## In the browser
+
+1. The `pages` server sends the app's HTML page.
+2. The page loads the app's `custom-elements.js` and Wasm from the frontend CDN.
+3. The app talks to the API (`api.jigzi.org`, or `api.sandbox.jigzi.org`).
+
+Editors and the player show other apps in iframes: a module's player inside its editor, and module players inside `asset/play`. The apps talk to each other with `postMessage` (`frontend/apps/crates/utils/src/iframe.rs`).
+
+## Read next
+
+- [From code to deploy](pipeline.md)
+- [Running apps](../getting-started/dev-commands.md)
+- [Why custom elements](elements/index.md)
