@@ -109,6 +109,20 @@ pub struct Metadata {
     image_url: Option<String>,
 }
 
+/// Optional override for the base URL the app bundles load from, for a pages
+/// service that serves a different frontend build (e.g. from a prefix in the
+/// frontend bucket). Unset or empty means the target's own frontend URL.
+const ENV_FRONTEND_URL: &str = "PAGES_FRONTEND_URL";
+
+fn spa_bundle_url(settings: &RuntimeSettings, app: &str, path: &str) -> String {
+    match std::env::var(ENV_FRONTEND_URL) {
+        Ok(base) if !base.trim().is_empty() => {
+            format!("{}/{}/{}", base.trim().trim_end_matches('/'), app, path)
+        }
+        _ => settings.remote_target().spa_url(app, path),
+    }
+}
+
 fn spa_template(
     settings: &RuntimeSettings,
     spa: SpaPage,
@@ -123,14 +137,14 @@ fn spa_template(
     };
 
     let info = SpaPageInfo {
-        app_js: settings
-            .remote_target()
-            .spa_url(&*spa.as_str(), "js/index.js"),
+        app_js: spa_bundle_url(settings, &spa.as_str(), "js/index.js"),
         app_css: settings.remote_target().static_url("head.css"),
         app_favicon: settings.remote_target().static_url("favicon.ico"),
-        app_custom_elements_js: settings
-            .remote_target()
-            .spa_url(&*spa.as_str(), "elements/custom-elements.js"),
+        app_custom_elements_js: spa_bundle_url(
+            settings,
+            &spa.as_str(),
+            "elements/custom-elements.js",
+        ),
         metadata,
         firebase: matches!(spa, SpaPage::User),
         google_maps_url,
