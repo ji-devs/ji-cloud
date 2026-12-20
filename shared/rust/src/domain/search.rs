@@ -1,5 +1,8 @@
 //! types for searching
 
+/// Hebrew text normalization for search (niqqud stripping, prefix variants).
+pub mod hebrew;
+
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
 use strum_macros::EnumIter;

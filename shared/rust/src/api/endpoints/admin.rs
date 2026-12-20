@@ -1,11 +1,12 @@
 use super::ApiEndpoint;
 use crate::domain::admin::{
-    AdminSchoolAccountPath, AdminSchoolsPath, AdminSendPasswordResetPath,
+    AdminSchoolAccountPath, AdminSchoolsPath, AdminSearchSettingsPath, AdminSendPasswordResetPath,
     AdminSwitchToBasicAuthPath, AdminVerifySchoolPath, DeleteUserAccountPath,
     GetAdminSchoolAccountResponse, ImportSchoolNamesPath, InviteSchoolUsersPath,
     InviteSchoolUsersRequest, InviteSchoolUsersResponse, RemoveUserFromSchoolPath, SchoolNamesPath,
-    SearchSchoolsParams, SearchSchoolsResponse, SetAccountTierOverridePath,
-    SetInternalSchoolNamePath, UpdateSchoolNamePath, VerifySchoolRequest,
+    SearchSchoolsParams, SearchSchoolsResponse, SearchSettingsResponse, SetAccountTierOverridePath,
+    SetInternalSchoolNamePath, UpdateSchoolNamePath, UpdateSearchSettingsRequest,
+    VerifySchoolRequest,
 };
 use crate::domain::billing::{PlanTier, SchoolName, SchoolNameId, SchoolNameValue};
 use crate::domain::user::UserId;
@@ -211,4 +212,24 @@ impl ApiEndpoint for RemoveUserFromSchool {
     type Res = ();
     type Err = AccountError;
     const METHOD: Method = Method::Post;
+}
+
+/// Get the search settings (activity-text translation) and the cost estimate.
+pub struct GetSearchSettings;
+impl ApiEndpoint for GetSearchSettings {
+    type Path = AdminSearchSettingsPath;
+    type Req = ();
+    type Res = SearchSettingsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Update the search settings. Returns the updated settings.
+pub struct UpdateSearchSettings;
+impl ApiEndpoint for UpdateSearchSettings {
+    type Path = AdminSearchSettingsPath;
+    type Req = UpdateSearchSettingsRequest;
+    type Res = SearchSettingsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Patch;
 }

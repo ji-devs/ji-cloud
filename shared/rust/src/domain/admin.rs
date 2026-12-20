@@ -164,3 +164,95 @@ make_path_parts!(AdminSwitchToBasicAuthPath => "/v1/admin/users/{}/basic-auth" =
 make_path_parts!(AdminSendPasswordResetPath => "/v1/admin/users/{}/password-reset" => UserId);
 
 make_path_parts!(RemoveUserFromSchoolPath => "/v1/admin/schools/{}/users" => SchoolId);
+
+make_path_parts!(AdminSearchSettingsPath => "/v1/admin/search-settings");
+
+/// Google Translate codes of the languages activity text can be translated
+/// into: the 13 JIG languages. Hebrew is `iw` here (Google's code), `he` in
+/// JIG languages.
+pub const CONTENT_TRANSLATION_LANGUAGES: [&str; 13] = [
+    "en", "iw", "es", "pt", "ru", "fr", "nl", "sv", "ar", "de", "hu", "it", "yi",
+];
+
+/// Price used for the cost estimate: dollars per million characters sent to
+/// Google Translate.
+pub const CONTENT_TRANSLATION_USD_PER_MILLION_CHARS: f64 = 20.0;
+
+/// Maps a JIG language code to the Google Translate code (`he` → `iw`).
+#[must_use]
+pub fn jig_language_to_google(code: &str) -> &str {
+    match code {
+        "he" => "iw",
+        other => other,
+    }
+}
+
+/// Maps a Google Translate language code to the JIG language code (`iw` → `he`).
+#[must_use]
+pub fn google_language_to_jig(code: &str) -> &str {
+    match code {
+        "iw" => "he",
+        other => other,
+    }
+}
+
+/// Search settings, as returned to admins.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchSettingsResponse {
+    /// Whether activity text is machine-translated for search. Off by default;
+    /// while off, nothing is translated or spent.
+    pub content_translation_enabled: bool,
+
+    /// Target languages (Google codes, see [`CONTENT_TRANSLATION_LANGUAGES`]).
+    pub content_translation_languages: Vec<String>,
+
+    /// Maximum number of characters that may be sent to Google Translate.
+    pub content_translation_char_budget: i64,
+
+    /// Characters sent to Google Translate so far.
+    pub content_translation_chars_used: i64,
+
+    /// What translating the remaining activity text would cost.
+    pub estimate: ContentTranslationEstimate,
+}
+
+/// Estimate of the work left for the activity-text translation job.
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentTranslationEstimate {
+    /// Published JIGs whose activity text isn't translated for the current
+    /// language list yet.
+    pub jig_count: i64,
+
+    /// Characters that would be sent to Google Translate.
+    pub chars: i64,
+
+    /// Estimated cost in US dollars.
+    pub cost_usd: f64,
+}
+
+/// Request to change the search settings. Fields left out are unchanged.
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSearchSettingsRequest {
+    /// Switch activity-text translation on or off.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_translation_enabled: Option<bool>,
+
+    /// Target languages (Google codes; `he` is accepted for Hebrew).
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_translation_languages: Option<Vec<String>>,
+
+    /// Character budget.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_translation_char_budget: Option<i64>,
+
+    /// Reset the characters used so far to zero.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reset_chars_used: bool,
+}

@@ -16,6 +16,9 @@ use super::{
     Audio, Transform,
 };
 
+/// Default (placeholder) text of the question field sticker added to new modules.
+pub const DEFAULT_QUESTION_FIELD_TEXT: &str = "Questions appear here / שאלות מופיעות כאן";
+
 /// The body for [`FindAnswer`](crate::domain::module::ModuleKind::FindAnswer) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
 pub struct ModuleData {
@@ -44,7 +47,7 @@ impl BodyExt<Mode, Step> for ModuleData {
 
         let mut sticker_content = Text::from_value(format!(
             r#"{{"version":"0.1.0","content":[{{"children":[{{"text":"{}","element":"P2"}}]}}]}}"#,
-            "Questions appear here / שאלות מופיעות כאן"
+            DEFAULT_QUESTION_FIELD_TEXT
         ));
         sticker_content.transform.translation.0[1] = -0.35; // Move Y coord up 35%
         base.stickers.push(Sticker::Text(sticker_content));
