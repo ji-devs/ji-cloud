@@ -41,6 +41,7 @@ nav = [
     { "Authentication" = "backend/auth.md" },
     { "Uploads" = "backend/uploads.md" },
     { "Search" = "backend/search.md" },
+    { "Search inside JIGs" = "backend/search-inside-jigs.md" },
   ] },
   { "Operations" = [
     { "Hosting and deployment" = "operations/index.md" },

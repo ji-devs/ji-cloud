@@ -19,10 +19,11 @@ use shared::{
         circle::CircleId,
         course::CourseId,
         image::{ImageId, ImageSize},
-        jig::JigId,
+        jig::{JigId, JigMatchedActivity, JigResponse},
         meta::{AffiliationId, AgeRangeId, ImageStyleId, ImageTagIndex, ResourceTypeId},
         playlist::PlaylistId,
         resource::ResourceId,
+        search::hebrew::strip_niqqud,
         user::UserId,
     },
     media::MediaGroupKind,
@@ -33,6 +34,10 @@ use uuid::Uuid;
 
 use crate::db::user::get_location;
 
+pub(crate) mod content;
+mod ext;
+#[cfg(test)]
+mod live_test;
 mod migration;
 
 const PREMIUM_TAG: &'static str = "premium";
@@ -249,6 +254,7 @@ impl AlgoliaIndices {
 pub struct Manager {
     pub db: PgPool,
     pub inner: Inner,
+    ext: ext::ExtClient,
     pub media_index: String,
     pub jig_index: String,
     pub resource_index: String,
@@ -312,6 +318,7 @@ impl Manager {
         };
 
         Ok(Some(Self {
+            ext: ext::ExtClient::new(&app_id, &key)?,
             inner: Inner::new(AppId::new(app_id), ApiKey(key))?,
             media_index,
             jig_index,
@@ -421,7 +428,7 @@ impl Manager {
                     migration::media_index(&mut txn, &self.inner, &self.media_index).await?
                 }
                 migration::JIG_INDEX => {
-                    migration::jig_index(&mut txn, &self.inner, &self.jig_index).await?
+                    migration::jig_index(&mut txn, &self.inner, &self.ext, &self.jig_index).await?
                 }
                 migration::RESOURCE_INDEX => {
                     migration::resource_index(&mut txn, &self.inner, &self.resource_index).await?
@@ -555,7 +562,7 @@ impl Manager {
         let mut txn = self.db.begin().await?;
 
         // todo: allow for some way to do a partial update (for example, by having a channel for queueing partial updates)
-        let requests: Vec<_> = sqlx::query!(
+        let rows = sqlx::query!(
             //language=SQL
             r#"
 with recursive categories_cte(id, name, parent_id, depth, full_name) as (
@@ -571,6 +578,7 @@ with recursive categories_cte(id, name, parent_id, depth, full_name) as (
     where c.parent_id = cte.id
 )
 select jig.id,
+       jig_data.id                                                                                                  as "jig_data_id",
        display_name                                                                                                 as "name",
        language                                                                                                     as "language!",
        description                                                                                                  as "description!",
@@ -626,81 +634,132 @@ from jig
          inner join jig_admin_data "jad" on jad.jig_id = jig.id
 where ((last_synced_at is null and published_at is not null)
    or (updated_at is not null and last_synced_at < updated_at)
-    or (published_at < now() is true and last_synced_at < published_at))
+    or (published_at < now() is true and last_synced_at < published_at)
+    -- search inside JIGs: published JIGs whose activity text hasn't been extracted yet (the backfill)
+    or (published_at is not null and not exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id))
+    -- and JIGs whose activity-text translations changed since they were last indexed
+    or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
+-- regular syncs first, so the backfill can't delay newly published JIGs (they stay out of browse until synced);
+-- `case` because the condition can be null
+order by case
+    when ((last_synced_at is null and published_at is not null)
+        or (updated_at is not null and last_synced_at < updated_at)
+        or (published_at < now() is true and last_synced_at < published_at)
+        or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
+    then 0
+    else 1
+end
 limit 100 for no key update skip locked;
      "#
         )
-        .fetch(&mut *txn)
-        .map_ok(|row| {
-            let mut tags = Vec::new();
-
-            tags.push(row.privacy_level.as_str());
-
-            if row.author_id.is_some() {
-                tags.push(HAS_AUTHOR_TAG);
-            }
-
-            if row.rating.is_some() {
-                tags.push(HAS_RATING_TAG);
-            } else {
-                tags.push(HAS_NO_RATING_TAG);
-            }
-
-            let mut translation_description: Vec<String> = Vec::new();
-
-            for value in row.translated_description.0.values() {
-                translation_description.push(value.to_string());
-            }
-
-            let mut translation_name: Vec<String> = Vec::new();
-
-            for value in row.translated_name.0.values() {
-                translation_name.push(value.to_string());
-            }
-
-            algolia::request::BatchWriteRequest::UpdateObject {
-            body: match serde_json::to_value(&BatchJig {
-                name: &row.name,
-                language: &row.language,
-                description: &row.description,
-                age_ranges: &row.age_ranges,
-                age_range_names: &row.age_range_names,
-                affiliations: &row.affiliations,
-                affiliation_names: &row.affiliation_names,
-                resource_types: &row.resource_types,
-                resource_type_names: &row.resource_type_names,
-                categories: &row.categories,
-                category_names: &row.category_names,
-                author_id: row.author_id,
-                author_name: row.author_name,
-                tags,
-                locked: &row.locked,
-                other_keywords: &row.other_keywords,
-                translated_keywords: &row.translated_keywords,
-                rating: row.rating,
-                likes: &row.likes,
-                plays: &row.plays,
-                published_at: row.published_at,
-                translated_name: &translation_name,
-                translated_description: &translation_description,
-                blocked: &row.blocked
-            })
-            .expect("failed to serialize BatchJig to json")
-            {
-                serde_json::Value::Object(map) => map,
-                _ => panic!("failed to serialize BatchJig to json map"),
-            },
-            object_id: row.id.to_string(),
-        }})
-        .try_collect()
+        .fetch_all(&mut *txn)
         .await?;
+
+        let jig_data_ids: Vec<Uuid> = rows.iter().map(|row| row.jig_data_id).collect();
+        let mut contents = content::ensure_content_rows(&mut txn, &jig_data_ids).await?;
+
+        let mut stats = content::BatchStats::default();
+
+        let requests: Vec<_> = rows
+            .into_iter()
+            .map(|row| {
+                let mut tags = Vec::new();
+
+                tags.push(row.privacy_level.as_str());
+
+                if row.author_id.is_some() {
+                    tags.push(HAS_AUTHOR_TAG);
+                }
+
+                if row.rating.is_some() {
+                    tags.push(HAS_RATING_TAG);
+                } else {
+                    tags.push(HAS_NO_RATING_TAG);
+                }
+
+                let mut translation_description: Vec<String> = Vec::new();
+
+                for value in row.translated_description.0.values() {
+                    translation_description.push(value.to_string());
+                }
+
+                let mut translation_name: Vec<String> = Vec::new();
+
+                for value in row.translated_name.0.values() {
+                    translation_name.push(value.to_string());
+                }
+
+                let base = match serde_json::to_value(&BatchJig {
+                    name: &row.name,
+                    language: &row.language,
+                    description: &row.description,
+                    age_ranges: &row.age_ranges,
+                    age_range_names: &row.age_range_names,
+                    affiliations: &row.affiliations,
+                    affiliation_names: &row.affiliation_names,
+                    resource_types: &row.resource_types,
+                    resource_type_names: &row.resource_type_names,
+                    categories: &row.categories,
+                    category_names: &row.category_names,
+                    author_id: row.author_id,
+                    author_name: row.author_name,
+                    tags,
+                    locked: &row.locked,
+                    other_keywords: &row.other_keywords,
+                    translated_keywords: &row.translated_keywords,
+                    rating: row.rating,
+                    likes: &row.likes,
+                    plays: &row.plays,
+                    published_at: row.published_at,
+                    translated_name: &translation_name,
+                    translated_description: &translation_description,
+                    blocked: &row.blocked,
+                })
+                .expect("failed to serialize BatchJig to json")
+                {
+                    serde_json::Value::Object(map) => map,
+                    _ => panic!("failed to serialize BatchJig to json map"),
+                };
+
+                let object_id = row.id.to_string();
+
+                let content_fields = match contents.remove(&row.jig_data_id) {
+                    Some(stored) => content::ContentFields::new(
+                        &stored.segments,
+                        &stored.text_hash,
+                        &stored.translated_excerpt,
+                        stored.translated_hash.as_deref(),
+                    ),
+                    None => content::ContentFields::default(),
+                };
+
+                let (body, fit) = content::fit_record(
+                    base,
+                    &object_id,
+                    content_fields,
+                    content::MAX_RECORD_BYTES,
+                );
+                stats.add(fit);
+
+                algolia::request::BatchWriteRequest::UpdateObject { body, object_id }
+            })
+            .collect();
 
         if requests.is_empty() {
             log::warn!("Request is empty");
             return Ok(true);
         }
 
-        log::debug!("Updating a batch of {} jigs(s)", requests.len());
+        // sizes and counts only: never log record content
+        log::info!(
+            "Updating a batch of {} jig(s): average record {} B, largest {} B, {} trimmed to fit {} B, {} still over",
+            stats.count,
+            stats.average(),
+            stats.max_size,
+            stats.trimmed,
+            content::MAX_RECORD_BYTES,
+            stats.over_limit,
+        );
 
         let request = algolia::request::BatchWriteRequests { requests };
         let ids = self.batch_jigs(request).await?;
@@ -1881,11 +1940,63 @@ fn media_filter(kind: MediaGroupKind, invert: bool) -> CommonFilter<FacetFilter>
     }
 }
 
+/// The existing searchable fields of the JIG index (everything but activity text).
+const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
+    "name",
+    "author_name",
+    "translated_keywords",
+    "description",
+    "category_names",
+    "translated_description",
+    "resource_type_names",
+    "language",
+    "other_keywords",
+    "translated_name",
+];
+
+/// Result of [`Client::search_jig`].
+pub struct JigSearchResults {
+    pub ids: Vec<JigId>,
+    pub pages: u32,
+    pub total_hits: u64,
+    /// Why each JIG matched inside its activities, if it did.
+    matches: HashMap<JigId, content::SearchMatch>,
+}
+
+impl JigSearchResults {
+    /// Sets `snippet` and `matched_activity` on the JIGs loaded for this
+    /// search. The matched activity is resolved through its stable id in the
+    /// live JIG, so the module id and position are always current.
+    pub fn apply_matches(&self, jigs: &mut [JigResponse]) {
+        for jig in jigs {
+            let Some(found) = self.matches.get(&jig.id) else {
+                continue;
+            };
+            jig.snippet = found.snippet.clone();
+            jig.matched_activity = found.activity.as_ref().and_then(|(module, more_count)| {
+                let (index, live) = jig
+                    .jig_data
+                    .modules
+                    .iter()
+                    .enumerate()
+                    .find(|(_, m)| m.stable_id.0 == module.stable_id)?;
+                Some(JigMatchedActivity {
+                    module_id: live.id,
+                    position: index as u32 + 1,
+                    kind: live.kind,
+                    more_count: *more_count,
+                })
+            });
+        }
+    }
+}
+
 /// Client for handling operations that operate on single objects during http requests, such as
 /// searching or deleting a single item.
 #[derive(Clone)]
 pub struct Client {
     inner: Inner,
+    ext: ext::ExtClient,
     application_id: String,
     search_key: String,
     media_index: String,
@@ -1951,6 +2062,7 @@ impl Client {
             };
 
             Ok(Some(Self {
+                ext: ext::ExtClient::new(&settings.application_id, &search_key)?,
                 search_key,
                 application_id: settings.application_id,
                 inner,
@@ -2072,7 +2184,7 @@ impl Client {
         page_limit: u32,
         blocked: Option<bool>,
         is_rated: Option<bool>,
-    ) -> anyhow::Result<Option<(Vec<JigId>, u32, u64)>> {
+    ) -> anyhow::Result<Option<JigSearchResults>> {
         let mut and_filters = algolia::filter::AndFilter { filters: vec![] };
 
         if let Some(author_id) = author_id {
@@ -2099,6 +2211,9 @@ impl Client {
                 invert: false,
             }))
         }
+
+        // Searcher's language (decision Q5), before `language` moves into the filter.
+        let query_languages = content::query_languages(language.as_deref(), query);
 
         if let Some(language) = language {
             and_filters.filters.push(Box::new(CommonFilter {
@@ -2162,33 +2277,98 @@ impl Client {
         filters_for_ids_or(&mut and_filters.filters, "resource_types", resource_types);
         filters_for_ids_or(&mut and_filters.filters, "categories", categories);
 
-        let results: SearchResponse = self
-            .inner
-            .search(
-                &self.jig_index,
-                SearchQuery::<'_, String, AndFilter> {
-                    query: Some(query),
-                    page,
-                    get_ranking_info: true,
-                    filters: Some(and_filters),
-                    optional_filters: None,
-                    hits_per_page: Some(page_limit as u16),
-                    sum_or_filters_scores: false,
-                },
-            )
+        // Niqqud is ignored in both directions (decision Q6): the index holds
+        // niqqud-free variants, and the query is sent without niqqud.
+        let query = strip_niqqud(query);
+
+        let filters = and_filters.to_string();
+
+        let params = ext::SearchParams {
+            query: query.clone(),
+            page,
+            hits_per_page: Some(page_limit),
+            filters: Some(filters).filter(|f| !f.is_empty()),
+            get_ranking_info: false,
+            query_languages,
+            // Activity text is searched and snippeted, never retrieved.
+            attributes_to_retrieve: vec!["content_modules"],
+            // Only the existing fields: tells whether they explain the match.
+            attributes_to_highlight: JIG_HIGHLIGHT_ATTRIBUTES.to_vec(),
+            // A one-word snippet of the variant fields is enough for their match level.
+            attributes_to_snippet: vec![
+                "content_text:20",
+                "translated_content_text:20",
+                "content_he_variants:1",
+                "translated_content_he_variants:1",
+            ],
+            // Algolia doesn't escape snippet text, so it highlights with
+            // characters that can't be confused with content; the snippet is
+            // escaped and given our tags afterwards (`content::render_snippet`).
+            highlight_pre_tag: content::QUERY_PRE_TAG,
+            highlight_post_tag: content::QUERY_POST_TAG,
+            snippet_ellipsis_text: "…",
+        };
+
+        let results: ext::SearchResponse<content::JigHit> = match self
+            .ext
+            .search(&self.jig_index, &params)
             .instrument(tracing::info_span!("perform algolia search"))
-            .await?;
+            .await
+        {
+            Ok(results) => results,
+            Err(error) => {
+                // Safety net: if the extended request is rejected, search the
+                // way we did before (no snippets) rather than failing.
+                log::error!(
+                    "extended jig search failed, falling back to a plain search: {:?}",
+                    error
+                );
+                let results: SearchResponse = self
+                    .inner
+                    .search(
+                        &self.jig_index,
+                        SearchQuery::<'_, String, AndFilter> {
+                            query: Some(&query),
+                            page,
+                            get_ranking_info: true,
+                            filters: Some(and_filters),
+                            optional_filters: None,
+                            hits_per_page: Some(page_limit as u16),
+                            sum_or_filters_scores: false,
+                        },
+                    )
+                    .await?;
 
-        let pages = results.page_count.try_into()?;
-        let total_hits = results.hit_count as u64;
+                return Ok(Some(JigSearchResults {
+                    ids: results
+                        .hits
+                        .into_iter()
+                        .map(|hit| hit.object_id.parse())
+                        .collect::<Result<Vec<_>, _>>()?,
+                    pages: results.page_count.try_into()?,
+                    total_hits: results.hit_count as u64,
+                    matches: HashMap::new(),
+                }));
+            }
+        };
 
-        let results = results
-            .hits
-            .into_iter()
-            .map(|hit| hit.object_id.parse())
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut ids = Vec::with_capacity(results.hits.len());
+        let mut matches = HashMap::new();
 
-        Ok(Some((results, pages, total_hits)))
+        for hit in results.hits {
+            let id: JigId = hit.object_id.parse()?;
+            if let Some(found) = content::select_match(&hit, &query) {
+                matches.insert(id, found);
+            }
+            ids.push(id);
+        }
+
+        Ok(Some(JigSearchResults {
+            ids,
+            pages: results.page_count,
+            total_hits: results.hit_count,
+            matches,
+        }))
     }
 
     #[instrument(skip_all)]

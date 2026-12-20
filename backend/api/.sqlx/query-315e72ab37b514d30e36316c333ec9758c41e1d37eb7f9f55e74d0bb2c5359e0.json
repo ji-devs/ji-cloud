@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into jig_data_content_text (jig_data_id, text, text_hash, segments, updated_at)\nvalues ($1, $2, $3, $4, now())\non conflict (jig_data_id) do update\n    set text       = excluded.text,\n        text_hash  = excluded.text_hash,\n        segments   = excluded.segments,\n        updated_at = now()\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "315e72ab37b514d30e36316c333ec9758c41e1d37eb7f9f55e74d0bb2c5359e0"
+}

@@ -33,6 +33,8 @@ use utils::{
 };
 use wasm_bindgen_futures::spawn_local;
 
+use super::search_snippet::render_search_snippet;
+
 pub fn render_flippable_asset_card(
     asset: Rc<Asset>,
     user_id: Option<UserId>,
@@ -89,6 +91,12 @@ pub fn render_flippable_asset_card(
             }
         })
         .prop("description", asset.description().clone())
+        .apply(|dom| {
+            match &*asset {
+                Asset::Jig(jig) => dom.children(render_search_snippet(jig)),
+                _ => dom,
+            }
+        })
         .apply_if(!asset.categories().is_empty(), clone!(asset => move |dom| {
             dom.child(html!("home-search-result-details", {
                 .prop("slot", "categories")

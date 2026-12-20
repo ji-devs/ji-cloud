@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into jig_data_content_text (jig_data_id, text, text_hash, segments, translated_excerpt, translated_hash, created_at, updated_at)\nselect $2, text, text_hash, segments, translated_excerpt, translated_hash, created_at, now()\nfrom jig_data_content_text\nwhere jig_data_id = $1\non conflict (jig_data_id) do nothing\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a554ed46b309e229b8371fa86b73cc7108b5add8ad6d130d5708f787ef896987"
+}

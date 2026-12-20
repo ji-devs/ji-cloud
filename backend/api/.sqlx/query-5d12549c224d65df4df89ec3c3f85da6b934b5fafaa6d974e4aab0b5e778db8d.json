@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig_data_id,\n       id,\n       stable_id,\n       kind      as \"kind: ModuleKind\",\n       contents\nfrom jig_data_module\nwhere jig_data_id = any ($1)\norder by jig_data_id, \"index\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_data_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "jig_data_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stable_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "stable_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind: ModuleKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "contents",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "contents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5d12549c224d65df4df89ec3c3f85da6b934b5fafaa6d974e4aab0b5e778db8d"
+}

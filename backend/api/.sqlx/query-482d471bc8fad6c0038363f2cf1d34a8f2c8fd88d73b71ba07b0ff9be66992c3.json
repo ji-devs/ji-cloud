@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate search_settings\nset content_translation_chars_used = content_translation_chars_used + $1\nwhere singleton\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "482d471bc8fad6c0038363f2cf1d34a8f2c8fd88d73b71ba07b0ff9be66992c3"
+}

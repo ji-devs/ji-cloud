@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect ct.jig_data_id,\n       ct.text,\n       ct.text_hash,\n       ct.translated_excerpt,\n       ct.translated_hash\nfrom jig_data_content_text \"ct\"\n         inner join jig_data on jig_data.id = ct.jig_data_id\n         inner join jig on jig.live_id = ct.jig_data_id\nwhere jig.published_at is not null\n  and ct.text <> ''\n  and ct.translated_hash is distinct from (ct.text_hash || ':' || $1::text)\norder by jig.published_at desc\nlimit $2\nfor no key update of ct, jig_data skip locked\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_data_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "jig_data_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "text"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "text_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "text_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "translated_excerpt",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "translated_excerpt"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "translated_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "translated_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "cd1a1c855651aea3f2f28a5212f7224d2b3b30af2bcff8242ffb60e959ed8687"
+}

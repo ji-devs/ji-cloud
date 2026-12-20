@@ -410,6 +410,8 @@ from jig_data
         max_score: row.max_score as u32,
         share_url: String::new(),
         student_share_url: String::new(),
+        snippet: None,
+        matched_activity: None,
     });
 
     Ok(jig)
@@ -636,6 +638,8 @@ order by ord asc
             max_score: jig_data_row.max_score as u32,
             share_url: String::new(),
             student_share_url: String::new(),
+            snippet: None,
+            matched_activity: None,
         })
         .collect();
 
@@ -888,6 +892,8 @@ limit $8
             max_score: jig_data_row.max_score as u32,
             share_url: String::new(),
             student_share_url: String::new(),
+            snippet: None,
+            matched_activity: None,
         })
         .collect();
 
@@ -1180,6 +1186,7 @@ pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), err
     .await?;
 
     carry_over_translations(&mut txn, jig_id.0, live_id, new_live_id).await?;
+    carry_over_content_text(&mut txn, live_id, new_live_id).await?;
 
     // should drop all the entries in the metadata tables that FK to the live jig_data row
     sqlx::query!(
@@ -1414,6 +1421,38 @@ from new_live
 where jig.id = $1
 "#,
         jig_id,
+        old_live_id,
+        new_live_id,
+    )
+    .execute(&mut *txn)
+    .await?;
+
+    Ok(())
+}
+
+/// Called when publishing, next to `carry_over_translations`: copies the old
+/// live row's search content text (activity text and its translations) to
+/// the new live row, before the old row (and with it, by cascade, its
+/// content text) is deleted.
+///
+/// The indexing job then re-extracts the new live JIG's text: the segments
+/// get the new module ids, and if the text is unchanged the translations stay
+/// valid (they are keyed by the text's hash), so an unchanged republish costs
+/// no translation.
+pub(crate) async fn carry_over_content_text(
+    txn: &mut PgConnection,
+    old_live_id: Uuid,
+    new_live_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"
+insert into jig_data_content_text (jig_data_id, text, text_hash, segments, translated_excerpt, translated_hash, created_at, updated_at)
+select $2, text, text_hash, segments, translated_excerpt, translated_hash, created_at, now()
+from jig_data_content_text
+where jig_data_id = $1
+on conflict (jig_data_id) do nothing
+"#,
         old_live_id,
         new_live_id,
     )
