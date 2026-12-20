@@ -197,9 +197,12 @@ impl RuntimeSettings {
             blocked_countries,
             stripe_secret_key,
             stripe_webhook_secret,
-            anthropic_api_key: anthropic_api_key.filter(|key| !key.trim().is_empty()),
+            anthropic_api_key: anthropic_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
             anthropic_model: anthropic_model
-                .filter(|model| !model.trim().is_empty())
+                .map(|model| model.trim().to_string())
+                .filter(|model| !model.is_empty())
                 .unwrap_or_else(|| DEFAULT_ANTHROPIC_MODEL.to_string()),
         })
     }

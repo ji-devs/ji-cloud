@@ -4,17 +4,24 @@
 //! tests never call the real API.
 
 use ji_core::settings::RuntimeSettings;
+use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
+
+/// One HTTP client for every call, so connections are reused.
+static CLIENT: Lazy<Option<reqwest::Client>> =
+    Lazy::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().ok());
 
 /// The Messages API endpoint
 pub const MESSAGES_URL: &str = "https://api.anthropic.com/v1/messages";
 /// The API version header value
 pub const ANTHROPIC_VERSION: &str = "2023-06-01";
-/// Most tokens in one answer
-pub const MAX_TOKENS: u32 = 1024;
-/// Sampling temperature
-pub const TEMPERATURE: f32 = 0.7;
+/// Most tokens in one answer. Thinking shares this budget, so it is well above what the JSON
+/// needs.
+pub const MAX_TOKENS: u32 = 4096;
+/// Thinking effort. Current models reject non-default sampling parameters (`temperature`), and
+/// think by default; low effort keeps answers fast and inside [`MAX_TOKENS`].
+pub const EFFORT: &str = "low";
 /// How long one call may take
 pub const TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -57,11 +64,11 @@ impl Claude {
     /// A client, or `None` when no API key is configured (the routes then return 501).
     pub fn new(api_key: Option<&str>, model: &str) -> Option<Self> {
         let api_key = api_key.map(str::trim).filter(|key| !key.is_empty())?;
-        let client = reqwest::Client::builder().timeout(TIMEOUT).build().ok()?;
+        let client = CLIENT.as_ref()?.clone();
         Some(Self {
             client,
             api_key: api_key.to_owned(),
-            model: model.to_owned(),
+            model: model.trim().to_owned(),
         })
     }
 
@@ -78,9 +85,14 @@ impl Claude {
 struct MessagesRequest<'a> {
     model: &'a str,
     max_tokens: u32,
-    temperature: f32,
+    output_config: OutputConfig,
     system: &'a str,
     messages: [Message<'a>; 1],
+}
+
+#[derive(Serialize)]
+struct OutputConfig {
+    effort: &'static str,
 }
 
 #[derive(Serialize)]
@@ -93,6 +105,8 @@ struct Message<'a> {
 struct MessagesResponse {
     #[serde(default)]
     content: Vec<ContentBlock>,
+    #[serde(default)]
+    stop_reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -108,7 +122,7 @@ impl SuggestionModel for Claude {
         let body = MessagesRequest {
             model: &self.model,
             max_tokens: MAX_TOKENS,
-            temperature: TEMPERATURE,
+            output_config: OutputConfig { effort: EFFORT },
             system,
             messages: [Message {
                 role: "user",
@@ -132,6 +146,14 @@ impl SuggestionModel for Claude {
             return Err(ModelError::Upstream(format!("status {status}")));
         }
         let response: MessagesResponse = response.json().await.map_err(map_reqwest_error)?;
+        // a truncated or refused answer is usually unusable: say why
+        if let Some(reason) = response
+            .stop_reason
+            .as_deref()
+            .filter(|reason| *reason != "end_turn")
+        {
+            log::warn!("Claude API stopped with {reason}");
+        }
         Ok(response
             .content
             .into_iter()
@@ -202,7 +224,7 @@ mod tests {
         let body = MessagesRequest {
             model: "claude-sonnet-5-5",
             max_tokens: MAX_TOKENS,
-            temperature: TEMPERATURE,
+            output_config: OutputConfig { effort: EFFORT },
             system: "sys",
             messages: [Message {
                 role: "user",
@@ -211,7 +233,10 @@ mod tests {
         };
         let json = serde_json::to_value(&body).unwrap();
         assert_eq!(json["model"], "claude-sonnet-5-5");
-        assert_eq!(json["max_tokens"], 1024);
+        assert_eq!(json["max_tokens"], 4096);
+        assert_eq!(json["output_config"]["effort"], "low");
+        assert!(json.get("temperature").is_none());
+        assert!(json.get("thinking").is_none());
         assert_eq!(json["messages"][0]["role"], "user");
         assert_eq!(json["system"], "sys");
     }

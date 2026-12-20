@@ -46,4 +46,4 @@ The complete list of backend variables is `backend/ji_core/src/env/keys.rs`.
 | Variable | |
 |---|---|
 | `ANTHROPIC_API_KEY` | Claude API key for suggested words and crossword clues in the Word Puzzles editor. Optional: without it, `POST /v1/word-puzzles/suggest-words` and `/suggest-clues` return 501 and the editor hides its suggestion controls. Tests use a fake model and never need it. |
-| `ANTHROPIC_MODEL` | The Claude model. Optional, defaults to `claude-sonnet-5-5`. |
+| `ANTHROPIC_MODEL` | The Claude model. Optional, defaults to `claude-sonnet-5-5`. It must be a current model that accepts `output_config.effort` (Sonnet 5.5, Haiku 5.5, Opus 5.5): requests send low effort and no `temperature`. |

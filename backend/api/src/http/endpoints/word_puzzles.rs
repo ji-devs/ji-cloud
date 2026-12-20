@@ -14,8 +14,8 @@ use shared::{
     api::{endpoints::word_puzzles, ApiEndpoint, PathParts},
     domain::{
         module::body::word_puzzles::{
-            grid_form, strip_hebrew_marks, validate_word_with_limits, AgeBand, WordLanguage,
-            MAX_CLUE_CHARS, MAX_TOPIC_CHARS, SUGGESTION_LENGTH_LIMITS,
+            grid_form, strip_hebrew_marks, validate_word, validate_word_with_limits, AgeBand, Mode,
+            WordLanguage, MAX_CLUE_CHARS, MAX_TOPIC_CHARS, SUGGESTION_LENGTH_LIMITS,
         },
         user::UserId,
         word_puzzles::{
@@ -43,6 +43,10 @@ pub const RATE_LIMIT: usize = 30;
 pub const RATE_WINDOW: Duration = Duration::from_secs(60 * 60);
 /// Longest clue the prompt asks for
 const CLUE_PROMPT_CHARS: usize = 60;
+/// Most words in `exclude`
+pub const MAX_EXCLUDE: usize = 50;
+/// Longest `exclude` entry, in characters
+pub const MAX_EXCLUDE_CHARS: usize = 40;
 
 /// Calls per key within a sliding window.
 pub struct RateLimiter {
@@ -199,6 +203,16 @@ pub async fn suggest_words<M: SuggestionModel>(
             "count must be {MIN_SUGGEST_COUNT}–{MAX_SUGGEST_COUNT}"
         )));
     }
+    if req.exclude.len() > MAX_EXCLUDE
+        || req
+            .exclude
+            .iter()
+            .any(|w| w.chars().count() > MAX_EXCLUDE_CHARS)
+    {
+        return Err(Error::BadRequest(format!(
+            "exclude takes at most {MAX_EXCLUDE} words of at most {MAX_EXCLUDE_CHARS} characters"
+        )));
+    }
     let count = req.count as usize;
     let language = req.language;
     let system = system_prompt(req.age, language);
@@ -236,15 +250,23 @@ pub async fn suggest_words<M: SuggestionModel>(
             }
         }
     }
+    if words.is_empty() {
+        log::warn!("Word Puzzles: no usable suggested words");
+        return Err(Error::BadGateway);
+    }
     Ok(words)
 }
 
 /// A usable clue: not empty, not too long, and not giving the word away.
 fn clean_clue(word: &str, clue: &str, language: WordLanguage) -> Option<String> {
     let clue = clean_word(clue, language);
-    let form = grid_form(word, language);
-    let clue_form = grid_form(&clue, language);
-    let gives_away = !form.is_empty() && clue_form.to_uppercase().contains(&form.to_uppercase());
+    let form = grid_form(word, language).to_uppercase();
+    // per word of the clue, so "No ill will" doesn't count as containing OIL, while Hebrew
+    // prefixed forms (בנר for נר) still do
+    let gives_away = !form.is_empty()
+        && clue
+            .split_whitespace()
+            .any(|token| grid_form(token, language).to_uppercase().contains(&form));
     (!clue.is_empty() && clue.chars().count() <= MAX_CLUE_CHARS && !gives_away).then_some(clue)
 }
 
@@ -258,6 +280,15 @@ pub async fn suggest_clues<M: SuggestionModel>(
         return Err(Error::BadRequest(format!("Send 1–{MAX_CLUE_WORDS} words")));
     }
     let language = req.language;
+    if let Some(bad) = req
+        .words
+        .iter()
+        .find(|w| validate_word(w, language, Mode::Crossword).is_err())
+    {
+        return Err(Error::BadRequest(format!(
+            "{bad:.40} is not a valid crossword word"
+        )));
+    }
     let system = system_prompt(req.age, language);
     let mut clues: HashMap<String, String> = HashMap::new();
 
@@ -294,6 +325,10 @@ pub async fn suggest_clues<M: SuggestionModel>(
                 clues.entry(form).or_insert(text);
             }
         }
+    }
+    if clues.is_empty() {
+        log::warn!("Word Puzzles: no usable suggested clues");
+        return Err(Error::BadGateway);
     }
     Ok(req
         .words
@@ -522,6 +557,37 @@ mod tests {
     }
 
     #[actix_rt::test]
+    async fn nothing_usable_is_502() {
+        let model = FakeModel::new(vec![Ok("not json"), Ok("still not json")]);
+        let err = suggest_words(&model, &words_req(4, WordLanguage::English, &[]))
+            .await
+            .unwrap_err();
+        assert_eq!(err.status(), http::StatusCode::BAD_GATEWAY);
+        assert_eq!(model.calls(), 2);
+
+        let model = FakeModel::new(vec![Ok(r#"{"clues": []}"#), Ok("I can't help")]);
+        let err = suggest_clues(
+            &model,
+            &SuggestCluesRequest {
+                topic: "Hanukkah".into(),
+                age: AgeBand::Ages7To9,
+                language: WordLanguage::English,
+                words: vec!["Candle".into()],
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.status(), http::StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn give_away_is_per_word() {
+        assert!(clean_clue("Oil", "No ill will at all", WordLanguage::English).is_some());
+        assert!(clean_clue("Oil", "Olive oil burns", WordLanguage::English).is_none());
+        assert!(clean_clue("נר", "מדליקים בנר", WordLanguage::Hebrew).is_none());
+    }
+
+    #[actix_rt::test]
     async fn bad_requests() {
         let model = FakeModel::new(vec![]);
         let mut req = words_req(4, WordLanguage::English, &[]);
@@ -535,6 +601,36 @@ mod tests {
             suggest_words(&model, &req).await.unwrap_err().status(),
             http::StatusCode::BAD_REQUEST
         );
+        let many: Vec<String> = (0..51).map(|i| format!("word{i}")).collect();
+        let many: Vec<&str> = many.iter().map(String::as_str).collect();
+        let req = words_req(4, WordLanguage::English, &many);
+        assert_eq!(
+            suggest_words(&model, &req).await.unwrap_err().status(),
+            http::StatusCode::BAD_REQUEST
+        );
+        let long = "x".repeat(41);
+        let req = words_req(4, WordLanguage::English, &[long.as_str()]);
+        assert_eq!(
+            suggest_words(&model, &req).await.unwrap_err().status(),
+            http::StatusCode::BAD_REQUEST
+        );
+        let bad_clue_words: [Vec<String>; 3] = [
+            vec!["Candle".into(), "not a word!".into()],
+            vec!["שלום".into()],
+            vec!["x".repeat(13)],
+        ];
+        for words in bad_clue_words {
+            let req = SuggestCluesRequest {
+                topic: "Hanukkah".into(),
+                age: AgeBand::Ages7To9,
+                language: WordLanguage::English,
+                words,
+            };
+            assert_eq!(
+                suggest_clues(&model, &req).await.unwrap_err().status(),
+                http::StatusCode::BAD_REQUEST
+            );
+        }
         assert_eq!(model.calls(), 0);
     }
 
