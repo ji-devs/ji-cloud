@@ -941,8 +941,9 @@ pub(crate) async fn lock_for_publish(
 /// job translates it again. Without this a republished playlist loses its
 /// translations for good.
 ///
-/// Also clears the status if the new live row has text but no translations
-/// while the status says they succeeded (e.g. it lost them to the old bug).
+/// Assets that already lost their translations to the old bug are left as
+/// they are (status 2 with no translations) unless their text changes, so we
+/// don't pay to translate past content.
 ///
 /// The caller must hold a lock on the playlist row (see `lock_for_publish`) from
 /// before it read `old_live_id`, or a concurrent publish can delete that row
@@ -974,19 +975,15 @@ new_live as (
     from old
     where playlist_data.id = $3
     returning playlist_data.display_name is distinct from old.display_name as "name_changed",
-              playlist_data.description is distinct from old.description as "description_changed",
-              playlist_data.display_name <> '' and playlist_data.translated_name = '{}'::jsonb as "name_missing",
-              playlist_data.description <> '' and playlist_data.translated_description = '{}'::jsonb as "description_missing"
+              playlist_data.description is distinct from old.description as "description_changed"
 )
 update playlist
 set name_translate_status = case
         when new_live.name_changed then null
-        when new_live.name_missing and name_translate_status = 2 then null
         else name_translate_status
     end,
     description_translate_status = case
         when new_live.description_changed then null
-        when new_live.description_missing and description_translate_status = 2 then null
         else description_translate_status
     end
 from new_live
