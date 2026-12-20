@@ -51,6 +51,14 @@ cfg_if::cfg_if! {
 }
 
 impl RemoteTarget {
+    /// Whether the Tracing module is offered in the module picker.
+    pub const fn tracing_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // TRACING: enable on release
+        }
+    }
+
     pub const fn s3_endpoint(&self) -> Option<&'static str> {
         match self {
             Self::Local => None,

@@ -372,6 +372,12 @@ impl CodeSessions {
                         dom
                         .child(super::modules::find_answer::render_find_answer(&module.content.clone().unwrap(), &session))
                     },
+                    (ModuleBody::Tracing(module), JigPlaySessionModule::Tracing(session)) => {
+                        match &module.content {
+                            Some(content) => dom.child(super::modules::tracing::render_tracing(content, session)),
+                            None => dom,
+                        }
+                    },
                     _ => dom
                 }
             })
