@@ -207,6 +207,14 @@ export class _ extends LitElement {
                     word-break: break-word;
                     white-space: pre-wrap;
                 }
+                .back ::slotted([slot=snippet]) {
+                    display: grid;
+                    row-gap: 4px;
+                    padding-bottom: 10px;
+                    font-size: 13px;
+                    font-weight: 300;
+                    word-break: break-word;
+                }
                 .back h4,
                 .back .author-section {
                     font-size: 13px;
@@ -406,6 +414,7 @@ export class _ extends LitElement {
                             <home-search-result-details open>
                                 <h4>${STR_DESCRIPTION}</h4>
                                 <p class="description" dir="auto">${this.description}</p>
+                                <slot name="snippet"></slot>
                             </home-search-result-details>
                             ${
                                 this.showAdditionalResources ? html`

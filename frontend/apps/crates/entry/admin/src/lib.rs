@@ -16,6 +16,7 @@ mod playlist_curation;
 mod resource_curation;
 mod router;
 mod schools;
+mod search_settings;
 mod sidebar;
 mod strings;
 mod users;
