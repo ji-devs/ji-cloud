@@ -150,6 +150,14 @@ impl ExtClient {
         Ok(())
     }
 
+    /// Reads an index's settings.
+    #[allow(dead_code)] // used by the live test (`algolia/live_test.rs`)
+    pub async fn get_settings(&self, index: &str) -> anyhow::Result<serde_json::Value> {
+        let path = format!("indexes/{}/settings", index);
+        self.send(Host::Read, &path, |http, url| http.get(url))
+            .await
+    }
+
     pub async fn search<T: DeserializeOwned>(
         &self,
         index: &str,

@@ -17,6 +17,10 @@ use content::{
     PendingContentTranslation,
 };
 
+/// Timeout for one Google Translate call. The activity-text job holds the
+/// search settings row lock while it calls Google, so a call must not hang.
+const GOOGLE_TRANSLATE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
 /// Rows handled per run of the activity-text translation job.
 const CONTENT_TRANSLATION_BATCH: i64 = 20;
 
@@ -947,9 +951,12 @@ pub async fn translate_text(
 ) -> anyhow::Result<Option<String>> {
     //https://cloud.google.com/translate/docs/languages
     //https://cloud.google.com/translate/docs/reference/rest/v2/translate
+    // The API key is in the URL: strip the URL from errors (reqwest's error
+    // Display includes it) so the key can never reach a log.
     let res = reqwest::Client::new()
         .post("https://translation.googleapis.com/language/translate/v2")
         .query(&[("key", &api_key.to_owned())])
+        .timeout(GOOGLE_TRANSLATE_TIMEOUT)
         .json(&TranslateTextRequest {
             q: query.to_string(),
             target: target.to_string(),
@@ -957,10 +964,13 @@ pub async fn translate_text(
             format: "text".to_string(),
         })
         .send()
-        .await?
-        .error_for_status()?
+        .await
+        .map_err(reqwest::Error::without_url)?
+        .error_for_status()
+        .map_err(reqwest::Error::without_url)?
         .json::<TranslateTextResponse>()
-        .await?;
+        .await
+        .map_err(reqwest::Error::without_url)?;
 
     let res = TranslateTextResponseList {
         translations: res
@@ -982,17 +992,23 @@ pub async fn translate_text(
 
 /// Detects the language of `query` (Google code), `None` if undetermined.
 pub async fn detect_language(query: &str, api_key: &str) -> anyhow::Result<Option<String>> {
+    // The API key is in the URL: strip the URL from errors (reqwest's error
+    // Display includes it) so the key can never reach a log.
     let res = reqwest::Client::new()
         .post("https://translation.googleapis.com/language/translate/v2/detect")
         .query(&[("key", api_key)])
+        .timeout(GOOGLE_TRANSLATE_TIMEOUT)
         .json(&DetectLanguageRequest {
             q: query.to_string(),
         })
         .send()
-        .await?
-        .error_for_status()?
+        .await
+        .map_err(reqwest::Error::without_url)?
+        .error_for_status()
+        .map_err(reqwest::Error::without_url)?
         .json::<DetectLanguageResponse>()
-        .await?;
+        .await
+        .map_err(reqwest::Error::without_url)?;
 
     let language = res
         .data

@@ -36,6 +36,8 @@ use crate::db::user::get_location;
 
 pub(crate) mod content;
 mod ext;
+#[cfg(test)]
+mod live_test;
 mod migration;
 
 const PREMIUM_TAG: &'static str = "premium";
@@ -637,6 +639,16 @@ where ((last_synced_at is null and published_at is not null)
     or (published_at is not null and not exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id))
     -- and JIGs whose activity-text translations changed since they were last indexed
     or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
+-- regular syncs first, so the backfill can't delay newly published JIGs (they stay out of browse until synced);
+-- `case` because the condition can be null
+order by case
+    when ((last_synced_at is null and published_at is not null)
+        or (updated_at is not null and last_synced_at < updated_at)
+        or (published_at < now() is true and last_synced_at < published_at)
+        or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
+    then 0
+    else 1
+end
 limit 100 for no key update skip locked;
      "#
         )
