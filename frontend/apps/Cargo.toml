@@ -42,6 +42,7 @@ members = [
     "crates/entry/module/tracing/edit",
     "crates/entry/module/tracing/play",
     "crates/entry/module/word-puzzles/_common",
+    "crates/entry/module/word-puzzles/play",
     "crates/entry/module/legacy/play",
     "crates/entry/module/legacy/edit",
 ]
