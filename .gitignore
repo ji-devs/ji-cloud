@@ -63,3 +63,6 @@ __pycache__
 # Local config
 .editorconfig
 .nvmrc
+
+# Playwright e2e test output
+frontend/e2e/test-results/
