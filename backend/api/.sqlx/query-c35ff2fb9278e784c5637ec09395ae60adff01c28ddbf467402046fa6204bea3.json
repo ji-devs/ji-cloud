@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate search_settings\nset content_translation_enabled     = coalesce($1, content_translation_enabled),\n    content_translation_languages   = coalesce($2, content_translation_languages),\n    content_translation_char_budget = coalesce($3, content_translation_char_budget),\n    content_translation_chars_used  = case when $4 then 0 else content_translation_chars_used end,\n    updated_at                      = now()\nwhere singleton\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "TextArray",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c35ff2fb9278e784c5637ec09395ae60adff01c28ddbf467402046fa6204bea3"
+}

@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect content_translation_enabled     as \"enabled\",\n       content_translation_languages   as \"languages\",\n       content_translation_char_budget as \"char_budget\",\n       content_translation_chars_used  as \"chars_used\"\nfrom search_settings\nwhere singleton\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "search_settings",
+            "name": "content_translation_enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "languages",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "search_settings",
+            "name": "content_translation_languages"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "char_budget",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "search_settings",
+            "name": "content_translation_char_budget"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "chars_used",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "search_settings",
+            "name": "content_translation_chars_used"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b7b5b9b9b48a89272e4e24b4a485c144ac7e302a432f86c78201d8e47f780cee"
+}

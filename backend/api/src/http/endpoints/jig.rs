@@ -327,7 +327,7 @@ async fn search(
     )
     .await?;
 
-    let (ids, pages, total_hits) = algolia
+    let results = algolia
         .search_jig(
             &query.q,
             query.page,
@@ -348,9 +348,12 @@ async fn search(
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;
 
-    let mut jigs: Vec<_> = db::jig::get_by_ids(db.as_ref(), &ids, DraftOrLive::Live, user_id)
-        .await
-        .into_anyhow()?;
+    let mut jigs: Vec<_> =
+        db::jig::get_by_ids(db.as_ref(), &results.ids, DraftOrLive::Live, user_id)
+            .await
+            .into_anyhow()?;
+
+    results.apply_matches(&mut jigs);
 
     for jig in &mut jigs {
         share_url::add_share_url_to_jig(&settings, jig);
@@ -358,8 +361,8 @@ async fn search(
 
     Ok(Json(JigSearchResponse {
         jigs,
-        pages,
-        total_jig_count: total_hits,
+        pages: results.pages,
+        total_jig_count: results.total_hits,
     }))
 }
 

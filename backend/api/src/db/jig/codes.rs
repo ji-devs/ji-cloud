@@ -454,6 +454,8 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                 max_score: row.max_score as u32,
                 share_url: String::new(),
                 student_share_url: String::new(),
+                snippet: None,
+                matched_activity: None,
             };
 
             Ok(JigWithCodes {
