@@ -39,6 +39,12 @@ export class _ extends LitElement {
                 img-ui {
                     width: 340px;
                 }
+
+                .fallback {
+                    display: grid;
+                    place-content: center;
+                    margin-top: 14px;
+                }
             `,
         ];
     }
@@ -54,6 +60,17 @@ export class _ extends LitElement {
 
     @property({ type: Boolean, reflect: true })
     hover: boolean = false;
+
+    /** The image failed to load: the default slot is shown instead */
+    @property({ type: Boolean })
+    private failed: boolean = false;
+
+    /** The main image is missing and there is fallback content to show instead */
+    private onImageError() {
+        if (this.children.length > 0) {
+            this.failed = true;
+        }
+    }
 
     connectedCallback() {
         super.connectedCallback();
@@ -87,19 +104,25 @@ export class _ extends LitElement {
             hidden: !hover,
         });
 
+        // Until the module's images are on the CDN, the slotted fallback is shown instead
         return html`
             <section>
                 <div class="label">${label}</div>
-                <img-ui
-                    class=${imageClass}
-                    path="module/${module}/edit/choose/${mode}.png"
-                    alt="${label}"
-                ></img-ui>
-                <img-ui
-                    class=${imageHoverClass}
-                    path="module/${module}/edit/choose/${mode}-hover.png"
-                    alt="${label}"
-                ></img-ui>
+                ${this.failed
+                    ? html`<div class="fallback"><slot></slot></div>`
+                    : html`
+                          <img-ui
+                              class=${imageClass}
+                              path="module/${module}/edit/choose/${mode}.png"
+                              alt="${label}"
+                              @image-error=${this.onImageError}
+                          ></img-ui>
+                          <img-ui
+                              class=${imageHoverClass}
+                              path="module/${module}/edit/choose/${mode}-hover.png"
+                              alt="${label}"
+                          ></img-ui>
+                      `}
             </section>
         `;
     }

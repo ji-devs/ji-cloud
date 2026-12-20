@@ -11,7 +11,8 @@ export type ModuleKind =
     | "embed"
     | "card-quiz"
     | "drag-drop"
-    | "find-answer";
+    | "find-answer"
+    | "word-puzzles";
 
 export const moduleKinds: Array<ModuleKind> = [
     "cover",
@@ -27,6 +28,7 @@ export const moduleKinds: Array<ModuleKind> = [
     "card-quiz",
     "drag-drop",
     "find-answer",
+    "word-puzzles",
 ];
 
 //TODO - move these to JSON
@@ -45,6 +47,7 @@ export const STR_MODULE_DISPLAY_NAME: { [key in ModuleKind]: string } = {
     "card-quiz": "Multiple Choice",
     "drag-drop": "Drag & Drop",
     "find-answer": "Answer This",
+    "word-puzzles": "Word Puzzles",
 };
 
 export const STR_MODULE_CHOOSE_HEADER: { [key in ModuleKind]: string } = {
@@ -61,6 +64,7 @@ export const STR_MODULE_CHOOSE_HEADER: { [key in ModuleKind]: string } = {
     video: "Create a Video activity",
     embed: "Create an Embed activity",
     "find-answer": "Create an Answer This activity",
+    "word-puzzles": "Create a Word Puzzle",
 };
 
 export type AssetType = "jig" | "playlist" | "course";
@@ -72,3 +76,14 @@ export const STR_ASSET_TYPE: { [key in AssetType]: string } = {
 };
 
 export type JigFocus = "modules" | "resources";
+
+/**
+ * The icon to show while a module's own picker/sidebar icons are not on the CDN yet: Word
+ * Puzzles uses Answer This's icons until its own are uploaded (WORD PUZZLES: remove once the
+ * `entry/jig/modules/{large,small}/word-puzzles*.svg` icons are on the CDN).
+ */
+export function moduleIconFallback(path: string): string | null {
+    return path.includes("/word-puzzles")
+        ? path.replace("/word-puzzles", "/find-answer")
+        : null;
+}

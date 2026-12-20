@@ -1,5 +1,5 @@
 mod actions;
-mod dom;
+pub(super) mod dom;
 mod state;
 
 pub use state::*;

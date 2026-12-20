@@ -27,12 +27,13 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Admin & config | 31 | admin | admin 19, categories 4, locale 7, meta 1 |
 | Search | 2 | home, components | hands out Algolia search keys |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
+| Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, 30 calls per user per hour (in memory) |
 
-## How the 251 route handlers check who's calling
+## How the 253 route handlers check who's calling
 
 | Check | Handlers |
 |---|---:|
-| Signed in (`TokenUser`) | 118 |
+| Signed in (`TokenUser`) | 120 |
 | Admin scope | 49 |
 | No sign-in (public) | 32 |
 | Optional sign-in | 30 |

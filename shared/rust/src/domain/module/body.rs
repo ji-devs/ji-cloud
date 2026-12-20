@@ -55,6 +55,9 @@ pub mod find_answer;
 /// Tracing
 pub mod tracing;
 
+/// Word Puzzles
+pub mod word_puzzles;
+
 /// Legacy
 pub mod legacy;
 
@@ -110,6 +113,9 @@ pub enum Body {
     /// Module is a Tracing activity, and has a tracing body.
     Tracing(tracing::ModuleData),
 
+    /// Module is a Word Puzzles activity, and has a word puzzles body.
+    WordPuzzles(word_puzzles::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -132,6 +138,7 @@ impl Body {
             super::ModuleKind::FindAnswer => Self::FindAnswer(Default::default()),
             super::ModuleKind::Legacy => Self::Legacy(Default::default()),
             super::ModuleKind::Tracing => Self::Tracing(Default::default()),
+            super::ModuleKind::WordPuzzles => Self::WordPuzzles(Default::default()),
         }
     }
 
@@ -151,6 +158,7 @@ impl Body {
             Self::ResourceCover(data) => data.convert_to_body(kind),
             Self::FindAnswer(data) => data.convert_to_body(kind),
             Self::Tracing(data) => data.convert_to_body(kind),
+            Self::WordPuzzles(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -171,6 +179,7 @@ impl Body {
             Self::ResourceCover(data) => data.is_complete(),
             Self::FindAnswer(data) => data.is_complete(),
             Self::Tracing(data) => data.is_complete(),
+            Self::WordPuzzles(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -185,6 +194,22 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
     /// but that can be overridden to re-order or hide some modes
     fn choose_mode_list() -> Vec<Mode> {
         Mode::get_list()
+    }
+
+    /// The choose-mode screen's header, if not the module's default
+    fn choose_mode_header() -> Option<&'static str> {
+        None
+    }
+
+    /// The choose-mode screen's subtitle, if not the default
+    fn choose_mode_subtitle() -> Option<&'static str> {
+        None
+    }
+
+    /// A custom element (with a `mode` property) shown in a choose-mode option while its
+    /// image can't be loaded
+    fn choose_mode_fallback_element() -> Option<&'static str> {
+        None
     }
 
     /// get self as a Body
@@ -254,6 +279,7 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::ResourceCover => Ok(Body::ResourceCover(self.convert_to_resource_cover()?)),
             ModuleKind::FindAnswer => Ok(Body::FindAnswer(self.convert_to_find_answer()?)),
             ModuleKind::Tracing => Ok(Body::Tracing(self.convert_to_tracing()?)),
+            ModuleKind::WordPuzzles => Ok(Body::WordPuzzles(self.convert_to_word_puzzles()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
         }
     }
@@ -310,6 +336,10 @@ pub trait BodyConvert {
     /// Tracing
     fn convert_to_tracing(&self) -> Result<tracing::ModuleData, &'static str> {
         Err("cannot convert to tracing!")
+    }
+    /// Word Puzzles
+    fn convert_to_word_puzzles(&self) -> Result<word_puzzles::ModuleData, &'static str> {
+        Err("cannot convert to word puzzles!")
     }
     /// Video
     fn convert_to_video(&self) -> Result<video::ModuleData, &'static str> {
@@ -384,6 +414,7 @@ impl Body {
             Self::DragDrop(_) => super::ModuleKind::DragDrop,
             Self::FindAnswer(_) => super::ModuleKind::FindAnswer,
             Self::Tracing(_) => super::ModuleKind::Tracing,
+            Self::WordPuzzles(_) => super::ModuleKind::WordPuzzles,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

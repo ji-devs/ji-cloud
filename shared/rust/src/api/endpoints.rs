@@ -92,6 +92,9 @@ pub mod account;
 /// Tracing alphabet endpoints.
 pub mod tracing_alphabet;
 
+/// Word Puzzles suggestion endpoints.
+pub mod word_puzzles;
+
 /// Item that can be part of PathParts
 pub trait PathPart {
     /// string value to replace placeholder with

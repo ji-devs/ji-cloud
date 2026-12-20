@@ -7,7 +7,7 @@ import {
     query,
 } from "lit-element";
 import { nothing } from "lit-html";
-import { ModuleKind} from "@elements/module/_common/types";
+import { ModuleKind, moduleIconFallback } from "@elements/module/_common/types";
 import "@elements/core/images/ui";
 
 export type ModuleState = "empty" | "active" | "thumbnail" | "unit";
@@ -135,6 +135,7 @@ export class _ extends LitElement {
                         <img-ui
                             path="entry/jig/modules/large/${this
                                 .activeModuleKind}-hover.svg"
+                            .fallbackPath=${moduleIconFallback(`entry/jig/modules/large/${this.activeModuleKind}-hover.svg`)}
                         ></img-ui>
                       `
                     : this.state === "thumbnail" ? html`

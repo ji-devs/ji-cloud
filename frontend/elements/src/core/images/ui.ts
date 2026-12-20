@@ -29,6 +29,27 @@ export class _ extends LitElement {
     @property({ type: Boolean })
     draggable: boolean = true;
 
+    /** Shown instead when `path` fails to load (e.g. an image not yet on the CDN) */
+    @property({ type: String })
+    fallbackPath: string | null = null;
+
+    @property({ type: Boolean })
+    private failed: boolean = false;
+
+    updated(changed: Map<string, unknown>) {
+        if (changed.has("path") && changed.get("path") !== undefined) {
+            this.failed = false;
+        }
+    }
+
+    onError() {
+        // tells a parent the image is missing (choose-mode options show a fallback)
+        this.dispatchEvent(new CustomEvent("image-error", { bubbles: false, composed: true }));
+        if (this.fallbackPath && !this.failed) {
+            this.failed = true;
+        }
+    }
+
     @property({ type: Boolean })
     private hover: boolean = false;
 
@@ -70,12 +91,13 @@ export class _ extends LitElement {
     render() {
         const { path, hoverPath, draggable } = this;
 
-        const src = mediaUi(this.hover && hoverPath !== null ? hoverPath : path);
+        const wanted = this.hover && hoverPath !== null ? hoverPath : path;
+        const src = mediaUi(this.failed && this.fallbackPath ? this.fallbackPath : wanted);
 
         if (sameOrigin(src)) {
-            return html`<img .draggable=${draggable} .src="${src}" @load="${this.onLoad}" ></img>`;
+            return html`<img .draggable=${draggable} .src="${src}" @load="${this.onLoad}" @error="${this.onError}" ></img>`;
         } else {
-            return html`<img .draggable=${draggable} .src="${src}" crossorigin="anonymous" @load="${this.onLoad}" ></img>`;
+            return html`<img .draggable=${draggable} .src="${src}" crossorigin="anonymous" @load="${this.onLoad}" @error="${this.onError}" ></img>`;
         }
     }
 }

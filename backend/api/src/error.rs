@@ -783,3 +783,57 @@ impl Into<actix_web::Error> for TracingAlphabet {
         }
     }
 }
+
+/// Errors from the Word Puzzles suggestion endpoints.
+#[derive(Debug)]
+pub enum WordPuzzles {
+    /// The request failed validation
+    BadRequest(String),
+    /// Too many suggestion calls by this user in the last hour
+    TooManyRequests,
+    /// No `ANTHROPIC_API_KEY`: 501
+    DisabledService(ServiceKindError),
+    /// The suggestion service failed or timed out: 502
+    BadGateway,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for WordPuzzles {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl WordPuzzles {
+    /// The response status
+    pub fn status(&self) -> http::StatusCode {
+        match self {
+            Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
+            Self::TooManyRequests => http::StatusCode::TOO_MANY_REQUESTS,
+            Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
+            Self::BadGateway => http::StatusCode::BAD_GATEWAY,
+            Self::InternalServerError(_) => http::StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+impl Into<actix_web::Error> for WordPuzzles {
+    fn into(self) -> actix_web::Error {
+        let status = self.status();
+        match self {
+            Self::BadRequest(message) => BasicError::with_message(status, message).into(),
+            Self::TooManyRequests => BasicError::with_message(
+                status,
+                "Too many suggestions for now, try again in a few minutes".to_owned(),
+            )
+            .into(),
+            Self::DisabledService(s) => {
+                BasicError::with_message(status, format!("{s} is disabled")).into()
+            }
+            Self::BadGateway => {
+                BasicError::with_message(status, "The suggestion service failed".to_owned()).into()
+            }
+            Self::InternalServerError(e) => ise(e),
+        }
+    }
+}

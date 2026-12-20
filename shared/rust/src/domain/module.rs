@@ -57,8 +57,8 @@ pub enum ModuleKind {
     /// Video
     Video = 7,
 
-    /// Deprecated, next new module should use this slot
-    //VisualQuiz = 8,
+    /// Word Puzzles (word search and crossword). Slot 8 was the deprecated VisualQuiz.
+    WordPuzzles = 8,
 
     /// Quiz Game
     CardQuiz = 9,
@@ -98,6 +98,7 @@ impl ModuleKind {
             Self::CardQuiz => "card-quiz",
             Self::Legacy => "legacy",
             Self::FindAnswer => "find-answer",
+            Self::WordPuzzles => "word-puzzles",
         }
     }
 
@@ -117,6 +118,7 @@ impl ModuleKind {
             Self::CardQuiz => "Multiple Choice",
             Self::DragDrop => "Drag & Drop",
             Self::FindAnswer => "Answer This",
+            Self::WordPuzzles => "Word Puzzles",
             Self::Legacy => "Legacy",
         }
     }
@@ -132,9 +134,12 @@ impl ModuleKind {
     /// Whether this ModuleKind has scoring
     pub fn has_scoring(&self) -> bool {
         match self {
-            Self::Matching | Self::CardQuiz | Self::DragDrop | Self::FindAnswer | Self::Tracing => {
-                true
-            }
+            Self::Matching
+            | Self::CardQuiz
+            | Self::DragDrop
+            | Self::FindAnswer
+            | Self::Tracing
+            | Self::WordPuzzles => true,
             _ => false,
         }
     }
@@ -158,6 +163,7 @@ impl FromStr for ModuleKind {
             "card-quiz" => Self::CardQuiz,
             "legacy" => Self::Legacy,
             "find-answer" => Self::FindAnswer,
+            "word-puzzles" => Self::WordPuzzles,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -183,6 +189,7 @@ impl ModuleBody {
             Self::Embed(body) => serde_json::to_value(body)?,
             Self::FindAnswer(body) => serde_json::to_value(body)?,
             Self::Tracing(body) => serde_json::to_value(body)?,
+            Self::WordPuzzles(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -208,6 +215,7 @@ impl ModuleBody {
             ModuleKind::Embed => Ok(Self::Embed(serde_json::from_value(contents)?)),
             ModuleKind::FindAnswer => Ok(Self::FindAnswer(serde_json::from_value(contents)?)),
             ModuleKind::Tracing => Ok(Self::Tracing(serde_json::from_value(contents)?)),
+            ModuleKind::WordPuzzles => Ok(Self::WordPuzzles(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
         }
     }

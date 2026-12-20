@@ -168,6 +168,14 @@ pub const BLOCKED_SIGNUP_COUNTRIES: &str = "BLOCKED_SIGNUP_COUNTRIES";
 
 pub const PIXABAY_SEARCH_KEY: &str = "PIXABAY_SEARCH_KEY";
 
+/// Anthropic API key, for Word Puzzles word and clue suggestions.
+/// Is optional. If missing, the suggestion routes return "501 - Not Implemented" and the editor
+/// hides its suggestion controls.
+pub const ANTHROPIC_API_KEY: &str = "ANTHROPIC_API_KEY";
+
+/// The Claude model for Word Puzzles suggestions. Optional, defaults to `claude-sonnet-5-5`.
+pub const ANTHROPIC_MODEL: &str = "ANTHROPIC_MODEL";
+
 /// ID of the google oauth client.
 /// Is optional. If missing, all google-oauth related services will be disabled,
 /// all related routes will return "501 - Not Implemented" and a warning will be emitted.

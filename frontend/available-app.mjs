@@ -33,6 +33,8 @@ export default [
     "module/find-answer/play",
     "module/tracing/edit",
     "module/tracing/play",
+    "module/word-puzzles/edit",
+    "module/word-puzzles/play",
     "dev/scratch/001",
     "dev/showcase/001",
     "module/legacy/play",

@@ -212,10 +212,19 @@ export class _ extends LitElement {
     @property()
     module: ModuleKind = "memory";
 
+    /** Replaces the module's default header when set */
+    @property()
+    header: string = "";
+
+    /** Replaces "Best ways to use this activity:" when set */
+    @property()
+    subtitle: string = "";
+
     render() {
         const { module } = this;
 
-        const title = STR_MODULE_CHOOSE_HEADER[module];
+        const title = this.header || STR_MODULE_CHOOSE_HEADER[module];
+        const subtitle = this.subtitle || STR_SUBTITLE;
 
         return html`
             ${
@@ -231,7 +240,7 @@ export class _ extends LitElement {
             }
             <header>
                 <div class="title">${title}</div>
-                <div class="subtitle">${STR_SUBTITLE}</div>
+                <div class="subtitle">${subtitle}</div>
             </header>
             <div class="carousel-wrapper">
                 <div class="nav-button left" @click="${this.back}">

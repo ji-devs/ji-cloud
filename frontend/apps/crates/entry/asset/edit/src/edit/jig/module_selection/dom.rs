@@ -19,8 +19,8 @@ static MODULE_KINDS: &[ModuleKind] = &[
     ModuleKind::Tracing,
     ModuleKind::Video,
     ModuleKind::Embed,
-    //ModuleKind::VisualQuiz,
     ModuleKind::FindAnswer,
+    ModuleKind::WordPuzzles,
 ];
 
 const STR_TOOLTIP_TITLE: &str = "Let's build your JIG!";
@@ -40,6 +40,12 @@ impl ModuleSelection {
                     .filter(|module_kind| {
                         **module_kind != ModuleKind::Tracing
                             || SETTINGS.get().unwrap_ji().remote_target.tracing_enabled()
+                    })
+                    // Word Puzzles is offered on Local and Sandbox only
+                    // WORD PUZZLES: enable on release (see RemoteTarget::word_puzzles_enabled)
+                    .filter(|module_kind| {
+                        **module_kind != ModuleKind::WordPuzzles
+                            || SETTINGS.get().unwrap_ji().remote_target.word_puzzles_enabled()
                     })
                     .map(|module_kind| {
                         ModuleSelectionItem::new(*module_kind, &state).render()
@@ -71,6 +77,7 @@ impl ModuleSelection {
                     html!("img-ui", {
                         .prop("slot", "dragged")
                         .prop("path", &format!("entry/jig/modules/large/{}-hover.svg", drag.data.as_str()))
+                        .prop("fallbackPath", super::item::dom::icon_fallback(drag.data, "large", "-hover"))
                         .style_signal("transform", drag.transform_signal())
                         .global_event(clone!(state, drag => move |evt: events::PointerMove| {
                             if evt.is_primary() {

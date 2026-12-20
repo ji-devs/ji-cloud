@@ -2,6 +2,7 @@ use super::ModuleSelectionItem;
 use components::overlay::handle::OverlayHandle;
 use dominator::{clone, html, with_node, Dom};
 use futures_signals::signal::SignalExt;
+use shared::domain::module::ModuleKind;
 use std::rc::Rc;
 use utils::{events, unwrap::UnwrapJiExt};
 use web_sys::HtmlElement;
@@ -126,6 +127,9 @@ impl ModuleSelectionItem {
                     };
                     format!("entry/jig/modules/large/{}{}.svg", state.kind.as_str(), suffix)
                 })))
+                .prop_signal("fallbackPath", state.hover_or_drag_signal().map(clone!(state => move |hover| {
+                    icon_fallback(state.kind, "large", if hover { "-hover" } else { "" })
+                })))
                 .style_signal("filter", state.module_selection_state.drag.signal_ref(clone!(state => move |drag| {
                     match drag {
                         Some(drag) if drag.data == state.kind => "grayscale(100%) opacity(0.5)",
@@ -136,4 +140,15 @@ impl ModuleSelectionItem {
             }))
         })
     }
+}
+
+/// Word Puzzles shows Answer This's icons until its own are on the CDN
+/// (WORD PUZZLES: remove once `entry/jig/modules/*/word-puzzles*.svg` are uploaded).
+pub fn icon_fallback(kind: ModuleKind, size: &str, suffix: &str) -> Option<String> {
+    (kind == ModuleKind::WordPuzzles).then(|| {
+        format!(
+            "entry/jig/modules/{size}/{}{suffix}.svg",
+            ModuleKind::FindAnswer.as_str()
+        )
+    })
 }
