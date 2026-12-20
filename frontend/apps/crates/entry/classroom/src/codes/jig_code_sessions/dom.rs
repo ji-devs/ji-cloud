@@ -378,6 +378,9 @@ impl CodeSessions {
                             None => dom,
                         }
                     },
+                    (ModuleBody::WordPuzzles(_), JigPlaySessionModule::WordPuzzles(session)) => {
+                        dom.child(super::modules::word_puzzles::render_word_puzzles(session))
+                    },
                     _ => dom
                 }
             })

@@ -59,6 +59,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether the Word Puzzles module is offered in the module picker.
+    pub const fn word_puzzles_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // WORD PUZZLES: enable on release
+        }
+    }
+
     pub const fn s3_endpoint(&self) -> Option<&'static str> {
         match self {
             Self::Local => None,
