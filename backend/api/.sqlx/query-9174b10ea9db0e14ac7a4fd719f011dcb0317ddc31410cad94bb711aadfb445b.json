@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into tracing_alphabet (name, direction, source, has_case, created_by)\nvalues ($1, $2, $3, $4, $5)\nreturning id as \"id: TracingAlphabetId\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: TracingAlphabetId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int2",
+        "Int2",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9174b10ea9db0e14ac7a4fd719f011dcb0317ddc31410cad94bb711aadfb445b"
+}

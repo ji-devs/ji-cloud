@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect a.id as \"id: TracingAlphabetId\",\n       a.name,\n       a.direction as \"direction: TextDirection\",\n       a.has_case,\n       a.created_by as \"created_by: UserId\",\n       a.hidden,\n       (select count(*) from tracing_glyph g where g.alphabet_id = a.id) as \"glyph_count!\",\n       (select count(*) from tracing_glyph g\n            where g.alphabet_id = a.id and jsonb_array_length(g.strokes) > 0) as \"ready_count!\"\nfrom tracing_alphabet a\nwhere not a.hidden or $1\norder by lower(a.name), a.created_at\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: TracingAlphabetId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "direction: TextDirection",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "has_case",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "has_case"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_by: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "hidden",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "hidden"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "glyph_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "ready_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "71d0d7cff48c4bf663fd37960a3a70633b20cce9d18986d16250e2102a53bc5a"
+}

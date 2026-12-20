@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect idx,\n       label,\n       letter_case as \"letter_case: LetterCase\",\n       guide as \"guide: Json<Guide>\",\n       strokes as \"strokes: Json<Vec<Stroke>>\",\n       lane_width\nfrom tracing_glyph\nwhere alphabet_id = $1\norder by idx\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "idx",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "idx"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "letter_case: LetterCase",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "letter_case"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "guide: Json<Guide>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "guide"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "strokes: Json<Vec<Stroke>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "strokes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lane_width",
+        "type_info": "Float4",
+        "origin": {
+          "Table": {
+            "table": "tracing_glyph",
+            "name": "lane_width"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8375b44f264b0dfc27b828d0c2db51ab790ea2ab02021e8338b57d1731823b7a"
+}

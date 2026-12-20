@@ -1,0 +1,23 @@
+[package]
+name = "tracing-common"
+version = "0.1.0"
+description = "Geometry, scoring and built-in glyph data for the Tracing module"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[dependencies]
+shared = { path = "../../../../../../../shared/rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+dominator_helpers = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = ["File", "CustomEvent"] }
+dominator = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+serde-wasm-bindgen = { workspace = true, optional = true }
+
+[features]
+# Custom events of the tracing elements, for the editor and player apps
+web = ["dominator", "dominator_helpers", "wasm-bindgen", "web-sys", "js-sys", "serde-wasm-bindgen"]

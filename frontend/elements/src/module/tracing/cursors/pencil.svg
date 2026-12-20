@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Body takes the current pencil color through currentColor. Drawing point: graphite tip (6, 90). -->
+  <g stroke="#192150" stroke-width="3" stroke-linejoin="round">
+    <path d="M62 10 L86 34 L40 80 L16 56 Z" fill="currentColor"/>
+    <path d="M62 10 L70 2 L94 26 L86 34 Z" fill="#f49ac1"/>
+    <path d="M16 56 L40 80 L14 89 L7 82 Z" fill="#f5d6a8"/>
+    <path d="M10 78 L18 86 L6 90 Z" fill="#192150"/>
+  </g>
+</svg>

@@ -5,7 +5,7 @@ hide:
 
 # Module framework
 
-Every [module](../product/glossary.md#module) editor is the same generic state machine, `GenericState`, filled in with the module's own types. Modules then build on one of two group bases: cards (pairs of words or pictures) or design (stickers on a canvas). Changing the generic layer touches all 12 editors; changing a group base touches 4 or 8. Legacy has a player but no editor.
+Every [module](../product/glossary.md#module) editor is the same generic state machine, `GenericState`, filled in with the module's own types. Modules then build on one of two group bases: cards (pairs of words or pictures) or design (stickers on a canvas). Changing the generic layer touches all 13 editors; changing a group base touches 4 or 9. Legacy has a player but no editor.
 
 Related: [Developing a module](module-development.md) · [Database model](database-model.md) · [Risk map](../operations/risk-map.md)
 
@@ -24,9 +24,9 @@ Related: [Developing a module](module-development.md) · [Database model](databa
 **memory, flashcards, matching, card-quiz**  
 `CardsBase`: card pairs, lookup, shared edit and play screens
 
-### _groups::design · 8 modules + the legacy player
+### _groups::design · 9 modules + the legacy player
 
-**cover, poster, tapping-board, drag-drop, find-answer, video, embed, resource-cover** (+ legacy, play only)  
+**cover, poster, tapping-board, drag-drop, find-answer, tracing, video, embed, resource-cover** (+ legacy, play only)  
 stickers, backgrounds, traces
 
 ## Player side

@@ -38,6 +38,9 @@ members = [
     "crates/entry/module/drag-drop/play",
     "crates/entry/module/find-answer/edit",
     "crates/entry/module/find-answer/play",
+    "crates/entry/module/tracing/_common",
+    "crates/entry/module/tracing/edit",
+    "crates/entry/module/tracing/play",
     "crates/entry/module/legacy/play",
     "crates/entry/module/legacy/edit",
 ]

@@ -206,6 +206,11 @@ impl Body {
                     cards_base_texts(&content.base, &mut raw);
                 }
             }
+            Self::Tracing(data) => {
+                if let Some(content) = &data.content {
+                    design_base_texts(&content.base, &mut raw);
+                }
+            }
             Self::Legacy(_) => {}
         }
 
@@ -582,6 +587,7 @@ mod tests {
             crate::domain::module::ModuleKind::TappingBoard,
             crate::domain::module::ModuleKind::DragDrop,
             crate::domain::module::ModuleKind::FindAnswer,
+            crate::domain::module::ModuleKind::Tracing,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

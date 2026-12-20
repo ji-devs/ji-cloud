@@ -5,7 +5,7 @@ use super::ModuleSelection;
 use components::jigzi_help::JigziHelp;
 use dominator::{clone, html, Dom};
 use shared::domain::module::ModuleKind;
-use utils::events;
+use utils::{events, init::settings::SETTINGS, unwrap::UnwrapJiExt};
 
 static MODULE_KINDS: &[ModuleKind] = &[
     ModuleKind::Cover,
@@ -16,7 +16,7 @@ static MODULE_KINDS: &[ModuleKind] = &[
     ModuleKind::Poster,
     ModuleKind::TappingBoard,
     ModuleKind::DragDrop,
-    //ModuleKind::Tracing,
+    ModuleKind::Tracing,
     ModuleKind::Video,
     ModuleKind::Embed,
     //ModuleKind::VisualQuiz,
@@ -36,6 +36,11 @@ impl ModuleSelection {
             .children(
                 MODULE_KINDS
                     .iter()
+                    // Tracing is offered on Local and Sandbox only (see RemoteTarget::tracing_enabled)
+                    .filter(|module_kind| {
+                        **module_kind != ModuleKind::Tracing
+                            || SETTINGS.get().unwrap_ji().remote_target.tracing_enabled()
+                    })
                     .map(|module_kind| {
                         ModuleSelectionItem::new(*module_kind, &state).render()
                     })
