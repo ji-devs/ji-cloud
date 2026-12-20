@@ -19,10 +19,7 @@ use shared::{
         circle::CircleId,
         course::CourseId,
         image::{ImageId, ImageSize},
-        jig::{
-            JigId, JigMatchedActivity, JigResponse, SNIPPET_HIGHLIGHT_POST_TAG,
-            SNIPPET_HIGHLIGHT_PRE_TAG,
-        },
+        jig::{JigId, JigMatchedActivity, JigResponse},
         meta::{AffiliationId, AgeRangeId, ImageStyleId, ImageTagIndex, ResourceTypeId},
         playlist::PlaylistId,
         resource::ResourceId,
@@ -2292,11 +2289,12 @@ impl Client {
                 "content_he_variants:1",
                 "translated_content_he_variants:1",
             ],
-            highlight_pre_tag: SNIPPET_HIGHLIGHT_PRE_TAG,
-            highlight_post_tag: SNIPPET_HIGHLIGHT_POST_TAG,
+            // Algolia doesn't escape snippet text, so it highlights with
+            // characters that can't be confused with content; the snippet is
+            // escaped and given our tags afterwards (`content::render_snippet`).
+            highlight_pre_tag: content::QUERY_PRE_TAG,
+            highlight_post_tag: content::QUERY_POST_TAG,
             snippet_ellipsis_text: "…",
-            // Snippets are HTML-escaped; only the highlight tags are markup.
-            escape_html: true,
         };
 
         let results: ext::SearchResponse<content::JigHit> = match self
@@ -2347,12 +2345,7 @@ impl Client {
 
         for hit in results.hits {
             let id: JigId = hit.object_id.parse()?;
-            if let Some(found) = content::select_match(
-                &hit,
-                &query,
-                SNIPPET_HIGHLIGHT_PRE_TAG,
-                SNIPPET_HIGHLIGHT_POST_TAG,
-            ) {
+            if let Some(found) = content::select_match(&hit, &query) {
                 matches.insert(id, found);
             }
             ids.push(id);

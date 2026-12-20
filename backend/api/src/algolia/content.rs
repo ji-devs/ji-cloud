@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use shared::domain::{
+    jig::{SNIPPET_HIGHLIGHT_POST_TAG, SNIPPET_HIGHLIGHT_PRE_TAG},
     module::{body::Body, ModuleKind},
     search::hebrew::{
         contains_arabic_letters, contains_hebrew_letters, content_he_variants, hebrew_variants,
@@ -417,12 +418,67 @@ fn any_full_match(value: &serde_json::Value) -> bool {
 /// `highlight_result` only covers the existing (non-content) fields: when one
 /// of them matched every query word, the match is explained by them and no
 /// snippet is shown.
-pub(crate) fn select_match(
-    hit: &JigHit,
-    query: &str,
-    pre_tag: &str,
-    post_tag: &str,
-) -> Option<SearchMatch> {
+pub(crate) fn select_match(hit: &JigHit, query: &str) -> Option<SearchMatch> {
+    select_raw_match(hit, query).map(|found| SearchMatch {
+        snippet: found
+            .snippet
+            .map(|raw| render_snippet(&raw))
+            .filter(|s| !s.is_empty()),
+        activity: found.activity,
+    })
+}
+
+/// Algolia's highlight tags (see `search_jig`): private-use characters that
+/// can't be confused with anything an author wrote, unlike `<mark>`.
+pub(crate) const QUERY_PRE_TAG: &str = "\u{E000}";
+pub(crate) const QUERY_POST_TAG: &str = "\u{E001}";
+
+/// Turns a raw Algolia snippet (unescaped text, highlighted with
+/// [`QUERY_PRE_TAG`]/[`QUERY_POST_TAG`]) into the API's form: HTML-escaped
+/// text whose only markup is `<mark>`…`</mark>` around the matched words.
+pub(crate) fn render_snippet(raw: &str) -> String {
+    let escaped = escape_html(raw);
+    let mut out = String::with_capacity(escaped.len() + 16);
+    let mut open = false;
+    for c in escaped.chars() {
+        match c {
+            '\u{E000}' if !open => {
+                out.push_str(SNIPPET_HIGHLIGHT_PRE_TAG);
+                open = true;
+            }
+            '\u{E001}' if open => {
+                out.push_str(SNIPPET_HIGHLIGHT_POST_TAG);
+                open = false;
+            }
+            // stray or nested tags are dropped
+            '\u{E000}' | '\u{E001}' => {}
+            c => out.push(c),
+        }
+    }
+    if open {
+        out.push_str(SNIPPET_HIGHLIGHT_POST_TAG);
+    }
+    out
+}
+
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// [`select_match`] on raw (unescaped, Algolia-tagged) snippets.
+fn select_raw_match(hit: &JigHit, query: &str) -> Option<SearchMatch> {
+    let (pre_tag, post_tag) = (QUERY_PRE_TAG, QUERY_POST_TAG);
     let snippets = hit.snippet_result.as_ref()?;
 
     if hit
@@ -996,11 +1052,32 @@ mod tests {
         assert!(!joined_text(&segments).contains("INSTRUCTIONS"));
     }
 
+    /// A raw Algolia snippet value; `<mark>` in the fixture stands for the
+    /// query tags Algolia actually returns.
     fn snippet(value: &str, level: MatchLevel) -> SnippetValue {
         SnippetValue {
-            value: value.to_owned(),
+            value: value
+                .replace("<mark>", QUERY_PRE_TAG)
+                .replace("</mark>", QUERY_POST_TAG),
             match_level: level,
         }
+    }
+
+    #[test]
+    fn snippets_are_escaped_and_only_our_tags_are_markup() {
+        let raw = format!(
+            "a <b>&\"'{}x{} <mark>y</mark>{}",
+            QUERY_PRE_TAG, QUERY_POST_TAG, QUERY_POST_TAG
+        );
+        assert_eq!(
+            render_snippet(&raw),
+            "a &lt;b&gt;&amp;&quot;&#39;<mark>x</mark> &lt;mark&gt;y&lt;/mark&gt;"
+        );
+        // an unclosed tag is closed
+        assert_eq!(
+            render_snippet(&format!("{}z", QUERY_PRE_TAG)),
+            "<mark>z</mark>"
+        );
     }
 
     fn module_ref(position: u32) -> ContentModuleRef {
@@ -1049,7 +1126,7 @@ mod tests {
             vec![snippet("", NoMatch); 4],
             vec![],
         );
-        let found = select_match(&hit, "apple pie", "<mark>", "</mark>").unwrap();
+        let found = select_match(&hit, "apple pie").unwrap();
         assert_eq!(
             found.snippet.as_deref(),
             Some("c <mark>apple</mark> <mark>pie</mark>")
@@ -1070,7 +1147,7 @@ mod tests {
             vec![snippet("", NoMatch), snippet("", NoMatch)],
             vec![],
         );
-        let found = select_match(&hit, "apple pie", "<mark>", "</mark>").unwrap();
+        let found = select_match(&hit, "apple pie").unwrap();
         assert_eq!(found.activity.unwrap().0.position, 3);
     }
 
@@ -1085,7 +1162,7 @@ mod tests {
             vec![snippet("", NoMatch)],
             vec![],
         );
-        assert_eq!(select_match(&hit, "apple", "<mark>", "</mark>"), None);
+        assert_eq!(select_match(&hit, "apple"), None);
 
         // nested array highlight results count too
         let hit2 = JigHit {
@@ -1097,7 +1174,7 @@ mod tests {
             ),
             ..hit
         };
-        assert_eq!(select_match(&hit2, "apple", "<mark>", "</mark>"), None);
+        assert_eq!(select_match(&hit2, "apple"), None);
     }
 
     #[test]
@@ -1108,7 +1185,7 @@ mod tests {
             vec![snippet("ספר", Full)],
             vec![],
         );
-        let found = select_match(&hit, "ספר", "<mark>", "</mark>").unwrap();
+        let found = select_match(&hit, "ספר").unwrap();
         assert_eq!(
             found.snippet.as_deref(),
             Some("הילד לקח <mark>והספר</mark> מהשולחן")
@@ -1131,7 +1208,7 @@ mod tests {
             vec![snippet("", NoMatch)],
             vec![snippet("the <mark>book</mark>", Full)],
         );
-        let found = select_match(&hit, "book", "<mark>", "</mark>").unwrap();
+        let found = select_match(&hit, "book").unwrap();
         assert_eq!(found.snippet.as_deref(), Some("the <mark>book</mark>"));
         assert!(found.activity.is_none());
     }
@@ -1144,7 +1221,7 @@ mod tests {
             vec![snippet("", NoMatch)],
             vec![],
         );
-        assert_eq!(select_match(&hit, "a", "<mark>", "</mark>"), None);
+        assert_eq!(select_match(&hit, "a"), None);
     }
 
     #[test]
@@ -1166,11 +1243,11 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(hit.content_modules[0].module_id, module_id);
-        let found = select_match(&hit, "x", "<mark>", "</mark>").unwrap();
+        let found = select_match(&hit, "x").unwrap();
         assert_eq!(found.activity.unwrap().0.stable_id, stable_id);
 
         // a hit without any of the new fields (e.g. before reindexing)
         let old: JigHit = serde_json::from_value(json!({"objectID": "abc"})).unwrap();
-        assert_eq!(select_match(&old, "x", "<mark>", "</mark>"), None);
+        assert_eq!(select_match(&old, "x"), None);
     }
 }
