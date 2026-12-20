@@ -1175,6 +1175,8 @@ pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), err
     .execute(&mut *txn)
     .await?;
 
+    carry_over_translations(&mut txn, jig_id.0, live_id, new_live_id).await?;
+
     // should drop all the entries in the metadata tables that FK to the live jig_data row
     sqlx::query!(
         //language=SQL
@@ -1185,8 +1187,6 @@ delete from jig_data where id = $1
     )
     .execute(&mut *txn)
     .await?;
-
-    log::info!("AOSIJDOAIJSD");
 
     txn.commit().await?;
 
@@ -1338,6 +1338,57 @@ select draft_id, live_id from jig where id = $1
     .await
     .ok()?
     .map(|it| (it.draft_id, it.live_id))
+}
+
+/// Called when publishing, after the draft has been cloned into a new live row
+/// and before the old live row is deleted. Carries the old live row's search
+/// translations over to the new one where the text is unchanged. Where it
+/// changed, clears the translations and the jig status so the translation
+/// job translates it again. Without this a republished jig loses its
+/// translations for good.
+pub(crate) async fn carry_over_translations(
+    txn: &mut PgConnection,
+    jig_id: Uuid,
+    old_live_id: Uuid,
+    new_live_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"
+with old as (
+    select display_name, description, translated_name, translated_description
+    from jig_data
+    where id = $2
+),
+new_live as (
+    update jig_data
+    set translated_name = case
+            when jig_data.display_name is not distinct from old.display_name then old.translated_name
+            else '{}'::jsonb
+        end,
+        translated_description = case
+            when jig_data.description is not distinct from old.description then old.translated_description
+            else '{}'::jsonb
+        end
+    from old
+    where jig_data.id = $3
+    returning jig_data.display_name is distinct from old.display_name as "name_changed",
+              jig_data.description is distinct from old.description as "description_changed"
+)
+update jig
+set name_translate_status = case when new_live.name_changed then null else name_translate_status end,
+    description_translate_status = case when new_live.description_changed then null else description_translate_status end
+from new_live
+where jig.id = $1
+"#,
+        jig_id,
+        old_live_id,
+        new_live_id,
+    )
+    .execute(&mut *txn)
+    .await?;
+
+    Ok(())
 }
 
 /// Clones a copy of the jig data and modules

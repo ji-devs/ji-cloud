@@ -822,3 +822,25 @@ async fn update_privacy_level(port: u16) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+/// Republishing keeps search translations for unchanged text, and resets them
+/// (so the translation job runs again) for changed text.
+#[sqlx::test]
+async fn republish_keeps_translations(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    crate::helpers::check_translations_survive_republish(
+        &[
+            Fixture::MetaKinds,
+            Fixture::User,
+            Fixture::Resource,
+            Fixture::CategoryOrdering,
+        ],
+        pool_opts,
+        conn_opts,
+        "resource",
+        "d8067526-1518-11ed-87fa-ebaf880b6d9c",
+    )
+    .await
+}
