@@ -63,8 +63,8 @@ thread_local! {
 
 impl Base {
     /// Find out once whether suggestions are configured: an empty-topic request is checked
-    /// before anything else and costs no quota. 501 means not configured; any other answer
-    /// (400 when configured) means suggestions can be offered.
+    /// before anything else and costs no quota. 501 (not configured) or 404 (an API without the
+    /// routes yet) keeps suggestions hidden; any other answer (400 when configured) shows them.
     pub fn probe_suggestions(self: &Rc<Self>) {
         if let Some(configured) = CONFIGURED.with(|c| c.get()) {
             self.suggestions_available.set(configured);
@@ -85,8 +85,12 @@ impl Base {
             let (_, status) =
                 word_puzzles::SuggestWords::api_with_auth_status(SuggestWordsPath(), Some(req))
                     .await;
-            let configured = status != 501;
-            CONFIGURED.with(|c| c.set(Some(configured)));
+            // 404: the API doesn't have the routes yet (it deploys separately). Treat it as
+            // off, but ask again on the next editor init rather than remembering it.
+            let configured = status != 501 && status != 404;
+            if status != 404 {
+                CONFIGURED.with(|c| c.set(Some(configured)));
+            }
             base.suggestions_available.set(configured);
             if configured {
                 base.fetch_missing_clues();
