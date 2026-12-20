@@ -29,6 +29,7 @@ use crate::{
     locale::{dom::LocalePage, state::LoaderState as LocaleLoaderState},
     resource_curation::ResourceCuration,
     schools::Schools,
+    search_settings::SearchSettings,
     sidebar::Sidebar,
     users::Users,
 };
@@ -129,6 +130,7 @@ impl Router {
                                                 AdminRoute::Schools(schools_route) => Some(state.with_child(route, Schools::new(schools_route).render())),
                                                 AdminRoute::Images => Some(state.with_child(route, ImageTable::new().render())),
                                                 AdminRoute::Export => Some(state.with_child(route, Export::new().render())),
+                                                AdminRoute::SearchSettings => Some(state.with_child(route, SearchSettings::new().render())),
                                             }
                                         }
                                     }

@@ -65,6 +65,7 @@ impl Sidebar {
                     SidebarItem::new(AdminRoute::Categories, profile, &curr_route),
                     SidebarItem::new(AdminRoute::Locale, profile, &curr_route),
                     SidebarItem::new(AdminRoute::Export, profile, &curr_route),
+                    SidebarItem::new(AdminRoute::SearchSettings, profile, &curr_route),
                 ],
             })
             .to_signal_vec()
@@ -101,6 +102,7 @@ impl SidebarItem {
             AdminRoute::Schools(_) => "schools",
             AdminRoute::Images => "images",
             AdminRoute::Export => "export",
+            AdminRoute::SearchSettings => "search-settings",
             AdminRoute::Landing => "",
         };
 
