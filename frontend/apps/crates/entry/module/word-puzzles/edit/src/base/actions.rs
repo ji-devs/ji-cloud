@@ -29,6 +29,8 @@ pub async fn init_from_raw(
     };
 
     let from_debug = init_args.source == InitSource::ForceRaw;
+    // an undo or redo re-inits from history: don't add entries to it
+    let from_history = init_args.source == InitSource::History;
     let base = Base::new(init_args).await;
     // ?fresh=1 on the debug route: the moment after words were suggested
     if from_debug && crate::debug::query_param("fresh").is_some() {
@@ -40,9 +42,12 @@ pub async fn init_from_raw(
         });
         base.note_closed.set(false);
     }
-    base.ensure_layouts();
-    base.sync_default_instructions(None);
-    base.fetch_missing_clues();
+    if !from_history {
+        base.ensure_layouts();
+        base.sync_default_instructions(None);
+    }
+    // clue suggestions start once the probe says suggestions work
+    base.probe_suggestions();
 
     BaseInit {
         force_step,

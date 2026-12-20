@@ -56,7 +56,44 @@ enum Placement {
     Append,
 }
 
+thread_local! {
+    /// The probe's answer, kept for the page's life (undo and redo re-init the editor)
+    static CONFIGURED: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
 impl Base {
+    /// Find out once whether suggestions are configured: an empty-topic request is checked
+    /// before anything else and costs no quota. 501 means not configured; any other answer
+    /// (400 when configured) means suggestions can be offered.
+    pub fn probe_suggestions(self: &Rc<Self>) {
+        if let Some(configured) = CONFIGURED.with(|c| c.get()) {
+            self.suggestions_available.set(configured);
+            if configured {
+                self.fetch_missing_clues();
+            }
+            return;
+        }
+        let base = self.clone();
+        spawn_local(async move {
+            let req = SuggestWordsRequest {
+                topic: String::new(),
+                age: Default::default(),
+                language: Default::default(),
+                count: 1,
+                exclude: Vec::new(),
+            };
+            let (_, status) =
+                word_puzzles::SuggestWords::api_with_auth_status(SuggestWordsPath(), Some(req))
+                    .await;
+            let configured = status != 501;
+            CONFIGURED.with(|c| c.set(Some(configured)));
+            base.suggestions_available.set(configured);
+            if configured {
+                base.fetch_missing_clues();
+            }
+        });
+    }
+
     fn topic_ok(topic: &Topic) -> bool {
         topic.text.trim().chars().count() >= MIN_TOPIC_CHARS
     }
@@ -190,12 +227,23 @@ impl Base {
             exclude,
         };
         let base = self.clone();
+        let rows_before = words.len();
         spawn_local(async move {
             let (result, status) =
                 word_puzzles::SuggestWords::api_with_auth_status(SuggestWordsPath(), Some(req))
                     .await;
             match result {
-                Ok(res) => base.apply_words(res.words, placement, &topic),
+                Ok(res) => {
+                    // the teacher moved on while waiting: a new topic, or rows typed meanwhile
+                    let stale = base.topic.lock_ref().text != topic.text
+                        || (placement != Placement::Append
+                            && base.words.lock_ref().len() != rows_before);
+                    if stale {
+                        base.suggest.set(SuggestState::Idle);
+                    } else {
+                        base.apply_words(res.words, placement, &topic);
+                    }
+                }
                 Err(_) => base.suggest_failed(failure(status)),
             }
         });

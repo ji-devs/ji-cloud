@@ -56,8 +56,9 @@ export class PlayLayout extends LitElement {
                 :host([game="crossword"]) .aside {
                     position: absolute;
                     width: auto;
-                    inset-inline-start: 400rem;
-                    top: 870rem;
+                    /* below the grid, which starts 200rem down the stage */
+                    inset-inline-start: 300rem;
+                    top: 680rem;
                     padding: 0;
                 }
                 .bottom-start {

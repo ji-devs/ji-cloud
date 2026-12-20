@@ -81,9 +81,14 @@ fn empty_message(
     language: WordLanguage,
     mode: Mode,
     has_layout: bool,
+    suggestions: bool,
 ) -> &'static str {
     if words.iter().all(|w| w.text.trim().is_empty()) {
-        STR_EMPTY_CANVAS
+        if suggestions {
+            STR_EMPTY_CANVAS
+        } else {
+            STR_EMPTY_CANVAS_NO_SUGGESTIONS
+        }
     } else if word_errors(words.iter().map(|w| w.text.as_str()), language, mode)
         .iter()
         .any(Option::is_some)
@@ -207,8 +212,9 @@ fn render_word_search(base: Rc<Base>, step: Step) -> Dom {
         .prop_signal("empty", map_ref! {
             let words = base.words.signal_cloned(),
             let layout = base.word_search.signal_ref(|l| l.is_some()),
-            let language = base.topic.signal_ref(|t| t.language) => {
-                if *layout { "" } else { empty_message(words, *language, Mode::WordSearch, false) }
+            let language = base.topic.signal_ref(|t| t.language),
+            let suggestions = base.suggestions_available.signal() => {
+                if *layout { "" } else { empty_message(words, *language, Mode::WordSearch, false, *suggestions) }
             }
         })
         .apply_if(editing, |dom| {
@@ -322,8 +328,9 @@ fn render_crossword(base: Rc<Base>, step: Step) -> Dom {
         .prop_signal("empty", map_ref! {
             let words = base.words.signal_cloned(),
             let layout = base.crossword.signal_ref(|l| l.as_ref().map_or(false, |l| !l.entries.is_empty())),
-            let language = base.topic.signal_ref(|t| t.language) => {
-                if *layout { "" } else { empty_message(words, *language, Mode::Crossword, false) }
+            let language = base.topic.signal_ref(|t| t.language),
+            let suggestions = base.suggestions_available.signal() => {
+                if *layout { "" } else { empty_message(words, *language, Mode::Crossword, false, *suggestions) }
             }
         })
         .apply_if(editing, |dom| {

@@ -37,6 +37,7 @@ pub const STR_WS_CAPTION_FRESH: &str =
 pub const STR_CW_CAPTION: &str =
     "Preview with answers. Students see empty squares and the numbered clues.";
 pub const STR_EMPTY_CANVAS: &str = "Type a topic to get suggested words, or add your own.";
+pub const STR_EMPTY_CANVAS_NO_SUGGESTIONS: &str = "Add your own words to build the puzzle.";
 pub const STR_FIX_WORDS: &str = "Fix the words marked in red to see the puzzle.";
 pub const STR_TOO_FEW_WORDS: &str = "Add at least 4 words.";
 pub const STR_TRY_IT: &str = "Try it yourself";

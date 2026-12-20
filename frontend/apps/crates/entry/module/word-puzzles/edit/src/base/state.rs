@@ -116,7 +116,8 @@ pub struct Base {
     pub suggest: Mutable<SuggestState>,
     /// the purple note was closed or a row edited: "Suggest more words" shows instead
     pub note_closed: Mutable<bool>,
-    /// false after a 501: every suggestion control is hidden
+    /// whether suggestions are configured: false until the probe on open answers, and after a
+    /// 501. While false every suggestion control is hidden.
     pub suggestions_available: Mutable<bool>,
     /// words waiting for a suggested clue
     pub clue_loading: Mutable<HashSet<Uuid>>,
@@ -176,7 +177,7 @@ impl Base {
             panel: Mutable::new(None),
             suggest: Mutable::new(SuggestState::Idle),
             note_closed: Mutable::new(has_words),
-            suggestions_available: Mutable::new(true),
+            suggestions_available: Mutable::new(false),
             clue_loading: Mutable::new(HashSet::new()),
             clue_requested: RefCell::new(HashSet::new()),
             clue_error: Mutable::new(None),
