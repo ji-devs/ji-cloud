@@ -318,9 +318,15 @@ where
                     },
                     _ => asset.cover(),
                 };
-                let lite_module = lite_module.unwrap_ji();
-                assert_eq!(lite_module.id, module_id);
-                let stable_module_id = lite_module.stable_id;
+                let stable_module_id = match lite_module {
+                    Some(lite_module) => {
+                        assert_eq!(lite_module.id, module_id);
+                        lite_module.stable_id
+                    }
+                    // The debug route (skip_load_jig) has a stand-in jig with no modules
+                    None if _self.opts.skip_load_jig => StableModuleId(module_id.0),
+                    None => panic!("module not found in its jig"),
+                };
                 let base = init_from_raw(InitFromRawArgs::new(asset_id, module_id, stable_module_id, asset, raw, init_source)).await;
 
                 _self.phase.set(Rc::new(InitPhase::Ready(Ready {
