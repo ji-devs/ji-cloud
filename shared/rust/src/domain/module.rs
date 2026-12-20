@@ -132,7 +132,9 @@ impl ModuleKind {
     /// Whether this ModuleKind has scoring
     pub fn has_scoring(&self) -> bool {
         match self {
-            Self::Matching | Self::CardQuiz | Self::DragDrop | Self::FindAnswer => true,
+            Self::Matching | Self::CardQuiz | Self::DragDrop | Self::FindAnswer | Self::Tracing => {
+                true
+            }
             _ => false,
         }
     }
@@ -180,6 +182,7 @@ impl ModuleBody {
             Self::Video(body) => serde_json::to_value(body)?,
             Self::Embed(body) => serde_json::to_value(body)?,
             Self::FindAnswer(body) => serde_json::to_value(body)?,
+            Self::Tracing(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -204,9 +207,8 @@ impl ModuleBody {
             ModuleKind::Video => Ok(Self::Video(serde_json::from_value(contents)?)),
             ModuleKind::Embed => Ok(Self::Embed(serde_json::from_value(contents)?)),
             ModuleKind::FindAnswer => Ok(Self::FindAnswer(serde_json::from_value(contents)?)),
+            ModuleKind::Tracing => Ok(Self::Tracing(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
-
-            _ => anyhow::bail!("Unimplemented response kind"),
         }
     }
 }

@@ -95,6 +95,7 @@ pub mod resource;
 pub mod search;
 pub mod ser;
 pub mod session;
+pub mod tracing_alphabet;
 pub mod user;
 
 #[deprecated]

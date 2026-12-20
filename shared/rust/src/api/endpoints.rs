@@ -89,6 +89,9 @@ pub mod billing;
 /// Account endpoints
 pub mod account;
 
+/// Tracing alphabet endpoints.
+pub mod tracing_alphabet;
+
 /// Item that can be part of PathParts
 pub trait PathPart {
     /// string value to replace placeholder with
@@ -126,6 +129,12 @@ impl PathPart for i32 {
 }
 
 impl PathPart for u32 {
+    fn get_path_string(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl PathPart for u16 {
     fn get_path_string(&self) -> String {
         self.to_string()
     }

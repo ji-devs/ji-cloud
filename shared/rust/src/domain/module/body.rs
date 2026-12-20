@@ -52,6 +52,9 @@ pub mod matching;
 /// Answer This (Previously Find the Answer)
 pub mod find_answer;
 
+/// Tracing
+pub mod tracing;
+
 /// Legacy
 pub mod legacy;
 
@@ -104,6 +107,9 @@ pub enum Body {
     /// Module is a Answer This (Find the Answer), and has Answer This's (Find the Answer)'s body.
     FindAnswer(find_answer::ModuleData),
 
+    /// Module is a Tracing activity, and has a tracing body.
+    Tracing(tracing::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -125,7 +131,7 @@ impl Body {
             super::ModuleKind::DragDrop => Self::DragDrop(Default::default()),
             super::ModuleKind::FindAnswer => Self::FindAnswer(Default::default()),
             super::ModuleKind::Legacy => Self::Legacy(Default::default()),
-            super::ModuleKind::Tracing => unimplemented!("TODO!"),
+            super::ModuleKind::Tracing => Self::Tracing(Default::default()),
         }
     }
 
@@ -144,6 +150,7 @@ impl Body {
             Self::Cover(data) => data.convert_to_body(kind),
             Self::ResourceCover(data) => data.convert_to_body(kind),
             Self::FindAnswer(data) => data.convert_to_body(kind),
+            Self::Tracing(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -163,6 +170,7 @@ impl Body {
             Self::Cover(data) => data.is_complete(),
             Self::ResourceCover(data) => data.is_complete(),
             Self::FindAnswer(data) => data.is_complete(),
+            Self::Tracing(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -245,12 +253,8 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::Cover => Ok(Body::Cover(self.convert_to_cover()?)),
             ModuleKind::ResourceCover => Ok(Body::ResourceCover(self.convert_to_resource_cover()?)),
             ModuleKind::FindAnswer => Ok(Body::FindAnswer(self.convert_to_find_answer()?)),
+            ModuleKind::Tracing => Ok(Body::Tracing(self.convert_to_tracing()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
-            _ => unimplemented!(
-                "cannot convert from {} to {}",
-                Self::kind().as_str(),
-                kind.as_str()
-            ),
         }
     }
 }
@@ -302,6 +306,10 @@ pub trait BodyConvert {
     /// Resource Cover
     fn convert_to_find_answer(&self) -> Result<find_answer::ModuleData, &'static str> {
         Err("cannot convert to answer this!")
+    }
+    /// Tracing
+    fn convert_to_tracing(&self) -> Result<tracing::ModuleData, &'static str> {
+        Err("cannot convert to tracing!")
     }
     /// Video
     fn convert_to_video(&self) -> Result<video::ModuleData, &'static str> {
@@ -375,6 +383,7 @@ impl Body {
             Self::TappingBoard(_) => super::ModuleKind::TappingBoard,
             Self::DragDrop(_) => super::ModuleKind::DragDrop,
             Self::FindAnswer(_) => super::ModuleKind::FindAnswer,
+            Self::Tracing(_) => super::ModuleKind::Tracing,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

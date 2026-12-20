@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::{api::endpoints::PathPart, domain::module::StableModuleId};
 
@@ -177,6 +178,8 @@ pub enum JigPlaySessionModule {
     DragDrop(JigPlaySessionDragDrop),
     /// Answer this
     FindAnswer(JigPlaySessionFindAnswer),
+    /// Tracing
+    Tracing(JigPlaySessionTracing),
 }
 
 impl JigPlaySessionModule {
@@ -187,6 +190,7 @@ impl JigPlaySessionModule {
             Self::CardQuiz(module) => module.stable_module_id,
             Self::DragDrop(module) => module.stable_module_id,
             Self::FindAnswer(module) => module.stable_module_id,
+            Self::Tracing(module) => module.stable_module_id,
         }
     }
 }
@@ -198,6 +202,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::CardQuiz(module) => module.get_points_earned(),
             JigPlaySessionModule::DragDrop(module) => module.get_points_earned(),
             JigPlaySessionModule::FindAnswer(module) => module.get_points_earned(),
+            JigPlaySessionModule::Tracing(module) => module.get_points_earned(),
         }
     }
 }
@@ -405,6 +410,56 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionFindAnswer {
 pub struct JigPlaySessionFindAnswerItem {
     /// unsuccessful try count
     pub failed_tries: u16,
+}
+
+/// Tracing module
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct JigPlaySessionTracing {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+
+    /// one entry per item, in the same order as the module's items
+    pub items: Vec<JigPlaySessionTracingItem>,
+}
+
+impl JigPlaySessionTracing {
+    /// create new from module id and the module's item ids
+    pub fn new(stable_module_id: StableModuleId, item_ids: impl IntoIterator<Item = Uuid>) -> Self {
+        Self {
+            stable_module_id,
+            items: item_ids
+                .into_iter()
+                .map(|item_id| JigPlaySessionTracingItem {
+                    item_id,
+                    best_score: None,
+                    tries: 0,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionTracing {
+    fn get_points_earned(&self) -> PointsEarned {
+        let available = self.items.len() as f32;
+        let earned = self
+            .items
+            .iter()
+            .map(|item| item.best_score.unwrap_or(0) as f32 / 100.0)
+            .sum();
+        PointsEarned { available, earned }
+    }
+}
+
+/// One traced item
+#[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+pub struct JigPlaySessionTracingItem {
+    /// the item's id ([`TraceItem::id`](crate::domain::module::body::tracing::TraceItem))
+    pub item_id: Uuid,
+    /// best score of the finished tries, 0–100; `None` if never finished
+    pub best_score: Option<u8>,
+    /// finished (scored) tries
+    pub tries: u16,
 }
 
 /// Types for Jig session instance endpoints
