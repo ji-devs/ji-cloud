@@ -59,8 +59,10 @@ pub const UPLOADS_DB_SCHEMA: &[(&str, &str, &str)] = &[
 /// missing from `./migrations` still stops the server.
 ///
 /// - 20261220120000 (retranslate-assets-lost-on-republish): a translation
-///   backfill that ran only on sandbox and was withdrawn to keep Google
-///   Translate costs down. `20261220150000` reverses it there.
+///   backfill that ran on sandbox (and on any local database that started
+///   that build) and was withdrawn to keep Google Translate costs down.
+///   `20261220150000` reverses it there. On such a local database the `sqlx`
+///   CLI needs `sqlx migrate run --ignore-missing`, or recreate the database.
 const WITHDRAWN_MIGRATIONS: &[i64] = &[20261220120000];
 
 async fn run_migrations(pool: &PgPool) -> anyhow::Result<()> {
