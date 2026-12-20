@@ -61,6 +61,8 @@ export function createConfig(target) {
 
         commonjs({
             transformMixedEsModules: true,
+            // opentype.js has Node-only code paths that require("fs"); never run in the browser
+            ignore: ["fs"],
         }),
 
         typescript({

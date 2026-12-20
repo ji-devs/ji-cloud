@@ -23,10 +23,11 @@ export class _ extends LitElement {
                 }
                 .grid {
                     display: grid;
-                    grid-template-columns: repeat(6, 1fr);
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
                     gap: 8px;
                 }
                 button {
+                    min-width: 0;
                     height: 56px;
                     border-radius: 12px;
                     border: solid 1px var(--light-blue-6, #6ca1fc);
@@ -55,8 +56,8 @@ export class _ extends LitElement {
                     outline-offset: 2px;
                 }
                 svg {
-                    width: 40px;
-                    height: 40px;
+                    width: 100%;
+                    height: 36px;
                 }
             `,
         ];

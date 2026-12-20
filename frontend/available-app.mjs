@@ -31,6 +31,7 @@ export default [
     "module/drag-drop/play",
     "module/find-answer/edit",
     "module/find-answer/play",
+    "module/tracing/edit",
     "module/tracing/play",
     "dev/scratch/001",
     "dev/showcase/001",

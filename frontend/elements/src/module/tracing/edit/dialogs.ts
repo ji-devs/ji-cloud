@@ -407,6 +407,9 @@ export class TracingManageLanguages extends LitElement {
     @property({ type: Array })
     alphabets: ManagedAlphabet[] = [];
 
+    @property()
+    error: string = "";
+
     connectedCallback() {
         super.connectedCallback();
         window.addEventListener("keydown", this.onKey);
@@ -433,6 +436,7 @@ export class TracingManageLanguages extends LitElement {
                     <button class="close" aria-label=${STR_CLOSE} @click=${() => emitAction(this, { kind: "close" })}>✕</button>
                 </div>
                 ${this.alphabets.length === 0 ? html`<div>${STR_NONE_YET}</div>` : ""}
+                ${this.error ? html`<div class="error" role="alert">${this.error}</div>` : ""}
                 <ul>
                     ${this.alphabets.map(
                         (a) => html`<li>

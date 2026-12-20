@@ -212,6 +212,10 @@ export class TracingBoard extends LitElement {
     @property({ type: Array })
     handles: number[][] = [];
 
+    /** Show the cursor parked at the active start even when not interactive (editor canvas) */
+    @property({ type: Boolean })
+    parked: boolean = false;
+
     /** Rendered size in rem; cursors are 96rem at the design stage size */
     @property({ type: Number })
     size: number = 760;
@@ -497,6 +501,7 @@ export class TracingBoard extends LitElement {
 
     /** Where the cursor is drawn: at the pointer, or parked at the active start. */
     private cursorPoint(): Point | null {
+        if (this.parked && !this.interactive) return this.activeStart();
         if (!this.interactive || this.systemCursor) return null;
         if (this.pointer) return this.pointer;
         if (this.hint) return this.activeStart();

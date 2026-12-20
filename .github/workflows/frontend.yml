@@ -133,7 +133,7 @@ jobs:
 
     strategy:
       matrix:
-        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, legacy, find-answer]
+        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, legacy, find-answer, tracing]
         mode: [edit, play]
     steps:
       - name: "Set environment"
@@ -274,7 +274,7 @@ jobs:
 
     strategy:
       matrix:
-        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, find-answer, legacy]
+        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, find-answer, legacy, tracing]
         mode: [edit, play]
     steps:
       - name: "Set environment"

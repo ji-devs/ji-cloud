@@ -11,3 +11,4 @@ import "@elements/module/tracing/edit/stroke-tool";
 import "@elements/module/tracing/edit/settings";
 import "@elements/module/tracing/edit/canvas";
 import "@elements/module/tracing/edit/dialogs";
+import "@elements/module/tracing/edit/controls";

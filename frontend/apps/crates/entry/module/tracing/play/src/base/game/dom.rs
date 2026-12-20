@@ -65,7 +65,8 @@ pub fn render(state: Rc<Game>) -> Dom {
             .apply(|dom| match state.best_before {
                 Some(best) => dom.child(html!("tracing-best-chip", {
                     .prop("best", format!("{STR_BEST_SCORE} {best}%"))
-                    .prop("beat", STR_BEAT_IT)
+                    // a locked item can't be beaten any more
+                    .prop("beat", if state.locked { "" } else { STR_BEAT_IT })
                 })),
                 None => dom,
             })
