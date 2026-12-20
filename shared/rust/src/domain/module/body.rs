@@ -196,6 +196,22 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
         Mode::get_list()
     }
 
+    /// The choose-mode screen's header, if not the module's default
+    fn choose_mode_header() -> Option<&'static str> {
+        None
+    }
+
+    /// The choose-mode screen's subtitle, if not the default
+    fn choose_mode_subtitle() -> Option<&'static str> {
+        None
+    }
+
+    /// A custom element (with a `mode` property) shown in a choose-mode option while its
+    /// image can't be loaded
+    fn choose_mode_fallback_element() -> Option<&'static str> {
+        None
+    }
+
     /// get self as a Body
     fn as_body(&self) -> Body;
 

@@ -83,6 +83,18 @@ impl BodyExt<Mode, Step> for ModuleData {
         self.content.is_none()
     }
 
+    fn choose_mode_header() -> Option<&'static str> {
+        Some("Which word game do you want to make?")
+    }
+
+    fn choose_mode_subtitle() -> Option<&'static str> {
+        Some("Both use the same word list. You can switch later.")
+    }
+
+    fn choose_mode_fallback_element() -> Option<&'static str> {
+        Some("wp-choose-illustration")
+    }
+
     fn set_editor_state_step(&mut self, step: Step) {
         if let Some(content) = self.content.as_mut() {
             content.editor_state.step = step;
