@@ -12,7 +12,7 @@ use super::{
         design::{BaseContent as DesignBaseContent, Sticker, Trace, DEFAULT_TEXT_VALUE},
     },
     find_answer::DEFAULT_QUESTION_FIELD_TEXT,
-    Body,
+    word_puzzles, Body,
 };
 use crate::domain::search::hebrew::strip_niqqud;
 use serde_json::Value;
@@ -214,9 +214,13 @@ impl Body {
             Self::WordPuzzles(data) => {
                 if let Some(content) = &data.content {
                     design_base_texts(&content.base, &mut raw);
+                    let crossword = content.mode == word_puzzles::Mode::Crossword;
                     for word in &content.words {
                         raw.push(word.text.clone());
-                        raw.push(word.clue.text.clone());
+                        // clues are only seen in a crossword
+                        if crossword {
+                            raw.push(word.clue.text.clone());
+                        }
                     }
                 }
             }
@@ -474,6 +478,31 @@ mod tests {
                 "נמר",
             ]
         );
+    }
+
+    #[test]
+    fn word_puzzles_text() {
+        use crate::domain::module::body::word_puzzles::{Mode, ModuleData, Origin, WordItem};
+        let mut data = ModuleData::new_with_mode_and_theme(Mode::WordSearch, ThemeId::Blank);
+        let content = data.content.as_mut().unwrap();
+        content.base.instructions = assist(INSTRUCTIONS);
+        content.topic.text = "Hanukkah".to_string();
+        let mut candle = WordItem::new(uuid::Uuid::from_u128(1), "Candle", Origin::Teacher);
+        candle.clue.text = "It lights the menorah".to_string();
+        content.words = vec![
+            candle,
+            WordItem::new(uuid::Uuid::from_u128(2), "סביבון", Origin::Suggested),
+        ];
+
+        // word search: words only
+        let texts = Body::WordPuzzles(data.clone()).searchable_text();
+        assert_no_assist(&texts);
+        assert_eq!(texts, vec!["Candle", "סביבון"]);
+
+        // crossword: words and their clues
+        data.content.as_mut().unwrap().mode = Mode::Crossword;
+        let texts = Body::WordPuzzles(data).searchable_text();
+        assert_eq!(texts, vec!["Candle", "It lights the menorah", "סביבון"]);
     }
 
     #[test]

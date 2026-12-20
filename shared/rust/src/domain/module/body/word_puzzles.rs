@@ -394,6 +394,24 @@ pub struct WordSearchLayout {
     pub placements: Vec<Placement>,
     /// The seed the grid was generated from. A `u32` so it survives JS numbers.
     pub seed: u32,
+    /// The grid size the teacher picked. `size` can be larger when the words didn't fit.
+    #[serde(default)]
+    pub grid_size: GridSize,
+}
+
+/// The word search grid size the teacher picked.
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+pub enum GridSize {
+    /// Sized from the words
+    #[default]
+    Auto,
+    /// This many rows and columns (the editor offers 8, 10 and 12)
+    Fixed(u8),
+}
+
+impl GridSize {
+    /// The sizes the editor offers
+    pub const OPTIONS: [Self; 4] = [Self::Auto, Self::Fixed(8), Self::Fixed(10), Self::Fixed(12)];
 }
 
 impl WordSearchLayout {
@@ -553,14 +571,16 @@ pub struct CrosswordLayout {
 }
 
 impl CrosswordLayout {
-    /// The cells an entry covers, for a word of `len` letters
-    pub fn path(entry: &CrosswordEntry, len: usize) -> Vec<(u8, u8)> {
-        (0..len as u8)
+    /// The cells an entry covers, for a word of `len` letters, as `(row, col)`. Not bounds
+    /// checked: a stored entry can point past the grid.
+    pub fn path(entry: &CrosswordEntry, len: usize) -> Vec<(usize, usize)> {
+        let (row, col) = (entry.row as usize, entry.col as usize);
+        (0..len)
             .map(|i| {
                 if entry.across {
-                    (entry.row, entry.col + i)
+                    (row, col + i)
                 } else {
-                    (entry.row + i, entry.col)
+                    (row + i, col)
                 }
             })
             .collect()
@@ -579,7 +599,6 @@ impl CrosswordLayout {
             let word = words.iter().find(|w| w.id == entry.word_id)?;
             let letters = grid_letters(&word.text, language);
             for ((row, col), letter) in Self::path(entry, letters.len()).into_iter().zip(letters) {
-                let (row, col) = (row as usize, col as usize);
                 if row >= rows || col >= cols {
                     return None;
                 }
@@ -878,6 +897,7 @@ mod tests {
             cells,
             placements,
             seed: 1,
+            grid_size: GridSize::Auto,
         }
     }
 
@@ -941,6 +961,26 @@ mod tests {
             ..Default::default()
         };
         assert!(!content.is_complete());
+    }
+
+    #[test]
+    fn crossword_entry_past_the_grid_does_not_match() {
+        let words = sample_words();
+        let layout = CrosswordLayout {
+            rows: 5,
+            cols: 5,
+            entries: vec![CrosswordEntry {
+                word_id: words[0].id,
+                row: 250,
+                col: 254,
+                across: true,
+                number: 1,
+            }],
+            unplaced: words[1..].iter().map(|w| w.id).collect(),
+            seed: 1,
+        };
+        assert!(layout.solution(&words, WordLanguage::English).is_none());
+        assert!(!layout.matches(&words, WordLanguage::English));
     }
 
     #[test]
