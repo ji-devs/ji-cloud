@@ -67,6 +67,8 @@ pub enum ServiceKindError {
     GoogleTranslate,
     #[strum(serialize = "Stripe")]
     Stripe,
+    #[strum(serialize = "Claude suggestions")]
+    Claude,
 }
 
 #[cfg(feature = "backend")]

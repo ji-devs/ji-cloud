@@ -111,7 +111,17 @@ pub struct RuntimeSettings {
 
     /// Secret for Stripe Webhooks
     pub stripe_webhook_secret: Option<String>,
+
+    /// Anthropic API key for Word Puzzles suggestions.
+    /// If missing, the suggestion routes return `501 - Not Implemented`.
+    pub anthropic_api_key: Option<String>,
+
+    /// The Claude model used for Word Puzzles suggestions.
+    pub anthropic_model: String,
 }
+
+/// The Claude model used when `ANTHROPIC_MODEL` is not set.
+pub const DEFAULT_ANTHROPIC_MODEL: &str = "claude-sonnet-5-5";
 
 impl RuntimeSettings {
     /// create new runtime settings.
@@ -143,6 +153,8 @@ impl RuntimeSettings {
             blocked_countries: Vec::new(),
             stripe_secret_key,
             stripe_webhook_secret,
+            anthropic_api_key: None,
+            anthropic_model: DEFAULT_ANTHROPIC_MODEL.to_string(),
         }
     }
 
@@ -157,6 +169,8 @@ impl RuntimeSettings {
         blocked_countries: Vec<String>,
         stripe_secret_key: Option<String>,
         stripe_webhook_secret: Option<String>,
+        anthropic_api_key: Option<String>,
+        anthropic_model: Option<String>,
     ) -> anyhow::Result<Self> {
         let (api_port, pages_port) = match remote_target {
             RemoteTarget::Local => (
@@ -183,6 +197,10 @@ impl RuntimeSettings {
             blocked_countries,
             stripe_secret_key,
             stripe_webhook_secret,
+            anthropic_api_key: anthropic_api_key.filter(|key| !key.trim().is_empty()),
+            anthropic_model: anthropic_model
+                .filter(|model| !model.trim().is_empty())
+                .unwrap_or_else(|| DEFAULT_ANTHROPIC_MODEL.to_string()),
         })
     }
 
@@ -796,6 +814,8 @@ impl SettingsManager {
             blocked_countries,
             self.stripe_secret_key().await?,
             self.stripe_webhook_secret().await?,
+            self.get_optional_secret(keys::ANTHROPIC_API_KEY).await?,
+            self.get_optional_secret(keys::ANTHROPIC_MODEL).await?,
         )
     }
 

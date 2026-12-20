@@ -14,6 +14,7 @@ use shared::error::{ServiceError, ServiceKindError};
 use self::translate::GoogleTranslate;
 use self::upload::cleaner::UploadCleaner;
 
+pub mod claude;
 pub mod mail;
 pub mod s3;
 pub mod storage;

@@ -21,6 +21,7 @@ pub mod search;
 pub mod session;
 pub mod tracing_alphabet;
 pub mod user;
+pub mod word_puzzles;
 
 use actix_web::web::{Bytes, Payload};
 use futures::StreamExt;
