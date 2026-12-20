@@ -192,11 +192,8 @@ fn upstream(err: ModelError) -> Error {
     Error::BadGateway
 }
 
-/// Suggest words: validate, drop duplicates and excluded words, retry once for the rest.
-pub async fn suggest_words<M: SuggestionModel>(
-    model: &M,
-    req: &SuggestWordsRequest,
-) -> Result<Vec<String>, Error> {
+/// The request checks for suggest-words; on success, the trimmed topic.
+pub fn validate_words_request(req: &SuggestWordsRequest) -> Result<String, Error> {
     let topic = check_topic(&req.topic)?;
     if !(MIN_SUGGEST_COUNT..=MAX_SUGGEST_COUNT).contains(&req.count) {
         return Err(Error::BadRequest(format!(
@@ -213,6 +210,15 @@ pub async fn suggest_words<M: SuggestionModel>(
             "exclude takes at most {MAX_EXCLUDE} words of at most {MAX_EXCLUDE_CHARS} characters"
         )));
     }
+    Ok(topic)
+}
+
+/// Suggest words: validate, drop duplicates and excluded words, retry once for the rest.
+pub async fn suggest_words<M: SuggestionModel>(
+    model: &M,
+    req: &SuggestWordsRequest,
+) -> Result<Vec<String>, Error> {
+    let topic = validate_words_request(req)?;
     let count = req.count as usize;
     let language = req.language;
     let system = system_prompt(req.age, language);
@@ -270,25 +276,31 @@ fn clean_clue(word: &str, clue: &str, language: WordLanguage) -> Option<String> 
     (!clue.is_empty() && clue.chars().count() <= MAX_CLUE_CHARS && !gives_away).then_some(clue)
 }
 
-/// Suggest a clue per word, matched back to the words as sent; retry once for missing ones.
-pub async fn suggest_clues<M: SuggestionModel>(
-    model: &M,
-    req: &SuggestCluesRequest,
-) -> Result<Vec<SuggestedClue>, Error> {
+/// The request checks for suggest-clues; on success, the trimmed topic.
+pub fn validate_clues_request(req: &SuggestCluesRequest) -> Result<String, Error> {
     let topic = check_topic(&req.topic)?;
     if req.words.is_empty() || req.words.len() > MAX_CLUE_WORDS {
         return Err(Error::BadRequest(format!("Send 1–{MAX_CLUE_WORDS} words")));
     }
-    let language = req.language;
     if let Some(bad) = req
         .words
         .iter()
-        .find(|w| validate_word(w, language, Mode::Crossword).is_err())
+        .find(|w| validate_word(w, req.language, Mode::Crossword).is_err())
     {
         return Err(Error::BadRequest(format!(
             "{bad:.40} is not a valid crossword word"
         )));
     }
+    Ok(topic)
+}
+
+/// Suggest a clue per word, matched back to the words as sent; retry once for missing ones.
+pub async fn suggest_clues<M: SuggestionModel>(
+    model: &M,
+    req: &SuggestCluesRequest,
+) -> Result<Vec<SuggestedClue>, Error> {
+    let topic = validate_clues_request(req)?;
+    let language = req.language;
     let system = system_prompt(req.age, language);
     let mut clues: HashMap<String, String> = HashMap::new();
 
@@ -344,11 +356,18 @@ pub async fn suggest_clues<M: SuggestionModel>(
         .collect())
 }
 
-/// The model, the rate limit and the request checks shared by both routes.
-fn begin(settings: &RuntimeSettings, user: UserId) -> Result<Claude, Error> {
-    let model =
-        Claude::from_settings(settings).ok_or(Error::DisabledService(ServiceKindError::Claude))?;
-    if !LIMITER.allow(user, Instant::now()) {
+/// The checks before a call, in order: configured (501), a valid request (400), then the rate
+/// limit (429). An invalid request costs no quota, so the editor can probe for 501 with an
+/// empty topic.
+fn begin<M>(
+    model: Option<M>,
+    valid: Result<String, Error>,
+    limiter: &RateLimiter,
+    user: UserId,
+) -> Result<M, Error> {
+    let model = model.ok_or(Error::DisabledService(ServiceKindError::Claude))?;
+    valid?;
+    if !limiter.allow(user, Instant::now()) {
         return Err(Error::TooManyRequests);
     }
     Ok(model)
@@ -359,7 +378,12 @@ async fn suggest_words_route(
     claims: TokenUser,
     req: Json<<word_puzzles::SuggestWords as ApiEndpoint>::Req>,
 ) -> Result<Json<<word_puzzles::SuggestWords as ApiEndpoint>::Res>, Error> {
-    let model = begin(&settings, claims.user_id())?;
+    let model = begin(
+        Claude::from_settings(&settings),
+        validate_words_request(&req),
+        &LIMITER,
+        claims.user_id(),
+    )?;
     let words = suggest_words(&model, &req).await?;
     Ok(Json(SuggestWordsResponse { words }))
 }
@@ -369,7 +393,12 @@ async fn suggest_clues_route(
     claims: TokenUser,
     req: Json<<word_puzzles::SuggestClues as ApiEndpoint>::Req>,
 ) -> Result<Json<<word_puzzles::SuggestClues as ApiEndpoint>::Res>, Error> {
-    let model = begin(&settings, claims.user_id())?;
+    let model = begin(
+        Claude::from_settings(&settings),
+        validate_clues_request(&req),
+        &LIMITER,
+        claims.user_id(),
+    )?;
     let clues = suggest_clues(&model, &req).await?;
     Ok(Json(SuggestCluesResponse { clues }))
 }
@@ -513,7 +542,16 @@ mod tests {
             None,
         );
         assert!(settings.anthropic_api_key.is_none());
-        let err = begin(&settings, UserId::from_u128(1)).err().unwrap();
+        let limiter = RateLimiter::new(RATE_LIMIT, RATE_WINDOW);
+        // not configured wins over a bad request
+        let err = begin(
+            Claude::from_settings(&settings),
+            validate_words_request(&words_req(99, WordLanguage::English, &[])),
+            &limiter,
+            UserId::from_u128(1),
+        )
+        .err()
+        .unwrap();
         assert!(matches!(
             err,
             Error::DisabledService(ServiceKindError::Claude)
@@ -671,6 +709,27 @@ mod tests {
             ]
         );
         assert_eq!(model.calls(), 2);
+    }
+
+    #[test]
+    fn invalid_request_costs_no_quota() {
+        let limiter = RateLimiter::new(1, Duration::from_secs(60));
+        let user = UserId::from_u128(7);
+        let mut probe = words_req(4, WordLanguage::English, &[]);
+        probe.topic = String::new();
+        for _ in 0..3 {
+            let err = begin(Some(()), validate_words_request(&probe), &limiter, user)
+                .err()
+                .unwrap();
+            assert_eq!(err.status(), http::StatusCode::BAD_REQUEST);
+        }
+        // the one slot is still free
+        let valid = words_req(4, WordLanguage::English, &[]);
+        assert!(begin(Some(()), validate_words_request(&valid), &limiter, user).is_ok());
+        let err = begin(Some(()), validate_words_request(&valid), &limiter, user)
+            .err()
+            .unwrap();
+        assert_eq!(err.status(), http::StatusCode::TOO_MANY_REQUESTS);
     }
 
     #[test]
