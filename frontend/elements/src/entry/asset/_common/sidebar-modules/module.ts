@@ -8,6 +8,7 @@ import {
     ModuleKind,
     STR_MODULE_DISPLAY_NAME,
     AssetType,
+    moduleIconFallback,
 } from "@elements/module/_common/types";
 import { collapseStyles } from "./collapse-styles";
 
@@ -300,7 +301,10 @@ export class _ extends LitElement {
         const iconPath = `entry/jig/modules/small/${module || "empty"}.svg`;
         return html`
             <div class="icon">
-                ${html`<img-ui path="${iconPath}"></img-ui>`}
+                ${html`<img-ui
+                    path="${iconPath}"
+                    .fallbackPath=${moduleIconFallback(iconPath)}
+                ></img-ui>`}
             </div>
         `;
     }
