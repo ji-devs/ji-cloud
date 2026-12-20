@@ -19,6 +19,7 @@ mod resource;
 mod search_inside_jigs;
 mod service;
 mod session;
+mod tracing_alphabet;
 mod user;
 
 #[test_service(setup = "setup_service")]

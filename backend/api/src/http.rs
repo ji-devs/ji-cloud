@@ -254,6 +254,7 @@ pub fn build(
             .configure(endpoints::scheduler::configure)
             .configure(endpoints::pdf::configure)
             .configure(endpoints::circle::configure)
+            .configure(endpoints::tracing_alphabet::configure)
             .route("/", method(http::Method::GET).to(no_content_response))
     });
 

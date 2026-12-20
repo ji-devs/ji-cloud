@@ -5,7 +5,7 @@ hide:
 
 # API contract map
 
-241 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
+249 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
 
 Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate dependencies](../code/crate-dependencies.md)
 
@@ -26,13 +26,14 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Community | 10 | community | circles |
 | Admin & config | 31 | admin | admin 19, categories 4, locale 7, meta 1 |
 | Search | 2 | home, components | hands out Algolia search keys |
+| Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
 
-## How the 243 route handlers check who's calling
+## How the 251 route handlers check who's calling
 
 | Check | Handlers |
 |---|---:|
-| Signed in (`TokenUser`) | 112 |
-| Admin scope | 47 |
+| Signed in (`TokenUser`) | 118 |
+| Admin scope | 49 |
 | No sign-in (public) | 32 |
 | Optional sign-in | 30 |
 | Other scopes (image, category…) | 14 |

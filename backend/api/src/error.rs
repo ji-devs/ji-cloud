@@ -742,3 +742,44 @@ impl From<Auth> for JigCode {
         }
     }
 }
+
+/// Errors from the tracing alphabet endpoints.
+pub enum TracingAlphabet {
+    /// The request failed validation
+    BadRequest(String),
+    /// A visible alphabet already has this name
+    Conflict,
+    /// Only the creator or an admin can do this
+    Forbidden,
+    /// No such alphabet (or it is hidden and the user is not an admin)
+    NotFound,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for TracingAlphabet {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for TracingAlphabet {
+    fn into(self) -> actix_web::Error {
+        match self {
+            Self::BadRequest(message) => {
+                BasicError::with_message(http::StatusCode::BAD_REQUEST, message).into()
+            }
+            Self::Conflict => BasicError::with_message(
+                http::StatusCode::CONFLICT,
+                "A visible alphabet already has this name".to_owned(),
+            )
+            .into(),
+            Self::Forbidden => BasicError::new(http::StatusCode::FORBIDDEN).into(),
+            Self::NotFound => BasicError::with_message(
+                http::StatusCode::NOT_FOUND,
+                "Resource Not Found".to_owned(),
+            )
+            .into(),
+            Self::InternalServerError(e) => ise(e),
+        }
+    }
+}
