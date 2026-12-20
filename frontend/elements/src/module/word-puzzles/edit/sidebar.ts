@@ -273,6 +273,15 @@ export class TopicBox extends LitElement {
     @property({ type: Number })
     maxLength: number = 60;
 
+    updated() {
+        // a declined change (e.g. "Keep my words") reverts the value: show it
+        const selects = this.shadowRoot?.querySelectorAll("select") ?? [];
+        const values = [this.age, this.language, String(this.count)];
+        selects.forEach((select, i) => {
+            if (values[i] !== undefined && select.value !== values[i]) select.value = values[i];
+        });
+    }
+
     private commit(input: HTMLInputElement) {
         emitAction(this, { kind: "topic", value: input.value });
     }

@@ -36,10 +36,10 @@ export class PlayLayout extends LitElement {
                 .main {
                     position: absolute;
                     top: 200rem;
-                    inset-inline-start: 200rem;
+                    inset-inline-start: 150rem;
                     display: flex;
                     align-items: flex-start;
-                    gap: 93rem;
+                    gap: 64rem;
                 }
                 :host([game="crossword"]) .main {
                     top: 200rem;
@@ -50,7 +50,7 @@ export class PlayLayout extends LitElement {
                     display: flex;
                     flex-direction: column;
                     gap: 40rem;
-                    width: 280rem;
+                    width: 260rem;
                     padding-top: 53rem;
                 }
                 :host([game="crossword"]) .aside {

@@ -1,6 +1,5 @@
 import { LitElement, html, css, customElement, property } from "lit-element";
 import { classMap } from "lit-html/directives/class-map";
-import { nothing } from "lit-html";
 
 @customElement("choose-mode-option")
 export class _ extends LitElement {
@@ -66,8 +65,11 @@ export class _ extends LitElement {
     @property({ type: Boolean })
     private failed: boolean = false;
 
+    /** The main image is missing and there is fallback content to show instead */
     private onImageError() {
-        this.failed = true;
+        if (this.children.length > 0) {
+            this.failed = true;
+        }
     }
 
     connectedCallback() {
@@ -119,10 +121,8 @@ export class _ extends LitElement {
                               class=${imageHoverClass}
                               path="module/${module}/edit/choose/${mode}-hover.png"
                               alt="${label}"
-                              @image-error=${this.onImageError}
                           ></img-ui>
                       `}
-                ${nothing}
             </section>
         `;
     }

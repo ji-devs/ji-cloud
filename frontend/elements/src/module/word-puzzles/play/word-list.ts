@@ -245,7 +245,7 @@ export class WordList extends LitElement {
         return html`
             <header>
                 <span class="heading">${this.heading}</span>
-                <span class="count">${this.count}</span>
+                <span class="count" dir="ltr">${this.count}</span>
             </header>
             <ul class=${tiles ? "tiles" : ""} aria-label=${this.heading}>
                 ${this.items.map((item, i) =>

@@ -50,12 +50,13 @@ export function loadHebrewFont() {
 }
 
 export const fontStyles = css`
+    /* the stage sets --wp-font for Hebrew; custom properties reach every shadow root */
     :host {
-        font-family: Poppins, sans-serif;
+        font-family: var(--wp-font, Poppins, sans-serif);
     }
     :host([lang="he"]),
     :host([rtl]) {
-        font-family: "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif;
+        font-family: var(--wp-font, "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif);
     }
     @media (prefers-reduced-motion: reduce) {
         * {

@@ -140,6 +140,11 @@ export class GridSizeSelect extends LitElement {
     @property({ type: Number })
     auto: number = 10;
 
+    updated() {
+        const select = this.shadowRoot?.querySelector("select");
+        if (select && select.value !== this.value) select.value = this.value;
+    }
+
     render() {
         const options: Array<[string, string]> = [
             ["auto", `Auto (${this.auto} × ${this.auto})`],

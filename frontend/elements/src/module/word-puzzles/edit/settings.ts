@@ -152,6 +152,11 @@ export class Settings extends LitElement {
     @property() input: string = "keyboard";
     @property() check: string = "end";
 
+    updated() {
+        const timer = this.shadowRoot?.querySelector<HTMLSelectElement>("#timer");
+        if (timer && timer.value !== this.timer) timer.value = this.timer;
+    }
+
     private dirControl(value: string, arrow: string, label: string, on: boolean) {
         // at least one of across, down and diagonal stays on
         const main = [this.across, this.down, this.diagonal].filter(Boolean).length;
