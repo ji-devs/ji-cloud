@@ -1,8 +1,8 @@
 //! Extraction of the user-written text of an activity, for search indexing.
 //!
 //! Only text the author wrote and players see as content is extracted: text stickers, card
-//! text, trace labels and question text. Instructions and feedback ([`ModuleAssist`]), ids, URLs,
-//! file names, colors, fonts, audio and themes are skipped.
+//! text, trace labels, question text, and puzzle words and clues. Instructions and feedback
+//! ([`ModuleAssist`]), ids, URLs, file names, colors, fonts, audio and themes are skipped.
 //!
 //! [`ModuleAssist`]: crate::domain::module::body::ModuleAssist
 
@@ -209,6 +209,15 @@ impl Body {
             Self::Tracing(data) => {
                 if let Some(content) = &data.content {
                     design_base_texts(&content.base, &mut raw);
+                }
+            }
+            Self::WordPuzzles(data) => {
+                if let Some(content) = &data.content {
+                    design_base_texts(&content.base, &mut raw);
+                    for word in &content.words {
+                        raw.push(word.text.clone());
+                        raw.push(word.clue.text.clone());
+                    }
                 }
             }
             Self::Legacy(_) => {}
@@ -588,6 +597,7 @@ mod tests {
             crate::domain::module::ModuleKind::DragDrop,
             crate::domain::module::ModuleKind::FindAnswer,
             crate::domain::module::ModuleKind::Tracing,
+            crate::domain::module::ModuleKind::WordPuzzles,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

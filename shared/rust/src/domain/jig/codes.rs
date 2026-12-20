@@ -180,6 +180,8 @@ pub enum JigPlaySessionModule {
     FindAnswer(JigPlaySessionFindAnswer),
     /// Tracing
     Tracing(JigPlaySessionTracing),
+    /// Word Puzzles
+    WordPuzzles(JigPlaySessionWordPuzzles),
 }
 
 impl JigPlaySessionModule {
@@ -191,6 +193,7 @@ impl JigPlaySessionModule {
             Self::DragDrop(module) => module.stable_module_id,
             Self::FindAnswer(module) => module.stable_module_id,
             Self::Tracing(module) => module.stable_module_id,
+            Self::WordPuzzles(module) => module.stable_module_id,
         }
     }
 }
@@ -203,6 +206,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::DragDrop(module) => module.get_points_earned(),
             JigPlaySessionModule::FindAnswer(module) => module.get_points_earned(),
             JigPlaySessionModule::Tracing(module) => module.get_points_earned(),
+            JigPlaySessionModule::WordPuzzles(module) => module.get_points_earned(),
         }
     }
 }
@@ -460,6 +464,30 @@ pub struct JigPlaySessionTracingItem {
     pub best_score: Option<u8>,
     /// finished (scored) tries
     pub tries: u16,
+}
+
+/// Word Puzzles module: the best attempt of one module visit, reported once.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct JigPlaySessionWordPuzzles {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// best score of the finished attempts, 0–100; `None` if never finished
+    pub best_score: Option<u8>,
+    /// words in the puzzle (placed crossword entries only)
+    pub words_total: u8,
+    /// words found or solved in the best attempt
+    pub best_words_found: u8,
+    /// hints used in the best attempt
+    pub hints_used_on_best: u8,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWordPuzzles {
+    fn get_points_earned(&self) -> PointsEarned {
+        PointsEarned {
+            available: 1.0,
+            earned: self.best_score.unwrap_or(0) as f32 / 100.0,
+        }
+    }
 }
 
 /// Types for Jig session instance endpoints

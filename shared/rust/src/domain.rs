@@ -97,6 +97,7 @@ pub mod ser;
 pub mod session;
 pub mod tracing_alphabet;
 pub mod user;
+pub mod word_puzzles;
 
 #[deprecated]
 /// auth types (deprecated)
