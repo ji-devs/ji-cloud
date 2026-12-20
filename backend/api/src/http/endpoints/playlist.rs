@@ -276,6 +276,8 @@ pub(super) async fn publish_draft_to_live(
     .execute(&mut *txn)
     .await?;
 
+    db::playlist::carry_over_translations(&mut txn, playlist_id.0, live_id, new_live_id).await?;
+
     // should drop all the entries in the metadata tables that FK to the live playlist_data row
     sqlx::query!(
         //language=SQL

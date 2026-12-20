@@ -277,6 +277,8 @@ pub(super) async fn publish_draft_to_live(
     .execute(&mut *txn)
     .await?;
 
+    db::resource::carry_over_translations(&mut txn, resource_id.0, live_id, new_live_id).await?;
+
     // should drop all the entries in the metadata tables that FK to the live resource_data row
     sqlx::query!(
         //language=SQL
@@ -287,8 +289,6 @@ delete from resource_data where id = $1
     )
     .execute(&mut *txn)
     .await?;
-
-    log::info!("AOSIJDOAIJSD");
 
     txn.commit().await?;
 

@@ -514,3 +514,25 @@ async fn live_up_to_date_flag(port: u16) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+/// Republishing keeps search translations for unchanged text, and resets them
+/// (so the translation job runs again) for changed text.
+#[sqlx::test]
+async fn republish_keeps_translations(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    crate::helpers::check_translations_survive_republish(
+        &[
+            Fixture::MetaKinds,
+            Fixture::User,
+            Fixture::Jig,
+            Fixture::Playlist,
+        ],
+        pool_opts,
+        conn_opts,
+        "playlist",
+        "3a6a3660-f3ec-11ec-b8ef-071747fa2a0d",
+    )
+    .await
+}
