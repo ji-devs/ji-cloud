@@ -209,7 +209,9 @@ where
                     .await?;
                 summary.failed += 1;
                 summary.chars_spent += spent;
-                continue;
+                // Likely an outage or a bad key: stop the run rather than
+                // paying for a failing call on every row.
+                break;
             }
         };
 
@@ -255,7 +257,8 @@ where
             summary.translated += 1;
         }
 
-        if summary.budget_reached {
+        if summary.budget_reached || !finished {
+            // budget reached, or a translation failed (stop the run, as above)
             break;
         }
     }
@@ -283,6 +286,7 @@ mod tests {
         detected: Option<String>,
         calls: RefCell<Vec<String>>,
         fail_translate: bool,
+        fail_detect: bool,
     }
 
     impl StubTranslator {
@@ -301,6 +305,9 @@ mod tests {
     impl ContentTranslator for StubTranslator {
         async fn detect_language(&self, _text: &str) -> anyhow::Result<Option<String>> {
             self.calls.borrow_mut().push("detect".to_owned());
+            if self.fail_detect {
+                anyhow::bail!("stub failure");
+            }
             Ok(self.detected.clone())
         }
 
@@ -611,7 +618,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_translation_records_the_spend_and_leaves_the_row_unfinished() {
+    fn a_failed_translation_records_the_spend_and_stops_the_run() {
         let translator = StubTranslator {
             detected: Some("en".to_owned()),
             fail_translate: true,
@@ -619,12 +626,36 @@ mod tests {
         };
         let row = row("hello world");
         let id = row.jig_data_id;
-        let mut store = StubStore::new(Some(settings(true, &["iw"], 5_000_000)), vec![row]);
+        let mut store = StubStore::new(
+            Some(settings(true, &["iw"], 5_000_000)),
+            vec![row, self::row("second row")],
+        );
 
         let run = block_on(run(&mut store, &translator, 10)).unwrap();
 
+        assert_eq!(translator.calls(), vec!["detect", "translate:iw"]);
         assert_eq!(run.failed, 1);
+        assert_eq!(store.saved.len(), 1, "the second row isn't attempted");
         assert_eq!(store.chars_used, 11, "the detection call is still counted");
         assert!(store.saved[&id].hash.is_none());
+    }
+
+    #[test]
+    fn a_failed_detection_stops_the_run() {
+        let translator = StubTranslator {
+            fail_detect: true,
+            ..Default::default()
+        };
+        let mut store = StubStore::new(
+            Some(settings(true, &["iw"], 5_000_000)),
+            vec![row("hello world"), row("second row")],
+        );
+
+        let run = block_on(run(&mut store, &translator, 10)).unwrap();
+
+        assert_eq!(translator.calls(), vec!["detect"]);
+        assert_eq!(run.failed, 1);
+        assert_eq!(store.chars_used, 11);
+        assert_eq!(store.saved.len(), 1);
     }
 }

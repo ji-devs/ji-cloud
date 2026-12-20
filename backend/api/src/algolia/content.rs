@@ -587,8 +587,9 @@ fn is_hebrew_char(c: char) -> bool {
     ('\u{0591}'..='\u{05C7}').contains(&c) || ('\u{05D0}'..='\u{05EA}').contains(&c)
 }
 
-/// Wraps the Hebrew words of `text` (an HTML-escaped snippet without
-/// highlights) whose niqqud-free or prefix-stripped forms match a query word.
+/// Wraps the Hebrew words of `text` (a raw Algolia snippet without
+/// highlights; escaped later by [`render_snippet`]) whose niqqud-free or
+/// prefix-stripped forms match a query word.
 /// The last query word may match as a prefix (Algolia's prefix search).
 pub(crate) fn highlight_variant_matches(
     text: &str,
