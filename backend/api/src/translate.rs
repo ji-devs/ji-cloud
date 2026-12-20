@@ -10,6 +10,16 @@ use std::collections::HashMap;
 use shared::domain::image::ImageId;
 use uuid::Uuid;
 
+pub(crate) mod content;
+
+use content::{
+    ContentTranslationSettings, ContentTranslationStore, ContentTranslator,
+    PendingContentTranslation,
+};
+
+/// Rows handled per run of the activity-text translation job.
+const CONTENT_TRANSLATION_BATCH: i64 = 20;
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TranslateTextRequest {
@@ -138,7 +148,7 @@ impl GoogleTranslate {
     pub async fn spawn_cron_jobs(&self) -> anyhow::Result<()> {
         log::debug!("reached description translation cron job");
 
-        for count in 0..4 {
+        for count in 0..5 {
             let res = match count {
                 0 => self
                     .update_image_translations()
@@ -156,6 +166,10 @@ impl GoogleTranslate {
                     .update_resource_translations()
                     .await
                     .context("update resource translation task errored"),
+                4 => self
+                    .update_jig_content_translations()
+                    .await
+                    .context("update jig content translation task errored"),
                 _ => continue,
             };
 
@@ -170,6 +184,39 @@ impl GoogleTranslate {
             }
         }
         Ok(())
+    }
+
+    /// Translates an excerpt of published JIGs' activity text for search.
+    /// Off unless an admin switches it on (Search settings): while off it
+    /// returns after reading the setting, with no Google Translate calls.
+    /// See [`content`].
+    async fn update_jig_content_translations(&self) -> anyhow::Result<bool> {
+        let mut txn = self.db.begin().await?;
+
+        let summary = content::run(
+            &mut PgContentTranslationStore { txn: &mut txn },
+            &GoogleContentTranslator {
+                api_key: &self.api_key,
+            },
+            CONTENT_TRANSLATION_BATCH,
+        )
+        .await?;
+
+        txn.commit().await?;
+
+        if !summary.disabled {
+            // counts only, never text
+            log::info!(
+                "jig content translation: {} row(s), {} reused, {} translated, {} failed, {} chars sent",
+                summary.rows,
+                summary.reused,
+                summary.translated,
+                summary.failed,
+                summary.chars_spent,
+            );
+        }
+
+        Ok(true)
     }
 
     async fn update_image_translations(&self) -> anyhow::Result<bool> {
@@ -926,9 +973,175 @@ pub async fn translate_text(
             .collect(),
     };
 
-    let translate = res.translations[0].translated_text.clone();
+    Ok(res
+        .translations
+        .into_iter()
+        .next()
+        .map(|it| it.translated_text))
+}
 
-    Ok(Some(translate))
+/// Detects the language of `query` (Google code), `None` if undetermined.
+pub async fn detect_language(query: &str, api_key: &str) -> anyhow::Result<Option<String>> {
+    let res = reqwest::Client::new()
+        .post("https://translation.googleapis.com/language/translate/v2/detect")
+        .query(&[("key", api_key)])
+        .json(&DetectLanguageRequest {
+            q: query.to_string(),
+        })
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<DetectLanguageResponse>()
+        .await?;
+
+    let language = res
+        .data
+        .detections
+        .into_iter()
+        .flatten()
+        .next()
+        .map(|it| it.language)
+        .filter(|it| it != "und" && !it.is_empty());
+
+    Ok(language)
+}
+
+/// Google Translate for the activity-text translation job.
+struct GoogleContentTranslator<'a> {
+    api_key: &'a str,
+}
+
+impl ContentTranslator for GoogleContentTranslator<'_> {
+    async fn detect_language(&self, text: &str) -> anyhow::Result<Option<String>> {
+        detect_language(text, self.api_key).await
+    }
+
+    async fn translate(&self, text: &str, source: &str, target: &str) -> anyhow::Result<String> {
+        translate_text(text, target, source, self.api_key)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("empty translation response"))
+    }
+}
+
+/// The activity-text translation job's view of the database, inside one
+/// transaction for the whole run.
+struct PgContentTranslationStore<'a> {
+    txn: &'a mut PgConnection,
+}
+
+impl ContentTranslationStore for PgContentTranslationStore<'_> {
+    async fn settings(&mut self) -> anyhow::Result<Option<ContentTranslationSettings>> {
+        // Locked for the run, so concurrent runs can't both spend the budget.
+        let row = sqlx::query!(
+            //language=SQL
+            r#"
+select content_translation_enabled     as "enabled",
+       content_translation_languages   as "languages",
+       content_translation_char_budget as "char_budget",
+       content_translation_chars_used  as "chars_used"
+from search_settings
+where singleton
+for update
+"#
+        )
+        .fetch_optional(&mut *self.txn)
+        .await?;
+
+        Ok(row.map(|row| ContentTranslationSettings {
+            enabled: row.enabled,
+            languages: row.languages,
+            char_budget: row.char_budget,
+            chars_used: row.chars_used,
+        }))
+    }
+
+    async fn pending(
+        &mut self,
+        languages: &[String],
+        limit: i64,
+    ) -> anyhow::Result<Vec<PendingContentTranslation>> {
+        // Locks the jig_data row too, so the indexing job (which skips locked
+        // jig_data rows) can't index the JIG halfway through.
+        let rows = sqlx::query!(
+            //language=SQL
+            r#"
+select ct.jig_data_id,
+       ct.text,
+       ct.text_hash,
+       ct.translated_excerpt,
+       ct.translated_hash
+from jig_data_content_text "ct"
+         inner join jig_data on jig_data.id = ct.jig_data_id
+         inner join jig on jig.live_id = ct.jig_data_id
+where jig.published_at is not null
+  and ct.text <> ''
+  and ct.translated_hash is distinct from (ct.text_hash || ':' || $1::text)
+order by jig.published_at desc
+limit $2
+for no key update of ct, jig_data skip locked
+"#,
+            languages.join(","),
+            limit,
+        )
+        .fetch_all(&mut *self.txn)
+        .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| PendingContentTranslation {
+                jig_data_id: row.jig_data_id,
+                text: row.text,
+                text_hash: row.text_hash,
+                translated_excerpt: serde_json::from_value(row.translated_excerpt)
+                    .unwrap_or_default(),
+                translated_hash: row.translated_hash,
+            })
+            .collect())
+    }
+
+    async fn save(
+        &mut self,
+        jig_data_id: Uuid,
+        translated_excerpt: &HashMap<String, String>,
+        translated_hash: Option<&str>,
+        chars_spent: i64,
+    ) -> anyhow::Result<()> {
+        if chars_spent > 0 {
+            sqlx::query!(
+                //language=SQL
+                r#"
+update search_settings
+set content_translation_chars_used = content_translation_chars_used + $1
+where singleton
+"#,
+                chars_spent,
+            )
+            .execute(&mut *self.txn)
+            .await?;
+        }
+
+        // An unfinished row gets "{text_hash}:partial": still pending, and its
+        // translations are reused next time. `clock_timestamp()` (not `now()`)
+        // so the change is newer than any indexing run that finished before
+        // this one took the row lock, and the JIG gets reindexed.
+        sqlx::query!(
+            //language=SQL
+            r#"
+update jig_data_content_text
+set translated_excerpt = $2,
+    translated_hash    = coalesce($3, text_hash || ':partial'),
+    updated_at         = clock_timestamp()
+where jig_data_id = $1
+"#,
+            jig_data_id,
+            json!(translated_excerpt),
+            translated_hash,
+        )
+        .execute(&mut *self.txn)
+        .await?;
+
+        Ok(())
+    }
 }
 
 pub async fn multi_translation(

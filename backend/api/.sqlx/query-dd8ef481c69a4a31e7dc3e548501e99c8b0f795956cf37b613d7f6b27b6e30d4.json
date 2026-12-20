@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data_content_text\nset translated_excerpt = $2,\n    translated_hash    = coalesce($3, text_hash || ':partial'),\n    updated_at         = clock_timestamp()\nwhere jig_data_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dd8ef481c69a4a31e7dc3e548501e99c8b0f795956cf37b613d7f6b27b6e30d4"
+}

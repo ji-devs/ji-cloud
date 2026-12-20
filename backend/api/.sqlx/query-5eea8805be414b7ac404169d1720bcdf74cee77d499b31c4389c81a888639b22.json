@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into search_settings default values on conflict (singleton) do nothing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "5eea8805be414b7ac404169d1720bcdf74cee77d499b31c4389c81a888639b22"
+}

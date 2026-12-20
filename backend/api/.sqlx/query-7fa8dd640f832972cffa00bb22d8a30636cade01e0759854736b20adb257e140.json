@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig_data_id,\n       text_hash,\n       segments,\n       translated_excerpt,\n       translated_hash\nfrom jig_data_content_text\nwhere jig_data_id = any ($1)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_data_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "jig_data_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "text_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "text_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "segments",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "segments"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "translated_excerpt",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "translated_excerpt"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "translated_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data_content_text",
+            "name": "translated_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "7fa8dd640f832972cffa00bb22d8a30636cade01e0759854736b20adb257e140"
+}
