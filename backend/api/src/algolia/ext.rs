@@ -47,8 +47,6 @@ pub(crate) struct SearchParams {
     pub highlight_post_tag: &'static str,
     #[serde(rename = "snippetEllipsisText")]
     pub snippet_ellipsis_text: &'static str,
-    #[serde(rename = "escapeHTML")]
-    pub escape_html: bool,
 }
 
 /// The parts of a search response we use.
@@ -204,7 +202,6 @@ mod tests {
             highlight_pre_tag: "<mark>",
             highlight_post_tag: "</mark>",
             snippet_ellipsis_text: "…",
-            escape_html: true,
         };
         let value = serde_json::to_value(&params).unwrap();
         assert_eq!(
@@ -222,7 +219,6 @@ mod tests {
                 "highlightPreTag": "<mark>",
                 "highlightPostTag": "</mark>",
                 "snippetEllipsisText": "…",
-                "escapeHTML": true,
             })
         );
     }
