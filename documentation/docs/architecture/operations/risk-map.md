@@ -19,7 +19,7 @@ Related: [Build and deploy](build-and-deploy.md) · [Crate dependencies](../code
 | Medium | [Naming history](../code/database-model.md) | course → playlist and `pro_dev` → course renames in 2023; old names linger in migrations and comments | Careful reading |
 | Medium | [Legacy JIGs](../product/route-map.md) | The legacy player, legacy.jigzi.org and `module/legacy` still ship; `/legacy/play` points at a bundle CI no longer builds | Manual testing |
 | Low | [Stale docs](../product/api-contract-map.md) | Doc comments name `ManageJig` / `ManageResource` scopes that don't exist | Read the code, not the docs |
-| Low | [`ModuleKind` numbers](../code/module-framework.md) | Stored as numbers in the database; slot 8 is retired, and Tracing (6) has no app and no Body variant | Code review |
+| Low | [`ModuleKind` numbers](../code/module-framework.md) | Stored as numbers in the database; slot 8 is retired | Code review |
 | Low | [Dead code](../code/crate-dependencies.md) | renderer, `dev/showcase`, templates-builder, image-upload, an unused @fluent dependency; the Storybook workflow is disabled | Safe to delete after a quick check |
 
 ## Where this lives in the code
