@@ -191,8 +191,11 @@ impl Game {
         if board.entry_is_right(entry, &state.typed.lock_ref()) {
             {
                 let mut locked = state.locked.lock_mut();
+                let mut typed = state.typed.lock_mut();
                 for c in &e.cells {
                     locked[*c] = true;
+                    // show the word as written (Hebrew final forms)
+                    typed[*c] = board.solution[*c].clone();
                 }
             }
             self.word_found(e.word_id);

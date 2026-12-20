@@ -366,6 +366,20 @@ fn render_crossword(game: Rc<Game>) -> Dom {
         .prop("label", base.strings.crossword_grid)
         .prop_signal("interactive", game.phase.signal_cloned().map(|p| matches!(p, Phase::Playing)))
         .prop_signal("squares", squares_signal(game.clone(), false))
+        // keyboard-only play starts in the grid
+        .after_inserted(|elem| {
+            gloo_timers::callback::Timeout::new(100, move || {
+                use wasm_bindgen::JsCast;
+                if let Some(grid) = elem
+                    .shadow_root()
+                    .and_then(|root| root.query_selector(".grid").ok().flatten())
+                    .and_then(|grid| grid.dyn_into::<web_sys::HtmlElement>().ok())
+                {
+                    let _ = grid.focus();
+                }
+            })
+            .forget();
+        })
         .event(clone!(game => move |evt: SquareTap| game.tap_square(evt.data().index)))
         .event(clone!(game => move |evt: WordKey| game.key(&evt.data().key)))
     })

@@ -190,7 +190,12 @@ impl Base {
 
     /// Send the best attempt (`AddCodeSessionInfo`) and the points (`AddPoints`), once per
     /// module visit. The jig player adds up every report it gets, so this never repeats.
+    /// Nothing is sent when no attempt finished (an unplayable module, or leaving early): a
+    /// report with no score would count as 0 of 1 in the session.
     pub fn report(&self) {
+        if self.best.get().is_none() {
+            return;
+        }
         if !self.reported.replace(true) {
             let best = self.best.get();
             let report = JigPlaySessionWordPuzzles {
