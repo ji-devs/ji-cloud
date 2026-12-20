@@ -1108,8 +1108,6 @@ where id = $1
 pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), error::CloneDraft> {
     let mut txn = db.begin().await?;
 
-    lock_for_publish(&mut txn, jig_id.0).await?;
-
     let author_id = sqlx::query_scalar!(
         // language=SQL
         r#"select author_id as "author_id!: UserId" from jig where id = $1"#,
@@ -1121,6 +1119,10 @@ pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), err
     if !within_jig_limit(&mut txn, author_id, Some(jig_id)).await? {
         return Err(error::CloneDraft::JigLimitReached);
     }
+
+    // Lock after `within_jig_limit` (which locks the author's row) to keep the
+    // user-then-JIG lock order.
+    lock_for_publish(&mut txn, jig_id.0).await?;
 
     let (draft_id, live_id) = get_draft_and_live_ids(&mut *txn, jig_id)
         .await
