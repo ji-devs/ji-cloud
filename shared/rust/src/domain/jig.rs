@@ -19,7 +19,7 @@ use super::{
     asset::{DraftOrLive, OrderBy, PrivacyLevel, UserOrMe},
     category::CategoryId,
     meta::{AffiliationId, AgeRangeId, ResourceTypeId},
-    module::LiteModule,
+    module::{LiteModule, ModuleId, ModuleKind},
     playlist::PlaylistResponse,
     user::UserId,
 };
@@ -519,6 +519,43 @@ pub struct JigResponse {
     /// Pre-signed student share URL for this JIG.
     #[serde(default)]
     pub student_share_url: String,
+
+    /// Search results only: an excerpt of the activity text that matched the
+    /// query. The text is HTML-escaped and the matched words are wrapped in
+    /// [`SNIPPET_HIGHLIGHT_PRE_TAG`] and [`SNIPPET_HIGHLIGHT_POST_TAG`]; no
+    /// other markup appears. `None` outside search, and when the match was
+    /// not in activity text.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
+
+    /// Search results only: the activity whose text matched the query.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub matched_activity: Option<JigMatchedActivity>,
+}
+
+/// Opening tag around matched words in [`JigResponse::snippet`].
+pub const SNIPPET_HIGHLIGHT_PRE_TAG: &str = "<mark>";
+
+/// Closing tag around matched words in [`JigResponse::snippet`].
+pub const SNIPPET_HIGHLIGHT_POST_TAG: &str = "</mark>";
+
+/// The activity (module) of a JIG whose text matched a search query.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct JigMatchedActivity {
+    /// The live module's ID; opens the player at this activity.
+    pub module_id: ModuleId,
+
+    /// The activity's number as the JIG editor and player show it (the cover is 1).
+    pub position: u32,
+
+    /// The kind of activity.
+    pub kind: ModuleKind,
+
+    /// How many other activities of the JIG also matched.
+    pub more_count: u32,
 }
 
 make_path_parts!(JigGetLivePath => "/v1/jig/{}/live" => JigId);
