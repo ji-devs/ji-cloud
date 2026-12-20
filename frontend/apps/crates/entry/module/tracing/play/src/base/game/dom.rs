@@ -88,7 +88,11 @@ pub fn render(state: Rc<Game>) -> Dom {
             .event(clone!(base => move |evt: events::CustomChange| {
                 let value = evt.value();
                 if let Some(id) = CURSOR_IDS.iter().find(|id| **id == value) {
-                    base.cursor.set_neq(id);
+                    // only the pencil until the fun cursors are unlocked
+                    let unlocked = base.settings.unlock_cursors && base.cursors_unlocked.get();
+                    if *id == "pencil" || unlocked {
+                        base.cursor.set_neq(id);
+                    }
                 }
             }))
         }))
