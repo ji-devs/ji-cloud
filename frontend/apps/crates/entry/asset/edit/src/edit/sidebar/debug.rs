@@ -82,5 +82,7 @@ pub fn get_jig() -> JigResponse {
         max_score: 0,
         share_url: String::new(),
         student_share_url: String::new(),
+        snippet: None,
+        matched_activity: None,
     }
 }

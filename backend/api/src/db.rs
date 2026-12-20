@@ -13,6 +13,7 @@ pub(crate) mod meta;
 pub(crate) mod pdf;
 pub(crate) mod playlist;
 pub(crate) mod resource;
+pub(crate) mod search_settings;
 pub(crate) mod session;
 pub(crate) mod user;
 

@@ -16,6 +16,7 @@ mod locale;
 mod meta;
 mod playlist;
 mod resource;
+mod search_inside_jigs;
 mod service;
 mod session;
 mod user;

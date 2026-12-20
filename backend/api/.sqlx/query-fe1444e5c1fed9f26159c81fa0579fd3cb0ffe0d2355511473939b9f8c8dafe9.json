@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect count(*)                                          as \"jig_count!\",\n       coalesce(sum(least(length(ct.text), $2)), 0)::int8 as \"chars!\"\nfrom jig_data_content_text \"ct\"\n         inner join jig on jig.live_id = ct.jig_data_id\nwhere jig.published_at is not null\n  and ct.text <> ''\n  and ct.translated_hash is distinct from (ct.text_hash || ':' || $1::text)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "chars!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "fe1444e5c1fed9f26159c81fa0579fd3cb0ffe0d2355511473939b9f8c8dafe9"
+}

@@ -17,6 +17,7 @@ mod flippable_asset_card;
 mod home_sections;
 mod iframe;
 mod search_section;
+mod search_snippet;
 use iframe::Iframe;
 
 pub use flippable_asset_card::render_flippable_asset_card;

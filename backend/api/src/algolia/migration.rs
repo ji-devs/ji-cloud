@@ -53,6 +53,7 @@ pub(crate) async fn media_index(
 pub(crate) async fn jig_index(
     txn: &mut PgConnection,
     client: &super::Inner,
+    ext: &super::ext::ExtClient,
     jig_index: &str,
 ) -> anyhow::Result<()> {
     let settings = SetSettings {
@@ -68,6 +69,13 @@ pub(crate) async fn jig_index(
                 .single(Attribute("language".to_owned()))
                 .single(Attribute("other_keywords".to_owned()))
                 .single(Attribute("translated_name".to_owned()))
+                // Search inside JIGs: activity text comes last (decision Q8),
+                // unordered so a match late in an activity ranks the same as
+                // an early one.
+                .single_unordered(Attribute("content_text".to_owned()))
+                .single_unordered(Attribute("translated_content_text".to_owned()))
+                .single_unordered(Attribute("content_he_variants".to_owned()))
+                .single_unordered(Attribute("translated_content_he_variants".to_owned()))
                 .finish(),
         ),
         attributes_for_faceting: Some(vec![
@@ -86,7 +94,40 @@ pub(crate) async fn jig_index(
         ]),
     };
 
-    client.set_settings(jig_index, &settings).await?;
+    // A failure here must not take the API down (`migrate` runs at startup):
+    // log it and leave the hash unrecorded so the next start tries again.
+    if let Err(error) = client.set_settings(jig_index, &settings).await {
+        log::error!(
+            "failed to apply jig index settings (will retry on next start): {:?}",
+            error
+        );
+        return Ok(());
+    }
+
+    // Settings the algolia-rs fork can't express. Algolia codes: Google's
+    // `iw` is `he`; Yiddish has no Algolia code and is left out.
+    let language_settings = super::ext::LanguageSettings {
+        index_languages: vec![
+            "en", "he", "es", "pt", "ru", "fr", "nl", "sv", "ar", "de", "hu", "it",
+        ],
+        query_languages: vec![
+            "en", "he", "es", "pt", "ru", "fr", "nl", "sv", "ar", "de", "hu", "it",
+        ],
+        ignore_plurals: true,
+        // Removing stop words can leave very short queries (or queries made
+        // only of stop words) with nothing to match, so keep them.
+        remove_stop_words: false,
+        decompound_query: true,
+    };
+
+    if let Err(error) = ext.set_settings(jig_index, &language_settings).await {
+        // As above: don't fail startup, retry on the next start.
+        log::error!(
+            "failed to apply jig index language settings (will retry on next start): {:?}",
+            error
+        );
+        return Ok(());
+    }
 
     sqlx::query!(r#"update algolia_index_settings set updated_at = now(), index_hash = $1 where index_name = $2"#, JIG_HASH, JIG_INDEX).execute(txn).await?;
 

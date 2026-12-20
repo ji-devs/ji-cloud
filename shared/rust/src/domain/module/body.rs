@@ -58,6 +58,9 @@ pub mod legacy;
 /// Groups that share types
 pub mod _groups;
 
+/// Extraction of the user-written text of an activity, for search indexing.
+pub mod search_text;
+
 /// Body kinds for Modules.
 #[derive(Clone, Serialize, Deserialize, Debug, strum_macros::EnumTryAs)]
 #[serde(rename_all = "camelCase")]

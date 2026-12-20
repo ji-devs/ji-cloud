@@ -17,8 +17,8 @@ use sendgrid::v3::Email;
 use serde::{Deserialize, Serialize};
 use shared::api::endpoints::admin::{
     AdminSendPasswordReset, AdminSwitchToBasicAuth, CreateSchoolName, DeleteUserAccount,
-    GetSchoolNames, ImportSchoolNames, InviteUsers, RemoveUserFromSchool, SearchSchools,
-    SetInternalSchoolName, UpdateSchoolName, VerifySchool,
+    GetSchoolNames, GetSearchSettings, ImportSchoolNames, InviteUsers, RemoveUserFromSchool,
+    SearchSchools, SetInternalSchoolName, UpdateSchoolName, UpdateSearchSettings, VerifySchool,
 };
 use shared::domain::admin::{
     InviteFailedReason, InviteSchoolUserFailure, InviteSchoolUsersResponse, SearchSchoolsResponse,
@@ -554,8 +554,47 @@ async fn admin_send_password_reset(
     Ok(HttpResponse::NoContent().finish())
 }
 
+/// Search settings (activity-text translation) and the cost estimate. Admin only.
+async fn get_search_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+) -> Result<Json<<GetSearchSettings as ApiEndpoint>::Res>, error::NotFound> {
+    let settings = db::search_settings::get(&db).await?;
+
+    Ok(Json(settings))
+}
+
+/// Update the search settings. Admin only.
+async fn update_search_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+    req: Json<<UpdateSearchSettings as ApiEndpoint>::Req>,
+) -> Result<Json<<UpdateSearchSettings as ApiEndpoint>::Res>, error::NotFound> {
+    db::search_settings::update(&db, req.into_inner())
+        .await
+        .map_err(|e| match e {
+            db::search_settings::UpdateError::InvalidLanguage
+            | db::search_settings::UpdateError::InvalidBudget => error::NotFound::BadRequest,
+            db::search_settings::UpdateError::Sqlx(e) => e.into(),
+        })?;
+
+    let settings = db::search_settings::get(&db).await?;
+
+    Ok(Json(settings))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
+        <GetSearchSettings as ApiEndpoint>::Path::PATH,
+        GetSearchSettings::METHOD.route().to(get_search_settings),
+    )
+    .route(
+        <UpdateSearchSettings as ApiEndpoint>::Path::PATH,
+        UpdateSearchSettings::METHOD
+            .route()
+            .to(update_search_settings),
+    )
+    .route(
         <admin::Impersonate as ApiEndpoint>::Path::PATH,
         admin::Impersonate::METHOD.route().to(impersonate),
     )
