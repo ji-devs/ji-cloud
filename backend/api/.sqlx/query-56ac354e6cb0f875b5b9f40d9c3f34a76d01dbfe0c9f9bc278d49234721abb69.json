@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nwith old as (\n    select display_name, description, translated_name, translated_description\n    from resource_data\n    where id = $2\n),\nnew_live as (\n    update resource_data\n    set translated_name = case\n            when resource_data.display_name is not distinct from old.display_name then old.translated_name\n            else '{}'::jsonb\n        end,\n        translated_description = case\n            when resource_data.description is not distinct from old.description then old.translated_description\n            else '{}'::jsonb\n        end\n    from old\n    where resource_data.id = $3\n    returning resource_data.display_name is distinct from old.display_name as \"name_changed\",\n              resource_data.description is distinct from old.description as \"description_changed\",\n              resource_data.display_name <> '' and resource_data.translated_name = '{}'::jsonb as \"name_missing\",\n              resource_data.description <> '' and resource_data.translated_description = '{}'::jsonb as \"description_missing\"\n)\nupdate resource\nset name_translate_status = case\n        when new_live.name_changed then null\n        when new_live.name_missing and name_translate_status = 2 then null\n        else name_translate_status\n    end,\n    description_translate_status = case\n        when new_live.description_changed then null\n        when new_live.description_missing and description_translate_status = 2 then null\n        else description_translate_status\n    end\nfrom new_live\nwhere resource.id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "56ac354e6cb0f875b5b9f40d9c3f34a76d01dbfe0c9f9bc278d49234721abb69"
+}

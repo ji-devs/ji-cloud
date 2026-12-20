@@ -5,8 +5,10 @@
 -- when the text changed). This repairs the rows already affected by clearing
 -- the status, so the job picks them up again.
 --
--- Only status 2 is reset: those had translations and lost them. Rows at 0 or 1
--- never translated successfully, and retrying them would only cost money.
+-- Only status 2 is reset: those had translations and lost them. Rows at 0
+-- (no language detected) or 1 (translation API error) are left alone on
+-- purpose to limit the backfill's cost, even though some of them may have
+-- been renamed since and would translate now.
 
 update jig
 set name_translate_status = null

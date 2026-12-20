@@ -247,6 +247,8 @@ pub(super) async fn publish_draft_to_live(
 
     let mut txn = db.begin().await?;
 
+    db::resource::lock_for_publish(&mut txn, resource_id.0).await?;
+
     let (draft_id, live_id) = db::resource::get_draft_and_live_ids(&mut *txn, resource_id)
         .await
         .ok_or(error::CloneDraft::ResourceNotFound)?;
