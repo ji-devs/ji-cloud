@@ -14,6 +14,8 @@ The frontend calls the API's search endpoints, such as `GET /v1/jig?q=...`, and 
 - **Settings:** on startup, the API applies the index settings in `backend/api/src/algolia/migration.rs` if they've changed.
 - **Records:** the `update-algolia` [scheduled job](../operations/google-cloud.md#scheduled-jobs) pushes rows that are published but never synced, or changed since their last sync (`last_synced_at`), up to 100 of each type per run.
 
+JIG search also searches the text inside activities: see [Search inside JIGs](search-inside-jigs.md).
+
 ## Image search
 
 Web image search in the editors uses Pixabay (`backend/api/src/image_search.rs`, `PIXABAY_SEARCH_KEY`).
