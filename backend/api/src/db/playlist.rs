@@ -917,12 +917,36 @@ select draft_id, live_id from playlist where id = $1
     .map(|it| (it.draft_id, it.live_id))
 }
 
+/// Locks the playlist row for the rest of the transaction, so concurrent
+/// publishes of the same playlist run one after the other.
+pub(crate) async fn lock_for_publish(
+    txn: &mut PgConnection,
+    playlist_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        "select id from playlist where id = $1 for no key update",
+        playlist_id,
+    )
+    .fetch_optional(&mut *txn)
+    .await?;
+
+    Ok(())
+}
+
 /// Called when publishing, after the draft has been cloned into a new live row
 /// and before the old live row is deleted. Carries the old live row's search
 /// translations over to the new one where the text is unchanged. Where it
 /// changed, clears the translations and the playlist status so the translation
 /// job translates it again. Without this a republished playlist loses its
 /// translations for good.
+///
+/// Also clears the status if the new live row has text but no translations
+/// while the status says they succeeded (e.g. it lost them to the old bug).
+///
+/// The caller must hold a lock on the playlist row (see `lock_for_publish`) from
+/// before it read `old_live_id`, or a concurrent publish can delete that row
+/// first and leave nothing to carry over.
 pub(crate) async fn carry_over_translations(
     txn: &mut PgConnection,
     playlist_id: Uuid,
@@ -950,11 +974,21 @@ new_live as (
     from old
     where playlist_data.id = $3
     returning playlist_data.display_name is distinct from old.display_name as "name_changed",
-              playlist_data.description is distinct from old.description as "description_changed"
+              playlist_data.description is distinct from old.description as "description_changed",
+              playlist_data.display_name <> '' and playlist_data.translated_name = '{}'::jsonb as "name_missing",
+              playlist_data.description <> '' and playlist_data.translated_description = '{}'::jsonb as "description_missing"
 )
 update playlist
-set name_translate_status = case when new_live.name_changed then null else name_translate_status end,
-    description_translate_status = case when new_live.description_changed then null else description_translate_status end
+set name_translate_status = case
+        when new_live.name_changed then null
+        when new_live.name_missing and name_translate_status = 2 then null
+        else name_translate_status
+    end,
+    description_translate_status = case
+        when new_live.description_changed then null
+        when new_live.description_missing and description_translate_status = 2 then null
+        else description_translate_status
+    end
 from new_live
 where playlist.id = $1
 "#,

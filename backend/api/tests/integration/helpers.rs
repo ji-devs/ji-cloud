@@ -302,6 +302,27 @@ where {asset}.id = $1
         assert_eq!(description, empty);
         assert_eq!(description_status, None);
 
+        // A live row that already lost its translations (status 2, but '{}'),
+        // republished unchanged: the status is cleared so the job runs again.
+        mark_translated().await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            r#"
+update {asset}_data
+set translated_name = '{{}}'::jsonb
+from {asset}
+where {asset}.id = $1 and {asset}_data.id = {asset}.live_id
+"#
+        )))
+        .bind(id)
+        .execute(&db)
+        .await?;
+        publish().await?;
+        let (_, name, description, name_status, description_status) = live_state().await?;
+        assert_eq!(name, empty);
+        assert_eq!(name_status, None);
+        assert_eq!(description, translated_description);
+        assert_eq!(description_status, Some(2));
+
         anyhow::Ok(())
     }
     .await;
