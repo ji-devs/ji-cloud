@@ -2,7 +2,7 @@
 
 pub use shared::domain::module::body::tracing::path::Point;
 use shared::domain::module::body::tracing::{
-    path::{parse_path, polyline_to_path, PathError},
+    path::{parse_path, polyline_to_path, PathError, Segment},
     Stroke, GLYPH_BOX,
 };
 
@@ -296,6 +296,59 @@ pub fn stroke_points(stroke: &Stroke) -> Vec<Point> {
     }
 }
 
+fn shift(p: Point, dx: f32, dy: f32) -> Point {
+    clamp_to_box(Point::new(p.x + dx, p.y + dy))
+}
+
+/// Move one point of a stroke (0 = the start, then each segment's end). The control points
+/// next to it move with it, so curves keep their shape.
+pub fn move_stroke_point(stroke: &Stroke, index: usize, to: Point) -> Option<Stroke> {
+    let mut parsed = parse_path(&stroke.path).ok()?;
+    let to = clamp_to_box(to);
+    let from = if index == 0 {
+        parsed.start
+    } else {
+        parsed.segments.get(index - 1)?.end()
+    };
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    if index == 0 {
+        parsed.start = to;
+    } else {
+        parsed.segments[index - 1] = match parsed.segments[index - 1] {
+            Segment::Line(_) => Segment::Line(to),
+            Segment::Quad(c, _) => Segment::Quad(c, to),
+            Segment::Cubic(c1, c2, _) => Segment::Cubic(c1, shift(c2, dx, dy), to),
+        };
+    }
+    if let Some(next) = parsed.segments.get_mut(index) {
+        *next = match *next {
+            Segment::Cubic(c1, c2, end) => Segment::Cubic(shift(c1, dx, dy), c2, end),
+            other => other,
+        };
+    }
+    Some(Stroke::new(parsed.to_path_string()))
+}
+
+/// Delete one point of a stroke. Returns `None` when fewer than 2 points would remain.
+pub fn delete_stroke_point(stroke: &Stroke, index: usize) -> Option<Stroke> {
+    let mut parsed = parse_path(&stroke.path).ok()?;
+    if parsed.segments.len() < 2 || index > parsed.segments.len() {
+        return None;
+    }
+    if index == 0 {
+        let first = parsed.segments.remove(0);
+        parsed.start = first.end();
+    } else if index == parsed.segments.len() {
+        parsed.segments.pop();
+    } else {
+        // join the neighbors with a straight line
+        let next_end = parsed.segments[index].end();
+        parsed.segments.remove(index);
+        parsed.segments[index - 1] = Segment::Line(next_end);
+    }
+    Some(Stroke::new(parsed.to_path_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -335,6 +388,21 @@ mod tests {
     fn simplify_straight_line() {
         let pts: Vec<Point> = (0..50).map(|i| Point::new(i as f32, 0.5)).collect();
         assert_eq!(simplify(&pts, 3.0).len(), 2);
+    }
+
+    #[test]
+    fn move_and_delete_points() {
+        let stroke = Stroke::new("M100 100 L200 100 L300 100");
+        let moved = move_stroke_point(&stroke, 1, Point::new(200.0, 150.0)).unwrap();
+        assert_eq!(moved.path, "M100 100 L200 150 L300 100");
+        let deleted = delete_stroke_point(&stroke, 1).unwrap();
+        assert_eq!(deleted.path, "M100 100 L300 100");
+        let deleted = delete_stroke_point(&stroke, 0).unwrap();
+        assert_eq!(deleted.path, "M200 100 L300 100");
+        assert!(delete_stroke_point(&Stroke::new("M1 1 L2 2"), 0).is_none());
+        let curve = Stroke::new("M0 0 C10 0 20 10 20 20 C20 30 10 40 0 40");
+        let moved = move_stroke_point(&curve, 1, Point::new(30.0, 20.0)).unwrap();
+        assert_eq!(moved.path, "M0 0 C10 0 30 10 30 20 C30 30 10 40 0 40");
     }
 
     #[test]

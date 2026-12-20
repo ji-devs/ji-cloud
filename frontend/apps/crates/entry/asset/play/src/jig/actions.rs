@@ -10,7 +10,7 @@ use dominator::clone;
 use futures_signals::signal::SignalExt;
 use shared::domain::{
     category::{Category, CategoryId, CategoryTreeScope, GetCategoryRequest},
-    jig::GetJigPlaylistsPath,
+    jig::{codes::JigPlaySessionModule, GetJigPlaylistsPath},
 };
 use shared::{
     api::endpoints::{self, jig},
@@ -523,7 +523,15 @@ impl JigPlayer {
                 self.navigate_back();
             }
             ModuleToJigPlayerMessage::AddCodeSessionInfo(info) => {
-                self.session_info.borrow_mut().modules.push(info);
+                let mut session_info = self.session_info.borrow_mut();
+                // Tracing reports after every try, so its latest report replaces the earlier one
+                if let JigPlaySessionModule::Tracing(_) = &info {
+                    let stable_module_id = info.stable_module_id();
+                    session_info
+                        .modules
+                        .retain(|module| module.stable_module_id() != stable_module_id);
+                }
+                session_info.modules.push(info);
             }
             ModuleToJigPlayerMessage::Next => {
                 self.navigation_handler.set(None);

@@ -13,6 +13,9 @@ pub const COVERAGE_COMPLETE: f32 = 0.9;
 /// Share of consecutive steps that must not go backwards for the direction to count as right.
 pub const DIRECTION_MONOTONIC: f32 = 0.7;
 
+// LINE_WIDTH_RATIO, LANE_BORDER_EXTRA and SPARKLE_MS are repeated in
+// frontend/elements/src/module/tracing/board.ts: change both together.
+
 /// Student line width as a share of the lane width.
 pub const LINE_WIDTH_RATIO: f32 = 0.14;
 
