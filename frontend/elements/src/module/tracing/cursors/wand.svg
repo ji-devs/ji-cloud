@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Drawing point: center of the star (24, 24). -->
+  <g stroke="#192150" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M36 36 L88 88" stroke-width="12" stroke="#192150"/>
+    <path d="M36 36 L88 88" stroke-width="6" stroke="#7c3aed"/>
+    <path d="M24 4 L30 17 L44 18 L33 27 L37 41 L24 33 L11 41 L15 27 L4 18 L18 17 Z" fill="#f5c518"/>
+  </g>
+</svg>

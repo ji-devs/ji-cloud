@@ -14,6 +14,17 @@ const __dirname = path.resolve();
 
 dotenv.config({ path: __dirname + "/./../../.env" });
 
+// Imports `.svg` files as their markup (used for the tracing cursors).
+const svgMarkup = () => ({
+    name: "svg-markup",
+    transform(code, id) {
+        if (id.endsWith(".svg")) {
+            return { code: `export default ${JSON.stringify(code)};`, map: { mappings: "" } };
+        }
+        return null;
+    },
+});
+
 const filesizeConfig = {
     showGzippedSize: true,
     showBrotliSize: false,
@@ -43,6 +54,8 @@ export function createConfig(target) {
         // }),
 
         json(),
+
+        svgMarkup(),
 
         resolve(),
 

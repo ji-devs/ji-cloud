@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Bristles take the current color through currentColor. Drawing point: tip of the bristles (6, 90). -->
+  <g stroke="#192150" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M52 44 L88 8 L94 14 L58 50 Z" fill="#8a4b2a"/>
+    <path d="M44 40 L56 52 L48 60 L36 48 Z" fill="#c7d1df"/>
+    <path d="M36 48 L48 60 C40 74 24 86 6 90 C10 72 22 56 36 48 Z" fill="currentColor"/>
+  </g>
+</svg>
