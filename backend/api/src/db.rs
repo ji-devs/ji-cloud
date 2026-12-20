@@ -54,6 +54,50 @@ pub const UPLOADS_DB_SCHEMA: &[(&str, &str, &str)] = &[
     ("user_pdf_library", "user_pdf_upload", "pdf_id"),
 ];
 
+/// Migrations that were applied on some databases and then withdrawn from the
+/// repo. They are allowed to be missing; any other applied migration that is
+/// missing from `./migrations` still stops the server.
+///
+/// - 20261220120000 (retranslate-assets-lost-on-republish): a translation
+///   backfill that ran only on sandbox and was withdrawn to keep Google
+///   Translate costs down. `20261220150000` reverses it there.
+const WITHDRAWN_MIGRATIONS: &[i64] = &[20261220120000];
+
+async fn run_migrations(pool: &PgPool) -> anyhow::Result<()> {
+    let mut migrator = sqlx::migrate!("./migrations");
+
+    let has_migrations_table: bool =
+        sqlx::query_scalar("select to_regclass('_sqlx_migrations') is not null")
+            .fetch_one(pool)
+            .await?;
+
+    if has_migrations_table {
+        let known: Vec<i64> = migrator.iter().map(|m| m.version).collect();
+        let missing: Vec<i64> = sqlx::query_scalar(
+            "select version from _sqlx_migrations where not (version = any($1)) order by version",
+        )
+        .bind(&known)
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .filter(|version| !WITHDRAWN_MIGRATIONS.contains(version))
+        .collect();
+
+        if !missing.is_empty() {
+            anyhow::bail!(
+                "migrations {missing:?} were applied to the database but are missing from ./migrations"
+            );
+        }
+
+        // Only the withdrawn migrations can be missing now, so skip sqlx's own check.
+        migrator.set_ignore_missing(true);
+    }
+
+    migrator.run(pool).await?;
+
+    Ok(())
+}
+
 pub async fn get_pool(connect_options: PgConnectOptions) -> anyhow::Result<PgPool> {
     let pool = PgPoolOptions::new()
         .max_connections(DB_POOL_CONNECTIONS)
@@ -61,7 +105,7 @@ pub async fn get_pool(connect_options: PgConnectOptions) -> anyhow::Result<PgPoo
         .await?;
 
     log::info!("Running migrations, if there are any");
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    run_migrations(&pool).await?;
     log::info!("Migrations complete");
 
     Ok(pool)
@@ -82,7 +126,7 @@ pub async fn get_test_pool(
     println!("Pool: {:?}", pool);
 
     log::info!("Running migrations, if there are any");
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    run_migrations(&pool).await?;
     log::info!("Migrations complete");
 
     Ok(pool)
