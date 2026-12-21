@@ -72,6 +72,10 @@ pub struct JigPlayer {
     pub url_scoring: Option<bool>,
     pub scoring: Mutable<bool>,
     pub drag_assist: Mutable<bool>,
+    /// Assess & Review JIGs: the bank and this play's deal
+    pub assess_review: RefCell<Option<super::assess_review::AssessReviewPlay>>,
+    /// Bumped whenever the deal changes
+    pub assess_review_version: Mutable<u32>,
 }
 
 impl JigPlayer {
@@ -129,6 +133,8 @@ impl JigPlayer {
             url_scoring: player_options.scoring,
             scoring: Mutable::new(player_options.scoring.unwrap_or_default()),
             drag_assist: Mutable::new(player_options.drag_assist.unwrap_or_default()),
+            assess_review: RefCell::new(None),
+            assess_review_version: Mutable::new(0),
         })
     }
 }

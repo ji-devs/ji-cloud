@@ -28,8 +28,10 @@ where
             Step::get_list()
                 .into_iter()
                 .map(clone!(state => move |step| {
+                    let locked = state.base.is_step_locked(step);
                     html!("step-nav", {
                         .prop("dense", dense)
+                        .prop("locked", locked)
                         .prop("number", JsValue::from_f64(step.as_number() as f64))
                         .prop("label", step.label())
                         .prop_signal("active", state.step.signal().map(move |curr| {
@@ -39,7 +41,9 @@ where
                             steps_completed.contains(&step)
                         }))
                         .event(clone!(state => move |_evt:events::Click| {
-                            state.try_change_step(step);
+                            if !locked {
+                                state.try_change_step(step);
+                            }
                         }))
                     })
                 }))

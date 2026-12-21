@@ -116,6 +116,7 @@ export class _ extends LitElement {
                             <slot name="resource-instruction"></slot>
                         </div>
                     </div>
+                    <slot name="ai-creator"></slot>
                     <!-- <div class="gallery-link">
                         <div class="gallery-card">
                             <img-ui path="entry/jig/gallery/course-icon.webp"></img-ui>

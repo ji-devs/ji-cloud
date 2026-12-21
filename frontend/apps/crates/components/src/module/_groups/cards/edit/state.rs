@@ -12,8 +12,8 @@ use futures_signals::{
     signal_vec::{MutableVec, SignalVecExt},
 };
 use shared::domain::{
-    asset::AssetId,
-    jig::JigId,
+    asset::{Asset, AssetId},
+    jig::{assess_review::bodies, JigId, QuestionId},
     module::{
         body::{
             _groups::cards::{self as raw, BaseContent, Mode, Step},
@@ -82,6 +82,13 @@ pub struct CardsBase<RawData: RawDataExt, E: ExtraExt> {
     pub continue_next_fn: ContinueNextFn,
     pub extra: E,
     pub debug: DebugSettings,
+    /// The module is an activity of an Assess & Review JIG: its cards come from the JIG's
+    /// question bank, so the Content step is locked
+    pub assess_review: bool,
+    /// Assess & Review JIGs: the question id of each pair
+    pub question_ids: Vec<QuestionId>,
+    /// Assess & Review JIGs: how many questions each play deals to this activity
+    pub per_play: Mutable<u32>,
 }
 
 #[derive(Clone)]
@@ -119,6 +126,7 @@ impl<RawData: RawDataExt, E: ExtraExt> CardsBase<RawData, E> {
         let BaseInitFromRawArgs {
             raw,
             asset_id,
+            asset,
             module_id,
             theme_id,
             history,
@@ -128,6 +136,14 @@ impl<RawData: RawDataExt, E: ExtraExt> CardsBase<RawData, E> {
         } = init_args;
 
         let content = raw.get_content().unwrap_ji().clone();
+        let per_play = bodies::clamped_questions_per_play(&raw.as_body()).unwrap_or_default();
+
+        let debug = debug.unwrap_or_default();
+        let assess_review = debug.assess_review
+            || matches!(&asset, Asset::Jig(jig) if jig.jig_data.assess_review.is_some());
+        if assess_review && step.get() == Step::One {
+            step.set(Step::Two);
+        }
 
         let pairs: Vec<(Card, Card)> = content
             .pairs
@@ -160,7 +176,10 @@ impl<RawData: RawDataExt, E: ExtraExt> CardsBase<RawData, E> {
             continue_next_fn: Mutable::new(None),
             extra,
             module_kind,
-            debug: debug.unwrap_or_default(),
+            debug,
+            assess_review,
+            question_ids: content.question_ids.clone(),
+            per_play: Mutable::new(per_play),
         });
 
         // Because images mode doesn't give the teacher a way to initialize a list, we create
@@ -172,6 +191,47 @@ impl<RawData: RawDataExt, E: ExtraExt> CardsBase<RawData, E> {
         }
 
         state
+    }
+
+    /// Assess & Review JIGs: a questions-per-play value clamped into this activity's stepper
+    /// range (§4.7); other JIGs: unchanged
+    pub fn clamp_per_play(&self, value: u32) -> u32 {
+        if self.assess_review {
+            bodies::clamp_per_play(self.module_kind, value, self.pairs.lock_ref().len())
+        } else {
+            value
+        }
+    }
+
+    /// Re-read the questions-per-play value after a settings change
+    pub fn refresh_per_play(&self) {
+        if let Some(value) =
+            bodies::clamped_questions_per_play(&self.history.get_current().as_body())
+        {
+            self.per_play.set_neq(value);
+        }
+    }
+
+    /// Assess & Review JIGs: ask the JIG editor to open the question bank
+    pub fn open_question_bank(&self) {
+        let msg = IframeAction::new(ModuleToAssetEditorMessage::OpenQuestionBank);
+        if msg.try_post_message_to_editor().is_err() {
+            log::info!("Couldn't post message to the editor");
+        }
+    }
+
+    /// The question side of each pair (text cards only), for previews
+    pub fn question_texts(&self) -> Vec<String> {
+        self.pairs
+            .lock_ref()
+            .iter()
+            .filter_map(
+                |(card, _)| match &raw::Card::from(card.clone()).card_content {
+                    raw::CardContent::Text(text) => Some(text.clone()),
+                    _ => None,
+                },
+            )
+            .collect()
     }
 
     pub fn clone_pairs_raw(&self) -> Vec<(raw::Card, raw::Card)> {
@@ -246,11 +306,18 @@ impl<RawData: RawDataExt, E: ExtraExt> BaseExt<Step> for CardsBase<RawData, E> {
         self.module_id
     }
 
-    fn allowed_step_change(&self, from: Step, _to: Step) -> bool {
+    fn allowed_step_change(&self, from: Step, to: Step) -> bool {
+        if self.is_step_locked(to) {
+            return false;
+        }
         match from {
             Step::One => self.is_valid(),
             _ => true,
         }
+    }
+
+    fn is_step_locked(&self, step: Step) -> bool {
+        self.assess_review && step == Step::One
     }
 
     fn can_continue_next(&self) -> Self::CanContinueSignal {

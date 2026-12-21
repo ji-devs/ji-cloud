@@ -20,6 +20,8 @@ pub struct AssetEditState {
     pub show_onboarding: Mutable<bool>,
     pub target_index: Mutable<Option<usize>>,
     pub(super) play_jig: Mutable<Option<AssetPlayerOptions>>,
+    /// Assess & Review: the next settings page (AR8) opens with the theme picker (AR8b) showing
+    pub(super) open_theme_picker: std::cell::Cell<bool>,
 }
 
 impl AssetEditState {
@@ -38,6 +40,7 @@ impl AssetEditState {
             play_jig: Mutable::new(None),
             target_index: Mutable::new(None),
             show_onboarding: Mutable::new(show_onboarding),
+            open_theme_picker: Default::default(),
         })
     }
 

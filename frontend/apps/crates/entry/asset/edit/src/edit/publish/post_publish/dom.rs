@@ -1,3 +1,4 @@
+use components::asset_card::{render_asset_card, AssetCardConfig};
 use dominator::{clone, html, Dom};
 use futures_signals::signal::SignalExt;
 use shared::domain::asset::AssetType;
@@ -12,6 +13,8 @@ use utils::{
 use super::state::*;
 use std::rc::Rc;
 
+const STR_ASSESS_REVIEW_BADGE: &str = "ASSESS & REVIEW";
+
 impl PostPublish {
     pub fn render(self: Rc<Self>) -> Dom {
         let state = self;
@@ -24,6 +27,16 @@ impl PostPublish {
                     AssetType::Resource => "Resource",
                     AssetType::Course => "Course"
                 })
+            }))
+            // AR11: the JIG card with its badge, and a line under the heading
+            .apply_if(state.is_assess_review(), clone!(state => move |dom| {
+                dom.prop("assessReview", true)
+                    .child(render_asset_card(&state.asset, AssetCardConfig {
+                        slot: Some("card"),
+                        dense: true,
+                        jig_badge: Some(STR_ASSESS_REVIEW_BADGE),
+                        ..Default::default()
+                    }))
             }))
             .apply(clone!(state => move |dom| {
                 match state.asset_edit_state.asset.asset_type() {

@@ -261,6 +261,10 @@ impl JigPlayer {
                                                 .spa_iframe(&route);
                                             let url = web_sys::Url::new(&url).unwrap_ji();
                                             url.search_params().set(utils::iframe::VIDEO_PLAYBACK_SESSION_PARAM, &state.video_session.borrow());
+                                            if let Some((deal, seed)) = state.assess_review_params(active_module.stable_id) {
+                                                url.search_params().set(utils::iframe::ASSESS_REVIEW_DEAL_PARAM, &deal);
+                                                url.search_params().set(utils::iframe::ASSESS_REVIEW_SEED_PARAM, &seed.to_string());
+                                            }
                                             url.href()
                                         },
                                     }
@@ -552,9 +556,11 @@ impl JigPlayer {
     }
 
     fn progress_signal(self: &Rc<Self>) -> impl Signal<Item = u32> {
+        let state = Rc::clone(self);
         (map_ref! {
             let active_module = self.active_module.signal(),
-            let jig = self.jig.signal_cloned() =>
+            let jig = self.jig.signal_cloned(),
+            let _version = self.assess_review_version.signal() =>
                 (*active_module, jig.clone())
         })
         .map(move |(active_module_index, jig)| {
@@ -562,12 +568,19 @@ impl JigPlayer {
                 None => 0,
                 Some(jig) => {
                     if let Some(active_module_index) = active_module_index {
-                        let len = jig.jig_data.modules.len();
+                        // Assess & Review plays don't count the activities they skip
+                        let played: Vec<usize> = (0..jig.jig_data.modules.len())
+                            .filter(|index| !state.assess_review_skips(*index))
+                            .collect();
+                        let len = played.len().max(1);
+                        let position = played
+                            .iter()
+                            .position(|index| *index >= active_module_index)
+                            .unwrap_or(len - 1);
                         let step_percent = 100f32 / len as f32;
-                        let current_progress = active_module_index as f32 * step_percent;
+                        let current_progress = position as f32 * step_percent;
                         // TODO: ask corrine if this should be here
                         let current_progress = current_progress + step_percent;
-                        log::info!("{}", current_progress);
                         current_progress.round() as u32
                     } else {
                         0
@@ -603,6 +616,12 @@ impl JigPlayer {
                                         }
                                     });
                                 };
+                                if let Some(items) = state.questions_to_review() {
+                                    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+                                    let items = serde::Serialize::serialize(&items, &serializer)
+                                        .unwrap_or(JsValue::UNDEFINED);
+                                    dom = dom.prop("reviewItems", items);
+                                }
                                 dom = dom.child(
                                     html!("jig-play-done-action", {
                                         .prop("slot", "actions")

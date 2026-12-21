@@ -7,7 +7,7 @@ use shared::domain::meta::AgeRange;
 use std::rc::Rc;
 use utils::{events, unwrap::UnwrapJiExt};
 
-use super::super::state::PrePublish;
+use super::super::state::{PrePublish, STR_TAG_FROM_BRIEF};
 
 const STR_AGE_LABEL: &str = "Age range";
 const STR_AGE_PLACEHOLDER: &str = "Select one or more";
@@ -19,6 +19,7 @@ impl PrePublish {
             .prop("slot", "age")
             .prop("label", STR_AGE_LABEL)
             .prop("placeholder", STR_AGE_PLACEHOLDER)
+            .prop("tag", state.prefilled_tag(STR_TAG_FROM_BRIEF))
             .prop("multiple", true)
             .prop_signal("value", age_value_signal(state.clone()))
             .prop_signal("error", {

@@ -22,26 +22,26 @@ pub fn render(state: Rc<SidebarSettings>) -> Dom {
                         .on_click(clone!(state => move || state.toggle_swap()))
                         .build(),
                     ),
-                    Some(
-                        SettingsButtonBuilder::new(SettingsButtonKind::NumPairsAlt, || {
-                            always(true)
-                        })
-                        .value(SettingsValue::new(
-                            state.settings().n_choices.get(),
-                            clone!(state => move |value| {
-                                state.set_n_choices(value);
-                            }),
-                        ))
-                        .build(),
-                    ),
+                    // Assess & Review JIGs always play 4 cards a round
+                    (!state.base.assess_review).then(|| {
+                        SettingsButtonBuilder::new(SettingsButtonKind::NumPairsAlt, || always(true))
+                            .value(SettingsValue::new(
+                                state.settings().n_choices.get(),
+                                clone!(state => move |value| {
+                                    state.set_n_choices(value);
+                                }),
+                            ))
+                            .build()
+                    }),
                 ],
             ),
             ModuleSettingsLine::new(
                 LineKind::Rounds,
                 vec![Some(
                     SettingsButtonBuilder::new(SettingsButtonKind::Rounds, || always(true))
-                        .value(SettingsValue::new(
-                            state.settings().n_rounds.get(),
+                        // shares the setting, so a value clamped to the questions per play shows
+                        .value(SettingsValue::new_mutable(
+                            state.settings().n_rounds.clone(),
                             clone!(state => move |value| {
                                 state.set_n_rounds(value);
                             }),

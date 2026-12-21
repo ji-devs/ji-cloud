@@ -1,8 +1,13 @@
 use components::overlay::container::OverlayContainer;
 use shared::domain::asset::AssetType;
-use utils::routes::{AssetEditRoute, AssetRoute, Route};
+use utils::routes::{AiCreatorRoute, AssetEditRoute, AssetRoute, Route};
 
-use crate::{edit::AssetEditState, gallery::state::Gallery, studio::render_studio};
+use crate::{
+    ai_creator::{building::Building, AiCreator},
+    edit::AssetEditState,
+    gallery::state::Gallery,
+    studio::render_studio,
+};
 use dominator::{html, Dom};
 use futures_signals::signal::{Signal, SignalExt};
 
@@ -39,6 +44,11 @@ impl Router {
                     }
                 },
                 AssetRoute::Studio => Some(render_studio()),
+                AssetRoute::AiCreator(route) => Some(match route {
+                    AiCreatorRoute::Landing => AiCreator::new(false).render(),
+                    AiCreatorRoute::Debug => AiCreator::new(true).render(),
+                    AiCreatorRoute::Job(job_id) => Building::new(job_id).render(),
+                }),
                 AssetRoute::Play(_) => unimplemented!(),
             },
             _ => None,

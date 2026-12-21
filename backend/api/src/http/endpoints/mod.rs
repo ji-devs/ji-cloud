@@ -1,7 +1,9 @@
 pub mod account;
 pub mod additional_resource;
 pub mod admin;
+pub mod ai_creator;
 pub mod animation;
+pub mod assess_review;
 pub mod audio;
 pub mod billing;
 pub mod category;

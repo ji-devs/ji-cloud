@@ -85,12 +85,13 @@ impl JigPlayer {
                 .map(|jig| jig.jig_data.modules.len());
 
             if let Some(module_count) = module_count {
-                let is_done = active_module == module_count - 1;
+                // Assess & Review plays skip activities that got no questions
+                let next = (active_module + 1..module_count)
+                    .find(|index| !state.assess_review_skips(*index));
 
-                if !is_done {
-                    state.navigate_to_index(active_module + 1);
-                } else {
-                    state.finish();
+                match next {
+                    Some(next) => state.navigate_to_index(next),
+                    None => state.finish(),
                 }
             }
         }
@@ -125,8 +126,11 @@ impl JigPlayer {
 
     pub fn navigate_back(self: &Rc<Self>) {
         if let Some(active_module) = self.active_module.get() {
-            if active_module != 0 {
-                self.navigate_to_index(active_module - 1);
+            let previous = (0..active_module)
+                .rev()
+                .find(|index| !self.assess_review_skips(*index));
+            if let Some(previous) = previous {
+                self.navigate_to_index(previous);
             }
         }
     }
@@ -173,6 +177,8 @@ impl JigPlayer {
     pub fn replay_jig(self: &Rc<Self>) {
         self.points.set(0);
         *self.session_info.borrow_mut() = Default::default();
+        // Assess & Review JIGs: a new play gets a new deal
+        self.deal_assess_review();
         self.navigation_handler.set(None);
         self.set_module_assist(None);
         self.navigate_to_index(0);
@@ -347,6 +353,16 @@ impl JigPlayer {
                         state.drag_assist.set_neq(jig.jig_data.default_player_settings.drag_assist);
                     }
                     state.max_points.set(jig.max_score);
+                    if jig.jig_data.assess_review.is_some() {
+                        if let Some(data) = super::assess_review::fetch(state.jig_id, state.draft_or_live).await {
+                            *state.assess_review.borrow_mut() = Some(super::assess_review::AssessReviewPlay {
+                                data,
+                                seed: 0,
+                                deal: Vec::new(),
+                            });
+                            state.deal_assess_review();
+                        }
+                    }
                     state.jig.set(Some(jig));
                     state.jig_liked.set(Some(jig_liked));
                 },
@@ -531,7 +547,12 @@ impl JigPlayer {
                         .modules
                         .retain(|module| module.stable_module_id() != stable_module_id);
                 }
+                let is_word_puzzles = matches!(info, JigPlaySessionModule::WordPuzzles(_));
                 session_info.modules.push(info);
+                drop(session_info);
+                if is_word_puzzles {
+                    self.update_assess_review_max_points();
+                }
             }
             ModuleToJigPlayerMessage::Next => {
                 self.navigation_handler.set(None);

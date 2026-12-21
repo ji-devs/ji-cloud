@@ -59,6 +59,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether the AI Creator entry points (Home button, Studio card) are shown.
+    pub const fn ai_creator_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // AI CREATOR: enable on release
+        }
+    }
+
     /// Whether the Word Puzzles module is offered in the module picker.
     pub const fn word_puzzles_enabled(&self) -> bool {
         match self {

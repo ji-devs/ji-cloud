@@ -57,6 +57,8 @@ pub struct EditableJig {
     pub plays: Mutable<i64>,
     pub author_name: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// Set on Assess & Review JIGs
+    pub assess_review: Mutable<Option<shared::domain::jig::AssessReviewSettings>>,
 }
 
 impl From<JigResponse> for EditableJig {
@@ -92,6 +94,7 @@ impl From<JigResponse> for EditableJig {
             plays: Mutable::new(jig.plays),
             author_name: jig.author_name,
             created_at: jig.jig_data.created_at,
+            assess_review: Mutable::new(jig.jig_data.assess_review),
         }
     }
 }
@@ -127,6 +130,7 @@ impl From<JigId> for EditableJig {
             plays: Default::default(),
             author_name: Default::default(),
             created_at: Default::default(),
+            assess_review: Default::default(),
         }
     }
 }
@@ -169,6 +173,7 @@ impl EditableJig {
         self.premium.set(jig.admin_data.premium);
         self.requires_signature
             .set(jig.admin_data.requires_signature);
+        self.assess_review.set(jig.jig_data.assess_review);
     }
 
     pub fn deep_clone(&self) -> Self {
@@ -203,6 +208,7 @@ impl EditableJig {
             plays: Mutable::new(self.plays.get()),
             author_name: self.author_name.clone(),
             created_at: self.created_at,
+            assess_review: Mutable::new(self.assess_review.get_cloned()),
         }
     }
 

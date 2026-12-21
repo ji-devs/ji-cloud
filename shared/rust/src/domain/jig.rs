@@ -5,6 +5,9 @@ pub mod report;
 use macros::make_path_parts;
 pub use report::{JigReport, ReportId};
 
+pub mod assess_review;
+pub use assess_review::{AssessReviewSettings, QuestionId};
+
 pub mod codes;
 
 pub mod player;
@@ -144,6 +147,10 @@ pub struct JigData {
     /// translated descriptions
     #[serde(default)]
     pub translated_description: HashMap<String, String>,
+
+    /// Set on Assess & Review JIGs, whose activities share one question bank
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assess_review: Option<AssessReviewSettings>,
 }
 
 /// These fields can be edited by admin and can be viewed by everyone

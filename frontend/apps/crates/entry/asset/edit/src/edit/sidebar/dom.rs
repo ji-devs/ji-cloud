@@ -7,7 +7,11 @@ use web_sys::{ScrollBehavior, ScrollIntoViewOptions};
 use super::{
     actions, header::dom::HeaderDom, jig::actions as jig_actions, spot::state::SpotState, state::*,
 };
-use futures_signals::{map_ref, signal::SignalExt, signal_vec::SignalVecExt};
+use futures_signals::{
+    map_ref,
+    signal::{Signal, SignalExt},
+    signal_vec::SignalVecExt,
+};
 use shared::domain::asset::AssetType;
 use std::rc::Rc;
 
@@ -80,6 +84,8 @@ impl Sidebar {
                     }))
                 }))
                 .child(HeaderDom::render(state.clone()))
+                // Assess & Review JIGs: the question bank and the settings
+                .child_signal(assess_review_links(state.clone()))
                 .child(html!("jig-edit-sidebar-publish", {
                     .prop("slot", "publish")
                     .prop("assetType", AssetType::from(&state.asset_edit_state.asset_id).as_str())
@@ -186,3 +192,61 @@ impl Sidebar {
        })}
        </jig-edit-sidebar>
        */
+
+/// The "Question bank" and "Assess & Review settings" entries, for Assess & Review JIGs only
+fn assess_review_links(state: Rc<Sidebar>) -> impl Signal<Item = Option<Dom>> {
+    let jig = match &*state.asset_edit_state.asset {
+        utils::editable_asset::EditableAsset::Jig(jig) => Some(jig.clone()),
+        _ => None,
+    };
+    let is_assess_review = jig.map_or_else(
+        || {
+            futures_signals::signal::Mutable::new(false)
+                .signal()
+                .boxed_local()
+        },
+        |jig| {
+            jig.assess_review
+                .signal_ref(Option::is_some)
+                .dedupe()
+                .boxed_local()
+        },
+    );
+    is_assess_review.map(move |is_assess_review| {
+        if !is_assess_review {
+            return None;
+        }
+        let jig_id = *state.asset_edit_state.asset_id.unwrap_jig();
+        // a build that never finished goes back to its page
+        crate::edit::assess_review::check_unfinished(jig_id);
+        Some(html!("ai-review-sidebar-links", {
+            .prop("slot", "publish")
+            .prop_signal("collapsed", state.collapsed.signal())
+            .prop_signal("selected", state.asset_edit_state.route.signal_cloned().map(|route| match route {
+                AssetEditRoute::Jig(_, JigEditRoute::QuestionBank) => "bank",
+                AssetEditRoute::Jig(_, JigEditRoute::AssessReview) => "settings",
+                _ => "",
+            }))
+            .event(clone!(state => move |_: OpenBank| {
+                open(&state, jig_id, JigEditRoute::QuestionBank);
+            }))
+            .event(clone!(state => move |_: OpenSettings| {
+                open(&state, jig_id, JigEditRoute::AssessReview);
+            }))
+        }))
+    })
+}
+
+fn open(state: &Rc<Sidebar>, jig_id: shared::domain::jig::JigId, route: JigEditRoute) {
+    state.asset_edit_state.set_route_jig(route.clone());
+    Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+        jig_id, route,
+    ))));
+}
+
+mod review_events {
+    use wasm_bindgen::JsValue;
+    dominator_helpers::make_custom_event!(OpenBank, "open-bank");
+    dominator_helpers::make_custom_event!(OpenSettings, "open-settings");
+}
+use review_events::{OpenBank, OpenSettings};

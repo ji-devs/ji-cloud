@@ -203,7 +203,14 @@ fn set_default_values(asset: &EditableAsset, meta: &MetadataResponse) {
             .collect();
         asset.affiliations().replace(available_affiliations);
 
-        asset.age_ranges().replace(HashSet::new());
+        // Assess & Review JIGs keep the age ranges the build took from the brief (AR10)
+        let is_assess_review = match asset {
+            EditableAsset::Jig(jig) => jig.assess_review.lock_ref().is_some(),
+            _ => false,
+        };
+        if !is_assess_review {
+            asset.age_ranges().replace(HashSet::new());
+        }
     }
 
     asset.privacy_level().replace(PrivacyLevel::default());

@@ -87,6 +87,20 @@ export class WordList extends LitElement {
                     font-weight: 600;
                     color: #192150;
                 }
+                /* clues are sentences: rows grow to fit them */
+                :host([shows="clues"]) li.row {
+                    height: auto;
+                    min-height: 64rem;
+                    padding: 8rem 0;
+                }
+                :host([shows="clues"]) .word {
+                    font-size: 22rem;
+                    font-weight: 500;
+                    line-height: 1.3;
+                }
+                :host([shows="clues"]) .found .word {
+                    text-decoration: none;
+                }
                 .found .word {
                     color: #606060;
                     text-decoration: line-through;
@@ -185,7 +199,8 @@ export class WordList extends LitElement {
     count: string = "";
 
     @property({ reflect: true })
-    shows: "words" | "pictures" | "sound" = "words";
+    /** "clues": each row shows the word's clue (Assess & Review JIGs) */
+    shows: "words" | "pictures" | "sound" | "clues" = "words";
 
     @property({ type: Array })
     items: Array<WordListItem> = [];
@@ -241,7 +256,7 @@ export class WordList extends LitElement {
     }
 
     render() {
-        const tiles = this.shows !== "words";
+        const tiles = this.shows === "pictures" || this.shows === "sound";
         return html`
             <header>
                 <span class="heading">${this.heading}</span>

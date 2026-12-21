@@ -17,7 +17,11 @@ use shared::domain::module::body::{
     Audio, Image,
 };
 use std::rc::Rc;
-use utils::{events, unwrap::UnwrapJiExt};
+use utils::{
+    events,
+    iframe::{IframeAction, IframeMessageExt, ModuleToAssetEditorMessage},
+    unwrap::UnwrapJiExt,
+};
 use wasm_bindgen::JsValue;
 use word_puzzles_common::events::{ActionData, WordAction};
 
@@ -29,6 +33,26 @@ fn js<T: Serialize>(value: &T) -> JsValue {
 struct Opt {
     value: &'static str,
     label: &'static str,
+    /// a small yellow tag on the option (Assess & Review: the AI's pick)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tag: Option<String>,
+}
+
+impl Opt {
+    const fn new(value: &'static str, label: &'static str) -> Self {
+        Self {
+            value,
+            label,
+            tag: None,
+        }
+    }
+}
+
+/// Assess & Review: a read-only row of the word list (the answer and its clue, the question)
+#[derive(Serialize)]
+struct BankRow {
+    text: String,
+    clue: String,
 }
 
 #[derive(Serialize)]
@@ -76,6 +100,9 @@ pub fn clue_order(layout: &CrosswordLayout, words: &[WordItem]) -> Vec<(usize, u
 }
 
 pub fn render(base: Rc<Base>) -> Dom {
+    if base.assess_review {
+        return render_assess_review(base);
+    }
     html!("wp-sidebar-layout", {
         .event(clone!(base => move |evt: WordAction| handle(&base, evt.data())))
         .child(html!("wp-segmented", {
@@ -83,8 +110,8 @@ pub fn render(base: Rc<Base>) -> Dom {
             .prop("kind", "mode")
             .prop("label", STR_GAME)
             .prop("options", js(&vec![
-                Opt { value: "word-search", label: STR_WORD_SEARCH },
-                Opt { value: "crossword", label: STR_CROSSWORD },
+                Opt::new("word-search", STR_WORD_SEARCH),
+                Opt::new("crossword", STR_CROSSWORD),
             ]))
             .prop_signal("value", base.mode.signal().map(|m| match m {
                 Mode::WordSearch => "word-search",
@@ -97,8 +124,8 @@ pub fn render(base: Rc<Base>) -> Dom {
                 .prop("kind", "tab")
                 .prop("tabs", true)
                 .prop("options", js(&vec![
-                    Opt { value: "words", label: STR_TAB_WORDS },
-                    Opt { value: "clues", label: STR_TAB_CLUES },
+                    Opt::new("words", STR_TAB_WORDS),
+                    Opt::new("clues", STR_TAB_CLUES),
                 ]))
                 .prop_signal("value", base.tab.signal().map(|t| match t {
                     ContentTab::Words => "words",
@@ -148,6 +175,91 @@ pub fn render(base: Rc<Base>) -> Dom {
                 }))
             }
         })))
+    })
+}
+
+/// Assess & Review JIGs (AR8e): the game switch, with the AI's pick tagged; the bank panel; and
+/// the word list, read-only (the words are the bank's answers, edited in the bank).
+fn render_assess_review(base: Rc<Base>) -> Dom {
+    let ai_tag = base.ai_mode.map(|mode| {
+        (
+            mode,
+            format!(
+                "{STR_AR_AI_PICK} {}",
+                base.topic.lock_ref().age.range_label()
+            ),
+        )
+    });
+    let tag_for = |mode: Mode| {
+        ai_tag
+            .as_ref()
+            .filter(|(ai_mode, _)| *ai_mode == mode)
+            .map(|(_, tag)| tag.clone())
+    };
+    let (rows, preview): (Vec<BankRow>, Vec<String>) = {
+        let words = base.words.lock_ref();
+        let rows = words
+            .iter()
+            .map(|w| BankRow {
+                text: w.text.clone(),
+                clue: w.clue.text.clone(),
+            })
+            .collect();
+        let preview = words
+            .iter()
+            .take(5)
+            .map(|w| {
+                if w.clue.text.trim().is_empty() {
+                    w.text.clone()
+                } else {
+                    w.clue.text.clone()
+                }
+            })
+            .collect();
+        (rows, preview)
+    };
+    let count = rows.len();
+    html!("wp-sidebar-layout", {
+        .event(clone!(base => move |evt: WordAction| {
+            let action = evt.data();
+            if action.kind == "mode" {
+                base.set_mode(if action.value.as_deref() == Some("crossword") {
+                    Mode::Crossword
+                } else {
+                    Mode::WordSearch
+                });
+            }
+        }))
+        .child(html!("wp-segmented", {
+            .prop("slot", "top")
+            .prop("kind", "mode")
+            .prop("label", STR_GAME)
+            .prop("options", js(&vec![
+                Opt { tag: tag_for(Mode::WordSearch), ..Opt::new("word-search", STR_WORD_SEARCH) },
+                Opt { tag: tag_for(Mode::Crossword), ..Opt::new("crossword", STR_CROSSWORD) },
+            ]))
+            .prop_signal("value", base.mode.signal().map(|m| match m {
+                Mode::WordSearch => "word-search",
+                Mode::Crossword => "crossword",
+            }))
+        }))
+        .child(html!("assess-review-bank-panel", {
+            .prop("kind", "word-puzzles")
+            .prop("scored", true)
+            .prop("questionCount", count as u32)
+            .prop("preview", js(&preview))
+            .prop_signal("perPlay", base.per_play.signal())
+            .event(|_: events::AssessReviewEditBank| {
+                let msg = IframeAction::new(ModuleToAssetEditorMessage::OpenQuestionBank);
+                if msg.try_post_message_to_editor().is_err() {
+                    log::info!("Couldn't post message to the editor");
+                }
+            })
+        }))
+        .child(html!("wp-bank-words", {
+            .prop("label", format!("{STR_AR_ANSWERS} ({count})"))
+            .prop("rows", js(&rows))
+        }))
     })
 }
 

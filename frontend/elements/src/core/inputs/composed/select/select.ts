@@ -68,6 +68,10 @@ export class _ extends LitElement {
     @property()
     hint: string = "";
 
+    /** A small grey tag shown on the right of the label. Empty: none. */
+    @property()
+    tag: string = "";
+
     @property()
     value: string = "";
 
@@ -108,6 +112,7 @@ export class _ extends LitElement {
                     slot="anchor"
                     label="${this.label}"
                     hint="${this.hint}"
+                    tag="${this.tag}"
                     ?error="${this.error}"
                     ?focus-within=${this.open}
                 >

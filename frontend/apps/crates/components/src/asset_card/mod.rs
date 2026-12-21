@@ -19,6 +19,8 @@ pub struct AssetCardConfig<'a> {
     /// Consumer provides it's own card borders.
     pub borderless: bool,
     pub menu: Option<Rc<dyn Fn() -> Dom>>,
+    /// A badge in the card's middle indicator, for JIGs (which have none of their own)
+    pub jig_badge: Option<&'a str>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -80,7 +82,13 @@ pub fn render_asset_card(asset: &Asset, config: AssetCardConfig) -> Dom {
         // })
         .apply(|dom| {
             match asset {
-                Asset::Jig(_) => dom,
+                Asset::Jig(_) => match config.jig_badge {
+                    Some(badge) => dom.child(html!("span", {
+                        .prop("slot", "middle-indicator")
+                        .text(badge)
+                    })),
+                    None => dom,
+                },
                 Asset::Playlist(playlist) => {
                     dom.child(html!("span", {
                         .prop("slot", "middle-indicator")

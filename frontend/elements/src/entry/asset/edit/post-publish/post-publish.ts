@@ -4,6 +4,8 @@ import "@elements/core/images/ui";
 const STR_ACTION_HEADER = "What do you want to do next?";
 const STR_HEADER_1 = "Your ";
 const STR_HEADER_2 = " is live!";
+const STR_ASSESS_REVIEW_LINE =
+    "It's saved in My JIGs with all your other JIGs. You can edit it, or the question bank, any time.";
 
 @customElement("post-publish")
 export class _ extends LitElement {
@@ -42,6 +44,28 @@ export class _ extends LitElement {
                     color: #fd7076;
                     margin: 0;
                 }
+                /* Assess & Review JIGs: the JIG card beside the splash, and a line under the heading */
+                :host([assessReview]) main {
+                    height: auto;
+                    grid-template-rows: auto 360px;
+                }
+                :host([assessReview]) .top-section {
+                    grid-template-rows: auto min-content min-content;
+                    padding: 48px 80px;
+                }
+                .splash-row {
+                    display: flex;
+                    align-items: center;
+                    column-gap: 48px;
+                }
+                .sub-message {
+                    text-align: center;
+                    font-size: 16px;
+                    font-weight: 500;
+                    color: #4a4a4a;
+                    max-width: 560px;
+                    margin: 12px 0 0;
+                }
                 .bottom-section {
                     background-color: var(--light-orange-1);
                     display: grid;
@@ -70,17 +94,38 @@ export class _ extends LitElement {
     @property()
     assetName: string = "";
 
+    /** Assess & Review JIGs: shows the "card" slot beside the splash and the line under the heading */
+    @property({ type: Boolean, reflect: true })
+    assessReview: boolean = false;
+
     render() {
         return html`
             <main>
-                <div class="top-section">
-                    <img-ui
-                        path="module/_common/edit/post-preview/splash.png"
-                    ></img-ui>
-                    <div class="message">
-                        ${STR_HEADER_1}${this.assetName}${STR_HEADER_2}
-                    </div>
-                </div>
+                ${this.assessReview
+                    ? html`
+                          <div class="top-section">
+                              <div class="splash-row">
+                                  <img-ui
+                                      path="module/_common/edit/post-preview/splash.png"
+                                  ></img-ui>
+                                  <slot name="card"></slot>
+                              </div>
+                              <div class="message">
+                                  ${STR_HEADER_1}${this.assetName}${STR_HEADER_2}
+                              </div>
+                              <p class="sub-message">${STR_ASSESS_REVIEW_LINE}</p>
+                          </div>
+                      `
+                    : html`
+                          <div class="top-section">
+                              <img-ui
+                                  path="module/_common/edit/post-preview/splash.png"
+                              ></img-ui>
+                              <div class="message">
+                                  ${STR_HEADER_1}${this.assetName}${STR_HEADER_2}
+                              </div>
+                          </div>
+                      `}
                 <div class="bottom-section">
                     <h3 class="action-header">${STR_ACTION_HEADER}</h3>
 

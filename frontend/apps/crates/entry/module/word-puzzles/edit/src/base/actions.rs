@@ -3,16 +3,24 @@ use super::{
     sidebar::state::Sidebar, state::*,
 };
 use components::module::_common::edit::prelude::*;
-use shared::domain::module::body::{
-    word_puzzles::{
-        default_instructions, word_errors, Directions, GridSize, Mode, ModuleData as RawData,
-        Origin, PlaySettings, Step, Topic, WordItem, WordLanguage, MAX_CLUE_CHARS, MAX_WORDS,
+use shared::domain::{
+    jig::assess_review::bodies,
+    module::{
+        body::{
+            word_puzzles::{
+                default_instructions, word_errors, Content, Directions, GridSize, Mode,
+                ModuleData as RawData, Origin, PlaySettings, Step, Topic, WordItem, WordLanguage,
+                WordPuzzlesBankSettings, MAX_CLUE_CHARS, MAX_WORDS,
+            },
+            Audio, Image,
+        },
+        ModuleKind,
     },
-    Audio, Image,
 };
 use std::rc::Rc;
 use uuid::Uuid;
 use word_puzzles_common::{
+    bank_play::{self, BankLayout},
     crossword,
     word_search::{self, GridWord},
 };
@@ -42,12 +50,20 @@ pub async fn init_from_raw(
         });
         base.note_closed.set(false);
     }
-    if !from_history {
-        base.ensure_layouts();
-        base.sync_default_instructions(None);
+    if base.assess_review {
+        // the sample grid is never saved: build it on every init (undo and redo included)
+        base.regenerate(false, false);
+        if !from_history {
+            base.sync_default_instructions(None);
+        }
+    } else {
+        if !from_history {
+            base.ensure_layouts();
+            base.sync_default_instructions(None);
+        }
+        // clue suggestions start once the probe says suggestions work
+        base.probe_suggestions();
     }
-    // clue suggestions start once the probe says suggestions work
-    base.probe_suggestions();
 
     BaseInit {
         force_step,
@@ -68,12 +84,16 @@ pub fn random_seed() -> u32 {
 
 impl Base {
     /// Save the content into the module body (with undo history).
+    /// In an Assess & Review JIG no layout is saved: each play builds its own.
     pub fn save(&self) {
         let mode = self.mode.get();
         let topic = self.topic.get_cloned();
         let words = self.words.get_cloned();
-        let word_search = self.word_search.get_cloned();
-        let crossword = self.crossword.get_cloned();
+        let (word_search, crossword) = if self.assess_review {
+            (None, None)
+        } else {
+            (self.word_search.get_cloned(), self.crossword.get_cloned())
+        };
         let play_settings = self.play_settings.get_cloned();
         self.history.push_modify(move |raw| {
             if let Some(content) = &mut raw.content {
@@ -102,7 +122,14 @@ impl Base {
 
     /// Rebuild the layouts from the words. Each keeps its seed unless asked for a new one;
     /// a layout whose words don't all fit its mode is cleared.
+    ///
+    /// In an Assess & Review JIG this builds the in-memory sample instead (see
+    /// [`Self::regenerate_sample`]).
     pub fn regenerate(&self, new_word_search_seed: bool, new_crossword_seed: bool) {
+        if self.assess_review {
+            self.regenerate_sample();
+            return;
+        }
         let language = self.language();
         let grid_words = GridWord::from_items(&self.words.lock_ref(), language);
 
@@ -138,8 +165,60 @@ impl Base {
         self.fetch_missing_clues();
     }
 
+    /// Assess & Review: the example the editor shows, built the way a play builds its grid
+    /// (the first questions-per-play words, seed 1, auto grid size). A crossword that places
+    /// too few words shows as a word search, as it would play. Never saved.
+    fn regenerate_sample(&self) {
+        let content = Content {
+            mode: self.mode.get(),
+            topic: self.topic.get_cloned(),
+            words: self.words.get_cloned(),
+            play_settings: self.play_settings.get_cloned(),
+            assess_review: Some(WordPuzzlesBankSettings {
+                questions_per_play: self.per_play.get().min(u8::MAX as u32) as u8,
+                ai_mode: self.ai_mode,
+            }),
+            ..Content::default()
+        };
+        let (word_search, crossword) = match bank_play::for_content(&content, None) {
+            Some(play) => match play.layout {
+                BankLayout::WordSearch(layout) => (Some(layout), None),
+                BankLayout::Crossword(layout) => (None, Some(layout)),
+            },
+            None => (None, None),
+        };
+        self.word_search.set(word_search);
+        self.crossword.set(crossword);
+    }
+
+    /// Assess & Review: the questions-per-play stepper (clamped into its range)
+    pub fn set_per_play(&self, value: u32) {
+        let value =
+            bodies::clamp_per_play(ModuleKind::WordPuzzles, value, self.words.lock_ref().len());
+        if self.per_play.replace(value) == value {
+            return;
+        }
+        self.regenerate(false, false);
+        let ai_mode = self.ai_mode;
+        self.history.push_modify(move |raw| {
+            if let Some(content) = &mut raw.content {
+                content
+                    .assess_review
+                    .get_or_insert(WordPuzzlesBankSettings {
+                        questions_per_play: 0,
+                        ai_mode,
+                    })
+                    .questions_per_play = value.min(u8::MAX as u32) as u8;
+            }
+        });
+    }
+
     /// Generate any layout that's missing or out of date (on load and on mode switch).
+    /// Not in an Assess & Review JIG, which saves no layout.
     pub fn ensure_layouts(&self) {
+        if self.assess_review {
+            return;
+        }
         let words = self.words.lock_ref().clone();
         let language = self.language();
         let ws_stale = self
@@ -162,6 +241,9 @@ impl Base {
 
     /// Shuffle grid (word search) or Rearrange (crossword): a new seed.
     pub fn shuffle(&self) {
+        if self.assess_review {
+            return;
+        }
         match self.mode.get() {
             Mode::WordSearch => self.regenerate(true, false),
             Mode::Crossword => self.regenerate(false, true),
@@ -170,6 +252,9 @@ impl Base {
     }
 
     pub fn set_grid_size(&self, grid_size: GridSize) {
+        if self.assess_review {
+            return;
+        }
         if let Some(layout) = self.word_search.lock_mut().as_mut() {
             layout.grid_size = grid_size;
         }
@@ -189,7 +274,11 @@ impl Base {
         self.mode.set(mode);
         self.tab.set(ContentTab::Words);
         self.panel.set(None);
-        self.ensure_layouts();
+        if self.assess_review {
+            self.regenerate(false, false);
+        } else {
+            self.ensure_layouts();
+        }
         self.save();
         self.sync_default_instructions(Some(old_default));
         self.fetch_missing_clues();

@@ -161,7 +161,9 @@ where
             })
         })
         .prop("subtitle", state.mode.map_or(JsValue::UNDEFINED, |m| JsValue::from_str(m.label())))
-        .child_signal(tab_config_sig().map(|tab| {
+        .child_signal(tab_config_sig().map(clone!(state => move |tab| {
+            // the module's step can say its tip doesn't apply
+            let tab = tab.filter(|_| !state.base.hides_step_help(state.step.get()));
             match tab {
                 Some(tab) => {
                     let HeaderConfigTab {title, body} = tab;
@@ -181,7 +183,7 @@ where
                 }
                 None => None
             }
-        }))
+        })))
         .child(ControllerDom::render(
             state.history.clone(),
             clone!(state => move || {

@@ -38,8 +38,9 @@ pub fn render(state: Rc<SidebarSettings>) -> Dom {
                 LineKind::Rounds,
                 vec![Some(
                     SettingsButtonBuilder::new(SettingsButtonKind::Rounds, || always(true))
-                        .value(SettingsValue::new(
-                            state.settings().n_rounds.get(),
+                        // shares the setting, so a value clamped to the questions per play shows
+                        .value(SettingsValue::new_mutable(
+                            state.settings().n_rounds.clone(),
                             clone!(state => move |value| {
                                 state.set_n_rounds(value);
                             }),

@@ -60,3 +60,4 @@ import "@elements/_bundles/_sub-bundles/components/image_search/imports";
 import "@elements/_bundles/_sub-bundles/components/audio_input/imports";
 
 import "@elements/core/images/composed/module-screenshot";
+import "@elements/module/_common/edit/widgets/assess-review/bank-panel";

@@ -892,3 +892,102 @@ impl Into<actix_web::Error> for ImageAiEdit {
         }
     }
 }
+
+/// Errors from the AI Creator and Assess & Review endpoints.
+///
+/// The frontend tells the cases apart by status alone (upload helpers drop error bodies), so
+/// each status means one thing on each endpoint.
+#[derive(Debug)]
+pub enum AiCreator {
+    /// The request failed validation
+    BadRequest(String),
+    /// Not allowed (not the JIG's owner)
+    Forbidden,
+    /// No such JIG, bank, source or job (or someone else's)
+    NotFound,
+    /// The free plan's JIG limit
+    JigLimitReached,
+    /// An uploaded file, or the PDFs of a brief, are too large
+    FileTooLarge,
+    /// Not a PDF, a text file or a web page
+    UnsupportedType,
+    /// The file or page can't be read; the message says which
+    Unreadable(String),
+    /// Too many AI calls by this user in the last hour
+    TooManyRequests,
+    /// No `ANTHROPIC_API_KEY`: 501
+    DisabledService(ServiceKindError),
+    /// The AI service failed or timed out: 502
+    BadGateway,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for AiCreator {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl From<Auth> for AiCreator {
+    fn from(e: Auth) -> Self {
+        match e {
+            Auth::Forbidden => Self::Forbidden,
+            Auth::ResourceNotFound(_) => Self::NotFound,
+            Auth::InternalServerError(e) => Self::InternalServerError(e),
+        }
+    }
+}
+
+impl AiCreator {
+    /// The response status
+    #[must_use]
+    pub fn status(&self) -> http::StatusCode {
+        match self {
+            Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
+            Self::Forbidden => http::StatusCode::FORBIDDEN,
+            Self::NotFound => http::StatusCode::NOT_FOUND,
+            Self::JigLimitReached => http::StatusCode::PAYMENT_REQUIRED,
+            Self::FileTooLarge => http::StatusCode::PAYLOAD_TOO_LARGE,
+            Self::UnsupportedType => http::StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Self::Unreadable(_) => http::StatusCode::UNPROCESSABLE_ENTITY,
+            Self::TooManyRequests => http::StatusCode::TOO_MANY_REQUESTS,
+            Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
+            Self::BadGateway => http::StatusCode::BAD_GATEWAY,
+            Self::InternalServerError(_) => http::StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+impl Into<actix_web::Error> for AiCreator {
+    fn into(self) -> actix_web::Error {
+        let status = self.status();
+        match self {
+            Self::BadRequest(message) | Self::Unreadable(message) => {
+                BasicError::with_message(status, message).into()
+            }
+            Self::Forbidden => BasicError::new(status).into(),
+            Self::NotFound => BasicError::with_message(status, "not_found".to_owned()).into(),
+            Self::JigLimitReached => {
+                BasicError::with_message(status, "jig_limit_reached".to_owned()).into()
+            }
+            Self::FileTooLarge => {
+                BasicError::with_message(status, "file_too_large".to_owned()).into()
+            }
+            Self::UnsupportedType => {
+                BasicError::with_message(status, "unsupported_type".to_owned()).into()
+            }
+            Self::TooManyRequests => BasicError::with_message(
+                status,
+                "Too many AI Creator requests for now, try again later".to_owned(),
+            )
+            .into(),
+            Self::DisabledService(s) => {
+                BasicError::with_message(status, format!("{s} is disabled")).into()
+            }
+            Self::BadGateway => {
+                BasicError::with_message(status, "The AI service failed".to_owned()).into()
+            }
+            Self::InternalServerError(e) => ise(e),
+        }
+    }
+}

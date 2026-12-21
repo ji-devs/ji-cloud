@@ -95,6 +95,14 @@ impl Game {
         self.hints.set(self.hints.get() + 1);
     }
 
+    /// A hint was used on this word (for the per-word results)
+    pub fn mark_hinted(&self, word_id: Uuid) {
+        let mut hinted = self.hinted.borrow_mut();
+        if !hinted.contains(&word_id) {
+            hinted.push(word_id);
+        }
+    }
+
     /// Finish pressed, the countdown ran out, or every word is found.
     pub fn end_attempt(self: &Rc<Self>) {
         if !self.is_playing() || self.ending.replace(true) {
@@ -116,8 +124,15 @@ impl Game {
         let hints = self.hints.get();
         let attempt_score = score(found, base.total, hints as usize);
         let clamp = |n: usize| n.min(u8::MAX as usize) as u8;
-        let (saved_best, best) =
-            base.record_attempt(attempt_score, clamp(found), clamp(hints as usize));
+        let found_ids = self.found.get_cloned();
+        let hinted_ids = self.hinted.borrow().clone();
+        let (saved_best, best) = base.record_attempt(
+            attempt_score,
+            clamp(found),
+            clamp(hints as usize),
+            &found_ids,
+            &hinted_ids,
+        );
 
         if base.settings.show_score {
             self.status.set(format!("{attempt_score}%"));

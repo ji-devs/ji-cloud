@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect coalesce(sum(octet_length(bytes)), 0)::bigint as \"pdf_bytes!\", count(*) as \"count!\"\nfrom ai_creator_source\nwhere user_id = $1 and id = any($2)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pdf_bytes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "e1fda3b1ca2dd5bf16242da4c3804c83191576ca794e4bc088a42f6e66fb9757"
+}

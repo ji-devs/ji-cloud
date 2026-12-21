@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data\nset description = $2,\n    other_keywords = $3,\n    theme = $4,\n    direction = $5,\n    scoring = true,\n    updated_at = now()\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int2",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f20c8d234617d4429febd489b0a25300fb426c8def03fe0c77b7972f2fef9f28"
+}

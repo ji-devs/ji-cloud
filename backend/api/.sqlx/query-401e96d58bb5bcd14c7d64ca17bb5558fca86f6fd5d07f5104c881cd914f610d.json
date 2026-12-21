@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into jig_question_bank (jig_data_id, bank)\nvalues ($1, $2)\non conflict (jig_data_id) do update set bank = excluded.bank\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "401e96d58bb5bcd14c7d64ca17bb5558fca86f6fd5d07f5104c881cd914f610d"
+}

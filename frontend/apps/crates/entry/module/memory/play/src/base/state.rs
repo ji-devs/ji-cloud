@@ -15,6 +15,7 @@ use shared::{
 
 use super::card::state::*;
 use components::audio::mixer::AudioHandle;
+use components::module::_groups::cards::play::assess_review::dealt_pair_indices;
 use components::module::{_common::play::prelude::*, _groups::cards::lookup::Side};
 use futures::future::join_all;
 use futures_signals::signal::{self, Mutable, ReadOnlyMutable, Signal, SignalExt};
@@ -65,6 +66,16 @@ impl Base {
         let mut rng = thread_rng();
 
         let mut content = raw.content.unwrap_ji();
+
+        // Assess & Review JIGs: exactly the dealt pairs
+        if let Some(dealt) = dealt_pair_indices(&content.base.question_ids) {
+            let pairs = std::mem::take(&mut content.base.pairs);
+            content.base.pairs = dealt
+                .iter()
+                .filter_map(|index| pairs.get(*index).cloned())
+                .collect();
+            content.player_settings.pairs_to_display = Some(content.base.pairs.len() as u32);
+        }
 
         let max_cards = content.player_settings.pairs_to_display.map_or_else(
             || {

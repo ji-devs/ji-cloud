@@ -24,13 +24,15 @@ impl SidebarSettings {
     }
 
     pub fn set_n_rounds(&self, n_rounds: u32) {
+        let n_rounds = self.base.clamp_per_play(n_rounds);
         self.base.extra.settings.n_rounds.set_neq(n_rounds);
 
         self.base.history.push_modify(|raw| {
             if let Some(content) = &mut raw.content {
                 content.player_settings.n_rounds = n_rounds;
             }
-        })
+        });
+        self.base.refresh_per_play();
     }
 
     pub fn set_has_time_limit(&self, flag: bool) {

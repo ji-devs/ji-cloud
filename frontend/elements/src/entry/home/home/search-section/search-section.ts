@@ -138,6 +138,7 @@ export class _ extends LitElement {
                                 ${STR_JIGS}
                             </h4>
                             <slot name="search-bar"></slot>
+                            <slot name="ai-creator"></slot>
                         </div>
                     </div>
                 </div>

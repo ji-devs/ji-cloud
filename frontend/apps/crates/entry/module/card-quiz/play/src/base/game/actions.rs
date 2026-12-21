@@ -12,6 +12,7 @@ use components::{
     },
 };
 
+use components::module::_groups::cards::play::assess_review::question_id;
 use dominator::clone;
 use futures_signals::signal::Mutable;
 use gloo_timers::future::TimeoutFuture;
@@ -20,6 +21,7 @@ use shared::domain::jig::codes::{JigPlaySessionCardQuizRound, JigPlaySessionModu
 use std::convert::TryInto;
 use std::rc::Rc;
 use utils::{prelude::*, toasts};
+
 use wasm_bindgen_futures::spawn_local;
 
 impl Game {
@@ -55,6 +57,7 @@ impl Game {
                 .push(JigPlaySessionCardQuizRound {
                     card_index: current_pair_id,
                     failed_tries: 0,
+                    question_id: question_id(&state.base.question_ids, current_pair_id),
                 });
             log::info!(
                 "playing round {} of {}",
@@ -84,23 +87,24 @@ impl Game {
     }
 
     pub fn reset_deck(state: Rc<Self>) {
+        // Assess & Review JIGs: only the dealt pairs are targets, each once, in deal order
+        if let Some(dealt) = &state.base.dealt {
+            let remaining: Vec<CardPairId> = dealt
+                .iter()
+                .rev()
+                .map(|index| CardPairId::new(&state.base.raw_pairs[*index], *index))
+                .collect();
+            *state.used.borrow_mut() = Vec::with_capacity(remaining.len());
+            *state.remaining.borrow_mut() = remaining;
+            state.current.set(None);
+            return;
+        }
         let mut remaining: Vec<CardPairId> = state
             .base
             .raw_pairs
             .iter()
             .enumerate()
-            .map(|(index, pair)| {
-                CardPairId(
-                    CardId {
-                        card: pair.0.clone(),
-                        pair_id: index,
-                    },
-                    CardId {
-                        card: pair.1.clone(),
-                        pair_id: index,
-                    },
-                )
-            })
+            .map(|(index, pair)| CardPairId::new(pair, index))
             .collect();
 
         remaining.shuffle(&mut *state.rng.borrow_mut());

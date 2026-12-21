@@ -7,6 +7,7 @@ import { emitAction, fontStyles } from "../shared";
  * - `shows` (words | pictures | sound), `timer` (off | up | down), `minutes` (number)
  * - `toggle` (value: hints | sound | score, flag)
  * - `input` (keyboard | tiles), `check` (end | type)
+ * - Assess & Review JIGs only: `per-play` (number), and `shows` may be `clues`
  * The instructions editor goes in the "instructions" slot at the top.
  */
 @customElement("wp-settings")
@@ -135,6 +136,39 @@ export class Settings extends LitElement {
                 .score-note strong {
                     color: #2040a3;
                 }
+                .stepper {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+                .stepper button {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 50%;
+                    border: 1px solid #afcbf4;
+                    background: white;
+                    color: #2565d5;
+                    font-family: inherit;
+                    font-size: 18px;
+                    line-height: 1;
+                    cursor: pointer;
+                }
+                .stepper button:disabled {
+                    opacity: 0.4;
+                    cursor: default;
+                }
+                .stepper .value {
+                    min-width: 32px;
+                    text-align: center;
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: #2040a3;
+                }
+                .help {
+                    font-size: 12px;
+                    color: #606060;
+                    line-height: 1.4;
+                }
             `,
         ];
     }
@@ -151,6 +185,14 @@ export class Settings extends LitElement {
     @property({ type: Boolean }) score = true;
     @property() input: string = "keyboard";
     @property() check: string = "end";
+    /** Assess & Review JIGs: the questions-per-play stepper and the Clues option show */
+    @property({ type: Boolean }) assessReview = false;
+    @property({ type: Number }) perPlay = 0;
+    @property({ type: Number }) perPlayMin = 0;
+    @property({ type: Number }) perPlayMax = 0;
+    @property({ type: Number }) perPlayStep = 1;
+    @property() perPlayLabel = "Questions per play";
+    @property() perPlayHelp = "";
 
     updated() {
         const timer = this.shadowRoot?.querySelector<HTMLSelectElement>("#timer");
@@ -204,9 +246,44 @@ export class Settings extends LitElement {
         /></label>`;
     }
 
+    private perPlayStepper() {
+        const step = this.perPlayStep || 1;
+        const set = (n: number) => emitAction(this, { kind: "per-play", number: n });
+        return html`<div class="group">
+            <span class="label" id="per-play-label">${this.perPlayLabel}</span>
+            <div class="stepper" role="group" aria-labelledby="per-play-label">
+                <button
+                    type="button"
+                    aria-label="Fewer"
+                    ?disabled=${this.perPlay - step < this.perPlayMin}
+                    @click=${() => set(this.perPlay - step)}
+                >
+                    −
+                </button>
+                <span class="value" aria-live="polite">${this.perPlay}</span>
+                <button
+                    type="button"
+                    aria-label="More"
+                    ?disabled=${this.perPlay + step > this.perPlayMax}
+                    @click=${() => set(this.perPlay + step)}
+                >
+                    +
+                </button>
+            </div>
+            ${this.perPlayHelp ? html`<span class="help">${this.perPlayHelp}</span>` : ""}
+        </div>`;
+    }
+
     render() {
+        const shows: Array<[string, string]> = [
+            ["words", "Words"],
+            ["pictures", "Pictures"],
+            ["sound", "Sound only"],
+        ];
+        if (this.assessReview) shows.push(["clues", "Clues"]);
         return html`
             <slot name="instructions"></slot>
+            ${this.assessReview ? this.perPlayStepper() : ""}
             <div class="group">
                 <span class="label">Words can run</span>
                 <div class="dirs">
@@ -218,16 +295,7 @@ export class Settings extends LitElement {
             </div>
             <div class="group">
                 <span class="label">Word list shows</span>
-                ${this.seg(
-                    "shows",
-                    this.shows,
-                    [
-                        ["words", "Words"],
-                        ["pictures", "Pictures"],
-                        ["sound", "Sound only"],
-                    ],
-                    "Word list shows"
-                )}
+                ${this.seg("shows", this.shows, shows, "Word list shows")}
             </div>
             <div class="group">
                 <label class="label" for="timer">Timer</label>

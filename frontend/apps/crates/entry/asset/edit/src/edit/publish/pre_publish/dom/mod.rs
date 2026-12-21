@@ -20,7 +20,7 @@ use crate::edit::publish::Publish;
 use super::add_additional_resource::AddAdditionalResource;
 use super::additional_resource::AdditionalResourceComponent;
 
-use super::state::PrePublish;
+use super::state::{PrePublish, STR_TAG_FROM_BRIEF, STR_TAG_WRITTEN_BY_AI};
 use components::{
     hebrew_buttons::HebrewButtons,
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
@@ -84,6 +84,8 @@ impl PrePublish {
 fn render_page(state: Rc<PrePublish>) -> Dom {
     html!("jig-edit-publish", {
         .prop("assetDisplayName", state.asset_type_name())
+        // AR10: Assess & Review JIGs were saved as a draft by the build
+        .prop("savedAsDraft", state.is_assess_review())
         .prop("resourceOnTop", state.asset.is_resource())
         // .apply_if(state.jig.jig_focus.is_resources(), |dom| {
         //     // TODO set content for no activities and content for incomplete activities.
@@ -197,6 +199,7 @@ fn render_page(state: Rc<PrePublish>) -> Dom {
             html!("input-wrapper", {
                 .prop("slot", "name")
                 .prop("label", format!("{}{}",  state.asset_type_name(), STR_NAME_LABEL))
+                .prop("tag", state.prefilled_tag(STR_TAG_FROM_BRIEF))
                 .prop_signal("error", {
                     (map_ref! {
                         let submission_tried = state.submission_tried.signal(),
@@ -226,6 +229,7 @@ fn render_page(state: Rc<PrePublish>) -> Dom {
             html!("input-wrapper", {
                 .prop("slot", "description")
                 .prop("label", STR_DESCRIPTION_LABEL)
+                .prop("tag", state.prefilled_tag(STR_TAG_WRITTEN_BY_AI))
                 // .prop_signal("error", {
                 //     (map_ref! {
                 //         let submission_tried = state.submission_tried.signal(),

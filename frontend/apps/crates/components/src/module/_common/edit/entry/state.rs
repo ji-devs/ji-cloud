@@ -241,6 +241,7 @@ where
                             other_keywords: String::from(""),
                             translated_keywords: String::from(""),
                             translated_description: HashMap::new(),
+                            assess_review: None,
                         },
                         max_score: 0,
                         share_url: String::new(),

@@ -213,8 +213,11 @@ struct MessagesRequest<'a> {
     output_config: OutputConfig,
     system: &'a str,
     messages: &'a [Value],
-    tools: &'a [Value],
-    tool_choice: Value,
+    /// Left out when there are no tools (AI Creator calls)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tools: Option<&'a [Value]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_choice: Option<Value>,
 }
 
 #[derive(Serialize)]
@@ -252,8 +255,8 @@ fn request_body<'a>(model: &'a str, request: &'a ChatRequest) -> MessagesRequest
         output_config: OutputConfig { effort: EFFORT },
         system: &request.system,
         messages: &request.messages,
-        tools: &request.tools,
-        tool_choice: json!({ "type": "auto" }),
+        tools: (!request.tools.is_empty()).then_some(&request.tools[..]),
+        tool_choice: (!request.tools.is_empty()).then(|| json!({ "type": "auto" })),
     }
 }
 
@@ -322,6 +325,19 @@ mod tests {
         assert!(json.get("temperature").is_none());
         assert!(json.get("thinking").is_none());
         assert_eq!(json["tools"][0]["name"], "t");
+    }
+
+    #[test]
+    fn request_body_without_tools() {
+        let request = ChatRequest {
+            system: "sys".into(),
+            messages: vec![json!({"role": "user", "content": "hi"})],
+            tools: vec![],
+        };
+        let json = serde_json::to_value(request_body("claude-haiku-5-5", &request)).unwrap();
+        assert!(json.get("tools").is_none());
+        assert!(json.get("tool_choice").is_none());
+        assert_eq!(json["max_tokens"], 16000);
     }
 
     #[test]

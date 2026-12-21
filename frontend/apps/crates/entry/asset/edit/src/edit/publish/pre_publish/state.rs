@@ -17,6 +17,8 @@ const STR_JIG: &str = "JIG";
 const STR_RESOURCE: &str = "Resource";
 const STR_PLAYLIST: &str = "Playlist";
 const STR_COURSE: &str = "Course";
+pub const STR_TAG_FROM_BRIEF: &str = "from your brief";
+pub const STR_TAG_WRITTEN_BY_AI: &str = "written by AI · edit";
 
 pub struct PrePublish {
     pub loader: AsyncLoader,
@@ -54,6 +56,23 @@ impl PrePublish {
             languages: JIG_LANGUAGES.clone(),
             show_public_popup: Mutable::new(false),
             publish_state,
+        }
+    }
+
+    /// An Assess & Review JIG: its fields were pre-filled by the AI build (AR10)
+    pub fn is_assess_review(&self) -> bool {
+        match &*self.asset {
+            EditableAsset::Jig(jig) => jig.assess_review.lock_ref().is_some(),
+            _ => false,
+        }
+    }
+
+    /// The grey tag beside a pre-filled field's label, for Assess & Review JIGs only
+    pub fn prefilled_tag(&self, tag: &'static str) -> &'static str {
+        if self.is_assess_review() {
+            tag
+        } else {
+            ""
         }
     }
 

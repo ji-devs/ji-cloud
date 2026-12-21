@@ -64,6 +64,7 @@ shared = { path = "../../shared/rust", features = ["backend"] }
 macros = { path = "../../shared/macros" }
 aws-sdk-s3 = { version = "1.135.0", default-features = false, features = ["rustls", "rt-tokio", "default-https-client", "http-1x"] }
 aws-credential-types = "1.2.10"
+lopdf = { version = "0.48.0", default-features = false }
 
 [dependencies.sendgrid]
 default-features = false

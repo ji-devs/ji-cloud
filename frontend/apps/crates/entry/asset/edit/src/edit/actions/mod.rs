@@ -15,7 +15,7 @@ use utils::{
 use wasm_bindgen_futures::spawn_local;
 
 mod course_actions;
-mod jig_actions;
+pub(crate) mod jig_actions;
 mod playlist_actions;
 mod resource_actions;
 
@@ -67,6 +67,15 @@ impl AssetEditState {
         match message {
             ModuleToAssetEditorMessage::Publish => {
                 self.navigate_to_publish();
+            }
+            ModuleToAssetEditorMessage::OpenQuestionBank => {
+                if let AssetId::JigId(jig_id) = self.asset_id {
+                    self.set_route_jig(JigEditRoute::QuestionBank);
+                    Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+                        jig_id,
+                        JigEditRoute::QuestionBank,
+                    ))));
+                }
             }
         }
     }

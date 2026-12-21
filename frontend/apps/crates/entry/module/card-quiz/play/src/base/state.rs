@@ -20,6 +20,8 @@ use components::module::_common::play::prelude::*;
 use utils::prelude::*;
 
 use super::game::state::Game;
+use components::module::_groups::cards::play::assess_review::dealt_pair_indices;
+use shared::domain::jig::QuestionId;
 
 pub struct Base {
     pub module_id: ModuleId,
@@ -33,6 +35,11 @@ pub struct Base {
     pub feedback_signal: Mutable<Option<ModuleAssist>>,
     pub settings: PlayerSettings,
     pub raw_pairs: Vec<CardPair>,
+    /// Assess & Review JIGs: the question id of each pair
+    pub question_ids: Vec<QuestionId>,
+    /// Assess & Review JIGs: the pairs dealt to this play (indices into `raw_pairs`); `None`
+    /// outside a dealt play
+    pub dealt: Option<Vec<usize>>,
     pub phase: Mutable<Phase>,
     pub module_phase: Mutable<ModulePlayPhase>,
     pub play_report: Mutable<JigPlaySessionCardQuiz>,
@@ -57,6 +64,13 @@ impl Base {
 
         let content = raw.content.unwrap_ji();
 
+        // Assess & Review JIGs: one round per dealt pair
+        let dealt = dealt_pair_indices(&content.base.question_ids);
+        let mut settings = content.player_settings;
+        if let Some(dealt) = &dealt {
+            settings.n_rounds = dealt.len() as u32;
+        }
+
         let _self = Rc::new(Self {
             module_id,
             stable_module_id,
@@ -66,8 +80,10 @@ impl Base {
             instructions: content.base.instructions,
             feedback: content.base.feedback,
             feedback_signal: Mutable::new(None),
-            settings: content.player_settings,
+            settings,
             raw_pairs: content.base.pairs,
+            question_ids: content.base.question_ids,
+            dealt,
             phase: Mutable::new(Phase::Init),
             module_phase: init_args.play_phase,
             play_report: Mutable::new(JigPlaySessionCardQuiz::new(stable_module_id)),

@@ -34,7 +34,7 @@ macro_rules! dialog {
                     .after_inserted(|dialog: web_sys::HtmlDialogElement| {
                         let _ = dialog.show();
                     })
-                    .style("border", "none")
+                    .style("border-style", "none")
                     .style("padding", "0")
                     .style("margin", "0")
                     .style("border-radius", "16px")

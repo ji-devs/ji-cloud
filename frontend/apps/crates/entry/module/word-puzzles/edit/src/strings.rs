@@ -43,3 +43,13 @@ pub const STR_TOO_FEW_WORDS: &str = "Add at least 4 words.";
 pub const STR_TRY_IT: &str = "Try it yourself";
 pub const STR_EXAMPLE_PREFIX: &str = "Example of each direction that's on:";
 pub const STR_PICTURES_HINT: &str = "Pictures and sounds next";
+
+// Assess & Review JIGs
+pub const STR_AR_CAPTION: &str = "Example. Each play gets a new puzzle from the bank.";
+pub const STR_AR_EMPTY: &str =
+    "Too few of the bank's answers fit a word puzzle. Add some in the question bank.";
+pub const STR_AR_AI_PICK: &str = "AI PICK FOR AGES";
+pub const STR_AR_ANSWERS: &str = "Answers from the bank";
+pub const STR_AR_PER_PLAY: &str = "Questions per play";
+pub const STR_AR_PER_PLAY_HELP: &str =
+    "Picked at random from the bank's answers that fit a word puzzle";

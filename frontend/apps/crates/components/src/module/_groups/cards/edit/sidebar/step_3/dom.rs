@@ -42,11 +42,18 @@ where
         tabs.push(render_tab(state.clone(), MenuTabKind::Feedback));
     }
 
+    let base = state.base.clone();
     tabs.push(html!("module-sidebar-body", {
         .prop("slot", "body")
         .style("overflow", "inherit") // Inherit overflow otherwise the Hebrew controls will be hidden
-        .child_signal(state.tab.signal_cloned().map(clone!(render_settings => move |tab| {
+        .child_signal(state.tab.signal_cloned().map(clone!(render_settings, base => move |tab| {
             match tab {
+                Tab::Settings(state) if base.assess_review => {
+                    Some(html!("empty-fragment", {
+                        .child(render_bank_panel(base.clone()))
+                        .child(render_settings(state))
+                    }))
+                },
                 Tab::Settings(state) => {
                     Some(render_settings(state))
                 },
@@ -93,4 +100,28 @@ where
         ),
         Some("tabs"),
     )
+}
+
+/// Assess & Review JIGs: the panel saying the questions come from the JIG's bank (AR8d)
+pub fn render_bank_panel<RawData, E>(base: Rc<CardsBase<RawData, E>>) -> Dom
+where
+    RawData: RawDataExt,
+    E: ExtraExt,
+{
+    let questions = base.question_texts();
+    let preview: Vec<String> = questions.iter().take(5).cloned().collect();
+    let scored = matches!(
+        base.module_kind,
+        shared::domain::module::ModuleKind::CardQuiz | shared::domain::module::ModuleKind::Matching
+    );
+    html!("assess-review-bank-panel", {
+        .prop("kind", "cards")
+        .prop("questionCount", questions.len() as u32)
+        .prop("preview", serde_wasm_bindgen::to_value(&preview).unwrap_or(wasm_bindgen::JsValue::NULL))
+        .prop("scored", scored)
+        .prop_signal("perPlay", base.per_play.signal())
+        .event(clone!(base => move |_: utils::events::AssessReviewEditBank| {
+            base.open_question_bank();
+        }))
+    })
 }

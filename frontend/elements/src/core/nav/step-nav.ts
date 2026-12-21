@@ -63,6 +63,18 @@ export class _ extends LitElement {
                     font-size: 11px;
                 }
 
+                :host([locked]) section {
+                    cursor: not-allowed;
+                    opacity: 0.6;
+                }
+                :host([locked]) .circle {
+                    background-color: #f3f8fe;
+                }
+                .lock {
+                    width: 16px;
+                    height: 16px;
+                }
+
                 :host(:last-child) .line {
                     display: none;
                 }
@@ -97,10 +109,21 @@ export class _ extends LitElement {
     @property({ type: Boolean, reflect: true })
     dense: boolean = false;
 
+    // A locked step can't be opened (Assess & Review JIGs lock card activities' Content step)
+    @property({ type: Boolean, reflect: true })
+    locked: boolean = false;
+
     render() {
         return html`
             <section>
-                <div class="circle">${this.number}</div>
+                <div class="circle" title=${this.locked ? "Locked" : ""}>
+                    ${this.locked
+                        ? html`<svg class="lock" viewBox="0 0 16 16" aria-label="Locked">
+                              <rect x="3" y="7" width="10" height="8" rx="2" fill="currentColor" />
+                              <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6" />
+                          </svg>`
+                        : this.number}
+                </div>
                 <p class="label">${this.label}</p>
             </section>
             <div class="line"></div>

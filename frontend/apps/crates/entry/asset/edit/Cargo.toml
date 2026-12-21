@@ -34,7 +34,7 @@ log = { workspace = true }
 cfg-if = { workspace = true }
 awsm_web = { workspace = true, features = ["dom", "loaders"] }
 discard = { workspace = true }
-uuid = { workspace = true, features = ["serde", "wasm-bindgen"] }
+uuid = { workspace = true, features = ["serde", "wasm-bindgen", "v4"] }
 url = { workspace = true }
 gloo = { workspace = true }
 itertools = { workspace = true }

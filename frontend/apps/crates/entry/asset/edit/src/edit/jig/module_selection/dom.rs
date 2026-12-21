@@ -4,7 +4,8 @@ use super::item::ModuleSelectionItem;
 use super::ModuleSelection;
 use components::jigzi_help::JigziHelp;
 use dominator::{clone, html, Dom};
-use shared::domain::module::ModuleKind;
+use futures_signals::signal::SignalExt;
+use shared::domain::{jig::assess_review::is_activity_kind, module::ModuleKind};
 use utils::{events, init::settings::SETTINGS, unwrap::UnwrapJiExt};
 
 static MODULE_KINDS: &[ModuleKind] = &[
@@ -31,11 +32,21 @@ const STR_SHOW_ONBOARDING: &str = "Take the tour";
 impl ModuleSelection {
     pub fn render(self: Rc<Self>) -> Dom {
         let state = self;
+        // Assess & Review JIGs are built from their question bank: only its activities are
+        // offered (the JIG may still be loading when this renders, so follow it)
+        let is_assess_review = state
+            .asset_edit_state
+            .asset
+            .as_jig()
+            .assess_review
+            .signal_ref(Option::is_some)
+            .dedupe();
         html!("asset-edit-jig-selection", {
             .prop("slot", "main")
-            .children(
+            .children_signal_vec(is_assess_review.map(clone!(state => move |is_assess_review| {
                 MODULE_KINDS
                     .iter()
+                    .filter(|module_kind| !is_assess_review || is_activity_kind(**module_kind))
                     // Tracing is offered on Local and Sandbox only (see RemoteTarget::tracing_enabled)
                     .filter(|module_kind| {
                         **module_kind != ModuleKind::Tracing
@@ -51,7 +62,7 @@ impl ModuleSelection {
                         ModuleSelectionItem::new(*module_kind, &state).render()
                     })
                     .collect::<Vec<Dom>>()
-            )
+            })).to_signal_vec())
             .child(
                 JigziHelp::new(
                     STR_TOOLTIP_TITLE.to_string(),

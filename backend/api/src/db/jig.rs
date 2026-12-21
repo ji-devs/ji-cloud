@@ -2,7 +2,7 @@ use crate::translate::translate_text;
 use anyhow::Context;
 use serde_json::value::Value;
 use shared::domain::jig::codes::JigCode;
-use shared::domain::jig::{AdminJigExport, JigUpdateAdminDataRequest};
+use shared::domain::jig::{AdminJigExport, AssessReviewSettings, JigUpdateAdminDataRequest};
 use shared::domain::module::StableModuleId;
 use shared::domain::playlist::{PlaylistAdminData, PlaylistRating};
 use shared::domain::{
@@ -26,6 +26,7 @@ use uuid::Uuid;
 use crate::error;
 
 pub(crate) mod additional_resource;
+pub(crate) mod assess_review;
 pub(crate) mod codes;
 pub(crate) mod curation;
 pub(crate) mod module;
@@ -260,6 +261,7 @@ select cte.jig_id                                          as "jig_id: JigId",
         language,
         description,
         translated_description                              as "translated_description!: Json<HashMap<String, String>>",
+        assess_review                                      as "assess_review: Json<AssessReviewSettings>",
         direction                                           as "direction: TextDirection",
         scoring,
         drag_assist,
@@ -399,6 +401,7 @@ from jig_data
             other_keywords: row.other_keywords,
             translated_keywords: row.translated_keywords,
             translated_description: row.translated_description.0,
+            assess_review: row.assess_review.map(|it| it.0),
         },
         admin_data: JigAdminData {
             rating: row.rating,
@@ -479,6 +482,7 @@ select id,
        language                                                                      as "language!",
        description                                                                   as "description!",
        translated_description                                                        as "translated_description!: Json<HashMap<String,String>>",
+       assess_review                                      as "assess_review: Json<AssessReviewSettings>",
        direction                                                                     as "direction!: TextDirection",
        scoring                                                                       as "scoring!",
        drag_assist                                                                   as "drag_assist!",
@@ -627,6 +631,7 @@ order by ord asc
                 other_keywords: jig_data_row.other_keywords,
                 translated_keywords: jig_data_row.translated_keywords,
                 translated_description: jig_data_row.translated_description.0,
+                assess_review: jig_data_row.assess_review.map(|it| it.0),
             },
             admin_data: JigAdminData {
                 rating: jig_row.rating,
@@ -711,6 +716,7 @@ select jig.id                                              as "jig_id: JigId",
    language                                                                      as "language!",
    description                                                                   as "description!",
    translated_description                                                        as "translated_description!: Json<HashMap<String,String>>",
+   assess_review                                      as "assess_review: Json<AssessReviewSettings>",
    direction                                                                     as "direction!: TextDirection",
    scoring                                                                       as "scoring!",
    drag_assist                                                                   as "drag_assist!",
@@ -881,6 +887,7 @@ limit $8
                 other_keywords: jig_data_row.other_keywords,
                 translated_keywords: jig_data_row.translated_keywords,
                 translated_description: jig_data_row.translated_description.0,
+                assess_review: jig_data_row.assess_review.map(|it| it.0),
             },
             admin_data: JigAdminData {
                 rating: jig_data_row.rating,
@@ -1474,7 +1481,7 @@ async fn clone_data(
         r#"
 insert into jig_data
 (display_name, created_at, updated_at, language, last_synced_at, description, theme, audio_background,
- audio_feedback_negative, audio_feedback_positive, direction, scoring, drag_assist, privacy_level, other_keywords, translated_keywords, translated_description)
+ audio_feedback_negative, audio_feedback_positive, direction, scoring, drag_assist, privacy_level, other_keywords, translated_keywords, translated_description, assess_review)
 select display_name,
        created_at,
        updated_at,
@@ -1491,7 +1498,8 @@ select display_name,
        privacy_level,
        other_keywords,
        translated_keywords,
-       translated_description::jsonb
+       translated_description::jsonb,
+       assess_review
 from jig_data
 where id = $1
 returning id
@@ -1503,6 +1511,19 @@ returning id
     .id;
 
     update_draft_or_live(txn, new_id, draft_or_live).await?;
+
+    // Assess & Review JIGs: the question bank goes with the JIG data.
+    sqlx::query!(
+        //language=SQL
+        r#"
+insert into jig_question_bank (jig_data_id, bank)
+select $1, bank from jig_question_bank where jig_data_id = $2
+"#,
+        new_id,
+        from_data_id,
+    )
+    .execute(&mut *txn)
+    .await?;
 
     let modules = sqlx::query!(
         //language=SQL

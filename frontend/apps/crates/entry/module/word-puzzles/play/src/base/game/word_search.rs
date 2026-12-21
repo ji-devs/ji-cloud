@@ -79,6 +79,7 @@ impl Game {
             return;
         };
         self.use_hint();
+        self.mark_hinted(placement.word_id);
         state
             .flash
             .set(Some((placement.row as i32, placement.col as i32)));

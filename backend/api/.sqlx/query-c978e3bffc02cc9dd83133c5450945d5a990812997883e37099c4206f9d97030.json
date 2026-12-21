@@ -100,10 +100,10 @@
     },
     "nullable": [
       true,
-      true,
       false,
       false,
-      true,
+      false,
+      false,
       null,
       null,
       false,
