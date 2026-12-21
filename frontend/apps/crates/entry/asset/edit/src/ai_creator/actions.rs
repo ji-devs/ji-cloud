@@ -27,6 +27,7 @@ use utils::{
     routes::{AiCreatorRoute, AssetRoute, Route},
     unwrap::UnwrapJiExt,
 };
+use uuid::Uuid;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::File;
@@ -272,6 +273,8 @@ impl AiCreator {
             }
         }
         self.brief.set(res.brief.clone());
+        // a source read while the turn was out isn't lost
+        self.sources_changed();
         self.missing.set(res.missing.clone());
         self.theme_preview.set(res.theme_preview);
         self.step.set(res.step);
@@ -295,8 +298,8 @@ impl AiCreator {
             self.push_ai(text, widget);
             let _ = count;
         }
-        if !res.chips.is_empty() {
-            log::info!("AI Creator suggested chips: {:?}", res.chips);
+        if !res.chips.is_empty() && res.assistant_text.is_some() {
+            self.push_ai("", Some(Widget::ModelChips(res.chips.clone())));
         }
     }
 
@@ -445,6 +448,16 @@ impl AiCreator {
         self.push_ai(text, Some(Widget::SourceProblem(problem)));
     }
 
+    /// A service problem (rate limit, AI unavailable) while adding a source
+    fn service_problem(&self, status: u16) {
+        let text = if status == 429 {
+            STR_RATE_LIMITED
+        } else {
+            STR_UNAVAILABLE
+        };
+        self.push_ai(text, Some(Widget::Upload));
+    }
+
     fn sources_changed(&self) {
         let read: Vec<Rc<Source>> = self
             .sources
@@ -454,7 +467,12 @@ impl AiCreator {
             .cloned()
             .collect();
         let mut brief = self.brief.lock_mut();
-        brief.source_ids = read.iter().filter_map(|s| s.id.get()).collect();
+        let ids: Vec<Uuid> = read.iter().filter_map(|s| s.id.get()).collect();
+        if ids != brief.source_ids {
+            // a new set of sources needs a new estimate
+            brief.source_capacity = None;
+        }
+        brief.source_ids = ids;
         brief.sources = read
             .iter()
             .map(|s| SourceSummary {
@@ -463,8 +481,6 @@ impl AiCreator {
                 pages: s.pages.get(),
             })
             .collect();
-        // a new set of sources needs a new estimate
-        brief.source_capacity = None;
         drop(brief);
         if !read.is_empty() {
             self.set_tag(F_SOURCES, "uploaded");
@@ -577,6 +593,11 @@ impl AiCreator {
                             utils::fetch::side_effect_status_code(status).await;
                             return;
                         }
+                        429 | 501 | 502 | 0 => {
+                            source.error.set("Not read".to_owned());
+                            state.service_problem(status);
+                            return;
+                        }
                         _ => (SourceProblem::Unreadable, "Can't read"),
                     };
                     source.error.set(reason.to_owned());
@@ -633,6 +654,11 @@ impl AiCreator {
                         return;
                     }
                     source.status.set(SourceStatus::Error);
+                    if matches!(status, 429 | 501 | 502 | 0) {
+                        source.error.set("Not read".to_owned());
+                        state.service_problem(status);
+                        return;
+                    }
                     source.error.set("Can't read".to_owned());
                     state.source_problem(SourceProblem::UnreadableLink, None);
                 }
@@ -813,6 +839,16 @@ impl AiCreator {
                 ),
                 (Err(_), 413) => state.source_problem(SourceProblem::TooLarge, None),
                 (Err(_), 429) => state.push_ai(STR_RATE_LIMITED, None),
+                (Err(_), 400) => {
+                    // a source expired (kept 7 days) or isn't this teacher's: add it again
+                    state.sources.lock_mut().clear();
+                    state.sources_changed();
+                    state.update_brief(F_SOURCES, "uploaded", |brief| brief.sources_done = false);
+                    state.push_ai(
+                        "One of your files has expired. Please add it again.",
+                        Some(Widget::Upload),
+                    );
+                }
                 (Err(_), 401 | 403) => utils::fetch::side_effect_status_code(status).await,
                 (Err(_), _) => state.push_ai(STR_UNAVAILABLE, None),
             }

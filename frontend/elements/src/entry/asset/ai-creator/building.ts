@@ -188,6 +188,8 @@ export class Building extends LitElement {
     @property({ type: Boolean, reflect: true }) error: boolean = false;
     @property({ type: String }) note: string = "";
     @property({ type: Boolean }) busy: boolean = false;
+    /** "Finish the rest" is offered (not after the build gave up) */
+    @property({ type: Boolean }) canRetry: boolean = true;
 
     render() {
         return html`
@@ -216,16 +218,19 @@ export class Building extends LitElement {
                       )}
                   </div>`
                 : nothing}
+            <slot></slot>
             ${this.error
                 ? html`${this.note ? html`<div class="note">${this.note}</div>` : nothing}
                       <div class="actions">
-                          <button
-                              class="primary"
-                              ?disabled=${this.busy}
-                              @click=${() => this.dispatchEvent(new CustomEvent("finish-rest"))}
-                          >
-                              Finish the rest
-                          </button>
+                          ${this.canRetry
+                              ? html`<button
+                                    class="primary"
+                                    ?disabled=${this.busy}
+                                    @click=${() => this.dispatchEvent(new CustomEvent("finish-rest"))}
+                                >
+                                    Finish the rest
+                                </button>`
+                              : nothing}
                           <button ?disabled=${this.busy} @click=${() => this.dispatchEvent(new CustomEvent("start-again"))}>
                               Start again
                           </button>

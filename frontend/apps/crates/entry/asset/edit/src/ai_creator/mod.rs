@@ -54,6 +54,8 @@ pub enum Widget {
     SourceProblem(SourceProblem),
     /// "Try again" after an error
     Retry,
+    /// Quick replies the AI suggested with its own words; each sends its label as typed text
+    ModelChips(Vec<String>),
 }
 
 /// Why a source couldn't be used

@@ -363,6 +363,16 @@ fn render_widget(state: Rc<AiCreator>, widget: Widget) -> Dom {
                 }),
             )
         }
+        Widget::ModelChips(labels) => {
+            let chips: Vec<Value> = labels
+                .iter()
+                .map(|label| json!({ "label": label }))
+                .collect();
+            render_chips(
+                chips,
+                clone!(state => move |_, label| state.send(&label, true, true)),
+            )
+        }
         Widget::Retry => render_chips(
             vec![json!({ "label": "Try again", "recommended": true })],
             clone!(state => move |_, _| state.retry()),
@@ -632,7 +642,11 @@ fn render_brief(state: Rc<AiCreator>) -> Dom {
         }))
         .prop_signal("rows", brief_signal(&state).map(clone!(state => move |(brief, _)| js(&rows(&state, &brief)))))
         .prop_signal("ready", state.missing.signal_ref(|m| m.is_empty()))
-        .prop_signal("busy", state.building.signal())
+        // no edits while a turn is out: its answer would overwrite them
+        .prop_signal("busy", map_ref! {
+            let building = state.building.signal(),
+            let pending = state.pending.signal() => *building || *pending
+        })
         .prop_signal("buttonLabel", map_ref! {
             let brief = state.brief.signal_cloned(),
             let missing = state.missing.signal_ref(|m| m.len()) => {

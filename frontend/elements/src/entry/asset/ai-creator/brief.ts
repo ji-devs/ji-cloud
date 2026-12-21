@@ -307,7 +307,7 @@ export class Brief extends LitElement {
             role=${editable ? "button" : nothing}
             tabindex=${editable ? "0" : nothing}
             @click=${() => {
-                if (editable && !open) this.editing = row.field;
+                if (editable && !open && !this.busy) this.editing = row.field;
             }}
         >
             <div class="top">

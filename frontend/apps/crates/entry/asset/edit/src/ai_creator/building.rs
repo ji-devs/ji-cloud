@@ -7,7 +7,7 @@ use std::{cell::Cell, rc::Rc};
 
 use components::page_header::{PageHeader, PageHeaderConfig, PageLinks};
 use dominator::{clone, html, Dom};
-use futures_signals::signal::Mutable;
+use futures_signals::signal::{Mutable, SignalExt};
 use gloo::timers::future::TimeoutFuture;
 use serde::{Deserialize, Serialize};
 use shared::{
@@ -97,6 +97,8 @@ pub struct Building {
     busy: Mutable<bool>,
     calls: Cell<u32>,
     failed_once: Cell<bool>,
+    /// The job doesn't exist (or isn't this user's)
+    not_found: Mutable<bool>,
 }
 
 impl Building {
@@ -111,6 +113,7 @@ impl Building {
             busy: Mutable::new(false),
             calls: Cell::new(0),
             failed_once: Cell::new(false),
+            not_found: Mutable::new(false),
         })
     }
 
@@ -139,6 +142,9 @@ impl Building {
         };
         if matches!(status, 401 | 403) {
             utils::fetch::side_effect_status_code(status).await;
+        }
+        if status == 404 {
+            self.not_found.set(true);
         }
         res.ok()
     }
@@ -209,10 +215,8 @@ impl Building {
             JigEditRoute::QuestionBank,
         )))
         .to_string();
-        let _ = web_sys::window()
-            .unwrap_ji()
-            .location()
-            .set_href(&format!("{url}?new=1"));
+        // in-app navigation: nothing is unloaded, so the screenshot requests finish
+        dominator::routing::go_to_url(&format!("{url}?new=1"));
     }
 
     fn start_again(self: &Rc<Self>) {
@@ -247,7 +251,21 @@ impl Building {
                 active_page: Some(PageLinks::Create),
                 ..Default::default()
             }).render())
+            .child_signal(state.not_found.signal().map(|missing| missing.then(|| {
+                html!("ai-creator-building", {
+                    .prop("slot", "single")
+                    .prop("kicker", "ASSESS & REVIEW")
+                    .prop("heading", "This build can't be found")
+                    .prop("text", "It may have finished already. Your JIGs are in My JIGs.")
+                    .prop("progress", 0)
+                    .child(html!("a", {
+                        .prop("href", Route::Asset(AssetRoute::JigGallery).to_string())
+                        .text("Go to My JIGs")
+                    }))
+                })
+            })))
             .child(html!("ai-creator-building", {
+                .visible_signal(state.not_found.signal().map(|missing| !missing))
                 .prop("slot", "single")
                 .prop("kicker", {
                     let mut parts = vec!["ASSESS & REVIEW".to_owned()];
@@ -260,6 +278,10 @@ impl Building {
                     parts.join(" · ")
                 })
                 .prop_signal("busy", state.busy.signal())
+                // a build that gave up can only start again
+                .prop_signal("canRetry", state.status.signal_ref(|s| {
+                    s.as_ref().and_then(|s| s.error.as_ref()).map_or(true, |e| e.code != "gave_up")
+                }))
                 .prop_signal("error", state.status.signal_ref(|s| s.as_ref().map_or(false, |s| s.error.is_some())))
                 .prop_signal("heading", state.status.signal_ref(|s| {
                     if s.as_ref().map_or(false, |s| s.error.is_some()) {
