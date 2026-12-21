@@ -230,7 +230,7 @@ where
         .prop("src", url.clone())
         .style("width", "100%")
         .style("height", "100%")
-        .style("border", "none")
+        .style("border-style", "none")
         .with_node!(elem => {
             .global_event(clone!(state, url => move |evt:Message| {
 

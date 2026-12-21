@@ -16,7 +16,7 @@ impl ModuleIframe {
             .prop("slot", "main")
             .style("width", "100%")
             .style("height", "100%")
-            .style("border", "none")
+            .style("border-style", "none")
             .prop_signal("src", state.module_kind.signal().map(clone!(state => move |module_kind| {
                 match module_kind {
                     None => String::new(),
