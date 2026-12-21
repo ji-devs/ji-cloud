@@ -7,7 +7,7 @@ use futures::join;
 use shared::{
     api::endpoints,
     domain::{
-        jig::{JigFeaturedPath, JigSearchPath, ListLikedPath, ListPlayedPath},
+        jig::{JigCountPath, JigFeaturedPath, ListLikedPath, ListPlayedPath},
         playlist::PlaylistFeaturedPath,
     },
 };
@@ -53,12 +53,12 @@ pub fn fetch_data(state: Rc<Home>, is_search: bool) {
 }
 
 async fn fetch_total_jigs_count(state: Rc<Home>) {
-    // using search instead of count api because of differences in count result
-    // match jig::Count::api_no_auth(JigCountPath(), None).await {
-    match endpoints::jig::Search::api_no_auth(JigSearchPath(), None).await {
+    // From the database: Algolia's hit count for an empty search is an
+    // estimate once the index is large.
+    match endpoints::jig::Count::api_no_auth(JigCountPath(), None).await {
         Err(_) => {}
         Ok(res) => {
-            state.total_assets_count.set(res.total_jig_count);
+            state.total_assets_count.set(res.total_count);
         }
     };
 }
