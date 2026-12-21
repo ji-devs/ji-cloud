@@ -119,13 +119,23 @@ pub struct RuntimeSettings {
     /// The Claude model used for Word Puzzles suggestions and the AI-edit image assistant.
     pub anthropic_model: String,
 
-    /// Recraft API key for "Edit a copy with AI" (admin images).
-    /// If missing, the AI-edit routes return `501 - Not Implemented`.
+    /// Recraft API key for "Edit a copy with AI" (admin images): generating a brand-new picture.
+    /// If missing (and `gemini_api_key` too), the AI-edit routes return `501 - Not Implemented`.
     pub recraft_api_key: Option<String>,
+
+    /// Gemini API key for "Edit a copy with AI" (admin images): editing the picture.
+    /// If missing (and `recraft_api_key` too), the AI-edit routes return `501 - Not Implemented`.
+    pub gemini_api_key: Option<String>,
+
+    /// The Gemini image model used for AI edits.
+    pub gemini_image_model: String,
 }
 
 /// The Claude model used when `ANTHROPIC_MODEL` is not set.
 pub const DEFAULT_ANTHROPIC_MODEL: &str = "claude-sonnet-5-5";
+
+/// The Gemini image model used when `GEMINI_IMAGE_MODEL` is not set (Nano Banana 3).
+pub const DEFAULT_GEMINI_IMAGE_MODEL: &str = "gemini-nano-banana-3";
 
 impl RuntimeSettings {
     /// create new runtime settings.
@@ -160,6 +170,8 @@ impl RuntimeSettings {
             anthropic_api_key: None,
             anthropic_model: DEFAULT_ANTHROPIC_MODEL.to_string(),
             recraft_api_key: None,
+            gemini_api_key: None,
+            gemini_image_model: DEFAULT_GEMINI_IMAGE_MODEL.to_string(),
         }
     }
 
@@ -177,6 +189,8 @@ impl RuntimeSettings {
         anthropic_api_key: Option<String>,
         anthropic_model: Option<String>,
         recraft_api_key: Option<String>,
+        gemini_api_key: Option<String>,
+        gemini_image_model: Option<String>,
     ) -> anyhow::Result<Self> {
         let (api_port, pages_port) = match remote_target {
             RemoteTarget::Local => (
@@ -213,6 +227,13 @@ impl RuntimeSettings {
             recraft_api_key: recraft_api_key
                 .map(|key| key.trim().to_string())
                 .filter(|key| !key.is_empty()),
+            gemini_api_key: gemini_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
+            gemini_image_model: gemini_image_model
+                .map(|model| model.trim().to_string())
+                .filter(|model| !model.is_empty())
+                .unwrap_or_else(|| DEFAULT_GEMINI_IMAGE_MODEL.to_string()),
         })
     }
 
@@ -829,6 +850,8 @@ impl SettingsManager {
             self.get_optional_secret(keys::ANTHROPIC_API_KEY).await?,
             self.get_optional_secret(keys::ANTHROPIC_MODEL).await?,
             self.get_optional_secret(keys::RECRAFT_API_KEY).await?,
+            self.get_optional_secret(keys::GEMINI_API_KEY).await?,
+            self.get_optional_secret(keys::GEMINI_IMAGE_MODEL).await?,
         )
     }
 

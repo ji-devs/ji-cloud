@@ -16,6 +16,8 @@ use self::upload::cleaner::UploadCleaner;
 
 pub mod claude;
 pub mod claude_tools;
+pub mod gemini;
+pub mod generated_image;
 pub mod image_ai_edit;
 pub mod mail;
 pub mod recraft;

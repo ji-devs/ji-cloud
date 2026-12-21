@@ -1,16 +1,20 @@
-//! The Recraft image API, used by "Edit a copy with AI" (admin images).
+//! The Recraft image API, used by "Edit a copy with AI" (admin images) to generate a brand-new
+//! picture (text to image) when the admin wants the current one replaced outright. Edits that
+//! keep the picture go to Gemini ([`crate::service::gemini`]).
 //!
-//! Every call is a JSON `POST` to `https://external.api.recraft.ai/v1/images/{endpoint}` with the
-//! picture (and mask) as data URLs, `response_format: b64_json` and `image_format: png`, so the
-//! result comes back in the answer itself: no result URL is ever fetched. The key goes in the
-//! `Authorization` header and nowhere else. Error bodies are never logged or returned (they can
-//! echo the request); only the status is kept.
+//! Every call is a JSON `POST` to `https://external.api.recraft.ai/v1/images/{endpoint}`. An
+//! input picture is passed as a URL Recraft fetches itself (never through us); results come back
+//! with `response_format: b64_json` and `image_format: png`, or as a Recraft-hosted URL to hand
+//! straight to a next call. The key goes in the `Authorization` header and nowhere else. Error
+//! bodies are never logged or returned (they can echo the request); only the status is kept.
 //!
 //! The call sits behind [`RecraftApi`] so the session logic is tested with a fake; tests never
 //! call the real API. See `RECRAFT-NOTES` in the handoff for the live R&D behind these choices.
 
 use ji_core::settings::RuntimeSettings;
 use serde::Deserialize;
+
+use crate::service::generated_image::GeneratedImage;
 use serde_json::{json, Value};
 use std::{sync::LazyLock, time::Duration};
 
@@ -22,6 +26,16 @@ pub const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The model for inpaint, outpaint and replaceBackground, which only support V3.
 pub const MODEL: &str = "recraftv3";
+
+/// The model for text to image (generations): V4.1, 1K sizes, prompts up to 10,000 characters,
+/// $0.035 an image.
+pub const GENERATE_MODEL: &str = "recraftv4_1";
+
+/// The aspect ratios V4.1 generates (`size` as `w:h`), from the API reference.
+pub const GENERATE_ASPECT_RATIOS: &[&str] = &[
+    "1:1", "2:1", "1:2", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "6:10", "14:10", "10:14",
+    "16:9", "9:16",
+];
 
 /// The model for image to image. Tested on a library image (2026-12-21): at strength 0.3 V4.1
 /// made the asked change and kept the rest almost identical, where V3 didn't make the change.
@@ -42,6 +56,14 @@ static CLIENT: LazyLock<Option<reqwest::Client>> =
 /// One Recraft operation and its parameters.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RecraftOp {
+    /// Draw a brand-new picture from the prompt alone (text to image): nothing of the current
+    /// picture is kept.
+    Generate {
+        /// The whole picture to draw
+        prompt: String,
+        /// One of [`GENERATE_ASPECT_RATIOS`]
+        aspect_ratio: String,
+    },
     /// Redraw the whole picture following the prompt; `strength` 0 keeps it almost the same, 1
     /// changes it most. Drops transparency.
     ImageToImage {
@@ -92,10 +114,11 @@ pub enum RecraftOp {
 }
 
 impl RecraftOp {
-    /// The operation's name, as stored in `recraft_calls` and offered as a tool
+    /// The operation's name, as stored in a run's `service_calls`
     #[must_use]
     pub const fn name(&self) -> &'static str {
         match self {
+            Self::Generate { .. } => "generate",
             Self::ImageToImage { .. } => "image_to_image",
             Self::Inpaint { .. } => "inpaint",
             Self::EraseRegion => "erase_region",
@@ -115,6 +138,7 @@ impl RecraftOp {
 
     const fn endpoint(&self) -> &'static str {
         match self {
+            Self::Generate { .. } => "generations",
             Self::ImageToImage { .. } => "imageToImage",
             Self::Inpaint { .. } => "inpaint",
             Self::EraseRegion => "eraseRegion",
@@ -124,6 +148,12 @@ impl RecraftOp {
             Self::CrispUpscale => "crispUpscale",
             Self::CreativeUpscale => "creativeUpscale",
         }
+    }
+
+    /// Whether the operation starts from a picture (every one but generate)
+    #[must_use]
+    pub const fn takes_image(&self) -> bool {
+        !matches!(self, Self::Generate { .. })
     }
 
     /// Whether the operation needs a mask (the painted area)
@@ -152,6 +182,7 @@ impl RecraftOp {
     pub fn price_credits(&self) -> i64 {
         match self {
             // V4.1 raster: $0.035 per image
+            Self::Generate { .. } => 35,
             Self::ImageToImage { n, .. } => 35 * i64::from(*n),
             // V3 raster: $0.04 per image
             Self::Inpaint { n, .. }
@@ -170,17 +201,25 @@ impl RecraftOp {
         self.price_credits() * MICRO_USD_PER_CREDIT
     }
 
-    /// The request body: the picture is a URL that Recraft fetches itself (our image never
-    /// passes through the API on the way in). `as_url` asks for the result as a Recraft-hosted
-    /// URL (to hand straight to a next call) instead of base64.
+    /// The request body: the picture, if the operation takes one, is a URL that Recraft fetches
+    /// itself (our image never passes through the API on the way in). `as_url` asks for the
+    /// result as a Recraft-hosted URL (to hand straight to a next call) instead of base64.
     #[must_use]
-    pub fn body(&self, image_url: &str, as_url: bool) -> Value {
+    pub fn body(&self, image_url: Option<&str>, as_url: bool) -> Value {
         let mut body = json!({
-            "image_url": image_url,
             "response_format": if as_url { "url" } else { "b64_json" },
             "image_format": "png",
         });
+        if let (Some(url), Value::Object(body)) = (image_url, &mut body) {
+            body.insert("image_url".to_owned(), json!(url));
+        }
         let fields = match self {
+            Self::Generate {
+                prompt,
+                aspect_ratio,
+            } => json!({
+                "prompt": prompt, "n": 1, "model": GENERATE_MODEL, "size": aspect_ratio
+            }),
             Self::ImageToImage {
                 prompt,
                 strength,
@@ -215,53 +254,11 @@ impl RecraftOp {
     }
 }
 
-/// A result's PNG, stored as Recraft sent it (never decoded), with what its header says.
-#[derive(Clone, Debug)]
-pub struct RecraftImage {
-    /// The PNG
-    pub png: Vec<u8>,
-    /// Width in pixels
-    pub width: u32,
-    /// Height in pixels
-    pub height: u32,
-    /// Whether the PNG has an alpha channel
-    pub has_alpha: bool,
-}
-
-impl RecraftImage {
-    /// Read a PNG's header; `None` if it isn't a PNG.
-    #[must_use]
-    pub fn from_png(png: Vec<u8>) -> Option<Self> {
-        let (width, height, has_alpha) = png_info(&png)?;
-        Some(Self {
-            png,
-            width,
-            height,
-            has_alpha,
-        })
-    }
-}
-
-/// A PNG's width, height and whether it has an alpha channel, from its header (the first 33
-/// bytes) without decoding it. `None` if it isn't a PNG.
-#[must_use]
-pub fn png_info(bytes: &[u8]) -> Option<(u32, u32, bool)> {
-    const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
-    if bytes.len() < 26 || bytes[..8] != SIGNATURE || &bytes[12..16] != b"IHDR" {
-        return None;
-    }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
-    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
-    // colour types 4 (grey + alpha) and 6 (RGBA) carry alpha
-    let has_alpha = matches!(bytes[25], 4 | 6);
-    Some((width, height, has_alpha))
-}
-
 /// One result: the PNG itself, or a Recraft-hosted URL (when asked for, to chain calls).
 #[derive(Clone, Debug)]
 pub enum RecraftResult {
     /// The PNG, as sent
-    Png(RecraftImage),
+    Png(GeneratedImage),
     /// A Recraft-hosted URL, valid about 24 hours
     Url(String),
 }
@@ -342,12 +339,13 @@ impl std::fmt::Display for RecraftError {
 /// The Recraft API.
 #[allow(async_fn_in_trait)]
 pub trait RecraftApi {
-    /// Run one operation on the picture at `image_url` (Recraft fetches it). With `as_url`, the
-    /// results come back as Recraft-hosted URLs instead of PNGs.
+    /// Run one operation, on the picture at `image_url` (Recraft fetches it) for an operation
+    /// that takes one. With `as_url`, the results come back as Recraft-hosted URLs instead of
+    /// PNGs.
     async fn run(
         &self,
         op: &RecraftOp,
-        image_url: &str,
+        image_url: Option<&str>,
         as_url: bool,
     ) -> Result<RecraftOutput, RecraftError>;
 }
@@ -381,7 +379,7 @@ impl RecraftApi for Recraft {
     async fn run(
         &self,
         op: &RecraftOp,
-        image_url: &str,
+        image_url: Option<&str>,
         as_url: bool,
     ) -> Result<RecraftOutput, RecraftError> {
         let response = self
@@ -451,7 +449,7 @@ pub fn read_response(status: u16, body: &str) -> Result<RecraftOutput, RecraftEr
             (Some(b64), _) => {
                 let png =
                     base64::decode(b64.trim()).map_err(|_| RecraftError::Unusable("not base64"))?;
-                RecraftImage::from_png(png)
+                GeneratedImage::from_png(png)
                     .map(RecraftResult::Png)
                     .ok_or(RecraftError::Unusable("not a PNG"))
             }
@@ -466,23 +464,10 @@ pub fn read_response(status: u16, body: &str) -> Result<RecraftOutput, RecraftEr
     })
 }
 
-/// Encode RGBA pixels as PNG (for tests and fixtures).
-pub fn encode_rgba(image: image::RgbaImage) -> Result<RecraftImage, image::ImageError> {
-    let (width, height) = image.dimensions();
-    let has_alpha = image.pixels().any(|pixel| pixel.0[3] < 255);
-    let mut png = Vec::new();
-    image::DynamicImage::ImageRgba8(image).write_to(&mut png, image::ImageOutputFormat::Png)?;
-    Ok(RecraftImage {
-        png,
-        width,
-        height,
-        has_alpha,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::service::generated_image::encode_rgba;
 
     fn tiny_png(alpha: u8) -> Vec<u8> {
         let image = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 20, 30, alpha]));
@@ -495,14 +480,6 @@ mod tests {
             .write_to(&mut png, image::ImageOutputFormat::Png)
             .unwrap();
         png
-    }
-
-    #[test]
-    fn reads_png_headers_without_decoding() {
-        assert_eq!(png_info(&tiny_png(0)), Some((3, 2, true)));
-        assert_eq!(png_info(&rgb_png()), Some((5, 4, false)));
-        assert_eq!(png_info(b"GIF89a, not a png at all, really"), None);
-        assert_eq!(png_info(&[0x89, b'P']), None);
     }
 
     #[test]
@@ -573,7 +550,10 @@ mod tests {
             strength: 0.45,
             n: 1,
         }
-        .body("https://uploads.example/media/global/x/original.png", false);
+        .body(
+            Some("https://uploads.example/media/global/x/original.png"),
+            false,
+        );
         assert_eq!(body["model"], "recraftv4_1");
         assert_eq!(body["n"], 1);
         assert_eq!(body["response_format"], "b64_json");
@@ -587,10 +567,21 @@ mod tests {
             strength: 0.3,
             n: 1,
         }
-        .body("https://a", true);
+        .body(Some("https://a"), true);
         assert_eq!(body["response_format"], "url");
-        let body = RecraftOp::RemoveBackground.body("https://a", false);
+        let body = RecraftOp::RemoveBackground.body(Some("https://a"), false);
         assert!(body.get("model").is_none());
+        // text to image: no picture in, V4.1, the size as an aspect ratio
+        let body = RecraftOp::Generate {
+            prompt: "a lion".into(),
+            aspect_ratio: "3:2".into(),
+        }
+        .body(None, false);
+        assert!(body.get("image_url").is_none());
+        assert_eq!(body["model"], "recraftv4_1");
+        assert_eq!(body["size"], "3:2");
+        assert_eq!(body["n"], 1);
+        assert_eq!(body["image_format"], "png");
     }
 
     #[test]

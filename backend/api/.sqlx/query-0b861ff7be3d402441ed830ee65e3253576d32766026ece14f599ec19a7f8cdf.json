@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select recraft_calls from image_ai_run where session_id = $1 order by created_at desc",
+  "query": "select service_calls from image_ai_run where session_id = $1 order by created_at desc",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "recraft_calls",
+        "name": "service_calls",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
             "table": "image_ai_run",
-            "name": "recraft_calls"
+            "name": "service_calls"
           }
         }
       }
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "bd6cbe96404cf529b673d3725ee0b81631c88762a9767872d48de45e94b9c2eb"
+  "hash": "0b861ff7be3d402441ed830ee65e3253576d32766026ece14f599ec19a7f8cdf"
 }

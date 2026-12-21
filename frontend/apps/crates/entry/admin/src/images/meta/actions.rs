@@ -191,7 +191,7 @@ pub fn start_ai_session(state: Rc<State>) {
             Err(err) => {
                 log::error!("couldn't start an AI-edit session ({status}): {err:?}");
                 let message = if status == 400 {
-                    "This image can't be edited with AI: Recraft only edits images from 256 to 4096 px a side, up to 16 megapixels (and not animated GIFs)."
+                    "This image can't be edited with AI (animated GIFs can't be)."
                 } else {
                     "Couldn't start editing a copy. Try again."
                 };

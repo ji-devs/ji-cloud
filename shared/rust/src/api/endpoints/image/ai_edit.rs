@@ -1,7 +1,7 @@
 //! Routes for "Edit a copy with AI" (admin).
 //!
-//! Every route needs the `ManageImage` scope (401/403 first), and returns 501 when S3, the Claude
-//! key or the Recraft key isn't configured. Every `{session_id}` route checks that the session
+//! Every route needs the `ManageImage` scope (401/403 first), and returns 501 when S3 or the
+//! Claude key isn't configured, or neither image service (Gemini, Recraft) is. Every `{session_id}` route checks that the session
 //! belongs to the image in the path and isn't discarded (404 otherwise), except deleting a
 //! session, which is idempotent.
 

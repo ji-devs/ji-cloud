@@ -173,10 +173,19 @@ pub const PIXABAY_SEARCH_KEY: &str = "PIXABAY_SEARCH_KEY";
 /// hides its suggestion controls.
 pub const ANTHROPIC_API_KEY: &str = "ANTHROPIC_API_KEY";
 
-/// Recraft API key, for "Edit a copy with AI" in the admin image library.
-/// Is optional. If missing (or if S3 or `ANTHROPIC_API_KEY` is missing), the AI-edit routes return
-/// "501 - Not Implemented" and the admin hides the feature.
+/// Recraft API key, for "Edit a copy with AI" in the admin image library: the assistant generates
+/// brand-new pictures with Recraft. Is optional: without it the assistant can only edit (Gemini).
+/// If it and `GEMINI_API_KEY` are both missing (or S3 or `ANTHROPIC_API_KEY` is), the AI-edit
+/// routes return "501 - Not Implemented" and the admin hides the feature.
 pub const RECRAFT_API_KEY: &str = "RECRAFT_API_KEY";
+
+/// Gemini API key (Google AI Studio), for "Edit a copy with AI" in the admin image library: the
+/// assistant edits pictures with Gemini. Is optional: without it the assistant can only generate
+/// brand-new pictures (Recraft).
+pub const GEMINI_API_KEY: &str = "GEMINI_API_KEY";
+
+/// The Gemini image model for AI edits. Optional, defaults to `gemini-nano-banana-3`.
+pub const GEMINI_IMAGE_MODEL: &str = "GEMINI_IMAGE_MODEL";
 
 /// The Claude model for Word Puzzles suggestions. Optional, defaults to `claude-sonnet-5-5`.
 pub const ANTHROPIC_MODEL: &str = "ANTHROPIC_MODEL";
