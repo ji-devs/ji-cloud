@@ -163,17 +163,21 @@ pub struct ImageAiRecraftCall {
     pub summary: String,
     /// What it cost, in micro-dollars
     pub cost_micro_usd: i64,
+    /// The prompt the assistant gave Recraft, for an operation that takes one (shown under
+    /// "Details", not in the chat itself)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
 }
 
-/// Formats micro-dollars as dollars and cents, e.g. "$0.13". Amounts under a cent but above zero
-/// show three decimals, e.g. "$0.002".
+/// Formats micro-dollars as dollars, e.g. "$0.13". Amounts that aren't whole cents show three
+/// decimals, e.g. "$0.035" or "$0.002".
 #[must_use]
 pub fn format_usd(micro_usd: i64) -> String {
     let dollars = micro_usd as f64 / 1_000_000.0;
-    if micro_usd > 0 && micro_usd < 10_000 {
-        format!("${dollars:.3}")
-    } else {
+    if micro_usd % 10_000 == 0 {
         format!("${dollars:.2}")
+    } else {
+        format!("${dollars:.3}")
     }
 }
 
@@ -319,7 +323,8 @@ mod tests {
         assert_eq!(format_usd(0), "$0.00");
         assert_eq!(format_usd(2_000), "$0.002");
         assert_eq!(format_usd(130_000), "$0.13");
-        assert_eq!(format_usd(1_234_567), "$1.23");
+        assert_eq!(format_usd(35_000), "$0.035");
+        assert_eq!(format_usd(1_230_000), "$1.23");
     }
 
     #[test]
