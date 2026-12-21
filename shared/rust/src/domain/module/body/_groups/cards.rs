@@ -4,7 +4,10 @@
  */
 use crate::{
     config,
-    domain::module::body::{Audio, Background, Image, ModeExt, ModuleAssist, StepExt, ThemeId},
+    domain::{
+        jig::assess_review::QuestionId,
+        module::body::{Audio, Background, Image, ModeExt, ModuleAssist, StepExt, ThemeId},
+    },
 };
 use serde::{de, Deserialize, Serialize};
 use std::collections::HashSet;
@@ -35,6 +38,11 @@ pub struct BaseContent {
 
     /// The optional background override
     pub background: Option<Background>,
+
+    /// In an Assess & Review JIG, the question-bank id of each pair (parallel to `pairs`);
+    /// empty in other JIGs
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub question_ids: Vec<QuestionId>,
 }
 
 impl BaseContent {

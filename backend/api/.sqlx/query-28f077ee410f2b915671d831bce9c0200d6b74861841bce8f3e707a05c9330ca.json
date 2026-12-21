@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nwith cte as (\n    select id      as \"jig_id\",\n           creator_id,\n           author_id,\n           liked_count,\n           play_count,\n           live_up_to_date,\n           case\n               when $2 = 0 then jig.draft_id\n               when $2 = 1 then jig.live_id\n               end as \"draft_or_live_id\",\n           published_at,\n           rating,\n           blocked,\n           curated,\n           is_premium,\n           requires_signature\n    from jig\n    left join jig_play_count on jig_play_count.jig_id = jig.id\n    left join jig_admin_data \"admin\" on admin.jig_id = jig.id\n    where id = $1\n)\nselect cte.jig_id                                          as \"jig_id: JigId\",\n        display_name,\n        creator_id                                          as \"creator_id: UserId\",\n        author_id                                           as \"author_id: UserId\",\n        (select given_name || ' '::text || family_name\n        from user_profile\n        where user_profile.user_id = author_id)            as \"author_name\",\n        created_at,\n        updated_at,\n        published_at,\n        privacy_level                                       as \"privacy_level!: PrivacyLevel\",\n        language,\n        description,\n        translated_description                              as \"translated_description!: Json<HashMap<String, String>>\",\n        direction                                           as \"direction: TextDirection\",\n        scoring,\n        drag_assist,\n        theme                                               as \"theme: ThemeId\",\n        audio_background                                    as \"audio_background: AudioBackground\",\n        liked_count,\n        play_count                                           as \"play_count!\",\n        live_up_to_date,\n        exists(select 1 from jig_like where jig_id = $1 and user_id = $3)    as \"is_liked!\",\n        locked,\n        other_keywords,\n        translated_keywords,\n        rating                                               as \"rating?: JigRating\",\n        blocked                                              as \"blocked!\",\n        curated                                              as \"curated!\",\n        is_premium                                           as \"premium!\",\n        requires_signature as \"requires_signature!\",\n        array(select row (unnest(audio_feedback_positive))) as \"audio_feedback_positive!: Vec<(AudioFeedbackPositive,)>\",\n        array(select row (unnest(audio_feedback_negative))) as \"audio_feedback_negative!: Vec<(AudioFeedbackNegative,)>\",\n        array(\n                select row (jig_data_module.id, jig_data_module.stable_id, kind, is_complete)\n                from jig_data_module\n                where jig_data_id = jig_data.id\n                order by \"index\"\n        )                                               as \"modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>\",\n        (\n            select coalesce(sum(\n                case\n                    when kind = 2 then\n                        LEAST(\n                            coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),\n                            coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)\n                        ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2\n                    when kind = 9 then\n                        coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2\n                    when kind = 10 then\n                        (select count(*)::int from jsonb_array_elements(\n                            coalesce(contents->'content'->'items', '[]'::jsonb)\n                        ) as item where item->'kind' ? 'Interactive') * 2\n                    when kind = 13 then\n                        coalesce(jsonb_array_length(contents->'content'->'questions'), 0) * 2\n                    else 0\n                end\n            )::int, 0)\n            from jig_data_module\n            where jig_data_id = jig_data.id\n        )                                               as \"max_score!\",\n        array(select row (category_id)\n                from jig_data_category\n                where jig_data_id = cte.draft_or_live_id)     as \"categories!: Vec<(CategoryId,)>\",\n        array(select row (affiliation_id)\n                from jig_data_affiliation\n                where jig_data_id = cte.draft_or_live_id)     as \"affiliations!: Vec<(AffiliationId,)>\",\n        array(select row (age_range_id)\n                from jig_data_age_range\n                where jig_data_id = cte.draft_or_live_id)     as \"age_ranges!: Vec<(AgeRangeId,)>\",\n        array(\n                select row (jdar.id, jdar.display_name, resource_type_id, resource_content)\n                from jig_data_additional_resource \"jdar\"\n                where jdar.jig_data_id = cte.draft_or_live_id\n    )                                                    as \"additional_resource!: Vec<(AddId, String, TypeId, Value)>\"\nfrom jig_data\n         inner join cte on cte.draft_or_live_id = jig_data.id\n",
+  "query": "\nwith cte as (\n    select id      as \"jig_id\",\n           creator_id,\n           author_id,\n           liked_count,\n           play_count,\n           live_up_to_date,\n           case\n               when $2 = 0 then jig.draft_id\n               when $2 = 1 then jig.live_id\n               end as \"draft_or_live_id\",\n           published_at,\n           rating,\n           blocked,\n           curated,\n           is_premium,\n           requires_signature\n    from jig\n    left join jig_play_count on jig_play_count.jig_id = jig.id\n    left join jig_admin_data \"admin\" on admin.jig_id = jig.id\n    where id = $1\n)\nselect cte.jig_id                                          as \"jig_id: JigId\",\n        display_name,\n        creator_id                                          as \"creator_id: UserId\",\n        author_id                                           as \"author_id: UserId\",\n        (select given_name || ' '::text || family_name\n        from user_profile\n        where user_profile.user_id = author_id)            as \"author_name\",\n        created_at,\n        updated_at,\n        published_at,\n        privacy_level                                       as \"privacy_level!: PrivacyLevel\",\n        language,\n        description,\n        translated_description                              as \"translated_description!: Json<HashMap<String, String>>\",\n        assess_review                                      as \"assess_review: Json<AssessReviewSettings>\",\n        direction                                           as \"direction: TextDirection\",\n        scoring,\n        drag_assist,\n        theme                                               as \"theme: ThemeId\",\n        audio_background                                    as \"audio_background: AudioBackground\",\n        liked_count,\n        play_count                                           as \"play_count!\",\n        live_up_to_date,\n        exists(select 1 from jig_like where jig_id = $1 and user_id = $3)    as \"is_liked!\",\n        locked,\n        other_keywords,\n        translated_keywords,\n        rating                                               as \"rating?: JigRating\",\n        blocked                                              as \"blocked!\",\n        curated                                              as \"curated!\",\n        is_premium                                           as \"premium!\",\n        requires_signature as \"requires_signature!\",\n        array(select row (unnest(audio_feedback_positive))) as \"audio_feedback_positive!: Vec<(AudioFeedbackPositive,)>\",\n        array(select row (unnest(audio_feedback_negative))) as \"audio_feedback_negative!: Vec<(AudioFeedbackNegative,)>\",\n        array(\n                select row (jig_data_module.id, jig_data_module.stable_id, kind, is_complete)\n                from jig_data_module\n                where jig_data_id = jig_data.id\n                order by \"index\"\n        )                                               as \"modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>\",\n        (\n            select coalesce(sum(\n                case\n                    when kind = 2 then\n                        LEAST(\n                            coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),\n                            coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)\n                        ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2\n                    when kind = 9 then\n                        coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2\n                    when kind = 10 then\n                        (select count(*)::int from jsonb_array_elements(\n                            coalesce(contents->'content'->'items', '[]'::jsonb)\n                        ) as item where item->'kind' ? 'Interactive') * 2\n                    when kind = 13 then\n                        coalesce(jsonb_array_length(contents->'content'->'questions'), 0) * 2\n                    else 0\n                end\n            )::int, 0)\n            from jig_data_module\n            where jig_data_id = jig_data.id\n        )                                               as \"max_score!\",\n        array(select row (category_id)\n                from jig_data_category\n                where jig_data_id = cte.draft_or_live_id)     as \"categories!: Vec<(CategoryId,)>\",\n        array(select row (affiliation_id)\n                from jig_data_affiliation\n                where jig_data_id = cte.draft_or_live_id)     as \"affiliations!: Vec<(AffiliationId,)>\",\n        array(select row (age_range_id)\n                from jig_data_age_range\n                where jig_data_id = cte.draft_or_live_id)     as \"age_ranges!: Vec<(AgeRangeId,)>\",\n        array(\n                select row (jdar.id, jdar.display_name, resource_type_id, resource_content)\n                from jig_data_additional_resource \"jdar\"\n                where jdar.jig_data_id = cte.draft_or_live_id\n    )                                                    as \"additional_resource!: Vec<(AddId, String, TypeId, Value)>\"\nfrom jig_data\n         inner join cte on cte.draft_or_live_id = jig_data.id\n",
   "describe": {
     "columns": [
       {
@@ -132,6 +132,17 @@
       },
       {
         "ordinal": 12,
+        "name": "assess_review: Json<AssessReviewSettings>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "assess_review"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
         "name": "direction: TextDirection",
         "type_info": "Int2",
         "origin": {
@@ -142,7 +153,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "scoring",
         "type_info": "Bool",
         "origin": {
@@ -153,7 +164,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "drag_assist",
         "type_info": "Bool",
         "origin": {
@@ -164,7 +175,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "theme: ThemeId",
         "type_info": "Int2",
         "origin": {
@@ -175,7 +186,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
         "name": "audio_background: AudioBackground",
         "type_info": "Int2",
         "origin": {
@@ -186,7 +197,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "liked_count",
         "type_info": "Int8",
         "origin": {
@@ -197,7 +208,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "play_count!",
         "type_info": "Int8",
         "origin": {
@@ -208,7 +219,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "live_up_to_date",
         "type_info": "Bool",
         "origin": {
@@ -219,13 +230,13 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 21,
         "name": "is_liked!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 21,
+        "ordinal": 22,
         "name": "locked",
         "type_info": "Bool",
         "origin": {
@@ -236,7 +247,7 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 23,
         "name": "other_keywords",
         "type_info": "Text",
         "origin": {
@@ -247,7 +258,7 @@
         }
       },
       {
-        "ordinal": 23,
+        "ordinal": 24,
         "name": "translated_keywords",
         "type_info": "Text",
         "origin": {
@@ -258,7 +269,7 @@
         }
       },
       {
-        "ordinal": 24,
+        "ordinal": 25,
         "name": "rating?: JigRating",
         "type_info": "Int2",
         "origin": {
@@ -269,7 +280,7 @@
         }
       },
       {
-        "ordinal": 25,
+        "ordinal": 26,
         "name": "blocked!",
         "type_info": "Bool",
         "origin": {
@@ -280,7 +291,7 @@
         }
       },
       {
-        "ordinal": 26,
+        "ordinal": 27,
         "name": "curated!",
         "type_info": "Bool",
         "origin": {
@@ -291,7 +302,7 @@
         }
       },
       {
-        "ordinal": 27,
+        "ordinal": 28,
         "name": "premium!",
         "type_info": "Bool",
         "origin": {
@@ -302,7 +313,7 @@
         }
       },
       {
-        "ordinal": 28,
+        "ordinal": 29,
         "name": "requires_signature!",
         "type_info": "Bool",
         "origin": {
@@ -313,49 +324,49 @@
         }
       },
       {
-        "ordinal": 29,
+        "ordinal": 30,
         "name": "audio_feedback_positive!: Vec<(AudioFeedbackPositive,)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 30,
+        "ordinal": 31,
         "name": "audio_feedback_negative!: Vec<(AudioFeedbackNegative,)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 31,
+        "ordinal": 32,
         "name": "modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 32,
+        "ordinal": 33,
         "name": "max_score!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 33,
+        "ordinal": 34,
         "name": "categories!: Vec<(CategoryId,)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 34,
+        "ordinal": 35,
         "name": "affiliations!: Vec<(AffiliationId,)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 35,
+        "ordinal": 36,
         "name": "age_ranges!: Vec<(AgeRangeId,)>",
         "type_info": "RecordArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 36,
+        "ordinal": 37,
         "name": "additional_resource!: Vec<(AddId, String, TypeId, Value)>",
         "type_info": "RecordArray",
         "origin": "Expression"
@@ -381,6 +392,7 @@
       false,
       false,
       false,
+      true,
       false,
       false,
       false,
@@ -408,5 +420,5 @@
       null
     ]
   },
-  "hash": "6d256ae00e23beb253ef244b8b3c38753afc74f060dd90065b6fb000478a491b"
+  "hash": "28f077ee410f2b915671d831bce9c0200d6b74861841bce8f3e707a05c9330ca"
 }

@@ -76,6 +76,7 @@ pub fn get_jig() -> JigResponse {
             other_keywords: String::from(""),
             translated_keywords: String::from(""),
             translated_description: HashMap::new(),
+            assess_review: None,
         },
         likes: 0,
         plays: 0,

@@ -204,6 +204,7 @@ impl Base {
                 words_total: self.total.min(u8::MAX as usize) as u8,
                 best_words_found: best.map_or(0, |b| b.found),
                 hints_used_on_best: best.map_or(0, |b| b.hints),
+                best_words: Vec::new(),
             };
             let _ = IframeAction::new(ModuleToJigPlayerMessage::AddCodeSessionInfo(
                 JigPlaySessionModule::WordPuzzles(report),

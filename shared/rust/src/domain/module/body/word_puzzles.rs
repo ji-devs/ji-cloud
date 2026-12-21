@@ -174,20 +174,53 @@ pub struct Content {
     /// Play settings
     #[serde(default)]
     pub play_settings: PlaySettings,
+
+    /// Set when the activity is part of an Assess & Review JIG: the words come from the JIG's
+    /// question bank and each play deals some of them, so no layout is stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assess_review: Option<WordPuzzlesBankSettings>,
+}
+
+/// Word Puzzles settings in an Assess & Review JIG.
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+pub struct WordPuzzlesBankSettings {
+    /// How many words each play deals ([`MIN_WORDS`] to [`MAX_WORDS`])
+    pub questions_per_play: u8,
+    /// The mode the AI picked at build; never changed by the editor
+    #[serde(default)]
+    pub ai_mode: Option<Mode>,
 }
 
 impl Content {
     /// The word list is valid for the current mode: [`MIN_WORDS`] to [`MAX_WORDS`] words, each
     /// valid, with no duplicate grid forms.
+    ///
+    /// In an Assess & Review JIG the list may hold more than [`MAX_WORDS`] words, since each
+    /// play deals only some of them.
     pub fn words_are_valid(&self) -> bool {
+        if self.assess_review.is_some() {
+            return self.words.len() >= MIN_WORDS
+                && word_errors(
+                    self.words.iter().map(|word| word.text.as_str()),
+                    self.topic.language,
+                    self.mode,
+                )
+                .iter()
+                .all(Option::is_none);
+        }
         validate_word_list(&self.words, self.topic.language, self.mode).is_ok()
     }
 
     /// The list is valid and there is a layout for the current mode that covers exactly the
     /// current words (for a crossword, with at least [`MIN_CROSSWORD_ENTRIES`] placed).
+    ///
+    /// In an Assess & Review JIG layouts are made at play time, so a valid list is enough.
     pub fn is_complete(&self) -> bool {
         if !self.words_are_valid() {
             return false;
+        }
+        if self.assess_review.is_some() {
+            return true;
         }
         match self.mode {
             Mode::WordSearch => self.word_search.as_ref().map_or(false, |layout| {
@@ -755,6 +788,8 @@ pub enum WordListShows {
     Pictures,
     /// Only a speaker for each word
     SoundOnly,
+    /// Each word's clue (the word where there is no clue); used by Assess & Review JIGs
+    Clues,
 }
 
 /// The timer.
@@ -1051,5 +1086,51 @@ mod tests {
             default_instructions(Mode::WordSearch, "חנוכה", WordLanguage::Hebrew),
             "מִצְאוּ אֶת מִלּוֹת חנוכה"
         );
+    }
+
+    #[test]
+    fn clues_list_option_round_trips() {
+        let json = serde_json::to_string(&WordListShows::Clues).unwrap();
+        assert_eq!(json, "\"Clues\"");
+        let back: WordListShows = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, WordListShows::Clues);
+    }
+
+    #[test]
+    fn old_bodies_parse_without_assess_review() {
+        let content = Content {
+            words: sample_words(),
+            ..Default::default()
+        };
+        let mut json = serde_json::to_value(&content).unwrap();
+        assert!(json.get("assess_review").is_none());
+        json.as_object_mut().unwrap().remove("assess_review");
+        let back: Content = serde_json::from_value(json).unwrap();
+        assert!(back.assess_review.is_none());
+    }
+
+    #[test]
+    fn bank_driven_is_complete_with_many_words() {
+        let words: Vec<WordItem> = (0..40u128)
+            .map(|i| {
+                let a = (b'a' + (i / 26) as u8) as char;
+                let b = (b'a' + (i % 26) as u8) as char;
+                word(i + 1, &format!("word{a}{b}"))
+            })
+            .collect();
+        let mut content = Content {
+            mode: Mode::Crossword,
+            words,
+            ..Default::default()
+        };
+        // too many words for an ordinary puzzle, and no layout
+        assert!(!content.is_complete());
+        content.assess_review = Some(WordPuzzlesBankSettings {
+            questions_per_play: 8,
+            ai_mode: Some(Mode::Crossword),
+        });
+        assert!(content.is_complete());
+        content.words.truncate(3);
+        assert!(!content.is_complete());
     }
 }

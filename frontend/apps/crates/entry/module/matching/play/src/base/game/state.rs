@@ -120,6 +120,7 @@ impl Current {
                     *i,
                     JigPlaySessionMatchingCard {
                         failed_tries: 0,
+                        question_id: None,
                         // succeeded: false,
                     },
                 )

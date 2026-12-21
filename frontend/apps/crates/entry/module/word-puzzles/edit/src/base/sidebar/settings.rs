@@ -47,6 +47,7 @@ pub fn render(base: Rc<Base>) -> Dom {
                 WordListShows::Words => "words",
                 WordListShows::Pictures => "pictures",
                 WordListShows::SoundOnly => "sound",
+                WordListShows::Clues => "clues",
             }))
             .prop_signal("timer", base.play_settings.signal_ref(|s| match s.timer {
                 Timer::Off => "off",
@@ -83,6 +84,7 @@ pub fn render(base: Rc<Base>) -> Dom {
                     "shows" => base.update_settings(|s| s.word_list_shows = match value.as_str() {
                         "pictures" => WordListShows::Pictures,
                         "sound" => WordListShows::SoundOnly,
+                        "clues" => WordListShows::Clues,
                         _ => WordListShows::Words,
                     }),
                     "timer" => base.update_settings(|s| s.timer = match value.as_str() {

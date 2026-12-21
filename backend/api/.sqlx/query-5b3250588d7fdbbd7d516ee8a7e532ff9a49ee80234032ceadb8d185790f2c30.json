@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect theme as \"theme!: ThemeId\",\n       (select count(*) from jig_data_module\n        where jig_data_id = $1 and kind = any($2)) as \"activities!\"\nfrom jig_data where id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "theme!: ThemeId",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "theme"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "activities!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2Array"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "5b3250588d7fdbbd7d516ee8a7e532ff9a49ee80234032ceadb8d185790f2c30"
+}

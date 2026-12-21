@@ -55,6 +55,7 @@ impl Game {
                 .push(JigPlaySessionCardQuizRound {
                     card_index: current_pair_id,
                     failed_tries: 0,
+                    question_id: None,
                 });
             log::info!(
                 "playing round {} of {}",

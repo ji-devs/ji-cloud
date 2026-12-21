@@ -217,6 +217,7 @@ fn render_word_list(game: Rc<Game>) -> Dom {
         WordListShows::Words => "words",
         WordListShows::Pictures => "pictures",
         WordListShows::SoundOnly => "sound",
+        WordListShows::Clues => "clues",
     };
     html!("wp-word-list", {
         .prop("slot", "panel")

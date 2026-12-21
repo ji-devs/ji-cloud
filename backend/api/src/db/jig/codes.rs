@@ -12,7 +12,7 @@ use shared::domain::jig::codes::{
 use shared::domain::jig::{
     codes::{JigCode, JigCodeResponse, JigPlaySession},
     player::JigPlayerSettings,
-    JigId,
+    AssessReviewSettings, JigId,
 };
 use shared::domain::module::LiteModule;
 use shared::domain::user::UserId;
@@ -263,6 +263,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                 jig_data.language,
                 jig_data.description,
                 jig_data.translated_description                    as "translated_description!: Json<HashMap<String, String>>",
+                jig_data.assess_review                                      as "assess_review: Json<AssessReviewSettings>",
                 jig_data.direction                                 as "direction: TextDirection",
                 jig_data.scoring,
                 jig_data.drag_assist,
@@ -328,7 +329,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                 inner join cte on cte.live_id = jig_data.id
                 inner join jig_code on cte.jig_id = jig_code.jig_id
             where jig_code.creator_id = $1
-            group by cte.jig_id, display_name, cte.creator_id, cte.author_id, author_id, author_name, updated_at, published_at, privacy_level, language, description, translated_description, theme, audio_background, liked_count, play_count, live_up_to_date, locked, other_keywords, translated_keywords, rating, blocked, curated, premium, cte.requires_signature, audio_feedback_positive, audio_feedback_negative, jig_data.created_at, jig_data.updated_at, jig_data.direction, jig_data.scoring, jig_data.drag_assist, jig_data.id, "modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>", "categories!: Vec<(CategoryId,)>", "affiliations!: Vec<(AffiliationId,)>", "age_ranges!: Vec<(AgeRangeId,)>", "additional_resource!: Vec<(AddId, String, TypeId, Value)>"
+            group by cte.jig_id, jig_data.assess_review, display_name, cte.creator_id, cte.author_id, author_id, author_name, updated_at, published_at, privacy_level, language, description, translated_description, theme, audio_background, liked_count, play_count, live_up_to_date, locked, other_keywords, translated_keywords, rating, blocked, curated, premium, cte.requires_signature, audio_feedback_positive, audio_feedback_negative, jig_data.created_at, jig_data.updated_at, jig_data.direction, jig_data.scoring, jig_data.drag_assist, jig_data.id, "modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>", "categories!: Vec<(CategoryId,)>", "affiliations!: Vec<(AffiliationId,)>", "age_ranges!: Vec<(AgeRangeId,)>", "additional_resource!: Vec<(AddId, String, TypeId, Value)>"
             order by last_code_created_at desc
         "#,
         user_id.0
@@ -443,6 +444,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                     other_keywords: row.other_keywords,
                     translated_keywords: row.translated_keywords,
                     translated_description: row.translated_description.0,
+                    assess_review: row.assess_review.map(|it| it.0),
                 },
                 admin_data: JigAdminData {
                     rating: row.rating,

@@ -10,6 +10,7 @@ use crate::{
 };
 
 mod additional_resource;
+mod assess_review;
 mod codes;
 mod cover;
 mod module;

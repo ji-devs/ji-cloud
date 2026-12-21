@@ -95,6 +95,9 @@ pub mod tracing_alphabet;
 /// Word Puzzles suggestion endpoints.
 pub mod word_puzzles;
 
+/// AI Creator and Assess & Review (question bank) endpoints.
+pub mod ai_creator;
+
 /// Item that can be part of PathParts
 pub trait PathPart {
     /// string value to replace placeholder with

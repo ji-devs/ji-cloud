@@ -1,10 +1,56 @@
 use anyhow::Context;
 use shared::domain::{
-    jig::JigId,
-    module::{LiteModule, Module, ModuleBody, ModuleId, ModuleKind, StableModuleId},
+    jig::{
+        assess_review::{bodies, is_activity_kind, QuestionBank, ACTIVITY_KINDS},
+        JigId,
+    },
+    module::{body::ThemeId, LiteModule, Module, ModuleBody, ModuleId, ModuleKind, StableModuleId},
 };
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use std::cmp;
+use uuid::Uuid;
+
+use super::assess_review;
+
+/// In an Assess & Review JIG, the body to store for an activity save (see
+/// `bodies::guard_update`); `None` to store the request's body as is.
+async fn guard_assess_review(
+    txn: &mut PgConnection,
+    draft_id: Uuid,
+    id: ModuleId,
+    body: &ModuleBody,
+) -> anyhow::Result<Option<ModuleBody>> {
+    if !is_activity_kind(body.kind()) {
+        return Ok(None);
+    }
+    let Some(bank) = assess_review::draft_bank_if_assess_review(txn, draft_id).await? else {
+        return Ok(None);
+    };
+    let stored = stored_body(txn, draft_id, id).await?;
+    Ok(Some(bodies::guard_update(stored, body.clone(), &bank)))
+}
+
+/// The stored body of a draft module, if it can be read
+async fn stored_body(
+    txn: &mut PgConnection,
+    draft_id: Uuid,
+    id: ModuleId,
+) -> anyhow::Result<Option<ModuleBody>> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+select kind as "kind!: ModuleKind", contents
+from jig_data_module
+where jig_data_id = $1 and id = $2
+for update
+"#,
+        draft_id,
+        id.0,
+    )
+    .fetch_optional(&mut *txn)
+    .await?;
+    Ok(row.and_then(|row| ModuleBody::transform_response_kind(row.contents, row.kind).ok()))
+}
 
 pub async fn create(
     pool: &PgPool,
@@ -12,8 +58,6 @@ pub async fn create(
     body: ModuleBody,
     is_complete: bool,
 ) -> anyhow::Result<LiteModule> {
-    let (kind, body) = ModuleBody::map_module_contents(&body)?;
-
     let mut txn = pool.begin().await?;
 
     let draft_id = sqlx::query!(
@@ -27,14 +71,45 @@ select draft_id from jig where jig.id = $1
     .await?
     .map(|it| it.draft_id);
 
-    let res = sqlx::query!(
+    // Assess & Review JIGs: an activity added from the module picker is filled from the bank.
+    let (body, is_complete) = match draft_id {
+        Some(draft_id) if is_activity_kind(body.kind()) => {
+            match assess_review::draft_bank_if_assess_review(&mut txn, draft_id).await? {
+                Some(bank) => {
+                    let body = derived_new_activity(&mut txn, draft_id, &bank, body.kind()).await?;
+                    let is_complete = body.is_complete();
+                    (body, is_complete)
+                }
+                None => (body, is_complete),
+            }
+        }
+        _ => (body, is_complete),
+    };
+
+    let res = insert(&mut txn, draft_id, &body, is_complete).await;
+
+    txn.commit().await?;
+
+    res
+}
+
+/// Append a module to a `jig_data` row, as is.
+pub async fn insert(
+    txn: &mut PgConnection,
+    jig_data_id: Option<Uuid>,
+    body: &ModuleBody,
+    is_complete: bool,
+) -> anyhow::Result<LiteModule> {
+    let (kind, body) = ModuleBody::map_module_contents(body)?;
+
+    sqlx::query!(
         //language=SQL
         r#"
 insert into jig_data_module (jig_data_id, kind, contents, index, is_complete)
 values ($1, $2, $3, (select count(*) from jig_data_module where jig_data_id = $1), $4)
 returning id, stable_id, "index"
 "#,
-        draft_id,
+        jig_data_id,
         kind as i16,
         body,
         is_complete,
@@ -47,11 +122,39 @@ returning id, stable_id, "index"
         kind,
         is_complete,
     })
-    .map_err(Into::into);
+    .map_err(Into::into)
+}
 
-    txn.commit().await?;
-
-    res
+/// A new activity body for an Assess & Review JIG, from its bank.
+async fn derived_new_activity(
+    txn: &mut PgConnection,
+    draft_id: Uuid,
+    bank: &QuestionBank,
+    kind: ModuleKind,
+) -> anyhow::Result<ModuleBody> {
+    let jig = sqlx::query!(
+        //language=SQL
+        r#"
+select theme as "theme!: ThemeId",
+       (select count(*) from jig_data_module
+        where jig_data_id = $1 and kind = any($2)) as "activities!"
+from jig_data where id = $1
+"#,
+        draft_id,
+        &ACTIVITY_KINDS.iter().map(|k| *k as i16).collect::<Vec<_>>(),
+    )
+    .fetch_one(&mut *txn)
+    .await?;
+    let fitting = bank.fitting_count(kind);
+    let per_play = bodies::build_per_play(
+        kind,
+        bank.questions.len(),
+        jig.activities as usize + 1,
+        fitting,
+    );
+    let mode = bodies::word_puzzles_mode_for(bank.brief.age_band.as_deref());
+    bodies::new_activity_body(kind, bank, jig.theme, per_play, mode)
+        .context("not an Assess & Review activity")
 }
 
 pub async fn get_live(pool: &PgPool, id: ModuleId) -> anyhow::Result<Option<Module>> {
@@ -140,11 +243,6 @@ pub async fn update(
     new_index: Option<u16>,
     is_complete: Option<bool>,
 ) -> anyhow::Result<bool> {
-    let (kind, body) = match body.map(ModuleBody::map_module_contents).transpose()? {
-        Some((kind, body)) => (Some(kind), Some(body)),
-        None => (None, None),
-    };
-
     let mut txn = pool.begin().await?;
 
     let draft_id = sqlx::query!(
@@ -157,6 +255,21 @@ select draft_id from jig where jig.id = $1
     .fetch_optional(&mut *txn)
     .await?
     .map(|it| it.draft_id);
+
+    // Assess & Review JIGs: the questions come from the bank, never from the editor.
+    let guarded = match (draft_id, body) {
+        (Some(draft_id), Some(body)) => guard_assess_review(&mut txn, draft_id, id, body).await?,
+        _ => None,
+    };
+    let is_complete = guarded
+        .as_ref()
+        .map_or(is_complete, |b| Some(b.is_complete()));
+    let body = guarded.as_ref().or(body);
+
+    let (kind, body) = match body.map(ModuleBody::map_module_contents).transpose()? {
+        Some((kind, body)) => (Some(kind), Some(body)),
+        None => (None, None),
+    };
 
     let index = sqlx::query!(
         //language=SQL

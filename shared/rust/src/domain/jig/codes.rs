@@ -9,7 +9,10 @@ use uuid::Uuid;
 
 use crate::{api::endpoints::PathPart, domain::module::StableModuleId};
 
-use super::{JigId, JigPlayerSettings, JigResponse};
+use super::{
+    assess_review::{DealEntry, QuestionId},
+    JigId, JigPlayerSettings, JigResponse,
+};
 
 /// Four-digit code identifying a Jig player session
 #[derive(Serialize, Deserialize, Debug, Copy, Clone, PathPart, PartialEq, Eq)]
@@ -152,6 +155,12 @@ pub struct JigPlaySession {
     /// Modules just visited
     #[serde(default)]
     pub visited: HashSet<StableModuleId>,
+    /// Assess & Review JIGs: the seed of this play's deal
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+    /// Assess & Review JIGs: the questions each activity got in this play
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deal: Vec<DealEntry>,
 }
 
 impl JigPlaySessionModuleGetPointsEarned for JigPlaySession {
@@ -281,6 +290,9 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionMatching {
 pub struct JigPlaySessionMatchingCard {
     /// unsuccessful try count
     pub failed_tries: u16,
+    /// Assess & Review JIGs: the question-bank id of the card's pair
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question_id: Option<QuestionId>,
 }
 
 /// CardQuiz module
@@ -327,6 +339,10 @@ pub struct JigPlaySessionCardQuizRound {
 
     /// unsuccessful try count
     pub failed_tries: u16,
+
+    /// Assess & Review JIGs: the question-bank id of the round's pair
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question_id: Option<QuestionId>,
 }
 
 /// Drag and drop module
@@ -479,6 +495,20 @@ pub struct JigPlaySessionWordPuzzles {
     pub best_words_found: u8,
     /// hints used in the best attempt
     pub hints_used_on_best: u8,
+    /// each word of the best attempt: found, and with a hint (placed words only)
+    #[serde(default)]
+    pub best_words: Vec<JigPlaySessionWordResult>,
+}
+
+/// One word of a Word Puzzles attempt.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct JigPlaySessionWordResult {
+    /// The word's id; in Assess & Review JIGs, the question-bank id
+    pub word_id: Uuid,
+    /// Found or solved
+    pub found: bool,
+    /// A hint was used on it
+    pub hinted: bool,
 }
 
 impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWordPuzzles {
