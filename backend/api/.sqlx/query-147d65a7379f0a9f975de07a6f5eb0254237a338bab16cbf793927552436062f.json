@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select mask_key as \"mask_key!\" from image_ai_run where session_id = $1 and mask_key is not null",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mask_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "mask_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "147d65a7379f0a9f975de07a6f5eb0254237a338bab16cbf793927552436062f"
+}

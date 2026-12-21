@@ -837,3 +837,58 @@ impl Into<actix_web::Error> for WordPuzzles {
         }
     }
 }
+
+/// Errors from the "Edit a copy with AI" endpoints.
+#[derive(Debug)]
+pub enum ImageAiEdit {
+    /// The image, session, run or variation doesn't exist (or the session belongs to another
+    /// image, or was discarded)
+    NotFound,
+    /// The request failed validation
+    BadRequest(String),
+    /// A turn is already running in this session
+    Conflict,
+    /// S3, `ANTHROPIC_API_KEY` or `RECRAFT_API_KEY` is missing: 501
+    DisabledService(ServiceKindError),
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for ImageAiEdit {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl ImageAiEdit {
+    /// The response status
+    pub fn status(&self) -> http::StatusCode {
+        match self {
+            Self::NotFound => http::StatusCode::NOT_FOUND,
+            Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
+            Self::Conflict => http::StatusCode::CONFLICT,
+            Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
+            Self::InternalServerError(_) => http::StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+impl Into<actix_web::Error> for ImageAiEdit {
+    fn into(self) -> actix_web::Error {
+        let status = self.status();
+        match self {
+            Self::NotFound => {
+                BasicError::with_message(status, "Resource Not Found".to_owned()).into()
+            }
+            Self::BadRequest(message) => BasicError::with_message(status, message).into(),
+            Self::Conflict => BasicError::with_message(
+                status,
+                "A turn is already running in this session".to_owned(),
+            )
+            .into(),
+            Self::DisabledService(s) => {
+                BasicError::with_message(status, format!("{s} is disabled")).into()
+            }
+            Self::InternalServerError(e) => ise(e),
+        }
+    }
+}

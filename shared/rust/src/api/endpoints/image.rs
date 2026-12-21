@@ -12,6 +12,7 @@ use crate::{
     },
 };
 
+pub mod ai_edit;
 pub mod recent;
 pub mod tag;
 pub mod user;

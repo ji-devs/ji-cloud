@@ -49,7 +49,7 @@ time = "0.3.16"
 tokio = { version = "1.21.2", default-features = false, features = ["full"] }
 tracing = "0.1.31"
 url = { version = "2.3.1", features = ["serde"] }
-uuid = "1.1.2"
+uuid = { version = "1.1.2", features = ["v4"] }
 quote = "1.0.18"
 hashfn = "0.2.0"
 csv = "1.1.6"

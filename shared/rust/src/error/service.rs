@@ -69,6 +69,8 @@ pub enum ServiceKindError {
     Stripe,
     #[strum(serialize = "Claude suggestions")]
     Claude,
+    #[strum(serialize = "Recraft")]
+    Recraft,
 }
 
 #[cfg(feature = "backend")]

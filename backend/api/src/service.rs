@@ -15,7 +15,10 @@ use self::translate::GoogleTranslate;
 use self::upload::cleaner::UploadCleaner;
 
 pub mod claude;
+pub mod claude_tools;
+pub mod image_ai_edit;
 pub mod mail;
+pub mod recraft;
 pub mod s3;
 pub mod storage;
 pub mod upload;

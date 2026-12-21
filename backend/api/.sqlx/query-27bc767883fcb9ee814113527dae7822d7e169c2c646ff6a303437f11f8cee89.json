@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect message, mask_key, assistant_text, error, status as \"status: ImageAiRunStatus\", recraft_calls\nfrom image_ai_run\nwhere session_id = $1 and id <> $2\norder by created_at desc, id desc\nlimit $3\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mask_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "mask_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "assistant_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "assistant_text"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status: ImageAiRunStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "recraft_calls",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "recraft_calls"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "27bc767883fcb9ee814113527dae7822d7e169c2c646ff6a303437f11f8cee89"
+}

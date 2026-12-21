@@ -1,0 +1,172 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id as \"id: ImageAiRunId\", message, mask_key,\n       base_variation_id as \"base_variation_id: ImageAiVariationId\",\n       status as \"status: ImageAiRunStatus\", status_text, assistant_text, error,\n       recraft_calls, recraft_cost_micro_usd, cost_micro_usd, created_at, finished_at\nfrom image_ai_run\nwhere session_id = $1\norder by created_at, id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ImageAiRunId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mask_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "mask_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "base_variation_id: ImageAiVariationId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "base_variation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status: ImageAiRunStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status_text"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "assistant_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "assistant_text"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "recraft_calls",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "recraft_calls"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "recraft_cost_micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "recraft_cost_micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "cost_micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "cost_micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "finished_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "964df0dc99eb1f0cc702919c20bc7977fa68ecc9f1e5e45600acb4034a922e2d"
+}
