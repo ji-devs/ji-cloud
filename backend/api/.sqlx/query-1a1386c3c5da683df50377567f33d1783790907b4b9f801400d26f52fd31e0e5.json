@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate image_ai_run\nset service_calls = (\n    select coalesce(jsonb_agg(\n        case when call->>'status' = 'done' then call || jsonb_build_object('results', jsonb_build_array($2::text))\n             else call end\n        order by ordinality), '[]'::jsonb)\n    from jsonb_array_elements(service_calls) with ordinality as t(call, ordinality)\n)\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1a1386c3c5da683df50377567f33d1783790907b4b9f801400d26f52fd31e0e5"
+}

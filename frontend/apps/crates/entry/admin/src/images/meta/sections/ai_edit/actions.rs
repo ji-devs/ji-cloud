@@ -31,7 +31,7 @@ fn session_key(session: &shared::domain::image::ai_edit::ImageAiSession) -> Stri
                 r.id,
                 r.status,
                 r.status_text.clone(),
-                r.recraft_calls.len(),
+                r.service_calls.len(),
                 r.cost_micro_usd,
             )
         })

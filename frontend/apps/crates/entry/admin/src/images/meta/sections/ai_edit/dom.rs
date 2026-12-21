@@ -295,16 +295,20 @@ fn cost_note(run: &ImageAiRun) -> String {
     }
 }
 
-/// What a run sent to Recraft, hidden behind "See details" (for checking a result that came out
-/// wrong): each call (operation, strength, cost) and its prompt.
+/// What a run sent to the image services (Gemini, Recraft), hidden behind "See details" (for
+/// checking a result that came out wrong): each call (service, operation, cost) and its
+/// instruction or prompt.
 fn details_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
-    if run.recraft_calls.is_empty() {
+    if run.service_calls.is_empty() {
         return None;
     }
     let details: Vec<String> = run
-        .recraft_calls
+        .service_calls
         .iter()
         .map(|call| match &call.prompt {
+            Some(prompt) if call.service == "gemini" => {
+                format!("{}\nInstruction: {prompt}", call.summary)
+            }
             Some(prompt) => format!("{}\nPrompt: {prompt}", call.summary),
             None => call.summary.clone(),
         })

@@ -71,6 +71,8 @@ pub enum ServiceKindError {
     Claude,
     #[strum(serialize = "Recraft")]
     Recraft,
+    #[strum(serialize = "Gemini")]
+    Gemini,
 }
 
 #[cfg(feature = "backend")]

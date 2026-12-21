@@ -2,8 +2,9 @@
 //!
 //! Every handler takes the `ManageImage` scope first (so 401/403 win), then the S3 client as an
 //! `Option` (a plain `ServiceData` would answer 501 on its own), then checks the services with
-//! [`ai_edit_services`]: S3, the Claude key and the Recraft key, in that order (501 when any is
-//! missing).
+//! [`ai_edit_services`]: S3, the Claude key and the Gemini key, in that order (501 when any is
+//! missing). The Recraft key is optional: without it the assistant can't generate a brand-new
+//! picture, only edit.
 
 use actix_web::{
     web::{self, Data, Json, Path, Query, ServiceConfig},
@@ -25,7 +26,8 @@ use crate::{
     extractor::{ScopeManageImage, TokenUserWithScope},
     service::{
         claude_tools::ClaudeTools,
-        image_ai_edit::{self as service, TURN_DEADLINE},
+        gemini::Gemini,
+        image_ai_edit::{self as service, Services, TURN_DEADLINE},
         recraft::Recraft,
         s3,
         storage::{Bucket, FileStore},
@@ -38,33 +40,51 @@ pub const MESSAGE_BODY_LIMIT: usize = 8 * 1024 * 1024;
 
 type S3 = Option<ServiceData<s3::Client>>;
 
-/// The services the AI-edit routes need, checked in order: S3, the Claude key, the Recraft key.
-/// Any missing one is a 501.
+/// What the AI-edit routes use: S3, Claude (the assistant), Gemini (edits) and, when its key is
+/// configured, Recraft (brand-new pictures).
+pub struct AiEditServices<'a> {
+    /// Files
+    pub s3: &'a s3::Client,
+    /// The assistant, which dispatches each change
+    pub claude: ClaudeTools,
+    /// Edits the picture
+    pub gemini: Gemini,
+    /// Generates a brand-new picture; `None` without `RECRAFT_API_KEY`
+    pub recraft: Option<Recraft>,
+}
+
+/// The services the AI-edit routes need, checked in order: S3, the Claude key, the Gemini key.
+/// Any missing one is a 501. Recraft is optional.
 pub fn ai_edit_services<'a>(
     settings: &RuntimeSettings,
     s3: Option<&'a s3::Client>,
-) -> Result<(&'a s3::Client, ClaudeTools, Recraft), ServiceKindError> {
+) -> Result<AiEditServices<'a>, ServiceKindError> {
     let s3 = s3.ok_or(ServiceKindError::S3)?;
     let claude = ClaudeTools::from_settings(settings).ok_or(ServiceKindError::Claude)?;
-    let recraft = Recraft::from_settings(settings).ok_or(ServiceKindError::Recraft)?;
-    Ok((s3, claude, recraft))
+    let gemini = Gemini::from_settings(settings).ok_or(ServiceKindError::Gemini)?;
+    Ok(AiEditServices {
+        s3,
+        claude,
+        gemini,
+        recraft: Recraft::from_settings(settings),
+    })
 }
 
 fn services<'a>(
     settings: &RuntimeSettings,
     s3: &'a S3,
-) -> Result<(Store<'a>, ClaudeTools, Recraft), Error> {
-    let (s3, claude, recraft) = ai_edit_services(settings, s3.as_ref().map(|data| &***data))
+) -> Result<(Store<'a>, AiEditServices<'a>), Error> {
+    let services = ai_edit_services(settings, s3.as_ref().map(|data| &***data))
         .map_err(Error::DisabledService)?;
     let store = Store {
-        s3,
+        s3: services.s3,
         uploads_url: settings.remote_target().uploads_url(),
     };
-    Ok((store, claude, recraft))
+    Ok((store, services))
 }
 
 /// The S3 client, plus the public uploads URL of the media bucket: the library original is
-/// handed to Recraft (and shown) by that URL, never copied.
+/// handed to the image services (and shown) by that URL, never copied.
 struct Store<'a> {
     s3: &'a s3::Client,
     uploads_url: String,
@@ -128,7 +148,7 @@ async fn create_session(
     db: Data<PgPool>,
     path: Path<ImageId>,
 ) -> Result<HttpResponse, Error> {
-    let (store, _, _) = services(&settings, &s3)?;
+    let (store, _) = services(&settings, &s3)?;
     let session =
         service::start_session(&db, &store, path.into_inner(), claims.claims.user_id).await?;
     Ok(HttpResponse::Created().json(session))
@@ -141,7 +161,7 @@ async fn get_session(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId)>,
 ) -> Result<Json<<ai_edit::GetSession as ApiEndpoint>::Res>, Error> {
-    let (store, _, _) = services(&settings, &s3)?;
+    let (store, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
     Ok(Json(
         service::get_session(&db, &store, image, session).await?,
@@ -156,14 +176,17 @@ async fn message(
     path: Path<(ImageId, ImageAiSessionId)>,
     req: Json<<ai_edit::SendMessage as ApiEndpoint>::Req>,
 ) -> Result<Json<<ai_edit::SendMessage as ApiEndpoint>::Res>, Error> {
-    let (store, claude, recraft) = services(&settings, &s3)?;
+    let (store, ai) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
     Ok(Json(
         service::send_message(
             &db,
             &store,
-            &recraft,
-            &claude,
+            &Services {
+                gemini: &ai.gemini,
+                recraft: ai.recraft.as_ref(),
+            },
+            &ai.claude,
             image,
             session,
             claims.claims.user_id,
@@ -220,7 +243,7 @@ async fn delete_variation(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId, ImageAiVariationId)>,
 ) -> Result<HttpResponse, Error> {
-    let (store, _, _) = services(&settings, &s3)?;
+    let (store, _) = services(&settings, &s3)?;
     let (image, session, variation) = path.into_inner();
     service::remove_variation(&db, &store, image, session, variation).await?;
     Ok(HttpResponse::NoContent().finish())
@@ -234,7 +257,7 @@ async fn save(
     path: Path<(ImageId, ImageAiSessionId)>,
     req: Json<<ai_edit::Save as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
-    let (store, _, _) = services(&settings, &s3)?;
+    let (store, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
     let id = service::save(&db, &store, image, session, &req).await?;
     Ok(HttpResponse::Created().json(ImageAiSaveResponse { id }))
@@ -247,7 +270,7 @@ async fn delete_session(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId)>,
 ) -> Result<HttpResponse, Error> {
-    let (store, _, _) = services(&settings, &s3)?;
+    let (store, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
     service::discard(&db, &store, image, session).await?;
     Ok(HttpResponse::NoContent().finish())
@@ -309,7 +332,7 @@ mod tests {
     use ji_core::settings::S3Settings;
     use shared::config::RemoteTarget;
 
-    fn settings(claude: bool, recraft: bool) -> RuntimeSettings {
+    fn settings(claude: bool, gemini: bool) -> RuntimeSettings {
         let mut settings = RuntimeSettings::new(
             RemoteTarget::Local,
             0,
@@ -323,7 +346,7 @@ mod tests {
             None,
         );
         settings.anthropic_api_key = claude.then(|| "key".to_owned());
-        settings.recraft_api_key = recraft.then(|| "key".to_owned());
+        settings.gemini_api_key = gemini.then(|| "key".to_owned());
         settings
     }
 
@@ -342,7 +365,7 @@ mod tests {
                 .err()
                 .map(|kind| kind.to_string())
         };
-        // S3 first, then Claude, then Recraft
+        // S3 first, then Claude, then Gemini; Recraft is optional
         assert_eq!(kind(&settings(false, false), None).as_deref(), Some("S3"));
         assert_eq!(kind(&settings(true, true), None).as_deref(), Some("S3"));
         assert_eq!(
@@ -351,8 +374,16 @@ mod tests {
         );
         assert_eq!(
             kind(&settings(true, false), Some(&s3)).as_deref(),
-            Some("Recraft")
+            Some("Gemini")
         );
         assert_eq!(kind(&settings(true, true), Some(&s3)), None);
+        let without_recraft = ai_edit_services(&settings(true, true), Some(&s3)).unwrap();
+        assert!(without_recraft.recraft.is_none());
+        let mut with_recraft = settings(true, true);
+        with_recraft.recraft_api_key = Some("key".to_owned());
+        assert!(ai_edit_services(&with_recraft, Some(&s3))
+            .unwrap()
+            .recraft
+            .is_some());
     }
 }

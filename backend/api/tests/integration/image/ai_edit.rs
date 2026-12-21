@@ -1,17 +1,16 @@
-//! "Edit a copy with AI": flow tests at the service layer (with a recording file store, a fake
-//! Recraft and a scripted chat model), plus the few HTTP checks the harness allows (it has no
-//! S3 or API keys, so every AI-edit route answers 501 after the auth check).
+//! "Edit a copy with AI": flow tests at the service layer (with a recording file store, fake
+//! Gemini and Recraft, and a scripted chat model), plus the few HTTP checks the harness allows
+//! (it has no S3 or API keys, so every AI-edit route answers 501 after the auth check).
 
 use http::StatusCode;
 use ji_cloud_api::{
     error::ImageAiEdit as Error,
     service::{
         claude_tools::{ChatError, ChatModel, ChatRequest, ChatResponse},
-        image_ai_edit as service,
-        recraft::{
-            encode_rgba, RecraftApi, RecraftError, RecraftImage, RecraftOp, RecraftOutput,
-            RecraftResult,
-        },
+        gemini::{GeminiApi, GeminiEdit, GeminiError, GeminiOutput, GeminiUsage},
+        generated_image::{encode_rgba, GeneratedImage},
+        image_ai_edit::{self as service, Services},
+        recraft::{RecraftApi, RecraftError, RecraftOp, RecraftOutput, RecraftResult},
         storage::{Bucket, FileStore},
     },
 };
@@ -142,8 +141,9 @@ impl FileStore for RecordingStore {
     }
 }
 
-/// One recorded call: the operation, the URL it was given, and whether a URL was asked for
-type RecraftCall = (String, String, bool);
+/// One recorded call: the operation, the URL it was given (none for generate), and whether a URL
+/// was asked for
+type RecraftCall = (String, Option<String>, bool);
 
 /// Answers with a solid 384x256 picture (transparent for remove background), or a URL when one
 /// is asked for, and records each call.
@@ -168,12 +168,12 @@ impl RecraftApi for FakeRecraft {
     async fn run(
         &self,
         op: &RecraftOp,
-        image_url: &str,
+        image_url: Option<&str>,
         as_url: bool,
     ) -> Result<RecraftOutput, RecraftError> {
         let n = {
             let mut calls = self.calls.lock().unwrap();
-            calls.push((op.name().to_owned(), image_url.to_owned(), as_url));
+            calls.push((op.name().to_owned(), image_url.map(str::to_owned), as_url));
             calls.len()
         };
         if let Some(delay) = self.delay {
@@ -190,12 +190,82 @@ impl RecraftApi for FakeRecraft {
             } else {
                 255
             };
-            RecraftResult::Png(RecraftImage::from_png(solid_png(384, 256, alpha)).unwrap())
+            RecraftResult::Png(GeneratedImage::from_png(solid_png(384, 256, alpha)).unwrap())
         };
         Ok(RecraftOutput {
             results: vec![result],
             credits: Some(op.price_credits()),
         })
+    }
+}
+
+/// What Gemini bills the fake's every call: 1300 in, 400 text and thinking, 1120 image (1K) =
+/// 1,950 + 3,000 + 33,600 µ$
+const GEMINI_USAGE: GeminiUsage = GeminiUsage {
+    input: 1300,
+    text_output: 400,
+    image_output: 1120,
+};
+const GEMINI_COST: i64 = 38_550;
+
+/// One recorded Gemini call: the edit and the URL it was given
+type GeminiCall = (GeminiEdit, String);
+
+/// Answers with a solid 384x256 picture (transparent when asked for), and records each call.
+#[derive(Default)]
+struct FakeGemini {
+    calls: Mutex<Vec<GeminiCall>>,
+    delay: Option<Duration>,
+    fail: bool,
+    /// Answer without a picture, with this finish reason
+    no_image: Option<&'static str>,
+}
+
+impl GeminiApi for FakeGemini {
+    fn model(&self) -> &str {
+        "gemini-nano-banana-3"
+    }
+
+    async fn edit(&self, edit: &GeminiEdit, image_url: &str) -> Result<GeminiOutput, GeminiError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((edit.clone(), image_url.to_owned()));
+        if let Some(delay) = self.delay {
+            tokio::time::sleep(delay).await;
+        }
+        if self.fail {
+            return Err(GeminiError::Rejected(400, "INVALID_ARGUMENT".into()));
+        }
+        if let Some(reason) = self.no_image {
+            return Ok(GeminiOutput {
+                image: None,
+                finish_reason: Some(reason.to_owned()),
+                text: None,
+                usage: Some(GeminiUsage {
+                    input: 1300,
+                    ..GeminiUsage::default()
+                }),
+            });
+        }
+        let alpha = if edit.transparent { 0 } else { 255 };
+        Ok(GeminiOutput {
+            image: Some(GeneratedImage::from_png(solid_png(384, 256, alpha)).unwrap()),
+            finish_reason: None,
+            text: None,
+            usage: Some(GEMINI_USAGE),
+        })
+    }
+}
+
+/// Both services
+fn both<'a>(
+    gemini: &'a FakeGemini,
+    recraft: &'a FakeRecraft,
+) -> Services<'a, FakeGemini, FakeRecraft> {
+    Services {
+        gemini,
+        recraft: Some(recraft),
     }
 }
 
@@ -382,19 +452,20 @@ async fn source_is_never_written(
     );
     assert_eq!(session.current_variation_id, Some(src.id));
 
-    // one change: one fresh image to image generation from the current picture
+    // one change: one Gemini edit of the current picture
+    let gemini = FakeGemini::default();
     let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![
         tool_uses(&[(
             "edit_image",
-            json!({"prompt": "a beach ball", "strength": 0.45}),
+            json!({"instruction": "Make it a beach ball. Keep everything else the same."}),
         )]),
         end("Here's a beach ball."),
     ]);
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &both(&gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -406,20 +477,28 @@ async fn source_is_never_written(
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
     assert_eq!(out.run.result_variation_ids.len(), 1);
-    assert_eq!(out.run.recraft_calls.len(), 1);
-    // V4.1 image to image: 35 credits
-    assert_eq!(out.run.recraft_cost_micro_usd, 35_000);
+    assert_eq!(out.run.service_calls.len(), 1);
+    // Gemini's billed tokens
+    assert_eq!(out.run.service_cost_micro_usd, GEMINI_COST);
     // Claude: 2 requests x (1000 in x 2 + 100 out x 10) = 6,000 µ$
-    assert_eq!(out.run.cost_micro_usd, 41_000);
-    assert_eq!(out.session.spend_micro_usd, 41_000);
-    assert!(out.run.recraft_calls[0]
+    assert_eq!(out.run.cost_micro_usd, GEMINI_COST + 6_000);
+    assert_eq!(out.session.spend_micro_usd, GEMINI_COST + 6_000);
+    assert_eq!(out.run.service_calls[0].service, "gemini");
+    assert_eq!(out.run.service_calls[0].operation, "edit");
+    assert!(out.run.service_calls[0]
         .summary
-        .starts_with("Recraft: image to image from Source · strength 0.45 · 1 result"));
-    // the description is kept for "Show prompt"
+        .starts_with("Gemini gemini-nano-banana-3: edit from Source · 1K · 3:2 · 1 result · $"));
+    // the instruction is kept for "See details"
     assert_eq!(
-        out.run.recraft_calls[0].prompt.as_deref(),
-        Some("a beach ball")
+        out.run.service_calls[0].prompt.as_deref(),
+        Some("Make it a beach ball. Keep everything else the same.")
     );
+    // nothing went to Recraft; Gemini got the picture's shape and size, opaque
+    assert!(recraft.calls.lock().unwrap().is_empty());
+    let (edit, _) = gemini.calls.lock().unwrap()[0].clone();
+    assert_eq!(edit.aspect_ratio, Some("3:2"));
+    assert_eq!(edit.image_size.as_str(), "1K");
+    assert!(!edit.transparent);
     assert_eq!(
         out.run.assistant_text.as_deref(),
         Some("Here's a beach ball.")
@@ -443,14 +522,14 @@ async fn source_is_never_written(
     let chat = FakeChat::new(vec![
         tool_uses(&[(
             "edit_image",
-            json!({"prompt": "a tennis ball", "strength": 0.3}),
+            json!({"instruction": "Make it a tennis ball."}),
         )]),
         end("Done."),
     ]);
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &both(&gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -462,9 +541,8 @@ async fn source_is_never_written(
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
     assert!(!out.run.had_mask);
-    // Recraft got URLs: the original's public URL, then v1's presigned one
-    let calls = recraft.calls.lock().unwrap().clone();
-    assert_eq!(calls[0].0, "image_to_image");
+    // Gemini got URLs, never bytes: the original's public URL, then v1's presigned one
+    let calls = gemini.calls.lock().unwrap().clone();
     assert_eq!(
         calls[0].1,
         format!(
@@ -472,24 +550,27 @@ async fn source_is_never_written(
             source().0
         )
     );
-    assert_eq!(calls[1].0, "image_to_image");
     assert!(calls[1]
         .1
         .starts_with(&format!("memory://ai-sessions/{}/", session.id.0)));
     let v2 = out.session.variations.last().unwrap().clone();
     assert_eq!(v2.label, "v2");
     assert_eq!(v2.parent_variation_id, Some(v1.id));
-    // the second turn's history mentions the first, and Claude gets v1's description
+    // the second turn's history mentions the first, and Claude is told how v1 was made
     let content = &chat.requests()[0].messages[0]["content"];
     assert!(content[0]["text"]
         .as_str()
         .unwrap()
         .contains("turn this into a beach ball"));
-    assert!(content
-        .as_array()
-        .unwrap()
+    assert!(content.as_array().unwrap().iter().any(|block| block["text"]
+        == "v1 was made by editing Source with this instruction:\nMake it a beach ball. Keep everything else the same."));
+    // both tools were offered
+    let tools: Vec<_> = chat.requests()[0]
+        .tools
         .iter()
-        .any(|block| block["text"] == "The prompt that made v1:\na beach ball"));
+        .map(|t| t["name"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(tools, ["edit_image", "generate_image"]);
     // Claude is never shown a picture
     assert!(!chat
         .requests()
@@ -620,17 +701,18 @@ async fn remove_rules(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> 
         Err(Error::BadRequest(_))
     ));
 
+    let gemini = FakeGemini::default();
     let recraft = FakeRecraft::default();
     // two messages: v1 from Source, then v2 from v1 (the current picture)
-    for prompt in ["first", "second"] {
+    for instruction in ["first", "second"] {
         let chat = FakeChat::new(vec![
-            tool_uses(&[("edit_image", json!({"prompt": prompt, "strength": 0.3}))]),
+            tool_uses(&[("edit_image", json!({ "instruction": instruction }))]),
             end("ok"),
         ]);
         service::send_message(
             &db,
             &store,
-            &recraft,
+            &both(&gemini, &recraft),
             &chat,
             source(),
             session.id,
@@ -712,21 +794,7 @@ async fn ownership_gif_and_delete(
         Err(Error::NotFound)
     ));
 
-    // an image Recraft can't take: a clear 400 up front
-    store.seed(
-        Bucket::Media,
-        &media_key(
-            MediaLibrary::Global,
-            other.0,
-            FileKind::ImagePng(PngImageFile::Original),
-        ),
-        solid_png(120, 80, 255),
-    );
-    assert!(matches!(
-        service::start_session(&db, &store, other, user()).await,
-        Err(Error::BadRequest(message)) if message.contains("120×80")
-    ));
-
+    // an animated GIF: a clear 400 up front
     sqlx::query("update image_upload set kind = 1 where image_id = $1")
         .bind(other.0)
         .execute(&db)
@@ -778,20 +846,23 @@ async fn cancel_stale_and_conflict(
         .await
         .any()?;
 
-    // a slow Recraft call, cancelled while it runs: cancelled, with its listed price recorded
-    let recraft = FakeRecraft {
+    // a slow Gemini call, cancelled while it runs: cancelled, with its listed price recorded
+    let gemini = FakeGemini {
         delay: Some(Duration::from_secs(20)),
         ..Default::default()
     };
+    let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![tool_uses(&[(
         "edit_image",
-        json!({"prompt": "x", "strength": 0.5}),
+        json!({"instruction": "x"}),
     )])]);
     let go = message("go", None);
+    let idle_gemini = FakeGemini::default();
+    let services = both(&gemini, &recraft);
     let send = service::send_message(
         &db,
         &store,
-        &recraft,
+        &services,
         &chat,
         source(),
         session.id,
@@ -803,7 +874,7 @@ async fn cancel_stale_and_conflict(
         loop {
             tokio::time::sleep(Duration::from_millis(200)).await;
             let running: Option<(Uuid,)> = sqlx::query_as(
-                "select id from image_ai_run where session_id = $1 and status = 0 and recraft_calls <> '[]'",
+                "select id from image_ai_run where session_id = $1 and status = 0 and service_calls <> '[]'",
             )
             .bind(session.id.0)
             .fetch_optional(&db)
@@ -814,7 +885,7 @@ async fn cancel_stale_and_conflict(
                 let second = service::send_message(
                     &db,
                     &store,
-                    &FakeRecraft::default(),
+                    &both(&idle_gemini, &recraft),
                     &FakeChat::new(vec![]),
                     source(),
                     session.id,
@@ -841,7 +912,8 @@ async fn cancel_stale_and_conflict(
     let out = out.any()?;
     assert!(started.elapsed() < Duration::from_secs(10));
     assert_eq!(out.run.status, ImageAiRunStatus::Cancelled);
-    assert_eq!(out.run.recraft_cost_micro_usd, 35_000);
+    // the listed price of a 1K edit: 1500 x 1.5 + 1000 x 7.5 + 1120 x 30
+    assert_eq!(out.run.service_cost_micro_usd, 43_350);
     assert!(out.run.finished_at.is_some());
     assert_eq!(out.run.result_variation_ids.len(), 0);
 
@@ -850,7 +922,7 @@ async fn cancel_stale_and_conflict(
     let out = service::send_message(
         &db,
         &store,
-        &FakeRecraft::default(),
+        &both(&idle_gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -885,7 +957,7 @@ async fn cancel_stale_and_conflict(
     let blocked = service::send_message(
         &db,
         &store,
-        &FakeRecraft::default(),
+        &both(&idle_gemini, &recraft),
         &FakeChat::new(vec![]),
         source(),
         session.id,
@@ -908,19 +980,21 @@ async fn discard_while_running(
     let session = service::start_session(&db, &store, source(), user())
         .await
         .any()?;
-    let recraft = FakeRecraft {
+    let gemini = FakeGemini {
         delay: Some(Duration::from_secs(20)),
         ..Default::default()
     };
+    let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![tool_uses(&[(
         "edit_image",
-        json!({"prompt": "x", "strength": 0.3}),
+        json!({"instruction": "x"}),
     )])]);
     let go = message("go", None);
+    let services = both(&gemini, &recraft);
     let send = service::send_message(
         &db,
         &store,
-        &recraft,
+        &services,
         &chat,
         source(),
         session.id,
@@ -931,7 +1005,7 @@ async fn discard_while_running(
     let discard = async {
         loop {
             tokio::time::sleep(Duration::from_millis(200)).await;
-            if !recraft.calls.lock().unwrap().is_empty() {
+            if !gemini.calls.lock().unwrap().is_empty() {
                 service::discard(&db, &store, source(), session.id)
                     .await
                     .unwrap();
@@ -959,24 +1033,22 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     let session = service::start_session(&db, &store, source(), user())
         .await
         .any()?;
+    let gemini = FakeGemini::default();
     let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![
         tool_uses(&[
             ("inpaint", json!({"prompt": "x"})),    // no such tool
-            ("edit_image", json!({"prompt": "x"})), // no strength
-            (
-                "edit_image",
-                json!({"prompt": "x", "strength": 0.3, "variation": "v9"}),
-            ), // no such version
-            ("edit_image", json!({"prompt": "x", "strength": 0.3})),
-            ("edit_image", json!({"prompt": "y", "strength": 0.3})), // a second image
+            ("edit_image", json!({"prompt": "x"})), // no instruction
+            ("edit_image", json!({"instruction": "x", "variation": "v9"})), // no such version
+            ("edit_image", json!({"instruction": "x"})),
+            ("generate_image", json!({"prompt": "y"})), // a second image
         ]),
         end("done"),
     ]);
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &both(&gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -987,8 +1059,9 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     .await
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert_eq!(recraft.calls.lock().unwrap().len(), 1);
-    assert_eq!(out.run.recraft_calls.len(), 1);
+    assert_eq!(gemini.calls.lock().unwrap().len(), 1);
+    assert!(recraft.calls.lock().unwrap().is_empty());
+    assert_eq!(out.run.service_calls.len(), 1);
     assert_eq!(out.run.result_variation_ids.len(), 1);
     let requests = chat.requests();
     let results = requests[1].messages[2]["content"]
@@ -1011,19 +1084,19 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
         .unwrap()
         .starts_with("Only one new image per message"));
 
-    // a Recraft failure is an is_error result, costs nothing, and the turn still finishes
-    let failing = FakeRecraft {
+    // a Gemini failure is an is_error result, costs nothing, and the turn still finishes
+    let failing = FakeGemini {
         fail: true,
         ..Default::default()
     };
     let chat = FakeChat::new(vec![
-        tool_uses(&[("edit_image", json!({"prompt": "x", "strength": 0.3}))]),
-        end("Recraft failed."),
+        tool_uses(&[("edit_image", json!({"instruction": "x"}))]),
+        end("Gemini failed."),
     ]);
     let out = service::send_message(
         &db,
         &store,
-        &failing,
+        &both(&failing, &recraft),
         &chat,
         source(),
         session.id,
@@ -1034,10 +1107,81 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     .await
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert_eq!(out.run.recraft_cost_micro_usd, 0);
-    assert!(chat.requests()[1].messages[2]["content"][0]["is_error"]
-        .as_bool()
-        .unwrap());
+    assert_eq!(out.run.service_cost_micro_usd, 0);
+    let result = &chat.requests()[1].messages[2]["content"][0];
+    assert!(result["is_error"].as_bool().unwrap());
+    assert!(result["content"]
+        .as_str()
+        .unwrap()
+        .starts_with("Gemini rejected the request (status 400, INVALID_ARGUMENT)"));
+
+    // an answer with no picture (a safety block): is_error saying why, the billed input kept
+    // (1300 x 1.5), and one retry allowed
+    let blocked = FakeGemini {
+        no_image: Some("IMAGE_SAFETY"),
+        ..Default::default()
+    };
+    let chat = FakeChat::new(vec![
+        tool_uses(&[("edit_image", json!({"instruction": "x"}))]),
+        tool_uses(&[("edit_image", json!({"instruction": "y"}))]),
+        tool_uses(&[("edit_image", json!({"instruction": "z"}))]),
+        end("It wouldn't make that."),
+    ]);
+    let out = service::send_message(
+        &db,
+        &store,
+        &both(&blocked, &recraft),
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("go", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
+    assert_eq!(out.run.status, ImageAiRunStatus::Done);
+    assert_eq!(blocked.calls.lock().unwrap().len(), 2);
+    assert_eq!(out.run.service_cost_micro_usd, 2 * 1_950);
+    assert!(out.run.result_variation_ids.is_empty());
+    let first = chat.requests()[1].messages[2]["content"][0]["content"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(first.contains("unsafe (IMAGE_SAFETY)"), "{first}");
+    let third = chat.requests()[3].messages[6]["content"][0]["content"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(third.starts_with("No more tries this message"), "{third}");
+
+    // without Recraft there is no generate tool
+    let chat = FakeChat::new(vec![
+        tool_uses(&[("generate_image", json!({"prompt": "a lion"}))]),
+        end("ok"),
+    ]);
+    service::send_message(
+        &db,
+        &store,
+        &Services::<FakeGemini, FakeRecraft> {
+            gemini: &gemini,
+            recraft: None,
+        },
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("go", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
+    let requests = chat.requests();
+    assert_eq!(requests[0].tools.len(), 1);
+    assert!(!requests[0].system.contains("generate_image"));
+    let result = &requests[1].messages[2]["content"][0];
+    assert!(result["is_error"].as_bool().unwrap());
+    assert!(recraft.calls.lock().unwrap().is_empty());
 
     // a refusal ends the run as failed with plain words
     let chat = FakeChat::new(vec![ChatResponse {
@@ -1049,7 +1193,7 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &both(&gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -1064,7 +1208,86 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     Ok(())
 }
 
-/// A transparent sticker's results get their background removed, so they stay transparent.
+/// A complete replacement goes to Recraft as text to image: no picture is sent, the shape is the
+/// current picture's (or the one asked for), and the next turn is told it's a new picture.
+#[sqlx::test]
+async fn generate_replaces_with_recraft(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (db, store) = setup(pool_opts, conn_opts).await;
+    let session = service::start_session(&db, &store, source(), user())
+        .await
+        .any()?;
+    let gemini = FakeGemini::default();
+    let recraft = FakeRecraft::default();
+    let chat = FakeChat::new(vec![
+        tool_uses(&[(
+            "generate_image",
+            json!({"prompt": "a lion, flat vector clip-art illustration"}),
+        )]),
+        end("Here's a lion."),
+    ]);
+    let out = service::send_message(
+        &db,
+        &store,
+        &both(&gemini, &recraft),
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("start over: a lion instead", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
+    assert_eq!(out.run.status, ImageAiRunStatus::Done);
+    assert!(gemini.calls.lock().unwrap().is_empty());
+    let calls = recraft.calls.lock().unwrap().clone();
+    assert_eq!(calls, [("generate".to_owned(), None, false)]);
+    // V4.1: 35 credits
+    assert_eq!(out.run.service_cost_micro_usd, 35_000);
+    let call = &out.run.service_calls[0];
+    assert_eq!(
+        (call.service.as_str(), call.operation.as_str()),
+        ("recraft", "generate")
+    );
+    // 384x256: the nearest shape V4.1 draws is 3:2
+    assert_eq!(call.summary, "Recraft: generate · 3:2 · 1 result · $0.035");
+    let v1 = out.session.variations.last().unwrap().clone();
+    assert_eq!(v1.label, "v1");
+    assert_eq!(out.session.current_variation_id, Some(v1.id));
+
+    // an asked-for shape; then the next turn knows v1 is a generated picture
+    let chat = FakeChat::new(vec![
+        tool_uses(&[(
+            "generate_image",
+            json!({"prompt": "a tiger", "aspect_ratio": "16:9"}),
+        )]),
+        end("ok"),
+    ]);
+    let out = service::send_message(
+        &db,
+        &store,
+        &both(&gemini, &recraft),
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("now a wide tiger", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
+    assert!(out.run.service_calls[0].summary.contains("16:9"));
+    let content = &chat.requests()[0].messages[0]["content"];
+    assert!(content.as_array().unwrap().iter().any(|block| block["text"]
+        == "v1 is a brand-new picture generated from this prompt:\na lion, flat vector clip-art illustration"));
+    Ok(())
+}
+
+/// A transparent sticker stays transparent: Gemini is asked for a transparent background, and a
+/// Recraft picture goes (as a Recraft URL) straight to remove background.
 #[sqlx::test]
 async fn transparent_source_keeps_transparency(
     pool_opts: PgPoolOptions,
@@ -1088,15 +1311,18 @@ async fn transparent_source_keeps_transparency(
         .await
         .any()?;
     assert!(session.variations[0].has_alpha);
+
+    // an edit: Gemini, transparent background, square
+    let gemini = FakeGemini::default();
     let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![
-        tool_uses(&[("edit_image", json!({"prompt": "x", "strength": 0.3}))]),
+        tool_uses(&[("edit_image", json!({"instruction": "x"}))]),
         end("ok"),
     ]);
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &both(&gemini, &recraft),
         &chat,
         source(),
         session.id,
@@ -1106,23 +1332,47 @@ async fn transparent_source_keeps_transparency(
     )
     .await
     .any()?;
-    let ops: Vec<String> = recraft
-        .calls
-        .lock()
-        .unwrap()
-        .iter()
-        .map(|c| c.0.clone())
-        .collect();
-    assert_eq!(ops, ["image_to_image", "remove_background"]);
-    // image to image answered with a Recraft URL, handed straight to remove background
+    let (edit, _) = gemini.calls.lock().unwrap()[0].clone();
+    assert!(edit.transparent);
+    assert_eq!(edit.aspect_ratio, Some("1:1"));
+    assert!(recraft.calls.lock().unwrap().is_empty());
+    assert!(out.session.variations.last().unwrap().has_alpha);
+
+    // a brand-new picture: Recraft generate, as a URL handed straight to remove background
+    let chat = FakeChat::new(vec![
+        tool_uses(&[("generate_image", json!({"prompt": "a lion sticker"}))]),
+        end("ok"),
+    ]);
+    let out = service::send_message(
+        &db,
+        &store,
+        &both(&gemini, &recraft),
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("go", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
     let calls = recraft.calls.lock().unwrap().clone();
-    assert!(calls[0].2);
-    assert_eq!(calls[1].1, "https://recraft.test/1.png");
-    assert!(!calls[1].2);
-    assert_eq!(out.run.recraft_cost_micro_usd, 45_000);
+    assert_eq!(
+        calls,
+        [
+            ("generate".to_owned(), None, true),
+            (
+                "remove_background".to_owned(),
+                Some("https://recraft.test/1.png".to_owned()),
+                false
+            ),
+        ]
+    );
+    assert_eq!(out.run.service_cost_micro_usd, 45_000);
     assert_eq!(out.run.result_variation_ids.len(), 1);
-    let v1 = out.session.variations.last().unwrap();
-    assert!(v1.has_alpha);
+    let v2 = out.session.variations.last().unwrap();
+    assert_eq!(v2.label, "v2");
+    assert!(v2.has_alpha);
     Ok(())
 }
 
@@ -1207,11 +1457,14 @@ async fn http_forbidden_without_scope(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Live smoke run: real Recraft and Claude on a real sandbox library image, which Recraft fetches
-// by its public URL (as in production). Session files stay in memory. Costs about $0.05.
+// Live smoke run: real Gemini, Recraft and Claude on a real sandbox library image, which the
+// image service fetches by its public URL (as in production). Session files stay in memory.
+// Costs about $0.05.
 //
-// RECRAFT_API_KEY and ANTHROPIC_API_KEY come from the repo's `.env`. LIVE_SOURCE_ID (a sandbox
-// image, default the "eye"), LIVE_MESSAGE and LIVE_OUT (a folder for the results) are optional.
+// GEMINI_API_KEY and ANTHROPIC_API_KEY come from the repo's `.env`; RECRAFT_API_KEY too, if set
+// (without it the assistant can only edit). GEMINI_IMAGE_MODEL, LIVE_SOURCE_ID (a sandbox
+// image, default the "eye"), LIVE_MESSAGE (e.g. "start over: a lion" to try Recraft) and
+// LIVE_OUT (a folder for the results) are optional.
 
 /// The recording store, with the sandbox uploads domain as the media bucket's public URL
 struct LiveStore(RecordingStore);
@@ -1252,14 +1505,18 @@ impl FileStore for LiveStore {
     }
 }
 
-#[ignore = "calls the real Recraft and Claude APIs"]
+#[ignore = "calls the real Gemini, Recraft and Claude APIs"]
 #[sqlx::test]
 async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
-    use ji_cloud_api::service::{claude_tools::ClaudeTools, recraft::Recraft};
+    use ji_cloud_api::service::{claude_tools::ClaudeTools, gemini::Gemini, recraft::Recraft};
     // the keys are in the repo root's `.env` (a nearer `.env` may exist without them)
     let _ = dotenv::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.env"));
-    let recraft =
-        Recraft::new(std::env::var("RECRAFT_API_KEY").ok().as_deref()).expect("RECRAFT_API_KEY");
+    let gemini = Gemini::new(
+        std::env::var("GEMINI_API_KEY").ok().as_deref(),
+        &std::env::var("GEMINI_IMAGE_MODEL").unwrap_or_else(|_| "gemini-nano-banana-3".into()),
+    )
+    .expect("GEMINI_API_KEY");
+    let recraft = Recraft::new(std::env::var("RECRAFT_API_KEY").ok().as_deref());
     let chat = ClaudeTools::new(
         std::env::var("ANTHROPIC_API_KEY").ok().as_deref(),
         &std::env::var("ANTHROPIC_MODEL").unwrap_or_else(|_| "claude-sonnet-5-5".into()),
@@ -1311,7 +1568,10 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
     let out = service::send_message(
         &db,
         &store,
-        &recraft,
+        &Services {
+            gemini: &gemini,
+            recraft: recraft.as_ref(),
+        },
         &chat,
         source(),
         session.id,
@@ -1326,13 +1586,13 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
         out.run.status, out.run.error
     );
     println!("assistant: {:?}", out.run.assistant_text);
-    for call in &out.run.recraft_calls {
+    for call in &out.run.service_calls {
         println!("  {}", call.summary);
         println!("  prompt: {:?}", call.prompt);
     }
     println!(
-        "turn cost: {} (recraft {})",
-        out.run.cost_micro_usd, out.run.recraft_cost_micro_usd
+        "turn cost: {} (image services {})",
+        out.run.cost_micro_usd, out.run.service_cost_micro_usd
     );
     if let Ok(dir) = std::env::var("LIVE_OUT") {
         for v in out.session.variations.iter().filter(|v| !v.is_source) {
@@ -1345,5 +1605,85 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
     }
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
     assert_eq!(out.run.result_variation_ids.len(), 1);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------------------------
+// Live dispatch check: the real Claude, fake image services. For each message, which tool does
+// the assistant pick? Edits must go to Gemini (edit_image), complete replacements to Recraft
+// (generate_image). Each message is a fresh session. Costs a few cents of Claude.
+
+#[ignore = "calls the real Claude API"]
+#[sqlx::test]
+async fn live_dispatch(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
+    use ji_cloud_api::service::claude_tools::ClaudeTools;
+    let _ = dotenv::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.env"));
+    let chat = ClaudeTools::new(
+        std::env::var("ANTHROPIC_API_KEY").ok().as_deref(),
+        &std::env::var("ANTHROPIC_MODEL").unwrap_or_else(|_| "claude-sonnet-5-5".into()),
+    )
+    .expect("ANTHROPIC_API_KEY");
+    let (db, store) = setup(pool_opts, conn_opts).await;
+    sqlx::query(
+        "update image_metadata set size = 1, name = 'eye', description = 'blue eye' where id = $1",
+    )
+    .bind(source().0)
+    .execute(&db)
+    .await?;
+
+    let cases: &[(&str, &str)] = &[
+        ("make the iris green", "edit_image"),
+        ("remove the eyelashes", "edit_image"),
+        ("add a small gold star above the eye", "edit_image"),
+        ("make it look like a watercolor painting", "edit_image"),
+        ("make it look cartoony, like a kids' sticker", "edit_image"),
+        ("turn it into a cat's eye", "edit_image"),
+        ("make the eye look happy", "edit_image"),
+        ("make the picture a bit brighter and more colorful", "edit_image"),
+        ("start over: I want a picture of a lion instead", "generate_image"),
+        ("scrap this, make a completely new image of a menorah", "generate_image"),
+        ("forget this picture. generate a brand new one of kids playing dreidel", "generate_image"),
+        ("replace the whole image with a totally different one: a sunset over Jerusalem", "generate_image"),
+    ];
+    let mut wrong = Vec::new();
+    for (text, expected) in cases {
+        let session = service::start_session(&db, &store, source(), user())
+            .await
+            .any()?;
+        let gemini = FakeGemini::default();
+        let recraft = FakeRecraft::default();
+        let out = service::send_message(
+            &db,
+            &store,
+            &both(&gemini, &recraft),
+            &chat,
+            source(),
+            session.id,
+            user(),
+            &message(text, None),
+            service::TURN_DEADLINE,
+        )
+        .await
+        .any()?;
+        let picked = match out.run.service_calls.first().map(|c| c.service.as_str()) {
+            Some("gemini") => "edit_image",
+            Some("recraft") => "generate_image",
+            _ => "none",
+        };
+        let prompt = out
+            .run
+            .service_calls
+            .first()
+            .and_then(|c| c.prompt.clone())
+            .unwrap_or_default();
+        println!(
+            "{} {text:?} → {picked}\n    {prompt}",
+            if picked == *expected { "ok   " } else { "WRONG" }
+        );
+        if picked != *expected {
+            wrong.push(*text);
+        }
+    }
+    assert!(wrong.is_empty(), "dispatched wrongly: {wrong:?}");
     Ok(())
 }

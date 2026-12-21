@@ -309,7 +309,7 @@ mod tests {
         let head = client.get_prefix(Bucket::Media, &media_key, 64).await?;
         println!("media header ok: {} bytes", head.len());
         assert_eq!(head.as_slice(), &original[..64]);
-        assert!(crate::service::recraft::png_info(&head).is_some());
+        assert!(crate::service::generated_image::png_info(&head).is_some());
         Ok(())
     }
 }

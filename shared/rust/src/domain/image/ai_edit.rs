@@ -1,6 +1,7 @@
-//! Types for "Edit a copy with AI" (admin): a session edits a **copy** of a library image with
-//! Recraft, by chatting with an assistant. The source image is never changed; "Save as new
-//! image" creates a new image.
+//! Types for "Edit a copy with AI" (admin): a session edits a **copy** of a library image by
+//! chatting with an assistant, which dispatches each change to an image service (Gemini to edit
+//! the picture, Recraft to generate a brand-new one). The source image is never changed; "Save
+//! as new image" creates a new image.
 
 use super::ImageId;
 use crate::api::endpoints::PathPart;
@@ -133,17 +134,19 @@ pub struct ImageAiRun {
     pub base_variation_id: Option<ImageAiVariationId>,
     /// Running, done, failed or cancelled
     pub status: ImageAiRunStatus,
-    /// What the turn is doing now, e.g. "Running Recraft inpaint…"
+    /// What the turn is doing now, e.g. "Editing the picture…"
     pub status_text: Option<String>,
     /// The assistant's reply
     pub assistant_text: Option<String>,
     /// Why the turn failed, in plain words
     pub error: Option<String>,
-    /// The Recraft calls made in this turn, in order
-    pub recraft_calls: Vec<ImageAiRecraftCall>,
-    /// The Recraft part of the cost, in micro-dollars
-    pub recraft_cost_micro_usd: i64,
-    /// The whole cost (Recraft and the assistant), in micro-dollars
+    /// The image-service calls (Gemini, Recraft) made in this turn, in order
+    #[serde(alias = "recraft_calls")]
+    pub service_calls: Vec<ImageAiServiceCall>,
+    /// The image services' part of the cost, in micro-dollars
+    #[serde(alias = "recraft_cost_micro_usd")]
+    pub service_cost_micro_usd: i64,
+    /// The whole cost (the image services and the assistant), in micro-dollars
     pub cost_micro_usd: i64,
     /// The variations this turn made, in order
     pub result_variation_ids: Vec<ImageAiVariationId>,
@@ -153,20 +156,27 @@ pub struct ImageAiRun {
     pub finished_at: Option<DateTime<Utc>>,
 }
 
-/// One Recraft call, as shown under the assistant's reply.
+/// One image-service call, as shown under the assistant's reply.
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct ImageAiRecraftCall {
-    /// The operation, e.g. "image_to_image"
+pub struct ImageAiServiceCall {
+    /// The service: "gemini" or "recraft"
+    #[serde(default = "recraft")]
+    pub service: String,
+    /// The operation, e.g. "edit" (Gemini), "generate" or "remove_background" (Recraft)
     pub operation: String,
-    /// One line for people, e.g. "Recraft: image to image from Source · strength 0.45 · 2
-    /// results · $0.08"
+    /// One line for people, e.g. "Gemini gemini-nano-banana-3: edit from v1 · 2K · 1 result ·
+    /// $0.05"
     pub summary: String,
     /// What it cost, in micro-dollars
     pub cost_micro_usd: i64,
-    /// The prompt the assistant gave Recraft, for an operation that takes one (shown under
-    /// "Details", not in the chat itself)
+    /// The prompt or instruction the assistant gave the service, for an operation that takes
+    /// one (shown under "Details", not in the chat itself)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
+}
+
+fn recraft() -> String {
+    "recraft".to_owned()
 }
 
 /// Formats micro-dollars as dollars, e.g. "$0.13". Amounts that aren't whole cents show three
@@ -325,6 +335,16 @@ mod tests {
         assert_eq!(format_usd(130_000), "$0.13");
         assert_eq!(format_usd(35_000), "$0.035");
         assert_eq!(format_usd(1_230_000), "$1.23");
+    }
+
+    #[test]
+    fn calls_recorded_before_gemini_are_recraft() {
+        let call: ImageAiServiceCall = serde_json::from_str(
+            r#"{"operation": "image_to_image", "summary": "Recraft: image to image", "cost_micro_usd": 35000}"#,
+        )
+        .unwrap();
+        assert_eq!(call.service, "recraft");
+        assert!(call.prompt.is_none());
     }
 
     #[test]

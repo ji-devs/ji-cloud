@@ -848,7 +848,7 @@ pub enum ImageAiEdit {
     BadRequest(String),
     /// A turn is already running in this session
     Conflict,
-    /// S3, `ANTHROPIC_API_KEY` or `RECRAFT_API_KEY` is missing: 501
+    /// S3, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` is missing: 501
     DisabledService(ServiceKindError),
     InternalServerError(anyhow::Error),
 }
