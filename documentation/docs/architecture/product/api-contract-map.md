@@ -27,7 +27,7 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Admin & config | 31 | admin | admin 19, categories 4, locale 7, meta 1 |
 | Search | 2 | home, components | hands out Algolia search keys |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
-| Edit a copy with AI (images) | 10 | admin (Label Images) | `ManageImage`; call Claude and Recraft; 501 without S3, `ANTHROPIC_API_KEY` or `RECRAFT_API_KEY`; `message` runs a whole assistant turn inside the request (8 MiB body for the mask); never writes to the source image |
+| Edit a copy with AI (images) | 10 | admin (Label Images) | `ManageImage`; Claude dispatches each change to Gemini (edits) or Recraft (brand-new pictures, optional), which fetch pictures by URL; 501 without S3, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`; `message` runs a whole assistant turn inside the request (8 MiB body for the mask); never writes to the source image |
 | Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, 30 calls per user per hour (in memory) |
 
 ## How the 263 route handlers check who's calling

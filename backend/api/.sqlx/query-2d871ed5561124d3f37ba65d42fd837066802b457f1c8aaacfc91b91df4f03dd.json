@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id as \"id: ImageAiRunId\", message, mask_key,\n       base_variation_id as \"base_variation_id: ImageAiVariationId\",\n       status as \"status: ImageAiRunStatus\", status_text, assistant_text, error,\n       recraft_calls, recraft_cost_micro_usd, cost_micro_usd, created_at, finished_at\nfrom image_ai_run\nwhere session_id = $1\norder by created_at, id\n",
+  "query": "\nselect id as \"id: ImageAiRunId\", message, mask_key,\n       base_variation_id as \"base_variation_id: ImageAiVariationId\",\n       status as \"status: ImageAiRunStatus\", status_text, assistant_text, error,\n       service_calls, service_cost_micro_usd, cost_micro_usd, created_at, finished_at\nfrom image_ai_run\nwhere session_id = $1\norder by created_at, id\n",
   "describe": {
     "columns": [
       {
@@ -93,23 +93,23 @@
       },
       {
         "ordinal": 8,
-        "name": "recraft_calls",
+        "name": "service_calls",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
             "table": "image_ai_run",
-            "name": "recraft_calls"
+            "name": "service_calls"
           }
         }
       },
       {
         "ordinal": 9,
-        "name": "recraft_cost_micro_usd",
+        "name": "service_cost_micro_usd",
         "type_info": "Int8",
         "origin": {
           "Table": {
             "table": "image_ai_run",
-            "name": "recraft_cost_micro_usd"
+            "name": "service_cost_micro_usd"
           }
         }
       },
@@ -168,5 +168,5 @@
       true
     ]
   },
-  "hash": "964df0dc99eb1f0cc702919c20bc7977fa68ecc9f1e5e45600acb4034a922e2d"
+  "hash": "2d871ed5561124d3f37ba65d42fd837066802b457f1c8aaacfc91b91df4f03dd"
 }
