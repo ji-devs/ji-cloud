@@ -353,7 +353,12 @@ fn download_name(image_name: &str, label: &str) -> String {
         })
         .collect();
     let base = base.trim();
-    let base = if base.is_empty() { "image" } else { base };
+    // a name with no ASCII letters or digits (Hebrew, say) would come out as underscores
+    let base = if base.chars().any(|c| c.is_ascii_alphanumeric()) {
+        base
+    } else {
+        "image"
+    };
     format!("{base}-{label}.png")
 }
 
@@ -639,6 +644,14 @@ pub async fn discard<S: FileStore>(
     )
     .execute(&mut *txn)
     .await?;
+    // a turn still running stops at its next check
+    sqlx::query!(
+        "update image_ai_run set cancel_requested_at = coalesce(cancel_requested_at, now()) where session_id = $1 and status = $2",
+        session.0,
+        ImageAiRunStatus::Running as i16
+    )
+    .execute(&mut *txn)
+    .await?;
     let mut keys: Vec<String> = variations(&mut txn, session)
         .await?
         .into_iter()
@@ -669,6 +682,7 @@ pub async fn discard<S: FileStore>(
 /// Save a variation as a new library image: unpublished, `derived_from_image_id = source`, the
 /// ticked metadata copied from the source (read only), and its own media files under its own
 /// ID. Never writes to the source's rows or files.
+#[allow(clippy::too_many_lines)]
 pub async fn save<S: FileStore>(
     db: &PgPool,
     store: &S,
@@ -745,35 +759,53 @@ pub async fn save<S: FileStore>(
     )
     .execute(&mut *txn)
     .await?;
-    for (file, bytes) in [
+    let files = [
         (PngImageFile::Original, original),
         (PngImageFile::Resized, resized),
         (PngImageFile::Thumbnail, thumbnail),
-    ] {
-        let key = media_key(MediaLibrary::Global, new_id.0, FileKind::ImagePng(file));
-        store.put(Bucket::Media, &key, bytes, "image/png").await?;
+    ];
+    let keys: Vec<String> = files
+        .iter()
+        .map(|(file, _)| media_key(MediaLibrary::Global, new_id.0, FileKind::ImagePng(*file)))
+        .collect();
+    let written: Result<(), Error> = async {
+        for ((_, bytes), key) in files.into_iter().zip(&keys) {
+            store.put(Bucket::Media, key, bytes, "image/png").await?;
+        }
+        sqlx::query!(
+            "update image_upload set uploaded_at = now(), processed_at = now(), processing_result = true, kind = $2 where image_id = $1",
+            new_id.0,
+            ImageFileKind::Png as i16,
+        )
+        .execute(&mut *txn)
+        .await?;
+        sqlx::query!(
+            "update image_ai_variation set saved_as_image_id = $2 where id = $1",
+            variation.id,
+            new_id.0
+        )
+        .execute(&mut *txn)
+        .await?;
+        sqlx::query!(
+            "update image_ai_session set updated_at = now() where id = $1",
+            session.0
+        )
+        .execute(&mut *txn)
+        .await?;
+        Ok(())
     }
-    sqlx::query!(
-        "update image_upload set uploaded_at = now(), processed_at = now(), processing_result = true, kind = $2 where image_id = $1",
-        new_id.0,
-        ImageFileKind::Png as i16,
-    )
-    .execute(&mut *txn)
-    .await?;
-    sqlx::query!(
-        "update image_ai_variation set saved_as_image_id = $2 where id = $1",
-        variation.id,
-        new_id.0
-    )
-    .execute(&mut *txn)
-    .await?;
-    sqlx::query!(
-        "update image_ai_session set updated_at = now() where id = $1",
-        session.0
-    )
-    .execute(&mut *txn)
-    .await?;
-    txn.commit().await?;
+    .await;
+    let committed = match written {
+        Ok(()) => txn.commit().await.map_err(Error::from),
+        Err(err) => Err(err),
+    };
+    if let Err(err) = committed {
+        // the new image's row is rolled back: delete its files too (only the new image's)
+        for key in &keys {
+            let _ = store.delete(Bucket::Media, key).await;
+        }
+        return Err(err);
+    }
     Ok(new_id)
 }
 
@@ -841,7 +873,16 @@ async fn add_cost(
     if recraft_delta == 0 && claude_delta == 0 {
         return Ok(());
     }
+    // the session row first, then the run: the same order as every other path, so two
+    // transactions can't deadlock
     let mut txn = db.begin().await?;
+    sqlx::query!(
+        "update image_ai_session set spend_micro_usd = spend_micro_usd + $2 where id = $1",
+        session.0,
+        recraft_delta + claude_delta
+    )
+    .execute(&mut *txn)
+    .await?;
     sqlx::query!(
         r#"
 update image_ai_run
@@ -852,13 +893,6 @@ where id = $1
         run.0,
         recraft_delta,
         claude_delta
-    )
-    .execute(&mut *txn)
-    .await?;
-    sqlx::query!(
-        "update image_ai_session set spend_micro_usd = spend_micro_usd + $2 where id = $1",
-        session.0,
-        recraft_delta + claude_delta
     )
     .execute(&mut *txn)
     .await?;
@@ -1086,6 +1120,30 @@ values ($1, $2, $3, $4, $5, $6, $7, $8)
     .await?;
     txn.commit().await?;
 
+    // the mask is kept with the run (the record of what was asked)
+    if let (Some(png), Some(key)) = (&mask, &mask_storage_key) {
+        if let Err(err) = store
+            .put(Bucket::Processing, key, png.clone(), "image/png")
+            .await
+        {
+            log::warn!("AI edit: failed to store a mask: {err:#}");
+            sqlx::query!(
+                r#"
+update image_ai_run
+set status = $2, error = $3, status_text = null, finished_at = now()
+where id = $1 and status = $4
+"#,
+                run.0,
+                ImageAiRunStatus::Failed as i16,
+                "The painted area couldn't be stored. Try again.",
+                ImageAiRunStatus::Running as i16,
+            )
+            .execute(db)
+            .await?;
+            return respond(db, store, session, run).await;
+        }
+    }
+
     let mut turn = Turn {
         db,
         store,
@@ -1122,6 +1180,16 @@ where id = $1 and status = $5
     .execute(db)
     .await?;
 
+    respond(db, store, session, run).await
+}
+
+/// The run and the session after it.
+async fn respond<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    session: ImageAiSessionId,
+    run: ImageAiRunId,
+) -> Result<ImageAiMessageResponse, Error> {
     let session_out = load_session(db, store, session).await?;
     let run_out = session_out
         .runs
@@ -1438,7 +1506,7 @@ limit $3
         let price = op.price_micro_usd();
         let mut entry = json!({
             "operation": op.name(),
-            "summary": summary(&op, &from.label(), None, price, Some("running")),
+            "summary": summary(&op, &from.label(), None, price, Some("not finished")),
             "cost_micro_usd": price,
             "status": "running",
             "variation": from.label(),
@@ -1534,13 +1602,11 @@ where id = $1
         self.replace_entry(index, &entry, cost - price).await?;
 
         let first = labels.first().cloned().unwrap_or_default();
-        // later calls this turn start from the new current variation by default
-        if let Some(new_base) = self.current_row().await? {
-            self.base = new_base;
-        }
+        // the base stays the same for the whole turn: calls in one message are alternatives
+        // from the image shown, unless they name a variation
         Ok(Ok((
             format!(
-                "{} result{} added as {} (made from {}). {} is now current.",
+                "{} result{} added as {} (made from {}). {} is now current. To continue from a result, pass its label as `variation`.",
                 labels.len(),
                 if labels.len() == 1 { "" } else { "s" },
                 labels.join(", "),
@@ -1549,15 +1615,6 @@ where id = $1
             ),
             false,
         )))
-    }
-
-    async fn current_row(&self) -> Result<Option<VariationRow>, Error> {
-        let mut conn = self.db.acquire().await?;
-        let current = session_row(&mut conn, self.session, false)
-            .await?
-            .and_then(|r| r.current_variation_id);
-        let all = variations(&mut conn, self.session).await?;
-        Ok(all.into_iter().find(|v| Some(v.id) == current))
     }
 
     async fn replace_entry(&self, index: usize, entry: &Value, delta: i64) -> Result<(), Error> {
@@ -1598,7 +1655,17 @@ where id = $1
         self.files.insert(id.0, png);
         let mut txn = self.db.begin().await?;
         // the session row lock keeps `n` unique and increasing
-        session_row(&mut txn, self.session, true).await?;
+        let active = session_row(&mut txn, self.session, true)
+            .await?
+            .is_some_and(|row| row.status == ImageAiSessionStatus::Active);
+        if !active {
+            // discarded while this call ran: its file must not outlive the session
+            drop(txn);
+            if let Err(err) = self.store.delete(Bucket::Processing, &key).await {
+                log::warn!("AI edit: failed to delete a result of a discarded session: {err:#}");
+            }
+            return Err(Error::NotFound);
+        }
         let n = sqlx::query!(
             r#"select coalesce(max(n), 0) + 1 as "n!" from image_ai_variation where session_id = $1"#,
             self.session.0
@@ -1716,6 +1783,6 @@ mod tests {
     fn download_names() {
         assert_eq!(download_name("Beach \"ball\"", "v2"), "Beach _ball_-v2.png");
         assert_eq!(download_name("", "Source"), "image-Source.png");
-        assert_eq!(download_name("כדור", "v1"), "____-v1.png");
+        assert_eq!(download_name("כדור", "v1"), "image-v1.png");
     }
 }

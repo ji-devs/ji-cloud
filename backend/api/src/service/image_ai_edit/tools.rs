@@ -25,7 +25,8 @@ How to work:
 - If the request is ambiguous, ask one short clarifying question instead of calling a tool.
 - Default to n = 2 results unless the admin asks for a different number. Erase, remove background and the upscales always make one.
 - Never generate an image from scratch: every tool starts from an existing variation. By default that's the base variation shown to you; pass `variation` (e.g. \"v1\" or \"Source\") to start from another live one, for example when the admin says \"go back to v1\".
-- image_to_image redraws the whole picture and drops transparency. If the base is transparent (a sticker) and the admin wants to keep that, follow it with remove_background on the result.
+- Calls in one reply are alternatives from the same starting point. To build on a result (for example to clean up the v3 you just made), pass its label as `variation`.
+- image_to_image redraws the whole picture and drops transparency. If the base is transparent (a sticker) and the admin wants to keep that, follow it with remove_background, passing the result's label as `variation`.
 - inpaint and erase_region need a painted area. If none is attached, ask the admin to paint the area first.
 - Keep everything suitable for children.
 - Reply briefly in plain words: what you did and what to look at, or your question. Don't repeat costs; they're shown separately.";
@@ -202,7 +203,7 @@ pub fn parse(name: &str, input: &Value) -> Result<ToolCall, String> {
                 .ok_or("`strength` must be a number from 0 to 1")?;
             RecraftOp::ImageToImage {
                 prompt: prompt(input)?,
-                strength: strength as f32,
+                strength,
                 n: n(input)?,
             }
         }

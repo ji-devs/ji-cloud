@@ -4,7 +4,7 @@
 use image::{imageops::FilterType, DynamicImage, GenericImageView, ImageOutputFormat, RgbaImage};
 use std::io::Cursor;
 
-use crate::service::recraft::{encode_rgba, RecraftImage};
+use crate::service::recraft::{encode_dynamic, encode_rgba, RecraftImage};
 
 /// Shortest side Recraft accepts
 pub const MIN_SIDE: u32 = 256;
@@ -13,8 +13,9 @@ pub const MAX_SIDE: u32 = 4096;
 /// Most pixels a stored variation has (2048²). Tighter than Recraft's 16 MP so every variation
 /// stays well under its 20 MB file limit, and decodes stay small.
 pub const MAX_PIXELS: u64 = 2048 * 2048;
-/// A source over this many pixels is refused before decoding it
-pub const MAX_SOURCE_PIXELS: u64 = 100_000_000;
+/// A source over this many pixels is refused before decoding it. The API runs with 256 MiB: a
+/// 16 MP source decodes to at most 64 MB (RGBA), plus the fitted copy.
+pub const MAX_SOURCE_PIXELS: u64 = 16_000_000;
 /// Longest side of the copy sent to Claude
 pub const CLAUDE_MAX_SIDE: u32 = 1568;
 /// Crisp upscale is 4x linear: refuse it above this many pixels (the result would be over
@@ -100,9 +101,9 @@ pub fn dimensions(bytes: &[u8]) -> Result<(u32, u32), PixelError> {
 /// bleed into a sticker's edges.
 #[must_use]
 #[allow(clippy::manual_checked_ops)]
-pub fn resize_rgba(image: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+pub fn resize_rgba(mut image: RgbaImage, width: u32, height: u32) -> RgbaImage {
     if image.dimensions() == (width, height) {
-        return image.clone();
+        return image;
     }
     let upscaling =
         u64::from(width) * u64::from(height) > u64::from(image.width()) * u64::from(image.height());
@@ -113,16 +114,17 @@ pub fn resize_rgba(image: &RgbaImage, width: u32, height: u32) -> RgbaImage {
     };
     let opaque = image.pixels().all(|p| p.0[3] == 255);
     if opaque {
-        return image::imageops::resize(image, width, height, filter);
+        return image::imageops::resize(&image, width, height, filter);
     }
-    let mut premultiplied = image.clone();
-    for pixel in premultiplied.pixels_mut() {
+    // premultiply in place: no second full-size copy
+    for pixel in image.pixels_mut() {
         let a = u16::from(pixel.0[3]);
         for channel in &mut pixel.0[..3] {
             *channel = ((u16::from(*channel) * a + 127) / 255) as u8;
         }
     }
-    let mut resized = image::imageops::resize(&premultiplied, width, height, filter);
+    let mut resized = image::imageops::resize(&image, width, height, filter);
+    drop(image);
     for pixel in resized.pixels_mut() {
         let a = u16::from(pixel.0[3]);
         if a == 0 {
@@ -143,10 +145,27 @@ pub fn normalize_source(bytes: &[u8]) -> Result<RecraftImage, PixelError> {
         return Err(PixelError::TooLarge);
     }
     let target = fit_box(width, height)?;
-    let rgba = image::load_from_memory(bytes)
-        .map_err(|_| PixelError::NotAnImage)?
-        .into_rgba8();
-    Ok(encode_rgba(resize_rgba(&rgba, target.0, target.1)))
+    let image = image::load_from_memory(bytes).map_err(|_| PixelError::NotAnImage)?;
+    Ok(fit_decoded(image, target))
+}
+
+/// Resize a decoded picture to `target`: opaque pictures directly (no RGBA copy), transparent
+/// ones with premultiplied alpha.
+fn fit_decoded(image: DynamicImage, target: (u32, u32)) -> RecraftImage {
+    if image.dimensions() == target {
+        return encode_dynamic(image);
+    }
+    if image.color().has_alpha() {
+        return encode_rgba(resize_rgba(image.into_rgba8(), target.0, target.1));
+    }
+    let upscaling = u64::from(target.0) * u64::from(target.1)
+        > u64::from(image.width()) * u64::from(image.height());
+    let filter = if upscaling {
+        FilterType::Lanczos3
+    } else {
+        FilterType::Triangle
+    };
+    encode_dynamic(image.resize_exact(target.0, target.1, filter))
 }
 
 /// A Recraft result fitted to the working box (downscaled if it's bigger; never upscaled, as
@@ -156,10 +175,10 @@ pub fn fit_result(image: RecraftImage) -> Result<RecraftImage, PixelError> {
     if target == (image.width, image.height) {
         return Ok(image);
     }
-    let rgba = image::load_from_memory(&image.png)
-        .map_err(|_| PixelError::NotAnImage)?
-        .into_rgba8();
-    Ok(encode_rgba(resize_rgba(&rgba, target.0, target.1)))
+    let png = image.png;
+    let decoded = image::load_from_memory(&png).map_err(|_| PixelError::NotAnImage)?;
+    drop(png);
+    Ok(fit_decoded(decoded, target))
 }
 
 /// The copy of a variation sent to Claude: long side at most [`CLAUDE_MAX_SIDE`], JPEG when it's

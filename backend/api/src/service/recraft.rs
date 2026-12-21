@@ -43,7 +43,7 @@ pub enum RecraftOp {
         /// What the result should look like
         prompt: String,
         /// 0 to 1
-        strength: f32,
+        strength: f64,
         /// How many results
         n: u8,
     },
@@ -386,7 +386,7 @@ pub fn read_response(status: u16, body: &str) -> Result<RawOutput, RecraftError>
     #[derive(Deserialize)]
     struct Answer {
         #[serde(default)]
-        credits: Option<i64>,
+        credits: Option<f64>,
         #[serde(default)]
         data: Vec<Image>,
         #[serde(default)]
@@ -429,7 +429,8 @@ pub fn read_response(status: u16, body: &str) -> Result<RawOutput, RecraftError>
         .collect::<Result<Vec<_>, _>>()?;
     Ok(RawOutput {
         images,
-        credits: answer.credits,
+        // a paid result is never thrown away over a fractional number
+        credits: answer.credits.map(|c| c.ceil() as i64),
     })
 }
 
@@ -449,10 +450,30 @@ pub fn decode_output(raw: RawOutput) -> Result<RecraftOutput, RecraftError> {
 
 /// Decode one picture (PNG, JPEG or WebP) to RGBA and encode it again as PNG.
 pub fn decode_image(bytes: &[u8]) -> Result<RecraftImage, RecraftError> {
-    let image = image::load_from_memory(bytes)
-        .map_err(|_| RecraftError::Unusable("not a picture"))?
-        .into_rgba8();
-    Ok(encode_rgba(image))
+    let image =
+        image::load_from_memory(bytes).map_err(|_| RecraftError::Unusable("not a picture"))?;
+    Ok(encode_dynamic(image))
+}
+
+/// Encode a decoded picture as PNG, with its size and whether any pixel isn't fully opaque.
+/// Opaque pictures are encoded as they are (RGB stays RGB), so no RGBA copy is made: the API
+/// runs with little memory.
+#[must_use]
+pub fn encode_dynamic(image: image::DynamicImage) -> RecraftImage {
+    use image::GenericImageView;
+    if image.color().has_alpha() {
+        return encode_rgba(image.into_rgba8());
+    }
+    let (width, height) = image.dimensions();
+    let mut png = Vec::new();
+    // encoding an in-memory buffer to a Vec can't fail
+    let _ = image.write_to(&mut png, image::ImageOutputFormat::Png);
+    RecraftImage {
+        png,
+        width,
+        height,
+        has_alpha: false,
+    }
 }
 
 /// Encode RGBA pixels as PNG, with their size and whether any pixel isn't fully opaque.

@@ -469,6 +469,11 @@ async fn source_is_never_written(
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
     assert!(out.run.had_mask);
+    // the mask is stored with the run
+    assert!(store.has(
+        Bucket::Processing,
+        &format!("ai-sessions/{}/masks/{}.png", session.id.0, out.run.id.0)
+    ));
     let calls = recraft.calls.lock().unwrap().clone();
     assert_eq!(calls[1].0, "inpaint");
     assert_eq!(calls[1].1, (384, 256));
@@ -598,10 +603,10 @@ async fn remove_rules(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> 
     ));
 
     let recraft = FakeRecraft::default();
-    // v1 from Source, then v2 from v1 (the new current)
+    // v1 from Source, then v2 from v1 (named: the base stays Source for the turn)
     let chat = FakeChat::new(vec![
         tool_uses(&[("remove_background", json!({}))]),
-        tool_uses(&[("crisp_upscale", json!({}))]),
+        tool_uses(&[("crisp_upscale", json!({"variation": "v1"}))]),
         end("ok"),
     ]);
     let out = service::send_message(
@@ -859,6 +864,56 @@ async fn cancel_stale_and_conflict(
     Ok(())
 }
 
+/// Discarding a session while a turn runs stops the turn, and leaves no session files behind.
+#[sqlx::test]
+async fn discard_while_running(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (db, store) = setup(pool_opts, conn_opts).await;
+    let session = service::start_session(&db, &store, source(), user())
+        .await
+        .any()?;
+    let recraft = FakeRecraft {
+        delay: Some(Duration::from_secs(20)),
+        ..Default::default()
+    };
+    let chat = FakeChat::new(vec![tool_uses(&[("remove_background", json!({}))])]);
+    let go = message("go", None);
+    let send = service::send_message(
+        &db,
+        &store,
+        &recraft,
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &go,
+        DEADLINE,
+    );
+    let discard = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            if !recraft.calls.lock().unwrap().is_empty() {
+                service::discard(&db, &store, source(), session.id)
+                    .await
+                    .unwrap();
+                break;
+            }
+        }
+    };
+    let (out, ()) = tokio::join!(send, discard);
+    let out = out.any()?;
+    assert_eq!(out.run.status, ImageAiRunStatus::Cancelled);
+    assert!(!store
+        .files
+        .lock()
+        .unwrap()
+        .keys()
+        .any(|(bucket, key)| *bucket == Bucket::Processing && key.starts_with("ai-sessions/")));
+    Ok(())
+}
+
 /// Every tool_use is answered in one message; past the cap, and for bad input, with is_error.
 #[sqlx::test]
 async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
@@ -912,6 +967,14 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
         .collect();
     assert_eq!(errors, [true, false, true, false, false, false, true]);
     assert_eq!(results[6]["content"], "call limit reached");
+    // calls in one reply are alternatives from the same base (Source), not a chain
+    let source_id = out.session.variations[0].id;
+    assert!(out
+        .session
+        .variations
+        .iter()
+        .filter(|v| !v.is_source)
+        .all(|v| v.parent_variation_id == Some(source_id)));
 
     // a Recraft failure is an is_error result, costs nothing, and the turn still finishes
     let failing = FakeRecraft {
