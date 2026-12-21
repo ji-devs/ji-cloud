@@ -450,6 +450,14 @@ pub async fn finalize_build(
     let row = get(&mut txn, jig_id, DraftOrLive::Draft)
         .await?
         .context("the JIG has no draft")?;
+    // a build retried while an editor saves must not interleave with it
+    sqlx::query!(
+        //language=SQL
+        r#"select id from jig_data where id = $1 for update"#,
+        row.jig_data_id
+    )
+    .fetch_one(&mut *txn)
+    .await?;
     sqlx::query!(
         //language=SQL
         r#"delete from jig_data_module where jig_data_id = $1"#,

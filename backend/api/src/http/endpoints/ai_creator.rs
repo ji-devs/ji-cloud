@@ -4,8 +4,10 @@
 //! - Not configured (no `ANTHROPIC_API_KEY`): 501 after the auth check, and the frontend hides
 //!   the entry points. `AI_CREATOR_MOCK=1` uses scripted answers instead.
 //! - The AI fails or times out: 502.
-//! - More than 60 chat calls (regenerate and shorten included) or 5 builds by one user in an
-//!   hour: 429. The counters are in memory, per instance.
+//! - More than 60 chat calls that reach the model (regenerate and shorten included), 5 builds
+//!   or 30 source uploads and link fetches by one user in an hour: 429. The counters are in
+//!   memory, per instance.
+//! - Uploaded PDFs are parsed on a blocking thread; a parser panic is `unreadable` (422).
 
 use actix_web::web::{Bytes, Data, Json, Path, Payload, Query, ServiceConfig};
 use futures::StreamExt;
@@ -42,11 +44,15 @@ use crate::{
 const CHAT_LIMIT: usize = 60;
 /// Builds per user per hour
 const BUILD_LIMIT: usize = 5;
+/// Source uploads and link fetches per user per hour
+const SOURCE_LIMIT: usize = 30;
 const WINDOW: Duration = Duration::from_hours(1);
 
 static CHAT_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(CHAT_LIMIT, WINDOW));
 static BUILD_LIMITER: LazyLock<RateLimiter> =
     LazyLock::new(|| RateLimiter::new(BUILD_LIMIT, WINDOW));
+static SOURCE_LIMITER: LazyLock<RateLimiter> =
+    LazyLock::new(|| RateLimiter::new(SOURCE_LIMIT, WINDOW));
 
 fn limit(limiter: &RateLimiter, user: UserId) -> Result<(), Error> {
     if limiter.allow(user, Instant::now()) {
@@ -69,11 +75,16 @@ async fn chat(
 ) -> Result<Json<<ai_creator::Chat as ApiEndpoint>::Res>, Error> {
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
-    let req = req.into_inner();
-    if req.typed {
-        limit(&CHAT_LIMITER, user)?;
-    }
-    let res = service::chat(&db, &models, user, settings.remote_target(), req).await?;
+    // counted only when the turn reaches the model (typed text, the estimate, the theme pick)
+    let res = service::chat(
+        &db,
+        &models,
+        user,
+        settings.remote_target(),
+        req.into_inner(),
+        || limit(&CHAT_LIMITER, user),
+    )
+    .await?;
     Ok(Json(res))
 }
 
@@ -116,6 +127,7 @@ async fn source_file(
     mut payload: Payload,
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
+    limit(&SOURCE_LIMITER, auth.user_id())?;
     let query = query.into_inner();
     if !matches!(query.kind.as_str(), "pdf" | "text") {
         return Err(Error::UnsupportedType);
@@ -129,7 +141,17 @@ async fn source_file(
         bytes.extend_from_slice(&chunk);
     }
     let name = clean_name(&query.name);
-    let read = sources::read_file(&name, &bytes).map_err(source_error)?;
+    // untrusted PDFs are parsed off the async threads; a panic in the parser is "unreadable"
+    let (read, bytes) = tokio::task::spawn_blocking(move || {
+        let read = sources::read_file(&name, &bytes);
+        (read, bytes)
+    })
+    .await
+    .map_err(|err| {
+        log::warn!("AI Creator: reading a file panicked: {err}");
+        Error::Unreadable("unreadable".into())
+    })?;
+    let read = read.map_err(source_error)?;
     let stored_bytes = (read.kind == SourceKind::Pdf).then_some(&bytes[..]);
     let source_id = db::ai_creator::insert_source(
         &db,
@@ -158,6 +180,7 @@ async fn source_link(
     req: Json<<ai_creator::SourceLink as ApiEndpoint>::Req>,
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
+    limit(&SOURCE_LIMITER, auth.user_id())?;
     let url = req.into_inner().url;
     let read = sources::read_link(&url).await.map_err(source_error)?;
     let host = sources::link_host(&url).unwrap_or_default();

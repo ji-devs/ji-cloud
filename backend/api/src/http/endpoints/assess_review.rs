@@ -34,22 +34,27 @@ async fn get_bank(
     drop(conn);
 
     let mut bank = row.bank.unwrap_or_default();
-    let is_owner = match auth {
+    let owner = match auth {
         Some(auth) => db::jig::authz(db, auth.user_id(), Some(jig_id))
             .await
-            .is_ok(),
-        None => false,
+            .is_ok()
+            .then(|| auth.user_id()),
+        None => None,
     };
-    if !is_owner {
+    let unfinished_job = if let Some(user_id) = owner {
+        db::ai_creator::unfinished_job(db, user_id, jig_id).await?
+    } else {
         bank.sources = Vec::new();
         bank.brief = Default::default();
-    }
+        None
+    };
 
     Ok(Json(
         shared::domain::jig::assess_review::QuestionBankResponse {
             bank,
             settings,
             activities,
+            unfinished_job,
         },
     ))
 }

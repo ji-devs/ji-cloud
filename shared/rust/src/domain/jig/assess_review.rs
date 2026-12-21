@@ -12,6 +12,7 @@ use super::JigId;
 use crate::{
     api::endpoints::PathPart,
     domain::{
+        ai_creator::AiCreatorJobId,
         meta::AgeRangeId,
         module::{
             body::{
@@ -490,6 +491,10 @@ pub struct QuestionBankResponse {
     pub settings: AssessReviewSettings,
     /// The activity modules, in module order, with how many questions each plays
     pub activities: Vec<DealActivity>,
+    /// For the owner only: their AI Creator build of this JIG that hasn't finished (AR6 can
+    /// resume it). `None` for anyone else.
+    #[serde(default)]
+    pub unfinished_job: Option<AiCreatorJobId>,
 }
 
 /// One question as the teacher saves it.

@@ -4,7 +4,7 @@
 
 use serde_json::{json, Value};
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     Mutex,
 };
 
@@ -84,6 +84,8 @@ pub struct FakeChat {
     pub fail_next: AtomicUsize,
     /// Tasks seen, in order
     pub tasks: Mutex<Vec<String>>,
+    /// While set, question batches come back empty (the model has run dry)
+    pub dry: AtomicBool,
     /// The next question number to write
     next_word: AtomicUsize,
 }
@@ -97,6 +99,7 @@ impl FakeChat {
             calls: AtomicUsize::new(0),
             fail_next: AtomicUsize::new(0),
             tasks: Mutex::new(Vec::new()),
+            dry: AtomicBool::new(false),
             next_word: AtomicUsize::new(0),
         }
     }
@@ -139,7 +142,11 @@ impl FakeChat {
             }
             "estimate" => json!({ "count": 12 }),
             "questions" => {
-                let count = input["count"].as_u64().unwrap_or(10) as usize;
+                let count = if self.dry.load(Ordering::SeqCst) {
+                    0
+                } else {
+                    input["count"].as_u64().unwrap_or(10) as usize
+                };
                 let start = input["already"].as_array().map_or(0, Vec::len);
                 let has_pdf = input["material"]
                     .as_array()

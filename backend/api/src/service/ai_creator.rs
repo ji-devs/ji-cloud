@@ -72,6 +72,10 @@ use fake::FakeChat;
 pub const AI_CREATOR_FAST_MODEL: &str = "claude-haiku-5-5";
 /// Questions written per `advance`
 pub const BATCH: usize = 10;
+/// Questions rewritten per call by "Regenerate all"; the calls run at once
+const REGENERATE_CHUNK: usize = 10;
+/// `advance` calls that reach the model before a job stops for good (`gave_up`)
+pub const MAX_MODEL_CALLS: u32 = 40;
 /// A PDF with more pages than this is sent as text only
 const MAX_DOCUMENT_PAGES: i32 = 100;
 /// Most characters of material sent in one call
@@ -446,13 +450,33 @@ async fn interpret_message<M: ChatModel>(
     Ok((assistant_text, chips))
 }
 
-/// One chat turn (§6.2).
+/// Whether the §6.5 estimate runs for this brief
+const fn estimate_runs(brief: &AssessReviewBrief) -> bool {
+    brief.question_count.is_some()
+        && !brief.source_ids.is_empty()
+        && !brief.allow_general_knowledge
+        && brief.source_capacity.is_none()
+}
+
+/// Whether a chat turn reaches the model (and so counts against the rate limit): typed text,
+/// the §6.5 estimate, or the theme pick on `Ready`. `brief` is the sanitized brief and
+/// `user_text` the trimmed text.
+#[must_use]
+pub fn turn_needs_model(brief: &AssessReviewBrief, typed: bool, user_text: &str) -> bool {
+    (typed && !user_text.is_empty())
+        || estimate_runs(brief)
+        || (next_step(brief) == ChatStep::Ready && brief.theme.is_none())
+}
+
+/// One chat turn (§6.2). `allow_model` is called once, before anything else, when the turn
+/// will reach the model ([`turn_needs_model`]); the handler checks its rate limit there.
 pub async fn chat<M: ChatModel>(
     db: &PgPool,
     models: &Models<M>,
     user_id: UserId,
     remote_target: RemoteTarget,
     req: ChatRequest,
+    allow_model: impl FnOnce() -> Result<(), Error>,
 ) -> Result<ChatResponse, Error> {
     let user_text = req.user_text.trim().to_owned();
     if user_text.chars().count() > MAX_CHAT_MESSAGE_CHARS {
@@ -475,6 +499,9 @@ pub async fn chat<M: ChatModel>(
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
     let mut brief = sanitize_brief(req.brief, &age_ids, remote_target);
+    if turn_needs_model(&brief, req.typed, &user_text) {
+        allow_model()?;
+    }
     let mut cost = 0;
 
     let (assistant_text, chips) = if req.typed && !user_text.is_empty() {
@@ -493,19 +520,16 @@ pub async fn chat<M: ChatModel>(
     };
 
     // §6.5: how many questions the sources support, once per set of sources
-    if brief.question_count.is_some()
-        && !brief.source_ids.is_empty()
-        && !brief.allow_general_knowledge
-        && brief.source_capacity.is_none()
-    {
-        let sources = db::ai_creator::get_sources(db, user_id, &brief.source_ids).await?;
+    if estimate_runs(&brief) {
+        let (sources, documents, as_documents) =
+            sources_for_prompt(db, user_id, &brief.source_ids, false).await?;
         if !sources.is_empty() {
-            let input = json!({ "material": material(&sources, &[]) });
+            let input = json!({ "material": material(&sources, &as_documents) });
             match call_json::<_, EstimateReply>(
                 &models.fast,
                 prompts::ESTIMATE,
                 &input,
-                &[],
+                &documents,
                 &mut cost,
             )
             .await
@@ -581,6 +605,8 @@ pub struct JobState {
     pub age_band: Option<String>,
     /// Selected activities dropped for too few fitting questions
     pub dropped: Vec<ModuleKind>,
+    /// `advance` calls that reached the model (see [`MAX_MODEL_CALLS`])
+    pub model_calls: u32,
 }
 
 /// The display name of a built JIG
@@ -637,6 +663,33 @@ pub async fn build(
         db::jig::CreateJigError::InternalServerError(e) => Error::InternalServerError(e),
     })?;
 
+    match start_job(db, user_id, jig_id, &brief).await {
+        Ok(job_id) => Ok(BuildResponse { jig_id, job_id }),
+        Err(err) => {
+            // don't leave a half-made JIG using up a free JIG slot
+            match db::jig::delete(db, jig_id).await {
+                Ok(()) => {}
+                Err(crate::error::Delete::InternalServerError(e)) => log::error!(
+                    "AI Creator: couldn't delete JIG {} after a failed build: {e:?}",
+                    jig_id.0
+                ),
+                Err(_) => log::error!(
+                    "AI Creator: couldn't delete JIG {} after a failed build",
+                    jig_id.0
+                ),
+            }
+            Err(err)
+        }
+    }
+}
+
+/// Mark a new JIG as Assess & Review and create its job
+async fn start_job(
+    db: &PgPool,
+    user_id: UserId,
+    jig_id: JigId,
+    brief: &AssessReviewBrief,
+) -> Result<AiCreatorJobId, Error> {
     let mut conn = db.acquire().await?;
     let row = db::jig::assess_review::get(&mut conn, jig_id, DraftOrLive::Draft)
         .await?
@@ -656,10 +709,10 @@ pub async fn build(
         step: 1,
         ..Default::default()
     };
-    let job_id =
-        db::ai_creator::create_job(db, user_id, jig_id, &brief, &serde_json::to_value(&state)?)
-            .await?;
-    Ok(BuildResponse { jig_id, job_id })
+    Ok(
+        db::ai_creator::create_job(db, user_id, jig_id, brief, &serde_json::to_value(&state)?)
+            .await?,
+    )
 }
 
 /// A build's status, from its state
@@ -722,6 +775,7 @@ pub async fn get_status(
 enum StepError {
     Call(CallError),
     NoQuestions,
+    GaveUp,
     Internal(anyhow::Error),
 }
 
@@ -731,6 +785,7 @@ impl StepError {
             Self::Call(CallError::Upstream) => "upstream",
             Self::Call(CallError::Invalid) => "invalid_reply",
             Self::NoQuestions => "no_questions",
+            Self::GaveUp => "gave_up",
             Self::Internal(_) => "internal",
         }
     }
@@ -763,7 +818,13 @@ pub async fn advance<M: ChatModel>(
     let mut state = read_state(&job.state);
     if !state.done {
         state.error = None;
-        if let Err(err) = run_step(db, models, user_id, &job, &mut state).await {
+        let result = if state.model_calls >= MAX_MODEL_CALLS {
+            // stopped for good: only "Start again" is left
+            Err(StepError::GaveUp)
+        } else {
+            run_step(db, models, user_id, &job, &mut state).await
+        };
+        if let Err(err) = result {
             if let StepError::Internal(e) = &err {
                 log::error!("AI Creator build step {} failed: {e:?}", state.step);
             } else {
@@ -846,7 +907,46 @@ fn summaries(sources: &[db::ai_creator::StoredSource]) -> Vec<SourceSummary> {
         .collect()
 }
 
-/// The PDF document blocks for the first batch
+/// Whether a text is mostly Hebrew letters. lopdf reads Hebrew PDFs in visual order (letters
+/// and words reversed), so their extracted text can't be used: the PDF itself is sent instead.
+fn mostly_hebrew(text: &str) -> bool {
+    let (hebrew, letters) =
+        text.chars()
+            .filter(|c| c.is_alphabetic())
+            .fold((0usize, 0usize), |(h, l), c| {
+                (
+                    h + usize::from(('\u{05d0}'..='\u{05ea}').contains(&c)),
+                    l + 1,
+                )
+            });
+    letters > 0 && hebrew * 10 >= letters * 3
+}
+
+/// The sources for a prompt, the PDF document blocks to send with it, and the ids of the
+/// sources sent as documents (whose text is then left out). PDFs go as documents when
+/// `all_pdfs` (the first batch), and always when their text is mostly Hebrew.
+async fn sources_for_prompt(
+    db: &PgPool,
+    user_id: UserId,
+    ids: &[Uuid],
+    all_pdfs: bool,
+) -> sqlx::Result<(Vec<db::ai_creator::StoredSource>, Vec<Value>, Vec<Uuid>)> {
+    let sources = db::ai_creator::get_sources(db, user_id, ids, false).await?;
+    let wanted: Vec<Uuid> = sources
+        .iter()
+        .filter(|s| s.kind == "pdf" && (all_pdfs || mostly_hebrew(&s.text)))
+        .map(|s| s.id)
+        .collect();
+    if wanted.is_empty() {
+        return Ok((sources, Vec::new(), Vec::new()));
+    }
+    let pdfs: Vec<db::ai_creator::StoredSource> =
+        db::ai_creator::get_sources(db, user_id, &wanted, true).await?;
+    let (blocks, as_documents) = document_blocks(&pdfs);
+    Ok((sources, blocks, as_documents))
+}
+
+/// The PDF document blocks for these sources (PDFs of at most 100 pages)
 fn document_blocks(sources: &[db::ai_creator::StoredSource]) -> (Vec<Value>, Vec<Uuid>) {
     let mut blocks = Vec::new();
     let mut ids = Vec::new();
@@ -883,25 +983,27 @@ async fn run_step<M: ChatModel>(
     let target = brief.question_count.unwrap_or(MIN_QUESTION_COUNT) as usize;
     let one_word = brief.activities.contains(&ModuleKind::WordPuzzles);
     let mut cost = 0;
+    // every step but reading the sources asks the model (step 4 only without an age band)
+    if state.step >= 2 && !(state.step == 4 && brief.age_band.is_some()) {
+        state.model_calls += 1;
+    }
 
     let result = async {
         match state.step {
             // 1. Read the sources
             1 => {
-                let sources = db::ai_creator::get_sources(db, user_id, &job.source_ids).await?;
+                let sources =
+                    db::ai_creator::get_sources(db, user_id, &job.source_ids, false).await?;
                 let pages: i32 = sources.iter().filter_map(|s| s.pages).sum();
                 state.pages = (pages > 0).then_some(pages as u32);
                 state.step = 2;
             }
             // 2. Write the bank, one batch at a time
             2 => {
-                let sources = db::ai_creator::get_sources(db, user_id, &job.source_ids).await?;
                 let first_batch = state.questions.is_empty();
-                let (documents, as_documents) = if first_batch {
-                    document_blocks(&sources)
-                } else {
-                    (Vec::new(), Vec::new())
-                };
+                // PDFs go as documents in the first batch only
+                let (sources, documents, as_documents) =
+                    sources_for_prompt(db, user_id, &job.source_ids, first_batch).await?;
                 let want = (target.saturating_sub(state.questions.len())).min(BATCH);
                 let input = json!({
                     "topic": brief.topic_text(),
@@ -955,14 +1057,21 @@ async fn run_step<M: ChatModel>(
                 }
                 if added == 0 {
                     state.empty_batches += 1;
-                    if state.empty_batches >= 2 {
-                        state.empty_batches = 0;
-                        return Err(StepError::NoQuestions);
-                    }
                 } else {
                     state.empty_batches = 0;
                 }
-                if state.questions.len() >= target {
+                if state.empty_batches >= 2 {
+                    // the model has run dry: check what there is, if it's enough
+                    state.empty_batches = 0;
+                    if state.questions.len() < usize::from(MIN_QUESTION_COUNT) {
+                        return Err(StepError::NoQuestions);
+                    }
+                    log::warn!(
+                        "AI Creator: ran dry at {} of {target} questions",
+                        state.questions.len()
+                    );
+                    state.step = 3;
+                } else if state.questions.len() >= target {
                     state.step = 3;
                 }
             }
@@ -979,7 +1088,17 @@ async fn run_step<M: ChatModel>(
                         .collect::<Vec<_>>(),
                 });
                 let reply: CheckReply =
-                    call_json(&models.fast, prompts::CHECK, &input, &[], &mut cost).await?;
+                    match call_json(&models.fast, prompts::CHECK, &input, &[], &mut cost).await {
+                        Ok(reply) => reply,
+                        // an unusable check keeps the bank as written
+                        Err(CallError::Invalid) => {
+                            log::warn!("AI Creator: unusable check reply; keeping the bank");
+                            CheckReply {
+                                questions: Vec::new(),
+                            }
+                        }
+                        Err(err) => return Err(err.into()),
+                    };
                 let mut removed = HashSet::new();
                 for checked in reply.questions {
                     let Some(question) = state.questions.iter_mut().find(|q| q.id == checked.id)
@@ -1044,7 +1163,8 @@ async fn run_step<M: ChatModel>(
                     pick_theme(&models.fast, &brief, &names, true, &mut cost).await;
                 let theme = brief.theme.unwrap_or(picked);
                 brief.theme = Some(theme);
-                let sources = db::ai_creator::get_sources(db, user_id, &job.source_ids).await?;
+                let sources =
+                    db::ai_creator::get_sources(db, user_id, &job.source_ids, false).await?;
                 let mut bank = QuestionBank {
                     questions: state.questions.clone(),
                     sources: summaries(&sources),
@@ -1157,7 +1277,8 @@ pub async fn regenerate<M: ChatModel>(
         }
     }
     let brief = &bank.brief;
-    let sources = db::ai_creator::get_sources(db, user_id, &brief.source_ids).await?;
+    let (sources, documents, as_documents) =
+        sources_for_prompt(db, user_id, &brief.source_ids, false).await?;
     let sources_expired = !brief.source_ids.is_empty() && sources.is_empty();
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let names = age_names(brief, &age_ranges);
@@ -1171,54 +1292,63 @@ pub async fn regenerate<M: ChatModel>(
         .iter()
         .filter(|q| question_id.is_some_and(|id| q.id != id))
         .collect();
-    let input = json!({
-        "topic": brief.topic_text(),
-        "age_ranges": names,
-        "difficulty": brief.difficulty.unwrap_or(Difficulty::Medium),
-        "language": if brief.language == "he" { "Hebrew" } else { "English" },
-        "replace": replace
-            .iter()
-            .map(|q| json!({ "id": q.id, "question": q.question, "answer": q.answer }))
-            .collect::<Vec<_>>(),
-        "others": others
-            .iter()
-            .map(|q| json!({ "question": q.question, "answer": q.answer }))
-            .collect::<Vec<_>>(),
-        "one_word_answers": brief.activities.contains(&ModuleKind::WordPuzzles),
-        "general_knowledge": brief.allow_general_knowledge || sources.is_empty(),
-        "material": material(&sources, &[]),
-    });
-    let mut cost = 0;
-    let reply: RewriteReply =
-        call_json(&models.writer, prompts::REGENERATE, &input, &[], &mut cost).await?;
-    let mut proposed = bank.clone();
-    let mut answers: HashSet<String> = others.iter().map(|q| q.answer.to_lowercase()).collect();
-    let mut changed = Vec::new();
-    for rewritten in reply.questions {
-        let Some(question) = proposed
-            .questions
-            .iter_mut()
-            .find(|q| q.id == rewritten.id && replace.iter().any(|r| r.id == q.id))
-        else {
-            continue;
-        };
-        let (Some(text), Some(answer)) = (
-            valid_text(&rewritten.question, MAX_QUESTION_CHARS),
-            valid_text(&rewritten.answer, MAX_ANSWER_CHARS),
-        ) else {
-            continue;
-        };
-        if !answers.insert(answer.to_lowercase()) || changed.contains(&question.id) {
-            continue;
+    let others_json: Vec<Value> = others
+        .iter()
+        .map(|q| json!({ "question": q.question, "answer": q.answer }))
+        .collect();
+    let material = material(&sources, &as_documents);
+    let documents = &documents;
+    // "Regenerate all": chunks written at once
+    let calls = replace.chunks(REGENERATE_CHUNK).map(|chunk| {
+        let input = json!({
+            "topic": brief.topic_text(),
+            "age_ranges": names,
+            "difficulty": brief.difficulty.unwrap_or(Difficulty::Medium),
+            "language": if brief.language == "he" { "Hebrew" } else { "English" },
+            "replace": chunk
+                .iter()
+                .map(|q| json!({ "id": q.id, "question": q.question, "answer": q.answer }))
+                .collect::<Vec<_>>(),
+            "others": others_json,
+            "one_word_answers": brief.activities.contains(&ModuleKind::WordPuzzles),
+            "general_knowledge": brief.allow_general_knowledge || sources.is_empty(),
+            "material": material,
+        });
+        async move {
+            let mut cost = 0;
+            let reply = call_json::<_, RewriteReply>(
+                &models.writer,
+                prompts::REGENERATE,
+                &input,
+                documents,
+                &mut cost,
+            )
+            .await;
+            (reply, cost)
         }
-        question.question = text;
-        question.answer = answer;
-        question.source_ref = if sources.is_empty() {
-            None
-        } else {
-            clean_source_ref(rewritten.source_ref)
-        };
-        changed.push(question.id);
+    });
+    let results = futures::future::join_all(calls).await;
+    let cost: i64 = results.iter().map(|(_, cost)| cost).sum();
+    if cost > 0 {
+        log::info!("AI Creator regenerate cost {cost} µ$");
+    }
+    let rewritten = merge_replies(results)?;
+
+    let replace_ids: Vec<QuestionId> = replace.iter().map(|q| q.id).collect();
+    let candidates = valid_rewrites(rewritten, &replace_ids, !sources.is_empty());
+    let accepted = unique_rewrites(&bank.questions, candidates);
+
+    let mut proposed = bank.clone();
+    let mut changed = Vec::new();
+    for question in &mut proposed.questions {
+        if let Some((id, text, answer, source_ref)) =
+            accepted.iter().find(|(id, ..)| *id == question.id)
+        {
+            question.question.clone_from(text);
+            question.answer.clone_from(answer);
+            question.source_ref.clone_from(source_ref);
+            changed.push(*id);
+        }
     }
     proposed.compute_fits();
     Ok(ProposedBank {
@@ -1226,6 +1356,85 @@ pub async fn regenerate<M: ChatModel>(
         changed,
         sources_expired,
     })
+}
+
+/// The questions of every usable reply. An upstream failure fails it all; unusable replies
+/// are skipped as long as one reply could be used.
+fn merge_replies(
+    results: Vec<(Result<RewriteReply, CallError>, i64)>,
+) -> Result<Vec<RewrittenQuestion>, CallError> {
+    let mut rewritten = Vec::new();
+    let mut any_ok = false;
+    for (reply, _) in results {
+        match reply {
+            Ok(reply) => {
+                any_ok = true;
+                rewritten.extend(reply.questions);
+            }
+            Err(CallError::Upstream) => return Err(CallError::Upstream),
+            Err(CallError::Invalid) => {
+                log::warn!("AI Creator: an unusable regenerate reply; skipping its questions");
+            }
+        }
+    }
+    if any_ok {
+        Ok(rewritten)
+    } else {
+        Err(CallError::Invalid)
+    }
+}
+
+/// A rewrite of one question: its id, question, answer and `source_ref`
+type Rewrite = (QuestionId, String, String, Option<String>);
+
+/// The first valid rewrite of each question in `replace`
+fn valid_rewrites(
+    rewritten: Vec<RewrittenQuestion>,
+    replace: &[QuestionId],
+    has_sources: bool,
+) -> Vec<Rewrite> {
+    let mut rewrites: Vec<Rewrite> = Vec::new();
+    for rewritten in rewritten {
+        if !replace.contains(&rewritten.id) || rewrites.iter().any(|(id, ..)| *id == rewritten.id) {
+            continue;
+        }
+        let (Some(text), Some(answer)) = (
+            valid_text(&rewritten.question, MAX_QUESTION_CHARS),
+            valid_text(&rewritten.answer, MAX_ANSWER_CHARS),
+        ) else {
+            continue;
+        };
+        let source_ref = if has_sources {
+            clean_source_ref(rewritten.source_ref)
+        } else {
+            None
+        };
+        rewrites.push((rewritten.id, text, answer, source_ref));
+    }
+    rewrites
+}
+
+/// Keep the rewrites whose answers stay unique (case-insensitive) in the bank they make:
+/// unique among themselves and against every question that isn't rewritten. A dropped rewrite
+/// leaves its question's old answer, which may clash with another rewrite, so this repeats
+/// until nothing clashes.
+fn unique_rewrites(questions: &[Question], mut rewrites: Vec<Rewrite>) -> Vec<Rewrite> {
+    loop {
+        let mut seen: HashSet<String> = questions
+            .iter()
+            .filter(|q| !rewrites.iter().any(|(id, ..)| *id == q.id))
+            .map(|q| q.answer.to_lowercase())
+            .collect();
+        let clash = rewrites
+            .iter()
+            .position(|(_, _, answer, _)| !seen.insert(answer.to_lowercase()));
+        match clash {
+            Some(at) => {
+                rewrites.remove(at);
+            }
+            None => return rewrites,
+        }
+    }
 }
 
 /// Propose one-word answers for the questions that don't fit Word Puzzles. Nothing is saved.
@@ -1313,6 +1522,13 @@ mod tests {
     }
 
     #[test]
+    fn hebrew_text_is_detected() {
+        assert!(mostly_hebrew("[Page 1]\nהכונח גח לש תורונה 8 םימי"));
+        assert!(!mostly_hebrew("[Page 1]\nChanukah lasts eight days. נר"));
+        assert!(!mostly_hebrew(""));
+    }
+
+    #[test]
     fn steps_follow_the_brief() {
         let mut brief = AssessReviewBrief::default();
         assert_eq!(next_step(&brief), ChatStep::Type);
@@ -1381,6 +1597,91 @@ mod tests {
         assert_eq!(brief.language, "he");
         assert_eq!(brief.difficulty, Some(Difficulty::Hard));
         assert_eq!(brief.age_ranges, vec![AgeRangeId(Uuid::from_u128(1))]);
+    }
+
+    #[test]
+    fn turns_that_reach_the_model() {
+        let mut brief = complete_brief();
+        brief.theme = Some(ThemeId::Purim);
+        assert!(!turn_needs_model(&brief, false, "Use these"));
+        assert!(!turn_needs_model(&brief, true, ""), "typed but empty");
+        assert!(turn_needs_model(&brief, true, "make it harder"));
+        // the theme pick on Ready
+        brief.theme = None;
+        assert!(turn_needs_model(&brief, false, ""));
+        brief.activities.clear();
+        assert!(
+            !turn_needs_model(&brief, false, ""),
+            "not Ready: no theme pick"
+        );
+        // the estimate
+        brief.source_ids = vec![Uuid::from_u128(9)];
+        assert!(turn_needs_model(&brief, false, ""));
+        brief.source_capacity = Some(30);
+        assert!(!turn_needs_model(&brief, false, ""));
+        brief.source_capacity = None;
+        brief.allow_general_knowledge = true;
+        assert!(!turn_needs_model(&brief, false, ""));
+    }
+
+    #[test]
+    fn rewrites_keep_answers_unique() {
+        let question = |n: u128, answer: &str| Question {
+            id: QuestionId(Uuid::from_u128(n)),
+            question: format!("Q{n}"),
+            answer: answer.into(),
+            fits: Vec::new(),
+            source_ref: None,
+        };
+        let bank = vec![
+            question(1, "Esther"),
+            question(2, "Haman"),
+            question(3, "Mordechai"),
+        ];
+        let rewrite = |n: u128, answer: &str| {
+            (
+                QuestionId(Uuid::from_u128(n)),
+                format!("New Q{n}"),
+                answer.to_owned(),
+                None,
+            )
+        };
+        // 1 may take 2's old answer, since 2 is rewritten too
+        let kept = unique_rewrites(&bank, vec![rewrite(1, "haman"), rewrite(2, "Purim")]);
+        assert_eq!(kept.len(), 2);
+        // 1 → "mordechai" clashes with 3, which isn't rewritten
+        let kept = unique_rewrites(&bank, vec![rewrite(1, "mordechai"), rewrite(2, "Purim")]);
+        assert_eq!(kept, vec![rewrite(2, "Purim")]);
+        // 2's rewrite clashes with 1's and is dropped; 2 keeps "Haman", so 1's goes too
+        let kept = unique_rewrites(&bank, vec![rewrite(1, "Haman"), rewrite(2, "haman")]);
+        assert!(kept.is_empty(), "{kept:?}");
+    }
+
+    #[test]
+    fn regenerate_chunks_merge() {
+        let reply = |n: u128| {
+            Ok(RewriteReply {
+                questions: vec![RewrittenQuestion {
+                    id: QuestionId(Uuid::from_u128(n)),
+                    question: "Q".into(),
+                    answer: "A".into(),
+                    source_ref: None,
+                }],
+            })
+        };
+        // an unusable chunk is skipped when another worked
+        let merged = merge_replies(vec![(reply(1), 1), (Err(CallError::Invalid), 1)]).unwrap();
+        assert_eq!(merged.len(), 1);
+        // all unusable: fails
+        assert_eq!(
+            merge_replies(vec![(Err(CallError::Invalid), 0)]).err(),
+            Some(CallError::Invalid)
+        );
+        // an upstream failure fails it all
+        assert_eq!(
+            merge_replies(vec![(reply(1), 1), (Err(CallError::Upstream), 0)]).err(),
+            Some(CallError::Upstream)
+        );
     }
 
     #[tokio::test]

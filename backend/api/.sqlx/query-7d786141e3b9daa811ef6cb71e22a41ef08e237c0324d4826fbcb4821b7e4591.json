@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id, name, kind, bytes, text, pages\nfrom ai_creator_source\nwhere user_id = $1 and id = any($2)\n",
+  "query": "\nselect id, name, kind, case when $3 then bytes end as \"bytes?\", text, pages\nfrom ai_creator_source\nwhere user_id = $1 and id = any($2)\n",
   "describe": {
     "columns": [
       {
@@ -38,14 +38,9 @@
       },
       {
         "ordinal": 3,
-        "name": "bytes",
+        "name": "bytes?",
         "type_info": "Bytea",
-        "origin": {
-          "Table": {
-            "table": "ai_creator_source",
-            "name": "bytes"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 4,
@@ -73,17 +68,18 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "UuidArray"
+        "UuidArray",
+        "Bool"
       ]
     },
     "nullable": [
       false,
       false,
       false,
-      true,
+      null,
       false,
       true
     ]
   },
-  "hash": "0910079feef815f1dfa65fde32bbadb7fd5283bc32d4c250db313e789ea3d736"
+  "hash": "7d786141e3b9daa811ef6cb71e22a41ef08e237c0324d4826fbcb4821b7e4591"
 }

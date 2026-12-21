@@ -11,7 +11,9 @@ use uuid::Uuid;
 /// Sources are kept this many days (unless an unfinished job uses them)
 const SOURCE_DAYS: i32 = 7;
 /// How long one `advance` may hold a job
-const LEASE_SECONDS: f64 = 150.0;
+const LEASE_SECONDS: f64 = 240.0;
+/// A job older than this counts as finished when cleaning up sources
+const JOB_DAYS: i32 = 30;
 
 /// A stored source
 #[derive(Debug, Clone)]
@@ -63,7 +65,8 @@ returning id
     Ok(row.id)
 }
 
-/// Delete sources older than [`SOURCE_DAYS`] unless an unfinished job uses them.
+/// Delete sources older than [`SOURCE_DAYS`] unless an unfinished job uses them (a job older
+/// than [`JOB_DAYS`] counts as finished).
 pub async fn cleanup_sources(pool: &PgPool) -> sqlx::Result<()> {
     sqlx::query!(
         //language=SQL
@@ -72,10 +75,13 @@ delete from ai_creator_source s
 where s.created_at < now() - make_interval(days => $1)
   and not exists (
     select 1 from ai_creator_job j
-    where s.id = any(j.source_ids) and coalesce((j.state->>'done')::boolean, false) = false
+    where s.id = any(j.source_ids)
+      and coalesce((j.state->>'done')::boolean, false) = false
+      and j.created_at > now() - make_interval(days => $2)
   )
 "#,
         SOURCE_DAYS,
+        JOB_DAYS,
     )
     .execute(pool)
     .await?;
@@ -83,21 +89,23 @@ where s.created_at < now() - make_interval(days => $1)
 }
 
 /// The user's sources with these ids (missing or someone else's are left out), in the order
-/// asked for.
+/// asked for. The PDF bytes are read only `with_bytes`.
 pub async fn get_sources(
     pool: &PgPool,
     user_id: UserId,
     ids: &[Uuid],
+    with_bytes: bool,
 ) -> sqlx::Result<Vec<StoredSource>> {
     let rows = sqlx::query!(
         //language=SQL
         r#"
-select id, name, kind, bytes, text, pages
+select id, name, kind, case when $3 then bytes end as "bytes?", text, pages
 from ai_creator_source
 where user_id = $1 and id = any($2)
 "#,
         user_id.0,
         ids,
+        with_bytes,
     )
     .fetch_all(pool)
     .await?;
@@ -257,4 +265,26 @@ pub async fn save_job(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// The user's newest unfinished job for this JIG
+pub async fn unfinished_job(
+    pool: &PgPool,
+    user_id: UserId,
+    jig_id: JigId,
+) -> sqlx::Result<Option<AiCreatorJobId>> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+select id from ai_creator_job
+where jig_id = $1 and user_id = $2 and coalesce((state->>'done')::boolean, false) = false
+order by created_at desc
+limit 1
+"#,
+        jig_id.0,
+        user_id.0,
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|row| AiCreatorJobId(row.id)))
 }

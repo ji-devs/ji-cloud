@@ -185,6 +185,8 @@ const fn is_public_v6(ip: Ipv6Addr) -> bool {
         || (first & 0xffc0) == 0xfe80 // link-local
         || (first & 0xffc0) == 0xfec0 // site-local (deprecated)
         || first == 0x2001 && ip.segments()[1] == 0x0db8 // documentation
+        || first == 0x2001 && ip.segments()[1] == 0x0000 // Teredo (embeds an IPv4 address)
+        || first == 0x2002 // 6to4 (embeds an IPv4 address)
         || first == 0x0064 && ip.segments()[1] == 0xff9b) // NAT64
 }
 
@@ -225,6 +227,8 @@ pub async fn read_link(raw_url: &str) -> Result<ReadSource, SourceError> {
         let client = reqwest::Client::builder()
             .timeout(LINK_TIMEOUT)
             .redirect(reqwest::redirect::Policy::none())
+            // a proxy would connect for us, to an address we didn't check
+            .no_proxy()
             .resolve(&host, addr)
             .user_agent("JigziAICreator/1.0")
             .build()
@@ -452,10 +456,18 @@ mod tests {
             "::ffff:127.0.0.1",
             "::ffff:10.0.0.1",
             "224.0.0.1",
+            "2002:7f00:1::1",
+            "2002:a00:1::",
+            "2001:0:4136:e378:8000:63bf:3fff:fdd2",
         ] {
             assert!(!is_public_ip(ip.parse().unwrap()), "{ip}");
         }
-        for ip in ["8.8.8.8", "151.101.1.69", "2606:4700::6810:84e5"] {
+        for ip in [
+            "8.8.8.8",
+            "151.101.1.69",
+            "2606:4700::6810:84e5",
+            "2001:4860:4860::8888",
+        ] {
             assert!(is_public_ip(ip.parse().unwrap()), "{ip}");
         }
     }

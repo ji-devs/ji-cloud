@@ -1,14 +1,14 @@
 //! AI Creator with a scripted model: chat steps, a build advanced through all five steps,
 //! failure and resume, the lease, regenerate and shorten. Never calls the API.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use http::StatusCode;
 use ji_cloud_api::service::ai_creator::{self, fake::FakeChat, Models};
 use shared::{
     config::RemoteTarget,
     domain::{
-        ai_creator::{ChatRequest, ChatStep},
+        ai_creator::{ChatRequest, ChatResponse, ChatStep},
         asset::DraftOrLive,
         jig::{
             assess_review::{AssessReviewBrief, QuestionBankResponse, JIG_TYPE_ASSESS_REVIEW},
@@ -19,7 +19,10 @@ use shared::{
         user::UserId,
     },
 };
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{
+    postgres::{PgConnectOptions, PgPoolOptions},
+    PgPool,
+};
 use uuid::Uuid;
 
 use crate::{
@@ -50,6 +53,35 @@ fn turn(brief: AssessReviewBrief, text: &str, typed: bool) -> ChatRequest {
     }
 }
 
+/// A chat turn; `gated` counts the turns that reached the rate limit check
+async fn say(
+    db: &PgPool,
+    models: &Models<FakeChat>,
+    req: ChatRequest,
+    gated: &AtomicUsize,
+) -> ChatResponse {
+    ai_creator::chat(db, models, user(), RemoteTarget::Local, req, || {
+        gated.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    })
+    .await
+    .unwrap()
+}
+
+async fn bank(port: u16, jig_id: JigId) -> anyhow::Result<QuestionBankResponse> {
+    Ok(reqwest::Client::new()
+        .get(format!(
+            "http://0.0.0.0:{port}/v1/jig/{}/question-bank/draft",
+            jig_id.0
+        ))
+        .login()
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?)
+}
+
 #[sqlx::test]
 async fn chat_build_and_bank(
     pool_opts: PgPoolOptions,
@@ -67,74 +99,49 @@ async fn chat_build_and_bank(
     let client = reqwest::Client::new();
     let models = models();
     let target = RemoteTarget::Local;
+    let gated = AtomicUsize::new(0);
 
     // Without a key (the test settings have none) the routes are off: 501, after auth.
     let resp = client
-        .get(&format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
+        .get(format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
         .send()
         .await?;
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
     let resp = client
-        .get(&format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
+        .get(format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
         .login()
         .send()
         .await?;
     assert_eq!(resp.status(), StatusCode::NOT_IMPLEMENTED);
 
     // --- chat ---
-    let res = ai_creator::chat(
-        &db,
-        &models,
-        user(),
-        target,
-        turn(Default::default(), "", false),
-    )
-    .await
-    .unwrap();
+    let res = say(&db, &models, turn(Default::default(), "", false), &gated).await;
     assert_eq!(res.step, ChatStep::Type);
     assert!(!res.ready);
 
     let mut brief = res.brief;
     brief.jig_type = Some(JIG_TYPE_ASSESS_REVIEW.into());
-    let res = ai_creator::chat(
-        &db,
-        &models,
-        user(),
-        target,
-        turn(brief, "Assess & Review", false),
-    )
-    .await
-    .unwrap();
+    let res = say(&db, &models, turn(brief, "Assess & Review", false), &gated).await;
     assert_eq!(res.step, ChatStep::Start);
-    // a chip turn doesn't call the model
+    // a chip turn doesn't call the model, and isn't counted
     assert_eq!(models.fast.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(gated.load(Ordering::SeqCst), 0);
 
     // typed text: the model reads the topic
-    let res = ai_creator::chat(
-        &db,
-        &models,
-        user(),
-        target,
-        turn(res.brief, "Hanukkah", true),
-    )
-    .await
-    .unwrap();
+    let res = say(&db, &models, turn(res.brief, "Hanukkah", true), &gated).await;
     assert_eq!(res.brief.topic.as_deref(), Some("Hanukkah"));
     assert_eq!(res.step, ChatStep::Start, "the age group is still missing");
+    assert_eq!(gated.load(Ordering::SeqCst), 1, "typed text is counted");
 
     let mut brief = res.brief;
     brief.age_ranges = vec![AgeRangeId(Uuid::parse_str(AGE_0_12)?)];
-    let res = ai_creator::chat(&db, &models, user(), target, turn(brief, "0-12", false))
-        .await
-        .unwrap();
+    let res = say(&db, &models, turn(brief, "0-12", false), &gated).await;
     assert_eq!(res.step, ChatStep::Sources);
 
     let mut brief = res.brief;
     brief.sources_done = true;
     brief.question_count = Some(20);
-    let res = ai_creator::chat(&db, &models, user(), target, turn(brief, "20", false))
-        .await
-        .unwrap();
+    let res = say(&db, &models, turn(brief, "20", false), &gated).await;
     assert_eq!(res.step, ChatStep::Activities);
 
     let mut brief = res.brief;
@@ -145,20 +152,28 @@ async fn chat_build_and_bank(
         ModuleKind::WordPuzzles,
         ModuleKind::DragDrop,
     ];
-    let res = ai_creator::chat(
-        &db,
-        &models,
-        user(),
-        target,
-        turn(brief, "Use these 4", false),
-    )
-    .await
-    .unwrap();
+    let res = say(&db, &models, turn(brief, "Use these 4", false), &gated).await;
     assert_eq!(res.step, ChatStep::Ready);
     assert!(res.ready);
     assert!(res.missing.is_empty());
     assert_eq!(res.theme_preview, Some(ThemeId::IlluminatingHanukkah));
     assert!(!res.brief.activities.contains(&ModuleKind::DragDrop));
+    assert_eq!(gated.load(Ordering::SeqCst), 2, "the theme pick is counted");
+    // with the theme picked, the same chip turn is free
+    let again = say(
+        &db,
+        &models,
+        turn(res.brief.clone(), "Use these 4", false),
+        &gated,
+    )
+    .await;
+    assert_eq!(again.step, ChatStep::Ready);
+    assert_eq!(gated.load(Ordering::SeqCst), 2);
+    // a cleared theme can't be had for free
+    let mut cleared = res.brief.clone();
+    cleared.theme = None;
+    say(&db, &models, turn(cleared, "Use these 4", false), &gated).await;
+    assert_eq!(gated.load(Ordering::SeqCst), 3);
 
     // --- build ---
     let built = ai_creator::build(&db, user(), target, res.brief.clone())
@@ -170,6 +185,10 @@ async fn chat_build_and_bank(
             .await
             .is_err()
     );
+
+    // the owner sees the unfinished build on the bank (AR6 can resume it)
+    let before = bank(port, built.jig_id).await?;
+    assert_eq!(before.unfinished_job, Some(built.job_id));
 
     // step 1, then two batches of 10, then a scripted failure in the check
     let status = ai_creator::advance(&db, &models, user(), built.job_id)
@@ -234,17 +253,8 @@ async fn chat_build_and_bank(
     assert!(again.done);
 
     // The JIG: a cover and four activities, the bank, the theme
-    let bank: QuestionBankResponse = client
-        .get(&format!(
-            "http://0.0.0.0:{port}/v1/jig/{}/question-bank/draft",
-            built.jig_id.0
-        ))
-        .login()
-        .send()
-        .await?
-        .error_for_status()?
-        .json()
-        .await?;
+    let bank = bank(port, built.jig_id).await?;
+    assert_eq!(bank.unfinished_job, None, "the build is done");
     assert_eq!(bank.bank.questions.len(), 20);
     assert_eq!(bank.bank.brief.theme, Some(ThemeId::IlluminatingHanukkah));
     let kinds: Vec<ModuleKind> = bank.activities.iter().map(|a| a.kind).collect();
@@ -265,7 +275,7 @@ async fn chat_build_and_bank(
     assert_eq!(per_play, vec![5, 4, 5, 5]);
 
     let jig: serde_json::Value = client
-        .get(&format!(
+        .get(format!(
             "http://0.0.0.0:{port}/v1/jig/{}/draft",
             built.jig_id.0
         ))
@@ -319,7 +329,7 @@ async fn chat_build_and_bank(
         .collect();
     questions[1]["answer"] = serde_json::json!("the great revolt");
     client
-        .put(&format!(
+        .put(format!(
             "http://0.0.0.0:{port}/v1/jig/{}/question-bank",
             jig_id.0
         ))
@@ -341,5 +351,108 @@ async fn chat_build_and_bank(
         .await
         .is_err());
     let _ = DraftOrLive::Draft;
+    Ok(())
+}
+
+/// A brief ready to build: 20 questions, Matching, no sources
+fn ready_brief() -> AssessReviewBrief {
+    AssessReviewBrief {
+        jig_type: Some(JIG_TYPE_ASSESS_REVIEW.into()),
+        topic: Some("Purim".into()),
+        age_ranges: vec![AgeRangeId(Uuid::parse_str(AGE_0_12).unwrap())],
+        sources_done: true,
+        question_count: Some(20),
+        activities: vec![ModuleKind::Matching],
+        ..Default::default()
+    }
+}
+
+#[sqlx::test]
+async fn dry_runs_and_giving_up(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let models = models();
+    let target = RemoteTarget::Local;
+
+    // The model runs dry after one batch: two empty batches in a row, then on with 10
+    let built = ai_creator::build(&db, user(), target, ready_brief())
+        .await
+        .unwrap();
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.step, 2);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.questions_written, 10);
+    models.writer.dry.store(true, Ordering::SeqCst);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert!(status.error.is_none());
+    assert_eq!(status.step, 2, "one empty batch: try again");
+    let mut status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert!(status.error.is_none(), "{:?}", status.error);
+    assert_eq!(status.step, 3, "run dry with 10: check what there is");
+    while !status.done {
+        status = ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+        assert!(status.error.is_none(), "{:?}", status.error);
+    }
+    assert_eq!(status.total, 10);
+    assert_eq!(bank(port, built.jig_id).await?.bank.questions.len(), 10);
+
+    // Dry from the start: fewer than 5 questions fails the step
+    let built = ai_creator::build(&db, user(), target, ready_brief())
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+    }
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(
+        status.error.map(|e| e.code).as_deref(),
+        Some("no_questions")
+    );
+    assert_eq!(
+        bank(port, built.jig_id).await?.unfinished_job,
+        Some(built.job_id)
+    );
+
+    // After 40 calls that reached the model, the job stops for good
+    sqlx::query(
+        "update ai_creator_job set state = jsonb_set(state, '{model_calls}', '40') where id = $1",
+    )
+    .bind(built.job_id.0)
+    .execute(&db)
+    .await?;
+    models.writer.dry.store(false, Ordering::SeqCst);
+    let calls = models.writer.calls.load(Ordering::SeqCst);
+    for _ in 0..2 {
+        let status = ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+        assert_eq!(status.error.map(|e| e.code).as_deref(), Some("gave_up"));
+        assert!(!status.done);
+    }
+    assert_eq!(models.writer.calls.load(Ordering::SeqCst), calls);
     Ok(())
 }
