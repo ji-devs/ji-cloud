@@ -336,6 +336,19 @@ pub enum AssetRoute {
     // RedirectToJig(String),
     Edit(AssetEditRoute),
     Play(AssetPlayRoute),
+    /// AI Creator (AR0–AR6)
+    AiCreator(AiCreatorRoute),
+}
+
+/// AI Creator pages
+#[derive(Debug, Clone, PartialEq)]
+pub enum AiCreatorRoute {
+    /// The chat (AR0–AR5)
+    Landing,
+    /// A build in progress (AR6), so it survives a reload
+    Job(shared::domain::ai_creator::AiCreatorJobId),
+    /// AR0–AR6 against mocked data
+    Debug,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -646,6 +659,16 @@ impl Route {
             ["admin"] => Self::Admin(AdminRoute::Landing),
             // ["jig", "edit", path] => Self::Asset(AssetRoute::RedirectToJig(path.to_string())),
             ["asset", "edit", "studio"] => Self::Asset(AssetRoute::Studio),
+            ["asset", "edit", "ai-creator"] => {
+                Self::Asset(AssetRoute::AiCreator(AiCreatorRoute::Landing))
+            }
+            ["asset", "edit", "ai-creator", "debug"] => {
+                Self::Asset(AssetRoute::AiCreator(AiCreatorRoute::Debug))
+            }
+            ["asset", "edit", "ai-creator", "job", job_id] => match job_id.parse() {
+                Ok(job_id) => Self::Asset(AssetRoute::AiCreator(AiCreatorRoute::Job(job_id))),
+                Err(_) => Self::NotFound,
+            },
             ["asset", "edit", "jig-gallery"] => Self::Asset(AssetRoute::JigGallery),
             ["asset", "edit", "playlist-gallery"] => Self::Asset(AssetRoute::PlaylistGallery),
             ["asset", "edit", "resource-gallery"] => Self::Asset(AssetRoute::ResourceGallery),
@@ -1055,6 +1078,11 @@ impl From<&Route> for String {
             },
             Route::Asset(route) => match route {
                 AssetRoute::Studio => "/asset/edit/studio".to_string(),
+                AssetRoute::AiCreator(route) => match route {
+                    AiCreatorRoute::Landing => "/asset/edit/ai-creator".to_string(),
+                    AiCreatorRoute::Debug => "/asset/edit/ai-creator/debug".to_string(),
+                    AiCreatorRoute::Job(job_id) => format!("/asset/edit/ai-creator/job/{job_id}"),
+                },
                 AssetRoute::JigGallery => "/asset/edit/jig-gallery".to_string(),
                 AssetRoute::PlaylistGallery => "/asset/edit/playlist-gallery".to_string(),
                 AssetRoute::ResourceGallery => "/asset/edit/resource-gallery".to_string(),

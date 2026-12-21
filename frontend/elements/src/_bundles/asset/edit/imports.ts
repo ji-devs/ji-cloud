@@ -81,3 +81,10 @@ import "@elements/module/video/youtube-thumbnail";
 
 import "@elements/entry/home/home/search-results/search-results";
 import "@elements/entry/home/home/search-results/search-results-section";
+
+// AI Creator (AR0–AR6)
+import "@elements/entry/asset/ai-creator/page";
+import "@elements/entry/asset/ai-creator/chat";
+import "@elements/entry/asset/ai-creator/widgets";
+import "@elements/entry/asset/ai-creator/brief";
+import "@elements/entry/asset/ai-creator/building";
