@@ -11,8 +11,6 @@
 
 use serde_json::{json, Value};
 
-use crate::service::recraft::GENERATE_ASPECT_RATIOS;
-
 /// New images per message: one change, one new image
 pub const MAX_EDITS_PER_TURN: usize = 1;
 /// Tool calls per message: a failed one may be tried once more
@@ -57,9 +55,9 @@ one that keeps nothing of the current picture (\"start over\", \"make a whole ne
 `prompt` describes the whole new picture: its subject, composition and style or medium. Match \
 the library image's style unless the admin asks otherwise (for clip-art, drawings, icons or \
 stickers e.g. \"flat vector clip-art illustration, clean bold shapes, simple shading\"; for a \
-sticker add \"isolated on a plain white background\"). The new picture keeps the current one's \
-shape unless you pass `aspect_ratio`. If in doubt, edit instead: changing what's in the picture, \
-even a lot, is an edit.";
+sticker add \"isolated on a plain white background\"). The new picture has the same size and \
+shape as the original. If in doubt, edit instead: changing what's in the picture, even a lot, is \
+an edit.";
 
 const NO_GENERATE: &str = "\
 There is no tool to generate a brand-new picture here. When the admin wants one, use edit_image \
@@ -124,11 +122,6 @@ pub fn definitions(available: Available) -> Vec<Value> {
                         "type": "string",
                         "maxLength": MAX_PROMPT_CHARS,
                         "description": "A complete description of the whole new picture: subject, composition, style or medium."
-                    },
-                    "aspect_ratio": {
-                        "type": "string",
-                        "enum": GENERATE_ASPECT_RATIOS,
-                        "description": "The new picture's shape, width:height. Defaults to the current picture's."
                     }
                 },
                 "required": ["prompt"]
@@ -148,12 +141,10 @@ pub enum ToolCall {
         /// The variation label to edit, when given
         variation: Option<String>,
     },
-    /// Generate a brand-new picture with Recraft
+    /// Generate a brand-new picture with Recraft (at the original's size and shape)
     Generate {
         /// The whole new picture
         prompt: String,
-        /// One of [`GENERATE_ASPECT_RATIOS`], when given
-        aspect_ratio: Option<String>,
     },
 }
 
@@ -183,22 +174,9 @@ pub fn parse(name: &str, input: &Value, available: Available) -> Result<ToolCall
             instruction: text_field(input, "instruction")?,
             variation: optional_field(input, "variation"),
         }),
-        GENERATE_IMAGE if available.generate => {
-            let prompt = text_field(input, "prompt")?;
-            let aspect_ratio = optional_field(input, "aspect_ratio");
-            if let Some(ratio) = &aspect_ratio {
-                if !GENERATE_ASPECT_RATIOS.contains(&ratio.as_str()) {
-                    return Err(format!(
-                        "`aspect_ratio` must be one of {}",
-                        GENERATE_ASPECT_RATIOS.join(", ")
-                    ));
-                }
-            }
-            Ok(ToolCall::Generate {
-                prompt,
-                aspect_ratio,
-            })
-        }
+        GENERATE_IMAGE if available.generate => Ok(ToolCall::Generate {
+            prompt: text_field(input, "prompt")?,
+        }),
         _ => Err(format!(
             "there is no tool called {name}; the tools are {}",
             definitions(available)
@@ -231,14 +209,9 @@ mod tests {
             })
         );
         assert_eq!(
-            parse(
-                GENERATE_IMAGE,
-                &json!({"prompt": "a lion", "aspect_ratio": "3:2"}),
-                BOTH
-            ),
+            parse(GENERATE_IMAGE, &json!({"prompt": " a lion "}), BOTH),
             Ok(ToolCall::Generate {
                 prompt: "a lion".into(),
-                aspect_ratio: Some("3:2".into())
             })
         );
         assert!(parse(EDIT_IMAGE, &json!({}), BOTH).is_err());
@@ -246,12 +219,6 @@ mod tests {
         assert!(parse(
             EDIT_IMAGE,
             &json!({"instruction": "x".repeat(MAX_PROMPT_CHARS + 1)}),
-            BOTH
-        )
-        .is_err());
-        assert!(parse(
-            GENERATE_IMAGE,
-            &json!({"prompt": "x", "aspect_ratio": "7:3"}),
             BOTH
         )
         .is_err());

@@ -1104,6 +1104,10 @@ struct Turn<'a, S, G, R, C> {
     run: ImageAiRunId,
     deadline: Instant,
     base: VariationRow,
+    /// The library image the session edits a copy of
+    image: ImageId,
+    /// Source's width and height (0 when unknown): every Gemini edit is sized from it
+    source_size: (u32, u32),
     /// The source is a transparent sticker: each result keeps a transparent background
     keep_transparency: bool,
     /// Entries in this run's `service_calls`
@@ -1165,6 +1169,12 @@ pub async fn send_message<S: FileStore, G: GeminiApi, R: RecraftApi, C: ChatMode
     .await?
     .is_some_and(|row| row.size == ImageSize::Sticker);
     let keep_transparency = is_sticker && all.iter().any(|v| v.is_source && v.has_alpha);
+    let source_size = all.iter().find(|v| v.is_source).map_or((0, 0), |v| {
+        (
+            u32::try_from(v.width).unwrap_or(0),
+            u32::try_from(v.height).unwrap_or(0),
+        )
+    });
     let base = all
         .into_iter()
         .find(|v| v.id == base_id && v.removed_at.is_none())
@@ -1217,6 +1227,8 @@ values ($1, $2, $3, $4, $5, $6, $7)
         run,
         deadline: Instant::now() + deadline,
         base,
+        image,
+        source_size,
         keep_transparency,
         service_calls: 0,
         edits: 0,
@@ -1548,13 +1560,10 @@ limit $3
                     .await?
                     .map(|made| made.map(|image| (from, image)))
             }
-            tools::ToolCall::Generate {
-                prompt,
-                aspect_ratio,
-            } => {
+            tools::ToolCall::Generate { prompt } => {
                 self.attempts += 1;
                 let from = self.base.clone();
-                self.generate(&from, prompt, aspect_ratio)
+                self.generate(prompt)
                     .await?
                     .map(|made| made.map(|image| (from, image)))
             }
@@ -1564,6 +1573,9 @@ limit $3
             Ok(Err(text)) => return Ok(Ok((text, true))),
             Ok(Ok(made)) => made,
         };
+        // every version is exactly Source's size (the services draw fixed sizes)
+        let (width, height) = self.source_size;
+        let image = blocking(move || image.fit_to(width, height)).await??;
 
         let label = self.add_variation(&from, image, true).await?;
         self.edits += 1;
@@ -1607,18 +1619,18 @@ limit $3
         from: &VariationRow,
         instruction: String,
     ) -> CallResult<GeneratedImage> {
-        let (width, height) = (
-            u32::try_from(from.width).unwrap_or(0),
-            u32::try_from(from.height).unwrap_or(0),
-        );
+        let (width, height) = self.shape_of(from);
         let edit = GeminiEdit {
             instruction,
             aspect_ratio: (width > 0 && height > 0)
                 .then(|| nearest_aspect_ratio(width, height, gemini::ASPECT_RATIOS)),
-            image_size: GeminiSize::for_picture(width, height),
+            image_size: GeminiSize::for_source(self.source_size.0, self.source_size.1),
             transparent: self.keep_transparency,
         };
-        let url = fetch_url(self.store, from.is_source, &from.storage_key).await?;
+        let url = match self.gemini_url(from).await? {
+            Ok(url) => url,
+            Err(text) => return Ok(Ok(Err(text))),
+        };
         Ok(
             match self
                 .recorded_call(&Job::Gemini(edit), Some(&from.label()), Some(&url), false)
@@ -1632,23 +1644,62 @@ limit $3
         )
     }
 
-    /// Generate a brand-new picture with Recraft (nothing of `from` is sent: only its shape is
-    /// used). For a transparent sticker the result goes, as a Recraft-hosted URL (never through
-    /// here), straight to remove background.
-    async fn generate(
-        &mut self,
-        from: &VariationRow,
-        prompt: String,
-        aspect_ratio: Option<String>,
-    ) -> CallResult<GeneratedImage> {
-        let aspect_ratio = aspect_ratio.unwrap_or_else(|| {
-            nearest_aspect_ratio(
+    /// The URL Gemini fetches `from` by, checked against what it will fetch
+    /// ([`gemini::MAX_URL_BYTES`]) by the file's size alone (nothing is read). A library original
+    /// that's too big is swapped for the library's own resized copy (at most 1920×1080); a
+    /// session version that's too big can't be edited (`Ok(Err)`, for the assistant).
+    async fn gemini_url(&self, from: &VariationRow) -> Result<Result<String, String>, Error> {
+        let bucket = bucket_of(from.is_source, &from.storage_key);
+        let size = match self.store.size(bucket, &from.storage_key).await {
+            Ok(size) => Some(size),
+            Err(err) => {
+                // Gemini answers clearly if it is too big after all
+                log::warn!("AI edit: couldn't read a version's size: {err:#}");
+                None
+            }
+        };
+        if size.is_none_or(|size| size <= gemini::MAX_URL_BYTES) {
+            return Ok(Ok(
+                fetch_url(self.store, from.is_source, &from.storage_key).await?
+            ));
+        }
+        let megabytes = size.unwrap_or_default() / 1_000_000;
+        if bucket == Bucket::Media {
+            let resized = media_key(
+                MediaLibrary::Global,
+                self.image.0,
+                FileKind::ImagePng(PngImageFile::Resized),
+            );
+            log::info!(
+                "AI edit: the original is {megabytes} MB, over what Gemini fetches: sending the resized copy"
+            );
+            return Ok(Ok(fetch_url(self.store, true, &resized).await?));
+        }
+        Ok(Err(format!(
+            "{} is {megabytes} MB, over the 15 MB Gemini can fetch, so it can't be edited. Nothing was added: edit an earlier version instead.",
+            from.label()
+        )))
+    }
+
+    /// The size whose shape a service is asked for: Source's (every result is fitted to it),
+    /// or `from`'s when Source's isn't known
+    fn shape_of(&self, from: &VariationRow) -> (u32, u32) {
+        match self.source_size {
+            (0, _) | (_, 0) => (
                 u32::try_from(from.width).unwrap_or(0),
                 u32::try_from(from.height).unwrap_or(0),
-                GENERATE_ASPECT_RATIOS,
-            )
-            .to_owned()
-        });
+            ),
+            size => size,
+        }
+    }
+
+    /// Generate a brand-new picture with Recraft, in the shape nearest Source's (nothing of the
+    /// current picture is sent). For a transparent sticker the result goes, as a Recraft-hosted
+    /// URL (never through here), straight to remove background.
+    async fn generate(&mut self, prompt: String) -> CallResult<GeneratedImage> {
+        let base = self.base.clone();
+        let (width, height) = self.shape_of(&base);
+        let aspect_ratio = nearest_aspect_ratio(width, height, GENERATE_ASPECT_RATIOS).to_owned();
         let job = Job::Recraft(RecraftOp::Generate {
             prompt,
             aspect_ratio,
