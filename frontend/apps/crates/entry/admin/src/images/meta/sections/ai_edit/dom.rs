@@ -410,6 +410,16 @@ fn close_menu(target: Option<web_sys::EventTarget>) {
     }
 }
 
+/// The words beside the "thinking" animation: "Thinking" while the assistant decides, otherwise
+/// what's running (e.g. "Running Recraft inpaint"). The animated dots replace the ellipsis.
+fn thinking_label(status: Option<&str>) -> String {
+    match status.map(|s| s.trim().trim_end_matches('…').trim_end_matches("...")) {
+        None | Some("") => "Thinking".to_owned(),
+        Some(s) if s.starts_with("Asking the assistant") => "Thinking".to_owned(),
+        Some(s) => s.to_owned(),
+    }
+}
+
 fn bubble(kind: &str, text: &str) -> Dom {
     html!("image-ai-edit-bubble", {
         .prop("slot", "messages")
@@ -466,7 +476,7 @@ fn render_run(
             .prop("slot", "messages")
             .prop("kind", "assistant")
             .prop("busy", true)
-            .text(run.status_text.as_deref().unwrap_or("Working…"))
+            .text(&thinking_label(run.status_text.as_deref()))
             .children(lines)
             .child(html!("button-rect", {
                 .prop("slot", "actions")
@@ -582,7 +592,7 @@ fn messages_signal(state: &Rc<AiEdit>) -> impl Signal<Item = Vec<Dom>> {
                 .prop("slot", "messages")
                 .prop("kind", "assistant")
                 .prop("busy", true)
-                .text_signal(pending.status_text.signal_cloned().map(|t| t.unwrap_or_else(|| "Working…".to_owned())))
+                .text_signal(pending.status_text.signal_cloned().map(|t| thinking_label(t.as_deref())))
                 .child(html!("button-rect", {
                     .prop("slot", "actions")
                     .prop("kind", "text")

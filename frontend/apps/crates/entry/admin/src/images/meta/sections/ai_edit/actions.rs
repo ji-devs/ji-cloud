@@ -20,6 +20,32 @@ use utils::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 const POLL_MS: u32 = 1_500;
+
+/// What the page shows of a session, without its presigned URLs: equal keys draw the same page.
+fn session_key(session: &shared::domain::image::ai_edit::ImageAiSession) -> String {
+    let runs: Vec<_> = session
+        .runs
+        .iter()
+        .map(|r| {
+            (
+                r.id,
+                r.status,
+                r.status_text.clone(),
+                r.recraft_calls.len(),
+                r.cost_micro_usd,
+            )
+        })
+        .collect();
+    let variations: Vec<_> = session
+        .variations
+        .iter()
+        .map(|v| (v.id, v.saved_as_image_id))
+        .collect();
+    format!(
+        "{runs:?}{variations:?}{:?}{}",
+        session.current_variation_id, session.spend_micro_usd
+    )
+}
 /// How many polls to wait for a turn this tab didn't send (about 5.5 minutes: the server marks a
 /// run older than 5 minutes as interrupted)
 const MAX_POLLS: u32 = 220;
@@ -73,7 +99,16 @@ impl AiEdit {
                         .runs
                         .iter()
                         .any(|r| r.status == ImageAiRunStatus::Running);
-                    state.set_session(session);
+                    // redraw only when something changed (presigned URLs differ every fetch),
+                    // so the chat doesn't jump while the run is watched
+                    let changed = state
+                        .session
+                        .lock_ref()
+                        .as_ref()
+                        .map_or(true, |old| session_key(old) != session_key(&session));
+                    if changed {
+                        state.set_session(session);
+                    }
                     if !running {
                         break;
                     }
