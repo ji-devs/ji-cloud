@@ -58,15 +58,15 @@ pub enum ImageSize {
 }
 
 impl ImageSize {
-    /// The size for editing a session whose library original (Source) is `width`×`height`: 1K
-    /// for a picture up to 1400 px on its long side, otherwise 2K (never more: Jigzi shows
+    /// The size to ask for when the new version will be `width`×`height` (it's fitted to exactly
+    /// that afterwards): 1K up to 1400 px on the long side, otherwise 2K (never more: Jigzi shows
     /// pictures at most 1920×1080).
     ///
-    /// Go by Source, never by the version being edited: a 1K or 2K result is up to 1376 or 2752 px
-    /// long (at 16:9 or 9:16), so sizing each edit from the last would climb a size each time,
-    /// until a version is too big for Gemini to fetch.
+    /// Go by that target, never by what Gemini drew last: a 1K or 2K result is up to 1376 or
+    /// 2752 px long (at 16:9 or 9:16), so sizing each edit from the last result would climb a size
+    /// each time, until a version is too big for Gemini to fetch.
     #[must_use]
-    pub const fn for_source(width: u32, height: u32) -> Self {
+    pub const fn for_target(width: u32, height: u32) -> Self {
         let long = if width > height { width } else { height };
         if long <= 1400 {
             Self::K1
@@ -588,13 +588,13 @@ mod tests {
 
     #[test]
     fn sizes() {
-        assert_eq!(ImageSize::for_source(0, 0), ImageSize::K1);
-        assert_eq!(ImageSize::for_source(384, 256), ImageSize::K1);
+        assert_eq!(ImageSize::for_target(0, 0), ImageSize::K1);
+        assert_eq!(ImageSize::for_target(384, 256), ImageSize::K1);
         // a 1K result at 9:16 (seen live): still 1K
-        assert_eq!(ImageSize::for_source(756, 1344), ImageSize::K1);
-        assert_eq!(ImageSize::for_source(1500, 2000), ImageSize::K2);
+        assert_eq!(ImageSize::for_target(756, 1344), ImageSize::K1);
+        assert_eq!(ImageSize::for_target(1500, 2000), ImageSize::K2);
         // never 4K
-        assert_eq!(ImageSize::for_source(3060, 5440), ImageSize::K2);
+        assert_eq!(ImageSize::for_target(3060, 5440), ImageSize::K2);
     }
 
     #[test]

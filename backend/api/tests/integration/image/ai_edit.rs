@@ -1354,6 +1354,89 @@ async fn sizes_stay_fetchable(
     Ok(())
 }
 
+/// A size the admin asks for ("show more of the landscape", "make it 512x512") is honoured, and
+/// later versions keep it.
+#[sqlx::test]
+async fn asked_for_sizes(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (db, store) = setup(pool_opts, conn_opts).await;
+    let session = service::start_session(&db, &store, source(), user())
+        .await
+        .any()?;
+    let gemini = FakeGemini::default();
+    let recraft = FakeRecraft::default();
+    let mut send = |calls: Vec<(&'static str, Value)>| {
+        let chat = FakeChat::new(vec![tool_uses(&calls), end("ok")]);
+        let (db, store, gemini, recraft) = (&db, &store, &gemini, &recraft);
+        async move {
+            let out = service::send_message(
+                db,
+                store,
+                &both(gemini, recraft),
+                &chat,
+                source(),
+                session.id,
+                user(),
+                &message("go", None),
+                DEADLINE,
+            )
+            .await
+            .any()?;
+            anyhow::Ok((out, chat.requests()))
+        }
+    };
+
+    // twice as wide: Gemini is asked for the nearest shape (21:9), the result is exactly that size
+    let (out, _) = send(vec![(
+        "edit_image",
+        json!({"instruction": "Extend the landscape to the left and right.", "width": 768, "height": 256}),
+    )])
+    .await?;
+    let v1 = out.session.variations.last().unwrap();
+    assert_eq!((v1.width, v1.height), (768, 256));
+    assert_eq!(gemini.calls.lock().unwrap()[0].0.aspect_ratio, Some("21:9"));
+
+    // the next edit keeps it
+    let (out, _) = send(vec![("edit_image", json!({"instruction": "x"}))]).await?;
+    let v2 = out.session.variations.last().unwrap();
+    assert_eq!((v2.width, v2.height), (768, 256));
+    assert_eq!(gemini.calls.lock().unwrap()[1].0.aspect_ratio, Some("21:9"));
+
+    // a brand-new picture at an asked-for size
+    let (out, _) = send(vec![(
+        "generate_image",
+        json!({"prompt": "a lion", "width": 512, "height": 512}),
+    )])
+    .await?;
+    let v3 = out.session.variations.last().unwrap();
+    assert_eq!((v3.width, v3.height), (512, 512));
+    assert!(out.run.service_calls[0].summary.contains("1:1"));
+
+    // half a size is an error the assistant sees; nothing is called
+    let (out, requests) = send(vec![(
+        "edit_image",
+        json!({"instruction": "x", "width": 800}),
+    )])
+    .await?;
+    assert!(out.run.service_calls.is_empty());
+    let result = &requests[1].messages[2]["content"][0];
+    assert!(result["is_error"].as_bool().unwrap());
+    assert_eq!(gemini.calls.lock().unwrap().len(), 2);
+
+    // the assistant is told the current size, and how to ask for another
+    assert!(requests[0].system.contains("pass `width` and `height`"));
+    assert!(requests[0].messages[0]["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|block| block["text"]
+            .as_str()
+            .is_some_and(|t| t.starts_with("The current picture is v3 (512×512 px)"))));
+    Ok(())
+}
+
 /// A complete replacement goes to Recraft as text to image: no picture is sent, the shape is the
 /// current picture's (or the one asked for), and the next turn is told it's a new picture.
 #[sqlx::test]
@@ -1856,5 +1939,58 @@ async fn live_dispatch(
         }
     }
     assert!(wrong.is_empty(), "dispatched wrongly: {wrong:?}");
+
+    // sizes asked for in words or numbers, from Source (384x256): the size the version came out
+    let sizes: &[(&str, fn(i32, i32) -> bool)] = &[
+        ("make the iris green", |w, h| (w, h) == (384, 256)),
+        ("make it 800x600", |w, h| (w, h) == (800, 600)),
+        (
+            "expand the image to show more of the landscape on both sides",
+            |w, h| h == 256 && w > 384,
+        ),
+        ("make it square", |w, h| (w, h) == (384, 384)),
+        ("make it twice as tall, adding sky above", |w, h| {
+            w == 384 && h == 512
+        }),
+    ];
+    let mut wrong = Vec::new();
+    for (text, ok) in sizes {
+        let session = service::start_session(&db, &store, source(), user())
+            .await
+            .any()?;
+        let gemini = FakeGemini::default();
+        let recraft = FakeRecraft::default();
+        let out = service::send_message(
+            &db,
+            &store,
+            &both(&gemini, &recraft),
+            &chat,
+            source(),
+            session.id,
+            user(),
+            &message(text, None),
+            service::TURN_DEADLINE,
+        )
+        .await
+        .any()?;
+        let v = out.session.variations.last().unwrap();
+        let prompt = out
+            .run
+            .service_calls
+            .first()
+            .and_then(|c| c.prompt.clone())
+            .unwrap_or_default();
+        let good = !v.is_source && ok(v.width, v.height);
+        println!(
+            "{} {text:?} → {}×{}\n    {prompt}",
+            if good { "ok   " } else { "WRONG" },
+            v.width,
+            v.height
+        );
+        if !good {
+            wrong.push(*text);
+        }
+    }
+    assert!(wrong.is_empty(), "sized wrongly: {wrong:?}");
     Ok(())
 }

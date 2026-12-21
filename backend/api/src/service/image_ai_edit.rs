@@ -1106,8 +1106,6 @@ struct Turn<'a, S, G, R, C> {
     base: VariationRow,
     /// The library image the session edits a copy of
     image: ImageId,
-    /// Source's width and height (0 when unknown): every Gemini edit is sized from it
-    source_size: (u32, u32),
     /// The source is a transparent sticker: each result keeps a transparent background
     keep_transparency: bool,
     /// Entries in this run's `service_calls`
@@ -1169,12 +1167,7 @@ pub async fn send_message<S: FileStore, G: GeminiApi, R: RecraftApi, C: ChatMode
     .await?
     .is_some_and(|row| row.size == ImageSize::Sticker);
     let keep_transparency = is_sticker && all.iter().any(|v| v.is_source && v.has_alpha);
-    let source_size = all.iter().find(|v| v.is_source).map_or((0, 0), |v| {
-        (
-            u32::try_from(v.width).unwrap_or(0),
-            u32::try_from(v.height).unwrap_or(0),
-        )
-    });
+
     let base = all
         .into_iter()
         .find(|v| v.id == base_id && v.removed_at.is_none())
@@ -1228,7 +1221,6 @@ values ($1, $2, $3, $4, $5, $6, $7)
         deadline: Instant::now() + deadline,
         base,
         image,
-        source_size,
         keep_transparency,
         service_calls: 0,
         edits: 0,
@@ -1546,35 +1538,38 @@ limit $3
             Err(message) => return Ok(Ok((message, true))),
         };
 
+        // the size of the new version: the one asked for, or exactly that of the picture it's
+        // made from (the services draw fixed sizes, so every result is fitted to it)
         let made = match call {
             tools::ToolCall::Edit {
                 instruction,
                 variation,
+                size,
             } => {
                 let from = match self.find_variation(variation.as_deref()).await? {
                     Ok(from) => from,
                     Err(message) => return Ok(Ok((message, true))),
                 };
                 self.attempts += 1;
-                self.edit(&from, instruction)
+                let target = size.unwrap_or_else(|| dims(&from));
+                self.edit(&from, instruction, target)
                     .await?
-                    .map(|made| made.map(|image| (from, image)))
+                    .map(|made| made.map(|image| (from, image, target)))
             }
-            tools::ToolCall::Generate { prompt } => {
+            tools::ToolCall::Generate { prompt, size } => {
                 self.attempts += 1;
                 let from = self.base.clone();
-                self.generate(prompt)
+                let target = size.unwrap_or_else(|| dims(&from));
+                self.generate(prompt, target)
                     .await?
-                    .map(|made| made.map(|image| (from, image)))
+                    .map(|made| made.map(|image| (from, image, target)))
             }
         };
-        let (from, image) = match made {
+        let (from, image, (width, height)) = match made {
             Err(interrupt) => return Ok(Err(interrupt)),
             Ok(Err(text)) => return Ok(Ok((text, true))),
             Ok(Ok(made)) => made,
         };
-        // every version is exactly Source's size (the services draw fixed sizes)
-        let (width, height) = self.source_size;
         let image = blocking(move || image.fit_to(width, height)).await??;
 
         let label = self.add_variation(&from, image, true).await?;
@@ -1618,13 +1613,13 @@ limit $3
         &mut self,
         from: &VariationRow,
         instruction: String,
+        (width, height): (u32, u32),
     ) -> CallResult<GeneratedImage> {
-        let (width, height) = self.shape_of(from);
         let edit = GeminiEdit {
             instruction,
             aspect_ratio: (width > 0 && height > 0)
                 .then(|| nearest_aspect_ratio(width, height, gemini::ASPECT_RATIOS)),
-            image_size: GeminiSize::for_source(self.source_size.0, self.source_size.1),
+            image_size: GeminiSize::for_target(width, height),
             transparent: self.keep_transparency,
         };
         let url = match self.gemini_url(from).await? {
@@ -1681,24 +1676,14 @@ limit $3
         )))
     }
 
-    /// The size whose shape a service is asked for: Source's (every result is fitted to it),
-    /// or `from`'s when Source's isn't known
-    fn shape_of(&self, from: &VariationRow) -> (u32, u32) {
-        match self.source_size {
-            (0, _) | (_, 0) => (
-                u32::try_from(from.width).unwrap_or(0),
-                u32::try_from(from.height).unwrap_or(0),
-            ),
-            size => size,
-        }
-    }
-
-    /// Generate a brand-new picture with Recraft, in the shape nearest Source's (nothing of the
-    /// current picture is sent). For a transparent sticker the result goes, as a Recraft-hosted
-    /// URL (never through here), straight to remove background.
-    async fn generate(&mut self, prompt: String) -> CallResult<GeneratedImage> {
-        let base = self.base.clone();
-        let (width, height) = self.shape_of(&base);
+    /// Generate a brand-new picture with Recraft, in the shape nearest `width`×`height`
+    /// (nothing of the current picture is sent). For a transparent sticker the result goes, as a
+    /// Recraft-hosted URL (never through here), straight to remove background.
+    async fn generate(
+        &mut self,
+        prompt: String,
+        (width, height): (u32, u32),
+    ) -> CallResult<GeneratedImage> {
         let aspect_ratio = nearest_aspect_ratio(width, height, GENERATE_ASPECT_RATIOS).to_owned();
         let job = Job::Recraft(RecraftOp::Generate {
             prompt,
@@ -1986,6 +1971,14 @@ values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         txn.commit().await?;
         Ok(variation_label(n))
     }
+}
+
+/// A version's width and height (0 when unknown)
+fn dims(v: &VariationRow) -> (u32, u32) {
+    (
+        u32::try_from(v.width).unwrap_or(0),
+        u32::try_from(v.height).unwrap_or(0),
+    )
 }
 
 /// Why Gemini answered without a picture, for the assistant (which may try again, reworded)
