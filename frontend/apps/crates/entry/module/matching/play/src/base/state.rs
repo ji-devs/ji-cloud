@@ -70,8 +70,16 @@ impl Base {
         let mut settings = content.player_settings;
         let dealt_groups = dealt_pair_indices(&content.base.question_ids).map(|dealt| {
             let size = (settings.n_choices as usize).max(1);
-            let groups: VecDeque<Vec<usize>> =
+            let mut groups: Vec<Vec<usize>> =
                 dealt.chunks(size).map(|chunk| chunk.to_vec()).collect();
+            // a one-pair round is no round: move a pair over from the round before
+            if groups.len() > 1 && groups.last().map_or(false, |last| last.len() == 1) {
+                let n = groups.len();
+                if let Some(moved) = groups[n - 2].pop() {
+                    groups[n - 1].insert(0, moved);
+                }
+            }
+            let groups: VecDeque<Vec<usize>> = groups.into();
             settings.n_rounds = groups.len() as u32;
             RefCell::new(groups)
         });

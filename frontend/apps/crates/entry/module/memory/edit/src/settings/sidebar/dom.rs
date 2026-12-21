@@ -27,7 +27,8 @@ pub fn render(state: Rc<SidebarSettings>) -> Dom {
                 lines: vec![
                     ModuleSettingsLine::new_with_label(
                         "Should student view all pairs?".into(),
-                        vec![Some(
+                        // Assess & Review JIGs: a set number of pairs per play
+                        vec![(!state.base.assess_review).then(||
                             SettingsButtonBuilder::new(
                                 show_all_kind,
                                 clone!(state => move || state.base.extra.settings.show_all_pairs.signal()),

@@ -18,23 +18,10 @@ use futures_signals::signal::Mutable;
 use gloo_timers::future::TimeoutFuture;
 use rand::prelude::*;
 use shared::domain::jig::codes::{JigPlaySessionCardQuizRound, JigPlaySessionModule};
-use shared::domain::module::body::_groups::cards::CardPair;
 use std::convert::TryInto;
 use std::rc::Rc;
 use utils::{prelude::*, toasts};
 
-fn pair_ids(pair: &CardPair, index: usize) -> CardPairId {
-    CardPairId(
-        CardId {
-            card: pair.0.clone(),
-            pair_id: index,
-        },
-        CardId {
-            card: pair.1.clone(),
-            pair_id: index,
-        },
-    )
-}
 use wasm_bindgen_futures::spawn_local;
 
 impl Game {
@@ -105,7 +92,7 @@ impl Game {
             let remaining: Vec<CardPairId> = dealt
                 .iter()
                 .rev()
-                .map(|index| pair_ids(&state.base.raw_pairs[*index], *index))
+                .map(|index| CardPairId::new(&state.base.raw_pairs[*index], *index))
                 .collect();
             *state.used.borrow_mut() = Vec::with_capacity(remaining.len());
             *state.remaining.borrow_mut() = remaining;
@@ -117,18 +104,7 @@ impl Game {
             .raw_pairs
             .iter()
             .enumerate()
-            .map(|(index, pair)| {
-                CardPairId(
-                    CardId {
-                        card: pair.0.clone(),
-                        pair_id: index,
-                    },
-                    CardId {
-                        card: pair.1.clone(),
-                        pair_id: index,
-                    },
-                )
-            })
+            .map(|(index, pair)| CardPairId::new(pair, index))
             .collect();
 
         remaining.shuffle(&mut *state.rng.borrow_mut());

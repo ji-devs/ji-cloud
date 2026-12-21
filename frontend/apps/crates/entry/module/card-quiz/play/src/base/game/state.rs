@@ -5,7 +5,7 @@ use components::module::_groups::cards::play::assess_review::answer_key;
 use dominator_helpers::futures::AsyncLoader;
 use futures_signals::signal::Mutable;
 use rand::prelude::*;
-use shared::domain::module::body::_groups::cards::Card;
+use shared::domain::module::body::_groups::cards::{Card, CardPair};
 use shared::domain::module::body::card_quiz::PlayerSettings;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -25,6 +25,22 @@ pub struct Game {
 
 #[derive(Clone, Debug)]
 pub struct CardPairId(pub CardId, pub CardId);
+
+impl CardPairId {
+    /// The two cards of the pair at `index`
+    pub fn new(pair: &CardPair, index: usize) -> Self {
+        Self(
+            CardId {
+                card: pair.0.clone(),
+                pair_id: index,
+            },
+            CardId {
+                card: pair.1.clone(),
+                pair_id: index,
+            },
+        )
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct CardId {
@@ -103,18 +119,7 @@ impl Current {
                     *index != target.0.pair_id
                         && (target_answer.is_none() || answer_key(pair) != target_answer)
                 })
-                .map(|(index, pair)| {
-                    CardPairId(
-                        CardId {
-                            card: pair.0.clone(),
-                            pair_id: index,
-                        },
-                        CardId {
-                            card: pair.1.clone(),
-                            pair_id: index,
-                        },
-                    )
-                })
+                .map(|(index, pair)| CardPairId::new(pair, index))
                 .collect();
             others.shuffle(rng);
             others.truncate(amount - 1);

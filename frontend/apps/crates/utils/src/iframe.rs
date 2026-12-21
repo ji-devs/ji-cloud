@@ -38,6 +38,10 @@ impl AssessReviewDeal {
             .split(',')
             .filter_map(|id| id.trim().parse().ok())
             .collect::<Vec<_>>();
+        // A module opened on its own with an empty deal plays as it does in a preview
+        if question_ids.is_empty() {
+            return None;
+        }
         let seed = crate::routes::get_param(ASSESS_REVIEW_SEED_PARAM)
             .and_then(|seed| seed.parse().ok())
             .unwrap_or(1);

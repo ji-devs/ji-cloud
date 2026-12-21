@@ -43,7 +43,8 @@ pub fn render(state: Rc<SidebarSettings>) -> Dom {
                     ModuleSettingsLine::new_with_label(
                         "Should student view all pairs?".to_string(),
                         vec![
-                            Some(SettingsButtonBuilder::new(
+                            // Assess & Review JIGs: a set number of pairs per play
+                            (!state.base.assess_review).then(|| SettingsButtonBuilder::new(
                                     SettingsButtonKind::CardsShowAll,
                                     clone!(state => move || {
                                         state.base.extra.settings.view_all

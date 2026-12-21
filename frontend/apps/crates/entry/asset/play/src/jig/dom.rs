@@ -556,9 +556,11 @@ impl JigPlayer {
     }
 
     fn progress_signal(self: &Rc<Self>) -> impl Signal<Item = u32> {
+        let state = Rc::clone(self);
         (map_ref! {
             let active_module = self.active_module.signal(),
-            let jig = self.jig.signal_cloned() =>
+            let jig = self.jig.signal_cloned(),
+            let _version = self.assess_review_version.signal() =>
                 (*active_module, jig.clone())
         })
         .map(move |(active_module_index, jig)| {
@@ -566,12 +568,19 @@ impl JigPlayer {
                 None => 0,
                 Some(jig) => {
                     if let Some(active_module_index) = active_module_index {
-                        let len = jig.jig_data.modules.len();
+                        // Assess & Review plays don't count the activities they skip
+                        let played: Vec<usize> = (0..jig.jig_data.modules.len())
+                            .filter(|index| !state.assess_review_skips(*index))
+                            .collect();
+                        let len = played.len().max(1);
+                        let position = played
+                            .iter()
+                            .position(|index| *index >= active_module_index)
+                            .unwrap_or(len - 1);
                         let step_percent = 100f32 / len as f32;
-                        let current_progress = active_module_index as f32 * step_percent;
+                        let current_progress = position as f32 * step_percent;
                         // TODO: ask corrine if this should be here
                         let current_progress = current_progress + step_percent;
-                        log::info!("{}", current_progress);
                         current_progress.round() as u32
                     } else {
                         0

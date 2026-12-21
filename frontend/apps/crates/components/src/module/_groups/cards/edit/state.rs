@@ -203,11 +203,6 @@ impl<RawData: RawDataExt, E: ExtraExt> CardsBase<RawData, E> {
         }
     }
 
-    /// Assess & Review JIGs: the stepper range `(min, max, step)` for questions per play
-    pub fn per_play_range(&self) -> (u32, u32, u32) {
-        bodies::per_play_range(self.module_kind, self.pairs.lock_ref().len())
-    }
-
     /// Re-read the questions-per-play value after a settings change
     pub fn refresh_per_play(&self) {
         if let Some(value) =
