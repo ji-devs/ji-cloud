@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ndelete from ai_creator_source s\nwhere s.created_at < now() - make_interval(days => $1)\n  and not exists (\n    select 1 from ai_creator_job j\n    where s.id = any(j.source_ids) and coalesce((j.state->>'done')::boolean, false) = false\n  )\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "92c1ae5db0d5ebbad2a82562e42444a6466eac527568c5d45d4f622bff1749ef"
+}

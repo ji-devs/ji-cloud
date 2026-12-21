@@ -3,6 +3,12 @@
 use super::ApiEndpoint;
 use crate::{
     api::Method,
+    domain::ai_creator::{
+        AdvancePath, BuildPath, BuildRequest, BuildResponse, BuildStatus, BuildStatusPath,
+        ChatPath, ChatRequest, ChatResponse, ProposedBank, RegeneratePath, RegenerateRequest,
+        ShortenPath, SourceFilePath, SourceLinkPath, SourceLinkRequest, SourceResponse,
+        SuggestionsPath, SuggestionsResponse,
+    },
     domain::jig::assess_review::{
         AssessReviewSettings, AssessReviewThemePath, AssessReviewThemeRequest,
         AssessReviewUpdatePath, AssessReviewUpdateRequest, QuestionBank, QuestionBankGetDraftPath,
@@ -81,4 +87,124 @@ impl ApiEndpoint for AssessReviewTheme {
     type Res = ();
     type Err = EmptyError;
     const METHOD: Method = Method::Put;
+}
+
+/// One AI Creator chat turn.
+///
+/// # Authorization
+/// Any signed-in user.
+///
+/// # Errors
+/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) for an invalid history or text.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after 60 AI calls in an hour.
+/// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) without an AI key.
+/// * [`BadGateway`](http::StatusCode::BAD_GATEWAY) if the AI failed.
+pub struct Chat;
+impl ApiEndpoint for Chat {
+    type Path = ChatPath;
+    type Req = ChatRequest;
+    type Res = ChatResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Holiday and parsha suggestions for AR1 (diaspora calendar). Also the AI Creator's
+/// availability probe: 501 without an AI key.
+pub struct Suggestions;
+impl ApiEndpoint for Suggestions {
+    type Path = SuggestionsPath;
+    type Req = ();
+    type Res = SuggestionsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Upload a PDF or text file as a source. The body is the raw file; the query is a
+/// [`SourceFileQuery`](crate::domain::ai_creator::SourceFileQuery).
+///
+/// # Errors
+/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) over 5 MB.
+/// * [`UnsupportedMediaType`](http::StatusCode::UNSUPPORTED_MEDIA_TYPE) if it isn't a PDF or
+///   UTF-8 text.
+/// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it can't be read
+///   (encrypted, or pictures only).
+pub struct SourceFile;
+impl ApiEndpoint for SourceFile {
+    type Path = SourceFilePath;
+    type Req = ();
+    type Res = SourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Read a web page as a source.
+///
+/// # Errors
+/// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it can't be fetched or
+///   has no readable text.
+pub struct SourceLink;
+impl ApiEndpoint for SourceLink {
+    type Path = SourceLinkPath;
+    type Req = SourceLinkRequest;
+    type Res = SourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Create the JIG and a build job from a complete brief.
+///
+/// # Errors
+/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the brief is incomplete.
+/// * [`PaymentRequired`](http::StatusCode::PAYMENT_REQUIRED) at the free plan's JIG limit.
+/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if the PDFs are over 10 MB.
+pub struct Build;
+impl ApiEndpoint for Build {
+    type Path = BuildPath;
+    type Req = BuildRequest;
+    type Res = BuildResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Do the build's next unit of work and return where it is. A failure is returned in the
+/// status (200), and calling again retries it.
+pub struct Advance;
+impl ApiEndpoint for Advance {
+    type Path = AdvancePath;
+    type Req = ();
+    type Res = BuildStatus;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Where a build is, without doing any work.
+pub struct GetBuildStatus;
+impl ApiEndpoint for GetBuildStatus {
+    type Path = BuildStatusPath;
+    type Req = ();
+    type Res = BuildStatus;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Rewrite one question of the bank, or all of them, with the AI. Returns a proposal; nothing
+/// is saved.
+pub struct Regenerate;
+impl ApiEndpoint for Regenerate {
+    type Path = RegeneratePath;
+    type Req = RegenerateRequest;
+    type Res = ProposedBank;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Propose one-word answers for the questions whose answers don't fit Word Puzzles. Nothing is
+/// saved.
+pub struct Shorten;
+impl ApiEndpoint for Shorten {
+    type Path = ShortenPath;
+    type Req = ();
+    type Res = ProposedBank;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
 }

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into ai_creator_job (user_id, jig_id, brief, source_ids, state)\nvalues ($1, $2, $3, $4, $5)\nreturning id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "UuidArray",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f922712dc327199d658f2ed30605cb359aa362ce5ffa5b50c947500ad1dbc058"
+}

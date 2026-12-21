@@ -197,7 +197,7 @@ pub fn validate_questions(questions: &[QuestionInput]) -> Result<(), String> {
         }
         if q.source_ref
             .as_deref()
-            .map_or(false, |s| s.chars().count() > MAX_SOURCE_REF_CHARS)
+            .is_some_and(|s| s.chars().count() > MAX_SOURCE_REF_CHARS)
         {
             return Err(format!(
                 "The source of question {n} is longer than {MAX_SOURCE_REF_CHARS} characters"
@@ -421,4 +421,67 @@ where jig_data.id = $1
         Some(row) if row.is_ar => Some(row.bank.map(|b| b.0).unwrap_or_default()),
         _ => None,
     })
+}
+
+/// The JIG fields an AI Creator build fills in.
+pub struct BuildFields {
+    /// The theme of the JIG and every module
+    pub theme: ThemeId,
+    /// Two sentences for teachers
+    pub description: String,
+    /// The topic and "Assess & Review"
+    pub other_keywords: String,
+    /// Right to left for Hebrew
+    pub direction: shared::domain::jig::TextDirection,
+}
+
+/// The last build step, in one transaction: replace the draft's modules with `modules`
+/// (cover first), save the bank and the settings, and fill in the JIG fields. Running it again
+/// gives the same result, so a retried step never adds modules twice.
+pub async fn finalize_build(
+    pool: &PgPool,
+    jig_id: JigId,
+    bank: &QuestionBank,
+    settings: &AssessReviewSettings,
+    modules: &[ModuleBody],
+    fields: BuildFields,
+) -> anyhow::Result<()> {
+    let mut txn = pool.begin().await?;
+    let row = get(&mut txn, jig_id, DraftOrLive::Draft)
+        .await?
+        .context("the JIG has no draft")?;
+    sqlx::query!(
+        //language=SQL
+        r#"delete from jig_data_module where jig_data_id = $1"#,
+        row.jig_data_id
+    )
+    .execute(&mut *txn)
+    .await?;
+    for body in modules {
+        super::module::insert(&mut txn, Some(row.jig_data_id), body, body.is_complete()).await?;
+    }
+    write_bank(&mut txn, row.jig_data_id, bank).await?;
+    set_settings(&mut txn, row.jig_data_id, settings).await?;
+    sqlx::query!(
+        //language=SQL
+        r#"
+update jig_data
+set description = $2,
+    other_keywords = $3,
+    theme = $4,
+    direction = $5,
+    scoring = true,
+    updated_at = now()
+where id = $1
+"#,
+        row.jig_data_id,
+        fields.description,
+        fields.other_keywords,
+        fields.theme as i16,
+        fields.direction as i16,
+    )
+    .execute(&mut *txn)
+    .await?;
+    txn.commit().await?;
+    Ok(())
 }

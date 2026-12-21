@@ -1,0 +1,345 @@
+//! AI Creator with a scripted model: chat steps, a build advanced through all five steps,
+//! failure and resume, the lease, regenerate and shorten. Never calls the API.
+
+use std::sync::atomic::Ordering;
+
+use http::StatusCode;
+use ji_cloud_api::service::ai_creator::{self, fake::FakeChat, Models};
+use shared::{
+    config::RemoteTarget,
+    domain::{
+        ai_creator::{ChatRequest, ChatStep},
+        asset::DraftOrLive,
+        jig::{
+            assess_review::{AssessReviewBrief, QuestionBankResponse, JIG_TYPE_ASSESS_REVIEW},
+            JigId,
+        },
+        meta::AgeRangeId,
+        module::{body::ThemeId, ModuleKind},
+        user::UserId,
+    },
+};
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use uuid::Uuid;
+
+use crate::{
+    fixture::Fixture,
+    helpers::{initialize_server_and_get_db, LoginExt},
+};
+
+const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
+const AGE_0_12: &str = "f37217d2-de76-11ea-b7ab-0b8ba2fb36ab";
+
+fn models() -> Models<FakeChat> {
+    Models {
+        writer: FakeChat::new("claude-sonnet-5-5"),
+        fast: FakeChat::new("claude-haiku-5-5"),
+    }
+}
+
+fn user() -> UserId {
+    UserId(Uuid::parse_str(USER).unwrap())
+}
+
+fn turn(brief: AssessReviewBrief, text: &str, typed: bool) -> ChatRequest {
+    ChatRequest {
+        brief,
+        messages: Vec::new(),
+        user_text: text.into(),
+        typed,
+    }
+}
+
+#[sqlx::test]
+async fn chat_build_and_bank(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let models = models();
+    let target = RemoteTarget::Local;
+
+    // Without a key (the test settings have none) the routes are off: 501, after auth.
+    let resp = client
+        .get(&format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    let resp = client
+        .get(&format!("http://0.0.0.0:{port}/v1/ai-creator/suggestions"))
+        .login()
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::NOT_IMPLEMENTED);
+
+    // --- chat ---
+    let res = ai_creator::chat(
+        &db,
+        &models,
+        user(),
+        target,
+        turn(Default::default(), "", false),
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.step, ChatStep::Type);
+    assert!(!res.ready);
+
+    let mut brief = res.brief;
+    brief.jig_type = Some(JIG_TYPE_ASSESS_REVIEW.into());
+    let res = ai_creator::chat(
+        &db,
+        &models,
+        user(),
+        target,
+        turn(brief, "Assess & Review", false),
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.step, ChatStep::Start);
+    // a chip turn doesn't call the model
+    assert_eq!(models.fast.calls.load(Ordering::SeqCst), 0);
+
+    // typed text: the model reads the topic
+    let res = ai_creator::chat(
+        &db,
+        &models,
+        user(),
+        target,
+        turn(res.brief, "Hanukkah", true),
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.brief.topic.as_deref(), Some("Hanukkah"));
+    assert_eq!(res.step, ChatStep::Start, "the age group is still missing");
+
+    let mut brief = res.brief;
+    brief.age_ranges = vec![AgeRangeId(Uuid::parse_str(AGE_0_12)?)];
+    let res = ai_creator::chat(&db, &models, user(), target, turn(brief, "0-12", false))
+        .await
+        .unwrap();
+    assert_eq!(res.step, ChatStep::Sources);
+
+    let mut brief = res.brief;
+    brief.sources_done = true;
+    brief.question_count = Some(20);
+    let res = ai_creator::chat(&db, &models, user(), target, turn(brief, "20", false))
+        .await
+        .unwrap();
+    assert_eq!(res.step, ChatStep::Activities);
+
+    let mut brief = res.brief;
+    brief.activities = vec![
+        ModuleKind::CardQuiz,
+        ModuleKind::Matching,
+        ModuleKind::Memory,
+        ModuleKind::WordPuzzles,
+        ModuleKind::DragDrop,
+    ];
+    let res = ai_creator::chat(
+        &db,
+        &models,
+        user(),
+        target,
+        turn(brief, "Use these 4", false),
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.step, ChatStep::Ready);
+    assert!(res.ready);
+    assert!(res.missing.is_empty());
+    assert_eq!(res.theme_preview, Some(ThemeId::IlluminatingHanukkah));
+    assert!(!res.brief.activities.contains(&ModuleKind::DragDrop));
+
+    // --- build ---
+    let built = ai_creator::build(&db, user(), target, res.brief.clone())
+        .await
+        .unwrap();
+    // incomplete briefs are refused
+    assert!(
+        ai_creator::build(&db, user(), target, AssessReviewBrief::default())
+            .await
+            .is_err()
+    );
+
+    // step 1, then two batches of 10, then a scripted failure in the check
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.step, 2);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.questions_written, 10);
+    assert_eq!(status.latest.len(), 5);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.questions_written, 20);
+    assert_eq!(status.step, 3);
+
+    models.fast.fail_next.store(1, Ordering::SeqCst);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    let error = status.error.expect("the check failed");
+    assert_eq!(error.code, "upstream");
+    assert_eq!(error.saved_count, 20);
+    assert_eq!(status.step, 3);
+
+    // a second request while another holds the lease does nothing
+    sqlx::query(
+        "update ai_creator_job set running_until = now() + interval '1 minute' where id = $1",
+    )
+    .bind(built.job_id.0)
+    .execute(&db)
+    .await?;
+    let calls = models.fast.calls.load(Ordering::SeqCst);
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.step, 3);
+    assert_eq!(models.fast.calls.load(Ordering::SeqCst), calls);
+    sqlx::query("update ai_creator_job set running_until = null where id = $1")
+        .bind(built.job_id.0)
+        .execute(&db)
+        .await?;
+
+    // "Finish the rest": the step is retried and the build completes
+    let mut status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert!(status.error.is_none());
+    assert_eq!(status.questions_checked, 20);
+    while !status.done {
+        status = ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+        assert!(status.error.is_none(), "{:?}", status.error);
+    }
+    assert_eq!(status.activities, 4);
+    // a finished job does nothing more
+    let again = ai_creator::get_status(&db, user(), built.job_id)
+        .await
+        .unwrap();
+    assert!(again.done);
+
+    // The JIG: a cover and four activities, the bank, the theme
+    let bank: QuestionBankResponse = client
+        .get(&format!(
+            "http://0.0.0.0:{port}/v1/jig/{}/question-bank/draft",
+            built.jig_id.0
+        ))
+        .login()
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    assert_eq!(bank.bank.questions.len(), 20);
+    assert_eq!(bank.bank.brief.theme, Some(ThemeId::IlluminatingHanukkah));
+    let kinds: Vec<ModuleKind> = bank.activities.iter().map(|a| a.kind).collect();
+    assert_eq!(
+        kinds,
+        vec![
+            ModuleKind::CardQuiz,
+            ModuleKind::Matching,
+            ModuleKind::Memory,
+            ModuleKind::WordPuzzles
+        ]
+    );
+    let per_play: Vec<u32> = bank
+        .activities
+        .iter()
+        .map(|a| a.questions_per_play)
+        .collect();
+    assert_eq!(per_play, vec![5, 4, 5, 5]);
+
+    let jig: serde_json::Value = client
+        .get(&format!(
+            "http://0.0.0.0:{port}/v1/jig/{}/draft",
+            built.jig_id.0
+        ))
+        .login()
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let data = &jig["jigData"];
+    assert_eq!(data["displayName"], "Hanukkah — Assess & Review");
+    assert_eq!(data["modules"].as_array().unwrap().len(), 5);
+    assert_eq!(data["modules"][0]["kind"], "Cover");
+    assert!(
+        data["modules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["is_complete"] == true),
+        "{}",
+        data["modules"]
+    );
+    assert_eq!(data["theme"], "IlluminatingHanukkah");
+    assert_eq!(data["defaultPlayerSettings"]["scoring"], true);
+    assert_eq!(data["assessReview"]["topic"], "Hanukkah");
+    assert!(data["description"].as_str().unwrap().len() > 10);
+
+    // --- regenerate and shorten (proposals, not saved) ---
+    let jig_id: JigId = built.jig_id;
+    let first = bank.bank.questions[0].id;
+    let one = ai_creator::regenerate(&db, &models, user(), jig_id, Some(first))
+        .await
+        .unwrap();
+    assert_eq!(one.changed, vec![first]);
+    assert_ne!(
+        one.proposed_bank.questions[0].answer,
+        bank.bank.questions[0].answer
+    );
+    assert!(!one.sources_expired);
+    let all = ai_creator::regenerate(&db, &models, user(), jig_id, None)
+        .await
+        .unwrap();
+    assert_eq!(all.changed.len(), 20);
+
+    // make one answer too long for Word Puzzles, then shorten it
+    let mut questions: Vec<serde_json::Value> = bank
+        .bank
+        .questions
+        .iter()
+        .map(|q| serde_json::json!({ "id": q.id, "question": q.question, "answer": q.answer }))
+        .collect();
+    questions[1]["answer"] = serde_json::json!("the great revolt");
+    client
+        .put(&format!(
+            "http://0.0.0.0:{port}/v1/jig/{}/question-bank",
+            jig_id.0
+        ))
+        .login()
+        .json(&serde_json::json!({ "questions": questions }))
+        .send()
+        .await?
+        .error_for_status()?;
+    let short = ai_creator::shorten(&db, &models, user(), jig_id)
+        .await
+        .unwrap();
+    assert_eq!(short.changed, vec![bank.bank.questions[1].id]);
+    assert_eq!(short.proposed_bank.questions[1].answer, "revolt");
+    assert!(short.proposed_bank.questions[1].fits(ModuleKind::WordPuzzles));
+
+    // someone else's job is not found
+    let stranger = UserId(Uuid::parse_str("7b96a41c-e406-11eb-8176-efd86dd7f444")?);
+    assert!(ai_creator::get_status(&db, stranger, built.job_id)
+        .await
+        .is_err());
+    let _ = DraftOrLive::Draft;
+    Ok(())
+}

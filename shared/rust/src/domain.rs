@@ -76,6 +76,7 @@ macro_rules! wrap_uuid {
 
 pub mod additional_resource;
 pub mod admin;
+pub mod ai_creator;
 pub mod animation;
 pub mod asset;
 pub mod audio;

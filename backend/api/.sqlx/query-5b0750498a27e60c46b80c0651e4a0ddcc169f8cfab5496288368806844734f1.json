@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate ai_creator_job\nset running_until = now() + make_interval(secs => $3)\nwhere id = $1 and user_id = $2 and (running_until is null or running_until < now())\nreturning id, jig_id, brief as \"brief: Json<AssessReviewBrief>\", source_ids, state\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "jig_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "jig_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "brief: Json<AssessReviewBrief>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "brief"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "source_ids",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "source_ids"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5b0750498a27e60c46b80c0651e4a0ddcc169f8cfab5496288368806844734f1"
+}

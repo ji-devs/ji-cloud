@@ -257,6 +257,7 @@ pub fn build(
             .configure(endpoints::tracing_alphabet::configure)
             .configure(endpoints::word_puzzles::configure)
             .configure(endpoints::assess_review::configure)
+            .configure(endpoints::ai_creator::configure)
             .route("/", method(http::Method::GET).to(no_content_response))
     });
 

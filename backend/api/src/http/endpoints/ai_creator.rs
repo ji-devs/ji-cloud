@@ -1,0 +1,290 @@
+//! AI Creator: the chat, sources, suggestions and the build (`service::ai_creator`), plus the
+//! question bank's regenerate and shorten.
+//!
+//! - Not configured (no `ANTHROPIC_API_KEY`): 501 after the auth check, and the frontend hides
+//!   the entry points. `AI_CREATOR_MOCK=1` uses scripted answers instead.
+//! - The AI fails or times out: 502.
+//! - More than 60 chat calls (regenerate and shorten included) or 5 builds by one user in an
+//!   hour: 429. The counters are in memory, per instance.
+
+use actix_web::web::{Bytes, Data, Json, Path, Payload, Query, ServiceConfig};
+use futures::StreamExt;
+use ji_core::settings::RuntimeSettings;
+use shared::{
+    api::{endpoints::ai_creator, ApiEndpoint, PathParts},
+    domain::{
+        ai_creator::{
+            AiCreatorJobId, SourceFileQuery, SourceResponse, SuggestionsResponse, MAX_SOURCE_BYTES,
+        },
+        jig::{assess_review::SourceKind, JigId},
+        user::UserId,
+    },
+};
+use sqlx::PgPool;
+use std::{
+    sync::LazyLock,
+    time::{Duration, Instant},
+};
+
+use crate::{
+    db,
+    error::AiCreator as Error,
+    extractor::TokenUser,
+    http::endpoints::word_puzzles::RateLimiter,
+    service::ai_creator::{
+        self as service, hebcal,
+        sources::{self, SourceError},
+        Models,
+    },
+};
+
+/// AI chat calls per user per hour (regenerate and shorten count too)
+const CHAT_LIMIT: usize = 60;
+/// Builds per user per hour
+const BUILD_LIMIT: usize = 5;
+const WINDOW: Duration = Duration::from_hours(1);
+
+static CHAT_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(CHAT_LIMIT, WINDOW));
+static BUILD_LIMITER: LazyLock<RateLimiter> =
+    LazyLock::new(|| RateLimiter::new(BUILD_LIMIT, WINDOW));
+
+fn limit(limiter: &RateLimiter, user: UserId) -> Result<(), Error> {
+    if limiter.allow(user, Instant::now()) {
+        Ok(())
+    } else {
+        Err(Error::TooManyRequests)
+    }
+}
+
+/// 501 when the AI isn't configured (and not mocked)
+fn require_configured(settings: &RuntimeSettings) -> Result<(), Error> {
+    Models::from_settings(settings).map(|_| ())
+}
+
+async fn chat(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    req: Json<<ai_creator::Chat as ApiEndpoint>::Req>,
+) -> Result<Json<<ai_creator::Chat as ApiEndpoint>::Res>, Error> {
+    let models = Models::from_settings(&settings)?;
+    let user = auth.user_id();
+    let req = req.into_inner();
+    if req.typed {
+        limit(&CHAT_LIMITER, user)?;
+    }
+    let res = service::chat(&db, &models, user, settings.remote_target(), req).await?;
+    Ok(Json(res))
+}
+
+async fn suggestions(
+    settings: Data<RuntimeSettings>,
+    _auth: TokenUser,
+) -> Result<Json<SuggestionsResponse>, Error> {
+    require_configured(&settings)?;
+    if service::is_mock() {
+        return Ok(Json(hebcal::sample(chrono::Utc::now().date_naive())));
+    }
+    Ok(Json(hebcal::suggestions().await))
+}
+
+fn source_error(err: SourceError) -> Error {
+    match err {
+        SourceError::UnsupportedType => Error::UnsupportedType,
+        SourceError::Unreadable => Error::Unreadable("unreadable".into()),
+        SourceError::UnreadableLink(why) | SourceError::BadUrl(why) => {
+            Error::Unreadable(format!("unreadable_link: {why}"))
+        }
+    }
+}
+
+fn clean_name(name: &str) -> String {
+    let name = name.rsplit(['/', '\\']).next().unwrap_or(name).trim();
+    let name: String = name.chars().filter(|c| !c.is_control()).take(200).collect();
+    if name.is_empty() {
+        "Lesson".to_owned()
+    } else {
+        name
+    }
+}
+
+async fn source_file(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    query: Query<SourceFileQuery>,
+    mut payload: Payload,
+) -> Result<Json<SourceResponse>, Error> {
+    require_configured(&settings)?;
+    let query = query.into_inner();
+    if !matches!(query.kind.as_str(), "pdf" | "text") {
+        return Err(Error::UnsupportedType);
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = payload.next().await {
+        let chunk: Bytes = chunk.map_err(|e| Error::BadRequest(e.to_string()))?;
+        if bytes.len() + chunk.len() > MAX_SOURCE_BYTES {
+            return Err(Error::FileTooLarge);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let name = clean_name(&query.name);
+    let read = sources::read_file(&name, &bytes).map_err(source_error)?;
+    let stored_bytes = (read.kind == SourceKind::Pdf).then_some(&bytes[..]);
+    let source_id = db::ai_creator::insert_source(
+        &db,
+        auth.user_id(),
+        &read.name,
+        read.kind.as_str(),
+        read.mime,
+        stored_bytes,
+        &read.text,
+        read.pages.map(|p| p as i32),
+    )
+    .await?;
+    Ok(Json(SourceResponse {
+        source_id,
+        name: read.name,
+        kind: read.kind,
+        pages: read.pages,
+        chars: read.text.chars().count() as u32,
+    }))
+}
+
+async fn source_link(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    req: Json<<ai_creator::SourceLink as ApiEndpoint>::Req>,
+) -> Result<Json<SourceResponse>, Error> {
+    require_configured(&settings)?;
+    let url = req.into_inner().url;
+    let read = sources::read_link(&url).await.map_err(source_error)?;
+    let host = sources::link_host(&url).unwrap_or_default();
+    // the host goes with the text, so questions can cite it
+    let text = format!("Web page: {host}\n\n{}", read.text);
+    let source_id = db::ai_creator::insert_source(
+        &db,
+        auth.user_id(),
+        &read.name,
+        "link",
+        read.mime,
+        None,
+        &text,
+        None,
+    )
+    .await?;
+    Ok(Json(SourceResponse {
+        source_id,
+        name: read.name,
+        kind: SourceKind::Link,
+        pages: None,
+        chars: read.text.chars().count() as u32,
+    }))
+}
+
+async fn build(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    req: Json<<ai_creator::Build as ApiEndpoint>::Req>,
+) -> Result<Json<<ai_creator::Build as ApiEndpoint>::Res>, Error> {
+    require_configured(&settings)?;
+    let user = auth.user_id();
+    limit(&BUILD_LIMITER, user)?;
+    let res = service::build(&db, user, settings.remote_target(), req.into_inner().brief).await?;
+    Ok(Json(res))
+}
+
+async fn advance(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<AiCreatorJobId>,
+) -> Result<Json<<ai_creator::Advance as ApiEndpoint>::Res>, Error> {
+    let models = Models::from_settings(&settings)?;
+    let res = service::advance(&db, &models, auth.user_id(), path.into_inner()).await?;
+    Ok(Json(res))
+}
+
+async fn build_status(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<AiCreatorJobId>,
+) -> Result<Json<<ai_creator::GetBuildStatus as ApiEndpoint>::Res>, Error> {
+    let res = service::get_status(&db, auth.user_id(), path.into_inner()).await?;
+    Ok(Json(res))
+}
+
+async fn regenerate(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<JigId>,
+    req: Json<<ai_creator::Regenerate as ApiEndpoint>::Req>,
+) -> Result<Json<<ai_creator::Regenerate as ApiEndpoint>::Res>, Error> {
+    let models = Models::from_settings(&settings)?;
+    let user = auth.user_id();
+    limit(&CHAT_LIMITER, user)?;
+    let res = service::regenerate(
+        &db,
+        &models,
+        user,
+        path.into_inner(),
+        req.into_inner().question_id,
+    )
+    .await?;
+    Ok(Json(res))
+}
+
+async fn shorten(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<JigId>,
+) -> Result<Json<<ai_creator::Shorten as ApiEndpoint>::Res>, Error> {
+    let models = Models::from_settings(&settings)?;
+    let user = auth.user_id();
+    limit(&CHAT_LIMITER, user)?;
+    let res = service::shorten(&db, &models, user, path.into_inner()).await?;
+    Ok(Json(res))
+}
+
+pub fn configure(cfg: &mut ServiceConfig) {
+    cfg.route(
+        <ai_creator::Chat as ApiEndpoint>::Path::PATH,
+        ai_creator::Chat::METHOD.route().to(chat),
+    )
+    .route(
+        <ai_creator::Suggestions as ApiEndpoint>::Path::PATH,
+        ai_creator::Suggestions::METHOD.route().to(suggestions),
+    )
+    .route(
+        <ai_creator::SourceFile as ApiEndpoint>::Path::PATH,
+        ai_creator::SourceFile::METHOD.route().to(source_file),
+    )
+    .route(
+        <ai_creator::SourceLink as ApiEndpoint>::Path::PATH,
+        ai_creator::SourceLink::METHOD.route().to(source_link),
+    )
+    .route(
+        <ai_creator::Build as ApiEndpoint>::Path::PATH,
+        ai_creator::Build::METHOD.route().to(build),
+    )
+    .route(
+        <ai_creator::Advance as ApiEndpoint>::Path::PATH,
+        ai_creator::Advance::METHOD.route().to(advance),
+    )
+    .route(
+        <ai_creator::GetBuildStatus as ApiEndpoint>::Path::PATH,
+        ai_creator::GetBuildStatus::METHOD.route().to(build_status),
+    )
+    .route(
+        <ai_creator::Regenerate as ApiEndpoint>::Path::PATH,
+        ai_creator::Regenerate::METHOD.route().to(regenerate),
+    )
+    .route(
+        <ai_creator::Shorten as ApiEndpoint>::Path::PATH,
+        ai_creator::Shorten::METHOD.route().to(shorten),
+    );
+}

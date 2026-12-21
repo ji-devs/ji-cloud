@@ -1,0 +1,260 @@
+//! AI Creator: uploaded sources and build jobs. Every lookup filters by the user.
+
+use shared::domain::{
+    ai_creator::AiCreatorJobId,
+    jig::{assess_review::AssessReviewBrief, JigId},
+    user::UserId,
+};
+use sqlx::{types::Json, PgPool};
+use uuid::Uuid;
+
+/// Sources are kept this many days (unless an unfinished job uses them)
+const SOURCE_DAYS: i32 = 7;
+/// How long one `advance` may hold a job
+const LEASE_SECONDS: f64 = 150.0;
+
+/// A stored source
+#[derive(Debug, Clone)]
+pub struct StoredSource {
+    /// Its id
+    pub id: Uuid,
+    /// The file name or page title
+    pub name: String,
+    /// `pdf`, `text` or `link`
+    pub kind: String,
+    /// The PDF bytes
+    pub bytes: Option<Vec<u8>>,
+    /// The extracted text
+    pub text: String,
+    /// Pages of a PDF
+    pub pages: Option<i32>,
+}
+
+/// Store a source and clean up old ones.
+#[allow(clippy::too_many_arguments)]
+pub async fn insert_source(
+    pool: &PgPool,
+    user_id: UserId,
+    name: &str,
+    kind: &str,
+    mime: &str,
+    bytes: Option<&[u8]>,
+    text: &str,
+    pages: Option<i32>,
+) -> sqlx::Result<Uuid> {
+    cleanup_sources(pool).await?;
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+insert into ai_creator_source (user_id, name, kind, mime, bytes, text, pages)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id
+"#,
+        user_id.0,
+        name,
+        kind,
+        mime,
+        bytes,
+        text,
+        pages,
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(row.id)
+}
+
+/// Delete sources older than [`SOURCE_DAYS`] unless an unfinished job uses them.
+pub async fn cleanup_sources(pool: &PgPool) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"
+delete from ai_creator_source s
+where s.created_at < now() - make_interval(days => $1)
+  and not exists (
+    select 1 from ai_creator_job j
+    where s.id = any(j.source_ids) and coalesce((j.state->>'done')::boolean, false) = false
+  )
+"#,
+        SOURCE_DAYS,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// The user's sources with these ids (missing or someone else's are left out), in the order
+/// asked for.
+pub async fn get_sources(
+    pool: &PgPool,
+    user_id: UserId,
+    ids: &[Uuid],
+) -> sqlx::Result<Vec<StoredSource>> {
+    let rows = sqlx::query!(
+        //language=SQL
+        r#"
+select id, name, kind, bytes, text, pages
+from ai_creator_source
+where user_id = $1 and id = any($2)
+"#,
+        user_id.0,
+        ids,
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut sources: Vec<StoredSource> = rows
+        .into_iter()
+        .map(|row| StoredSource {
+            id: row.id,
+            name: row.name,
+            kind: row.kind,
+            bytes: row.bytes,
+            text: row.text,
+            pages: row.pages,
+        })
+        .collect();
+    sources.sort_by_key(|s| ids.iter().position(|id| *id == s.id));
+    Ok(sources)
+}
+
+/// The total PDF bytes of the user's sources with these ids, and how many of them exist.
+pub async fn source_totals(
+    pool: &PgPool,
+    user_id: UserId,
+    ids: &[Uuid],
+) -> sqlx::Result<(i64, i64)> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+select coalesce(sum(octet_length(bytes)), 0)::bigint as "pdf_bytes!", count(*) as "count!"
+from ai_creator_source
+where user_id = $1 and id = any($2)
+"#,
+        user_id.0,
+        ids,
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok((row.pdf_bytes, row.count))
+}
+
+/// The id and name of every age range
+pub async fn age_ranges(pool: &PgPool) -> sqlx::Result<Vec<(Uuid, String)>> {
+    let rows = sqlx::query!(r#"select id, display_name from age_range order by "index""#)
+        .fetch_all(pool)
+        .await?;
+    Ok(rows.into_iter().map(|r| (r.id, r.display_name)).collect())
+}
+
+/// A job row
+#[derive(Debug, Clone)]
+pub struct JobRow {
+    /// The job
+    pub id: AiCreatorJobId,
+    /// The JIG being built
+    pub jig_id: JigId,
+    /// The brief
+    pub brief: AssessReviewBrief,
+    /// The sources
+    pub source_ids: Vec<Uuid>,
+    /// The state (see `service::ai_creator::JobState`)
+    pub state: serde_json::Value,
+}
+
+/// Create a job.
+pub async fn create_job(
+    pool: &PgPool,
+    user_id: UserId,
+    jig_id: JigId,
+    brief: &AssessReviewBrief,
+    state: &serde_json::Value,
+) -> sqlx::Result<AiCreatorJobId> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+insert into ai_creator_job (user_id, jig_id, brief, source_ids, state)
+values ($1, $2, $3, $4, $5)
+returning id
+"#,
+        user_id.0,
+        jig_id.0,
+        Json(brief) as _,
+        &brief.source_ids,
+        state,
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(AiCreatorJobId(row.id))
+}
+
+/// The user's job
+pub async fn get_job(
+    pool: &PgPool,
+    user_id: UserId,
+    id: AiCreatorJobId,
+) -> sqlx::Result<Option<JobRow>> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+select id, jig_id, brief as "brief: Json<AssessReviewBrief>", source_ids, state
+from ai_creator_job
+where id = $1 and user_id = $2
+"#,
+        id.0,
+        user_id.0,
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|row| JobRow {
+        id: AiCreatorJobId(row.id),
+        jig_id: JigId(row.jig_id),
+        brief: row.brief.0,
+        source_ids: row.source_ids,
+        state: row.state,
+    }))
+}
+
+/// Take the job's lease, if nobody holds it. `None` when the job is missing or busy.
+pub async fn claim_job(
+    pool: &PgPool,
+    user_id: UserId,
+    id: AiCreatorJobId,
+) -> sqlx::Result<Option<JobRow>> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"
+update ai_creator_job
+set running_until = now() + make_interval(secs => $3)
+where id = $1 and user_id = $2 and (running_until is null or running_until < now())
+returning id, jig_id, brief as "brief: Json<AssessReviewBrief>", source_ids, state
+"#,
+        id.0,
+        user_id.0,
+        LEASE_SECONDS,
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|row| JobRow {
+        id: AiCreatorJobId(row.id),
+        jig_id: JigId(row.jig_id),
+        brief: row.brief.0,
+        source_ids: row.source_ids,
+        state: row.state,
+    }))
+}
+
+/// Save the job's state and release its lease.
+pub async fn save_job(
+    pool: &PgPool,
+    id: AiCreatorJobId,
+    state: &serde_json::Value,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"update ai_creator_job set state = $2, running_until = null where id = $1"#,
+        id.0,
+        state,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
