@@ -39,6 +39,11 @@ pub const ASPECT_RATIOS: &[&str] = &[
 static CLIENT: LazyLock<Option<reqwest::Client>> =
     LazyLock::new(|| reqwest::Client::builder().timeout(TIMEOUT).build().ok());
 
+/// The most Gemini fetches from a URL (Google's limit is 15 MB; this leaves a margin for MB vs
+/// MiB). A bigger picture is refused with 400 "Content from the provided URL exceeded the size
+/// limit".
+pub const MAX_URL_BYTES: u64 = 14_500_000;
+
 /// The output size (`imageConfig.imageSize`): 1K is 1024 px on the long side of a square, 2K
 /// 2048, 4K 4096.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,22 +52,26 @@ pub enum ImageSize {
     K1,
     /// About 2048 px
     K2,
-    /// About 4096 px
+    /// About 4096 px. Never chosen: Jigzi shows pictures at most 1920×1080, and a 4K PNG with
+    /// transparency is over [`MAX_URL_BYTES`], so it couldn't be edited again.
     K4,
 }
 
 impl ImageSize {
-    /// The size nearest a picture's, so an edit doesn't shrink or blow up the picture: by its
-    /// long side.
+    /// The size to ask for when the new version will be `width`×`height` (it's fitted to exactly
+    /// that afterwards): 1K up to 1400 px on the long side, otherwise 2K (never more: Jigzi shows
+    /// pictures at most 1920×1080).
+    ///
+    /// Go by that target, never by what Gemini drew last: a 1K or 2K result is up to 1376 or
+    /// 2752 px long (at 16:9 or 9:16), so sizing each edit from the last result would climb a size
+    /// each time, until a version is too big for Gemini to fetch.
     #[must_use]
-    pub const fn for_picture(width: u32, height: u32) -> Self {
+    pub const fn for_target(width: u32, height: u32) -> Self {
         let long = if width > height { width } else { height };
-        if long <= 1200 {
+        if long <= 1400 {
             Self::K1
-        } else if long <= 2400 {
-            Self::K2
         } else {
-            Self::K4
+            Self::K2
         }
     }
 
@@ -579,10 +588,13 @@ mod tests {
 
     #[test]
     fn sizes() {
-        assert_eq!(ImageSize::for_picture(384, 256), ImageSize::K1);
-        assert_eq!(ImageSize::for_picture(1200, 900), ImageSize::K1);
-        assert_eq!(ImageSize::for_picture(1500, 2000), ImageSize::K2);
-        assert_eq!(ImageSize::for_picture(4000, 3000), ImageSize::K4);
+        assert_eq!(ImageSize::for_target(0, 0), ImageSize::K1);
+        assert_eq!(ImageSize::for_target(384, 256), ImageSize::K1);
+        // a 1K result at 9:16 (seen live): still 1K
+        assert_eq!(ImageSize::for_target(756, 1344), ImageSize::K1);
+        assert_eq!(ImageSize::for_target(1500, 2000), ImageSize::K2);
+        // never 4K
+        assert_eq!(ImageSize::for_target(3060, 5440), ImageSize::K2);
     }
 
     #[test]

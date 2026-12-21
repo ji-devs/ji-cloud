@@ -45,6 +45,11 @@ pub trait FileStore {
     /// Delete an object. Deleting a missing object is not an error.
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()>;
 
+    /// The object's size in bytes, without reading it.
+    async fn size(&self, bucket: Bucket, key: &str) -> anyhow::Result<u64> {
+        Ok(self.get(bucket, key).await?.len() as u64)
+    }
+
     /// The first `len` bytes of an object (e.g. an image's header), without reading the rest.
     async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
         let mut bytes = self.get(bucket, key).await?;

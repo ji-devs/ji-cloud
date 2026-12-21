@@ -21,8 +21,14 @@
 //! [`ImageServices::can_create`] for what they need: each service is optional, and a job for one
 //! that isn't configured fails at no cost.
 //!
+//! Sizes: a job is asked for at the size the new picture will be (its target: by default the
+//! size of the picture it's made from), never at the size a service drew last. The services draw
+//! only fixed sizes and shapes, so every result is then fitted to exactly the target
+//! ([`GeneratedImage::fit_to`]; [`ImageServices::create_image`] and
+//! [`ImageServices::edit_image`] do it themselves).
+//!
 //! Pictures never pass through this API on the way to a service: each takes a URL it fetches
-//! itself.
+//! itself (Gemini fetches at most [`gemini::MAX_URL_BYTES`]).
 
 use ji_core::settings::RuntimeSettings;
 use serde_json::{json, Value};
@@ -100,31 +106,29 @@ pub enum ImageJob {
 }
 
 impl ImageJob {
-    /// Edit a picture of `width` × `height` px (0 when unknown) with Gemini: the nearest aspect
-    /// ratio and size to the picture's, so the edit keeps its frame and doesn't shrink or blow it
-    /// up. `transparent` asks for a transparent background (a sticker).
+    /// Edit a picture with Gemini into a new version of `width` × `height` px (the target, 0
+    /// when unknown: by default the size of the picture edited, or the one asked for): the
+    /// nearest aspect ratio to the target, and the size for it ([`ImageSize::for_target`]; the
+    /// result is fitted to exactly the target afterwards). `transparent` asks for a transparent
+    /// background (a sticker).
     #[must_use]
     pub fn edit(instruction: String, width: u32, height: u32, transparent: bool) -> Self {
         Self::Gemini(GeminiEdit {
             instruction,
             aspect_ratio: (width > 0 && height > 0)
                 .then(|| nearest_aspect_ratio(width, height, gemini::ASPECT_RATIOS)),
-            image_size: ImageSize::for_picture(width, height),
+            image_size: ImageSize::for_target(width, height),
             transparent,
         })
     }
 
-    /// Create a brand-new picture with Recraft generate, whether or not Recraft is configured
-    /// (see [`ImageServices::create_job`]). `aspect_ratio` is one of [`CREATE_ASPECT_RATIOS`];
-    /// without it (or with one Recraft doesn't take) the nearest to `width` × `height` (square
-    /// when unknown).
+    /// Create a brand-new picture of `width` × `height` px (the target, 0 when unknown) with
+    /// Recraft generate, whether or not Recraft is configured (see
+    /// [`ImageServices::create_job`]): in the aspect ratio of [`CREATE_ASPECT_RATIOS`] nearest
+    /// the target (square when unknown; the result is fitted to exactly the target afterwards).
     #[must_use]
-    pub fn create(prompt: String, aspect_ratio: Option<String>, width: u32, height: u32) -> Self {
-        let aspect_ratio = aspect_ratio
-            .filter(|ratio| CREATE_ASPECT_RATIOS.contains(&ratio.as_str()))
-            .unwrap_or_else(|| {
-                nearest_aspect_ratio(width, height, CREATE_ASPECT_RATIOS).to_owned()
-            });
+    pub fn create(prompt: String, width: u32, height: u32) -> Self {
+        let aspect_ratio = nearest_aspect_ratio(width, height, CREATE_ASPECT_RATIOS).to_owned();
         Self::Recraft(RecraftOp::Generate {
             prompt,
             aspect_ratio,
@@ -256,15 +260,9 @@ impl<G, R> ImageServices<'_, G, R> {
     /// A job that creates a brand-new picture (see [`ImageJob::create`]), or `None` when Recraft
     /// isn't configured
     #[must_use]
-    pub fn create_job(
-        &self,
-        prompt: String,
-        aspect_ratio: Option<String>,
-        width: u32,
-        height: u32,
-    ) -> Option<ImageJob> {
+    pub fn create_job(&self, prompt: String, width: u32, height: u32) -> Option<ImageJob> {
         self.can_create()
-            .then(|| ImageJob::create(prompt, aspect_ratio, width, height))
+            .then(|| ImageJob::create(prompt, width, height))
     }
 }
 
@@ -349,9 +347,9 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
         }
     }
 
-    /// Create a brand-new picture from `prompt` alone (Recraft), in `aspect_ratio` (one of
-    /// [`CREATE_ASPECT_RATIOS`]; square without one). `transparent` (a sticker) removes its
-    /// background, retrying that once.
+    /// Create a brand-new picture from `prompt` alone (Recraft), exactly `width` × `height` px
+    /// (drawn in the nearest of [`CREATE_ASPECT_RATIOS`], then fitted; square and as drawn when
+    /// 0). `transparent` (a sticker) removes its background, retrying that once.
     ///
     /// # Errors
     ///
@@ -360,10 +358,11 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
     pub async fn create_image(
         &self,
         prompt: String,
-        aspect_ratio: Option<String>,
+        width: u32,
+        height: u32,
         transparent: bool,
     ) -> Result<MadeImage, ImageFailure> {
-        let Some(job) = self.create_job(prompt, aspect_ratio, 0, 0) else {
+        let Some(job) = self.create_job(prompt, width, height) else {
             return Err(ImageFailure {
                 error: RECRAFT_NOT_CONFIGURED.to_owned(),
                 cost_micro_usd: 0,
@@ -379,10 +378,15 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
                 })
             }
             Ok(Produced::Image(image)) => {
-                return Ok(MadeImage {
-                    image,
-                    cost_micro_usd: cost,
-                })
+                return fit(
+                    MadeImage {
+                        image,
+                        cost_micro_usd: cost,
+                    },
+                    width,
+                    height,
+                )
+                .await
             }
             Ok(Produced::HostedUrl(url)) => url,
         };
@@ -393,11 +397,12 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
             out = self.run(&job, Some(&url), false).await;
         }
         cost += out.cost_micro_usd;
-        finish(out.result, cost, "Recraft")
+        fit(finish(out.result, cost, "Recraft")?, width, height).await
     }
 
-    /// Edit the picture at `image_url` (Gemini fetches it), `width` × `height` px (0 when
-    /// unknown), following `instruction`. `transparent` (a sticker) keeps a transparent
+    /// Edit the picture at `image_url` (Gemini fetches it: at most [`gemini::MAX_URL_BYTES`])
+    /// following `instruction`, into a new version of exactly `width` × `height` px (by default
+    /// the picture's own size; as drawn when 0). `transparent` (a sticker) keeps a transparent
     /// background.
     ///
     /// # Errors
@@ -414,7 +419,38 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
     ) -> Result<MadeImage, ImageFailure> {
         let job = ImageJob::edit(instruction, width, height, transparent);
         let out = self.run(&job, Some(image_url), false).await;
-        finish(out.result, out.cost_micro_usd, "Gemini")
+        fit(
+            finish(out.result, out.cost_micro_usd, "Gemini")?,
+            width,
+            height,
+        )
+        .await
+    }
+}
+
+/// A made picture at exactly `width` × `height` ([`GeneratedImage::fit_to`], off the async
+/// threads; as it is when a side is 0).
+async fn fit(made: MadeImage, width: u32, height: u32) -> Result<MadeImage, ImageFailure> {
+    let MadeImage {
+        image,
+        cost_micro_usd,
+    } = made;
+    let fitted = tokio::task::spawn_blocking(move || image.fit_to(width, height))
+        .await
+        .map_err(|err| err.to_string())
+        .and_then(|fitted| fitted.map_err(|err| err.to_string()));
+    match fitted {
+        Ok(image) => Ok(MadeImage {
+            image,
+            cost_micro_usd,
+        }),
+        Err(err) => {
+            log::warn!("image dispatch: couldn't fit a picture to {width}x{height}: {err}");
+            Err(ImageFailure {
+                error: "The picture couldn't be resized".to_owned(),
+                cost_micro_usd,
+            })
+        }
     }
 }
 
@@ -638,10 +674,19 @@ mod tests {
             panic!("an edit is a Gemini job");
         };
         assert_eq!(unknown.aspect_ratio, None);
+        // sized by the target: 1K up to 1400 px long (a 1K result at 9:16 stays 1K), else 2K,
+        // never 4K
+        let size = |w, h| match ImageJob::edit("x".into(), w, h, false) {
+            ImageJob::Gemini(edit) => edit.image_size,
+            ImageJob::Recraft(_) => panic!("an edit is a Gemini job"),
+        };
+        assert_eq!(size(756, 1344), ImageSize::K1);
+        assert_eq!(size(1500, 2000), ImageSize::K2);
+        assert_eq!(size(3060, 5440), ImageSize::K2);
 
         let (gemini, recraft) = (FakeGemini::default(), FakeRecraft::default());
         let create = services(&gemini, Some(&recraft))
-            .create_job("a lion".into(), None, 1920, 1080)
+            .create_job("a lion".into(), 1920, 1080)
             .unwrap();
         assert_eq!(
             create,
@@ -658,18 +703,19 @@ mod tests {
             create.params(),
             json!({ "prompt": "a lion", "aspect_ratio": "16:9" })
         );
-        // a ratio Recraft takes is kept; one it doesn't falls back to the picture's
-        let given = |ratio: &str| match ImageJob::create("x".into(), Some(ratio.into()), 0, 0) {
+        // the shape nearest the target; square when it isn't known
+        let ratio = |w, h| match ImageJob::create("x".into(), w, h) {
             ImageJob::Recraft(RecraftOp::Generate { aspect_ratio, .. }) => aspect_ratio,
             ImageJob::Recraft(_) | ImageJob::Gemini(_) => panic!("a create is a Recraft generate"),
         };
-        assert_eq!(given("2:3"), "2:3");
-        assert_eq!(given("7:5"), "1:1");
+        assert_eq!(ratio(512, 768), "2:3");
+        assert_eq!(ratio(300, 300), "1:1");
+        assert_eq!(ratio(0, 0), "1:1");
 
         // without Recraft nothing can be created
         let edit_only = services(&gemini, None);
         assert!(!edit_only.can_create());
-        assert!(edit_only.create_job("a lion".into(), None, 0, 0).is_none());
+        assert!(edit_only.create_job("a lion".into(), 0, 0).is_none());
     }
 
     #[tokio::test]
@@ -683,7 +729,7 @@ mod tests {
         assert_eq!(gemini.calls.lock().unwrap()[0].1, "https://a.test/p.png");
         assert!(recraft.calls.lock().unwrap().is_empty());
 
-        let create = ImageJob::create("a lion".into(), None, 0, 0);
+        let create = ImageJob::create("a lion".into(), 0, 0);
         let out = both.run(&create, None, false).await;
         assert!(matches!(out.result, Ok(Produced::Image(_))));
         assert_eq!(out.cost_micro_usd, 35_000);
@@ -735,13 +781,14 @@ mod tests {
 
     #[tokio::test]
     async fn create_transparent_chains_remove_background_and_retries_it_once() {
-        // opaque: one generate, the PNG itself
+        // opaque: one generate, the PNG itself (as drawn: no size asked for)
         let (gemini, recraft) = (FakeGemini::default(), FakeRecraft::default());
         let made = services(&gemini, Some(&recraft))
-            .create_image("a lion".into(), None, false)
+            .create_image("a lion".into(), 0, 0, false)
             .await
             .unwrap();
         assert!(!made.image.has_alpha);
+        assert_eq!((made.image.width, made.image.height), (4, 3));
         assert_eq!(made.cost_micro_usd, 35_000);
         assert_eq!(*recraft.calls.lock().unwrap(), [("generate", None, false)]);
 
@@ -752,10 +799,12 @@ mod tests {
             ..FakeRecraft::default()
         };
         let made = services(&gemini, Some(&recraft))
-            .create_image("a lion".into(), Some("3:2".into()), true)
+            .create_image("a lion".into(), 60, 40, true)
             .await
             .unwrap();
         assert!(made.image.has_alpha);
+        // fitted to exactly the size asked for
+        assert_eq!((made.image.width, made.image.height), (60, 40));
         // generate, and the removal that worked (the rejected one cost nothing)
         assert_eq!(made.cost_micro_usd, 35_000 + 10_000);
         let url = Some("https://recraft.test/1.png".to_owned());
@@ -774,7 +823,7 @@ mod tests {
             ..FakeRecraft::default()
         };
         let failed = services(&gemini, Some(&recraft))
-            .create_image("a lion".into(), None, true)
+            .create_image("a lion".into(), 0, 0, true)
             .await
             .unwrap_err();
         assert_eq!(failed.error, RecraftError::Rejected(400).describe());
@@ -784,7 +833,7 @@ mod tests {
         // never Gemini; and nothing without Recraft
         assert!(gemini.calls.lock().unwrap().is_empty());
         let failed = services(&gemini, None)
-            .create_image("a lion".into(), None, false)
+            .create_image("a lion".into(), 0, 0, false)
             .await
             .unwrap_err();
         assert_eq!(failed.cost_micro_usd, 0);
@@ -804,6 +853,8 @@ mod tests {
             .await
             .unwrap();
         assert!(made.image.has_alpha);
+        // Gemini drew 4x3; the new version is exactly the target
+        assert_eq!((made.image.width, made.image.height), (2000, 1000));
         assert_eq!(made.cost_micro_usd, GEMINI_COST);
         let calls = gemini.calls.lock().unwrap();
         assert_eq!(calls[0].0.image_size, ImageSize::K2);
@@ -858,7 +909,7 @@ mod tests {
         assert!(create_only.can_create());
         assert!(!create_only.can_edit());
         let made = create_only
-            .create_image("a lion".into(), None, true)
+            .create_image("a lion".into(), 0, 0, true)
             .await
             .unwrap();
         assert!(made.image.has_alpha);

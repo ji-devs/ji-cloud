@@ -90,6 +90,10 @@ impl FileStore for Store<'_> {
         self.s3.get(bucket, key).await
     }
 
+    async fn size(&self, bucket: Bucket, key: &str) -> anyhow::Result<u64> {
+        self.s3.size(bucket, key).await
+    }
+
     async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
         self.s3.get_prefix(bucket, key, len).await
     }

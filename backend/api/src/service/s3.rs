@@ -189,6 +189,19 @@ impl FileStore for Client {
         Ok(())
     }
 
+    async fn size(&self, bucket: Bucket, key: &str) -> anyhow::Result<u64> {
+        let head = self
+            .client
+            .head_object()
+            .bucket(self.bucket_name(bucket))
+            .key(key)
+            .send()
+            .await
+            .context("failed to head object in s3")?;
+        let len = head.content_length().context("s3 sent no content length")?;
+        Ok(u64::try_from(len)?)
+    }
+
     async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
         let object = self
             .client
@@ -310,6 +323,12 @@ mod tests {
         println!("media header ok: {} bytes", head.len());
         assert_eq!(head.as_slice(), &original[..64]);
         assert!(crate::service::generated_image::png_info(&head).is_some());
+        // its size, without reading it
+        assert_eq!(
+            client.size(Bucket::Media, &media_key).await?,
+            original.len() as u64
+        );
+        println!("media size ok");
         Ok(())
     }
 }
