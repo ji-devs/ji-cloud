@@ -20,6 +20,9 @@ use utils::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 const POLL_MS: u32 = 1_500;
+/// How many polls to wait for a turn this tab didn't send (about 5.5 minutes: the server marks a
+/// run older than 5 minutes as interrupted)
+const MAX_POLLS: u32 = 220;
 
 impl AiEdit {
     async fn fetch_session(self: &Rc<Self>) -> bool {
@@ -30,7 +33,14 @@ impl AiEdit {
         .await
         {
             Ok(session) => {
+                let running = session
+                    .runs
+                    .iter()
+                    .any(|r| r.status == ImageAiRunStatus::Running);
                 self.set_session(session);
+                if running && self.pending.lock_ref().is_none() {
+                    self.watch_running();
+                }
                 true
             }
             Err(err) => {
@@ -38,6 +48,39 @@ impl AiEdit {
                 false
             }
         }
+    }
+
+    /// A run this tab isn't waiting on (a reload mid-turn, another tab): poll the session until
+    /// no run is running, so its spinner ends and Send works again.
+    fn watch_running(self: &Rc<Self>) {
+        if self.watching.replace(true) {
+            return;
+        }
+        let state = self.clone();
+        spawn_local(async move {
+            for _ in 0..MAX_POLLS {
+                TimeoutFuture::new(POLL_MS).await;
+                if state.pending.lock_ref().is_some() {
+                    break;
+                }
+                if let Ok(session) = ai_edit::GetSession::api_with_auth(
+                    ImageAiSessionGetPath(state.id, state.session_id),
+                    None,
+                )
+                .await
+                {
+                    let running = session
+                        .runs
+                        .iter()
+                        .any(|r| r.status == ImageAiRunStatus::Running);
+                    state.set_session(session);
+                    if !running {
+                        break;
+                    }
+                }
+            }
+            state.watching.set(false);
+        });
     }
 
     pub fn load(self: &Rc<Self>) {
@@ -133,7 +176,8 @@ impl AiEdit {
                     // the connection dropped, but the turn may still be running: keep polling
                     // the session until it has no running run
                     log::warn!("the AI-edit message request dropped: {err:?}");
-                    loop {
+                    let mut finished = false;
+                    for _ in 0..MAX_POLLS {
                         TimeoutFuture::new(POLL_MS).await;
                         if let Ok(session) = ai_edit::GetSession::api_with_auth(
                             ImageAiSessionGetPath(state.id, state.session_id),
@@ -149,9 +193,17 @@ impl AiEdit {
                                 pending.done.set(true);
                                 state.set_session(session);
                                 state.pending.set(None);
+                                finished = true;
                                 break;
                             }
                         }
+                    }
+                    if !finished {
+                        pending.done.set(true);
+                        state.pending.set(None);
+                        state.notice.set(Some(
+                            "Lost touch with the assistant. Reload the page to see how the turn ended.".to_owned(),
+                        ));
                     }
                 }
                 Err(err) => {

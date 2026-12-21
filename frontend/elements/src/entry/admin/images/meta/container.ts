@@ -62,12 +62,6 @@ export class _ extends LitElement {
                     grid-column: 2;
                     grid-row: 1;
                 }
-                .ai-edit {
-                    margin-bottom: 20px;
-                }
-                .ai-edit:empty {
-                    display: none;
-                }
                 :host([section="ai-edit"]) .left,
                 :host([section="ai-edit"]) .bottom {
                     display: none;

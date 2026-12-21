@@ -68,6 +68,8 @@ pub struct AiEdit {
     pub notice: Mutable<Option<String>>,
     pub loader: AsyncLoader,
     pub scroll_key: Mutable<u32>,
+    /// A run left running (a reload mid-turn, another tab) is being watched until it ends
+    pub watching: Cell<bool>,
 }
 
 impl AiEdit {
@@ -98,6 +100,7 @@ impl AiEdit {
             notice: Mutable::new(None),
             loader: AsyncLoader::new(),
             scroll_key: Mutable::new(0),
+            watching: Cell::new(false),
         })
     }
 

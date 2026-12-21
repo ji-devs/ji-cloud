@@ -27,6 +27,7 @@ const STR_SEND: &str = "Send";
 const STR_CANCEL: &str = "Cancel";
 const STR_TRY_AGAIN: &str = "Try again";
 const STR_DISCARD: &str = "Discard copy…";
+const STR_BACK: &str = "Back to image";
 const STR_SAVE: &str = "Save as new image…";
 const STR_PLACEHOLDER: &str = "Describe the change, e.g. \"turn this into a beach ball\"";
 const STR_GREETING: &str = "Hi! Tell me how to change this copy: a new style, something to add, remove or replace, or a new background. To change just one part, paint it first with \"Paint region\". Every result is added as a new variation; nothing happens to the original image.";
@@ -78,6 +79,17 @@ impl AiEditDom {
                     .prop("slot", "status")
                     .text_signal(state.session.signal_ref(|session| {
                         session.as_ref().map(status_line).unwrap_or_default()
+                    }))
+                }),
+                html!("button-rect", {
+                    .prop("slot", "footer-actions")
+                    .prop("kind", "text")
+                    .prop("color", "blue")
+                    .text(STR_BACK)
+                    .event(clone!(state => move |_: events::Click| {
+                        // the copy stays: it's listed under "AI copies of this image"
+                        state.meta.session_id.set(None);
+                        state.meta.section.set(crate::images::meta::state::Section::Summary);
                     }))
                 }),
                 html!("button-rect", {
@@ -366,6 +378,8 @@ fn render_variation(state: &Rc<AiEdit>, variation: &ImageAiVariation) -> Dom {
                     }),
                     html!("a", {
                         .attr("href", &download)
+                        .attr("target", "_blank")
+                        .attr("rel", "noopener")
                         .style("text-decoration", "none")
                         .style("color", "inherit")
                         .event(|evt: events::Click| close_menu(evt.target()))

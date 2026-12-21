@@ -183,6 +183,7 @@ impl ImageMetaPage {
                                             *section == Section::Summary && *kind != ImageFileKind::Gif && *available
                                     }.map(clone!(state => move |show| {
                                         show.then(|| html!("div", {
+                                            .style("margin-bottom", "20px")
                                             .children(&mut [
                                                 html!("button-rect", {
                                                     .prop("kind", "outline")
