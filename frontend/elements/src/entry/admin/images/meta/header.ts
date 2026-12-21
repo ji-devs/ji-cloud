@@ -7,7 +7,7 @@ import "@elements/core/buttons/rectangle-icon";
 import "@elements/core/buttons/rectangle";
 import { nothing } from "lit-html";
 
-export type SECTION = "general" | "categories" | "summary";
+export type SECTION = "general" | "categories" | "summary" | "ai-edit";
 
 const STR_ADD = "Add image";
 const STR_TITLE = "Label Images";
@@ -17,6 +17,7 @@ const STR_SECTION_LABEL_LOOKUP: { [key in SECTION]: string } = {
     general: "General",
     categories: "Categories",
     summary: "Summary",
+    "ai-edit": "Edit a copy with AI",
 };
 
 @customElement("image-meta-header")
@@ -122,7 +123,10 @@ export class _ extends LitElement {
                     <div class="tabs">
                         ${renderTab("general", true)}
                         ${renderTab("categories", true)}
-                        ${renderTab("summary", false)}
+                        ${renderTab("summary", section === "ai-edit")}
+                        ${section === "ai-edit"
+                            ? renderTab("ai-edit", false)
+                            : nothing}
                     </div>
                 </div>
                 <div class="right">

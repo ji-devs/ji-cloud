@@ -2,7 +2,10 @@ use dominator_helpers::futures::AsyncLoader;
 use futures_signals::signal::Mutable;
 use shared::domain::{
     category::CategoryId,
-    image::{ImageFileKind, ImageId, ImageMetadata},
+    image::{
+        ai_edit::{ImageAiSessionId, ImageAiSessionListResponse},
+        ImageFileKind, ImageId, ImageMetadata,
+    },
     meta::{AffiliationId, AgeRangeId, ImageStyleId},
 };
 use std::cell::RefCell;
@@ -16,6 +19,12 @@ pub struct State {
     pub loaded: Mutable<bool>,
     pub delete_modal: Mutable<bool>,
     pub file_input: RefCell<Option<HtmlInputElement>>,
+    /// The AI-edit session open in `Section::AiEdit`
+    pub session_id: Mutable<Option<ImageAiSessionId>>,
+    /// Whether "Edit a copy with AI" is available (the feature probe passed)
+    pub ai_available: Mutable<bool>,
+    /// The AI copies of this image, from the probe
+    pub ai_copies: Mutable<Option<ImageAiSessionListResponse>>,
 }
 
 impl State {
@@ -35,6 +44,9 @@ impl State {
             loaded: Mutable::new(false),
             delete_modal: Mutable::new(false),
             file_input: RefCell::new(None),
+            session_id: Mutable::new(None),
+            ai_available: Mutable::new(false),
+            ai_copies: Mutable::new(None),
         }
     }
 }
@@ -44,6 +56,8 @@ pub enum Section {
     General,
     Categories,
     Summary,
+    /// "Edit a copy with AI" (not in the URL: a reload returns to Summary)
+    AiEdit,
 }
 
 impl Section {
@@ -52,6 +66,7 @@ impl Section {
             Self::General => "general",
             Self::Categories => "categories",
             Self::Summary => "summary",
+            Self::AiEdit => "ai-edit",
         }
     }
 }
@@ -62,6 +77,7 @@ impl From<&str> for Section {
             "general" => Self::General,
             "categories" => Self::Categories,
             "summary" => Self::Summary,
+            "ai-edit" => Self::AiEdit,
             _ => panic!("unknown value!"),
         }
     }

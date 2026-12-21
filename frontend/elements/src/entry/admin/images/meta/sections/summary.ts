@@ -101,6 +101,7 @@ export class _ extends LitElement {
                         <slot name="date-time"></slot>
                     </div>
                 </card-blue>
+                <slot name="ai-copies"></slot>
             </div>
 
             <div>

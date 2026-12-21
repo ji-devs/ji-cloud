@@ -174,3 +174,51 @@ pub fn publish(state: Rc<State>) {
         },
     );
 }
+
+/// "Edit a copy with AI": always starts a new session, then opens the workspace.
+pub fn start_ai_session(state: Rc<State>) {
+    use shared::{
+        api::endpoints::image::ai_edit, domain::image::ai_edit::ImageAiSessionCreatePath,
+    };
+    state.loader.load(clone!(state => async move {
+        match ai_edit::CreateSession::api_with_auth(ImageAiSessionCreatePath(state.id), None).await {
+            Ok(session) => {
+                state.session_id.set(Some(session.id));
+                state.section.set(Section::AiEdit);
+            }
+            Err(err) => {
+                log::error!("couldn't start an AI-edit session: {err:?}");
+                let _ = web_sys::window()
+                    .unwrap_ji()
+                    .alert_with_message("Couldn't start editing a copy. Try again.");
+            }
+        }
+    }));
+}
+
+/// The feature probe, and the "AI copies of this image" lists: 501 (not configured) or 404 (an
+/// API older than this page) hides the feature; any other error hides it too, and logs.
+pub async fn load_ai_copies(state: Rc<State>) {
+    use shared::{
+        api::endpoints::image::ai_edit,
+        domain::image::ai_edit::{ImageAiSessionListPath, ImageAiSessionListQuery},
+    };
+    let query = ImageAiSessionListQuery {
+        source_image_id: state.id,
+    };
+    let (result, status) =
+        ai_edit::ListSessions::api_with_auth_status(ImageAiSessionListPath(), Some(query)).await;
+    match result {
+        Ok(list) => {
+            state.ai_available.set_neq(true);
+            state.ai_copies.set(Some(list));
+        }
+        Err(err) => {
+            if status != 501 && status != 404 {
+                log::error!("the AI-edit probe failed ({status}): {err:?}");
+            }
+            state.ai_available.set_neq(false);
+            state.ai_copies.set(None);
+        }
+    }
+}
