@@ -20,9 +20,14 @@ pub const BASE_URL: &str = "https://external.api.recraft.ai/v1/images";
 /// How long one call may take
 pub const TIMEOUT: Duration = Duration::from_secs(120);
 
-/// The model for every operation that takes one. inpaint, outpaint and replaceBackground only
-/// support V3; imageToImage is pinned to it too, so every price is published.
+/// The model for inpaint, outpaint and replaceBackground, which only support V3.
 pub const MODEL: &str = "recraftv3";
+
+/// The model for image to image. Tested on a library image (2026-12-21): at strength 0.3 V4.1
+/// made the asked change and kept the rest almost identical, where V3 didn't make the change.
+/// It charges 35 credits per result (`credits` in the answer; the pricing page lists $0.035 per
+/// V4.1 image).
+pub const IMAGE_TO_IMAGE_MODEL: &str = "recraftv4_1";
 
 /// Most results one call may ask for
 pub const MAX_N: u8 = 4;
@@ -146,9 +151,10 @@ impl RecraftOp {
     #[must_use]
     pub fn price_credits(&self) -> i64 {
         match self {
+            // V4.1 raster: $0.035 per image
+            Self::ImageToImage { n, .. } => 35 * i64::from(*n),
             // V3 raster: $0.04 per image
-            Self::ImageToImage { n, .. }
-            | Self::Inpaint { n, .. }
+            Self::Inpaint { n, .. }
             | Self::ReplaceBackground { n, .. }
             | Self::Outpaint { n, .. } => 40 * i64::from(*n),
             Self::EraseRegion => 2,
@@ -177,7 +183,9 @@ impl RecraftOp {
                 prompt,
                 strength,
                 n,
-            } => json!({ "prompt": prompt, "strength": strength, "n": n, "model": MODEL }),
+            } => json!({
+                "prompt": prompt, "strength": strength, "n": n, "model": IMAGE_TO_IMAGE_MODEL
+            }),
             Self::Inpaint { prompt, n } | Self::ReplaceBackground { prompt, n } => {
                 json!({ "prompt": prompt, "n": n, "model": MODEL })
             }
@@ -573,7 +581,7 @@ mod tests {
             n: 2,
         }
         .body(&png, Some(&png));
-        assert_eq!(body["model"], "recraftv3");
+        assert_eq!(body["model"], "recraftv4_1");
         assert_eq!(body["n"], 2);
         assert_eq!(body["response_format"], "b64_json");
         assert_eq!(body["image_format"], "png");

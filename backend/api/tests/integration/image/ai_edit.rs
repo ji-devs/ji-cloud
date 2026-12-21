@@ -400,14 +400,14 @@ async fn source_is_never_written(
     assert_eq!((src.width, src.height), (384, 256));
     assert_eq!(session.current_variation_id, Some(src.id));
 
-    // a message without a mask: image to image, 2 results
+    // one change: one fresh image to image generation from the current picture
     let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![
         tool_uses(&[(
-            "image_to_image",
+            "edit_image",
             json!({"prompt": "a beach ball", "strength": 0.45}),
         )]),
-        end("Here are two beach balls."),
+        end("Here's a beach ball."),
     ]);
     let out = service::send_message(
         &db,
@@ -423,19 +423,24 @@ async fn source_is_never_written(
     .await
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert_eq!(out.run.result_variation_ids.len(), 2);
+    assert_eq!(out.run.result_variation_ids.len(), 1);
     assert_eq!(out.run.recraft_calls.len(), 1);
-    assert_eq!(out.run.recraft_cost_micro_usd, 80_000);
+    // V4.1 image to image: 35 credits
+    assert_eq!(out.run.recraft_cost_micro_usd, 35_000);
     // Claude: 2 requests x (1000 in x 2 + 100 out x 10) = 6,000 µ$
-    assert_eq!(out.run.cost_micro_usd, 86_000);
-    assert_eq!(out.session.spend_micro_usd, 86_000);
+    assert_eq!(out.run.cost_micro_usd, 41_000);
+    assert_eq!(out.session.spend_micro_usd, 41_000);
+    assert!(out.run.recraft_calls[0]
+        .summary
+        .starts_with("Recraft: image to image from Source · strength 0.45 · 1 result"));
+    // the description is kept for "Show prompt"
     assert_eq!(
-        out.run.recraft_calls[0].summary,
-        "Recraft: image to image from Source · strength 0.45 · 2 results · $0.08"
+        out.run.recraft_calls[0].prompt.as_deref(),
+        Some("a beach ball")
     );
     assert_eq!(
         out.run.assistant_text.as_deref(),
-        Some("Here are two beach balls.")
+        Some("Here's a beach ball.")
     );
     let labels: Vec<_> = out
         .session
@@ -443,7 +448,7 @@ async fn source_is_never_written(
         .iter()
         .map(|v| v.label.clone())
         .collect();
-    assert_eq!(labels, ["Source", "v1", "v2"]);
+    assert_eq!(labels, ["Source", "v1"]);
     let v1 = out.session.variations[1].clone();
     assert_eq!(out.session.current_variation_id, Some(v1.id));
     // the tool loop sent the assistant content back unchanged, thinking block included
@@ -451,9 +456,13 @@ async fn source_is_never_written(
     assert_eq!(second.messages[1]["content"][0]["type"], "thinking");
     assert_eq!(second.messages[1]["content"][0]["signature"], "sig");
 
-    // a message with a mask, at another size: resized to the base before inpaint
+    // the next change builds on v1 (the current picture); a mask, if one is still sent, is
+    // only stored with the run
     let chat = FakeChat::new(vec![
-        tool_uses(&[("inpaint", json!({"prompt": "a tennis ball", "n": 1}))]),
+        tool_uses(&[(
+            "edit_image",
+            json!({"prompt": "a tennis ball", "strength": 0.3}),
+        )]),
         end("Done."),
     ]);
     let out = service::send_message(
@@ -477,28 +486,32 @@ async fn source_is_never_written(
         &format!("ai-sessions/{}/masks/{}.png", session.id.0, out.run.id.0)
     ));
     let calls = recraft.calls.lock().unwrap().clone();
-    assert_eq!(calls[1].0, "inpaint");
+    assert_eq!(calls[1].0, "image_to_image");
     assert_eq!(calls[1].1, (384, 256));
-    assert_eq!(calls[1].2, Some((384, 256)));
-    let v3 = out.session.variations.last().unwrap().clone();
-    assert_eq!(v3.label, "v3");
-    assert_eq!(v3.parent_variation_id, Some(v1.id));
-    // the second turn's history mentions the first
-    let first_message = &chat.requests()[0].messages[0]["content"][0]["text"];
-    assert!(first_message
+    assert_eq!(calls[1].2, None);
+    let v2 = out.session.variations.last().unwrap().clone();
+    assert_eq!(v2.label, "v2");
+    assert_eq!(v2.parent_variation_id, Some(v1.id));
+    // the second turn's history mentions the first, and Claude gets v1's description
+    let content = &chat.requests()[0].messages[0]["content"];
+    assert!(content[0]["text"]
         .as_str()
         .unwrap()
         .contains("turn this into a beach ball"));
+    assert!(content
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|block| block["text"] == "The description that made v1:\na beach ball"));
 
-    // make current, remove, save, discard
+    // make current, save, remove, discard
     service::set_current(&db, source(), session.id, v1.id)
         .await
         .any()?;
-    let v2 = out.session.variations[2].clone();
-    service::remove_variation(&db, &store, source(), session.id, v2.id)
+    let new_id = service::save(&db, &store, source(), session.id, &save_request(v2.id))
         .await
         .any()?;
-    let new_id = service::save(&db, &store, source(), session.id, &save_request(v3.id))
+    service::remove_variation(&db, &store, source(), session.id, v1.id)
         .await
         .any()?;
     assert_ne!(new_id, source());
@@ -605,32 +618,33 @@ async fn remove_rules(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> 
     ));
 
     let recraft = FakeRecraft::default();
-    // v1 from Source, then v2 from v1 (named: the base stays Source for the turn)
-    let chat = FakeChat::new(vec![
-        tool_uses(&[("remove_background", json!({}))]),
-        tool_uses(&[("crisp_upscale", json!({"variation": "v1"}))]),
-        end("ok"),
-    ]);
-    let out = service::send_message(
-        &db,
-        &store,
-        &recraft,
-        &chat,
-        source(),
-        session.id,
-        user(),
-        &message("go", None),
-        DEADLINE,
-    )
-    .await
-    .any()?;
-    let v1 = out.session.variations[1].clone();
-    let v2 = out.session.variations[2].clone();
+    // two messages: v1 from Source, then v2 from v1 (the current picture)
+    for prompt in ["first", "second"] {
+        let chat = FakeChat::new(vec![
+            tool_uses(&[("edit_image", json!({"prompt": prompt, "strength": 0.3}))]),
+            end("ok"),
+        ]);
+        service::send_message(
+            &db,
+            &store,
+            &recraft,
+            &chat,
+            source(),
+            session.id,
+            user(),
+            &message("go", None),
+            DEADLINE,
+        )
+        .await
+        .any()?;
+    }
+    let out = service::get_session(&db, &store, source(), session.id)
+        .await
+        .any()?;
+    let v1 = out.variations[1].clone();
+    let v2 = out.variations[2].clone();
     assert_eq!(v2.parent_variation_id, Some(v1.id));
-    assert_eq!(out.session.current_variation_id, Some(v2.id));
-    // remove background makes a transparent result; crisp upscale is kept within the box
-    assert!(v1.has_alpha);
-    assert!(i64::from(v2.width) * i64::from(v2.height) <= 2048 * 2048);
+    assert_eq!(out.current_variation_id, Some(v2.id));
 
     service::remove_variation(&db, &store, source(), session.id, v2.id)
         .await
@@ -752,8 +766,8 @@ async fn cancel_stale_and_conflict(
         ..Default::default()
     };
     let chat = FakeChat::new(vec![tool_uses(&[(
-        "image_to_image",
-        json!({"prompt": "x", "strength": 0.5, "n": 1}),
+        "edit_image",
+        json!({"prompt": "x", "strength": 0.5}),
     )])]);
     let go = message("go", None);
     let send = service::send_message(
@@ -809,7 +823,7 @@ async fn cancel_stale_and_conflict(
     let out = out.any()?;
     assert!(started.elapsed() < Duration::from_secs(10));
     assert_eq!(out.run.status, ImageAiRunStatus::Cancelled);
-    assert_eq!(out.run.recraft_cost_micro_usd, 40_000);
+    assert_eq!(out.run.recraft_cost_micro_usd, 35_000);
     assert!(out.run.finished_at.is_some());
     assert_eq!(out.run.result_variation_ids.len(), 0);
 
@@ -880,7 +894,10 @@ async fn discard_while_running(
         delay: Some(Duration::from_secs(20)),
         ..Default::default()
     };
-    let chat = FakeChat::new(vec![tool_uses(&[("remove_background", json!({}))])]);
+    let chat = FakeChat::new(vec![tool_uses(&[(
+        "edit_image",
+        json!({"prompt": "x", "strength": 0.3}),
+    )])]);
     let go = message("go", None);
     let send = service::send_message(
         &db,
@@ -916,7 +933,8 @@ async fn discard_while_running(
     Ok(())
 }
 
-/// Every tool_use is answered in one message; past the cap, and for bad input, with is_error.
+/// Every tool_use is answered in one message: an unknown tool and bad input with is_error, and
+/// a second image in one message with is_error (one change, one image).
 #[sqlx::test]
 async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
     let (db, store) = setup(pool_opts, conn_opts).await;
@@ -926,13 +944,14 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     let recraft = FakeRecraft::default();
     let chat = FakeChat::new(vec![
         tool_uses(&[
-            ("erase_region", json!({})), // no mask attached: is_error, not counted
-            ("remove_background", json!({})),
-            ("remove_background", json!({"variation": "v9"})), // no such variation
-            ("remove_background", json!({})),
-            ("remove_background", json!({})),
-            ("remove_background", json!({})),
-            ("remove_background", json!({})), // the fifth Recraft call: over the cap
+            ("inpaint", json!({"prompt": "x"})),    // no such tool
+            ("edit_image", json!({"prompt": "x"})), // no strength
+            (
+                "edit_image",
+                json!({"prompt": "x", "strength": 0.3, "variation": "v9"}),
+            ), // no such version
+            ("edit_image", json!({"prompt": "x", "strength": 0.3})),
+            ("edit_image", json!({"prompt": "y", "strength": 0.3})), // a second image
         ]),
         end("done"),
     ]);
@@ -950,15 +969,16 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     .await
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert_eq!(recraft.calls.lock().unwrap().len(), 4);
-    assert_eq!(out.run.recraft_calls.len(), 4);
+    assert_eq!(recraft.calls.lock().unwrap().len(), 1);
+    assert_eq!(out.run.recraft_calls.len(), 1);
+    assert_eq!(out.run.result_variation_ids.len(), 1);
     let requests = chat.requests();
     let results = requests[1].messages[2]["content"]
         .as_array()
         .unwrap()
         .clone();
     assert_eq!(requests[1].messages[2]["role"], "user");
-    assert_eq!(results.len(), 7);
+    assert_eq!(results.len(), 5);
     for (i, result) in results.iter().enumerate() {
         assert_eq!(result["type"], "tool_result");
         assert_eq!(result["tool_use_id"], format!("toolu_{i}"));
@@ -967,16 +987,11 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
         .iter()
         .map(|r| r["is_error"].as_bool().unwrap_or(false))
         .collect();
-    assert_eq!(errors, [true, false, true, false, false, false, true]);
-    assert_eq!(results[6]["content"], "call limit reached");
-    // calls in one reply are alternatives from the same base (Source), not a chain
-    let source_id = out.session.variations[0].id;
-    assert!(out
-        .session
-        .variations
-        .iter()
-        .filter(|v| !v.is_source)
-        .all(|v| v.parent_variation_id == Some(source_id)));
+    assert_eq!(errors, [true, true, true, false, true]);
+    assert!(results[4]["content"]
+        .as_str()
+        .unwrap()
+        .starts_with("Only one new image per message"));
 
     // a Recraft failure is an is_error result, costs nothing, and the turn still finishes
     let failing = FakeRecraft {
@@ -984,7 +999,7 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
         ..Default::default()
     };
     let chat = FakeChat::new(vec![
-        tool_uses(&[("remove_background", json!({}))]),
+        tool_uses(&[("edit_image", json!({"prompt": "x", "strength": 0.3}))]),
         end("Recraft failed."),
     ]);
     let out = service::send_message(
@@ -1028,6 +1043,59 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Failed);
     assert!(out.run.error.unwrap().contains("declined"));
+    Ok(())
+}
+
+/// A transparent source's results get their background removed, so they stay transparent.
+#[sqlx::test]
+async fn transparent_source_keeps_transparency(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (db, store) = setup(pool_opts, conn_opts).await;
+    store.seed(
+        Bucket::Media,
+        &media_key(
+            MediaLibrary::Global,
+            source().0,
+            FileKind::ImagePng(PngImageFile::Original),
+        ),
+        solid_png(300, 300, 0),
+    );
+    let session = service::start_session(&db, &store, source(), user())
+        .await
+        .any()?;
+    assert!(session.variations[0].has_alpha);
+    let recraft = FakeRecraft::default();
+    let chat = FakeChat::new(vec![
+        tool_uses(&[("edit_image", json!({"prompt": "x", "strength": 0.3}))]),
+        end("ok"),
+    ]);
+    let out = service::send_message(
+        &db,
+        &store,
+        &recraft,
+        &chat,
+        source(),
+        session.id,
+        user(),
+        &message("go", None),
+        DEADLINE,
+    )
+    .await
+    .any()?;
+    let ops: Vec<String> = recraft
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|c| c.0.clone())
+        .collect();
+    assert_eq!(ops, ["image_to_image", "remove_background"]);
+    assert_eq!(out.run.recraft_cost_micro_usd, 45_000);
+    assert_eq!(out.run.result_variation_ids.len(), 1);
+    let v1 = out.session.variations.last().unwrap();
+    assert!(v1.has_alpha);
     Ok(())
 }
 
@@ -1186,42 +1254,48 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
             }
         }
     }
-    let picture = encode_rgba(picture).unwrap().png;
-
-    // 1. image to image, n = 1
-    let op = RecraftOp::ImageToImage {
-        prompt: "a striped beach ball on a light blue background".into(),
-        strength: 0.5,
-        n: 1,
+    let picture = match std::env::var("LIVE_IMAGE") {
+        Ok(path) => std::fs::read(path)?,
+        Err(_) => encode_rgba(picture).unwrap().png,
     };
-    let out = recraft
-        .run(&op, &picture, None)
-        .await
-        .map_err(|e| anyhow::anyhow!(e))?;
-    println!(
-        "image_to_image: {} image(s) {}x{}, credits {:?}",
-        out.images.len(),
-        out.images[0].width,
-        out.images[0].height,
-        out.credits
-    );
 
-    // 2. inpaint with a mask
-    let op = RecraftOp::Inpaint {
-        prompt: "a yellow tennis ball".into(),
-        n: 1,
-    };
-    let (mask, _) = service::images::prepare_mask(&mask_png(384, 256), 384, 256)
-        .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-    let out = recraft
-        .run(&op, &picture, Some(&mask))
-        .await
-        .map_err(|e| anyhow::anyhow!(e))?;
-    println!(
-        "inpaint: {} image(s), credits {:?}",
-        out.images.len(),
-        out.credits
-    );
+    // with a custom picture, only the assistant turn runs
+    if std::env::var("LIVE_IMAGE").is_err() {
+        // 1. image to image, n = 1
+        let op = RecraftOp::ImageToImage {
+            prompt: "a striped beach ball on a light blue background".into(),
+            strength: 0.5,
+            n: 1,
+        };
+        let out = recraft
+            .run(&op, &picture, None)
+            .await
+            .map_err(|e| anyhow::anyhow!(e))?;
+        println!(
+            "image_to_image: {} image(s) {}x{}, credits {:?}",
+            out.images.len(),
+            out.images[0].width,
+            out.images[0].height,
+            out.credits
+        );
+
+        // 2. inpaint with a mask
+        let op = RecraftOp::Inpaint {
+            prompt: "a yellow tennis ball".into(),
+            n: 1,
+        };
+        let (mask, _) = service::images::prepare_mask(&mask_png(384, 256), 384, 256)
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?;
+        let out = recraft
+            .run(&op, &picture, Some(&mask))
+            .await
+            .map_err(|e| anyhow::anyhow!(e))?;
+        println!(
+            "inpaint: {} image(s), credits {:?}",
+            out.images.len(),
+            out.credits
+        );
+    }
 
     // 3. a full assistant turn, files in memory
     let (db, store) = setup(pool_opts, conn_opts).await;
@@ -1237,6 +1311,9 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
     let session = service::start_session(&db, &store, source(), user())
         .await
         .any()?;
+    let text = std::env::var("LIVE_MESSAGE").unwrap_or_else(|_| {
+        "Make it look like a watercolor painting. Just one result please.".to_owned()
+    });
     let out = service::send_message(
         &db,
         &store,
@@ -1245,10 +1322,7 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
         source(),
         session.id,
         user(),
-        &message(
-            "Make it look like a watercolor painting. Just one result please.",
-            None,
-        ),
+        &message(&text, None),
         service::TURN_DEADLINE,
     )
     .await
@@ -1260,6 +1334,15 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
     println!("assistant: {:?}", out.run.assistant_text);
     for call in &out.run.recraft_calls {
         println!("  {}", call.summary);
+        println!("  prompt: {:?}", call.prompt);
+    }
+    if let Ok(dir) = std::env::var("LIVE_OUT") {
+        for v in &out.session.variations {
+            let key = format!("ai-sessions/{}/{}.png", session.id.0, v.id.0);
+            if let Ok(bytes) = store.get(Bucket::Processing, &key).await {
+                std::fs::write(format!("{dir}/{}.png", v.label), bytes)?;
+            }
+        }
     }
     println!(
         "turn cost: {} (recraft {}), session spend {}",

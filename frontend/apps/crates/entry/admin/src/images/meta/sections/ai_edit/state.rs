@@ -9,22 +9,13 @@ use shared::domain::image::{
 };
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     rc::Rc,
 };
-
-/// What the large preview shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum View {
-    Source,
-    Current,
-    SideBySide,
-}
 
 /// A message that's being answered.
 pub struct Pending {
     pub text: String,
-    pub had_mask: bool,
     pub status_text: Mutable<Option<String>>,
     pub run_id: Mutable<Option<ImageAiRunId>>,
     /// Cancel was clicked before the run's ID was known
@@ -37,7 +28,6 @@ pub struct Pending {
 #[derive(Clone, Debug)]
 pub struct Sent {
     pub text: String,
-    pub mask: Option<String>,
     pub base: Option<ImageAiVariationId>,
 }
 
@@ -50,14 +40,6 @@ pub struct AiEdit {
     /// The first URLs seen for each variation (url, download_url); replaced only after an image
     /// fails to load (an expired URL), so polling doesn't make images flicker
     pub urls: RefCell<HashMap<ImageAiVariationId, (String, String)>>,
-    pub view: Mutable<View>,
-    /// "Compare with current": the variation shown beside the current one
-    pub compare_with: Mutable<Option<ImageAiVariationId>>,
-    pub painting: Mutable<bool>,
-    pub brush_size: Mutable<u32>,
-    /// The painted area, base64 PNG (white = change)
-    pub mask: Mutable<Option<String>>,
-    pub mask_reset: Mutable<u32>,
     pub text: Mutable<String>,
     pub pending: Mutable<Option<Rc<Pending>>>,
     pub last_sent: RefCell<Option<Sent>>,
@@ -70,6 +52,8 @@ pub struct AiEdit {
     pub scroll_key: Mutable<u32>,
     /// A run left running (a reload mid-turn, another tab) is being watched until it ends
     pub watching: Cell<bool>,
+    /// Runs whose prompt is shown ("Show prompt")
+    pub shown_prompts: Mutable<HashSet<ImageAiRunId>>,
 }
 
 impl AiEdit {
@@ -85,12 +69,6 @@ impl AiEdit {
             session_id,
             session: Mutable::new(None),
             urls: RefCell::new(HashMap::new()),
-            view: Mutable::new(View::Current),
-            compare_with: Mutable::new(None),
-            painting: Mutable::new(false),
-            brush_size: Mutable::new(40),
-            mask: Mutable::new(None),
-            mask_reset: Mutable::new(0),
             text: Mutable::new(String::new()),
             pending: Mutable::new(None),
             last_sent: RefCell::new(None),
@@ -101,6 +79,7 @@ impl AiEdit {
             loader: AsyncLoader::new(),
             scroll_key: Mutable::new(0),
             watching: Cell::new(false),
+            shown_prompts: Mutable::new(HashSet::new()),
         })
     }
 
@@ -155,20 +134,7 @@ impl AiEdit {
         })
     }
 
-    pub fn source_signal(&self) -> impl Signal<Item = Option<ImageAiVariation>> {
-        self.session.signal_ref(|session| {
-            session
-                .as_ref()
-                .and_then(|s| s.variations.iter().find(|v| v.is_source).cloned())
-        })
-    }
-
     pub fn is_pending_signal(&self) -> impl Signal<Item = bool> {
         self.pending.signal_ref(Option::is_some)
-    }
-
-    pub fn clear_mask(&self) {
-        self.mask.set(None);
-        self.mask_reset.replace_with(|k| *k + 1);
     }
 }

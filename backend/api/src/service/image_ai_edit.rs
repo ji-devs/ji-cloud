@@ -507,10 +507,6 @@ impl VariationRow {
     fn label(&self) -> String {
         variation_label(self.n)
     }
-
-    fn pixels(&self) -> u64 {
-        u64::from(self.width as u32) * u64::from(self.height as u32)
-    }
 }
 
 async fn variations(
@@ -1003,12 +999,17 @@ struct Turn<'a, S, R, C> {
     session: ImageAiSessionId,
     run: ImageAiRunId,
     deadline: Instant,
-    /// The run's mask, at the base variation's size
-    mask: Option<Vec<u8>>,
     base: VariationRow,
+    /// The source has transparency: each result gets its background removed to keep it
+    keep_transparency: bool,
     /// PNGs already read this turn, by variation
     files: HashMap<Uuid, Vec<u8>>,
+    /// Entries in this run's `recraft_calls`
     recraft_calls: usize,
+    /// New images made this turn
+    edits: usize,
+    /// `edit_image` calls tried this turn (a failed one may be retried once)
+    attempts: usize,
     texts: Vec<String>,
 }
 
@@ -1064,6 +1065,7 @@ pub async fn send_message<S: FileStore, R: RecraftApi, C: ChatModel>(
         .map(|id| id.0)
         .or(row.current_variation_id)
         .ok_or_else(|| Error::BadRequest("This session has no current variation".to_owned()))?;
+    let keep_transparency = all.iter().any(|v| v.is_source && v.has_alpha);
     let base = all
         .into_iter()
         .find(|v| v.id == base_id && v.removed_at.is_none())
@@ -1152,10 +1154,12 @@ where id = $1 and status = $4
         session,
         run,
         deadline: Instant::now() + deadline,
-        mask,
         base,
+        keep_transparency,
         files: HashMap::new(),
         recraft_calls: 0,
+        edits: 0,
+        attempts: 0,
         texts: Vec::new(),
     };
     let outcome = match turn.run_turn(&text).await {
@@ -1216,7 +1220,8 @@ impl<S: FileStore, R: RecraftApi, C: ChatModel> Turn<'_, S, R, C> {
         Ok(bytes)
     }
 
-    /// The first user message: history, the base image, the mask, and the admin's words.
+    /// The first user message: history, the current picture and its description, and the
+    /// admin's words.
     async fn first_message(&mut self, text: &str) -> Result<Value, Error> {
         let mut conn = self.db.acquire().await?;
         let all = variations(&mut conn, self.session).await?;
@@ -1238,11 +1243,15 @@ impl<S: FileStore, R: RecraftApi, C: ChatModel> Turn<'_, S, R, C> {
         content.push(json!({
             "type": "text",
             "text": format!(
-                "The base variation is {} ({}×{} px, {}). Other live variations: {}.",
+                "The current picture is {} ({}×{} px{}). Other versions: {}.",
                 base.label(),
                 base.width,
                 base.height,
-                if base.has_alpha { "has transparency" } else { "no transparency" },
+                if self.keep_transparency {
+                    ", transparent background: results keep it automatically"
+                } else {
+                    ""
+                },
                 if others.is_empty() { "none".to_owned() } else { others.join(", ") },
             )
         }));
@@ -1250,30 +1259,48 @@ impl<S: FileStore, R: RecraftApi, C: ChatModel> Turn<'_, S, R, C> {
             "type": "image",
             "source": { "type": "base64", "media_type": media_type, "data": base64::encode(preview) }
         }));
-        if let Some(mask) = self.mask.clone() {
-            let (_, mask_preview) = blocking(move || images::claude_preview(&mask, false))
-                .await?
-                .map_err(|e| anyhow::anyhow!("mask preview: {e:?}"))?;
-            content.push(json!({
-                "type": "text",
-                "text": "A painted area is attached: white is the area the admin painted (the area to change), black is the rest."
-            }));
-            content.push(json!({
-                "type": "image",
-                "source": { "type": "base64", "media_type": "image/jpeg", "data": base64::encode(mask_preview) }
-            }));
-        } else {
-            content.push(json!({ "type": "text", "text": "No painted area is attached." }));
-        }
+        content.push(json!({
+            "type": "text",
+            "text": match self.description_of(&base.label()).await? {
+                Some(description) => format!(
+                    "The description that made {}:\n{description}",
+                    base.label()
+                ),
+                None => format!(
+                    "{} has no description yet: write one from the picture, then change it.",
+                    base.label()
+                ),
+            }
+        }));
         content.push(json!({ "type": "text", "text": format!("The admin's message:\n{text}") }));
         Ok(json!({ "role": "user", "content": content }))
+    }
+
+    /// The description (Recraft prompt) that made a version, if one did
+    async fn description_of(&self, label: &str) -> Result<Option<String>, Error> {
+        let calls = sqlx::query!(
+            "select recraft_calls from image_ai_run where session_id = $1 order by created_at desc",
+            self.session.0
+        )
+        .fetch_all(self.db)
+        .await?;
+        Ok(calls
+            .into_iter()
+            .flat_map(|row| row.recraft_calls.as_array().cloned().unwrap_or_default())
+            .find(|call| {
+                call["results"]
+                    .as_array()
+                    .is_some_and(|results| results.iter().any(|r| r == label))
+                    && call["prompt"].is_string()
+            })
+            .and_then(|call| call["prompt"].as_str().map(str::to_owned)))
     }
 
     /// Earlier turns as text: the admin's messages, the replies, one line per Recraft call.
     async fn history(&self) -> Result<String, Error> {
         let runs = sqlx::query!(
             r#"
-select message, mask_key, assistant_text, error, status as "status: ImageAiRunStatus", recraft_calls
+select message, assistant_text, error, status as "status: ImageAiRunStatus", recraft_calls
 from image_ai_run
 where session_id = $1 and id <> $2
 order by created_at desc, id desc
@@ -1290,16 +1317,7 @@ limit $3
         }
         let mut out = String::from("Earlier in this session:\n");
         for run in runs.into_iter().rev() {
-            let _ = writeln!(
-                out,
-                "Admin: {}{}",
-                run.message,
-                if run.mask_key.is_some() {
-                    " (with a painted area)"
-                } else {
-                    ""
-                }
-            );
+            let _ = writeln!(out, "Admin: {}", run.message);
             let calls: Vec<ImageAiRecraftCall> =
                 serde_json::from_value(run.recraft_calls).unwrap_or_default();
             for call in calls {
@@ -1405,21 +1423,31 @@ limit $3
 
     /// One tool call. `Ok(Ok((text, is_error)))` is the `tool_result`; `Ok(Err(_))` means the
     /// turn was cancelled or ran out of time during the call.
-    #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     async fn tool_call(
         &mut self,
         name: &str,
         input: &Value,
     ) -> Result<Result<(String, bool), Interrupt>, Error> {
-        if self.recraft_calls >= tools::MAX_RECRAFT_CALLS_PER_TURN {
-            return Ok(Ok(("call limit reached".to_owned(), true)));
+        if self.edits >= tools::MAX_EDITS_PER_TURN {
+            return Ok(Ok((
+                "Only one new image per message: this one is done. Reply to the admin now."
+                    .to_owned(),
+                true,
+            )));
+        }
+        if self.attempts >= tools::MAX_ATTEMPTS_PER_TURN {
+            return Ok(Ok((
+                "No more tries this message: tell the admin it didn't work and to try again."
+                    .to_owned(),
+                true,
+            )));
         }
         let call = match tools::parse(name, input) {
             Ok(call) => call,
             Err(message) => return Ok(Ok((message, true))),
         };
 
-        // the variation to start from
+        // the version to start from
         let mut conn = self.db.acquire().await?;
         let all = variations(&mut conn, self.session).await?;
         drop(conn);
@@ -1433,7 +1461,7 @@ limit $3
                     let labels: Vec<String> = live.iter().map(|v| v.label()).collect();
                     return Ok(Ok((
                         format!(
-                            "There is no live variation called {label}. Live variations: {}.",
+                            "There is no version called {label}. Versions: {}.",
                             labels.join(", ")
                         ),
                         true,
@@ -1441,94 +1469,68 @@ limit $3
                 }
             }
         };
+        self.attempts += 1;
 
-        // checks before spending anything
-        let op = call.op;
-        let mask = if op.needs_mask() {
-            match self.mask.clone() {
-                None => return Ok(Ok((
-                    "No painted area is attached: ask the admin to paint the area to change first."
-                        .to_owned(),
-                    true,
-                ))),
-                Some(mask) if from.id == self.base.id => Some(mask),
-                Some(mask) => {
-                    let (width, height) = (from.width as u32, from.height as u32);
-                    let (mask, _) = blocking(move || images::prepare_mask(&mask, width, height))
-                        .await?
-                        .map_err(|e| anyhow::anyhow!("mask resize: {e:?}"))?;
-                    Some(mask)
-                }
-            }
-        } else {
-            None
+        let png = self.file(&from).await?;
+        let mut image = match self.recorded_call(&call.op, &from.label(), png).await? {
+            Err(interrupt) => return Ok(Err(interrupt)),
+            Ok(Err(text)) => return Ok(Ok((text, true))),
+            Ok(Ok(image)) => image,
         };
-        match &op {
-            RecraftOp::CrispUpscale | RecraftOp::CreativeUpscale
-                if from.pixels() > images::CRISP_UPSCALE_MAX_PIXELS =>
+        // image to image drops transparency: give a transparent source's results it back
+        if self.keep_transparency && !image.has_alpha {
+            let png = image.png.clone();
+            match self
+                .recorded_call(&RecraftOp::RemoveBackground, &from.label(), png)
+                .await?
             {
-                return Ok(Ok((
-                    format!(
-                        "{} is already high resolution ({}×{} px); upscaling is only for pictures up to about 1 megapixel.",
-                        from.label(),
-                        from.width,
-                        from.height
-                    ),
-                    true,
-                )));
-            }
-            RecraftOp::Outpaint {
-                left,
-                right,
-                top,
-                bottom,
-                ..
-            } => {
-                let width = u64::from(from.width as u32) + u64::from(*left) + u64::from(*right);
-                let height = u64::from(from.height as u32) + u64::from(*top) + u64::from(*bottom);
-                if width > u64::from(images::MAX_SIDE)
-                    || height > u64::from(images::MAX_SIDE)
-                    || width * height > 16_000_000
-                {
-                    return Ok(Ok((
-                        format!(
-                            "The result would be {width}×{height} px, over the 4096 px per side limit (or 16 megapixels). Add fewer pixels."
-                        ),
-                        true,
-                    )));
+                // out of time: the result is paid for, so keep it (opaque) and stop
+                Err(Interrupt::TimedOut) => {
+                    let label = self.add_variation(&from, image, true).await?;
+                    self.edits += 1;
+                    self.set_results(&label).await?;
+                    return Ok(Err(Interrupt::TimedOut));
                 }
+                Err(interrupt) => return Ok(Err(interrupt)),
+                // keep the opaque result rather than nothing
+                Ok(Err(_)) => {}
+                Ok(Ok(cut_out)) => image = cut_out,
             }
-            _ => {}
         }
 
-        // results are held in memory together (the API has 256 MiB): cap them by size
-        let max_n = (images::MAX_RESULT_PIXELS_PER_CALL / from.pixels().max(1)).max(1);
-        if u64::from(op.n()) > max_n {
-            return Ok(Ok((
-                format!(
-                    "At {}×{} px, ask for at most {max_n} result{} per call.",
-                    from.width,
-                    from.height,
-                    if max_n == 1 { "" } else { "s" }
-                ),
-                true,
-            )));
-        }
+        let label = self.add_variation(&from, image, true).await?;
+        self.edits += 1;
+        self.set_results(&label).await?;
+        Ok(Ok((
+            format!(
+                "Done: {label} (made from {}) is now the current picture.",
+                from.label()
+            ),
+            false,
+        )))
+    }
 
+    /// Run one Recraft call that makes one image, recording it in the run as it goes: a
+    /// provisional entry and price first (so a dropped request still records it), then the
+    /// charged cost. `Ok(Err(text))` is a failure to tell the assistant.
+    async fn recorded_call(
+        &mut self,
+        op: &RecraftOp,
+        from: &str,
+        png: Vec<u8>,
+    ) -> Result<Result<Result<RecraftImage, String>, Interrupt>, Error> {
         self.recraft_calls += 1;
         let index = self.recraft_calls - 1;
         let price = op.price_micro_usd();
         let mut entry = json!({
             "operation": op.name(),
-            "summary": summary(&op, &from.label(), None, price, Some("not finished")),
+            "summary": summary(op, from, None, price, Some("not finished")),
             "cost_micro_usd": price,
             "status": "running",
-            "variation": from.label(),
-            "params": params_json(&op),
-            "had_mask": mask.is_some(),
+            "variation": from,
+            "params": params_json(op),
+            "prompt": op_prompt(op),
         });
-
-        // provisional entry and cost, so a dropped request still records the call
         sqlx::query!(
             r#"
 update image_ai_run
@@ -1538,28 +1540,31 @@ where id = $1
 "#,
             self.run.0,
             entry,
-            format!("Running Recraft {}…", op.human_name()),
+            match op {
+                RecraftOp::RemoveBackground => "Keeping the transparent background…".to_owned(),
+                _ => "Generating the new image…".to_owned(),
+            },
         )
         .execute(self.db)
         .await?;
         add_cost(self.db, self.session, self.run, price, 0).await?;
 
-        let png = self.file(&from).await?;
         let result = guarded(
             self.db,
             self.run,
             self.deadline,
-            self.recraft.run(&op, &png, mask.as_deref()),
+            self.recraft.run(op, &png, None),
         )
         .await;
+        drop(png);
 
         let output = match result {
             Err(interrupt) => {
                 // it may have been charged: keep the listed price
                 entry["status"] = json!("cancelled");
                 entry["summary"] = json!(summary(
-                    &op,
-                    &from.label(),
+                    op,
+                    from,
                     None,
                     price,
                     Some(match interrupt {
@@ -1575,60 +1580,58 @@ where id = $1
                 entry["status"] = json!("failed");
                 entry["cost_micro_usd"] = json!(cost);
                 entry["error"] = json!(err.describe());
-                entry["summary"] = json!(summary(&op, &from.label(), None, cost, Some("failed")));
+                entry["summary"] = json!(summary(op, from, None, cost, Some("failed")));
                 self.replace_entry(index, &entry, cost - price).await?;
-                return Ok(Ok((recraft_error_text(&err), true)));
+                return Ok(Ok(Err(recraft_error_text(&err))));
             }
             Ok(Ok(output)) => output,
         };
 
-        let cost = output.cost_micro_usd(&op);
-        let fitted = blocking(move || {
-            output
-                .images
-                .into_iter()
-                .map(images::fit_result)
-                .collect::<Result<Vec<RecraftImage>, PixelError>>()
-        })
-        .await?;
-        let fitted = match fitted {
-            Ok(fitted) => fitted,
-            Err(err) => {
+        let cost = output.cost_micro_usd(op);
+        let fitted =
+            blocking(move || output.images.into_iter().next().map(images::fit_result)).await?;
+        match fitted {
+            Some(Ok(image)) => {
+                entry["status"] = json!("done");
+                entry["cost_micro_usd"] = json!(cost);
+                entry["summary"] = json!(summary(op, from, Some(1), cost, None));
+                self.replace_entry(index, &entry, cost - price).await?;
+                Ok(Ok(Ok(image)))
+            }
+            other => {
                 entry["status"] = json!("failed");
                 entry["cost_micro_usd"] = json!(cost);
-                entry["summary"] = json!(summary(&op, &from.label(), None, cost, Some("failed")));
+                entry["summary"] = json!(summary(op, from, None, cost, Some("failed")));
                 self.replace_entry(index, &entry, cost - price).await?;
-                return Ok(Ok((
-                    format!("Recraft's result couldn't be used: {}", err.describe()),
-                    true,
-                )));
+                let why = match other {
+                    Some(Err(err)) => err.describe(),
+                    _ => "no picture",
+                };
+                Ok(Ok(Err(format!("Recraft's result couldn't be used: {why}"))))
             }
-        };
-
-        let mut labels = Vec::new();
-        for (i, image) in fitted.into_iter().enumerate() {
-            labels.push(self.add_variation(&from, image, i == 0).await?);
         }
-        entry["status"] = json!("done");
-        entry["cost_micro_usd"] = json!(cost);
-        entry["results"] = json!(labels);
-        entry["summary"] = json!(summary(&op, &from.label(), Some(labels.len()), cost, None));
-        self.replace_entry(index, &entry, cost - price).await?;
+    }
 
-        let first = labels.first().cloned().unwrap_or_default();
-        // the base stays the same for the whole turn: calls in one message are alternatives
-        // from the image shown, unless they name a variation
-        Ok(Ok((
-            format!(
-                "{} result{} added as {} (made from {}). {} is now current. To continue from a result, pass its label as `variation`.",
-                labels.len(),
-                if labels.len() == 1 { "" } else { "s" },
-                labels.join(", "),
-                from.label(),
-                first
-            ),
-            false,
-        )))
+    /// Mark this turn's calls as having made `label` (so its description can be found later).
+    async fn set_results(&self, label: &str) -> Result<(), Error> {
+        sqlx::query!(
+            r#"
+update image_ai_run
+set recraft_calls = (
+    select coalesce(jsonb_agg(
+        case when call->>'status' = 'done' then call || jsonb_build_object('results', jsonb_build_array($2::text))
+             else call end
+        order by ordinality), '[]'::jsonb)
+    from jsonb_array_elements(recraft_calls) with ordinality as t(call, ordinality)
+)
+where id = $1
+"#,
+            self.run.0,
+            label,
+        )
+        .execute(self.db)
+        .await?;
+        Ok(())
     }
 
     async fn replace_entry(&self, index: usize, entry: &Value, delta: i64) -> Result<(), Error> {
@@ -1719,6 +1722,17 @@ values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 
 fn recraft_error_text(err: &RecraftError) -> String {
     format!("{}. Nothing was added.", err.describe())
+}
+
+/// The prompt the assistant gave Recraft, for the operations that take one
+fn op_prompt(op: &RecraftOp) -> Option<&str> {
+    match op {
+        RecraftOp::ImageToImage { prompt, .. }
+        | RecraftOp::Inpaint { prompt, .. }
+        | RecraftOp::ReplaceBackground { prompt, .. }
+        | RecraftOp::Outpaint { prompt, .. } => Some(prompt),
+        _ => None,
+    }
 }
 
 fn params_json(op: &RecraftOp) -> Value {

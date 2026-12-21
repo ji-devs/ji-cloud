@@ -9,10 +9,10 @@ use gloo::timers::future::TimeoutFuture;
 use shared::{
     api::endpoints::image::ai_edit,
     domain::image::ai_edit::{
-        ImageAiMessagePath, ImageAiMessageRequest, ImageAiRunCancelPath, ImageAiRunGetPath,
-        ImageAiRunId, ImageAiRunStatus, ImageAiSavePath, ImageAiSaveRequest,
-        ImageAiSessionDeletePath, ImageAiSessionGetPath, ImageAiSetCurrentPath,
-        ImageAiSetCurrentRequest, ImageAiVariationDeletePath, ImageAiVariationId,
+        ImageAiMessagePath, ImageAiMessageRequest, ImageAiRunCancelPath, ImageAiRunId,
+        ImageAiRunStatus, ImageAiSavePath, ImageAiSaveRequest, ImageAiSessionDeletePath,
+        ImageAiSessionGetPath, ImageAiSetCurrentPath, ImageAiSetCurrentRequest,
+        ImageAiVariationDeletePath, ImageAiVariationId,
     },
 };
 use std::rc::Rc;
@@ -153,15 +153,13 @@ impl AiEdit {
 
     pub fn send_current(self: &Rc<Self>) {
         let text = self.text.get_cloned();
-        let mask = self.mask.get_cloned();
         let base = self.current().map(|v| v.id);
-        self.send(Sent { text, mask, base });
+        self.send(Sent { text, base });
     }
 
     pub fn try_again(self: &Rc<Self>, fallback_text: String) {
         let sent = self.last_sent.borrow().clone().unwrap_or(Sent {
             text: fallback_text,
-            mask: None,
             base: None,
         });
         self.send(sent);
@@ -175,7 +173,6 @@ impl AiEdit {
         self.notice.set(None);
         let pending = Rc::new(Pending {
             text: text.clone(),
-            had_mask: sent.mask.is_some(),
             status_text: Mutable::new(Some("Asking the assistant…".to_owned())),
             run_id: Mutable::new(None),
             cancel_asked: std::cell::Cell::new(false),
@@ -184,14 +181,11 @@ impl AiEdit {
         self.pending.set(Some(pending.clone()));
         self.scroll_key.replace_with(|k| *k + 1);
         *self.last_sent.borrow_mut() = Some(sent.clone());
-        // the painted area goes with this message, then it's cleared
         self.text.set(String::new());
-        self.clear_mask();
-        self.painting.set_neq(false);
 
         let req = ImageAiMessageRequest {
             text,
-            mask_png_base64: sent.mask.clone(),
+            mask_png_base64: None,
             base_variation_id: sent.base,
         };
         let state = self.clone();
@@ -246,7 +240,7 @@ impl AiEdit {
                     log::error!("the AI-edit message failed ({status}): {err:?}");
                     state.notice.set(Some(match status {
                         409 => "The assistant is still working on another message in this copy. Wait for it, then send again.".to_owned(),
-                        400 => "That message couldn't be sent: check the text and the painted area, then try again.".to_owned(),
+                        400 => "That message couldn't be sent: check the text, then try again.".to_owned(),
                         _ => format!("The message couldn't be sent (error {status}). Try again."),
                     }));
                     state.text.set(sent.text.clone());
@@ -262,49 +256,49 @@ impl AiEdit {
         });
     }
 
+    /// While a message is pending: poll the session, for the run's status and so the new
+    /// version shows as soon as it's made (the running run itself is drawn from `pending`).
     async fn poll(self: &Rc<Self>, pending: Rc<Pending>) {
         loop {
             TimeoutFuture::new(POLL_MS).await;
             if pending.done.get() {
                 return;
             }
-            match pending.run_id.get() {
-                None => {
-                    if let Ok(session) = ai_edit::GetSession::api_with_auth(
-                        ImageAiSessionGetPath(self.id, self.session_id),
-                        None,
-                    )
-                    .await
-                    {
-                        if pending.done.get() {
-                            return;
-                        }
-                        let running = session
-                            .runs
-                            .iter()
-                            .rev()
-                            .find(|r| r.status == ImageAiRunStatus::Running);
-                        if let Some(run) = running {
-                            pending.run_id.set(Some(run.id));
-                            pending.status_text.set(run.status_text.clone());
-                            if pending.cancel_asked.get() {
-                                self.cancel_run(run.id);
-                            }
-                        }
+            let Ok(session) = ai_edit::GetSession::api_with_auth(
+                ImageAiSessionGetPath(self.id, self.session_id),
+                None,
+            )
+            .await
+            else {
+                continue;
+            };
+            if pending.done.get() {
+                return;
+            }
+            let running = session
+                .runs
+                .iter()
+                .rev()
+                .find(|r| r.status == ImageAiRunStatus::Running)
+                .map(|r| (r.id, r.status_text.clone()));
+            if let Some((run, status_text)) = running {
+                if pending.run_id.get().is_none() {
+                    pending.run_id.set(Some(run));
+                    if pending.cancel_asked.get() {
+                        self.cancel_run(run);
                     }
                 }
-                Some(run) => {
-                    if let Ok(status) = ai_edit::GetRun::api_with_auth(
-                        ImageAiRunGetPath(self.id, self.session_id, run),
-                        None,
-                    )
-                    .await
-                    {
-                        if status.status == ImageAiRunStatus::Running {
-                            pending.status_text.set(status.status_text);
-                        }
-                    }
+                if !pending.cancel_asked.get() {
+                    pending.status_text.set_neq(status_text);
                 }
+            }
+            let changed = self
+                .session
+                .lock_ref()
+                .as_ref()
+                .map_or(true, |old| session_key(old) != session_key(&session));
+            if changed {
+                self.set_session(session);
             }
         }
     }
@@ -313,9 +307,10 @@ impl AiEdit {
         let pending = self.pending.get_cloned();
         if let Some(pending) = pending {
             pending.status_text.set(Some("Cancelling…".to_owned()));
-            match pending.run_id.get() {
-                Some(run) => self.cancel_run(run),
-                None => pending.cancel_asked.set(true),
+            // also keeps the poll from overwriting "Cancelling…"
+            pending.cancel_asked.set(true);
+            if let Some(run) = pending.run_id.get() {
+                self.cancel_run(run);
             }
         }
     }
@@ -361,9 +356,6 @@ impl AiEdit {
                 None,
             )
             .await;
-            if state.compare_with.get() == Some(variation) {
-                state.compare_with.set(None);
-            }
             state.fetch_session().await;
         });
     }

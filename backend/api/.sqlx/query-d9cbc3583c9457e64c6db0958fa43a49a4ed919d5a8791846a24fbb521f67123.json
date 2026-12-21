@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect message, mask_key, assistant_text, error, status as \"status: ImageAiRunStatus\", recraft_calls\nfrom image_ai_run\nwhere session_id = $1 and id <> $2\norder by created_at desc, id desc\nlimit $3\n",
+  "query": "\nselect message, assistant_text, error, status as \"status: ImageAiRunStatus\", recraft_calls\nfrom image_ai_run\nwhere session_id = $1 and id <> $2\norder by created_at desc, id desc\nlimit $3\n",
   "describe": {
     "columns": [
       {
@@ -16,17 +16,6 @@
       },
       {
         "ordinal": 1,
-        "name": "mask_key",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "image_ai_run",
-            "name": "mask_key"
-          }
-        }
-      },
-      {
-        "ordinal": 2,
         "name": "assistant_text",
         "type_info": "Text",
         "origin": {
@@ -37,7 +26,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 2,
         "name": "error",
         "type_info": "Text",
         "origin": {
@@ -48,7 +37,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 3,
         "name": "status: ImageAiRunStatus",
         "type_info": "Int2",
         "origin": {
@@ -59,7 +48,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 4,
         "name": "recraft_calls",
         "type_info": "Jsonb",
         "origin": {
@@ -81,10 +70,9 @@
       false,
       true,
       true,
-      true,
       false,
       false
     ]
   },
-  "hash": "27bc767883fcb9ee814113527dae7822d7e169c2c646ff6a303437f11f8cee89"
+  "hash": "d9cbc3583c9457e64c6db0958fa43a49a4ed919d5a8791846a24fbb521f67123"
 }

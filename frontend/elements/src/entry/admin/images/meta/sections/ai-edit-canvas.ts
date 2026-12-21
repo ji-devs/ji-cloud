@@ -1,26 +1,13 @@
-import {
-    LitElement,
-    html,
-    css,
-    customElement,
-    property,
-    query,
-    PropertyValues,
-} from "lit-element";
-import { nothing } from "lit-html";
+import { LitElement, html, css, customElement, property } from "lit-element";
+import { nothing, svg } from "lit-html";
+
+/** The assistant's mark: a four-point spark */
+const SPARK = svg`<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 4.6 2.4 7.1 7 8.6-4.6 1.5-6.5 4-7 8.4-.5-4.4-2.4-6.9-7-8.4 4.6-1.5 6.5-4 7-8.6z"/><path d="M19 15c.2 1.6.9 2.5 2.5 3-1.6.5-2.3 1.4-2.5 3-.2-1.6-.9-2.5-2.5-3 1.6-.5 2.3-1.4 2.5-3z" opacity=".7"/></svg>`;
 
 /**
- * A variation's image on a checkerboard (so transparency shows), with an optional overlay to
- * paint the area to change.
- *
- * - The image is a plain <img>. It is never drawn into the canvas, so a cross-origin image can't
- *   taint it and export always works.
- * - The canvas has the image's natural size (`width` x `height`, from the API) and is stretched
- *   over the image with CSS.
- * - After each stroke the element dispatches `custom-change` with `value`: the mask as a
- *   hard-edged black-and-white PNG (white = the painted area to change), base64 without a data
- *   URL prefix, or "" when nothing is painted.
- * - Changing `resetKey` clears the paint.
+ * The current version of the picture, large, on a checkerboard so transparency shows. While the
+ * assistant works (`busy`), the picture dims under an overlay: a light sweep, the assistant's
+ * glowing mark, `busyLabel` and three rising dots. Still for whoever asks for less motion.
  */
 @customElement("image-ai-edit-canvas")
 export class _ extends LitElement {
@@ -31,10 +18,12 @@ export class _ extends LitElement {
                     display: block;
                 }
                 .frame {
+                    position: relative;
                     display: flex;
                     justify-content: center;
                     align-items: center;
                     border-radius: 10px;
+                    overflow: hidden;
                     background-color: #fff;
                     background-image: linear-gradient(45deg, #e5e7ef 25%, transparent 25%),
                         linear-gradient(-45deg, #e5e7ef 25%, transparent 25%),
@@ -42,34 +31,130 @@ export class _ extends LitElement {
                         linear-gradient(-45deg, transparent 75%, #e5e7ef 75%);
                     background-size: 20px 20px;
                     background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-                    min-height: 200px;
+                    min-height: 240px;
                     padding: 8px;
-                }
-                .stack {
-                    position: relative;
-                    display: inline-block;
-                    line-height: 0;
                 }
                 img {
                     max-width: 100%;
-                    max-height: var(--ai-edit-max-height, 460px);
+                    max-height: var(--ai-edit-max-height, 480px);
                     display: block;
                     user-select: none;
                     -webkit-user-drag: none;
+                    transition: opacity 0.3s, filter 0.3s;
                 }
-                canvas {
+                .busy img {
+                    opacity: 0.45;
+                    filter: blur(1px) saturate(0.7);
+                }
+                .overlay {
                     position: absolute;
                     inset: 0;
-                    width: 100%;
-                    height: 100%;
-                    opacity: 0.55;
-                    touch-action: none;
-                }
-                canvas.painting {
-                    cursor: crosshair;
-                }
-                canvas.idle {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
                     pointer-events: none;
+                }
+                .sweep {
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(
+                        100deg,
+                        rgba(255, 255, 255, 0) 30%,
+                        rgba(255, 255, 255, 0.55) 50%,
+                        rgba(255, 255, 255, 0) 70%
+                    );
+                    background-size: 250% 100%;
+                    animation: ai-edit-sweep 1.8s linear infinite;
+                }
+                .pill {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 12px 20px;
+                    border-radius: 999px;
+                    background-color: rgba(255, 255, 255, 0.92);
+                    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+                    font-size: 16px;
+                    color: var(--dark-gray-6, #383838);
+                }
+                .mark {
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    background-color: #fff;
+                    color: var(--main-blue, #5590fc);
+                    animation: ai-edit-glow 1.8s ease-in-out infinite;
+                }
+                .spark {
+                    display: inline-flex;
+                    animation: ai-edit-spark 1.8s ease-in-out infinite;
+                }
+                .dots {
+                    display: inline-flex;
+                    gap: 4px;
+                }
+                .dots > span {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 50%;
+                    background-color: var(--main-blue, #5590fc);
+                    animation: ai-edit-dot 1.2s ease-in-out infinite;
+                }
+                .dots > span:nth-child(2) {
+                    animation-delay: 0.15s;
+                }
+                .dots > span:nth-child(3) {
+                    animation-delay: 0.3s;
+                }
+                @keyframes ai-edit-sweep {
+                    from {
+                        background-position: 150% 0;
+                    }
+                    to {
+                        background-position: -100% 0;
+                    }
+                }
+                @keyframes ai-edit-glow {
+                    0%,
+                    100% {
+                        box-shadow: inset 0 0 0 1.5px #8db4ff, 0 0 0 0 rgba(85, 144, 252, 0);
+                    }
+                    50% {
+                        box-shadow: inset 0 0 0 1.5px #8db4ff, 0 0 0 8px rgba(85, 144, 252, 0.2);
+                    }
+                }
+                @keyframes ai-edit-spark {
+                    0%,
+                    100% {
+                        transform: rotate(0deg) scale(1);
+                    }
+                    50% {
+                        transform: rotate(18deg) scale(1.12);
+                    }
+                }
+                @keyframes ai-edit-dot {
+                    0%,
+                    60%,
+                    100% {
+                        transform: translateY(0);
+                        opacity: 0.35;
+                    }
+                    30% {
+                        transform: translateY(-4px);
+                        opacity: 1;
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .sweep,
+                    .mark,
+                    .spark,
+                    .dots > span {
+                        animation: none;
+                    }
                 }
                 .label {
                     text-align: center;
@@ -93,170 +178,41 @@ export class _ extends LitElement {
     @property({ type: Number })
     height: number = 0;
 
-    /** Whether painting is on (and the overlay shown) */
+    /** The assistant is working on the next version */
     @property({ type: Boolean })
-    paintable: boolean = false;
+    busy: boolean = false;
 
-    /** Whether to show the paint at all */
-    @property({ type: Boolean })
-    showMask: boolean = false;
-
-    /** Brush diameter, in on-screen pixels */
-    @property({ type: Number })
-    brushSize: number = 30;
-
-    /** Change it to clear the paint */
-    @property({ type: Number })
-    resetKey: number = 0;
-
-    @query("canvas")
-    canvas?: HTMLCanvasElement;
-
-    private drawing = false;
-    private last: { x: number; y: number } | null = null;
-    private painted = false;
-
-    updated(changed: PropertyValues) {
-        if (
-            (changed.has("resetKey") && changed.get("resetKey") !== undefined) ||
-            changed.has("width") ||
-            changed.has("height")
-        ) {
-            // the paint belongs to one picture: a new size, or a reset, drops it
-            this.clear(true);
-        }
-    }
-
-    private clear(announce: boolean) {
-        const canvas = this.canvas;
-        if (canvas) {
-            const ctx = canvas.getContext("2d");
-            ctx?.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        const wasPainted = this.painted;
-        this.painted = false;
-        if (announce && wasPainted) {
-            this.emit("");
-        }
-    }
-
-    private point(evt: PointerEvent) {
-        const canvas = this.canvas!;
-        const rect = canvas.getBoundingClientRect();
-        return {
-            x: ((evt.clientX - rect.left) / rect.width) * canvas.width,
-            y: ((evt.clientY - rect.top) / rect.height) * canvas.height,
-            scale: canvas.width / Math.max(rect.width, 1),
-        };
-    }
-
-    private stroke(to: { x: number; y: number; scale: number }) {
-        const ctx = this.canvas?.getContext("2d");
-        if (!ctx) return;
-        ctx.strokeStyle = "rgb(255, 60, 60)";
-        ctx.fillStyle = "rgb(255, 60, 60)";
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.lineWidth = this.brushSize * to.scale;
-        const from = this.last ?? to;
-        ctx.beginPath();
-        ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(to.x, to.y, ctx.lineWidth / 2, 0, Math.PI * 2);
-        ctx.fill();
-        this.last = to;
-        this.painted = true;
-    }
-
-    private onDown(evt: PointerEvent) {
-        if (!this.paintable) return;
-        evt.preventDefault();
-        this.canvas?.setPointerCapture(evt.pointerId);
-        this.drawing = true;
-        this.last = null;
-        this.stroke(this.point(evt));
-    }
-
-    private onMove(evt: PointerEvent) {
-        if (!this.drawing) return;
-        this.stroke(this.point(evt));
-    }
-
-    private onUp() {
-        if (!this.drawing) return;
-        this.drawing = false;
-        this.last = null;
-        this.emit(this.exportMask());
-    }
-
-    /** The paint as a hard-edged black-and-white PNG (white = painted), base64; "" if none. */
-    exportMask(): string {
-        const canvas = this.canvas;
-        if (!canvas || !this.painted) return "";
-        const out = document.createElement("canvas");
-        out.width = canvas.width;
-        out.height = canvas.height;
-        const ctx = out.getContext("2d");
-        const source = canvas.getContext("2d");
-        if (!ctx || !source) return "";
-        const data = source.getImageData(0, 0, canvas.width, canvas.height);
-        const pixels = data.data;
-        let any = false;
-        for (let i = 0; i < pixels.length; i += 4) {
-            const on = pixels[i + 3] >= 128;
-            any = any || on;
-            const value = on ? 255 : 0;
-            pixels[i] = value;
-            pixels[i + 1] = value;
-            pixels[i + 2] = value;
-            pixels[i + 3] = 255;
-        }
-        if (!any) return "";
-        ctx.putImageData(data, 0, 0);
-        return out.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
-    }
-
-    private emit(value: string) {
-        this.dispatchEvent(
-            new CustomEvent("custom-change", { detail: { value } })
-        );
-    }
-
-    private onImageError() {
-        this.dispatchEvent(new CustomEvent("image-error", {}));
-    }
+    /** What it's doing, e.g. "Generating the new image" */
+    @property()
+    busyLabel: string = "";
 
     render() {
-        const canvasClass = this.paintable ? "painting" : "idle";
         return html`
-            <div class="frame">
-                <div class="stack">
-                    <img
-                        src=${this.src}
-                        draggable="false"
-                        @error=${() => this.onImageError()}
-                    />
-                    ${this.width > 0 && this.height > 0
-                        ? html`<canvas
-                              class=${canvasClass}
-                              style=${this.showMask || this.paintable
-                                  ? ""
-                                  : "visibility: hidden"}
-                              width=${this.width}
-                              height=${this.height}
-                              @pointerdown=${(e: PointerEvent) => this.onDown(e)}
-                              @pointermove=${(e: PointerEvent) => this.onMove(e)}
-                              @pointerup=${() => this.onUp()}
-                              @pointercancel=${() => this.onUp()}
-                          ></canvas>`
-                        : nothing}
-                </div>
+            <div class="frame ${this.busy ? "busy" : ""}">
+                ${this.src
+                    ? html`<img
+                          src=${this.src}
+                          draggable="false"
+                          @error=${() =>
+                              this.dispatchEvent(new CustomEvent("image-error", {}))}
+                      />`
+                    : nothing}
+                ${this.busy
+                    ? html`<div class="overlay" role="status">
+                          <div class="sweep"></div>
+                          <div class="pill">
+                              <span class="mark" aria-hidden="true"
+                                  ><span class="spark">${SPARK}</span></span
+                              >
+                              <span>${this.busyLabel || "Working"}</span>
+                              <span class="dots" aria-hidden="true"
+                                  ><span></span><span></span><span></span
+                              ></span>
+                          </div>
+                      </div>`
+                    : nothing}
             </div>
-            ${this.label
-                ? html`<div class="label">${this.label}</div>`
-                : nothing}
+            ${this.label ? html`<div class="label">${this.label}</div>` : nothing}
         `;
     }
 }

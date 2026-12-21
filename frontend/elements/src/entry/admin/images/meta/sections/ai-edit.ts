@@ -89,9 +89,8 @@ export class _ extends LitElement {
                 it, is never changed.
             </div>
             <div class="left">
-                <div class="toolbar"><slot name="toolbar"></slot></div>
                 <slot name="preview"></slot>
-                <div class="variations-title">Variations</div>
+                <div class="variations-title">Versions</div>
                 <div class="variations"><slot name="variations"></slot></div>
             </div>
             <div class="right"><slot name="chat"></slot></div>

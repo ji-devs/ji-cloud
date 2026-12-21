@@ -1,3 +1,7 @@
+//! The workspace: chat only. Each message makes one new version of the picture; the large
+//! preview shows the current version (with a "generating" overlay while the assistant works),
+//! and the versions strip lets the admin go back to any earlier one.
+
 use super::state::*;
 use crate::images::meta::state::{MutableImage, State as MetaState};
 use dominator::{clone, html, with_node, Dom};
@@ -13,36 +17,31 @@ use utils::events;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlTextAreaElement;
 
-const STR_VIEW_SOURCE: &str = "Source";
-const STR_VIEW_CURRENT: &str = "Current";
-const STR_VIEW_SIDE: &str = "Side by side";
-const STR_PAINT: &str = "Paint region";
-const STR_BRUSH: &str = "Brush";
-const STR_CLEAR_MASK: &str = "Clear mask";
-const STR_MAKE_CURRENT: &str = "Make current";
-const STR_COMPARE: &str = "Compare with current";
+const STR_MAKE_CURRENT: &str = "Continue from this version";
 const STR_DOWNLOAD: &str = "Download PNG";
-const STR_REMOVE: &str = "Remove variation…";
+const STR_REMOVE: &str = "Remove version…";
 const STR_SEND: &str = "Send";
 const STR_CANCEL: &str = "Cancel";
 const STR_TRY_AGAIN: &str = "Try again";
 const STR_DISCARD: &str = "Discard copy…";
 const STR_BACK: &str = "Back to image";
 const STR_SAVE: &str = "Save as new image…";
-const STR_PLACEHOLDER: &str = "Describe the change, e.g. \"turn this into a beach ball\"";
-const STR_GREETING: &str = "Hi! Tell me how to change this copy: a new style, something to add, remove or replace, or a new background. To change just one part, paint it first with \"Paint region\". Every result is added as a new variation; nothing happens to the original image.";
+const STR_SHOW_PROMPT: &str = "Show prompt";
+const STR_HIDE_PROMPT: &str = "Hide prompt";
+const STR_PLACEHOLDER: &str = "Describe one change, e.g. \"make the eye green\"";
+const STR_GREETING: &str = "Hi! Tell me one change at a time, and I'll make a new version of this copy for each one. The original image never changes.";
 const EXAMPLES: [&str; 4] = [
     "Make it look like a watercolor painting",
-    "Remove the background",
-    "Replace the background with a sunny beach",
-    "Make it sharper and higher resolution",
+    "Make the colors brighter",
+    "Make it look like a cartoon",
+    "Add a soft shadow underneath",
 ];
 
-const STR_REMOVE_TITLE: &str = "Remove variation";
-const STR_REMOVE_CONTENT: &str = "This variation is removed from the copy and can't be brought back. The original image and any image already saved from it aren't affected.";
+const STR_REMOVE_TITLE: &str = "Remove version";
+const STR_REMOVE_CONTENT: &str = "This version is removed from the copy and can't be brought back. The original image and any image already saved from it aren't affected.";
 const STR_REMOVE_CONFIRM: &str = "Yes, remove";
 const STR_DISCARD_TITLE: &str = "Discard copy";
-const STR_DISCARD_CONTENT: &str = "All the variations of this copy are removed. The original image and any images you saved from the copy are kept.";
+const STR_DISCARD_CONTENT: &str = "All the versions of this copy are removed. The original image and any images you saved from the copy are kept.";
 const STR_DISCARD_CONFIRM: &str = "Yes, discard";
 const STR_KEEP: &str = "Keep it";
 
@@ -63,7 +62,6 @@ impl AiEditDom {
                 .prop_signal("visible", state.loader.is_loading())
             }))
             .children(&mut [
-                render_toolbar(&state),
                 render_preview(&state),
                 html!("empty-fragment", {
                     .prop("slot", "variations")
@@ -162,159 +160,27 @@ fn status_line(session: &ImageAiSession) -> String {
         .map(|v| v.label.clone())
         .unwrap_or_default();
     format!(
-        "Current: {current} · {count} variation{}",
+        "Showing {current} · {count} version{}",
         if count == 1 { "" } else { "s" }
     )
 }
 
-fn view_button(state: &Rc<AiEdit>, view: View, label: &str) -> Dom {
-    html!("button-rect", {
-        .prop("kind", "text")
-        .prop_signal("color", state.view.signal().map(move |v| if v == view { "blue" } else { "grey" }))
-        .text(label)
-        .event(clone!(state => move |_: events::Click| {
-            if view != View::Current {
-                // the paint belongs to the current view's picture
-                state.painting.set_neq(false);
-                state.clear_mask();
-            }
-            if view != View::SideBySide {
-                state.compare_with.set(None);
-            }
-            state.view.set_neq(view);
-        }))
-    })
-}
-
-fn render_toolbar(state: &Rc<AiEdit>) -> Dom {
-    html!("div", {
-        .prop("slot", "toolbar")
-        .style("display", "flex")
-        .style("flex-wrap", "wrap")
-        .style("align-items", "center")
-        .style("gap", "16px")
-        .children(&mut [
-            html!("div", {
-                .style("display", "flex")
-                .style("gap", "4px")
-                .children(&mut [
-                    view_button(state, View::Source, STR_VIEW_SOURCE),
-                    view_button(state, View::Current, STR_VIEW_CURRENT),
-                    view_button(state, View::SideBySide, STR_VIEW_SIDE),
-                ])
-            }),
-            html!("input-checkbox", {
-                .prop("label", STR_PAINT)
-                .prop_signal("checked", state.painting.signal())
-                .prop_signal("disabled", state.view.signal().map(|v| v != View::Current))
-                .event(clone!(state => move |evt: events::CustomToggle| {
-                    state.painting.set_neq(evt.value());
-                }))
-            }),
-            html!("label", {
-                .style("display", "flex")
-                .style("align-items", "center")
-                .style("gap", "6px")
-                .text(STR_BRUSH)
-                .child(html!("input" => web_sys::HtmlInputElement, {
-                    .attr("type", "range")
-                    .attr("min", "6")
-                    .attr("max", "120")
-                    .prop_signal("value", state.brush_size.signal().map(|s| s.to_string()))
-                    .with_node!(elem => {
-                        .event(clone!(state => move |_: events::Input| {
-                            if let Ok(size) = elem.value().parse::<u32>() {
-                                state.brush_size.set_neq(size);
-                            }
-                        }))
-                    })
-                }))
-            }),
-            html!("button-rect", {
-                .prop("kind", "text")
-                .prop("color", "blue")
-                .text(STR_CLEAR_MASK)
-                .prop_signal("disabled", state.mask.signal_ref(Option::is_none))
-                .event(clone!(state => move |_: events::Click| state.clear_mask()))
-            }),
-        ])
-    })
-}
-
-fn canvas(state: &Rc<AiEdit>, variation: ImageAiVariation, label: Option<String>) -> Dom {
-    let id = variation.id;
-    html!("image-ai-edit-canvas", {
-        .prop("src", state.url(&variation))
-        .prop("width", variation.width)
-        .prop("height", variation.height)
-        .prop("label", label.unwrap_or_default())
-        .event(clone!(state => move |_: events::ImageError| state.refresh_urls(id)))
-    })
-}
-
+/// The current version, large, with a "generating" overlay while the assistant works. One
+/// element whose properties follow the session, so the picture doesn't flicker when polled.
 fn render_preview(state: &Rc<AiEdit>) -> Dom {
-    html!("div", {
-        .prop("slot", "preview")
-        .child_signal(state.view.signal().map(clone!(state => move |view| {
-            Some(match view {
-                View::Current => render_current_canvas(&state),
-                View::Source => html!("div", {
-                    .child_signal(state.source_signal().map(clone!(state => move |source| {
-                        source.map(|v| canvas(&state, v, Some("Source".to_owned())))
-                    })))
-                }),
-                View::SideBySide => html!("div", {
-                    .style("display", "grid")
-                    .style("grid-template-columns", "1fr 1fr")
-                    .style("gap", "12px")
-                    .style("--ai-edit-max-height", "360px")
-                    .child_signal(map_ref! {
-                        let session = state.session.signal_cloned(),
-                        let compare = state.compare_with.signal() =>
-                            (session.clone(), *compare)
-                    }.map(clone!(state => move |(session, compare)| {
-                        let session = session?;
-                        let current = session.current_variation_id
-                            .and_then(|id| session.variations.iter().find(|v| v.id == id))?
-                            .clone();
-                        let left = compare
-                            .and_then(|id| session.variations.iter().find(|v| v.id == id))
-                            .or_else(|| session.variations.iter().find(|v| v.is_source))?
-                            .clone();
-                        let left_label = left.label.clone();
-                        let current_label = format!("{} (current)", current.label);
-                        Some(html!("empty-fragment", {
-                            .style("display", "contents")
-                            .children(&mut [
-                                canvas(&state, left, Some(left_label)),
-                                canvas(&state, current, Some(current_label)),
-                            ])
-                        }))
-                    })))
-                }),
-            })
-        })))
-    })
-}
-
-/// The current variation, paintable. One element whose properties follow the session, so the
-/// paint isn't lost when the session is polled; it clears itself when the size changes.
-fn render_current_canvas(state: &Rc<AiEdit>) -> Dom {
     html!("image-ai-edit-canvas", {
+        .prop("slot", "preview")
         .prop_signal("src", state.current_signal().map(clone!(state => move |v| {
             v.map(|v| state.url(&v)).unwrap_or_default()
         })))
         .prop_signal("width", state.current_signal().map(|v| v.map_or(0, |v| v.width)))
         .prop_signal("height", state.current_signal().map(|v| v.map_or(0, |v| v.height)))
         .prop_signal("label", state.current_signal().map(|v| v.map(|v| v.label).unwrap_or_default()))
-        .prop_signal("paintable", state.painting.signal())
-        .prop("showMask", true)
-        .prop_signal("brushSize", state.brush_size.signal())
-        .prop_signal("resetKey", state.mask_reset.signal())
-        .event(clone!(state => move |evt: events::CustomChange| {
-            let value = evt.value();
-            state.mask.set(if value.is_empty() { None } else { Some(value) });
-        }))
+        .prop_signal("busy", state.is_pending_signal())
+        .prop_signal("busyLabel", state.pending.signal_cloned().switch(|pending| match pending {
+            Some(pending) => pending.status_text.signal_cloned().boxed_local(),
+            None => futures_signals::signal::always(None).boxed_local(),
+        }).map(|status| busy_label(status.as_deref())))
         .event(clone!(state => move |_: events::ImageError| {
             if let Some(v) = state.current() {
                 state.refresh_urls(v.id);
@@ -335,11 +201,6 @@ fn render_variation(state: &Rc<AiEdit>, variation: &ImageAiVariation) -> Dom {
         .prop_signal("current", state.session.signal_ref(move |s| {
             s.as_ref().and_then(|s| s.current_variation_id) == Some(id)
         }))
-        .prop_signal("compare", map_ref! {
-            let view = state.view.signal(),
-            let compare = state.compare_with.signal() =>
-                (*view, *compare)
-        }.map(move |(view, compare)| view == View::SideBySide && compare == Some(id)))
         .with_node!(tile => {
             .event(clone!(state => move |evt: events::Click| {
                 // clicks on the tile itself (its shadow DOM is retargeted to it) select it; clicks
@@ -348,7 +209,7 @@ fn render_variation(state: &Rc<AiEdit>, variation: &ImageAiVariation) -> Dom {
                     .target()
                     .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
                     .is_some_and(|t| t == tile.clone().unchecked_into::<web_sys::Element>());
-                if on_tile {
+                if on_tile && state.pending.lock_ref().is_none() {
                     state.set_current(id);
                 }
             }))
@@ -364,16 +225,6 @@ fn render_variation(state: &Rc<AiEdit>, variation: &ImageAiVariation) -> Dom {
                         .event(clone!(state => move |evt: events::Click| {
                             close_menu(evt.target());
                             state.set_current(id);
-                        }))
-                    }),
-                    html!("menu-line", {
-                        .prop("customLabel", STR_COMPARE)
-                        .event(clone!(state => move |evt: events::Click| {
-                            close_menu(evt.target());
-                            state.painting.set_neq(false);
-                            state.clear_mask();
-                            state.compare_with.set(Some(id));
-                            state.view.set(View::SideBySide);
                         }))
                     }),
                     html!("a", {
@@ -410,13 +261,21 @@ fn close_menu(target: Option<web_sys::EventTarget>) {
     }
 }
 
-/// The words beside the "thinking" animation: "Thinking" while the assistant decides, otherwise
-/// what's running (e.g. "Running Recraft inpaint"). The animated dots replace the ellipsis.
+/// The words beside the "thinking" animation in the chat: "Thinking" while the assistant
+/// decides, otherwise what's running. The animated dots replace the ellipsis.
 fn thinking_label(status: Option<&str>) -> String {
     match status.map(|s| s.trim().trim_end_matches('…').trim_end_matches("...")) {
         None | Some("") => "Thinking".to_owned(),
         Some(s) if s.starts_with("Asking the assistant") => "Thinking".to_owned(),
         Some(s) => s.to_owned(),
+    }
+}
+
+/// The words on the preview's overlay
+fn busy_label(status: Option<&str>) -> String {
+    match thinking_label(status).as_str() {
+        "Thinking" => "Working out the change".to_owned(),
+        other => other.to_owned(),
     }
 }
 
@@ -436,25 +295,55 @@ fn cost_note(run: &ImageAiRun) -> String {
     }
 }
 
+/// The prompts Recraft was given in a run, hidden behind "Show prompt"
+fn prompt_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
+    let prompts: Vec<String> = run
+        .recraft_calls
+        .iter()
+        .filter_map(|call| call.prompt.clone())
+        .collect();
+    if prompts.is_empty() {
+        return None;
+    }
+    let run_id = run.id;
+    let open = state
+        .shown_prompts
+        .signal_ref(move |shown| shown.contains(&run_id));
+    Some(html!("div", {
+        .prop("slot", "lines")
+        .child(html!("span", {
+            .style("cursor", "pointer")
+            .style("color", "var(--main-blue)")
+            .style("font-size", "12px")
+            .text_signal(state.shown_prompts.signal_ref(move |shown| {
+                if shown.contains(&run_id) { STR_HIDE_PROMPT } else { STR_SHOW_PROMPT }
+            }))
+            .event(clone!(state => move |_: events::Click| {
+                let mut shown = state.shown_prompts.lock_mut();
+                if !shown.remove(&run_id) {
+                    shown.insert(run_id);
+                }
+            }))
+        }))
+        .child_signal(open.map(move |open| {
+            open.then(|| html!("div", {
+                .style("margin-top", "4px")
+                .style("white-space", "pre-wrap")
+                .style("color", "var(--dark-gray-5)")
+                .text(&prompts.join("\n\n"))
+            }))
+        }))
+    }))
+}
+
 fn render_run(
     state: &Rc<AiEdit>,
     session: &ImageAiSession,
     run: &ImageAiRun,
     is_last: bool,
 ) -> Vec<Dom> {
-    let mut out = Vec::new();
-    let admin_text = if run.had_mask {
-        format!("{}\n(with a painted area)", run.message)
-    } else {
-        run.message.clone()
-    };
-    out.push(bubble("admin", &admin_text));
+    let mut out = vec![bubble("admin", &run.message)];
 
-    let lines: Vec<Dom> = run
-        .recraft_calls
-        .iter()
-        .map(|call| html!("div", { .prop("slot", "lines").text(&call.summary) }))
-        .collect();
     let results: Vec<Dom> = run
         .result_variation_ids
         .iter()
@@ -470,6 +359,7 @@ fn render_run(
             })
         })
         .collect();
+    let prompt = prompt_toggle(state, run);
 
     let reply = match run.status {
         ImageAiRunStatus::Running => html!("image-ai-edit-bubble", {
@@ -477,7 +367,6 @@ fn render_run(
             .prop("kind", "assistant")
             .prop("busy", true)
             .text(&thinking_label(run.status_text.as_deref()))
-            .children(lines)
             .child(html!("button-rect", {
                 .prop("slot", "actions")
                 .prop("kind", "text")
@@ -499,7 +388,7 @@ fn render_run(
             .prop("kind", "assistant")
             .text(run.assistant_text.as_deref().unwrap_or("Done."))
             .children(results)
-            .children(lines)
+            .apply_if(prompt.is_some(), |dom| dom.child(prompt.unwrap()))
         }),
         ImageAiRunStatus::Failed => {
             let message = run.message.clone();
@@ -512,7 +401,6 @@ fn render_run(
                     cost_note(run)
                 ))
                 .children(results)
-                .children(lines)
                 .apply_if(is_last, clone!(state => move |dom| {
                     dom.child(html!("button-rect", {
                         .prop("slot", "actions")
@@ -536,7 +424,6 @@ fn render_run(
                 "Cancelled.".to_owned()
             })
             .children(results)
-            .children(lines)
         }),
     };
     out.push(reply);
@@ -582,12 +469,7 @@ fn messages_signal(state: &Rc<AiEdit>) -> impl Signal<Item = Vec<Dom>> {
             }
         }
         if let Some(pending) = pending {
-            let admin_text = if pending.had_mask {
-                format!("{}\n(with a painted area)", pending.text)
-            } else {
-                pending.text.clone()
-            };
-            out.push(bubble("admin", &admin_text));
+            out.push(bubble("admin", &pending.text));
             out.push(html!("image-ai-edit-bubble", {
                 .prop("slot", "messages")
                 .prop("kind", "assistant")
@@ -627,7 +509,7 @@ fn render_chat(state: &Rc<AiEdit>) -> Dom {
                 .style("border-radius", "12px")
                 .style("padding", "2px 10px")
                 .text_signal(state.current_signal().map(|v| {
-                    v.map(|v| format!("Working on {}", v.label)).unwrap_or_default()
+                    v.map(|v| format!("Your next change builds on {}", v.label)).unwrap_or_default()
                 }))
             }),
             html!("textarea" => HtmlTextAreaElement, {
@@ -661,18 +543,5 @@ fn render_chat(state: &Rc<AiEdit>) -> Dom {
                 .event(clone!(state => move |_: events::Click| state.send_current()))
             }),
         ])
-        .child_signal(state.mask.signal_ref(Option::is_some).dedupe().map(clone!(state => move |has_mask| {
-            has_mask.then(|| html!("span", {
-                .prop("slot", "chips")
-                .style("font-size", "13px")
-                .style("background-color", "#ffe3e3")
-                .style("border-radius", "12px")
-                .style("padding", "2px 10px")
-                .style("cursor", "pointer")
-                .attr("title", "Remove the painted area")
-                .text("Painted area attached ×")
-                .event(clone!(state => move |_: events::Click| state.clear_mask()))
-            }))
-        })))
     })
 }
