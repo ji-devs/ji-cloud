@@ -233,8 +233,20 @@ fn render_word_list(game: Rc<Game>) -> Dom {
             let playing = base.playing.signal() => move {
                 let items: Vec<ListItem> = base.words.iter().map(|w| {
                     let position = found.iter().position(|f| *f == w.id);
+                    // the clue (the bank's question) instead of the word; the word once found
+                    let text = if base.settings.word_list_shows == WordListShows::Clues
+                        && !w.clue.text.trim().is_empty()
+                    {
+                        if position.is_some() {
+                            format!("{} · {}", w.clue.text, w.text)
+                        } else {
+                            w.clue.text.clone()
+                        }
+                    } else {
+                        w.text.clone()
+                    };
                     ListItem {
-                        text: w.text.clone(),
+                        text,
                         color: word_color(position.unwrap_or(0)),
                         found: position.is_some(),
                         image: w.image.as_ref().map(image_url),

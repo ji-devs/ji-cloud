@@ -162,13 +162,34 @@ export class Segmented extends LitElement {
                     color: #2040a3;
                     font-weight: 600;
                 }
+                button.tagged {
+                    height: auto;
+                    min-height: 34px;
+                    padding: 4px 8px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 2px;
+                }
+                .tag {
+                    display: inline-block;
+                    background: #ffe13c;
+                    color: #272727;
+                    border-radius: 6px;
+                    padding: 1px 6px;
+                    font-size: 10px;
+                    font-weight: 700;
+                    letter-spacing: 0.02em;
+                    white-space: nowrap;
+                }
             `,
         ];
     }
 
-    /** "value:label" pairs */
+    /** value and label pairs, each with an optional small yellow tag (e.g. the AI's pick) */
     @property({ type: Array })
-    options: Array<{ value: string; label: string }> = [];
+    options: Array<{ value: string; label: string; tag?: string }> = [];
 
     @property()
     value: string = "";
@@ -196,9 +217,10 @@ export class Segmented extends LitElement {
                     role=${this.tabs ? "tab" : "button"}
                     aria-pressed=${this.tabs ? nothing : this.value === o.value ? "true" : "false"}
                     aria-selected=${this.tabs ? (this.value === o.value ? "true" : "false") : nothing}
+                    class=${o.tag ? "tagged" : ""}
                     @click=${() => emitAction(this, { kind: this.kind, value: o.value })}
                 >
-                    ${o.label}
+                    ${o.label}${o.tag ? html`<span class="tag">${o.tag}</span>` : nothing}
                 </button>`
             )}
         </div>`;
@@ -764,6 +786,101 @@ export class WordRows extends LitElement {
                 ${this.loading
                     ? [0, 1, 2].map(() => html`<li aria-hidden="true"><div class="placeholder"></div></li>`)
                     : nothing}
+            </ol>
+        `;
+    }
+}
+
+export interface BankWordRow {
+    /** the answer */
+    text: string;
+    /** its clue: the bank's question */
+    clue: string;
+}
+
+/**
+ * Assess & Review JIGs: the word list, read-only. Each answer with its clue (the question from
+ * the JIG's bank); the words are edited in the bank, so there are no controls.
+ */
+@customElement("wp-bank-words")
+export class BankWords extends LitElement {
+    static get styles() {
+        return [
+            fontStyles,
+            controlStyles,
+            css`
+                :host {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+                ol {
+                    list-style: none;
+                    margin: 0;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                }
+                li {
+                    display: flex;
+                    gap: 6px;
+                    border: 1px solid #d3ddea;
+                    border-radius: 10px;
+                    background: white;
+                    padding: 6px 8px 6px 4px;
+                }
+                .num {
+                    width: 16px;
+                    font-size: 12px;
+                    color: #606060;
+                    text-align: end;
+                    flex: none;
+                    padding-top: 1px;
+                }
+                .body {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                    min-width: 0;
+                }
+                .word {
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #272727;
+                    overflow-wrap: anywhere;
+                }
+                .clue {
+                    font-size: 12px;
+                    line-height: 1.4;
+                    color: #606060;
+                    overflow-wrap: anywhere;
+                }
+            `,
+        ];
+    }
+
+    @property({ type: Array })
+    rows: Array<BankWordRow> = [];
+
+    @property()
+    label: string = "";
+
+    render() {
+        return html`
+            <span class="label">${this.label}</span>
+            <ol aria-label=${this.label}>
+                ${this.rows.map(
+                    (row, i) => html`<li>
+                        <span class="num" aria-hidden="true">${i + 1}</span>
+                        <div class="body">
+                            <span class="word" dir="auto">${row.text}</span>
+                            ${row.clue
+                                ? html`<span class="clue" dir="auto">${row.clue}</span>`
+                                : nothing}
+                        </div>
+                    </li>`
+                )}
             </ol>
         `;
     }

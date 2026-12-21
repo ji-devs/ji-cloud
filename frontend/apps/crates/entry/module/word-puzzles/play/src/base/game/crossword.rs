@@ -255,6 +255,9 @@ impl Game {
             return;
         };
         self.use_hint();
+        if let Some(word) = board.entries.get(entry) {
+            self.mark_hinted(word.word_id);
+        }
         state.typed.lock_mut()[cell] = board.solution[cell].clone();
         state.locked.lock_mut()[cell] = true;
         state.wrong.lock_mut().retain(|c| *c != cell);

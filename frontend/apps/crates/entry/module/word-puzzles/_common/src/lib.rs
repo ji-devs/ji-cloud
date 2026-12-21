@@ -4,6 +4,7 @@
 //! (`cargo test -p word-puzzles-common`).
 
 pub mod alphabet;
+pub mod bank_play;
 pub mod colors;
 pub mod crossword;
 pub mod debug;

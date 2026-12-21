@@ -208,6 +208,12 @@ pub trait BaseExt<Step: StepExt> {
         false
     }
 
+    /// Whether a step's header help (the Jigzi tip) is left out: when it describes
+    /// controls the module doesn't show (Assess & Review Word Puzzles has no topic box).
+    fn hides_step_help(&self, _step: Step) -> bool {
+        false
+    }
+
     /// A signal used to determine whether the module navigation can proceed to the next tab/step
     fn can_continue_next(&self) -> Self::CanContinueSignal;
 

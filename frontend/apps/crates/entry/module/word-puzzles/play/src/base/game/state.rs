@@ -81,6 +81,8 @@ pub struct Game {
     /// found or solved word ids, in order (their colour is the palette in this order)
     pub found: Mutable<Vec<Uuid>>,
     pub hints: Mutable<u32>,
+    /// Words a hint was used on, this attempt
+    pub hinted: RefCell<Vec<Uuid>>,
     /// seconds since the attempt started
     pub elapsed: Mutable<u32>,
     pub started: Cell<bool>,
@@ -128,6 +130,7 @@ impl Game {
             kind,
             found: Mutable::new(Vec::new()),
             hints: Mutable::new(0),
+            hinted: RefCell::new(Vec::new()),
             elapsed: Mutable::new(0),
             started: Cell::new(false),
             ending: Cell::new(false),

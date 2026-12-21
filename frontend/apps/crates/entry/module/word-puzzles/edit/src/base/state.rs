@@ -9,16 +9,18 @@ use futures_signals::{
     signal::{Mutable, ReadOnlyMutable, Signal},
 };
 use shared::domain::{
-    asset::AssetId,
+    asset::{Asset, AssetId},
+    jig::assess_review::bodies,
     module::{
         body::{
             word_puzzles::{
-                validate_word_list, CrosswordLayout, Mode, ModuleData as RawData, PlaySettings,
-                Step, Topic, WordItem, WordSearchLayout, MIN_CROSSWORD_ENTRIES,
+                validate_word_list, word_errors, CrosswordLayout, Mode, ModuleData as RawData,
+                PlaySettings, Step, Topic, WordItem, WordSearchLayout, MIN_CROSSWORD_ENTRIES,
+                MIN_WORDS,
             },
             BodyExt, ModuleAssist,
         },
-        ModuleId,
+        ModuleId, ModuleKind,
     },
 };
 use std::{cell::RefCell, collections::HashSet, rc::Rc};
@@ -65,14 +67,22 @@ pub struct ContentRefs {
     pub mode: Mutable<Mode>,
     pub word_search: Mutable<Option<WordSearchLayout>>,
     pub crossword: Mutable<Option<CrosswordLayout>>,
+    pub assess_review: bool,
 }
 
 impl ContentRefs {
-    /// Valid words and a layout for the mode that covers them (≥ 4 placed in a crossword)
+    /// Valid words and a layout for the mode that covers them (≥ 4 placed in a crossword).
+    /// In an Assess & Review JIG each play builds its own grid, so valid words are enough.
     pub fn ready(&self) -> bool {
         let words = self.words.lock_ref();
         let language = self.topic.lock_ref().language;
         let mode = self.mode.get();
+        if self.assess_review {
+            return words.len() >= MIN_WORDS
+                && word_errors(words.iter().map(|w| w.text.as_str()), language, mode)
+                    .iter()
+                    .all(Option::is_none);
+        }
         if validate_word_list(&words, language, mode).is_err() {
             return false;
         }
@@ -98,6 +108,14 @@ pub struct Base {
     pub asset_id: AssetId,
     pub module_id: ModuleId,
     pub backgrounds: Rc<Backgrounds>,
+
+    /// Assess & Review JIG: the words come from the JIG's question bank (read-only here), no
+    /// layout is saved, and `word_search` / `crossword` hold an in-memory sample only
+    pub assess_review: bool,
+    /// Assess & Review: how many words each play deals (clamped into the stepper range)
+    pub per_play: Mutable<u32>,
+    /// Assess & Review: the mode the AI picked at build
+    pub ai_mode: Option<Mode>,
 
     // content
     pub mode: Mutable<Mode>,
@@ -132,6 +150,7 @@ impl Base {
     pub async fn new(init_args: BaseInitFromRawArgs<RawData, Mode, Step>) -> Rc<Self> {
         let BaseInitFromRawArgs {
             raw,
+            asset,
             asset_id,
             theme_id,
             module_id,
@@ -140,8 +159,12 @@ impl Base {
             ..
         } = init_args;
 
+        let per_play = bodies::clamped_questions_per_play(&raw.as_body()).unwrap_or_default();
         let content = raw.content.unwrap_ji();
         let base_content = content.base;
+        let assess_review = content.assess_review.is_some()
+            || matches!(&asset, Asset::Jig(jig) if jig.jig_data.assess_review.is_some());
+        let ai_mode = content.assess_review.as_ref().and_then(|s| s.ai_mode);
 
         let backgrounds = Rc::new(Backgrounds::from_raw(
             &base_content.backgrounds,
@@ -165,6 +188,9 @@ impl Base {
             asset_id,
             module_id,
             backgrounds,
+            assess_review,
+            per_play: Mutable::new(per_play),
+            ai_mode,
             mode: Mutable::new(content.mode),
             topic: Mutable::new(content.topic),
             words: Mutable::new(content.words),
@@ -194,7 +220,13 @@ impl Base {
             mode: self.mode.clone(),
             word_search: self.word_search.clone(),
             crossword: self.crossword.clone(),
+            assess_review: self.assess_review,
         }
+    }
+
+    /// Assess & Review: the stepper range for questions per play (min, max, step)
+    pub fn per_play_range(&self) -> (u32, u32, u32) {
+        bodies::per_play_range(ModuleKind::WordPuzzles, self.words.lock_ref().len())
     }
 }
 
@@ -203,6 +235,11 @@ impl BaseExt<Step> for Base {
 
     fn allowed_step_change(&self, _from: Step, _to: Step) -> bool {
         true
+    }
+
+    fn hides_step_help(&self, step: Step) -> bool {
+        // the Content tip is about typing a topic: an Assess & Review puzzle has none
+        self.assess_review && step == Step::One
     }
 
     fn can_continue_next(&self) -> Self::CanContinueSignal {

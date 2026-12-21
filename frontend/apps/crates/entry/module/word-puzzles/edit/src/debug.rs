@@ -2,9 +2,13 @@
 use once_cell::sync::OnceCell;
 use shared::domain::{
     asset::AssetId,
+    jig::assess_review::bodies,
     module::{
-        body::word_puzzles::{Mode, ModuleData as RawData, Origin, Step, WordLanguage},
-        ModuleId,
+        body::word_puzzles::{
+            Mode, ModuleData as RawData, Origin, Step, WordLanguage, WordListShows,
+            WordPuzzlesBankSettings,
+        },
+        ModuleId, ModuleKind,
     },
 };
 use utils::prelude::*;
@@ -25,6 +29,7 @@ impl DebugSettings {
     /// - `step=2|3|4` opens that step; `mode=crossword`; `lang=he`
     /// - `choose=1` starts on the choose-a-game screen
     /// - `fresh=1` keeps the sample words marked Suggested (the just-suggested look)
+    /// - `assess_review=1` makes it an Assess & Review body (words from the bank, no layouts)
     pub fn debug() -> DebugSettings {
         if query_param("choose").is_some() {
             return DebugSettings {
@@ -50,6 +55,21 @@ impl DebugSettings {
             }
             if let Some(word) = content.words.get_mut(1) {
                 word.clue.origin = Origin::Teacher;
+            }
+        }
+        if query_param("assess_review").is_some() {
+            let per_play = bodies::clamp_per_play(ModuleKind::WordPuzzles, 8, content.words.len());
+            content.assess_review = Some(WordPuzzlesBankSettings {
+                questions_per_play: per_play as u8,
+                ai_mode: Some(mode),
+            });
+            content.play_settings.word_list_shows = WordListShows::Clues;
+            content.play_settings.show_score = true;
+            content.word_search = None;
+            content.crossword = None;
+            for word in content.words.iter_mut() {
+                word.origin = Origin::Suggested;
+                word.clue.origin = Origin::Suggested;
             }
         }
         let step = match query_param("step").as_deref() {

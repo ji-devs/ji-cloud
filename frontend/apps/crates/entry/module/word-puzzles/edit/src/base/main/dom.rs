@@ -46,6 +46,7 @@ struct Square {
 impl DomRenderable for Main {
     fn render(state: Rc<Main>) -> Dom {
         let base = state.base.clone();
+        let assess_review = base.assess_review;
         html!("empty-fragment", {
             .style("grid-column", "1")
             .style("grid-row", "1")
@@ -55,7 +56,18 @@ impl DomRenderable for Main {
             .style("position", "relative")
             .child_signal(map_ref! {
                 let step = base.step.signal(),
-                let mode = base.mode.signal() => (*step, *mode)
+                let mode = base.mode.signal(),
+                let has_cw = base.crossword.signal_ref(|l| l.is_some()),
+                let has_ws = base.word_search.signal_ref(|l| l.is_some()) => move {
+                    // Assess & Review: a crossword sample that placed too few words is shown as
+                    // the word search a play would fall back to
+                    let mode = if assess_review && *mode == Mode::Crossword && !*has_cw && *has_ws {
+                        Mode::WordSearch
+                    } else {
+                        *mode
+                    };
+                    (*step, mode)
+                }
             }.dedupe().map(clone!(base => move |(step, mode)| {
                 match step {
                     Step::Four => None,
@@ -177,6 +189,7 @@ fn example_lines(
 
 fn render_word_search(base: Rc<Base>, step: Step) -> Dom {
     let editing = step == Step::One;
+    let assess_review = base.assess_review;
     html!("wp-edit-canvas", {
         .apply(|dom| dom.style_signal("--wp-font", base.topic.signal_ref(|t| t.language.is_rtl().then_some(HEBREW_FONT))))
         .event(clone!(base => move |evt: WordAction| {
@@ -194,7 +207,9 @@ fn render_word_search(base: Rc<Base>, step: Step) -> Dom {
         .prop_signal("caption", map_ref! {
             let suggest = base.suggest.signal_cloned(),
             let fresh = base.words.signal_ref(|w| !w.is_empty() && w.iter().all(|w| w.origin == Origin::Suggested)) => move {
-                if !editing {
+                if assess_review {
+                    STR_AR_CAPTION
+                } else if !editing {
                     ""
                 } else if matches!(suggest, SuggestState::Suggested { .. }) && *fresh {
                     STR_WS_CAPTION_FRESH
@@ -205,7 +220,7 @@ fn render_word_search(base: Rc<Base>, step: Step) -> Dom {
         })
         .prop_signal("note", base.word_search.signal_ref(move |l| {
             match l {
-                Some(layout) if editing && was_enlarged(layout) => STR_ENLARGED,
+                Some(layout) if editing && !assess_review && was_enlarged(layout) => STR_ENLARGED,
                 _ => "",
             }
         }))
@@ -213,11 +228,18 @@ fn render_word_search(base: Rc<Base>, step: Step) -> Dom {
             let words = base.words.signal_cloned(),
             let layout = base.word_search.signal_ref(|l| l.is_some()),
             let language = base.topic.signal_ref(|t| t.language),
-            let suggestions = base.suggestions_available.signal() => {
-                if *layout { "" } else { empty_message(words, *language, Mode::WordSearch, false, *suggestions) }
+            let suggestions = base.suggestions_available.signal() => move {
+                if *layout {
+                    ""
+                } else if assess_review {
+                    STR_AR_EMPTY
+                } else {
+                    empty_message(words, *language, Mode::WordSearch, false, *suggestions)
+                }
             }
         })
-        .apply_if(editing, |dom| {
+        // Assess & Review: each play builds its own grid, so no grid size or Shuffle
+        .apply_if(editing && !assess_review, |dom| {
             dom.child(html!("wp-grid-size", {
                 .prop("slot", "toolbar-start")
                 .prop_signal("value", base.word_search.signal_ref(|l| match l.as_ref().map(|l| l.grid_size) {
@@ -322,18 +344,33 @@ fn answer_squares(
 
 fn render_crossword(base: Rc<Base>, step: Step) -> Dom {
     let editing = step == Step::One;
+    let assess_review = base.assess_review;
+    let caption = if assess_review {
+        STR_AR_CAPTION
+    } else if editing {
+        STR_CW_CAPTION
+    } else {
+        ""
+    };
     html!("wp-edit-canvas", {
         .apply(|dom| dom.style_signal("--wp-font", base.topic.signal_ref(|t| t.language.is_rtl().then_some(HEBREW_FONT))))
-        .prop("caption", if editing { STR_CW_CAPTION } else { "" })
+        .prop("caption", caption)
         .prop_signal("empty", map_ref! {
             let words = base.words.signal_cloned(),
             let layout = base.crossword.signal_ref(|l| l.as_ref().map_or(false, |l| !l.entries.is_empty())),
             let language = base.topic.signal_ref(|t| t.language),
-            let suggestions = base.suggestions_available.signal() => {
-                if *layout { "" } else { empty_message(words, *language, Mode::Crossword, false, *suggestions) }
+            let suggestions = base.suggestions_available.signal() => move {
+                if *layout {
+                    ""
+                } else if assess_review {
+                    STR_AR_EMPTY
+                } else {
+                    empty_message(words, *language, Mode::Crossword, false, *suggestions)
+                }
             }
         })
-        .apply_if(editing, |dom| {
+        // Assess & Review: no Rearrange
+        .apply_if(editing && !assess_review, |dom| {
             dom.child(html!("wp-pill-button", {
                 .prop("slot", "toolbar-end")
                 .prop("icon", "refresh")

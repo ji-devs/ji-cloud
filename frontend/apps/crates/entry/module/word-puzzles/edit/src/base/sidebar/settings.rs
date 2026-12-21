@@ -37,8 +37,20 @@ pub fn render(base: Rc<Base>) -> Dom {
         InstructionsType::Instructions,
     ));
 
+    let assess_review = base.assess_review;
     html!("wp-sidebar-layout", {
         .child(html!("wp-settings", {
+            // Assess & Review: the questions-per-play stepper and the Clues option
+            .apply_if(assess_review, |dom| {
+                let (min, max, step) = base.per_play_range();
+                dom.prop("assessReview", true)
+                    .prop("perPlayMin", min)
+                    .prop("perPlayMax", max)
+                    .prop("perPlayStep", step)
+                    .prop("perPlayLabel", STR_AR_PER_PLAY)
+                    .prop("perPlayHelp", STR_AR_PER_PLAY_HELP)
+                    .prop_signal("perPlay", base.per_play.signal())
+            })
             .prop_signal("across", base.play_settings.signal_ref(|s| s.directions.across))
             .prop_signal("down", base.play_settings.signal_ref(|s| s.directions.down))
             .prop_signal("diagonal", base.play_settings.signal_ref(|s| s.directions.diagonal))
@@ -109,6 +121,11 @@ pub fn render(base: Rc<Base>) -> Dom {
                     } else {
                         CrosswordInput::Keyboard
                     }),
+                    "per-play" => {
+                        if let Some(n) = action.number {
+                            base.set_per_play(n.round().max(0.0) as u32);
+                        }
+                    }
                     "check" => base.update_settings(|s| s.check_answers = if value == "type" {
                         CheckAnswers::AsTheyType
                     } else {

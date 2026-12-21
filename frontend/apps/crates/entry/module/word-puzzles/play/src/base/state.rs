@@ -5,7 +5,7 @@ use components::{
 use futures_signals::signal::{Mutable, ReadOnlyMutable};
 use shared::domain::{
     jig::{
-        codes::{JigPlaySessionModule, JigPlaySessionWordPuzzles},
+        codes::{JigPlaySessionModule, JigPlaySessionWordPuzzles, JigPlaySessionWordResult},
         player::{ModuleConfig, PlayerNavigationHandler},
     },
     module::{
@@ -25,6 +25,7 @@ use std::{cell::Cell, rc::Rc};
 use utils::prelude::*;
 use uuid::Uuid;
 use word_puzzles_common::{
+    bank_play::{self, BankLayout},
     crossword::Board,
     scoring::{is_better, points},
     strings::{player_strings, PlayerStrings},
@@ -33,11 +34,13 @@ use word_puzzles_common::{
 use super::game::state::Game;
 
 /// The best finished attempt of this module visit.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Best {
     pub score: u8,
     pub found: u8,
     pub hints: u8,
+    /// Each counted word: found, and with a hint
+    pub words: Vec<JigPlaySessionWordResult>,
 }
 
 pub struct Base {
@@ -91,21 +94,52 @@ impl Base {
         }
 
         let complete = content.is_complete();
-        let (word_search, board, total) = match content.mode {
-            Mode::WordSearch => {
-                let layout = content.word_search.clone().filter(|_| complete);
-                let total = layout.as_ref().map_or(0, |_| content.words.len());
-                (layout, None, total)
+        let mut mode = content.mode;
+        let mut words = content.words.clone();
+        let (word_search, board, total) = if content.assess_review.is_some() {
+            // Assess & Review JIGs: the words dealt to this play, and a grid made for them
+            let deal = utils::iframe::AssessReviewDeal::from_url();
+            let ids: Vec<Uuid> = deal
+                .as_ref()
+                .map(|d| d.question_ids.iter().map(|id| id.0).collect())
+                .unwrap_or_default();
+            let play =
+                bank_play::for_content(&content, deal.as_ref().map(|d| (&ids[..], d.seed_u32())));
+            match play {
+                Some(play) => {
+                    mode = play.mode;
+                    words = play.words;
+                    match play.layout {
+                        BankLayout::WordSearch(layout) => {
+                            let total = words.len();
+                            (Some(layout), None, total)
+                        }
+                        BankLayout::Crossword(layout) => {
+                            let board = Board::new(&layout, &words, language).map(Rc::new);
+                            let total = board.as_ref().map_or(0, |b| b.entries.len());
+                            (None, board, total)
+                        }
+                    }
+                }
+                None => (None, None, 0),
             }
-            Mode::Crossword => {
-                let board = content
-                    .crossword
-                    .as_ref()
-                    .filter(|_| complete)
-                    .and_then(|layout| Board::new(layout, &content.words, language))
-                    .map(Rc::new);
-                let total = board.as_ref().map_or(0, |b| b.entries.len());
-                (None, board, total)
+        } else {
+            match content.mode {
+                Mode::WordSearch => {
+                    let layout = content.word_search.clone().filter(|_| complete);
+                    let total = layout.as_ref().map_or(0, |_| content.words.len());
+                    (layout, None, total)
+                }
+                Mode::Crossword => {
+                    let board = content
+                        .crossword
+                        .as_ref()
+                        .filter(|_| complete)
+                        .and_then(|layout| Board::new(layout, &content.words, language))
+                        .map(Rc::new);
+                    let total = board.as_ref().map_or(0, |b| b.entries.len());
+                    (None, board, total)
+                }
             }
         };
 
@@ -114,8 +148,9 @@ impl Base {
             .instructions
             .text
             .clone()
-            .filter(|text| !text.trim().is_empty())
-            .unwrap_or_else(|| default_instructions(content.mode, &content.topic.text, language));
+            .filter(|text| !text.trim().is_empty() && mode == content.mode)
+            // a crossword played as a word search gets the word search line
+            .unwrap_or_else(|| default_instructions(mode, &content.topic.text, language));
 
         let base = Rc::new(Self {
             module_id,
@@ -128,11 +163,11 @@ impl Base {
             feedback_signal: Mutable::new(None),
             module_phase: init_args.play_phase,
             init_source,
-            mode: content.mode,
+            mode,
             language,
             strings: player_strings(language),
             settings,
-            words: content.words,
+            words,
             word_search,
             board,
             total,
@@ -163,18 +198,44 @@ impl Base {
         self.words.iter().find(|w| w.id == id)
     }
 
+    /// The words that count, in order: every word of a word search, the placed entries of a
+    /// crossword
+    pub fn counted_words(&self) -> Vec<Uuid> {
+        match &self.board {
+            Some(board) => board.entries.iter().map(|e| e.word_id).collect(),
+            None => self.words.iter().map(|w| w.id).collect(),
+        }
+    }
+
     /// Record a finished attempt; returns (saved as best, best score now).
-    pub fn record_attempt(&self, score: u8, found: u8, hints: u8) -> (bool, u8) {
-        let previous = self.best.get();
+    pub fn record_attempt(
+        &self,
+        score: u8,
+        found: u8,
+        hints: u8,
+        found_ids: &[Uuid],
+        hinted_ids: &[Uuid],
+    ) -> (bool, u8) {
+        let previous = self.best.get_cloned();
         let better = is_better(score, hints, previous.map(|b| (b.score, b.hints)));
         if better {
+            let words = self
+                .counted_words()
+                .into_iter()
+                .map(|word_id| JigPlaySessionWordResult {
+                    word_id,
+                    found: found_ids.contains(&word_id),
+                    hinted: hinted_ids.contains(&word_id),
+                })
+                .collect();
             self.best.set(Some(Best {
                 score,
                 found,
                 hints,
+                words,
             }));
         }
-        let best = self.best.get().map_or(score, |b| b.score);
+        let best = self.best.get_cloned().map_or(score, |b| b.score);
         (better, best)
     }
 
@@ -193,24 +254,24 @@ impl Base {
     /// Nothing is sent when no attempt finished (an unplayable module, or leaving early): a
     /// report with no score would count as 0 of 1 in the session.
     pub fn report(&self) {
-        if self.best.get().is_none() {
+        if self.best.lock_ref().is_none() {
             return;
         }
         if !self.reported.replace(true) {
-            let best = self.best.get();
+            let best = self.best.get_cloned();
             let report = JigPlaySessionWordPuzzles {
                 stable_module_id: self.stable_module_id,
-                best_score: best.map(|b| b.score),
+                best_score: best.as_ref().map(|b| b.score),
                 words_total: self.total.min(u8::MAX as usize) as u8,
-                best_words_found: best.map_or(0, |b| b.found),
-                hints_used_on_best: best.map_or(0, |b| b.hints),
-                best_words: Vec::new(),
+                best_words_found: best.as_ref().map_or(0, |b| b.found),
+                hints_used_on_best: best.as_ref().map_or(0, |b| b.hints),
+                best_words: best.as_ref().map(|b| b.words.clone()).unwrap_or_default(),
             };
             let _ = IframeAction::new(ModuleToJigPlayerMessage::AddCodeSessionInfo(
                 JigPlaySessionModule::WordPuzzles(report),
             ))
             .try_post_message_to_player();
-            let earned = points(best.map_or(0, |b| b.score), self.total);
+            let earned = points(best.as_ref().map_or(0, |b| b.score), self.total);
             if earned > 0 {
                 let _ = IframeAction::new(ModuleToJigPlayerMessage::AddPoints(earned))
                     .try_post_message_to_player();
@@ -283,14 +344,14 @@ impl BaseExt for Base {
     fn handle_navigation(&self, message: JigToModulePlayerMessage) {
         match message {
             JigToModulePlayerMessage::Next => {
-                if self.best.get().is_some() {
+                if self.best.lock_ref().is_some() {
                     self.report();
                 }
                 let _ =
                     IframeAction::new(ModuleToJigPlayerMessage::Next).try_post_message_to_player();
             }
             JigToModulePlayerMessage::Previous => {
-                if self.best.get().is_some() {
+                if self.best.lock_ref().is_some() {
                     self.report();
                 }
                 let _ = IframeAction::new(ModuleToJigPlayerMessage::Previous)

@@ -66,6 +66,10 @@ impl Base {
     /// before anything else and costs no quota. 501 (not configured) or 404 (an API without the
     /// routes yet) keeps suggestions hidden; any other answer (400 when configured) shows them.
     pub fn probe_suggestions(self: &Rc<Self>) {
+        // Assess & Review: the words come from the bank, so nothing is suggested
+        if self.assess_review {
+            return;
+        }
         if let Some(configured) = CONFIGURED.with(|c| c.get()) {
             self.suggestions_available.set(configured);
             if configured {
@@ -297,7 +301,10 @@ impl Base {
 
     /// Placed crossword words with no clue text get suggested clues, in one call.
     pub fn fetch_missing_clues(&self) {
-        if self.mode.get() != Mode::Crossword || !self.suggestions_available.get() {
+        if self.assess_review
+            || self.mode.get() != Mode::Crossword
+            || !self.suggestions_available.get()
+        {
             return;
         }
         let placed: Vec<Uuid> = self
