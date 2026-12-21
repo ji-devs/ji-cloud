@@ -1,6 +1,10 @@
 import { LitElement, html, css, customElement, property } from "lit-element";
 import { nothing } from "lit-html";
 import { classMap } from "lit-html/directives/class-map";
+import { svg } from "lit-html";
+
+/** The assistant's mark: a four-point spark */
+const SPARK = svg`<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 4.6 2.4 7.1 7 8.6-4.6 1.5-6.5 4-7 8.4-.5-4.4-2.4-6.9-7-8.4 4.6-1.5 6.5-4 7-8.6z"/><path d="M19 15c.2 1.6.9 2.5 2.5 3-1.6.5-2.3 1.4-2.5 3-.2-1.6-.9-2.5-2.5-3 1.6-.5 2.3-1.4 2.5-3z" opacity=".7"/></svg>`;
 
 /**
  * One variation in the "Variations" row: a thumbnail on a checkerboard, its label, a lock for
@@ -288,20 +292,86 @@ export class Bubble extends LitElement {
                     align-items: center;
                     white-space: normal;
                 }
-                .spinner {
-                    display: inline-block;
-                    width: 14px;
-                    height: 14px;
-                    border: 2px solid #c7d3db;
-                    border-top-color: var(--main-blue);
-                    border-radius: 50%;
-                    animation: spin 0.9s linear infinite;
-                    vertical-align: middle;
-                    margin-right: 6px;
+                /* "Thinking": the assistant's mark glows and its spark turns, and three
+                   dots rise in turn, so the wait reads as work going on. Still for
+                   whoever asks for less motion. */
+                .thinking {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
                 }
-                @keyframes spin {
-                    to {
-                        transform: rotate(360deg);
+                .mark {
+                    flex: 0 0 auto;
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    background-color: #ffffff;
+                    color: var(--main-blue, #5590fc);
+                    animation: ai-edit-glow 1.8s ease-in-out infinite;
+                }
+                .spark {
+                    display: inline-flex;
+                    animation: ai-edit-spark 1.8s ease-in-out infinite;
+                }
+                .label {
+                    color: var(--dark-gray-6, #383838);
+                }
+                .dots {
+                    display: inline-flex;
+                    gap: 4px;
+                    margin-left: 2px;
+                }
+                .dots > span {
+                    width: 5px;
+                    height: 5px;
+                    border-radius: 50%;
+                    background-color: var(--main-blue, #5590fc);
+                    animation: ai-edit-dot 1.2s ease-in-out infinite;
+                }
+                .dots > span:nth-child(2) {
+                    animation-delay: 0.15s;
+                }
+                .dots > span:nth-child(3) {
+                    animation-delay: 0.3s;
+                }
+                @keyframes ai-edit-glow {
+                    0%,
+                    100% {
+                        box-shadow: inset 0 0 0 1.5px #8db4ff, 0 0 0 0 rgba(85, 144, 252, 0);
+                    }
+                    50% {
+                        box-shadow: inset 0 0 0 1.5px #8db4ff, 0 0 0 6px rgba(85, 144, 252, 0.2);
+                    }
+                }
+                @keyframes ai-edit-spark {
+                    0%,
+                    100% {
+                        transform: rotate(0deg) scale(1);
+                    }
+                    50% {
+                        transform: rotate(18deg) scale(1.12);
+                    }
+                }
+                @keyframes ai-edit-dot {
+                    0%,
+                    60%,
+                    100% {
+                        transform: translateY(0);
+                        opacity: 0.35;
+                    }
+                    30% {
+                        transform: translateY(-4px);
+                        opacity: 1;
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .mark,
+                    .spark,
+                    .dots > span {
+                        animation: none;
                     }
                 }
             `,
@@ -317,7 +387,16 @@ export class Bubble extends LitElement {
     render() {
         return html`
             <div class="bubble">
-                <div class="text">${this.busy ? html`<span class="spinner"></span>` : nothing}<slot></slot></div>
+                ${this.busy
+                    ? html`<div class="thinking" role="status">
+                          <span class="mark" aria-hidden="true"
+                              ><span class="spark">${SPARK}</span></span
+                          ><span class="label"><slot></slot></span
+                          ><span class="dots" aria-hidden="true"
+                              ><span></span><span></span><span></span
+                          ></span>
+                      </div>`
+                    : html`<div class="text"><slot></slot></div>`}
                 <div class="results"><slot name="results"></slot></div>
                 <div class="lines"><slot name="lines"></slot></div>
                 <div class="actions"><slot name="actions"></slot></div>
