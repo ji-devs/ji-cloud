@@ -90,7 +90,7 @@ order by "index"
                 continue;
             }
         };
-        if let Some(count) = bodies::questions_per_play(&body) {
+        if let Some(count) = bodies::clamped_questions_per_play(&body) {
             activities.push(DealActivity {
                 stable_module_id: row.stable_id,
                 kind: row.kind,
@@ -167,6 +167,9 @@ update jig_data_module set contents = $2, is_complete = $3, updated_at = now() w
     Ok(())
 }
 
+/// The most characters in a question's source
+const MAX_SOURCE_REF_CHARS: usize = 200;
+
 /// Why a bank can't be saved
 pub fn validate_questions(questions: &[QuestionInput]) -> Result<(), String> {
     use shared::domain::jig::assess_review::{
@@ -190,6 +193,14 @@ pub fn validate_questions(questions: &[QuestionInput]) -> Result<(), String> {
         if question.chars().count() > MAX_QUESTION_CHARS {
             return Err(format!(
                 "Question {n} is longer than {MAX_QUESTION_CHARS} characters"
+            ));
+        }
+        if q.source_ref
+            .as_deref()
+            .map_or(false, |s| s.chars().count() > MAX_SOURCE_REF_CHARS)
+        {
+            return Err(format!(
+                "The source of question {n} is longer than {MAX_SOURCE_REF_CHARS} characters"
             ));
         }
         if answer.chars().count() > MAX_ANSWER_CHARS {
@@ -328,13 +339,14 @@ pub async fn set_theme(
     if module_ids.is_none() {
         sqlx::query!(
             //language=SQL
-            r#"update jig_data set theme = $2, updated_at = now() where id = $1"#,
+            r#"update jig_data set theme = $2 where id = $1"#,
             row.jig_data_id,
             theme as i16,
         )
         .execute(&mut *txn)
         .await?;
     }
+    touch_draft(&mut txn, row.jig_data_id).await?;
     let ids: Option<Vec<Uuid>> = module_ids.map(|ids| ids.into_iter().map(|id| id.0).collect());
     let rows = sqlx::query!(
         //language=SQL

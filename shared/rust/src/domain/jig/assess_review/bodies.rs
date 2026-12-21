@@ -100,10 +100,11 @@ pub fn build_per_play(
 pub fn questions_per_play(body: &Body) -> Option<u32> {
     match body {
         Body::CardQuiz(data) => data.content.as_ref().map(|c| c.player_settings.n_rounds),
-        Body::Matching(data) => data
-            .content
-            .as_ref()
-            .map(|c| c.player_settings.n_rounds * c.player_settings.n_choices as u32),
+        Body::Matching(data) => data.content.as_ref().map(|c| {
+            c.player_settings
+                .n_rounds
+                .saturating_mul(c.player_settings.n_choices as u32)
+        }),
         Body::MemoryGame(data) => data.content.as_ref().map(|c| {
             c.player_settings
                 .pairs_to_display
@@ -122,6 +123,36 @@ pub fn questions_per_play(body: &Body) -> Option<u32> {
                 })
         }),
         _ => None,
+    }
+}
+
+/// How many questions an activity body holds (its pairs, or its words)
+pub fn questions_in_body(body: &Body) -> usize {
+    match body {
+        Body::CardQuiz(data) => data.content.as_ref().map_or(0, |c| c.base.pairs.len()),
+        Body::Matching(data) => data.content.as_ref().map_or(0, |c| c.base.pairs.len()),
+        Body::MemoryGame(data) => data.content.as_ref().map_or(0, |c| c.base.pairs.len()),
+        Body::Flashcards(data) => data.content.as_ref().map_or(0, |c| c.base.pairs.len()),
+        Body::WordPuzzles(data) => data.content.as_ref().map_or(0, |c| c.words.len()),
+        _ => 0,
+    }
+}
+
+/// [`questions_per_play`] clamped into the activity's stepper range, so a body saved with
+/// an out-of-range value (for example Memory's "all pairs") never takes more than its share.
+pub fn clamped_questions_per_play(body: &Body) -> Option<u32> {
+    let value = questions_per_play(body)?;
+    Some(clamp_per_play(body.kind(), value, questions_in_body(body)))
+}
+
+fn has_content(body: &Body) -> bool {
+    match body {
+        Body::CardQuiz(data) => data.content.is_some(),
+        Body::Matching(data) => data.content.is_some(),
+        Body::MemoryGame(data) => data.content.is_some(),
+        Body::Flashcards(data) => data.content.is_some(),
+        Body::WordPuzzles(data) => data.content.is_some(),
+        _ => false,
     }
 }
 
@@ -369,6 +400,13 @@ pub fn guard_update(stored: Option<Body>, incoming: Body, bank: &QuestionBank) -
         Some(stored) if stored.kind() == kind => stored,
         _ => return rederive_body(incoming, bank),
     };
+    // An empty save never empties an activity; a first save fills it from the bank.
+    if !has_content(&incoming) {
+        return stored;
+    }
+    if !has_content(&stored) {
+        return rederive_body(incoming, bank);
+    }
     fn keep_cards(incoming: &mut CardsBase, stored: &CardsBase) {
         incoming.pairs = stored.pairs.clone();
         incoming.question_ids = stored.question_ids.clone();
@@ -397,29 +435,28 @@ pub fn guard_update(stored: Option<Body>, incoming: Body, bank: &QuestionBank) -
             }
         }
         (Body::WordPuzzles(new), Body::WordPuzzles(old)) => {
-            match (new.content.as_mut(), old.content.as_ref()) {
-                (Some(n), Some(o)) => {
-                    n.words = o.words.clone();
-                    n.topic = o.topic.clone();
-                    n.word_search = None;
-                    n.crossword = None;
-                    let ai_mode = o.assess_review.as_ref().and_then(|s| s.ai_mode);
-                    let wanted = n
-                        .assess_review
-                        .as_ref()
-                        .or(o.assess_review.as_ref())
-                        .map_or(most_at_build(kind), |s| s.questions_per_play as u32);
-                    let fitting = n.words.len();
-                    n.assess_review = Some(WordPuzzlesBankSettings {
-                        questions_per_play: clamp_per_play(kind, wanted, fitting) as u8,
-                        ai_mode,
-                    });
-                }
-                (Some(_), None) => return rederive_body(body, bank),
-                _ => {}
+            if let (Some(n), Some(o)) = (new.content.as_mut(), old.content.as_ref()) {
+                n.words = o.words.clone();
+                n.topic = o.topic.clone();
+                n.word_search = None;
+                n.crossword = None;
+                let ai_mode = o.assess_review.as_ref().and_then(|s| s.ai_mode);
+                let wanted = n
+                    .assess_review
+                    .as_ref()
+                    .or(o.assess_review.as_ref())
+                    .map_or(most_at_build(kind), |s| s.questions_per_play as u32);
+                n.assess_review = Some(WordPuzzlesBankSettings {
+                    questions_per_play: wanted.min(u8::MAX as u32) as u8,
+                    ai_mode,
+                });
             }
         }
         _ => {}
+    }
+    // The editor's per-play value, clamped to what fits
+    if let Some(value) = clamped_questions_per_play(&body) {
+        set_questions_per_play(&mut body, value);
     }
     body
 }
@@ -607,6 +644,93 @@ mod tests {
         assert_eq!(c.base.question_ids.len(), 12);
         assert_eq!(c.base.theme, ThemeId::Purim);
         assert_eq!(c.player_settings.n_rounds, 9);
+    }
+
+    #[test]
+    fn guard_clamps_per_play() {
+        let bank = bank(30);
+        // Memory "all pairs" (None) is clamped to the stepper's 12
+        let stored = new_activity_body(
+            ModuleKind::Memory,
+            &bank,
+            ThemeId::Jigzi,
+            8,
+            Default::default(),
+        )
+        .unwrap();
+        let mut incoming = stored.clone();
+        if let Body::MemoryGame(data) = &mut incoming {
+            data.content
+                .as_mut()
+                .unwrap()
+                .player_settings
+                .pairs_to_display = None;
+        }
+        let merged = guard_update(Some(stored), incoming, &bank);
+        assert_eq!(questions_per_play(&merged), Some(12));
+
+        // an oversized card-quiz round count is clamped to the questions that fit
+        let stored = new_activity_body(
+            ModuleKind::CardQuiz,
+            &bank,
+            ThemeId::Jigzi,
+            8,
+            Default::default(),
+        )
+        .unwrap();
+        let mut incoming = stored.clone();
+        if let Body::CardQuiz(data) = &mut incoming {
+            data.content.as_mut().unwrap().player_settings.n_rounds = u32::MAX;
+        }
+        let merged = guard_update(Some(stored), incoming, &bank);
+        assert_eq!(questions_per_play(&merged), Some(30));
+
+        // no overflow on a crafted matching body, and the served value is clamped
+        let mut crafted = new_activity_body(
+            ModuleKind::Matching,
+            &bank,
+            ThemeId::Jigzi,
+            8,
+            Default::default(),
+        )
+        .unwrap();
+        if let Body::Matching(data) = &mut crafted {
+            let settings = &mut data.content.as_mut().unwrap().player_settings;
+            settings.n_rounds = u32::MAX;
+            settings.n_choices = u8::MAX;
+        }
+        assert_eq!(questions_per_play(&crafted), Some(u32::MAX));
+        assert_eq!(clamped_questions_per_play(&crafted), Some(28));
+    }
+
+    #[test]
+    fn guard_never_empties_an_activity() {
+        let bank = bank(12);
+        let stored = new_activity_body(
+            ModuleKind::Flashcards,
+            &bank,
+            ThemeId::Jigzi,
+            6,
+            Default::default(),
+        )
+        .unwrap();
+        let empty = Body::Flashcards(Default::default());
+        let merged = guard_update(Some(stored), empty.clone(), &bank);
+        assert!(merged.is_complete());
+        // stored empty, incoming with content: filled from the bank
+        let mut incoming = new_activity_body(
+            ModuleKind::Flashcards,
+            &bank,
+            ThemeId::Jigzi,
+            6,
+            Default::default(),
+        )
+        .unwrap();
+        if let Body::Flashcards(data) = &mut incoming {
+            data.content.as_mut().unwrap().base.pairs.clear();
+        }
+        let merged = guard_update(Some(empty), incoming, &bank);
+        assert!(merged.is_complete());
     }
 
     #[test]
