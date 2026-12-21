@@ -1615,7 +1615,10 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
 
 #[ignore = "calls the real Claude API"]
 #[sqlx::test]
-async fn live_dispatch(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
+async fn live_dispatch(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
     use ji_cloud_api::service::claude_tools::ClaudeTools;
     let _ = dotenv::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.env"));
     let chat = ClaudeTools::new(
@@ -1639,11 +1642,26 @@ async fn live_dispatch(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) ->
         ("make it look cartoony, like a kids' sticker", "edit_image"),
         ("turn it into a cat's eye", "edit_image"),
         ("make the eye look happy", "edit_image"),
-        ("make the picture a bit brighter and more colorful", "edit_image"),
-        ("start over: I want a picture of a lion instead", "generate_image"),
-        ("scrap this, make a completely new image of a menorah", "generate_image"),
-        ("forget this picture. generate a brand new one of kids playing dreidel", "generate_image"),
-        ("replace the whole image with a totally different one: a sunset over Jerusalem", "generate_image"),
+        (
+            "make the picture a bit brighter and more colorful",
+            "edit_image",
+        ),
+        (
+            "start over: I want a picture of a lion instead",
+            "generate_image",
+        ),
+        (
+            "scrap this, make a completely new image of a menorah",
+            "generate_image",
+        ),
+        (
+            "forget this picture. generate a brand new one of kids playing dreidel",
+            "generate_image",
+        ),
+        (
+            "replace the whole image with a totally different one: a sunset over Jerusalem",
+            "generate_image",
+        ),
     ];
     let mut wrong = Vec::new();
     for (text, expected) in cases {
@@ -1678,7 +1696,11 @@ async fn live_dispatch(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) ->
             .unwrap_or_default();
         println!(
             "{} {text:?} → {picked}\n    {prompt}",
-            if picked == *expected { "ok   " } else { "WRONG" }
+            if picked == *expected {
+                "ok   "
+            } else {
+                "WRONG"
+            }
         );
         if picked != *expected {
             wrong.push(*text);
