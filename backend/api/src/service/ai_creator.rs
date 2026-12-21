@@ -83,10 +83,11 @@ const MAX_MATERIAL_CHARS: usize = 60_000;
 /// Most characters of a topic
 const MAX_TOPIC_CHARS: usize = 200;
 
-/// Whether AI calls are scripted (`AI_CREATOR_MOCK=1`)
+/// Whether AI calls are scripted (`AI_CREATOR_MOCK=1`). Local only: on sandbox or release the
+/// variable is ignored, so a stray setting can't serve scripted questions as if they were real.
 #[must_use]
-pub fn is_mock() -> bool {
-    std::env::var("AI_CREATOR_MOCK").is_ok_and(|v| v.trim() == "1")
+pub fn is_mock(settings: &ji_core::settings::RuntimeSettings) -> bool {
+    settings.is_local() && std::env::var("AI_CREATOR_MOCK").is_ok_and(|v| v.trim() == "1")
 }
 
 /// The real client or the fake.
@@ -124,7 +125,7 @@ pub struct Models<M> {
 impl Models<AnyChat> {
     /// The models from the settings; fakes with `AI_CREATOR_MOCK=1`; `Err` (501) without a key.
     pub fn from_settings(settings: &ji_core::settings::RuntimeSettings) -> Result<Self, Error> {
-        if is_mock() {
+        if is_mock(settings) {
             return Ok(Self {
                 writer: AnyChat::Fake(FakeChat::new(&settings.anthropic_model)),
                 fast: AnyChat::Fake(FakeChat::new(AI_CREATOR_FAST_MODEL)),

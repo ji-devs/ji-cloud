@@ -158,7 +158,9 @@ impl AssetEditState {
                             if state.asset.as_jig().assess_review.lock_ref().is_some() {
                                 // AR9: drawn over the preview of an Assess & Review JIG
                                 html!("empty-fragment", {
-                                    // the bar sits under the player, not over its controls
+                                    // the bar sits under the player, not over its controls. `set_attribute`
+                                    // replaces any inline style: if `PlayerPopup` ever styles its root,
+                                    // switch this to `style().set_property("bottom", ..)`
                                     .after_inserted(|fragment| {
                                         if let Ok(Some(popup)) = fragment.query_selector("player-popup") {
                                             let _ = popup.set_attribute("style", "bottom: 64px");

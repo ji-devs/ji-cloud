@@ -93,7 +93,7 @@ async fn suggestions(
     _auth: TokenUser,
 ) -> Result<Json<SuggestionsResponse>, Error> {
     require_configured(&settings)?;
-    if service::is_mock() {
+    if service::is_mock(&settings) {
         return Ok(Json(hebcal::sample(chrono::Utc::now().date_naive())));
     }
     Ok(Json(hebcal::suggestions().await))
