@@ -1,3 +1,4 @@
+import { mediaUi } from "@utils/path";
 import { LitElement, html, css, customElement, property } from "lit-element";
 import { nothing } from "lit-html";
 import { aiCreatorVars } from "@elements/entry/asset/ai-creator/styles";
@@ -250,7 +251,7 @@ export class _ extends LitElement {
                 <div class="card">
                     <div class="look">
                         ${this.themeId
-                            ? html`<img src="https://media.jigzi.org/ui/theme/${this.themeId}/bg.jpg" alt="" />`
+                            ? html`<img src=${mediaUi(`theme/${this.themeId}/bg.jpg`)} alt="" />`
                             : html`<span></span>`}
                         <div>
                             <div class="title">Look: ${this.themeLabel}</div>

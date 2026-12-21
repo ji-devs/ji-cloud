@@ -1,11 +1,12 @@
+import { mediaUi } from "@utils/path";
 import { LitElement, html, css, customElement, property, state } from "lit-element";
 import { nothing } from "lit-html";
 import { aiCreatorVars } from "./styles";
 
 const moduleIcon = (kind: string) =>
-    `https://media.jigzi.org/ui/entry/jig/modules/small/${
+    mediaUi(`entry/jig/modules/small/${
         kind === "word-puzzles" ? "find-answer" : kind
-    }.svg`;
+    }.svg`);
 
 const cardStyles = css`
     .card {
@@ -748,7 +749,7 @@ export class Plan extends LitElement {
                 <div class="note">⤨ Every time a student plays, the questions are reshuffled into different activities.</div>
                 ${this.themeId
                     ? html`<div class="look">
-                          <img src="https://media.jigzi.org/ui/theme/${this.themeId}/bg.jpg" alt="" />
+                          <img src=${mediaUi(`theme/${this.themeId}/bg.jpg`)} alt="" />
                           <div>
                               <strong>Look:</strong> “${this.themeLabel}”, a Jigzi theme I'll use for
                               <span dir="auto">${this.topic}</span>. You can change it after it's built.

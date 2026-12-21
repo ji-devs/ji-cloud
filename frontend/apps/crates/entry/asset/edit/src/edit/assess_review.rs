@@ -459,7 +459,18 @@ impl QuestionBankPage {
             .activities
             .iter()
             .any(|a| a.kind == ModuleKind::WordPuzzles);
-        if !has_module || fit < 4 {
+        if !has_module {
+            // dropped at build: said once, on the visit straight after the build
+            if !self.is_new {
+                return (String::new(), false, String::new());
+            }
+            return (
+                format!("Only **{fit}** questions have one-word answers, so Word Puzzles would be very short."),
+                true,
+                String::new(),
+            );
+        }
+        if fit < 4 {
             (
                 format!("Only **{fit}** questions have one-word answers, so Word Puzzles would be very short."),
                 true,
@@ -514,11 +525,31 @@ impl QuestionBankPage {
             }))
             .prop_signal("total", state.rows.signal_ref(|rows| rows.len() as u32))
             .prop_signal("showAll", state.show_all.signal())
-            .prop("saveLabel", if state.is_new { "Save and continue" } else { "Save" })
+            .prop_signal("saveLabel", {
+                let is_new = state.is_new;
+                (map_ref! {
+                    let rows = state.rows.signal_cloned(),
+                    let data = state.data.signal_cloned() => (rows.clone(), data.clone())
+                })
+                .map(move |(rows, data)| {
+                    let saved: Vec<_> = data
+                        .as_ref()
+                        .map(|d| d.bank.questions.iter().map(|q| (q.id, q.question.clone(), q.answer.clone())).collect())
+                        .unwrap_or_default();
+                    let now: Vec<_> = rows.iter().map(|r| (r.id, r.question.clone(), r.answer.clone())).collect();
+                    if is_new {
+                        "Save and continue"
+                    } else if saved != now {
+                        "Save changes"
+                    } else {
+                        "Save"
+                    }
+                })
+            })
             .prop_signal("busy", state.busy.signal())
             .prop_signal("message", state.message.signal_cloned())
             .event(clone!(state => move |_: AddRow| {
-                let id = QuestionId(Uuid::from_u128((js_sys::Math::random() * u64::MAX as f64) as u128 ^ ((js_sys::Math::random() * u64::MAX as f64) as u128) << 64));
+                let id = QuestionId(Uuid::new_v4());
                 state.rows.lock_mut().push(Row {
                     id,
                     question: String::new(),
@@ -609,6 +640,7 @@ pub struct SettingsPage {
     picked: Mutable<shared::domain::module::body::ThemeId>,
     apply_to: Mutable<Option<ModuleId>>,
     busy: Mutable<bool>,
+    error: Mutable<String>,
 }
 
 impl SettingsPage {
@@ -624,6 +656,7 @@ impl SettingsPage {
             picked: Mutable::new(theme),
             apply_to: Mutable::new(None),
             busy: Mutable::new(false),
+            error: Mutable::new(String::new()),
         })
     }
 
@@ -664,18 +697,24 @@ impl SettingsPage {
         }
     }
 
+    /// The theme the picker changes now: the JIG's (for all activities), else the JIG's too
+    /// (one activity's own theme isn't loaded here)
+    fn current_theme(&self) -> shared::domain::module::body::ThemeId {
+        self.editor.asset.as_jig().theme.get()
+    }
+
     fn select_theme(&self, id: &str) {
         let Some(theme) = theme_by_str_id(id) else {
             return;
         };
         let info = theme_info(theme);
         // an already-set Pro theme stays; choosing a new one follows the plan
-        if info.premium
-            && theme != self.editor.asset.as_jig().theme.get()
-            && !paywall::can_use_theme(true)
-        {
-            paywall::dialog_premium(
-                "Pro themes come with a Jigzi Pro plan. Upgrade now for every theme.",
+        if info.premium && theme != self.current_theme() && !paywall::can_use_theme(true) {
+            paywall::dialog_image_theme(
+                "
+                Looking to access our premium themes and images?
+                Upgrade now for UNLIMITED premium assets.
+            ",
             );
             return;
         }
@@ -693,6 +732,7 @@ impl SettingsPage {
                 Some(AssessReviewThemeRequest { theme, module_ids: module_ids.clone() }),
             ).await;
             state.busy.set(false);
+            state.error.set(if res.is_ok() { String::new() } else { STR_UNAVAILABLE.to_owned() });
             if res.is_ok() {
                 let modules: Vec<LiteModule> = state.editor.asset.as_jig().modules.lock_ref().iter()
                     .filter(|m| module_ids.as_ref().map_or(true, |ids| ids.contains(&m.id)))
@@ -749,6 +789,7 @@ impl SettingsPage {
             .prop_signal("topic", state.data.signal_ref(|d| d.as_ref().map(|d| d.settings.topic.clone()).unwrap_or_default()))
             .prop_signal("applyTo", state.apply_to.signal().map(|t| t.map_or("all".to_owned(), |id| id.0.to_string())))
             .prop_signal("busy", state.busy.signal())
+            .prop_signal("error", state.error.signal_cloned())
             .event(clone!(state => move |e: SelectTheme| state.select_theme(&e.data().id)))
             .event(clone!(state => move |e: ApplyTo| {
                 let target = e.data().target;

@@ -1,3 +1,4 @@
+import { mediaUi } from "@utils/path";
 import { LitElement, html, css, customElement, property, state } from "lit-element";
 import { nothing } from "lit-html";
 import { aiCreatorVars } from "@elements/entry/asset/ai-creator/styles";
@@ -233,6 +234,8 @@ export class _ extends LitElement {
     /** "all" or a module id */
     @property({ type: String }) applyTo: string = "all";
     @property({ type: Boolean }) busy: boolean = false;
+    /** Why Done failed */
+    @property({ type: String }) error: string = "";
 
     @state() private tab: string = "All";
     @state() private search: string = "";
@@ -301,7 +304,7 @@ export class _ extends LitElement {
                     ${shown.map(
                         (t) => html`<button class="theme ${t.id === this.selected ? "selected" : ""}"
                             @click=${() => this.fire("select", { id: t.id })}>
-                            <img loading="lazy" src="https://media.jigzi.org/ui/theme/${t.id}/bg.jpg" alt="" />
+                            <img loading="lazy" src=${mediaUi(`theme/${t.id}/bg.jpg`)} alt="" />
                             ${t.id === this.aiPick ? html`<span class="ai">PICKED BY AI</span>` : nothing}
                             ${t.premium ? html`<span class="pro">PRO</span>` : nothing}
                             ${t.id === this.selected ? html`<span class="check">✓</span>` : nothing}
@@ -310,7 +313,7 @@ export class _ extends LitElement {
                     )}
                 </div>
                 <footer>
-                    <span>One activity different? Open it and use Design → Theme, as in any JIG.</span>
+                    <span>${this.error || "One activity different? Open it and use Design → Theme, as in any JIG."}</span>
                     <button class="done" ?disabled=${this.busy} @click=${() => this.fire("done")}>Done</button>
                 </footer>
             </div>
