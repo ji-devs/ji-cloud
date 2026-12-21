@@ -170,12 +170,14 @@ impl RecraftOp {
         self.price_credits() * MICRO_USD_PER_CREDIT
     }
 
-    /// The request body, with the picture and mask as data URLs
+    /// The request body: the picture is a URL that Recraft fetches itself (our image never
+    /// passes through the API on the way in). `as_url` asks for the result as a Recraft-hosted
+    /// URL (to hand straight to a next call) instead of base64.
     #[must_use]
-    pub fn body(&self, image_png: &[u8], mask_png: Option<&[u8]>) -> Value {
+    pub fn body(&self, image_url: &str, as_url: bool) -> Value {
         let mut body = json!({
-            "image_url": data_url(image_png),
-            "response_format": "b64_json",
+            "image_url": image_url,
+            "response_format": if as_url { "url" } else { "b64_json" },
             "image_format": "png",
         });
         let fields = match self {
@@ -208,19 +210,12 @@ impl RecraftOp {
         };
         if let (Value::Object(body), Value::Object(fields)) = (&mut body, fields) {
             body.extend(fields);
-            if let Some(mask) = mask_png.filter(|_| self.needs_mask()) {
-                body.insert("mask_url".to_owned(), Value::String(data_url(mask)));
-            }
         }
         body
     }
 }
 
-fn data_url(png: &[u8]) -> String {
-    format!("data:image/png;base64,{}", base64::encode(png))
-}
-
-/// A result, decoded to RGBA and encoded again as PNG.
+/// A result's PNG, stored as Recraft sent it (never decoded), with what its header says.
 #[derive(Clone, Debug)]
 pub struct RecraftImage {
     /// The PNG
@@ -229,15 +224,53 @@ pub struct RecraftImage {
     pub width: u32,
     /// Height in pixels
     pub height: u32,
-    /// Whether at least one pixel is not fully opaque
+    /// Whether the PNG has an alpha channel
     pub has_alpha: bool,
+}
+
+impl RecraftImage {
+    /// Read a PNG's header; `None` if it isn't a PNG.
+    #[must_use]
+    pub fn from_png(png: Vec<u8>) -> Option<Self> {
+        let (width, height, has_alpha) = png_info(&png)?;
+        Some(Self {
+            png,
+            width,
+            height,
+            has_alpha,
+        })
+    }
+}
+
+/// A PNG's width, height and whether it has an alpha channel, from its header (the first 33
+/// bytes) without decoding it. `None` if it isn't a PNG.
+#[must_use]
+pub fn png_info(bytes: &[u8]) -> Option<(u32, u32, bool)> {
+    const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    if bytes.len() < 26 || bytes[..8] != SIGNATURE || &bytes[12..16] != b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
+    // colour types 4 (grey + alpha) and 6 (RGBA) carry alpha
+    let has_alpha = matches!(bytes[25], 4 | 6);
+    Some((width, height, has_alpha))
+}
+
+/// One result: the PNG itself, or a Recraft-hosted URL (when asked for, to chain calls).
+#[derive(Clone, Debug)]
+pub enum RecraftResult {
+    /// The PNG, as sent
+    Png(RecraftImage),
+    /// A Recraft-hosted URL, valid about 24 hours
+    Url(String),
 }
 
 /// What one call came to.
 #[derive(Clone, Debug)]
 pub struct RecraftOutput {
     /// The results
-    pub images: Vec<RecraftImage>,
+    pub results: Vec<RecraftResult>,
     /// What it charged, when the answer says
     pub credits: Option<i64>,
 }
@@ -260,7 +293,8 @@ pub enum RecraftError {
     Limited,
     /// The account has no credits left
     NoCredits,
-    /// Another 4xx: the request needs changing
+    /// Another 4xx: the request needs changing (often: a picture Recraft won't take, e.g. under
+    /// 256 px or over 16 MP)
     Rejected(u16),
     /// 5xx: their side
     Unavailable(u16),
@@ -282,9 +316,9 @@ impl RecraftError {
             }
             Self::Limited => "Recraft is rate limiting us; try again in a minute".to_owned(),
             Self::NoCredits => "The Recraft account is out of credits".to_owned(),
-            Self::Rejected(status) => {
-                format!("Recraft rejected the request (status {status})")
-            }
+            Self::Rejected(status) => format!(
+                "Recraft rejected the request (status {status}). It takes pictures from 256 to 4096 px a side, up to 16 megapixels and 20 MB"
+            ),
             Self::Unavailable(status) => format!("Recraft is unavailable (status {status})"),
             Self::Timeout => "Recraft took too long to answer".to_owned(),
             Self::NoAnswer(_) => "Recraft couldn't be reached".to_owned(),
@@ -308,12 +342,13 @@ impl std::fmt::Display for RecraftError {
 /// The Recraft API.
 #[allow(async_fn_in_trait)]
 pub trait RecraftApi {
-    /// Run one operation on a PNG (and mask, for the operations that take one).
+    /// Run one operation on the picture at `image_url` (Recraft fetches it). With `as_url`, the
+    /// results come back as Recraft-hosted URLs instead of PNGs.
     async fn run(
         &self,
         op: &RecraftOp,
-        image_png: &[u8],
-        mask_png: Option<&[u8]>,
+        image_url: &str,
+        as_url: bool,
     ) -> Result<RecraftOutput, RecraftError>;
 }
 
@@ -346,28 +381,23 @@ impl RecraftApi for Recraft {
     async fn run(
         &self,
         op: &RecraftOp,
-        image_png: &[u8],
-        mask_png: Option<&[u8]>,
+        image_url: &str,
+        as_url: bool,
     ) -> Result<RecraftOutput, RecraftError> {
-        // the request's base64 is freed once it's built, the answer's text once it's read: the
-        // API runs with little memory
-        let request = self
+        let response = self
             .client
             .post(format!("{BASE_URL}/{}", op.endpoint()))
             .bearer_auth(&self.api_key)
-            .json(&op.body(image_png, mask_png));
-        let response = request.send().await.map_err(map_reqwest_error)?;
+            .json(&op.body(image_url, as_url))
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
         let status = response.status().as_u16();
         let text = response.text().await.map_err(map_reqwest_error)?;
         if !(200..300).contains(&status) {
             log::warn!("Recraft {} returned status {status}", op.name());
         }
-        let raw = read_response(status, &text);
-        drop(text);
-        let raw = raw?;
-        tokio::task::spawn_blocking(move || decode_output(raw))
-            .await
-            .map_err(|_| RecraftError::Unusable("decoding failed"))?
+        read_response(status, &text)
     }
 }
 
@@ -380,18 +410,9 @@ fn map_reqwest_error(err: reqwest::Error) -> RecraftError {
     }
 }
 
-/// An answer's pictures (still encoded) and credits.
-#[derive(Debug, PartialEq, Eq)]
-pub struct RawOutput {
-    /// The pictures as the service sent them
-    pub images: Vec<Vec<u8>>,
-    /// What it charged, when it says
-    pub credits: Option<i64>,
-}
-
 /// Read the status and body of an answer: `data[]` (most operations) or `image` (erase,
-/// remove background, upscales).
-pub fn read_response(status: u16, body: &str) -> Result<RawOutput, RecraftError> {
+/// remove background, upscales), each with `b64_json` (kept as the PNG it is) or `url`.
+pub fn read_response(status: u16, body: &str) -> Result<RecraftOutput, RecraftError> {
     #[derive(Deserialize)]
     struct Answer {
         #[serde(default)]
@@ -404,7 +425,9 @@ pub fn read_response(status: u16, body: &str) -> Result<RawOutput, RecraftError>
     #[derive(Deserialize)]
     struct Image {
         #[serde(default)]
-        b64_json: String,
+        b64_json: Option<String>,
+        #[serde(default)]
+        url: Option<String>,
     }
     if !(200..300).contains(&status) {
         // one fixed word tells an empty account apart; nothing else of the body is kept
@@ -422,73 +445,28 @@ pub fn read_response(status: u16, body: &str) -> Result<RawOutput, RecraftError>
     if images.is_empty() {
         return Err(RecraftError::Unusable("no picture"));
     }
-    let images = images
+    let results = images
         .into_iter()
-        .map(|image| {
-            base64::decode(image.b64_json.trim())
-                .map_err(|_| RecraftError::Unusable("not base64"))
-                .and_then(|bytes| {
-                    if bytes.is_empty() {
-                        Err(RecraftError::Unusable("an empty picture"))
-                    } else {
-                        Ok(bytes)
-                    }
-                })
+        .map(|image| match (image.b64_json, image.url) {
+            (Some(b64), _) => {
+                let png =
+                    base64::decode(b64.trim()).map_err(|_| RecraftError::Unusable("not base64"))?;
+                RecraftImage::from_png(png)
+                    .map(RecraftResult::Png)
+                    .ok_or(RecraftError::Unusable("not a PNG"))
+            }
+            (None, Some(url)) if url.starts_with("https://") => Ok(RecraftResult::Url(url)),
+            _ => Err(RecraftError::Unusable("no picture")),
         })
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(RawOutput {
-        images,
+    Ok(RecraftOutput {
+        results,
         // a paid result is never thrown away over a fractional number
         credits: answer.credits.map(|c| c.ceil() as i64),
     })
 }
 
-/// Decode every picture to RGBA, then encode it as PNG with its size and `has_alpha`. Blocking:
-/// run it in `spawn_blocking`.
-pub fn decode_output(raw: RawOutput) -> Result<RecraftOutput, RecraftError> {
-    let images = raw
-        .images
-        .into_iter()
-        .map(|bytes| decode_image(&bytes))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(RecraftOutput {
-        images,
-        credits: raw.credits,
-    })
-}
-
-/// Decode one picture (PNG, JPEG or WebP) to RGBA and encode it again as PNG.
-pub fn decode_image(bytes: &[u8]) -> Result<RecraftImage, RecraftError> {
-    let image =
-        image::load_from_memory(bytes).map_err(|_| RecraftError::Unusable("not a picture"))?;
-    encode_dynamic(image).map_err(|_| RecraftError::Unusable("couldn't encode"))
-}
-
-/// Encode a decoded picture as 8-bit PNG (RGBA when it has an alpha channel, RGB otherwise),
-/// with its size and whether any pixel isn't fully opaque. Opaque RGB pictures are encoded as
-/// they are, so no RGBA copy is made: the API runs with little memory.
-pub fn encode_dynamic(image: image::DynamicImage) -> Result<RecraftImage, image::ImageError> {
-    use image::GenericImageView;
-    if image.color().has_alpha() {
-        return encode_rgba(image.into_rgba8());
-    }
-    // grayscale and 16-bit pictures become 8-bit RGB, like every other variation
-    let image = match image {
-        image::DynamicImage::ImageRgb8(_) => image,
-        other => image::DynamicImage::ImageRgb8(other.into_rgb8()),
-    };
-    let (width, height) = image.dimensions();
-    let mut png = Vec::new();
-    image.write_to(&mut png, image::ImageOutputFormat::Png)?;
-    Ok(RecraftImage {
-        png,
-        width,
-        height,
-        has_alpha: false,
-    })
-}
-
-/// Encode RGBA pixels as PNG, with their size and whether any pixel isn't fully opaque.
+/// Encode RGBA pixels as PNG (for tests and fixtures).
 pub fn encode_rgba(image: image::RgbaImage) -> Result<RecraftImage, image::ImageError> {
     let (width, height) = image.dimensions();
     let has_alpha = image.pixels().any(|pixel| pixel.0[3] < 255);
@@ -511,116 +489,122 @@ mod tests {
         encode_rgba(image).unwrap().png
     }
 
-    fn b64(bytes: &[u8]) -> String {
-        base64::encode(bytes)
+    fn rgb_png() -> Vec<u8> {
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::new(5, 4))
+            .write_to(&mut png, image::ImageOutputFormat::Png)
+            .unwrap();
+        png
     }
 
     #[test]
-    fn decodes_data_array_with_credits() {
-        let body = json!({ "created": 1, "credits": 80, "data": [
-            { "b64_json": b64(&tiny_png(255)) }, { "b64_json": b64(&tiny_png(255)) }
-        ]})
-        .to_string();
-        let raw = read_response(200, &body).unwrap();
-        assert_eq!(raw.credits, Some(80));
-        let out = decode_output(raw).unwrap();
-        assert_eq!(out.images.len(), 2);
-        assert_eq!((out.images[0].width, out.images[0].height), (3, 2));
-        assert!(!out.images[0].has_alpha);
-        let op = RecraftOp::Inpaint {
-            prompt: "x".into(),
-            n: 2,
-        };
-        assert_eq!(out.cost_micro_usd(&op), 80_000);
+    fn reads_png_headers_without_decoding() {
+        assert_eq!(png_info(&tiny_png(0)), Some((3, 2, true)));
+        assert_eq!(png_info(&rgb_png()), Some((5, 4, false)));
+        assert_eq!(png_info(b"GIF89a, not a png at all, really"), None);
+        assert_eq!(png_info(&[0x89, b'P']), None);
     }
 
     #[test]
-    fn decodes_single_image_and_alpha() {
-        let body = json!({ "credits": 10, "image": { "b64_json": b64(&tiny_png(0)) } }).to_string();
-        let out = decode_output(read_response(200, &body).unwrap()).unwrap();
-        assert_eq!(out.images.len(), 1);
-        assert!(out.images[0].has_alpha);
-        // a PNG with an alpha channel that's fully opaque has no alpha
-        let body = json!({ "image": { "b64_json": b64(&tiny_png(255)) } }).to_string();
-        let out = decode_output(read_response(200, &body).unwrap()).unwrap();
-        assert!(!out.images[0].has_alpha);
-        assert_eq!(out.credits, None);
+    fn keeps_b64_pngs_as_sent_and_urls() {
+        let png = rgb_png();
+        let body =
+            json!({ "credits": 35, "data": [{ "b64_json": base64::encode(&png) }] }).to_string();
+        let out = read_response(200, &body).unwrap();
+        assert_eq!(out.credits, Some(35));
+        match &out.results[0] {
+            RecraftResult::Png(image) => {
+                assert_eq!(image.png, png);
+                assert_eq!((image.width, image.height, image.has_alpha), (5, 4, false));
+            }
+            RecraftResult::Url(_) => panic!("expected a PNG"),
+        }
+        let body = json!({ "credits": 10, "image": { "url": "https://img.recraft.ai/x.png" } })
+            .to_string();
+        let out = read_response(200, &body).unwrap();
+        assert!(
+            matches!(&out.results[0], RecraftResult::Url(u) if u == "https://img.recraft.ai/x.png")
+        );
+        assert_eq!(out.cost_micro_usd(&RecraftOp::RemoveBackground), 10_000);
+        // credits missing: the listed price
+        let body = json!({ "image": { "b64_json": base64::encode(tiny_png(0)) } }).to_string();
+        let out = read_response(200, &body).unwrap();
         assert_eq!(out.cost_micro_usd(&RecraftOp::RemoveBackground), 10_000);
     }
 
     #[test]
     fn errors_keep_only_the_status() {
-        assert_eq!(
+        assert!(matches!(
             read_response(400, r#"{"code":"not_enough_credits"}"#),
             Err(RecraftError::NoCredits)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             read_response(401, "secret echo"),
             Err(RecraftError::Unauthorized(401))
-        );
-        assert_eq!(read_response(429, ""), Err(RecraftError::Limited));
-        assert_eq!(read_response(503, ""), Err(RecraftError::Unavailable(503)));
-        assert_eq!(read_response(400, "x"), Err(RecraftError::Rejected(400)));
-        assert_eq!(
+        ));
+        assert!(matches!(read_response(429, ""), Err(RecraftError::Limited)));
+        assert!(matches!(
+            read_response(503, ""),
+            Err(RecraftError::Unavailable(503))
+        ));
+        assert!(matches!(
+            read_response(400, "x"),
+            Err(RecraftError::Rejected(400))
+        ));
+        assert!(matches!(
             read_response(200, r#"{"data": []}"#),
             Err(RecraftError::Unusable("no picture"))
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             read_response(200, r#"{"data": [{"b64_json": "@@"}]}"#),
             Err(RecraftError::Unusable("not base64"))
-        );
-        assert!(!RecraftError::Rejected(400).describe().contains('x'));
+        ));
+        assert!(matches!(
+            read_response(200, r#"{"data": [{"b64_json": "aGVsbG8="}]}"#),
+            Err(RecraftError::Unusable("not a PNG"))
+        ));
+        assert!(!RecraftError::Rejected(400).describe().contains("secret"));
     }
 
     #[test]
     fn request_bodies() {
-        let png = [1u8, 2, 3];
         let body = RecraftOp::ImageToImage {
             prompt: "beach ball".into(),
             strength: 0.45,
-            n: 2,
+            n: 1,
         }
-        .body(&png, Some(&png));
+        .body("https://uploads.example/media/global/x/original.png", false);
         assert_eq!(body["model"], "recraftv4_1");
-        assert_eq!(body["n"], 2);
+        assert_eq!(body["n"], 1);
         assert_eq!(body["response_format"], "b64_json");
         assert_eq!(body["image_format"], "png");
-        assert!(body["image_url"]
-            .as_str()
-            .unwrap()
-            .starts_with("data:image/png;base64,"));
-        // image to image takes no mask
-        assert!(body.get("mask_url").is_none());
-
-        let body = RecraftOp::EraseRegion.body(&png, Some(&png));
-        assert!(body.get("mask_url").is_some());
-        assert!(body.get("model").is_none());
-
-        let body = RecraftOp::Outpaint {
-            prompt: "sky".into(),
+        assert_eq!(
+            body["image_url"],
+            "https://uploads.example/media/global/x/original.png"
+        );
+        let body = RecraftOp::ImageToImage {
+            prompt: "x".into(),
+            strength: 0.3,
             n: 1,
-            left: 64,
-            right: 0,
-            top: 0,
-            bottom: 10,
         }
-        .body(&png, None);
-        assert_eq!(body["expand_left"], 64);
-        assert_eq!(body["expand_bottom"], 10);
+        .body("https://a", true);
+        assert_eq!(body["response_format"], "url");
+        let body = RecraftOp::RemoveBackground.body("https://a", false);
+        assert!(body.get("model").is_none());
     }
 
     #[test]
     fn prices() {
         assert_eq!(
-            RecraftOp::Inpaint {
+            RecraftOp::ImageToImage {
                 prompt: String::new(),
-                n: 2
+                strength: 0.3,
+                n: 1
             }
             .price_micro_usd(),
-            80_000
+            35_000
         );
-        assert_eq!(RecraftOp::EraseRegion.price_micro_usd(), 2_000);
-        assert_eq!(RecraftOp::CreativeUpscale.price_micro_usd(), 250_000);
+        assert_eq!(RecraftOp::RemoveBackground.price_micro_usd(), 10_000);
     }
 
     #[test]

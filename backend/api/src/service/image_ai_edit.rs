@@ -23,8 +23,8 @@ use shared::{
                 ImageAiMessageResponse, ImageAiRecraftCall, ImageAiRun, ImageAiRunId,
                 ImageAiRunStatus, ImageAiRunStatusResponse, ImageAiSaveRequest, ImageAiSession,
                 ImageAiSessionId, ImageAiSessionListResponse, ImageAiSessionStatus,
-                ImageAiSessionSummary, ImageAiVariation, ImageAiVariationId, MAX_MASK_BYTES,
-                MAX_MESSAGE_CHARS, MAX_SAVE_NAME_CHARS,
+                ImageAiSessionSummary, ImageAiVariation, ImageAiVariationId, MAX_MESSAGE_CHARS,
+                MAX_SAVE_NAME_CHARS,
             },
             ImageFileKind, ImageId, ImageSize,
         },
@@ -42,15 +42,12 @@ use crate::{
     error::ImageAiEdit as Error,
     service::{
         claude_tools::{cost_micro_usd, tool_result, ChatModel, ChatRequest},
-        recraft::{RecraftApi, RecraftError, RecraftImage, RecraftOp},
+        recraft::{png_info, RecraftApi, RecraftError, RecraftImage, RecraftOp, RecraftResult},
         storage::{Bucket, FileStore},
     },
 };
 
-pub mod images;
 pub mod tools;
-
-use images::PixelError;
 
 /// A `running` run older than this was interrupted (the request that ran it is gone)
 pub const STALE_AFTER_SECS: i32 = 5 * 60;
@@ -83,10 +80,6 @@ pub fn variation_key(session: ImageAiSessionId, variation: ImageAiVariationId) -
 #[must_use]
 pub fn mask_key(session: ImageAiSessionId, run: ImageAiRunId) -> String {
     format!("ai-sessions/{}/masks/{}.png", session.0, run.0)
-}
-
-fn pixel_error(err: PixelError) -> Error {
-    Error::BadRequest(err.describe().to_owned())
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, Error> {
@@ -150,8 +143,9 @@ order by created_at desc
     })
 }
 
-/// Start a session: copy the source's original PNG (fitted to the working box) into the
-/// processing bucket as the locked "Source" variation. Reads the source only.
+/// Start a session. Nothing is copied or decoded: the locked "Source" version IS the source's
+/// original, referenced by its media key and handed to Recraft as its public URL. Only the
+/// PNG header (the first bytes) is read, for its size and whether it has transparency.
 pub async fn start_session<S: FileStore>(
     db: &PgPool,
     store: &S,
@@ -181,23 +175,16 @@ where image_metadata.id = $1 and image_upload.processing_result is true
         source.0,
         FileKind::ImagePng(PngImageFile::Original),
     );
-    let original = store.get(Bucket::Media, &key).await?;
-    let normalized = blocking(move || images::normalize_source(&original))
-        .await?
-        .map_err(pixel_error)?;
+    let (width, height, has_alpha) = match store.get_prefix(Bucket::Media, &key, 64).await {
+        Ok(head) => png_info(&head).unwrap_or((0, 0, false)),
+        Err(err) => {
+            log::warn!("AI edit: couldn't read the source's PNG header: {err:#}");
+            (0, 0, false)
+        }
+    };
 
     let session = ImageAiSessionId(Uuid::new_v4());
     let variation = ImageAiVariationId(Uuid::new_v4());
-    let storage_key = variation_key(session, variation);
-    store
-        .put(
-            Bucket::Processing,
-            &storage_key,
-            normalized.png,
-            "image/png",
-        )
-        .await?;
-
     let mut txn = db.begin().await?;
     sqlx::query!(
         "insert into image_ai_session (id, source_image_id, created_by) values ($1, $2, $3)",
@@ -214,10 +201,10 @@ values ($1, $2, 0, $3, true, $4, $5, $6)
 "#,
         variation.0,
         session.0,
-        storage_key,
-        normalized.has_alpha,
-        normalized.width as i32,
-        normalized.height as i32,
+        key,
+        has_alpha,
+        width as i32,
+        height as i32,
     )
     .execute(&mut *txn)
     .await?;
@@ -231,6 +218,33 @@ values ($1, $2, 0, $3, true, $4, $5, $6)
     txn.commit().await?;
 
     load_session(db, store, session).await
+}
+
+/// Where a version's file is: Source is the library original in the media bucket (never
+/// written or deleted here; older sessions kept a copy in the processing bucket), every other
+/// version is in the processing bucket.
+fn bucket_of(is_source: bool, storage_key: &str) -> Bucket {
+    if is_source && storage_key.starts_with("media/") {
+        Bucket::Media
+    } else {
+        Bucket::Processing
+    }
+}
+
+/// A URL Recraft (and the admin's browser) can fetch: the public URL for the library original,
+/// a presigned one (an hour) for a session file.
+async fn fetch_url<S: FileStore>(
+    store: &S,
+    is_source: bool,
+    storage_key: &str,
+) -> Result<String, Error> {
+    let bucket = bucket_of(is_source, storage_key);
+    if let Some(url) = store.public_url(bucket, storage_key) {
+        return Ok(url);
+    }
+    Ok(store
+        .presign_get(bucket, storage_key, URL_TTL, None)
+        .await?)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -408,20 +422,22 @@ order by n
     let mut results: HashMap<ImageAiRunId, Vec<ImageAiVariationId>> = HashMap::new();
     for v in variation_rows {
         let label = variation_label(v.n);
-        let url = store
-            .presign_get(Bucket::Processing, &v.storage_key, URL_TTL, None)
-            .await?;
-        let download_url = store
-            .presign_get(
-                Bucket::Processing,
-                &v.storage_key,
-                URL_TTL,
-                Some(format!(
-                    "attachment; filename=\"{}\"",
-                    download_name(&image_name, &label)
-                )),
-            )
-            .await?;
+        let url = fetch_url(store, v.is_source, &v.storage_key).await?;
+        let download_url = if bucket_of(v.is_source, &v.storage_key) == Bucket::Media {
+            url.clone()
+        } else {
+            store
+                .presign_get(
+                    Bucket::Processing,
+                    &v.storage_key,
+                    URL_TTL,
+                    Some(format!(
+                        "attachment; filename=\"{}\"",
+                        download_name(&image_name, &label)
+                    )),
+                )
+                .await?
+        };
         if let Some(run) = v.created_by_run_id {
             results.entry(run).or_default().push(v.id);
         }
@@ -648,9 +664,11 @@ pub async fn discard<S: FileStore>(
     )
     .execute(&mut *txn)
     .await?;
+    // the library original (Source) is never deleted: only the session's own files
     let mut keys: Vec<String> = variations(&mut txn, session)
         .await?
         .into_iter()
+        .filter(|v| bucket_of(v.is_source, &v.storage_key) == Bucket::Processing)
         .map(|v| v.storage_key)
         .collect();
     keys.extend(
@@ -1002,8 +1020,6 @@ struct Turn<'a, S, R, C> {
     base: VariationRow,
     /// The source has transparency: each result gets its background removed to keep it
     keep_transparency: bool,
-    /// PNGs already read this turn, by variation
-    files: HashMap<Uuid, Vec<u8>>,
     /// Entries in this run's `recraft_calls`
     recraft_calls: usize,
     /// New images made this turn
@@ -1037,25 +1053,9 @@ pub async fn send_message<S: FileStore, R: RecraftApi, C: ChatModel>(
             "The message is over {MAX_MESSAGE_CHARS} characters"
         )));
     }
-    let mask_png = match &req.mask_png_base64 {
-        None => None,
-        Some(encoded) => {
-            let encoded = encoded.trim().trim_start_matches("data:image/png;base64,");
-            let bytes = base64::decode(encoded)
-                .map_err(|_| Error::BadRequest("The painted area isn't valid base64".to_owned()))?;
-            if bytes.len() > MAX_MASK_BYTES {
-                return Err(Error::BadRequest(
-                    "The painted area is over 5 MiB".to_owned(),
-                ));
-            }
-            if !images::is_png(&bytes) {
-                return Err(Error::BadRequest("The painted area isn't a PNG".to_owned()));
-            }
-            Some(bytes)
-        }
-    };
+    // masks are no longer part of the editor: one is ignored if a client still sends it
 
-    // the base variation, and the mask made ready for it, before the run exists (400s)
+    // the base version, before the run exists (400s)
     let mut conn = db.acquire().await?;
     let row = active_session(&mut conn, image, session, false).await?;
     let all = variations(&mut conn, session).await?;
@@ -1065,25 +1065,22 @@ pub async fn send_message<S: FileStore, R: RecraftApi, C: ChatModel>(
         .map(|id| id.0)
         .or(row.current_variation_id)
         .ok_or_else(|| Error::BadRequest("This session has no current variation".to_owned()))?;
-    let keep_transparency = all.iter().any(|v| v.is_source && v.has_alpha);
+    // a PNG's alpha channel says little (many opaque uploads have one): only a sticker whose
+    // original has one keeps its transparency
+    let is_sticker = sqlx::query!(
+        r#"select size as "size: ImageSize" from image_metadata where id = $1"#,
+        image.0
+    )
+    .fetch_optional(db)
+    .await?
+    .is_some_and(|row| row.size == ImageSize::Sticker);
+    let keep_transparency = is_sticker && all.iter().any(|v| v.is_source && v.has_alpha);
     let base = all
         .into_iter()
         .find(|v| v.id == base_id && v.removed_at.is_none())
         .ok_or_else(|| Error::BadRequest("That variation isn't in this session".to_owned()))?;
-    let mask = match mask_png {
-        None => None,
-        Some(png) => {
-            let (width, height) = (base.width as u32, base.height as u32);
-            let (mask, painted) = blocking(move || images::prepare_mask(&png, width, height))
-                .await?
-                .map_err(|_| Error::BadRequest("The painted area isn't a valid PNG".to_owned()))?;
-            painted.then_some(mask)
-        }
-    };
-
     // the run row: one turn at a time per session
     let run = ImageAiRunId(Uuid::new_v4());
-    let mask_storage_key = mask.as_ref().map(|_| mask_key(session, run));
     let mut txn = db.begin().await?;
     active_session(&mut txn, image, session, true).await?;
     sweep_stale(&mut txn, session).await?;
@@ -1100,14 +1097,13 @@ pub async fn send_message<S: FileStore, R: RecraftApi, C: ChatModel>(
     }
     sqlx::query!(
         r#"
-insert into image_ai_run (id, session_id, created_by, message, mask_key, base_variation_id, status, status_text)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
+insert into image_ai_run (id, session_id, created_by, message, base_variation_id, status, status_text)
+values ($1, $2, $3, $4, $5, $6, $7)
 "#,
         run.0,
         session.0,
         user.0,
         text,
-        mask_storage_key,
         base.id,
         ImageAiRunStatus::Running as i16,
         "Asking the assistant…",
@@ -1122,30 +1118,6 @@ values ($1, $2, $3, $4, $5, $6, $7, $8)
     .await?;
     txn.commit().await?;
 
-    // the mask is kept with the run (the record of what was asked)
-    if let (Some(png), Some(key)) = (&mask, &mask_storage_key) {
-        if let Err(err) = store
-            .put(Bucket::Processing, key, png.clone(), "image/png")
-            .await
-        {
-            log::warn!("AI edit: failed to store a mask: {err:#}");
-            sqlx::query!(
-                r#"
-update image_ai_run
-set status = $2, error = $3, status_text = null, finished_at = now()
-where id = $1 and status = $4
-"#,
-                run.0,
-                ImageAiRunStatus::Failed as i16,
-                "The painted area couldn't be stored. Try again.",
-                ImageAiRunStatus::Running as i16,
-            )
-            .execute(db)
-            .await?;
-            return respond(db, store, session, run).await;
-        }
-    }
-
     let mut turn = Turn {
         db,
         store,
@@ -1156,7 +1128,6 @@ where id = $1 and status = $4
         deadline: Instant::now() + deadline,
         base,
         keep_transparency,
-        files: HashMap::new(),
         recraft_calls: 0,
         edits: 0,
         attempts: 0,
@@ -1208,45 +1179,62 @@ async fn respond<S: FileStore>(
 }
 
 impl<S: FileStore, R: RecraftApi, C: ChatModel> Turn<'_, S, R, C> {
-    async fn file(&mut self, variation: &VariationRow) -> Result<Vec<u8>, Error> {
-        if let Some(bytes) = self.files.get(&variation.id) {
-            return Ok(bytes.clone());
-        }
-        let bytes = self
-            .store
-            .get(Bucket::Processing, &variation.storage_key)
-            .await?;
-        self.files.insert(variation.id, bytes.clone());
-        Ok(bytes)
-    }
-
-    /// The first user message: history, the current picture and its description, and the
-    /// admin's words.
+    /// The first user message, text only (Claude never sees the picture): history, what the
+    /// library knows about the image, the prompt that made the current version, and the admin's
+    /// words.
     async fn first_message(&mut self, text: &str) -> Result<Value, Error> {
         let mut conn = self.db.acquire().await?;
         let all = variations(&mut conn, self.session).await?;
         drop(conn);
         let history = self.history().await?;
         let base = self.base.clone();
-        let png = self.file(&base).await?;
-        let has_alpha = base.has_alpha;
-        let (media_type, preview) = blocking(move || images::claude_preview(&png, has_alpha))
-            .await?
-            .map_err(|e| anyhow::anyhow!("preview: {e:?}"))?;
-
+        let info = sqlx::query!(
+            r#"
+select m.name, m.description, m.size as "size: ImageSize",
+       array(select st.display_name from image_style i join style st on st.id = i.style_id where i.image_id = m.id) as "styles!"
+from image_ai_session s
+join image_metadata m on m.id = s.source_image_id
+where s.id = $1
+"#,
+            self.session.0
+        )
+        .fetch_optional(self.db)
+        .await?;
+        let about = match info {
+            Some(info) => format!(
+                "The library image: name {:?}, description {:?}, kind {}, style tags: {}.",
+                info.name,
+                info.description,
+                match info.size {
+                    ImageSize::Sticker => "sticker (a cut-out on a transparent background)",
+                    ImageSize::Canvas => "background (a full scene)",
+                    ImageSize::UserProfile => "profile picture",
+                },
+                if info.styles.is_empty() {
+                    "none".to_owned()
+                } else {
+                    info.styles.join(", ")
+                }
+            ),
+            None => "The library image's details aren't available.".to_owned(),
+        };
         let others: Vec<String> = all
             .iter()
             .filter(|v| v.removed_at.is_none() && v.id != base.id)
             .map(VariationRow::label)
             .collect();
         let mut content = vec![json!({ "type": "text", "text": history })];
+        content.push(json!({ "type": "text", "text": about }));
         content.push(json!({
             "type": "text",
             "text": format!(
-                "The current picture is {} ({}×{} px{}). Other versions: {}.",
+                "The current picture is {}{}{}. Other versions: {}.",
                 base.label(),
-                base.width,
-                base.height,
+                if base.width > 0 {
+                    format!(" ({}×{} px)", base.width, base.height)
+                } else {
+                    String::new()
+                },
                 if self.keep_transparency {
                     ", transparent background: results keep it automatically"
                 } else {
@@ -1256,18 +1244,14 @@ impl<S: FileStore, R: RecraftApi, C: ChatModel> Turn<'_, S, R, C> {
             )
         }));
         content.push(json!({
-            "type": "image",
-            "source": { "type": "base64", "media_type": media_type, "data": base64::encode(preview) }
-        }));
-        content.push(json!({
             "type": "text",
             "text": match self.description_of(&base.label()).await? {
                 Some(description) => format!(
-                    "The description that made {}:\n{description}",
+                    "The prompt that made {}:\n{description}",
                     base.label()
                 ),
                 None => format!(
-                    "{} has no description yet: write one from the picture, then change it.",
+                    "{} has no prompt yet (it's the library original): describe it from the details above.",
                     base.label()
                 ),
             }
@@ -1471,32 +1455,32 @@ limit $3
         };
         self.attempts += 1;
 
-        let png = self.file(&from).await?;
-        let mut image = match self.recorded_call(&call.op, &from.label(), png).await? {
+        let from_url = fetch_url(self.store, from.is_source, &from.storage_key).await?;
+        // a transparent source: image to image drops transparency, so its result goes (as a
+        // Recraft-hosted URL, never through here) straight to remove background
+        let chain = self.keep_transparency;
+        let first = match self
+            .recorded_call(&call.op, &from.label(), &from_url, chain)
+            .await?
+        {
             Err(interrupt) => return Ok(Err(interrupt)),
             Ok(Err(text)) => return Ok(Ok((text, true))),
-            Ok(Ok(image)) => image,
+            Ok(Ok(result)) => result,
         };
-        // image to image drops transparency: give a transparent source's results it back
-        if self.keep_transparency && !image.has_alpha {
-            let png = image.png.clone();
-            match self
-                .recorded_call(&RecraftOp::RemoveBackground, &from.label(), png)
+        let image = match first {
+            RecraftResult::Png(image) => image,
+            RecraftResult::Url(url) => match self
+                .recorded_call(&RecraftOp::RemoveBackground, &from.label(), &url, false)
                 .await?
             {
-                // out of time: the result is paid for, so keep it (opaque) and stop
-                Err(Interrupt::TimedOut) => {
-                    let label = self.add_variation(&from, image, true).await?;
-                    self.edits += 1;
-                    self.set_results(&label).await?;
-                    return Ok(Err(Interrupt::TimedOut));
-                }
                 Err(interrupt) => return Ok(Err(interrupt)),
-                // keep the opaque result rather than nothing
-                Ok(Err(_)) => {}
-                Ok(Ok(cut_out)) => image = cut_out,
-            }
-        }
+                Ok(Err(text)) => return Ok(Ok((text, true))),
+                Ok(Ok(RecraftResult::Png(image))) => image,
+                Ok(Ok(RecraftResult::Url(_))) => {
+                    return Ok(Ok(("Recraft sent no picture.".to_owned(), true)))
+                }
+            },
+        };
 
         let label = self.add_variation(&from, image, true).await?;
         self.edits += 1;
@@ -1517,8 +1501,9 @@ limit $3
         &mut self,
         op: &RecraftOp,
         from: &str,
-        png: Vec<u8>,
-    ) -> Result<Result<Result<RecraftImage, String>, Interrupt>, Error> {
+        image_url: &str,
+        as_url: bool,
+    ) -> Result<Result<Result<RecraftResult, String>, Interrupt>, Error> {
         self.recraft_calls += 1;
         let index = self.recraft_calls - 1;
         let price = op.price_micro_usd();
@@ -1553,10 +1538,9 @@ where id = $1
             self.db,
             self.run,
             self.deadline,
-            self.recraft.run(op, &png, None),
+            self.recraft.run(op, image_url, as_url),
         )
         .await;
-        drop(png);
 
         let output = match result {
             Err(interrupt) => {
@@ -1588,27 +1572,18 @@ where id = $1
         };
 
         let cost = output.cost_micro_usd(op);
-        let fitted =
-            blocking(move || output.images.into_iter().next().map(images::fit_result)).await?;
-        match fitted {
-            Some(Ok(image)) => {
-                entry["status"] = json!("done");
-                entry["cost_micro_usd"] = json!(cost);
-                entry["summary"] = json!(summary(op, from, Some(1), cost, None));
-                self.replace_entry(index, &entry, cost - price).await?;
-                Ok(Ok(Ok(image)))
-            }
-            other => {
-                entry["status"] = json!("failed");
-                entry["cost_micro_usd"] = json!(cost);
-                entry["summary"] = json!(summary(op, from, None, cost, Some("failed")));
-                self.replace_entry(index, &entry, cost - price).await?;
-                let why = match other {
-                    Some(Err(err)) => err.describe(),
-                    _ => "no picture",
-                };
-                Ok(Ok(Err(format!("Recraft's result couldn't be used: {why}"))))
-            }
+        if let Some(result) = output.results.into_iter().next() {
+            entry["status"] = json!("done");
+            entry["cost_micro_usd"] = json!(cost);
+            entry["summary"] = json!(summary(op, from, Some(1), cost, None));
+            self.replace_entry(index, &entry, cost - price).await?;
+            Ok(Ok(Ok(result)))
+        } else {
+            entry["status"] = json!("failed");
+            entry["cost_micro_usd"] = json!(cost);
+            entry["summary"] = json!(summary(op, from, None, cost, Some("failed")));
+            self.replace_entry(index, &entry, cost - price).await?;
+            Ok(Ok(Err("Recraft's answer had no picture.".to_owned())))
         }
     }
 
