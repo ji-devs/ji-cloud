@@ -9,6 +9,7 @@ use futures_signals::{
 };
 use shared::domain::{
     asset::DraftOrLive,
+    jig::assess_review::results::question_stats,
     jig::codes::{
         JigCodeSessionResponse, JigPlaySessionModule, JigPlaySessionModuleGetPointsEarned,
     },
@@ -127,6 +128,7 @@ impl Component<CodeSessions> for Rc<CodeSessions> {
                 })
             }),
         ))
+        .child_signal(state.render_questions_signal())
         .child_signal(
             state
                 .preview_open
@@ -155,6 +157,64 @@ impl Component<CodeSessions> for Rc<CodeSessions> {
 }
 
 impl CodeSessions {
+    /// Assess & Review JIGs: question · answer · plays · % right on the first try, over every
+    /// session of the code
+    fn render_questions_signal(self: &Rc<Self>) -> impl Signal<Item = Option<Dom>> {
+        let state = self;
+        map_ref! {
+            let bank = state.bank.signal_cloned(),
+            let infos = state.infos.signal_cloned() => {
+                bank.as_ref().map(|bank| {
+                    let stats = question_stats(infos.iter().filter_map(|session| session.info.as_ref()));
+                    html!("section", {
+                        .class("questions")
+                        .child(html!("h3", {
+                            .text("Questions")
+                        }))
+                        .child(html!("div", {
+                            .class("questions-table")
+                            .child(html!("div", {
+                                .class("header")
+                                .children(["Question", "Answer", "Plays", "Right on the first try"].map(|label| {
+                                    html!("div", {
+                                        .class("cell")
+                                        .text(label)
+                                    })
+                                }))
+                            }))
+                            .children(bank.bank.questions.iter().map(|question| {
+                                let stat = stats.get(&question.id).copied().unwrap_or_default();
+                                html!("div", {
+                                    .class("question")
+                                    .child(html!("div", {
+                                        .class("cell")
+                                        .attr("dir", "auto")
+                                        .text(&question.question)
+                                    }))
+                                    .child(html!("div", {
+                                        .class("cell")
+                                        .attr("dir", "auto")
+                                        .text(&question.answer)
+                                    }))
+                                    .child(html!("div", {
+                                        .class("cell")
+                                        .class("number")
+                                        .text(&stat.plays.to_string())
+                                    }))
+                                    .child(html!("div", {
+                                        .class("cell")
+                                        .class("number")
+                                        .text(&stat.first_try_percent().map_or("—".to_owned(), |p| format!("{p}%")))
+                                    }))
+                                })
+                            }))
+                        }))
+                    })
+                })
+            }
+        }
+    }
+
     fn render_loaded(
         self: &Rc<Self>,
         jig: JigWithModules,

@@ -8,6 +8,7 @@ use shared::{
     domain::{
         asset::AssetType,
         jig::{
+            assess_review::QuestionBankGetLivePath,
             codes::{
                 JigCode, JigCodePath, JigCodeSessionsPath, JigPlaySessionModule,
                 JigPlaySessionModuleGetPointsEarned,
@@ -66,7 +67,21 @@ impl CodeSessions {
             .map(|module| (module.module.stable_id, module))
             .collect();
 
+        let is_assess_review = jig.jig_data.assess_review.is_some();
         self.jig.set(Some(JigWithModules { jig, modules }));
+
+        if is_assess_review {
+            // the per-question view; without it the page is as for any JIG
+            match endpoints::ai_creator::QuestionBankGetLive::api_with_auth(
+                QuestionBankGetLivePath(self.jig_id),
+                None,
+            )
+            .await
+            {
+                Ok(bank) => self.bank.set(Some(Rc::new(bank))),
+                Err(err) => log::warn!("No question bank for the per-question view: {err:?}"),
+            }
+        }
     }
 
     async fn load_report(self: &Rc<Self>) {

@@ -10,8 +10,8 @@ use shared::{
         asset::DraftOrLive,
         jig::{
             assess_review::{
-                deal, fixed_seed, is_scored_activity, DealEntry, QuestionBankGetDraftPath,
-                QuestionBankGetLivePath, QuestionBankResponse,
+                deal, fixed_seed, is_scored_activity, results::questions_to_review, DealEntry,
+                QuestionBankGetDraftPath, QuestionBankGetLivePath, QuestionBankResponse,
             },
             codes::JigPlaySessionModule,
         },
@@ -169,5 +169,40 @@ impl JigPlayer {
             available += 2 * reported_words.unwrap_or(entry.question_ids.len() as u32);
         }
         self.max_points.set(available);
+    }
+}
+
+/// One question of the end-of-play "Questions to review" list
+#[derive(serde::Serialize, Clone, Debug)]
+pub struct ReviewItem {
+    /// The question
+    pub question: String,
+    /// The correct answer
+    pub answer: String,
+}
+
+impl JigPlayer {
+    /// Assess & Review JIGs: the questions this play missed (a failed try, or a Word Puzzles word
+    /// not found or found with a hint), with their answers; `None` for other JIGs.
+    pub fn questions_to_review(&self) -> Option<Vec<ReviewItem>> {
+        let play = self.assess_review.borrow();
+        let play = play.as_ref()?;
+        let session = self.session_info.borrow();
+        Some(
+            questions_to_review(&session)
+                .into_iter()
+                .filter_map(|id| {
+                    play.data
+                        .bank
+                        .questions
+                        .iter()
+                        .find(|q| q.id == id)
+                        .map(|q| ReviewItem {
+                            question: q.question.clone(),
+                            answer: q.answer.clone(),
+                        })
+                })
+                .collect(),
+        )
     }
 }

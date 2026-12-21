@@ -4,7 +4,7 @@
 
 use shared::domain::module::body::word_puzzles::{
     Content, CrosswordLayout, Directions, GridSize, Mode, WordItem, WordLanguage, WordSearchLayout,
-    MAX_WORDS, MIN_CROSSWORD_ENTRIES,
+    MAX_WORDS, MIN_CROSSWORD_ENTRIES, MIN_WORDS,
 };
 use uuid::Uuid;
 
@@ -91,10 +91,14 @@ pub fn build(
 }
 
 /// The play for a content and an optional deal (`(question ids, seed)`); with no deal, the
-/// first words and seed 1.
+/// first words and seed 1. A stale deal (the bank changed since: fewer than [`MIN_WORDS`] of its
+/// ids are still words here) plays the first words instead, so the board is never empty.
 #[must_use]
 pub fn for_content(content: &Content, deal: Option<(&[Uuid], u32)>) -> Option<BankPlay> {
-    let words = words_for_play(content, deal.map(|(ids, _)| ids));
+    let mut words = words_for_play(content, deal.map(|(ids, _)| ids));
+    if deal.is_some() && words.len() < MIN_WORDS {
+        words = words_for_play(content, None);
+    }
     build(
         words,
         content.mode,
@@ -203,5 +207,31 @@ mod tests {
             let play = for_content(&c, Some((&ids, 7))).unwrap();
             assert!(!play.words.is_empty());
         }
+    }
+
+    #[test]
+    fn stale_deal_plays_the_first_words() {
+        let c = content(english(), Mode::WordSearch, WordLanguage::English);
+        let stale = [Uuid::from_u128(999), Uuid::from_u128(2)];
+        let play = for_content(&c, Some((&stale, 7))).expect("a play");
+        let first: Vec<_> = c.words.iter().take(6).map(|w| w.id).collect();
+        assert_eq!(play.words.iter().map(|w| w.id).collect::<Vec<_>>(), first);
+    }
+
+    #[test]
+    fn word_search_drops_the_last_word_until_it_fits() {
+        let mut words: Vec<_> = english().into_iter().take(5).collect();
+        // longer than the largest grid: can never be placed
+        words.push(word(50, "abcdefghijklmnopqrstuvwxyz"));
+        let play = build(
+            words.clone(),
+            Mode::WordSearch,
+            &Directions::default(),
+            WordLanguage::English,
+            3,
+        )
+        .expect("a play");
+        assert_eq!(play.mode, Mode::WordSearch);
+        assert_eq!(play.words, words[..5].to_vec());
     }
 }

@@ -616,6 +616,12 @@ impl JigPlayer {
                                         }
                                     });
                                 };
+                                if let Some(items) = state.questions_to_review() {
+                                    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+                                    let items = serde::Serialize::serialize(&items, &serializer)
+                                        .unwrap_or(JsValue::UNDEFINED);
+                                    dom = dom.prop("reviewItems", items);
+                                }
                                 dom = dom.child(
                                     html!("jig-play-done-action", {
                                         .prop("slot", "actions")

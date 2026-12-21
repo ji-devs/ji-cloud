@@ -479,9 +479,10 @@ impl QuestionBankPage {
         } else if not_fit > 0 {
             (
                 format!(
-                    "**{not_fit} {} go in Word Puzzles** — {} more than one word. They'll go in the other {others} activities.",
+                    "**{not_fit} {} go in Word Puzzles** — {} more than one word. {} go in the other {others} activities.",
                     if not_fit == 1 { "question can't" } else { "questions can't" },
                     if not_fit == 1 { "its answer is" } else { "their answers are" },
+                    if not_fit == 1 { "It'll" } else { "They'll" },
                 ),
                 true,
                 String::new(),
