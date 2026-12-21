@@ -1,5 +1,6 @@
 use components::page_header::{PageHeader, PageHeaderConfig, PageLinks};
 use dominator::{events, html, on_click_go_to_url, Dom};
+use futures_signals::signal::SignalExt;
 use utils::{
     asset,
     init::user::with_user,
@@ -9,6 +10,14 @@ use utils::{
 
 pub fn render_studio() -> Dom {
     html!("asset-edit-studio", {
+        // E2: the AI Creator card
+        .child_signal(utils::ai_creator::show_entry_points_signal().map(|show| show.then(|| {
+            html!("ai-creator-studio-card", {
+                .prop("slot", "ai-creator")
+                .event(|_: AiCreatorOpen| utils::ai_creator::open())
+                .event(|_: AiCreatorGallery| Route::Asset(AssetRoute::JigGallery).go_to())
+            })
+        })))
         .children(&mut [
             PageHeader::new(PageHeaderConfig {
                 slot: Some("header"),
@@ -153,3 +162,10 @@ pub fn render_studio() -> Dom {
         ])
     })
 }
+
+mod ai_creator_events {
+    use wasm_bindgen::JsValue;
+    dominator_helpers::make_custom_event!(AiCreatorOpen, "open");
+    dominator_helpers::make_custom_event!(AiCreatorGallery, "gallery");
+}
+use ai_creator_events::{AiCreatorGallery, AiCreatorOpen};

@@ -13,7 +13,9 @@ use crate::{
     api::endpoints::PathPart,
     domain::{
         jig::{
-            assess_review::{AssessReviewBrief, BriefField, QuestionBank, QuestionId, SourceKind},
+            assess_review::{
+                AssessReviewBrief, BriefField, QuestionBank, QuestionId, QuestionInput, SourceKind,
+            },
             JigId,
         },
         module::body::ThemeId,
@@ -289,6 +291,17 @@ pub struct RegenerateRequest {
     /// The question to rewrite; `None` for all
     #[serde(default)]
     pub question_id: Option<QuestionId>,
+    /// The bank as the teacher has it now (unsaved edits included); `None` for the saved bank
+    #[serde(default)]
+    pub questions: Option<Vec<QuestionInput>>,
+}
+
+/// Propose one-word answers.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+pub struct ShortenRequest {
+    /// The bank as the teacher has it now (unsaved edits included); `None` for the saved bank
+    #[serde(default)]
+    pub questions: Option<Vec<QuestionInput>>,
 }
 
 /// A proposed bank (not saved).

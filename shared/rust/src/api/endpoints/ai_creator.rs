@@ -6,8 +6,8 @@ use crate::{
     domain::ai_creator::{
         AdvancePath, BuildPath, BuildRequest, BuildResponse, BuildStatus, BuildStatusPath,
         ChatPath, ChatRequest, ChatResponse, ProposedBank, RegeneratePath, RegenerateRequest,
-        ShortenPath, SourceFilePath, SourceLinkPath, SourceLinkRequest, SourceResponse,
-        SuggestionsPath, SuggestionsResponse,
+        ShortenPath, ShortenRequest, SourceFilePath, SourceLinkPath, SourceLinkRequest,
+        SourceResponse, SuggestionsPath, SuggestionsResponse,
     },
     domain::jig::assess_review::{
         AssessReviewSettings, AssessReviewThemePath, AssessReviewThemeRequest,
@@ -203,7 +203,7 @@ impl ApiEndpoint for Regenerate {
 pub struct Shorten;
 impl ApiEndpoint for Shorten {
     type Path = ShortenPath;
-    type Req = ();
+    type Req = ShortenRequest;
     type Res = ProposedBank;
     type Err = EmptyError;
     const METHOD: Method = Method::Post;

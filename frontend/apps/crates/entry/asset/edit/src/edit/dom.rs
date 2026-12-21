@@ -12,7 +12,7 @@ use components::{
 };
 use dominator::{clone, html, Dom};
 use dominator_helpers::events::Message;
-use futures_signals::signal::SignalExt;
+use futures_signals::{map_ref, signal::SignalExt};
 use utils::{asset::AssetPlayerOptions, component::Component, prelude::*};
 
 const STR_YT_VIDEO_ID: &str = "x4FYtTpQAt0";
@@ -61,9 +61,11 @@ impl AssetEditState {
                                 JigEditRoute::Publish => {
                                     Some(Publish::new(Rc::clone(&state)).render())
                                 }
-                                // Assess & Review views (milestone 5)
-                                JigEditRoute::QuestionBank | JigEditRoute::AssessReview => {
-                                    Some(ModuleSelection::new(&state).render())
+                                JigEditRoute::QuestionBank => {
+                                    Some(super::assess_review::QuestionBankPage::new(Rc::clone(&state), _jig_id).render())
+                                }
+                                JigEditRoute::AssessReview => {
+                                    Some(super::assess_review::SettingsPage::new(Rc::clone(&state), _jig_id, false).render())
                                 }
                             }
                         },
@@ -108,7 +110,14 @@ impl AssetEditState {
                         }
                     }
                 })))
-                .child_signal(state.show_onboarding.signal_cloned().map(clone!(state => move |show| {
+                .child_signal(map_ref! {
+                    let show = state.show_onboarding.signal_cloned(),
+                    // not over the Assess & Review views a teacher reaches straight from a build
+                    let review = state.route.signal_ref(|route| matches!(
+                        route,
+                        AssetEditRoute::Jig(_, JigEditRoute::QuestionBank | JigEditRoute::AssessReview)
+                    )) => *show && !*review
+                }.map(clone!(state => move |show| {
                     if show {
                         Some(html!("empty-fragment", {
                             .apply(OverlayHandle::lifecycle(clone!(state => move || {

@@ -33,9 +33,9 @@ use shared::{
         jig::{
             assess_review::{
                 bodies, compute_fits, min_questions_for, themes, AssessReviewBrief,
-                AssessReviewSettings, Difficulty, Question, QuestionBank, QuestionId, SourceKind,
-                SourceSummary, ACTIVITY_KINDS, JIG_TYPE_ASSESS_REVIEW, MAX_ANSWER_CHARS,
-                MAX_QUESTION_CHARS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT,
+                AssessReviewSettings, Difficulty, Question, QuestionBank, QuestionId,
+                QuestionInput, SourceKind, SourceSummary, ACTIVITY_KINDS, JIG_TYPE_ASSESS_REVIEW,
+                MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, MAX_QUESTION_COUNT, MIN_QUESTION_COUNT,
             },
             JigId, JigPlayerSettings, TextDirection,
         },
@@ -1312,7 +1312,12 @@ async fn run_step<M: ChatModel>(
 // ---------------------------------------------------------------------------------------------
 
 /// The draft's bank of an Assess & Review JIG the user may edit
-async fn owned_bank(db: &PgPool, user_id: UserId, jig_id: JigId) -> Result<QuestionBank, Error> {
+async fn owned_bank(
+    db: &PgPool,
+    user_id: UserId,
+    jig_id: JigId,
+    current: Option<Vec<QuestionInput>>,
+) -> Result<QuestionBank, Error> {
     db::jig::authz(db, user_id, Some(jig_id)).await?;
     let mut conn = db.acquire().await?;
     let row = db::jig::assess_review::get(&mut conn, jig_id, DraftOrLive::Draft)
@@ -1321,7 +1326,25 @@ async fn owned_bank(db: &PgPool, user_id: UserId, jig_id: JigId) -> Result<Quest
     if row.settings.is_none() {
         return Err(Error::NotFound);
     }
-    row.bank.ok_or(Error::NotFound)
+    let mut bank = row.bank.ok_or(Error::NotFound)?;
+    // the teacher's unsaved edits: proposals are made for the bank they see
+    if let Some(current) = current {
+        bank.questions = current
+            .into_iter()
+            .filter_map(|q| {
+                Some(Question {
+                    id: q.id,
+                    question: valid_text(&q.question, MAX_QUESTION_CHARS)?,
+                    answer: valid_text(&q.answer, MAX_ANSWER_CHARS)?,
+                    fits: Vec::new(),
+                    source_ref: clean_source_ref(q.source_ref),
+                })
+            })
+            .take(shared::domain::jig::assess_review::MAX_BANK_QUESTIONS)
+            .collect();
+        bank.compute_fits();
+    }
+    Ok(bank)
 }
 
 #[derive(Deserialize)]
@@ -1348,8 +1371,9 @@ pub async fn regenerate<M: ChatModel>(
     user_id: UserId,
     jig_id: JigId,
     question_id: Option<QuestionId>,
+    current: Option<Vec<QuestionInput>>,
 ) -> Result<ProposedBank, Error> {
-    let bank = owned_bank(db, user_id, jig_id).await?;
+    let bank = owned_bank(db, user_id, jig_id, current).await?;
     if let Some(id) = question_id {
         if !bank.questions.iter().any(|q| q.id == id) {
             return Err(Error::NotFound);
@@ -1546,8 +1570,9 @@ pub async fn shorten<M: ChatModel>(
     models: &Models<M>,
     user_id: UserId,
     jig_id: JigId,
+    current: Option<Vec<QuestionInput>>,
 ) -> Result<ProposedBank, Error> {
-    let mut bank = owned_bank(db, user_id, jig_id).await?;
+    let mut bank = owned_bank(db, user_id, jig_id, current).await?;
     bank.compute_fits();
     let language = bank.word_language();
     let long: Vec<&Question> = bank

@@ -249,12 +249,14 @@ async fn regenerate(
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
     limit(&CHAT_LIMITER, user)?;
+    let req = req.into_inner();
     let res = service::regenerate(
         &db,
         &models,
         user,
         path.into_inner(),
-        req.into_inner().question_id,
+        req.question_id,
+        req.questions,
     )
     .await?;
     Ok(Json(res))
@@ -265,11 +267,19 @@ async fn shorten(
     settings: Data<RuntimeSettings>,
     auth: TokenUser,
     path: Path<JigId>,
+    req: Json<<ai_creator::Shorten as ApiEndpoint>::Req>,
 ) -> Result<Json<<ai_creator::Shorten as ApiEndpoint>::Res>, Error> {
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
     limit(&CHAT_LIMITER, user)?;
-    let res = service::shorten(&db, &models, user, path.into_inner()).await?;
+    let res = service::shorten(
+        &db,
+        &models,
+        user,
+        path.into_inner(),
+        req.into_inner().questions,
+    )
+    .await?;
     Ok(Json(res))
 }
 

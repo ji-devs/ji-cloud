@@ -22,5 +22,18 @@ pub fn render(state: Rc<Home>, is_search: bool) -> Dom {
         .child(state.search_bar.render_bar(Rc::new(clone!(state => move || {
             search(&state)
         }))))
+        // E1: the AI Creator button
+        .child_signal(utils::ai_creator::show_entry_points_signal().map(|show| show.then(|| {
+            html!("ai-creator-home-button", {
+                .prop("slot", "ai-creator")
+                .event(|_: AiCreatorOpen| utils::ai_creator::open())
+            })
+        })))
     })
 }
+
+mod ai_creator_events {
+    use wasm_bindgen::JsValue;
+    dominator_helpers::make_custom_event!(AiCreatorOpen, "open");
+}
+use ai_creator_events::AiCreatorOpen;

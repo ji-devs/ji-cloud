@@ -46,3 +46,4 @@ import "@elements/entry/home/pricing/table";
 import "@elements/entry/home/pricing/school-pricing";
 import "@elements/entry/home/pricing/toggle";
 import "@elements/entry/asset/_common/age-range";
+import "@elements/entry/asset/ai-creator/entry-points";

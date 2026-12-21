@@ -1,4 +1,5 @@
 mod actions;
+pub mod assess_review;
 mod course;
 mod dom;
 mod jig;

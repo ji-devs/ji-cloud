@@ -15,7 +15,7 @@ use utils::{
 use wasm_bindgen_futures::spawn_local;
 
 mod course_actions;
-mod jig_actions;
+pub(crate) mod jig_actions;
 mod playlist_actions;
 mod resource_actions;
 

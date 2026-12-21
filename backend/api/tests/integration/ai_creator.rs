@@ -306,7 +306,7 @@ async fn chat_build_and_bank(
     // --- regenerate and shorten (proposals, not saved) ---
     let jig_id: JigId = built.jig_id;
     let first = bank.bank.questions[0].id;
-    let one = ai_creator::regenerate(&db, &models, user(), jig_id, Some(first))
+    let one = ai_creator::regenerate(&db, &models, user(), jig_id, Some(first), None)
         .await
         .unwrap();
     assert_eq!(one.changed, vec![first]);
@@ -315,7 +315,7 @@ async fn chat_build_and_bank(
         bank.bank.questions[0].answer
     );
     assert!(!one.sources_expired);
-    let all = ai_creator::regenerate(&db, &models, user(), jig_id, None)
+    let all = ai_creator::regenerate(&db, &models, user(), jig_id, None, None)
         .await
         .unwrap();
     assert_eq!(all.changed.len(), 20);
@@ -338,12 +338,31 @@ async fn chat_build_and_bank(
         .send()
         .await?
         .error_for_status()?;
-    let short = ai_creator::shorten(&db, &models, user(), jig_id)
+    let short = ai_creator::shorten(&db, &models, user(), jig_id, None)
         .await
         .unwrap();
     assert_eq!(short.changed, vec![bank.bank.questions[1].id]);
     assert_eq!(short.proposed_bank.questions[1].answer, "revolt");
     assert!(short.proposed_bank.questions[1].fits(ModuleKind::WordPuzzles));
+
+    // unsaved edits: the proposal is made for the bank the teacher sees
+    let mut unsaved: Vec<shared::domain::jig::assess_review::QuestionInput> = short
+        .proposed_bank
+        .questions
+        .iter()
+        .map(|q| shared::domain::jig::assess_review::QuestionInput {
+            id: q.id,
+            question: q.question.clone(),
+            answer: q.answer.clone(),
+            source_ref: q.source_ref.clone(),
+        })
+        .collect();
+    unsaved[2].answer = "the eight little lanterns".into();
+    let short = ai_creator::shorten(&db, &models, user(), jig_id, Some(unsaved))
+        .await
+        .unwrap();
+    assert_eq!(short.changed, vec![bank.bank.questions[2].id]);
+    assert_eq!(short.proposed_bank.questions[2].answer, "lanterns");
 
     // someone else's job is not found
     let stranger = UserId(Uuid::parse_str("7b96a41c-e406-11eb-8176-efd86dd7f444")?);
