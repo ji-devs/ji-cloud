@@ -283,7 +283,7 @@ async fn setup(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> (PgPool
     )
     .await;
     let store = RecordingStore::default();
-    // the source's original: 300x200, opaque
+    // the source's original: 384x256, opaque
     store.seed(
         Bucket::Media,
         &media_key(
@@ -291,7 +291,7 @@ async fn setup(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> (PgPool
             source().0,
             FileKind::ImagePng(PngImageFile::Original),
         ),
-        solid_png(300, 200, 255),
+        solid_png(384, 256, 255),
     );
     (db, store)
 }
@@ -372,7 +372,7 @@ async fn source_is_never_written(
     let src = &session.variations[0];
     assert!(src.is_source && src.label == "Source");
     // Source is the library original itself (read from its PNG header, never copied)
-    assert_eq!((src.width, src.height), (300, 200));
+    assert_eq!((src.width, src.height), (384, 256));
     assert_eq!(
         src.url,
         format!(
@@ -710,6 +710,21 @@ async fn ownership_gif_and_delete(
     assert!(matches!(
         service::get_session(&db, &store, source(), ImageAiSessionId(Uuid::new_v4())).await,
         Err(Error::NotFound)
+    ));
+
+    // an image Recraft can't take: a clear 400 up front
+    store.seed(
+        Bucket::Media,
+        &media_key(
+            MediaLibrary::Global,
+            other.0,
+            FileKind::ImagePng(PngImageFile::Original),
+        ),
+        solid_png(120, 80, 255),
+    );
+    assert!(matches!(
+        service::start_session(&db, &store, other, user()).await,
+        Err(Error::BadRequest(message)) if message.contains("120×80")
     ));
 
     sqlx::query("update image_upload set kind = 1 where image_id = $1")

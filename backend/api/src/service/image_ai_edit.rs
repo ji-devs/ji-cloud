@@ -183,6 +183,16 @@ where image_metadata.id = $1 and image_upload.processing_result is true
         }
     };
 
+    // what Recraft takes (nothing resizes the original any more): say so up front
+    if width > 0 && height > 0 {
+        let (short, long) = (width.min(height), width.max(height));
+        if short < 256 || long > 4096 || u64::from(width) * u64::from(height) > 16_000_000 {
+            return Err(Error::BadRequest(format!(
+                "This image is {width}×{height} px. Recraft only edits images from 256 to 4096 px a side, up to 16 megapixels."
+            )));
+        }
+    }
+
     let session = ImageAiSessionId(Uuid::new_v4());
     let variation = ImageAiVariationId(Uuid::new_v4());
     let mut txn = db.begin().await?;
@@ -1469,10 +1479,7 @@ limit $3
         };
         let image = match first {
             RecraftResult::Png(image) => image,
-            RecraftResult::Url(url) => match self
-                .recorded_call(&RecraftOp::RemoveBackground, &from.label(), &url, false)
-                .await?
-            {
+            RecraftResult::Url(url) => match self.remove_background(&from.label(), &url).await? {
                 Err(interrupt) => return Ok(Err(interrupt)),
                 Ok(Err(text)) => return Ok(Ok((text, true))),
                 Ok(Ok(RecraftResult::Png(image))) => image,
@@ -1492,6 +1499,25 @@ limit $3
             ),
             false,
         )))
+    }
+
+    /// Remove the background of a Recraft-hosted result, trying twice: the image to image result
+    /// it starts from is paid for and exists only at that URL.
+    async fn remove_background(
+        &mut self,
+        from: &str,
+        url: &str,
+    ) -> Result<Result<Result<RecraftResult, String>, Interrupt>, Error> {
+        let first = self
+            .recorded_call(&RecraftOp::RemoveBackground, from, url, false)
+            .await?;
+        match first {
+            Ok(Err(_)) => {
+                self.recorded_call(&RecraftOp::RemoveBackground, from, url, false)
+                    .await
+            }
+            other => Ok(other),
+        }
     }
 
     /// Run one Recraft call that makes one image, recording it in the run as it goes: a
