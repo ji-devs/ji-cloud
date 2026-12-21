@@ -22,6 +22,7 @@ use crate::{
     service::{s3, upload as upload_service, ServiceData},
 };
 
+pub mod ai_edit;
 pub mod recent;
 pub mod tag;
 pub mod user;
@@ -316,6 +317,8 @@ async fn page_limit(page_limit: Option<u32>) -> anyhow::Result<u32> {
 
 pub fn configure(cfg: &mut ServiceConfig) {
     use endpoints::image;
+    // before the `/v1/image/{id}` routes; no pattern overlaps, but keep the specific paths first
+    self::ai_edit::configure(cfg);
     cfg.route(
         <image::Create as ApiEndpoint>::Path::PATH,
         image::Create::METHOD.route().to(create),

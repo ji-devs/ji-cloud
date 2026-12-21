@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update image_ai_run set cancel_requested_at = coalesce(cancel_requested_at, now()) where session_id = $1 and status = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e45232ebb0f53a539c3dcb6376fc786f7bad5dd907fed47e9b0ab21fa657cf62"
+}

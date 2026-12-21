@@ -173,6 +173,11 @@ pub const PIXABAY_SEARCH_KEY: &str = "PIXABAY_SEARCH_KEY";
 /// hides its suggestion controls.
 pub const ANTHROPIC_API_KEY: &str = "ANTHROPIC_API_KEY";
 
+/// Recraft API key, for "Edit a copy with AI" in the admin image library.
+/// Is optional. If missing (or if S3 or `ANTHROPIC_API_KEY` is missing), the AI-edit routes return
+/// "501 - Not Implemented" and the admin hides the feature.
+pub const RECRAFT_API_KEY: &str = "RECRAFT_API_KEY";
+
 /// The Claude model for Word Puzzles suggestions. Optional, defaults to `claude-sonnet-5-5`.
 pub const ANTHROPIC_MODEL: &str = "ANTHROPIC_MODEL";
 

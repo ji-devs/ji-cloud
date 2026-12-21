@@ -5,7 +5,7 @@ hide:
 
 # API contract map
 
-249 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
+259 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
 
 Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate dependencies](../code/crate-dependencies.md)
 
@@ -27,9 +27,10 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Admin & config | 31 | admin | admin 19, categories 4, locale 7, meta 1 |
 | Search | 2 | home, components | hands out Algolia search keys |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
+| Edit a copy with AI (images) | 10 | admin (Label Images) | `ManageImage`; call Claude and Recraft; 501 without S3, `ANTHROPIC_API_KEY` or `RECRAFT_API_KEY`; `message` runs a whole assistant turn inside the request (8 MiB body for the mask); never writes to the source image |
 | Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, 30 calls per user per hour (in memory) |
 
-## How the 253 route handlers check who's calling
+## How the 263 route handlers check who's calling
 
 | Check | Handlers |
 |---|---:|
@@ -37,7 +38,7 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Admin scope | 49 |
 | No sign-in (public) | 32 |
 | Optional sign-in | 30 |
-| Other scopes (image, category…) | 14 |
+| Other scopes (image, category…) | 24 |
 | Sign-up / sign-in stage tokens | 4 |
 | Cloud Scheduler token | 4 |
 

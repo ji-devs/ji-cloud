@@ -116,8 +116,12 @@ pub struct RuntimeSettings {
     /// If missing, the suggestion routes return `501 - Not Implemented`.
     pub anthropic_api_key: Option<String>,
 
-    /// The Claude model used for Word Puzzles suggestions.
+    /// The Claude model used for Word Puzzles suggestions and the AI-edit image assistant.
     pub anthropic_model: String,
+
+    /// Recraft API key for "Edit a copy with AI" (admin images).
+    /// If missing, the AI-edit routes return `501 - Not Implemented`.
+    pub recraft_api_key: Option<String>,
 }
 
 /// The Claude model used when `ANTHROPIC_MODEL` is not set.
@@ -155,6 +159,7 @@ impl RuntimeSettings {
             stripe_webhook_secret,
             anthropic_api_key: None,
             anthropic_model: DEFAULT_ANTHROPIC_MODEL.to_string(),
+            recraft_api_key: None,
         }
     }
 
@@ -171,6 +176,7 @@ impl RuntimeSettings {
         stripe_webhook_secret: Option<String>,
         anthropic_api_key: Option<String>,
         anthropic_model: Option<String>,
+        recraft_api_key: Option<String>,
     ) -> anyhow::Result<Self> {
         let (api_port, pages_port) = match remote_target {
             RemoteTarget::Local => (
@@ -204,6 +210,9 @@ impl RuntimeSettings {
                 .map(|model| model.trim().to_string())
                 .filter(|model| !model.is_empty())
                 .unwrap_or_else(|| DEFAULT_ANTHROPIC_MODEL.to_string()),
+            recraft_api_key: recraft_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
         })
     }
 
@@ -819,6 +828,7 @@ impl SettingsManager {
             self.stripe_webhook_secret().await?,
             self.get_optional_secret(keys::ANTHROPIC_API_KEY).await?,
             self.get_optional_secret(keys::ANTHROPIC_MODEL).await?,
+            self.get_optional_secret(keys::RECRAFT_API_KEY).await?,
         )
     }
 

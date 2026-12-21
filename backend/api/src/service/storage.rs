@@ -16,3 +16,42 @@ impl Client {
         }
     }
 }
+
+/// Which bucket a file lives in.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Bucket {
+    /// The public media (uploads) bucket. Library images live here.
+    Media,
+    /// The private processing bucket. AI-edit session files live here.
+    Processing,
+}
+
+/// Object storage: what the AI-edit feature needs from S3 (GCS through its S3 interop), behind a
+/// trait so tests can record every write.
+#[allow(async_fn_in_trait)]
+pub trait FileStore {
+    /// The object's bytes.
+    async fn get(&self, bucket: Bucket, key: &str) -> anyhow::Result<Vec<u8>>;
+
+    /// Write an object.
+    async fn put(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        bytes: Vec<u8>,
+        content_type: &str,
+    ) -> anyhow::Result<()>;
+
+    /// Delete an object. Deleting a missing object is not an error.
+    async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()>;
+
+    /// A presigned GET URL, valid for `expires`, that answers with `content_disposition` when
+    /// one is given.
+    async fn presign_get(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        expires: std::time::Duration,
+        content_disposition: Option<String>,
+    ) -> anyhow::Result<String>;
+}

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect status as \"status: ImageAiRunStatus\", status_text\nfrom image_ai_run where id = $1 and session_id = $2\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status: ImageAiRunStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status_text"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "9fd2c34d82f4b2e7c632354971c3a9bf3f7164273aa7c1d4ffd50be9a5daa315"
+}
