@@ -26,8 +26,8 @@ const STR_TRY_AGAIN: &str = "Try again";
 const STR_DISCARD: &str = "Discard copy…";
 const STR_BACK: &str = "Back to image";
 const STR_SAVE: &str = "Save as new image…";
-const STR_SHOW_PROMPT: &str = "Show prompt";
-const STR_HIDE_PROMPT: &str = "Hide prompt";
+const STR_SEE_DETAILS: &str = "See details";
+const STR_HIDE_DETAILS: &str = "Hide details";
 const STR_PLACEHOLDER: &str = "Describe one change, e.g. \"make the eye green\"";
 const STR_GREETING: &str = "Hi! Tell me one change at a time, and I'll make a new version of this copy for each one. The original image never changes.";
 const EXAMPLES: [&str; 4] = [
@@ -295,16 +295,20 @@ fn cost_note(run: &ImageAiRun) -> String {
     }
 }
 
-/// The prompts Recraft was given in a run, hidden behind "Show prompt"
-fn prompt_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
-    let prompts: Vec<String> = run
-        .recraft_calls
-        .iter()
-        .filter_map(|call| call.prompt.clone())
-        .collect();
-    if prompts.is_empty() {
+/// What a run sent to Recraft, hidden behind "See details" (for checking a result that came out
+/// wrong): each call (operation, strength, cost) and its prompt.
+fn details_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
+    if run.recraft_calls.is_empty() {
         return None;
     }
+    let details: Vec<String> = run
+        .recraft_calls
+        .iter()
+        .map(|call| match &call.prompt {
+            Some(prompt) => format!("{}\nPrompt: {prompt}", call.summary),
+            None => call.summary.clone(),
+        })
+        .collect();
     let run_id = run.id;
     let open = state
         .shown_prompts
@@ -316,7 +320,7 @@ fn prompt_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
             .style("color", "var(--main-blue)")
             .style("font-size", "12px")
             .text_signal(state.shown_prompts.signal_ref(move |shown| {
-                if shown.contains(&run_id) { STR_HIDE_PROMPT } else { STR_SHOW_PROMPT }
+                if shown.contains(&run_id) { STR_HIDE_DETAILS } else { STR_SEE_DETAILS }
             }))
             .event(clone!(state => move |_: events::Click| {
                 let mut shown = state.shown_prompts.lock_mut();
@@ -330,7 +334,7 @@ fn prompt_toggle(state: &Rc<AiEdit>, run: &ImageAiRun) -> Option<Dom> {
                 .style("margin-top", "4px")
                 .style("white-space", "pre-wrap")
                 .style("color", "var(--dark-gray-5)")
-                .text(&prompts.join("\n\n"))
+                .text(&details.join("\n\n"))
             }))
         }))
     }))
@@ -359,7 +363,6 @@ fn render_run(
             })
         })
         .collect();
-    let prompt = prompt_toggle(state, run);
 
     let reply = match run.status {
         ImageAiRunStatus::Running => html!("image-ai-edit-bubble", {
@@ -388,7 +391,7 @@ fn render_run(
             .prop("kind", "assistant")
             .text(run.assistant_text.as_deref().unwrap_or("Done."))
             .children(results)
-            .apply_if(prompt.is_some(), |dom| dom.child(prompt.unwrap()))
+            .children(details_toggle(state, run))
         }),
         ImageAiRunStatus::Failed => {
             let message = run.message.clone();
@@ -401,6 +404,7 @@ fn render_run(
                     cost_note(run)
                 ))
                 .children(results)
+                .children(details_toggle(state, run))
                 .apply_if(is_last, clone!(state => move |dom| {
                     dom.child(html!("button-rect", {
                         .prop("slot", "actions")
@@ -424,6 +428,7 @@ fn render_run(
                 "Cancelled.".to_owned()
             })
             .children(results)
+            .children(details_toggle(state, run))
         }),
     };
     out.push(reply);

@@ -45,6 +45,19 @@ pub trait FileStore {
     /// Delete an object. Deleting a missing object is not an error.
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()>;
 
+    /// The first `len` bytes of an object (e.g. an image's header), without reading the rest.
+    async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
+        let mut bytes = self.get(bucket, key).await?;
+        bytes.truncate(usize::try_from(len).unwrap_or(usize::MAX));
+        Ok(bytes)
+    }
+
+    /// The object's public URL, when its bucket is public (the media bucket, behind the uploads
+    /// domain); `None` means use a presigned URL.
+    fn public_url(&self, _bucket: Bucket, _key: &str) -> Option<String> {
+        None
+    }
+
     /// A presigned GET URL, valid for `expires`, that answers with `content_disposition` when
     /// one is given.
     async fn presign_get(

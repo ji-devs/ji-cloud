@@ -8,7 +8,10 @@ use ji_cloud_api::{
     service::{
         claude_tools::{ChatError, ChatModel, ChatRequest, ChatResponse},
         image_ai_edit as service,
-        recraft::{encode_rgba, RecraftApi, RecraftError, RecraftOp, RecraftOutput},
+        recraft::{
+            encode_rgba, RecraftApi, RecraftError, RecraftImage, RecraftOp, RecraftOutput,
+            RecraftResult,
+        },
         storage::{Bucket, FileStore},
     },
 };
@@ -133,23 +136,22 @@ impl FileStore for RecordingStore {
             }
         ))
     }
+
+    fn public_url(&self, bucket: Bucket, key: &str) -> Option<String> {
+        (bucket == Bucket::Media).then(|| format!("https://uploads.test/{key}"))
+    }
 }
 
-/// Answers with solid pictures the size Recraft would, and records each call.
-/// One recorded call: the operation, the input's size, and the mask's size
-type RecraftCall = (String, (u32, u32), Option<(u32, u32)>);
+/// One recorded call: the operation, the URL it was given, and whether a URL was asked for
+type RecraftCall = (String, String, bool);
 
+/// Answers with a solid 384x256 picture (transparent for remove background), or a URL when one
+/// is asked for, and records each call.
 #[derive(Default)]
 struct FakeRecraft {
     calls: Mutex<Vec<RecraftCall>>,
     delay: Option<Duration>,
     fail: bool,
-}
-
-fn size_of(png: &[u8]) -> (u32, u32) {
-    use image::GenericImageView;
-    let image = image::load_from_memory(png).unwrap();
-    (image.width(), image.height())
 }
 
 fn solid_png(width: u32, height: u32, alpha: u8) -> Vec<u8> {
@@ -166,48 +168,32 @@ impl RecraftApi for FakeRecraft {
     async fn run(
         &self,
         op: &RecraftOp,
-        image_png: &[u8],
-        mask_png: Option<&[u8]>,
+        image_url: &str,
+        as_url: bool,
     ) -> Result<RecraftOutput, RecraftError> {
-        let (w, h) = size_of(image_png);
-        self.calls
-            .lock()
-            .unwrap()
-            .push((op.name().to_owned(), (w, h), mask_png.map(size_of)));
+        let n = {
+            let mut calls = self.calls.lock().unwrap();
+            calls.push((op.name().to_owned(), image_url.to_owned(), as_url));
+            calls.len()
+        };
         if let Some(delay) = self.delay {
             tokio::time::sleep(delay).await;
         }
         if self.fail {
             return Err(RecraftError::Rejected(400));
         }
-        let (w, h) = match op {
-            RecraftOp::Outpaint {
-                left,
-                right,
-                top,
-                bottom,
-                ..
-            } => (w + left + right, h + top + bottom),
-            RecraftOp::CrispUpscale => (w * 4, h * 4),
-            _ => (w, h),
-        };
-        let alpha = if matches!(op, RecraftOp::RemoveBackground) {
-            0
+        let result = if as_url {
+            RecraftResult::Url(format!("https://recraft.test/{n}.png"))
         } else {
-            255
+            let alpha = if matches!(op, RecraftOp::RemoveBackground) {
+                0
+            } else {
+                255
+            };
+            RecraftResult::Png(RecraftImage::from_png(solid_png(384, 256, alpha)).unwrap())
         };
-        let images = (0..op.n())
-            .map(|_| {
-                encode_rgba(
-                    image::load_from_memory(&solid_png(w, h, alpha))
-                        .unwrap()
-                        .into_rgba8(),
-                )
-                .unwrap()
-            })
-            .collect();
         Ok(RecraftOutput {
-            images,
+            results: vec![result],
             credits: Some(op.price_credits()),
         })
     }
@@ -297,7 +283,7 @@ async fn setup(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> (PgPool
     )
     .await;
     let store = RecordingStore::default();
-    // the source's original: 300x200, opaque
+    // the source's original: 384x256, opaque
     store.seed(
         Bucket::Media,
         &media_key(
@@ -305,7 +291,7 @@ async fn setup(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> (PgPool
             source().0,
             FileKind::ImagePng(PngImageFile::Original),
         ),
-        solid_png(300, 200, 255),
+        solid_png(384, 256, 255),
     );
     (db, store)
 }
@@ -353,17 +339,6 @@ fn save_request(
     }
 }
 
-/// A mask: white disc-ish square in the middle, on black, at `w`×`h`.
-fn mask_png(w: u32, h: u32) -> Vec<u8> {
-    let mut image = image::RgbaImage::from_pixel(w, h, image::Rgba([0, 0, 0, 255]));
-    for x in w / 4..w * 3 / 4 {
-        for y in h / 4..h * 3 / 4 {
-            image.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
-        }
-    }
-    encode_rgba(image).unwrap().png
-}
-
 /// `?` for the service's errors (they aren't `std::error::Error`)
 trait AnyErr<T> {
     fn any(self) -> anyhow::Result<T>;
@@ -396,8 +371,15 @@ async fn source_is_never_written(
     assert_eq!(session.variations.len(), 1);
     let src = &session.variations[0];
     assert!(src.is_source && src.label == "Source");
-    // 300x200 is under Recraft's 256 px short side: Source is fitted to the working box
+    // Source is the library original itself (read from its PNG header, never copied)
     assert_eq!((src.width, src.height), (384, 256));
+    assert_eq!(
+        src.url,
+        format!(
+            "https://uploads.test/media/global/{}/original.png",
+            source().0
+        )
+    );
     assert_eq!(session.current_variation_id, Some(src.id));
 
     // one change: one fresh image to image generation from the current picture
@@ -456,8 +438,8 @@ async fn source_is_never_written(
     assert_eq!(second.messages[1]["content"][0]["type"], "thinking");
     assert_eq!(second.messages[1]["content"][0]["signature"], "sig");
 
-    // the next change builds on v1 (the current picture); a mask, if one is still sent, is
-    // only stored with the run
+    // the next change builds on v1 (the current picture); a mask, if a client still sends one,
+    // is ignored
     let chat = FakeChat::new(vec![
         tool_uses(&[(
             "edit_image",
@@ -473,22 +455,27 @@ async fn source_is_never_written(
         source(),
         session.id,
         user(),
-        &message("make the ball a tennis ball", Some(mask_png(96, 64))),
+        &message("make the ball a tennis ball", Some(b"ignored".to_vec())),
         DEADLINE,
     )
     .await
     .any()?;
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert!(out.run.had_mask);
-    // the mask is stored with the run
-    assert!(store.has(
-        Bucket::Processing,
-        &format!("ai-sessions/{}/masks/{}.png", session.id.0, out.run.id.0)
-    ));
+    assert!(!out.run.had_mask);
+    // Recraft got URLs: the original's public URL, then v1's presigned one
     let calls = recraft.calls.lock().unwrap().clone();
+    assert_eq!(calls[0].0, "image_to_image");
+    assert_eq!(
+        calls[0].1,
+        format!(
+            "https://uploads.test/media/global/{}/original.png",
+            source().0
+        )
+    );
     assert_eq!(calls[1].0, "image_to_image");
-    assert_eq!(calls[1].1, (384, 256));
-    assert_eq!(calls[1].2, None);
+    assert!(calls[1]
+        .1
+        .starts_with(&format!("memory://ai-sessions/{}/", session.id.0)));
     let v2 = out.session.variations.last().unwrap().clone();
     assert_eq!(v2.label, "v2");
     assert_eq!(v2.parent_variation_id, Some(v1.id));
@@ -502,7 +489,14 @@ async fn source_is_never_written(
         .as_array()
         .unwrap()
         .iter()
-        .any(|block| block["text"] == "The description that made v1:\na beach ball"));
+        .any(|block| block["text"] == "The prompt that made v1:\na beach ball"));
+    // Claude is never shown a picture
+    assert!(!chat
+        .requests()
+        .iter()
+        .flat_map(|r| r.messages.clone())
+        .flat_map(|m| m["content"].as_array().cloned().unwrap_or_default())
+        .any(|block| block["type"] == "image"));
 
     // make current, save, remove, discard
     service::set_current(&db, source(), session.id, v1.id)
@@ -579,6 +573,15 @@ async fn source_is_never_written(
         .fetch_one(&db)
         .await?;
     assert_eq!(runs.0, 2);
+    // discard deleted no library file: the original is still there
+    assert!(store.has(
+        Bucket::Media,
+        &media_key(
+            MediaLibrary::Global,
+            source().0,
+            FileKind::ImagePng(PngImageFile::Original)
+        )
+    ));
     // the saved image's files are untouched by discard
     assert!(store.has(
         Bucket::Media,
@@ -707,6 +710,21 @@ async fn ownership_gif_and_delete(
     assert!(matches!(
         service::get_session(&db, &store, source(), ImageAiSessionId(Uuid::new_v4())).await,
         Err(Error::NotFound)
+    ));
+
+    // an image Recraft can't take: a clear 400 up front
+    store.seed(
+        Bucket::Media,
+        &media_key(
+            MediaLibrary::Global,
+            other.0,
+            FileKind::ImagePng(PngImageFile::Original),
+        ),
+        solid_png(120, 80, 255),
+    );
+    assert!(matches!(
+        service::start_session(&db, &store, other, user()).await,
+        Err(Error::BadRequest(message)) if message.contains("120×80")
     ));
 
     sqlx::query("update image_upload set kind = 1 where image_id = $1")
@@ -1046,13 +1064,17 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     Ok(())
 }
 
-/// A transparent source's results get their background removed, so they stay transparent.
+/// A transparent sticker's results get their background removed, so they stay transparent.
 #[sqlx::test]
 async fn transparent_source_keeps_transparency(
     pool_opts: PgPoolOptions,
     conn_opts: PgConnectOptions,
 ) -> anyhow::Result<()> {
     let (db, store) = setup(pool_opts, conn_opts).await;
+    sqlx::query("update image_metadata set size = 1 where id = $1")
+        .bind(source().0)
+        .execute(&db)
+        .await?;
     store.seed(
         Bucket::Media,
         &media_key(
@@ -1092,54 +1114,15 @@ async fn transparent_source_keeps_transparency(
         .map(|c| c.0.clone())
         .collect();
     assert_eq!(ops, ["image_to_image", "remove_background"]);
+    // image to image answered with a Recraft URL, handed straight to remove background
+    let calls = recraft.calls.lock().unwrap().clone();
+    assert!(calls[0].2);
+    assert_eq!(calls[1].1, "https://recraft.test/1.png");
+    assert!(!calls[1].2);
     assert_eq!(out.run.recraft_cost_micro_usd, 45_000);
     assert_eq!(out.run.result_variation_ids.len(), 1);
     let v1 = out.session.variations.last().unwrap();
     assert!(v1.has_alpha);
-    Ok(())
-}
-
-/// Masks: not a PNG, or over 5 MiB, is a 400 (and no run is made).
-#[sqlx::test]
-async fn bad_masks(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
-    let (db, store) = setup(pool_opts, conn_opts).await;
-    let session = service::start_session(&db, &store, source(), user())
-        .await
-        .any()?;
-    let send = |mask: Vec<u8>| {
-        let db = db.clone();
-        let store = &store;
-        async move {
-            service::send_message(
-                &db,
-                store,
-                &FakeRecraft::default(),
-                &FakeChat::new(vec![]),
-                source(),
-                session.id,
-                user(),
-                &message("go", Some(mask)),
-                DEADLINE,
-            )
-            .await
-        }
-    };
-    assert!(matches!(
-        send(b"GIF89a not a png".to_vec()).await,
-        Err(Error::BadRequest(_))
-    ));
-    let mut huge = mask_png(4, 4);
-    huge.resize(6 * 1024 * 1024, 0);
-    assert!(matches!(send(huge).await, Err(Error::BadRequest(_))));
-    // the PNG signature on garbage
-    let mut broken = mask_png(4, 4)[..8].to_vec();
-    broken.extend_from_slice(b"garbage");
-    assert!(matches!(send(broken).await, Err(Error::BadRequest(_))));
-    let runs: (i64,) = sqlx::query_as("select count(*) from image_ai_run where session_id = $1")
-        .bind(session.id.0)
-        .fetch_one(&db)
-        .await?;
-    assert_eq!(runs.0, 0);
     Ok(())
 }
 
@@ -1224,11 +1207,52 @@ async fn http_forbidden_without_scope(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Live smoke run (real Recraft and Claude, files in memory). Costs about $0.15.
+// Live smoke run: real Recraft and Claude on a real sandbox library image, which Recraft fetches
+// by its public URL (as in production). Session files stay in memory. Costs about $0.05.
 //
-// RECRAFT_API_KEY and ANTHROPIC_API_KEY come from the repo's `.env`.
+// RECRAFT_API_KEY and ANTHROPIC_API_KEY come from the repo's `.env`. LIVE_SOURCE_ID (a sandbox
+// image, default the "eye"), LIVE_MESSAGE and LIVE_OUT (a folder for the results) are optional.
 
-#[ignore]
+/// The recording store, with the sandbox uploads domain as the media bucket's public URL
+struct LiveStore(RecordingStore);
+
+impl FileStore for LiveStore {
+    async fn get(&self, bucket: Bucket, key: &str) -> anyhow::Result<Vec<u8>> {
+        self.0.get(bucket, key).await
+    }
+
+    async fn put(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        bytes: Vec<u8>,
+        content_type: &str,
+    ) -> anyhow::Result<()> {
+        self.0.put(bucket, key, bytes, content_type).await
+    }
+
+    async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()> {
+        self.0.delete(bucket, key).await
+    }
+
+    async fn presign_get(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        expires: Duration,
+        content_disposition: Option<String>,
+    ) -> anyhow::Result<String> {
+        self.0
+            .presign_get(bucket, key, expires, content_disposition)
+            .await
+    }
+
+    fn public_url(&self, bucket: Bucket, key: &str) -> Option<String> {
+        (bucket == Bucket::Media).then(|| format!("https://uploads.sandbox.jigzi.org/{key}"))
+    }
+}
+
+#[ignore = "calls the real Recraft and Claude APIs"]
 #[sqlx::test]
 async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
     use ji_cloud_api::service::{claude_tools::ClaudeTools, recraft::Recraft};
@@ -1241,79 +1265,49 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
         &std::env::var("ANTHROPIC_MODEL").unwrap_or_else(|_| "claude-sonnet-5-5".into()),
     )
     .expect("ANTHROPIC_API_KEY");
+    let live_id: Uuid = std::env::var("LIVE_SOURCE_ID")
+        .unwrap_or_else(|_| "3ebea330-c932-11eb-a934-afbdb587b723".into())
+        .parse()?;
 
-    // a picture worth editing: a red ball on light blue, with green grass
-    let mut picture = image::RgbaImage::from_pixel(384, 256, image::Rgba([200, 225, 255, 255]));
-    for x in 0..384u32 {
-        for y in 0..256u32 {
-            let (dx, dy) = (x as i32 - 192, y as i32 - 122);
-            if dx * dx + dy * dy < 62 * 62 {
-                picture.put_pixel(x, y, image::Rgba([220, 30, 30, 255]));
-            } else if y >= 220 {
-                picture.put_pixel(x, y, image::Rgba([120, 180, 90, 255]));
-            }
-        }
-    }
-    let picture = match std::env::var("LIVE_IMAGE") {
-        Ok(path) => std::fs::read(path)?,
-        Err(_) => encode_rgba(picture).unwrap().png,
-    };
-
-    // with a custom picture, only the assistant turn runs
-    if std::env::var("LIVE_IMAGE").is_err() {
-        // 1. image to image, n = 1
-        let op = RecraftOp::ImageToImage {
-            prompt: "a striped beach ball on a light blue background".into(),
-            strength: 0.5,
-            n: 1,
-        };
-        let out = recraft
-            .run(&op, &picture, None)
-            .await
-            .map_err(|e| anyhow::anyhow!(e))?;
-        println!(
-            "image_to_image: {} image(s) {}x{}, credits {:?}",
-            out.images.len(),
-            out.images[0].width,
-            out.images[0].height,
-            out.credits
-        );
-
-        // 2. inpaint with a mask
-        let op = RecraftOp::Inpaint {
-            prompt: "a yellow tennis ball".into(),
-            n: 1,
-        };
-        let (mask, _) = service::images::prepare_mask(&mask_png(384, 256), 384, 256)
-            .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-        let out = recraft
-            .run(&op, &picture, Some(&mask))
-            .await
-            .map_err(|e| anyhow::anyhow!(e))?;
-        println!(
-            "inpaint: {} image(s), credits {:?}",
-            out.images.len(),
-            out.credits
-        );
-    }
-
-    // 3. a full assistant turn, files in memory
+    // the fixture image stands in for the library row (name "test"); its file is the real
+    // sandbox original, at the real public URL
     let (db, store) = setup(pool_opts, conn_opts).await;
-    store.seed(
-        Bucket::Media,
-        &media_key(
-            MediaLibrary::Global,
-            source().0,
-            FileKind::ImagePng(PngImageFile::Original),
-        ),
-        picture,
+    let store = LiveStore(store);
+    // the eye is a sticker
+    sqlx::query(
+        "update image_metadata set size = 1, name = 'eye', description = 'blue eye' where id = $1",
+    )
+    .bind(source().0)
+    .execute(&db)
+    .await?;
+    let key = media_key(
+        MediaLibrary::Global,
+        source().0,
+        FileKind::ImagePng(PngImageFile::Original),
     );
+    let live_key = media_key(
+        MediaLibrary::Global,
+        live_id,
+        FileKind::ImagePng(PngImageFile::Original),
+    );
+    let original = reqwest::get(format!("https://uploads.sandbox.jigzi.org/{live_key}"))
+        .await?
+        .bytes()
+        .await?
+        .to_vec();
+    store.0.seed(Bucket::Media, &key, original);
+    // the real original's public URL stands in for the fixture's
     let session = service::start_session(&db, &store, source(), user())
         .await
         .any()?;
-    let text = std::env::var("LIVE_MESSAGE").unwrap_or_else(|_| {
-        "Make it look like a watercolor painting. Just one result please.".to_owned()
-    });
+    sqlx::query(
+        "update image_ai_variation set storage_key = $2 where session_id = $1 and is_source",
+    )
+    .bind(session.id.0)
+    .bind(&live_key)
+    .execute(&db)
+    .await?;
+    let text = std::env::var("LIVE_MESSAGE").unwrap_or_else(|_| "make the iris green".to_owned());
     let out = service::send_message(
         &db,
         &store,
@@ -1336,19 +1330,20 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
         println!("  {}", call.summary);
         println!("  prompt: {:?}", call.prompt);
     }
+    println!(
+        "turn cost: {} (recraft {})",
+        out.run.cost_micro_usd, out.run.recraft_cost_micro_usd
+    );
     if let Ok(dir) = std::env::var("LIVE_OUT") {
-        for v in &out.session.variations {
+        for v in out.session.variations.iter().filter(|v| !v.is_source) {
             let key = format!("ai-sessions/{}/{}.png", session.id.0, v.id.0);
-            if let Ok(bytes) = store.get(Bucket::Processing, &key).await {
-                std::fs::write(format!("{dir}/{}.png", v.label), bytes)?;
-            }
+            std::fs::write(
+                format!("{dir}/{}.png", v.label),
+                store.get(Bucket::Processing, &key).await?,
+            )?;
         }
     }
-    println!(
-        "turn cost: {} (recraft {}), session spend {}",
-        out.run.cost_micro_usd, out.run.recraft_cost_micro_usd, out.session.spend_micro_usd
-    );
     assert_eq!(out.run.status, ImageAiRunStatus::Done);
-    assert!(!out.run.result_variation_ids.is_empty());
+    assert_eq!(out.run.result_variation_ids.len(), 1);
     Ok(())
 }

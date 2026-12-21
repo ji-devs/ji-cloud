@@ -181,16 +181,21 @@ pub fn start_ai_session(state: Rc<State>) {
         api::endpoints::image::ai_edit, domain::image::ai_edit::ImageAiSessionCreatePath,
     };
     state.loader.load(clone!(state => async move {
-        match ai_edit::CreateSession::api_with_auth(ImageAiSessionCreatePath(state.id), None).await {
+        let (result, status) =
+            ai_edit::CreateSession::api_with_auth_status(ImageAiSessionCreatePath(state.id), None).await;
+        match result {
             Ok(session) => {
                 state.session_id.set(Some(session.id));
                 state.section.set(Section::AiEdit);
             }
             Err(err) => {
-                log::error!("couldn't start an AI-edit session: {err:?}");
-                let _ = web_sys::window()
-                    .unwrap_ji()
-                    .alert_with_message("Couldn't start editing a copy. Try again.");
+                log::error!("couldn't start an AI-edit session ({status}): {err:?}");
+                let message = if status == 400 {
+                    "This image can't be edited with AI: Recraft only edits images from 256 to 4096 px a side, up to 16 megapixels (and not animated GIFs)."
+                } else {
+                    "Couldn't start editing a copy. Try again."
+                };
+                let _ = web_sys::window().unwrap_ji().alert_with_message(message);
             }
         }
     }));

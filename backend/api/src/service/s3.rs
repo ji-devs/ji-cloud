@@ -184,6 +184,24 @@ impl FileStore for Client {
         Ok(())
     }
 
+    async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
+        let object = self
+            .client
+            .get_object()
+            .bucket(self.bucket_name(bucket))
+            .key(key)
+            .range(format!("bytes=0-{}", len.saturating_sub(1)))
+            .send()
+            .await
+            .context("failed to get object range from s3")?;
+        let bytes = object
+            .body
+            .collect()
+            .await
+            .context("failed to read object range from s3")?;
+        Ok(bytes.into_bytes().to_vec())
+    }
+
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()> {
         self.client
             .delete_object()

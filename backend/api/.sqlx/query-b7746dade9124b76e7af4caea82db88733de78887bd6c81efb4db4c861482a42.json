@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect m.name, m.description, m.size as \"size: ImageSize\",\n       array(select st.display_name from image_style i join style st on st.id = i.style_id where i.image_id = m.id) as \"styles!\"\nfrom image_ai_session s\njoin image_metadata m on m.id = s.source_image_id\nwhere s.id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_metadata",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_metadata",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "size: ImageSize",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_metadata",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "styles!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "b7746dade9124b76e7af4caea82db88733de78887bd6c81efb4db4c861482a42"
+}

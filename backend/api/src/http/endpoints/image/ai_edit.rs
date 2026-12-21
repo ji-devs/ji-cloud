@@ -27,7 +27,9 @@ use crate::{
         claude_tools::ClaudeTools,
         image_ai_edit::{self as service, TURN_DEADLINE},
         recraft::Recraft,
-        s3, ServiceData,
+        s3,
+        storage::{Bucket, FileStore},
+        ServiceData,
     },
 };
 
@@ -51,8 +53,61 @@ pub fn ai_edit_services<'a>(
 fn services<'a>(
     settings: &RuntimeSettings,
     s3: &'a S3,
-) -> Result<(&'a s3::Client, ClaudeTools, Recraft), Error> {
-    ai_edit_services(settings, s3.as_ref().map(|data| &***data)).map_err(Error::DisabledService)
+) -> Result<(Store<'a>, ClaudeTools, Recraft), Error> {
+    let (s3, claude, recraft) = ai_edit_services(settings, s3.as_ref().map(|data| &***data))
+        .map_err(Error::DisabledService)?;
+    let store = Store {
+        s3,
+        uploads_url: settings.remote_target().uploads_url(),
+    };
+    Ok((store, claude, recraft))
+}
+
+/// The S3 client, plus the public uploads URL of the media bucket: the library original is
+/// handed to Recraft (and shown) by that URL, never copied.
+struct Store<'a> {
+    s3: &'a s3::Client,
+    uploads_url: String,
+}
+
+impl FileStore for Store<'_> {
+    async fn get(&self, bucket: Bucket, key: &str) -> anyhow::Result<Vec<u8>> {
+        self.s3.get(bucket, key).await
+    }
+
+    async fn get_prefix(&self, bucket: Bucket, key: &str, len: u64) -> anyhow::Result<Vec<u8>> {
+        self.s3.get_prefix(bucket, key, len).await
+    }
+
+    async fn put(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        bytes: Vec<u8>,
+        content_type: &str,
+    ) -> anyhow::Result<()> {
+        self.s3.put(bucket, key, bytes, content_type).await
+    }
+
+    async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()> {
+        self.s3.delete(bucket, key).await
+    }
+
+    async fn presign_get(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        expires: std::time::Duration,
+        content_disposition: Option<String>,
+    ) -> anyhow::Result<String> {
+        self.s3
+            .presign_get(bucket, key, expires, content_disposition)
+            .await
+    }
+
+    fn public_url(&self, bucket: Bucket, key: &str) -> Option<String> {
+        (bucket == Bucket::Media).then(|| format!("{}/{key}", self.uploads_url))
+    }
 }
 
 async fn list_sessions(
@@ -73,8 +128,9 @@ async fn create_session(
     db: Data<PgPool>,
     path: Path<ImageId>,
 ) -> Result<HttpResponse, Error> {
-    let (s3, _, _) = services(&settings, &s3)?;
-    let session = service::start_session(&db, s3, path.into_inner(), claims.claims.user_id).await?;
+    let (store, _, _) = services(&settings, &s3)?;
+    let session =
+        service::start_session(&db, &store, path.into_inner(), claims.claims.user_id).await?;
     Ok(HttpResponse::Created().json(session))
 }
 
@@ -85,9 +141,11 @@ async fn get_session(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId)>,
 ) -> Result<Json<<ai_edit::GetSession as ApiEndpoint>::Res>, Error> {
-    let (s3, _, _) = services(&settings, &s3)?;
+    let (store, _, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
-    Ok(Json(service::get_session(&db, s3, image, session).await?))
+    Ok(Json(
+        service::get_session(&db, &store, image, session).await?,
+    ))
 }
 
 async fn message(
@@ -98,12 +156,12 @@ async fn message(
     path: Path<(ImageId, ImageAiSessionId)>,
     req: Json<<ai_edit::SendMessage as ApiEndpoint>::Req>,
 ) -> Result<Json<<ai_edit::SendMessage as ApiEndpoint>::Res>, Error> {
-    let (s3, claude, recraft) = services(&settings, &s3)?;
+    let (store, claude, recraft) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
     Ok(Json(
         service::send_message(
             &db,
-            s3,
+            &store,
             &recraft,
             &claude,
             image,
@@ -162,9 +220,9 @@ async fn delete_variation(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId, ImageAiVariationId)>,
 ) -> Result<HttpResponse, Error> {
-    let (s3, _, _) = services(&settings, &s3)?;
+    let (store, _, _) = services(&settings, &s3)?;
     let (image, session, variation) = path.into_inner();
-    service::remove_variation(&db, s3, image, session, variation).await?;
+    service::remove_variation(&db, &store, image, session, variation).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 
@@ -176,9 +234,9 @@ async fn save(
     path: Path<(ImageId, ImageAiSessionId)>,
     req: Json<<ai_edit::Save as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
-    let (s3, _, _) = services(&settings, &s3)?;
+    let (store, _, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
-    let id = service::save(&db, s3, image, session, &req).await?;
+    let id = service::save(&db, &store, image, session, &req).await?;
     Ok(HttpResponse::Created().json(ImageAiSaveResponse { id }))
 }
 
@@ -189,9 +247,9 @@ async fn delete_session(
     db: Data<PgPool>,
     path: Path<(ImageId, ImageAiSessionId)>,
 ) -> Result<HttpResponse, Error> {
-    let (s3, _, _) = services(&settings, &s3)?;
+    let (store, _, _) = services(&settings, &s3)?;
     let (image, session) = path.into_inner();
-    service::discard(&db, s3, image, session).await?;
+    service::discard(&db, &store, image, session).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 
