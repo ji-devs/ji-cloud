@@ -456,3 +456,80 @@ async fn dry_runs_and_giving_up(
     assert_eq!(models.writer.calls.load(Ordering::SeqCst), calls);
     Ok(())
 }
+
+/// A model that never answers
+struct Hang;
+
+impl ji_cloud_api::service::claude_tools::ChatModel for Hang {
+    fn model(&self) -> &'static str {
+        "claude-sonnet-5-5"
+    }
+
+    async fn send(
+        &self,
+        _: &ji_cloud_api::service::claude_tools::ChatRequest,
+    ) -> Result<
+        ji_cloud_api::service::claude_tools::ChatResponse,
+        ji_cloud_api::service::claude_tools::ChatError,
+    > {
+        std::future::pending().await
+    }
+}
+
+/// A request dropped mid-step (the client went away) releases the job's lease, so the next
+/// `advance` carries on instead of waiting for the lease to run out.
+#[sqlx::test]
+async fn a_dropped_request_releases_the_lease(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let built = ai_creator::build(&db, user(), RemoteTarget::Local, ready_brief())
+        .await
+        .unwrap();
+    let models = models();
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.step, 2);
+
+    // writing a batch asks the model, which hangs: the request is dropped mid-step
+    let hang = Models {
+        writer: Hang,
+        fast: Hang,
+    };
+    let dropped = tokio::time::timeout(
+        std::time::Duration::from_millis(200),
+        ai_creator::advance(&db, &hang, user(), built.job_id),
+    )
+    .await;
+    assert!(dropped.is_err());
+
+    // the release runs on its own task
+    let mut released = false;
+    for _ in 0..50 {
+        released = sqlx::query_scalar::<_, bool>(
+            "select running_until is null from ai_creator_job where id = $1",
+        )
+        .bind(built.job_id.0)
+        .fetch_one(&db)
+        .await?;
+        if released {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert!(released, "the lease is still held");
+    let status = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(status.questions_written, 10);
+    Ok(())
+}

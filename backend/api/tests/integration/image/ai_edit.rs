@@ -9,7 +9,8 @@ use ji_cloud_api::{
         claude_tools::{ChatError, ChatModel, ChatRequest, ChatResponse},
         gemini::{GeminiApi, GeminiEdit, GeminiError, GeminiOutput, GeminiUsage},
         generated_image::{encode_rgba, GeneratedImage},
-        image_ai_edit::{self as service, Services},
+        image_ai_edit as service,
+        image_dispatch::ImageServices,
         recraft::{RecraftApi, RecraftError, RecraftOp, RecraftOutput, RecraftResult},
         storage::{Bucket, FileStore},
     },
@@ -262,8 +263,8 @@ impl GeminiApi for FakeGemini {
 fn both<'a>(
     gemini: &'a FakeGemini,
     recraft: &'a FakeRecraft,
-) -> Services<'a, FakeGemini, FakeRecraft> {
-    Services {
+) -> ImageServices<'a, FakeGemini, FakeRecraft> {
+    ImageServices {
         gemini,
         recraft: Some(recraft),
     }
@@ -1163,7 +1164,7 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
     service::send_message(
         &db,
         &store,
-        &Services::<FakeGemini, FakeRecraft> {
+        &ImageServices::<FakeGemini, FakeRecraft> {
             gemini: &gemini,
             recraft: None,
         },
@@ -1568,7 +1569,7 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
     let out = service::send_message(
         &db,
         &store,
-        &Services {
+        &ImageServices {
             gemini: &gemini,
             recraft: recraft.as_ref(),
         },

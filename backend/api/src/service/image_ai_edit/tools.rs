@@ -11,7 +11,7 @@
 
 use serde_json::{json, Value};
 
-use crate::service::recraft::GENERATE_ASPECT_RATIOS;
+use crate::service::image_dispatch::CREATE_ASPECT_RATIOS;
 
 /// New images per message: one change, one new image
 pub const MAX_EDITS_PER_TURN: usize = 1;
@@ -127,7 +127,7 @@ pub fn definitions(available: Available) -> Vec<Value> {
                     },
                     "aspect_ratio": {
                         "type": "string",
-                        "enum": GENERATE_ASPECT_RATIOS,
+                        "enum": CREATE_ASPECT_RATIOS,
                         "description": "The new picture's shape, width:height. Defaults to the current picture's."
                     }
                 },
@@ -152,7 +152,7 @@ pub enum ToolCall {
     Generate {
         /// The whole new picture
         prompt: String,
-        /// One of [`GENERATE_ASPECT_RATIOS`], when given
+        /// One of [`CREATE_ASPECT_RATIOS`], when given
         aspect_ratio: Option<String>,
     },
 }
@@ -187,10 +187,10 @@ pub fn parse(name: &str, input: &Value, available: Available) -> Result<ToolCall
             let prompt = text_field(input, "prompt")?;
             let aspect_ratio = optional_field(input, "aspect_ratio");
             if let Some(ratio) = &aspect_ratio {
-                if !GENERATE_ASPECT_RATIOS.contains(&ratio.as_str()) {
+                if !CREATE_ASPECT_RATIOS.contains(&ratio.as_str()) {
                     return Err(format!(
                         "`aspect_ratio` must be one of {}",
-                        GENERATE_ASPECT_RATIOS.join(", ")
+                        CREATE_ASPECT_RATIOS.join(", ")
                     ));
                 }
             }

@@ -38,8 +38,19 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
 !!! note "Thumbnails share the bucket"
     [module](../product/glossary.md#module) screenshots land in `screenshot/{asset}/{module}/full.jpg` and `thumb.jpg`.
 
+## Images made with AI
+
+Admins can edit a copy of a library image with AI ("Edit a copy with AI" on Label Images; routes in the [API contract map](../product/api-contract-map.md)). Which image service makes a picture is decided in one place, the image dispatch module (`service/image_dispatch.rs`), so any feature can ask to *edit* or *create* a picture without knowing the services:
+
+- **Edit** (change a colour, add or remove something, restyle, keep the rest) goes to **Gemini**, at the aspect ratio and size nearest the picture's. A transparent sticker asks for a transparent background.
+- **Create** (a brand-new picture from a prompt alone) goes to **Recraft** generate, only when `RECRAFT_API_KEY` is set. For a transparent sticker the result is handed, as a Recraft-hosted URL, straight to Recraft remove background (retried once).
+
+The services fetch pictures by URL (a public or presigned one); no picture passes through the API on the way in. Each call returns what it made and its cost: the service's own figure, or the listed price when a failed call may still have been charged. The AI-edit turn records each call in its run as it goes; a one-shot caller uses `create_image` or `edit_image`. Handlers build the services with `ImageDispatch::from_settings` (none without `GEMINI_API_KEY`). The keys are in [.env and secrets](../../getting-started/env.md).
+
 ## Where this lives in the code
 
+- [`backend/api/src/service/image_dispatch.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_dispatch.rs) (which service edits or creates, one call, its cost)
+- [`backend/api/src/service/image_ai_edit.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_ai_edit.rs) ("Edit a copy with AI")
 - [`shared/rust/src/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/media.rs) (`media_key`, `FileKind`, `MediaLibrary`)
 - [`backend/api/src/service/upload.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/upload.rs)
 - [`backend/api/src/service/s3.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/s3.rs)

@@ -1,7 +1,9 @@
 //! "Edit a copy with AI" (admin images): sessions that edit a **copy** of a library image by
 //! chatting with an assistant (Claude), which dispatches each change to an image service: Gemini
 //! edits the picture (it sees it, by URL), Recraft generates a brand-new one when the admin wants
-//! the picture replaced outright. See [`tools`].
+//! the picture replaced outright. See [`tools`] for the assistant's side, and
+//! [`crate::service::image_dispatch`] for which service does what and how a call runs and is
+//! costed (this module records each call in the run around it).
 //!
 //! Pictures never pass through this API on the way to a service: each one gets a URL it fetches
 //! itself (the library original's public URL, or a session file's presigned URL). Results come
@@ -49,9 +51,10 @@ use crate::{
     error::ImageAiEdit as Error,
     service::{
         claude_tools::{cost_micro_usd, tool_result, ChatModel, ChatRequest},
-        gemini::{self, GeminiApi, GeminiEdit, ImageSize as GeminiSize},
-        generated_image::{nearest_aspect_ratio, png_info, GeneratedImage},
-        recraft::{RecraftApi, RecraftOp, RecraftResult, GENERATE_ASPECT_RATIOS},
+        gemini::GeminiApi,
+        generated_image::{png_info, GeneratedImage},
+        image_dispatch::{ImageJob, ImageServices, JobOutput, Produced},
+        recraft::{RecraftApi, RecraftOp},
         storage::{Bucket, FileStore},
     },
 };
@@ -1017,88 +1020,27 @@ fn joined(texts: &[String]) -> Option<String> {
     }
 }
 
-/// The image services a turn can dispatch to: Gemini always (it makes every edit), Recraft
-/// when its key is configured (it generates brand-new pictures).
-pub struct Services<'a, G, R> {
-    /// Edits the picture
-    pub gemini: &'a G,
-    /// Generates a brand-new picture (and removes a generated picture's background)
-    pub recraft: Option<&'a R>,
-}
-
-impl<G, R> Services<'_, G, R> {
-    const fn available(&self) -> tools::Available {
-        tools::Available {
-            generate: self.recraft.is_some(),
-        }
+/// Which assistant tools the services allow: `generate_image` only when pictures can be created
+const fn available<G, R>(services: &ImageServices<'_, G, R>) -> tools::Available {
+    tools::Available {
+        generate: services.can_create(),
     }
 }
 
-/// One image-service call.
-#[derive(Clone, Debug, PartialEq)]
-enum Job {
-    /// A Gemini edit of a picture
-    Gemini(GeminiEdit),
-    /// A Recraft operation (generate, or remove background on a generated picture)
-    Recraft(RecraftOp),
-}
-
-impl Job {
-    const fn service(&self) -> &'static str {
-        match self {
-            Self::Gemini(_) => "gemini",
-            Self::Recraft(_) => "recraft",
-        }
+/// What the run shows while a call is in flight
+const fn status_text(job: &ImageJob) -> &'static str {
+    match job {
+        ImageJob::Gemini(_) => "Editing the picture…",
+        ImageJob::Recraft(RecraftOp::RemoveBackground) => "Keeping the transparent background…",
+        ImageJob::Recraft(_) => "Generating a new picture…",
     }
-
-    const fn operation(&self) -> &'static str {
-        match self {
-            Self::Gemini(_) => "edit",
-            Self::Recraft(op) => op.name(),
-        }
-    }
-
-    /// The instruction or prompt the assistant gave the service, for the calls that take one
-    fn prompt(&self) -> Option<&str> {
-        match self {
-            Self::Gemini(edit) => Some(&edit.instruction),
-            Self::Recraft(op) => op_prompt(op),
-        }
-    }
-
-    fn params(&self) -> Value {
-        match self {
-            Self::Gemini(edit) => json!({
-                "instruction": edit.instruction,
-                "aspect_ratio": edit.aspect_ratio,
-                "image_size": edit.image_size.as_str(),
-                "transparent": edit.transparent,
-            }),
-            Self::Recraft(op) => params_json(op),
-        }
-    }
-
-    const fn status_text(&self) -> &'static str {
-        match self {
-            Self::Gemini(_) => "Editing the picture…",
-            Self::Recraft(RecraftOp::RemoveBackground) => "Keeping the transparent background…",
-            Self::Recraft(_) => "Generating a new picture…",
-        }
-    }
-}
-
-/// What a call made: a picture, or (Recraft, when asked) a Recraft-hosted URL to hand to a next
-/// call.
-enum Produced {
-    Image(GeneratedImage),
-    RecraftUrl(String),
 }
 
 /// Everything one turn needs.
 struct Turn<'a, S, G, R, C> {
     db: &'a PgPool,
     store: &'a S,
-    services: &'a Services<'a, G, R>,
+    services: &'a ImageServices<'a, G, R>,
     chat: &'a C,
     session: ImageAiSessionId,
     run: ImageAiRunId,
@@ -1126,7 +1068,7 @@ struct Turn<'a, S, G, R, C> {
 pub async fn send_message<S: FileStore, G: GeminiApi, R: RecraftApi, C: ChatModel>(
     db: &PgPool,
     store: &S,
-    services: &Services<'_, G, R>,
+    services: &ImageServices<'_, G, R>,
     chat: &C,
     image: ImageId,
     session: ImageAiSessionId,
@@ -1423,7 +1365,7 @@ limit $3
     }
 
     async fn run_turn(&mut self, text: &str) -> Result<Outcome, Error> {
-        let available = self.services.available();
+        let available = available(self.services);
         let mut request = ChatRequest {
             system: tools::system_prompt(available),
             messages: vec![self.first_message(text).await?],
@@ -1529,7 +1471,7 @@ limit $3
                 true,
             )));
         }
-        let call = match tools::parse(name, input, self.services.available()) {
+        let call = match tools::parse(name, input, available(self.services)) {
             Ok(call) => call,
             Err(message) => return Ok(Ok((message, true))),
         };
@@ -1611,21 +1553,15 @@ limit $3
             u32::try_from(from.width).unwrap_or(0),
             u32::try_from(from.height).unwrap_or(0),
         );
-        let edit = GeminiEdit {
-            instruction,
-            aspect_ratio: (width > 0 && height > 0)
-                .then(|| nearest_aspect_ratio(width, height, gemini::ASPECT_RATIOS)),
-            image_size: GeminiSize::for_picture(width, height),
-            transparent: self.keep_transparency,
-        };
+        let job = ImageJob::edit(instruction, width, height, self.keep_transparency);
         let url = fetch_url(self.store, from.is_source, &from.storage_key).await?;
         Ok(
             match self
-                .recorded_call(&Job::Gemini(edit), Some(&from.label()), Some(&url), false)
+                .recorded_call(&job, Some(&from.label()), Some(&url), false)
                 .await?
             {
                 Ok(Ok(Produced::Image(image))) => Ok(Ok(image)),
-                Ok(Ok(Produced::RecraftUrl(_))) => Ok(Err("Gemini sent no picture.".to_owned())),
+                Ok(Ok(Produced::HostedUrl(_))) => Ok(Err("Gemini sent no picture.".to_owned())),
                 Ok(Err(text)) => Ok(Err(text)),
                 Err(interrupt) => Err(interrupt),
             },
@@ -1641,18 +1577,13 @@ limit $3
         prompt: String,
         aspect_ratio: Option<String>,
     ) -> CallResult<GeneratedImage> {
-        let aspect_ratio = aspect_ratio.unwrap_or_else(|| {
-            nearest_aspect_ratio(
-                u32::try_from(from.width).unwrap_or(0),
-                u32::try_from(from.height).unwrap_or(0),
-                GENERATE_ASPECT_RATIOS,
-            )
-            .to_owned()
-        });
-        let job = Job::Recraft(RecraftOp::Generate {
+        // the tool is only offered when Recraft is configured (`tools::parse` checks)
+        let job = ImageJob::create(
             prompt,
             aspect_ratio,
-        });
+            u32::try_from(from.width).unwrap_or(0),
+            u32::try_from(from.height).unwrap_or(0),
+        );
         let chain = self.keep_transparency;
         let first = match self.recorded_call(&job, None, None, chain).await? {
             Err(interrupt) => return Ok(Err(interrupt)),
@@ -1661,41 +1592,29 @@ limit $3
         };
         match first {
             Produced::Image(image) => Ok(Ok(Ok(image))),
-            Produced::RecraftUrl(url) => self.remove_background(&url).await,
+            Produced::HostedUrl(url) => self.remove_background(&url).await,
         }
     }
 
     /// Remove the background of a Recraft-hosted result, trying twice: the picture it starts
     /// from is paid for and exists only at that URL.
     async fn remove_background(&mut self, url: &str) -> CallResult<GeneratedImage> {
-        let job = Job::Recraft(RecraftOp::RemoveBackground);
+        let job = ImageJob::remove_background();
         let mut out = self.recorded_call(&job, None, Some(url), false).await?;
         if matches!(out, Ok(Err(_))) {
             out = self.recorded_call(&job, None, Some(url), false).await?;
         }
         Ok(match out {
             Ok(Ok(Produced::Image(image))) => Ok(Ok(image)),
-            Ok(Ok(Produced::RecraftUrl(_))) => Ok(Err("Recraft sent no picture.".to_owned())),
+            Ok(Ok(Produced::HostedUrl(_))) => Ok(Err("Recraft sent no picture.".to_owned())),
             Ok(Err(text)) => Ok(Err(text)),
             Err(interrupt) => Err(interrupt),
         })
     }
 
-    /// The listed price of a call: the provisional cost while it runs, and the cost of one
-    /// dropped by cancel or the deadline
-    fn price(&self, job: &Job) -> i64 {
-        match job {
-            Job::Gemini(edit) => edit.price_micro_usd(gemini::prices(self.services.gemini.model())),
-            Job::Recraft(op) => op.price_micro_usd(),
-        }
-    }
-
     /// The start of a call's summary line, e.g. "Gemini gemini-nano-banana-3: edit from v1"
-    fn title(&self, job: &Job, from: Option<&str>) -> String {
-        let what = match job {
-            Job::Gemini(_) => format!("Gemini {}: edit", self.services.gemini.model()),
-            Job::Recraft(op) => format!("Recraft: {}", op.human_name()),
-        };
+    fn title(&self, job: &ImageJob, from: Option<&str>) -> String {
+        let what = self.services.title(job);
         match from {
             Some(from) => format!("{what} from {from}"),
             None => what,
@@ -1709,14 +1628,14 @@ limit $3
     #[allow(clippy::too_many_lines)]
     async fn recorded_call(
         &mut self,
-        job: &Job,
+        job: &ImageJob,
         from: Option<&str>,
         image_url: Option<&str>,
         as_url: bool,
     ) -> CallResult<Produced> {
         self.service_calls += 1;
         let index = self.service_calls - 1;
-        let price = self.price(job);
+        let price = self.services.price_micro_usd(job);
         let title = self.title(job, from);
         let mut entry = json!({
             "service": job.service(),
@@ -1737,61 +1656,14 @@ where id = $1
 "#,
             self.run.0,
             entry,
-            job.status_text(),
+            status_text(job),
         )
         .execute(self.db)
         .await?;
         add_cost(self.db, self.session, self.run, price, 0).await?;
 
-        // the call itself: (what it made, or why not), what it cost, whether it may have charged
-        let call = async {
-            match job {
-                Job::Gemini(edit) => {
-                    let prices = gemini::prices(self.services.gemini.model());
-                    match self
-                        .services
-                        .gemini
-                        .edit(edit, image_url.unwrap_or_default())
-                        .await
-                    {
-                        Err(err) => {
-                            let cost = if err.may_have_charged() { price } else { 0 };
-                            (Err(err.describe()), cost)
-                        }
-                        Ok(output) => {
-                            let cost = output.cost_micro_usd(edit, prices);
-                            match output.image {
-                                Some(image) => (Ok(Produced::Image(image)), cost),
-                                None => (Err(no_picture_text(&output)), cost),
-                            }
-                        }
-                    }
-                }
-                Job::Recraft(op) => {
-                    let Some(recraft) = self.services.recraft else {
-                        return (Err("Recraft isn't configured".to_owned()), 0);
-                    };
-                    match recraft.run(op, image_url, as_url).await {
-                        Err(err) => {
-                            let cost = if err.may_have_charged() { price } else { 0 };
-                            (Err(err.describe()), cost)
-                        }
-                        Ok(output) => {
-                            let cost = output.cost_micro_usd(op);
-                            match output.results.into_iter().next() {
-                                Some(RecraftResult::Png(image)) => {
-                                    (Ok(Produced::Image(image)), cost)
-                                }
-                                Some(RecraftResult::Url(url)) => {
-                                    (Ok(Produced::RecraftUrl(url)), cost)
-                                }
-                                None => (Err("Recraft's answer had no picture".to_owned()), cost),
-                            }
-                        }
-                    }
-                }
-            }
-        };
+        // the call itself: what it made (or why not) and what it cost
+        let call = self.services.run(job, image_url, as_url);
         let result = guarded(self.db, self.run, self.deadline, call).await;
 
         match result {
@@ -1811,7 +1683,10 @@ where id = $1
                 self.replace_entry(index, &entry, 0).await?;
                 Ok(Err(interrupt))
             }
-            Ok((Err(why), cost)) => {
+            Ok(JobOutput {
+                result: Err(why),
+                cost_micro_usd: cost,
+            }) => {
                 entry["status"] = json!("failed");
                 entry["cost_micro_usd"] = json!(cost);
                 entry["error"] = json!(why);
@@ -1819,7 +1694,10 @@ where id = $1
                 self.replace_entry(index, &entry, cost - price).await?;
                 Ok(Ok(Err(format!("{why}. Nothing was added."))))
             }
-            Ok((Ok(produced), cost)) => {
+            Ok(JobOutput {
+                result: Ok(produced),
+                cost_micro_usd: cost,
+            }) => {
                 entry["status"] = json!("done");
                 entry["cost_micro_usd"] = json!(cost);
                 entry["summary"] = json!(summary(&title, job, Some(1), cost, None));
@@ -1937,92 +1815,17 @@ values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     }
 }
 
-/// Why Gemini answered without a picture, for the assistant (which may try again, reworded)
-fn no_picture_text(output: &gemini::GeminiOutput) -> String {
-    let mut text = match output.finish_reason.as_deref() {
-        Some(reason)
-            if reason.contains("SAFETY")
-                || reason.contains("PROHIBITED")
-                || reason == "BLOCKLIST" =>
-        {
-            format!("Gemini made no picture: it judged the request or the result unsafe ({reason})")
-        }
-        Some(reason) => format!("Gemini made no picture ({reason})"),
-        None => "Gemini made no picture".to_owned(),
-    };
-    if let Some(said) = &output.text {
-        let said: String = said.chars().take(300).collect();
-        let _ = write!(text, ". It said: {said:?}");
-    }
-    text
-}
-
-/// The prompt the assistant gave Recraft, for the operations that take one
-fn op_prompt(op: &RecraftOp) -> Option<&str> {
-    match op {
-        RecraftOp::Generate { prompt, .. }
-        | RecraftOp::ImageToImage { prompt, .. }
-        | RecraftOp::Inpaint { prompt, .. }
-        | RecraftOp::ReplaceBackground { prompt, .. }
-        | RecraftOp::Outpaint { prompt, .. } => Some(prompt),
-        _ => None,
-    }
-}
-
-fn params_json(op: &RecraftOp) -> Value {
-    match op {
-        RecraftOp::Generate {
-            prompt,
-            aspect_ratio,
-        } => json!({ "prompt": prompt, "aspect_ratio": aspect_ratio }),
-        RecraftOp::ImageToImage {
-            prompt,
-            strength,
-            n,
-        } => json!({ "prompt": prompt, "strength": strength, "n": n }),
-        RecraftOp::Inpaint { prompt, n } | RecraftOp::ReplaceBackground { prompt, n } => {
-            json!({ "prompt": prompt, "n": n })
-        }
-        RecraftOp::Outpaint {
-            prompt,
-            n,
-            left,
-            right,
-            top,
-            bottom,
-        } => json!({
-            "prompt": prompt, "n": n, "left": left, "right": right, "top": top, "bottom": bottom
-        }),
-        _ => json!({}),
-    }
-}
-
-/// The parameters worth showing in a call's summary line, e.g. "2K · 3:2"
-fn param_summary(job: &Job) -> Option<String> {
-    match job {
-        Job::Gemini(edit) => Some(match edit.aspect_ratio {
-            Some(ratio) => format!("{} · {ratio}", edit.image_size.as_str()),
-            None => edit.image_size.as_str().to_owned(),
-        }),
-        Job::Recraft(RecraftOp::Generate { aspect_ratio, .. }) => Some(aspect_ratio.clone()),
-        Job::Recraft(RecraftOp::ImageToImage { strength, .. }) => {
-            Some(format!("strength {strength:.2}"))
-        }
-        Job::Recraft(_) => None,
-    }
-}
-
 /// One line per call, e.g. "Gemini gemini-nano-banana-3: edit from v1 · 2K · 3:2 · 1 result ·
 /// $0.05"
 fn summary(
     title: &str,
-    job: &Job,
+    job: &ImageJob,
     results: Option<usize>,
     cost: i64,
     note: Option<&str>,
 ) -> String {
     let mut parts = vec![title.to_owned()];
-    if let Some(params) = param_summary(job) {
+    if let Some(params) = job.param_summary() {
         parts.push(params);
     }
     match (results, note) {
@@ -2040,12 +1843,8 @@ mod tests {
 
     #[test]
     fn summaries() {
-        let edit = Job::Gemini(GeminiEdit {
-            instruction: "x".into(),
-            aspect_ratio: Some("3:2"),
-            image_size: GeminiSize::K2,
-            transparent: false,
-        });
+        // 3:2 at 2K
+        let edit = ImageJob::edit("x".into(), 1800, 1200, false);
         assert_eq!(
             summary(
                 "Gemini gemini-nano-banana-3: edit from v1",
@@ -2056,10 +1855,7 @@ mod tests {
             ),
             "Gemini gemini-nano-banana-3: edit from v1 · 2K · 3:2 · 1 result · $0.05"
         );
-        let generate = Job::Recraft(RecraftOp::Generate {
-            prompt: "x".into(),
-            aspect_ratio: "1:1".into(),
-        });
+        let generate = ImageJob::create("x".into(), Some("1:1".into()), 0, 0);
         assert_eq!(
             summary("Recraft: generate", &generate, Some(1), 35_000, None),
             "Recraft: generate · 1:1 · 1 result · $0.035"
@@ -2067,31 +1863,12 @@ mod tests {
         assert_eq!(
             summary(
                 "Recraft: remove background",
-                &Job::Recraft(RecraftOp::RemoveBackground),
+                &ImageJob::remove_background(),
                 None,
                 0,
                 Some("failed")
             ),
             "Recraft: remove background · failed · $0.00"
-        );
-    }
-
-    #[test]
-    fn no_picture_reasons() {
-        let output = |reason: Option<&str>, text: Option<&str>| gemini::GeminiOutput {
-            image: None,
-            finish_reason: reason.map(str::to_owned),
-            text: text.map(str::to_owned),
-            usage: None,
-        };
-        assert!(no_picture_text(&output(Some("IMAGE_SAFETY"), None)).contains("unsafe"));
-        assert_eq!(
-            no_picture_text(&output(Some("NO_IMAGE"), Some("Try again"))),
-            "Gemini made no picture (NO_IMAGE). It said: \"Try again\""
-        );
-        assert_eq!(
-            no_picture_text(&output(None, None)),
-            "Gemini made no picture"
         );
     }
 

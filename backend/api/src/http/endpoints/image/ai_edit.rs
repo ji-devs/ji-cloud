@@ -26,9 +26,8 @@ use crate::{
     extractor::{ScopeManageImage, TokenUserWithScope},
     service::{
         claude_tools::ClaudeTools,
-        gemini::Gemini,
-        image_ai_edit::{self as service, Services, TURN_DEADLINE},
-        recraft::Recraft,
+        image_ai_edit::{self as service, TURN_DEADLINE},
+        image_dispatch::ImageDispatch,
         s3,
         storage::{Bucket, FileStore},
         ServiceData,
@@ -40,17 +39,15 @@ pub const MESSAGE_BODY_LIMIT: usize = 8 * 1024 * 1024;
 
 type S3 = Option<ServiceData<s3::Client>>;
 
-/// What the AI-edit routes use: S3, Claude (the assistant), Gemini (edits) and, when its key is
-/// configured, Recraft (brand-new pictures).
+/// What the AI-edit routes use: S3, Claude (the assistant) and the image services: Gemini
+/// (edits) and, when its key is configured, Recraft (brand-new pictures).
 pub struct AiEditServices<'a> {
     /// Files
     pub s3: &'a s3::Client,
     /// The assistant, which dispatches each change
     pub claude: ClaudeTools,
-    /// Edits the picture
-    pub gemini: Gemini,
-    /// Generates a brand-new picture; `None` without `RECRAFT_API_KEY`
-    pub recraft: Option<Recraft>,
+    /// The image services
+    pub images: ImageDispatch,
 }
 
 /// The services the AI-edit routes need, checked in order: S3, the Claude key, the Gemini key.
@@ -61,13 +58,8 @@ pub fn ai_edit_services<'a>(
 ) -> Result<AiEditServices<'a>, ServiceKindError> {
     let s3 = s3.ok_or(ServiceKindError::S3)?;
     let claude = ClaudeTools::from_settings(settings).ok_or(ServiceKindError::Claude)?;
-    let gemini = Gemini::from_settings(settings).ok_or(ServiceKindError::Gemini)?;
-    Ok(AiEditServices {
-        s3,
-        claude,
-        gemini,
-        recraft: Recraft::from_settings(settings),
-    })
+    let images = ImageDispatch::from_settings(settings).ok_or(ServiceKindError::Gemini)?;
+    Ok(AiEditServices { s3, claude, images })
 }
 
 fn services<'a>(
@@ -182,10 +174,7 @@ async fn message(
         service::send_message(
             &db,
             &store,
-            &Services {
-                gemini: &ai.gemini,
-                recraft: ai.recraft.as_ref(),
-            },
+            &ai.images.services(),
             &ai.claude,
             image,
             session,
@@ -378,11 +367,12 @@ mod tests {
         );
         assert_eq!(kind(&settings(true, true), Some(&s3)), None);
         let without_recraft = ai_edit_services(&settings(true, true), Some(&s3)).unwrap();
-        assert!(without_recraft.recraft.is_none());
+        assert!(without_recraft.images.recraft.is_none());
         let mut with_recraft = settings(true, true);
         with_recraft.recraft_api_key = Some("key".to_owned());
         assert!(ai_edit_services(&with_recraft, Some(&s3))
             .unwrap()
+            .images
             .recraft
             .is_some());
     }

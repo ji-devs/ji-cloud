@@ -267,6 +267,18 @@ pub async fn save_job(
     Ok(())
 }
 
+/// Release the job's lease without saving (the request that held it was dropped).
+pub async fn release_job(pool: &PgPool, id: AiCreatorJobId) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"update ai_creator_job set running_until = null where id = $1"#,
+        id.0,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// The user's newest unfinished job for this JIG
 pub async fn unfinished_job(
     pool: &PgPool,

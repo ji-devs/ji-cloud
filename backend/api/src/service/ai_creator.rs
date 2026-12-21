@@ -522,7 +522,7 @@ pub async fn chat<M: ChatModel>(
     // §6.5: how many questions the sources support, once per set of sources
     if estimate_runs(&brief) {
         let (sources, documents, as_documents) =
-            sources_for_prompt(db, user_id, &brief.source_ids, false).await?;
+            sources_for_prompt(db, user_id, &brief.source_ids, false, false).await?;
         if !sources.is_empty() {
             let input = json!({ "material": material(&sources, &as_documents) });
             match call_json::<_, EstimateReply>(
@@ -815,6 +815,7 @@ pub async fn advance<M: ChatModel>(
         // missing, or another request holds the lease: report where it is
         return get_status(db, user_id, job_id).await;
     };
+    let lease = LeaseGuard::new(db, job.id);
     let mut state = read_state(&job.state);
     if !state.done {
         state.error = None;
@@ -837,7 +838,47 @@ pub async fn advance<M: ChatModel>(
         }
     }
     db::ai_creator::save_job(db, job.id, &serde_json::to_value(&state)?).await?;
+    lease.disarm();
     Ok(status(job.jig_id, &job.brief, &state))
+}
+
+/// Releases a claimed job's lease when `advance` ends without saving: an error, or the client
+/// disconnecting mid-step (actix then drops the handler's future), which would otherwise keep
+/// the job busy until the lease runs out. Disarmed once the job is saved (which releases it).
+struct LeaseGuard {
+    db: Option<PgPool>,
+    id: AiCreatorJobId,
+}
+
+impl LeaseGuard {
+    fn new(db: &PgPool, id: AiCreatorJobId) -> Self {
+        Self {
+            db: Some(db.clone()),
+            id,
+        }
+    }
+
+    fn disarm(mut self) {
+        self.db = None;
+    }
+}
+
+impl Drop for LeaseGuard {
+    fn drop(&mut self) {
+        let Some(db) = self.db.take() else {
+            return;
+        };
+        let id = self.id;
+        // one statement, not background work; a drop outside a runtime leaves the lease to
+        // expire
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                if let Err(err) = db::ai_creator::release_job(&db, id).await {
+                    log::warn!("AI Creator: couldn't release a dropped job's lease: {err:?}");
+                }
+            });
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -925,25 +966,58 @@ fn mostly_hebrew(text: &str) -> bool {
 /// The sources for a prompt, the PDF document blocks to send with it, and the ids of the
 /// sources sent as documents (whose text is then left out). PDFs go as documents when
 /// `all_pdfs` (the first batch), and always when their text is mostly Hebrew.
+///
+/// The mostly-Hebrew PDFs go with every call, so they come first and, when `shared` (another
+/// call with the same prompt and documents comes before or after this one), the last of them is
+/// marked for prompt caching: see [`cache_breakpoint`].
 async fn sources_for_prompt(
     db: &PgPool,
     user_id: UserId,
     ids: &[Uuid],
     all_pdfs: bool,
+    shared: bool,
 ) -> sqlx::Result<(Vec<db::ai_creator::StoredSource>, Vec<Value>, Vec<Uuid>)> {
     let sources = db::ai_creator::get_sources(db, user_id, ids, false).await?;
+    let resent: HashSet<Uuid> = sources
+        .iter()
+        .filter(|s| s.kind == "pdf" && mostly_hebrew(&s.text))
+        .map(|s| s.id)
+        .collect();
     let wanted: Vec<Uuid> = sources
         .iter()
-        .filter(|s| s.kind == "pdf" && (all_pdfs || mostly_hebrew(&s.text)))
+        .filter(|s| s.kind == "pdf" && (all_pdfs || resent.contains(&s.id)))
         .map(|s| s.id)
         .collect();
     if wanted.is_empty() {
         return Ok((sources, Vec::new(), Vec::new()));
     }
-    let pdfs: Vec<db::ai_creator::StoredSource> =
+    let mut pdfs: Vec<db::ai_creator::StoredSource> =
         db::ai_creator::get_sources(db, user_id, &wanted, true).await?;
-    let (blocks, as_documents) = document_blocks(&pdfs);
+    // the PDFs that go with every call first (a stable sort: otherwise in the sources' order)
+    pdfs.sort_by_key(|s| !resent.contains(&s.id));
+    let (mut blocks, as_documents) = document_blocks(&pdfs);
+    let sent_again: Vec<bool> = as_documents.iter().map(|id| resent.contains(id)).collect();
+    if let Some(i) = cache_breakpoint(&sent_again, shared) {
+        blocks[i]["cache_control"] = json!({ "type": "ephemeral" });
+    }
     Ok((sources, blocks, as_documents))
+}
+
+/// Which document block to mark for prompt caching (`cache_control`), given whether each block,
+/// in order, is sent again by every call (a mostly-Hebrew PDF) and whether another call with
+/// the same prompt and documents comes before or after this one (`shared`): the last of the
+/// leading sent-again blocks, so a later call that sends only those reads them from the cache.
+/// `None` when no block is sent again, or for a one-off call (a cache write costs 25% more
+/// than plain input).
+fn cache_breakpoint(sent_again: &[bool], shared: bool) -> Option<usize> {
+    if !shared {
+        return None;
+    }
+    sent_again
+        .iter()
+        .take_while(|again| **again)
+        .count()
+        .checked_sub(1)
 }
 
 /// The PDF document blocks for these sources (PDFs of at most 100 pages)
@@ -1001,10 +1075,12 @@ async fn run_step<M: ChatModel>(
             // 2. Write the bank, one batch at a time
             2 => {
                 let first_batch = state.questions.is_empty();
+                let want = (target.saturating_sub(state.questions.len())).min(BATCH);
+                // another batch comes before or after this one
+                let shared = !first_batch || target > state.questions.len() + want;
                 // PDFs go as documents in the first batch only
                 let (sources, documents, as_documents) =
-                    sources_for_prompt(db, user_id, &job.source_ids, first_batch).await?;
-                let want = (target.saturating_sub(state.questions.len())).min(BATCH);
+                    sources_for_prompt(db, user_id, &job.source_ids, first_batch, shared).await?;
                 let input = json!({
                     "topic": brief.topic_text(),
                     "age_ranges": names,
@@ -1277,16 +1353,22 @@ pub async fn regenerate<M: ChatModel>(
         }
     }
     let brief = &bank.brief;
-    let (sources, documents, as_documents) =
-        sources_for_prompt(db, user_id, &brief.source_ids, false).await?;
-    let sources_expired = !brief.source_ids.is_empty() && sources.is_empty();
-    let age_ranges = db::ai_creator::age_ranges(db).await?;
-    let names = age_names(brief, &age_ranges);
     let replace: Vec<&Question> = bank
         .questions
         .iter()
         .filter(|q| question_id.is_none_or(|id| q.id == id))
         .collect();
+    let (sources, documents, as_documents) = sources_for_prompt(
+        db,
+        user_id,
+        &brief.source_ids,
+        false,
+        replace.len() > REGENERATE_CHUNK,
+    )
+    .await?;
+    let sources_expired = !brief.source_ids.is_empty() && sources.is_empty();
+    let age_ranges = db::ai_creator::age_ranges(db).await?;
+    let names = age_names(brief, &age_ranges);
     let others: Vec<&Question> = bank
         .questions
         .iter()
@@ -1299,35 +1381,38 @@ pub async fn regenerate<M: ChatModel>(
     let material = material(&sources, &as_documents);
     let documents = &documents;
     // "Regenerate all": chunks written at once
-    let calls = replace.chunks(REGENERATE_CHUNK).map(|chunk| {
-        let input = json!({
-            "topic": brief.topic_text(),
-            "age_ranges": names,
-            "difficulty": brief.difficulty.unwrap_or(Difficulty::Medium),
-            "language": if brief.language == "he" { "Hebrew" } else { "English" },
-            "replace": chunk
-                .iter()
-                .map(|q| json!({ "id": q.id, "question": q.question, "answer": q.answer }))
-                .collect::<Vec<_>>(),
-            "others": others_json,
-            "one_word_answers": brief.activities.contains(&ModuleKind::WordPuzzles),
-            "general_knowledge": brief.allow_general_knowledge || sources.is_empty(),
-            "material": material,
-        });
-        async move {
-            let mut cost = 0;
-            let reply = call_json::<_, RewriteReply>(
-                &models.writer,
-                prompts::REGENERATE,
-                &input,
-                documents,
-                &mut cost,
-            )
-            .await;
-            (reply, cost)
-        }
-    });
-    let results = futures::future::join_all(calls).await;
+    let calls: Vec<_> = replace
+        .chunks(REGENERATE_CHUNK)
+        .map(|chunk| {
+            let input = json!({
+                "topic": brief.topic_text(),
+                "age_ranges": names,
+                "difficulty": brief.difficulty.unwrap_or(Difficulty::Medium),
+                "language": if brief.language == "he" { "Hebrew" } else { "English" },
+                "replace": chunk
+                    .iter()
+                    .map(|q| json!({ "id": q.id, "question": q.question, "answer": q.answer }))
+                    .collect::<Vec<_>>(),
+                "others": others_json,
+                "one_word_answers": brief.activities.contains(&ModuleKind::WordPuzzles),
+                "general_knowledge": brief.allow_general_knowledge || sources.is_empty(),
+                "material": material,
+            });
+            async move {
+                let mut cost = 0;
+                let reply = call_json::<_, RewriteReply>(
+                    &models.writer,
+                    prompts::REGENERATE,
+                    &input,
+                    documents,
+                    &mut cost,
+                )
+                .await;
+                (reply, cost)
+            }
+        })
+        .collect();
+    let results = first_alone(calls, !documents.is_empty()).await;
     let cost: i64 = results.iter().map(|(_, cost)| cost).sum();
     if cost > 0 {
         log::info!("AI Creator regenerate cost {cost} µ$");
@@ -1356,6 +1441,21 @@ pub async fn regenerate<M: ChatModel>(
         changed,
         sources_expired,
     })
+}
+
+/// Run the calls at once; with `first_alone` (they send documents), the first one alone
+/// first, so it writes the documents to the prompt cache and the rest read them from it.
+async fn first_alone<F: std::future::Future>(calls: Vec<F>, first_alone: bool) -> Vec<F::Output> {
+    if !first_alone {
+        return futures::future::join_all(calls).await;
+    }
+    let mut calls = calls.into_iter();
+    let mut results = Vec::new();
+    if let Some(first) = calls.next() {
+        results.push(first.await);
+    }
+    results.extend(futures::future::join_all(calls).await);
+    results
 }
 
 /// The questions of every usable reply. An upstream failure fails it all; unusable replies
@@ -1526,6 +1626,19 @@ mod tests {
         assert!(mostly_hebrew("[Page 1]\nהכונח גח לש תורונה 8 םימי"));
         assert!(!mostly_hebrew("[Page 1]\nChanukah lasts eight days. נר"));
         assert!(!mostly_hebrew(""));
+    }
+
+    #[test]
+    fn caches_documents_sent_again() {
+        // a later batch or a regenerate chunk: only mostly-Hebrew PDFs, the last one marked
+        assert_eq!(cache_breakpoint(&[true], true), Some(0));
+        assert_eq!(cache_breakpoint(&[true, true], true), Some(1));
+        // the first batch: the Hebrew PDFs (first) are the prefix later batches send again
+        assert_eq!(cache_breakpoint(&[true, false, false], true), Some(0));
+        // nothing sent again (the first batch's other PDFs), or a one-off call
+        assert_eq!(cache_breakpoint(&[false, false], true), None);
+        assert_eq!(cache_breakpoint(&[], true), None);
+        assert_eq!(cache_breakpoint(&[true, true], false), None);
     }
 
     #[test]
