@@ -20,6 +20,9 @@ use components::module::_common::play::prelude::*;
 use utils::prelude::*;
 
 use super::game::state::Game;
+use components::module::_groups::cards::play::assess_review::dealt_pair_indices;
+use shared::domain::jig::QuestionId;
+use std::{cell::RefCell, collections::VecDeque};
 
 pub struct Base {
     pub module_id: ModuleId,
@@ -32,6 +35,11 @@ pub struct Base {
     pub feedback_signal: Mutable<Option<ModuleAssist>>,
     pub settings: PlayerSettings,
     pub raw_pairs: Vec<CardPair>,
+    /// Assess & Review JIGs: the question id of each pair
+    pub question_ids: Vec<QuestionId>,
+    /// Assess & Review JIGs: the dealt pairs (indices into `raw_pairs`) in groups of
+    /// `n_choices`, one group per round, each pair matched once; `None` outside a dealt play
+    pub dealt_groups: Option<RefCell<VecDeque<Vec<usize>>>>,
     pub phase: Mutable<Phase>,
     pub module_phase: Mutable<ModulePlayPhase>,
     pub play_report: Mutable<JigPlaySessionMatching>,
@@ -57,6 +65,17 @@ impl Base {
 
         let content = raw.content.unwrap_ji();
 
+        // Assess & Review JIGs: the dealt pairs in disjoint groups, one per round (the deal is
+        // already in random order)
+        let mut settings = content.player_settings;
+        let dealt_groups = dealt_pair_indices(&content.base.question_ids).map(|dealt| {
+            let size = (settings.n_choices as usize).max(1);
+            let groups: VecDeque<Vec<usize>> =
+                dealt.chunks(size).map(|chunk| chunk.to_vec()).collect();
+            settings.n_rounds = groups.len() as u32;
+            RefCell::new(groups)
+        });
+
         let _self = Rc::new(Self {
             module_id,
             stable_module_id,
@@ -66,8 +85,10 @@ impl Base {
             instructions: content.base.instructions,
             feedback: content.base.feedback,
             feedback_signal: Mutable::new(None),
-            settings: content.player_settings,
+            settings,
             raw_pairs: content.base.pairs,
+            question_ids: content.base.question_ids,
+            dealt_groups,
             module_phase: init_args.play_phase,
             phase: Mutable::new(Phase::Init),
             play_report: Mutable::new(JigPlaySessionMatching::new(stable_module_id)),

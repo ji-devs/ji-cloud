@@ -89,6 +89,10 @@ impl Sidebar {
                                     .prop_signal("selected", state.player_state.active_module.signal().map(move |active_module_index| {
                                         Some(i) == active_module_index
                                     }))
+                                    // Assess & Review plays skip activities that got no questions
+                                    .visible_signal(state.player_state.assess_review_version.signal().map(clone!(state => move |_| {
+                                        !state.player_state.assess_review_skips(i)
+                                    })))
                                     .event(clone!(state => move |_: events::Click| {
                                         state.player_state.active_module.set(Some(i));
                                     }))

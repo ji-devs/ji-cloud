@@ -15,6 +15,41 @@ use wasm_bindgen::prelude::*;
 
 pub const VIDEO_PLAYBACK_SESSION_PARAM: &str = "video_playback_session";
 
+/// Assess & Review JIGs: the question ids dealt to the module for this play, comma-separated
+pub const ASSESS_REVIEW_DEAL_PARAM: &str = "ar_deal";
+
+/// Assess & Review JIGs: the seed of this play's deal
+pub const ASSESS_REVIEW_SEED_PARAM: &str = "ar_seed";
+
+/// The deal a module player got in its URL, in an Assess & Review JIG.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AssessReviewDeal {
+    /// The dealt question ids, in play order
+    pub question_ids: Vec<shared::domain::jig::QuestionId>,
+    /// The seed of the deal (within `u32`)
+    pub seed: u64,
+}
+
+impl AssessReviewDeal {
+    /// The deal in the current URL, if any
+    pub fn from_url() -> Option<Self> {
+        let deal = crate::routes::get_param(ASSESS_REVIEW_DEAL_PARAM)?;
+        let question_ids = deal
+            .split(',')
+            .filter_map(|id| id.trim().parse().ok())
+            .collect::<Vec<_>>();
+        let seed = crate::routes::get_param(ASSESS_REVIEW_SEED_PARAM)
+            .and_then(|seed| seed.parse().ok())
+            .unwrap_or(1);
+        Some(Self { question_ids, seed })
+    }
+
+    /// The seed cut to `u32`, as the Word Puzzles generators take it
+    pub fn seed_u32(&self) -> u32 {
+        (self.seed & u32::MAX as u64) as u32
+    }
+}
+
 pub const IFRAME_DATA_PARAM: &str = "iframe_data";
 
 #[derive(Clone, Debug, Copy, Eq, PartialEq)]
@@ -241,6 +276,8 @@ pub enum ModuleToJigEditorMessage {
 #[derive(Debug, Serialize, Deserialize)]
 pub enum ModuleToAssetEditorMessage {
     Publish,
+    /// Assess & Review JIGs: open the JIG's question bank
+    OpenQuestionBank,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

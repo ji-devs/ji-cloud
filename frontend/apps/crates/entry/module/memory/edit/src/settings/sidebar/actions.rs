@@ -69,11 +69,13 @@ impl SidebarSettings {
                         Some(self.base.extra.settings.pairs_to_display.get())
                     }
             }
-        })
+        });
+        self.base.refresh_per_play();
     }
 
     /// Returns `false` if the teacher attempted to set the pairs to more than [`MAX_LIST_WORDS`].
     pub fn set_pairs_to_display(&self, pairs_to_display: u32) -> bool {
+        let pairs_to_display = self.base.clamp_per_play(pairs_to_display);
         let pairs_len = self.base.pairs.lock_ref().len() as u32;
 
         let mut more_than_max = false;
@@ -111,6 +113,8 @@ impl SidebarSettings {
                     }
             }
         });
+
+        self.base.refresh_per_play();
 
         more_than_max
     }

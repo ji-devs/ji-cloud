@@ -202,6 +202,12 @@ pub trait BaseExt<Step: StepExt> {
     /// Whether the step in the modules sidebar can be changed
     fn allowed_step_change(&self, from: Step, to: Step) -> bool;
 
+    /// Whether a step is locked: shown with a lock in the step bar, and never opened.
+    /// (Assess & Review JIGs lock the Content step of card activities.)
+    fn is_step_locked(&self, _step: Step) -> bool {
+        false
+    }
+
     /// A signal used to determine whether the module navigation can proceed to the next tab/step
     fn can_continue_next(&self) -> Self::CanContinueSignal;
 

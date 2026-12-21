@@ -112,6 +112,8 @@ impl DebugSettings {
                 step1_tab: Some(MenuTabKind::Text),
                 step2_tab: Some(MenuTabKind::Theme),
                 step3_tab: Some(MenuTabKind::PlaySettings),
+                // `?assess_review` acts as an activity of an Assess & Review JIG
+                assess_review: utils::routes::get_param("assess_review").is_some(),
             }),
             step: Some(Step::One),
             skip_save: true,

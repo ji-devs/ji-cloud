@@ -351,6 +351,10 @@ pub enum JigEditRoute {
     Landing,
     Module(ModuleId),
     Publish,
+    /// Assess & Review JIGs: the question bank (AR7)
+    QuestionBank,
+    /// Assess & Review JIGs: the settings (AR8)
+    AssessReview,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -649,6 +653,18 @@ impl Route {
             ["asset", "edit", "jig", jig_id, "publish"] => Self::Asset(AssetRoute::Edit(
                 AssetEditRoute::Jig(JigId::from_str(jig_id).unwrap_ji(), JigEditRoute::Publish),
             )),
+            ["asset", "edit", "jig", jig_id, "question-bank"] => {
+                Self::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+                    JigId::from_str(jig_id).unwrap_ji(),
+                    JigEditRoute::QuestionBank,
+                )))
+            }
+            ["asset", "edit", "jig", jig_id, "assess-review"] => {
+                Self::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+                    JigId::from_str(jig_id).unwrap_ji(),
+                    JigEditRoute::AssessReview,
+                )))
+            }
             ["asset", "edit", "jig", "debug"] => Self::Asset(AssetRoute::Edit(
                 AssetEditRoute::Jig(JigId::from_u128(0), JigEditRoute::Landing),
             )),
@@ -1053,6 +1069,12 @@ impl From<&Route> for String {
                         }
                         JigEditRoute::Publish => {
                             format!("/asset/edit/jig/{}/publish", jig_id.0)
+                        }
+                        JigEditRoute::QuestionBank => {
+                            format!("/asset/edit/jig/{}/question-bank", jig_id.0)
+                        }
+                        JigEditRoute::AssessReview => {
+                            format!("/asset/edit/jig/{}/assess-review", jig_id.0)
                         }
                     },
                     AssetEditRoute::Resource(resource_id, route) => match route {

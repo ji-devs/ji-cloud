@@ -303,3 +303,4 @@ make_custom_event_serde!("custom-confirm", CustomConfirm, CustomConfirmData);
 pub struct CustomCancelData;
 
 make_custom_event_serde!("custom-cancel", CustomCancel, CustomCancelData);
+make_custom_event!(AssessReviewEditBank, "edit-bank");

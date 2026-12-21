@@ -14,6 +14,7 @@ impl SidebarSettings {
     }
 
     pub fn set_view_pairs(&self, view_pairs: u32) {
+        let view_pairs = self.base.clamp_per_play(view_pairs);
         let total_pairs = self.base.pairs.lock_ref().len() as u32;
         let view_pairs = total_pairs.min(view_pairs);
 
@@ -23,7 +24,8 @@ impl SidebarSettings {
             if let Some(content) = &mut raw.content {
                 content.player_settings.view_pairs = Some(view_pairs);
             }
-        })
+        });
+        self.base.refresh_per_play();
     }
 
     pub fn set_view_all(&self, view_all: bool) {
@@ -33,7 +35,8 @@ impl SidebarSettings {
             if let Some(content) = &mut raw.content {
                 content.player_settings.view_pairs = None;
             }
-        })
+        });
+        self.base.refresh_per_play();
     }
 
     pub fn toggle_swap(&self) {

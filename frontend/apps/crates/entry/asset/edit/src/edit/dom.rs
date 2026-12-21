@@ -61,6 +61,10 @@ impl AssetEditState {
                                 JigEditRoute::Publish => {
                                     Some(Publish::new(Rc::clone(&state)).render())
                                 }
+                                // Assess & Review views (milestone 5)
+                                JigEditRoute::QuestionBank | JigEditRoute::AssessReview => {
+                                    Some(ModuleSelection::new(&state).render())
+                                }
                             }
                         },
                         AssetEditRoute::Resource(_resource_id, resource_edit_route) => {

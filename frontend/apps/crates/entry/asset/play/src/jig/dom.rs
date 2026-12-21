@@ -261,6 +261,10 @@ impl JigPlayer {
                                                 .spa_iframe(&route);
                                             let url = web_sys::Url::new(&url).unwrap_ji();
                                             url.search_params().set(utils::iframe::VIDEO_PLAYBACK_SESSION_PARAM, &state.video_session.borrow());
+                                            if let Some((deal, seed)) = state.assess_review_params(active_module.stable_id) {
+                                                url.search_params().set(utils::iframe::ASSESS_REVIEW_DEAL_PARAM, &deal);
+                                                url.search_params().set(utils::iframe::ASSESS_REVIEW_SEED_PARAM, &seed.to_string());
+                                            }
                                             url.href()
                                         },
                                     }

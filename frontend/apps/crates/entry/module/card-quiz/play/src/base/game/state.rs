@@ -1,6 +1,7 @@
 use crate::base::state::Base;
 use components::audio::mixer::AudioHandle;
 use components::module::_groups::cards::lookup::Side;
+use components::module::_groups::cards::play::assess_review::answer_key;
 use dominator_helpers::futures::AsyncLoader;
 use futures_signals::signal::Mutable;
 use rand::prelude::*;
@@ -88,13 +89,44 @@ impl Current {
         //remove our target from potential choices
         let target = remaining.pop().unwrap_ji();
 
-        //first get all the potential choices
-        let mut others: Vec<&CardPairId> = remaining.iter().chain(used.iter()).collect();
-        //shuffle them up
-        others.shuffle(rng);
-
         //take just what we need
-        let mut others: Vec<CardPairId> = others.into_iter().take(amount - 1).cloned().collect();
+        let mut others: Vec<CardPairId> = if game.base.dealt.is_some() {
+            // Assess & Review JIGs: wrong choices may come from any pair of the module, but
+            // never one with the same answer as the target
+            let target_answer = answer_key(&game.base.raw_pairs[target.0.pair_id]);
+            let mut others: Vec<CardPairId> = game
+                .base
+                .raw_pairs
+                .iter()
+                .enumerate()
+                .filter(|(index, pair)| {
+                    *index != target.0.pair_id
+                        && (target_answer.is_none() || answer_key(pair) != target_answer)
+                })
+                .map(|(index, pair)| {
+                    CardPairId(
+                        CardId {
+                            card: pair.0.clone(),
+                            pair_id: index,
+                        },
+                        CardId {
+                            card: pair.1.clone(),
+                            pair_id: index,
+                        },
+                    )
+                })
+                .collect();
+            others.shuffle(rng);
+            others.truncate(amount - 1);
+            others
+        } else {
+            //first get all the potential choices
+            let mut others: Vec<&CardPairId> = remaining.iter().chain(used.iter()).collect();
+            //shuffle them up
+            others.shuffle(rng);
+
+            others.into_iter().take(amount - 1).cloned().collect()
+        };
 
         //add in our target
         others.push(target.clone());

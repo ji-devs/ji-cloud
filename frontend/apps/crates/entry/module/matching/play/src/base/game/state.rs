@@ -1,6 +1,7 @@
 use super::card::state::*;
 use crate::base::state::Base;
 use components::audio::mixer::AudioHandle;
+use components::module::_groups::cards::play::assess_review::question_id;
 use dominator_helpers::futures::AsyncLoader;
 use futures_signals::signal::Mutable;
 use itertools::Itertools;
@@ -72,25 +73,46 @@ impl Current {
         // which can be useful for educational purposes
         // even though it technically isn't in play settings yet
 
-        //remove our target from potential choices
-        let target = remaining.pop().unwrap_ji();
+        let dealt_group = game
+            .base
+            .dealt_groups
+            .as_ref()
+            .and_then(|groups| groups.borrow_mut().pop_front());
 
-        //first get all the potential choices
-        let mut others: Vec<&CardPairId> = remaining.iter().chain(used.iter()).collect();
-        //shuffle them up
-        others.shuffle(rng);
+        let others: Vec<CardPairId> = match dealt_group {
+            // Assess & Review JIGs: this round's group of dealt pairs
+            Some(group) => group
+                .into_iter()
+                .map(|index| {
+                    let pair = &game.base.raw_pairs[index];
+                    CardPairId(pair.0.clone(), pair.1.clone(), index)
+                })
+                .collect(),
+            None => {
+                //remove our target from potential choices
+                let target = remaining.pop().unwrap_ji();
 
-        //take just what we need
-        let mut others: Vec<CardPairId> = others.into_iter().take(amount - 1).cloned().collect();
+                //first get all the potential choices
+                let mut others: Vec<&CardPairId> = remaining.iter().chain(used.iter()).collect();
+                //shuffle them up
+                others.shuffle(rng);
 
-        //add in our target
-        others.push(target.clone());
+                //take just what we need
+                let mut others: Vec<CardPairId> =
+                    others.into_iter().take(amount - 1).cloned().collect();
 
-        //re-shuffle to move it
-        others.shuffle(rng);
+                //add in our target
+                others.push(target.clone());
 
-        //add the target to the used buffer
-        used.push(target);
+                //re-shuffle to move it
+                others.shuffle(rng);
+
+                //add the target to the used buffer
+                used.push(target);
+
+                others
+            }
+        };
 
         // clone into top/bottom
         let mut top: Vec<(usize, Rc<CardTop>)> = others
@@ -120,7 +142,7 @@ impl Current {
                     *i,
                     JigPlaySessionMatchingCard {
                         failed_tries: 0,
-                        question_id: None,
+                        question_id: question_id(&game.base.question_ids, *i),
                         // succeeded: false,
                     },
                 )

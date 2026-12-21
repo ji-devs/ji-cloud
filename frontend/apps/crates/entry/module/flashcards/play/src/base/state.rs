@@ -11,6 +11,7 @@ use futures_signals::signal::{Mutable, ReadOnlyMutable};
 use std::rc::Rc;
 
 use components::module::_common::play::prelude::*;
+use components::module::_groups::cards::play::assess_review::dealt_pair_indices;
 use utils::prelude::*;
 
 use super::game::state::Game;
@@ -48,7 +49,17 @@ impl Base {
             ..
         } = init_args;
 
-        let content = raw.content.unwrap_ji();
+        let mut content = raw.content.unwrap_ji();
+
+        // Assess & Review JIGs: exactly the dealt pairs
+        if let Some(dealt) = dealt_pair_indices(&content.base.question_ids) {
+            let pairs = std::mem::take(&mut content.base.pairs);
+            content.base.pairs = dealt
+                .iter()
+                .filter_map(|index| pairs.get(*index).cloned())
+                .collect();
+            content.player_settings.view_pairs = Some(content.base.pairs.len() as u32);
+        }
 
         let _self = Rc::new(Self {
             module_id,
