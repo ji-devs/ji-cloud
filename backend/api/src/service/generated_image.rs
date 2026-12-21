@@ -27,15 +27,56 @@ impl GeneratedImage {
     }
 
     /// A PNG is kept as sent (never decoded); any other format a service sends (Gemini sends
-    /// opaque results as JPEG) is decoded and re-encoded as PNG. CPU work: call it off the async
-    /// threads. `None` if the bytes aren't a picture.
+    /// opaque results as JPEG) is decoded and re-encoded as PNG: RGB when it has no alpha
+    /// channel (a quarter smaller than RGBA). CPU work: call it off the async threads. `None` if
+    /// the bytes aren't a picture.
     #[must_use]
     pub fn from_any(bytes: Vec<u8>) -> Option<Self> {
         if png_info(&bytes).is_some() {
             return Self::from_png(bytes);
         }
         let decoded = image::load_from_memory(&bytes).ok()?;
-        encode_rgba(decoded.to_rgba8()).ok()
+        if decoded.color().has_alpha() {
+            return encode_rgba(decoded.to_rgba8()).ok();
+        }
+        let rgb = decoded.to_rgb8();
+        let (width, height) = rgb.dimensions();
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(rgb)
+            .write_to(&mut png, image::ImageOutputFormat::Png)
+            .ok()?;
+        Some(Self {
+            png,
+            width,
+            height,
+            has_alpha: false,
+        })
+    }
+}
+
+impl GeneratedImage {
+    /// The picture at exactly `width`×`height`: scaled to cover that size, then trimmed evenly
+    /// from the centre (an image service draws only fixed shapes, a few percent off the
+    /// session's; stretching would distort it). Kept as is when it's already that size, or the
+    /// size isn't known (0). CPU work: call it off the async threads.
+    pub fn fit_to(self, width: u32, height: u32) -> Result<Self, image::ImageError> {
+        if width == 0 || height == 0 || (self.width, self.height) == (width, height) {
+            return Ok(self);
+        }
+        let decoded = image::load_from_memory(&self.png)?;
+        let fitted = decoded.resize_to_fill(width, height, image::imageops::FilterType::Lanczos3);
+        if self.has_alpha {
+            return encode_rgba(fitted.to_rgba8());
+        }
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(fitted.to_rgb8())
+            .write_to(&mut png, image::ImageOutputFormat::Png)?;
+        Ok(Self {
+            png,
+            width,
+            height,
+            has_alpha: false,
+        })
     }
 }
 
@@ -132,8 +173,35 @@ mod tests {
             .unwrap();
         let out = GeneratedImage::from_any(jpeg).unwrap();
         assert_eq!((out.width, out.height, out.has_alpha), (8, 6, false));
-        assert!(png_info(&out.png).is_some());
+        // stored as RGB, not RGBA (colour type 2)
+        assert_eq!(png_info(&out.png), Some((8, 6, false)));
+        assert_eq!(out.png[25], 2);
         assert!(GeneratedImage::from_any(b"nope".to_vec()).is_none());
+    }
+
+    #[test]
+    fn fits_to_an_exact_size() {
+        // 16:9 from a service, fitted to a 953x512 source: exact, not stretched
+        let wide = encode_rgba(image::RgbaImage::from_pixel(
+            1344,
+            756,
+            image::Rgba([10, 20, 30, 0]),
+        ))
+        .unwrap();
+        let out = wide.clone().fit_to(953, 512).unwrap();
+        assert_eq!(png_info(&out.png), Some((953, 512, true)));
+        assert_eq!((out.width, out.height, out.has_alpha), (953, 512, true));
+        // smaller than the source: scaled up
+        let out = wide.clone().fit_to(2000, 1500).unwrap();
+        assert_eq!((out.width, out.height), (2000, 1500));
+        // already that size, or no size known: untouched
+        let png = wide.png.clone();
+        assert_eq!(wide.clone().fit_to(1344, 756).unwrap().png, png);
+        assert_eq!(wide.fit_to(0, 0).unwrap().png, png);
+        // opaque stays RGB
+        let opaque = GeneratedImage::from_png(rgb_png()).unwrap();
+        let out = opaque.fit_to(10, 8).unwrap();
+        assert_eq!(png_info(&out.png), Some((10, 8, false)));
     }
 
     #[test]

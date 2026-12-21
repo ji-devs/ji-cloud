@@ -11,14 +11,14 @@
 
 use serde_json::{json, Value};
 
-use crate::service::recraft::GENERATE_ASPECT_RATIOS;
-
 /// New images per message: one change, one new image
 pub const MAX_EDITS_PER_TURN: usize = 1;
 /// Tool calls per message: a failed one may be tried once more
 pub const MAX_ATTEMPTS_PER_TURN: usize = 2;
 /// Longest instruction or prompt, in characters
 pub const MAX_PROMPT_CHARS: usize = 4000;
+/// The sides an asked-for size may have, in pixels
+pub const SIDE_RANGE: (u32, u32) = (64, 4096);
 
 /// The edit tool's name (Gemini)
 pub const EDIT_IMAGE: &str = "edit_image";
@@ -57,9 +57,10 @@ one that keeps nothing of the current picture (\"start over\", \"make a whole ne
 `prompt` describes the whole new picture: its subject, composition and style or medium. Match \
 the library image's style unless the admin asks otherwise (for clip-art, drawings, icons or \
 stickers e.g. \"flat vector clip-art illustration, clean bold shapes, simple shading\"; for a \
-sticker add \"isolated on a plain white background\"). The new picture keeps the current one's \
-shape unless you pass `aspect_ratio`. If in doubt, edit instead: changing what's in the picture, \
-even a lot, is an edit.";
+sticker add \"isolated on a plain white background\"). If in doubt, edit instead: changing \
+what's in the picture, even a lot, is an edit.";
+
+const SIZE: &str = "Size: a new version is exactly the size of the picture it's made from, unless the admin asks for another size or shape. Then pass `width` and `height` (pixels, 64 to 4096 a side), worked out from the current picture's size: exact numbers when given (\"make it 800x600\"); otherwise from the words (\"expand it to show more of the landscape\" or \"make it wider\": keep the height and widen, e.g. by half; \"make it square\": the longer side squared, extending the scene; \"half the size\": both sides halved). When the shape grows, tell Gemini in the instruction to extend the scene naturally into the new space (or to recompose, if that's what the admin wants). Later versions keep the new size.";
 
 const NO_GENERATE: &str = "\
 There is no tool to generate a brand-new picture here. When the admin wants one, use edit_image \
@@ -88,7 +89,7 @@ pub fn system_prompt(available: Available) -> String {
     } else {
         format!("Your tool:\n{EDIT_TOOL}\n\n{NO_GENERATE}")
     };
-    format!("{INTRO}\n\n{tools}\n\n{RULES}")
+    format!("{INTRO}\n\n{tools}\n\n{SIZE}\n\n{RULES}")
 }
 
 /// The tool definitions sent with every request.
@@ -108,6 +109,18 @@ pub fn definitions(available: Available) -> Vec<Value> {
                 "variation": {
                     "type": "string",
                     "description": "The version to edit, e.g. \"Source\" or \"v2\". Defaults to the current picture."
+                },
+                "width": {
+                    "type": "integer",
+                    "minimum": SIDE_RANGE.0,
+                    "maximum": SIDE_RANGE.1,
+                    "description": "Only when the admin asks for another size or shape: the new version's width in pixels (with `height`). Defaults to the picture's own."
+                },
+                "height": {
+                    "type": "integer",
+                    "minimum": SIDE_RANGE.0,
+                    "maximum": SIDE_RANGE.1,
+                    "description": "Only when the admin asks for another size or shape: the new version's height in pixels (with `width`). Defaults to the picture's own."
                 }
             },
             "required": ["instruction"]
@@ -125,10 +138,17 @@ pub fn definitions(available: Available) -> Vec<Value> {
                         "maxLength": MAX_PROMPT_CHARS,
                         "description": "A complete description of the whole new picture: subject, composition, style or medium."
                     },
-                    "aspect_ratio": {
-                        "type": "string",
-                        "enum": GENERATE_ASPECT_RATIOS,
-                        "description": "The new picture's shape, width:height. Defaults to the current picture's."
+                    "width": {
+                        "type": "integer",
+                        "minimum": SIDE_RANGE.0,
+                        "maximum": SIDE_RANGE.1,
+                        "description": "Only when the admin asks for another size or shape: the new version's width in pixels (with `height`). Defaults to the picture's own."
+                    },
+                    "height": {
+                        "type": "integer",
+                        "minimum": SIDE_RANGE.0,
+                        "maximum": SIDE_RANGE.1,
+                        "description": "Only when the admin asks for another size or shape: the new version's height in pixels (with `width`). Defaults to the picture's own."
                     }
                 },
                 "required": ["prompt"]
@@ -147,13 +167,15 @@ pub enum ToolCall {
         instruction: String,
         /// The variation label to edit, when given
         variation: Option<String>,
+        /// The new version's width and height, when the admin asked for another size
+        size: Option<(u32, u32)>,
     },
     /// Generate a brand-new picture with Recraft
     Generate {
         /// The whole new picture
         prompt: String,
-        /// One of [`GENERATE_ASPECT_RATIOS`], when given
-        aspect_ratio: Option<String>,
+        /// The new version's width and height, when the admin asked for another size
+        size: Option<(u32, u32)>,
     },
 }
 
@@ -166,6 +188,27 @@ fn text_field(input: &Value, field: &str) -> Result<String, String> {
         return Err(format!("`{field}` is over {MAX_PROMPT_CHARS} characters"));
     }
     Ok(text)
+}
+
+/// `width` and `height`: both or neither, each in [`SIDE_RANGE`]
+fn size_fields(input: &Value) -> Result<Option<(u32, u32)>, String> {
+    let (low, high) = SIDE_RANGE;
+    let side = |field: &str| -> Result<Option<u32>, String> {
+        match &input[field] {
+            Value::Null => Ok(None),
+            value => value
+                .as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+                .filter(|n| (low..=high).contains(n))
+                .map(Some)
+                .ok_or_else(|| format!("`{field}` must be a whole number from {low} to {high}")),
+        }
+    };
+    match (side("width")?, side("height")?) {
+        (Some(width), Some(height)) => Ok(Some((width, height))),
+        (None, None) => Ok(None),
+        _ => Err("give both `width` and `height`, or neither".to_owned()),
+    }
 }
 
 fn optional_field(input: &Value, field: &str) -> Option<String> {
@@ -182,23 +225,12 @@ pub fn parse(name: &str, input: &Value, available: Available) -> Result<ToolCall
         EDIT_IMAGE => Ok(ToolCall::Edit {
             instruction: text_field(input, "instruction")?,
             variation: optional_field(input, "variation"),
+            size: size_fields(input)?,
         }),
-        GENERATE_IMAGE if available.generate => {
-            let prompt = text_field(input, "prompt")?;
-            let aspect_ratio = optional_field(input, "aspect_ratio");
-            if let Some(ratio) = &aspect_ratio {
-                if !GENERATE_ASPECT_RATIOS.contains(&ratio.as_str()) {
-                    return Err(format!(
-                        "`aspect_ratio` must be one of {}",
-                        GENERATE_ASPECT_RATIOS.join(", ")
-                    ));
-                }
-            }
-            Ok(ToolCall::Generate {
-                prompt,
-                aspect_ratio,
-            })
-        }
+        GENERATE_IMAGE if available.generate => Ok(ToolCall::Generate {
+            prompt: text_field(input, "prompt")?,
+            size: size_fields(input)?,
+        }),
         _ => Err(format!(
             "there is no tool called {name}; the tools are {}",
             definitions(available)
@@ -227,18 +259,37 @@ mod tests {
             ),
             Ok(ToolCall::Edit {
                 instruction: "make the iris green".into(),
-                variation: Some("v1".into())
+                variation: Some("v1".into()),
+                size: None,
             })
         );
         assert_eq!(
             parse(
-                GENERATE_IMAGE,
-                &json!({"prompt": "a lion", "aspect_ratio": "3:2"}),
+                EDIT_IMAGE,
+                &json!({"instruction": "show more landscape", "width": 1500, "height": 512}),
                 BOTH
             ),
+            Ok(ToolCall::Edit {
+                instruction: "show more landscape".into(),
+                variation: None,
+                size: Some((1500, 512)),
+            })
+        );
+        // both or neither, whole numbers in range
+        for bad in [
+            json!({"instruction": "x", "width": 800}),
+            json!({"instruction": "x", "width": 800, "height": 10}),
+            json!({"instruction": "x", "width": 5000, "height": 800}),
+            json!({"instruction": "x", "width": 800.5, "height": 600}),
+            json!({"instruction": "x", "width": "800", "height": 600}),
+        ] {
+            assert!(parse(EDIT_IMAGE, &bad, BOTH).is_err(), "{bad}");
+        }
+        assert_eq!(
+            parse(GENERATE_IMAGE, &json!({"prompt": " a lion "}), BOTH),
             Ok(ToolCall::Generate {
                 prompt: "a lion".into(),
-                aspect_ratio: Some("3:2".into())
+                size: None,
             })
         );
         assert!(parse(EDIT_IMAGE, &json!({}), BOTH).is_err());
@@ -246,12 +297,6 @@ mod tests {
         assert!(parse(
             EDIT_IMAGE,
             &json!({"instruction": "x".repeat(MAX_PROMPT_CHARS + 1)}),
-            BOTH
-        )
-        .is_err());
-        assert!(parse(
-            GENERATE_IMAGE,
-            &json!({"prompt": "x", "aspect_ratio": "7:3"}),
             BOTH
         )
         .is_err());
