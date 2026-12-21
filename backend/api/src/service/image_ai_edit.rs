@@ -1008,6 +1008,8 @@ struct Turn<'a, S, R, C> {
     recraft_calls: usize,
     /// New images made this turn
     edits: usize,
+    /// `edit_image` calls tried this turn (a failed one may be retried once)
+    attempts: usize,
     texts: Vec<String>,
 }
 
@@ -1157,6 +1159,7 @@ where id = $1 and status = $4
         files: HashMap::new(),
         recraft_calls: 0,
         edits: 0,
+        attempts: 0,
         texts: Vec::new(),
     };
     let outcome = match turn.run_turn(&text).await {
@@ -1432,6 +1435,13 @@ limit $3
                 true,
             )));
         }
+        if self.attempts >= tools::MAX_ATTEMPTS_PER_TURN {
+            return Ok(Ok((
+                "No more tries this message: tell the admin it didn't work and to try again."
+                    .to_owned(),
+                true,
+            )));
+        }
         let call = match tools::parse(name, input) {
             Ok(call) => call,
             Err(message) => return Ok(Ok((message, true))),
@@ -1459,7 +1469,7 @@ limit $3
                 }
             }
         };
-        self.edits += 1;
+        self.attempts += 1;
 
         let png = self.file(&from).await?;
         let mut image = match self.recorded_call(&call.op, &from.label(), png).await? {
@@ -1474,6 +1484,13 @@ limit $3
                 .recorded_call(&RecraftOp::RemoveBackground, &from.label(), png)
                 .await?
             {
+                // out of time: the result is paid for, so keep it (opaque) and stop
+                Err(Interrupt::TimedOut) => {
+                    let label = self.add_variation(&from, image, true).await?;
+                    self.edits += 1;
+                    self.set_results(&label).await?;
+                    return Ok(Err(Interrupt::TimedOut));
+                }
                 Err(interrupt) => return Ok(Err(interrupt)),
                 // keep the opaque result rather than nothing
                 Ok(Err(_)) => {}
@@ -1482,6 +1499,7 @@ limit $3
         }
 
         let label = self.add_variation(&from, image, true).await?;
+        self.edits += 1;
         self.set_results(&label).await?;
         Ok(Ok((
             format!(

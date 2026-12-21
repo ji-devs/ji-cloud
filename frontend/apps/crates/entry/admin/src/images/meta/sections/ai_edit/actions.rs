@@ -307,9 +307,10 @@ impl AiEdit {
         let pending = self.pending.get_cloned();
         if let Some(pending) = pending {
             pending.status_text.set(Some("Cancelling…".to_owned()));
-            match pending.run_id.get() {
-                Some(run) => self.cancel_run(run),
-                None => pending.cancel_asked.set(true),
+            // also keeps the poll from overwriting "Cancelling…"
+            pending.cancel_asked.set(true);
+            if let Some(run) = pending.run_id.get() {
+                self.cancel_run(run);
             }
         }
     }

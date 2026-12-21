@@ -10,6 +10,8 @@ use crate::service::recraft::RecraftOp;
 
 /// New images per message: one change, one fresh generation
 pub const MAX_EDITS_PER_TURN: usize = 1;
+/// `edit_image` calls per message: a failed one may be tried once more
+pub const MAX_ATTEMPTS_PER_TURN: usize = 2;
 /// Longest description, in characters (V4.1 takes 10,000)
 pub const MAX_PROMPT_CHARS: usize = 4000;
 /// The lowest and highest strength the tool accepts
