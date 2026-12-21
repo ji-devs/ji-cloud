@@ -36,6 +36,11 @@ impl Client {
             .endpoint_url(endpoint)
             .credentials_provider(credentials)
             .force_path_style(true)
+            // GCS sends the whole object's checksum even for a ranged GET, which the SDK would
+            // reject: check response checksums only where S3 requires it
+            .response_checksum_validation(
+                aws_sdk_s3::config::ResponseChecksumValidation::WhenRequired,
+            )
             .build();
 
         let client = S3Client::from_conf(config);
@@ -300,6 +305,11 @@ mod tests {
         let original = client.get(Bucket::Media, &media_key).await?;
         println!("media get ok: {} bytes", original.len());
         assert!(original.starts_with(&[0x89, b'P', b'N', b'G']));
+        // a ranged read of the header (GCS sends the whole object's checksum with it)
+        let head = client.get_prefix(Bucket::Media, &media_key, 64).await?;
+        println!("media header ok: {} bytes", head.len());
+        assert_eq!(head.as_slice(), &original[..64]);
+        assert!(crate::service::recraft::png_info(&head).is_some());
         Ok(())
     }
 }
