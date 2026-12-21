@@ -62,6 +62,10 @@ export class _ extends LitElement {
                     /* jig doesn't have a middle indicator */
                     grid-template-columns: 30px;
                 }
+                :host([kind=jig][hasMiddleIndicator]) .middle {
+                    /* except a badge, e.g. "ASSESS & REVIEW" on the post-publish screen */
+                    grid-template-columns: 30px auto 30px;
+                }
                 .middle ::slotted([slot=like]) {
                     border-radius: 50%;
                     border: solid 1px #5590fc;

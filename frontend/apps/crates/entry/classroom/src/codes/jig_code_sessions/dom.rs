@@ -169,7 +169,7 @@ impl CodeSessions {
                     html!("section", {
                         .class("questions")
                         .child(html!("h3", {
-                            .text("Questions")
+                            .text("Questions (all sessions of this code)")
                         }))
                         .child(html!("div", {
                             .class("questions-table")

@@ -4,6 +4,7 @@ import { nothing } from "lit-html";
 
 const STR_HEADER_FIRST = "Publish your";
 const STR_HEADER_SECOND = "This information helps users find your";
+const STR_SAVED_AS_DRAFT = "✓ Saved to My JIGs as a draft";
 
 @customElement("jig-edit-publish")
 export class _ extends LitElement {
@@ -39,6 +40,21 @@ export class _ extends LitElement {
                     grid-template-rows: auto 1fr auto;
                     row-gap: 48px;
                     max-width: 1300px;
+                }
+                :host([savedAsDraft]) .header {
+                    position: relative;
+                }
+                .saved-as-draft {
+                    position: absolute;
+                    top: 0;
+                    right: 0;
+                    border-radius: 999px;
+                    padding: 6px 14px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    background-color: #dff5e7;
+                    color: #46ba6f;
+                    white-space: nowrap;
                 }
                 h1 {
                     font-size: 32px;
@@ -150,12 +166,21 @@ export class _ extends LitElement {
     @property()
     assetDisplayName: string = "";
 
+    /** Assess & Review JIGs: the "Saved to My JIGs as a draft" pill at the top right */
+    @property({ type: Boolean, reflect: true })
+    savedAsDraft: boolean = false;
+
     render() {
         return html`
             <div class="main-wrapper">
                 <main>
                     <div class="width-holder">
                         <div class="header">
+                            ${
+                                this.savedAsDraft ? html`
+                                    <div class="saved-as-draft">${STR_SAVED_AS_DRAFT}</div>
+                                ` : nothing
+                            }
                             <h1>${STR_HEADER_FIRST} ${this.assetDisplayName}!</h1>
                             <h3>${STR_HEADER_SECOND} ${this.assetDisplayName}</h3>
                             ${

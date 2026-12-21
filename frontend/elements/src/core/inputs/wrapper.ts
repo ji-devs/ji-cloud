@@ -75,6 +75,23 @@ export class _ extends LitElement {
                 :host([focus-within]) .label {
                     color: var(--dark-blue-3);
                 }
+                .label-with-tag {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    column-gap: 8px;
+                }
+                .tag {
+                    flex-shrink: 0;
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 1.4;
+                    padding: 1px 8px;
+                    border-radius: 6px;
+                    background-color: #e3e6ee;
+                    color: #6b7590;
+                    white-space: nowrap;
+                }
                 ::slotted([slot="icon"]) {
                     grid-column: 2;
                     grid-row: 1 / span 2;
@@ -132,6 +149,10 @@ export class _ extends LitElement {
     @property()
     hint?: string;
 
+    /** A small grey tag shown on the right of the label (e.g. "from your brief"). Empty: none. */
+    @property()
+    tag: string = "";
+
     @property({ type: Boolean, reflect: true })
     error: boolean = false;
 
@@ -151,7 +172,12 @@ export class _ extends LitElement {
             <div class="outer-wrapper">
                 <label class="inner-wrapper" @click="${this.focus}">
                     ${this.label
-                        ? html`<span class="label">${this.label}</span>`
+                        ? this.tag
+                            ? html`<span class="label label-with-tag"
+                                  ><span>${this.label}</span
+                                  ><span class="tag">${this.tag}</span></span
+                              >`
+                            : html`<span class="label">${this.label}</span>`
                         : nothing}
                     <slot id="main-slot"></slot>
                     <slot name="icon"></slot>

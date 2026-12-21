@@ -16,11 +16,16 @@ pub const MAX_REVIEW_QUESTIONS: usize = 10;
 /// record order. A question named twice keeps its first record.
 pub fn question_results(session: &JigPlaySession) -> Vec<(QuestionId, bool)> {
     let mut results: Vec<(QuestionId, bool)> = Vec::new();
-    let mut push = |id: QuestionId, first_try: bool| {
+    for_each_record(session, |id, first_try| {
         if !results.iter().any(|(seen, _)| *seen == id) {
             results.push((id, first_try));
         }
-    };
+    });
+    results
+}
+
+/// Every bank question record of a play, in order, with whether it went right first time
+fn for_each_record(session: &JigPlaySession, mut push: impl FnMut(QuestionId, bool)) {
     for module in &session.modules {
         match module {
             JigPlaySessionModule::CardQuiz(quiz) => {
@@ -49,18 +54,19 @@ pub fn question_results(session: &JigPlaySession) -> Vec<(QuestionId, bool)> {
             _ => {}
         }
     }
-    results
 }
 
-/// The questions to review after a play: those missed at least once, in record order, at most
-/// [`MAX_REVIEW_QUESTIONS`].
+/// The questions to review after a play: those missed in any of their records (an activity
+/// may be visited twice), in record order, at most [`MAX_REVIEW_QUESTIONS`].
 pub fn questions_to_review(session: &JigPlaySession) -> Vec<QuestionId> {
-    question_results(session)
-        .into_iter()
-        .filter(|(_, first_try)| !first_try)
-        .map(|(id, _)| id)
-        .take(MAX_REVIEW_QUESTIONS)
-        .collect()
+    let mut missed: Vec<QuestionId> = Vec::new();
+    for_each_record(session, |id, right| {
+        if !right && !missed.contains(&id) {
+            missed.push(id);
+        }
+    });
+    missed.truncate(MAX_REVIEW_QUESTIONS);
+    missed
 }
 
 /// How one question went across many plays
@@ -193,6 +199,21 @@ mod tests {
             questions_to_review(&session()),
             vec![qid(2), qid(4), qid(6), qid(7)]
         );
+    }
+
+    #[test]
+    fn a_miss_on_a_revisit_is_listed() {
+        let mut session = session();
+        let mut again = JigPlaySessionCardQuiz::new(StableModuleId(Uuid::from_u128(100)));
+        again.rounds = vec![JigPlaySessionCardQuizRound {
+            card_index: 0,
+            failed_tries: 1,
+            question_id: Some(qid(1)),
+        }];
+        session.modules.push(JigPlaySessionModule::CardQuiz(again));
+        assert!(questions_to_review(&session).contains(&qid(1)));
+        // the first try still counts as right
+        assert!(question_results(&session).contains(&(qid(1), true)));
     }
 
     #[test]

@@ -5,7 +5,7 @@ hide:
 
 # API contract map
 
-259 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
+277 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method). The API implements them and the WASM apps call them through the same types, so a breaking change becomes a compile error on both sides, but only if both are rebuilt and shipped together. Five more routes (the Stripe webhook and four scheduler jobs) exist only in the API.
 
 Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate dependencies](../code/crate-dependencies.md)
 
@@ -28,6 +28,7 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Crate d
 | Search | 2 | home, components | hands out Algolia search keys |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
 | Edit a copy with AI (images) | 10 | admin (Label Images) | `ManageImage`; Claude dispatches each change to Gemini (edits) or Recraft (brand-new pictures, optional), which fetch pictures by URL; 501 without S3, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`; `message` runs a whole assistant turn inside the request (8 MiB body for the mask); never writes to the source image |
+| AI Creator & Assess & Review | 14 | `asset/edit` (AI Creator chat, question bank, settings), `asset/play`, classroom | chat, sources (file, link), build, `advance`, build status and suggestions under `/v1/ai-creator`; the question bank (draft, live, update, regenerate, shorten) and the Assess & Review settings and theme under `/v1/jig/{id}`; the model routes return 501 without `ANTHROPIC_API_KEY` (unless `AI_CREATOR_MOCK=1`) and are rate-limited per user; the live bank is public but hides the brief and sources from non-owners |
 | Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, 30 calls per user per hour (in memory) |
 
 ## How the 263 route handlers check who's calling

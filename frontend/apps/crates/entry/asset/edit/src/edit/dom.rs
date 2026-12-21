@@ -65,7 +65,7 @@ impl AssetEditState {
                                     Some(super::assess_review::QuestionBankPage::new(Rc::clone(&state), _jig_id).render())
                                 }
                                 JigEditRoute::AssessReview => {
-                                    Some(super::assess_review::SettingsPage::new(Rc::clone(&state), _jig_id, false).render())
+                                    Some(super::assess_review::SettingsPage::new(Rc::clone(&state), _jig_id, state.open_theme_picker.replace(false)).render())
                                 }
                             }
                         },
@@ -148,13 +148,43 @@ impl AssetEditState {
                             let close = clone!(state => move || {
                                 state.play_jig.set(None);
                             });
-                            PlayerPopup::new(
+                            let popup = PlayerPopup::new(
                                 state.asset_id,
                                 None,
                                 None,
                                 settings.into(),
                                 PreviewPopupCallbacks::new(close)
-                            ).render(None)
+                            ).render(None);
+                            if state.asset.as_jig().assess_review.lock_ref().is_some() {
+                                // AR9: drawn over the preview of an Assess & Review JIG
+                                html!("empty-fragment", {
+                                    // the bar sits under the player, not over its controls
+                                    .after_inserted(|fragment| {
+                                        if let Ok(Some(popup)) = fragment.query_selector("player-popup") {
+                                            let _ = popup.set_attribute("style", "bottom: 64px");
+                                        }
+                                    })
+                                    .child(popup)
+                                    .child(html!("ai-preview-bar", {
+                                        .event(clone!(state => move |_: preview_events::ChangeLook| {
+                                            state.play_jig.set(None);
+                                            state.open_theme_picker.set(true);
+                                            let route = JigEditRoute::AssessReview;
+                                            state.set_route_jig(route.clone());
+                                            Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+                                                *state.asset_id.unwrap_jig(),
+                                                route,
+                                            ))));
+                                        }))
+                                        .event(clone!(state => move |_: preview_events::Publish| {
+                                            state.play_jig.set(None);
+                                            state.navigate_to_publish();
+                                        }))
+                                    }))
+                                })
+                            } else {
+                                popup
+                            }
                         },
                         AssetPlayerOptions::Playlist(settings) => {
                             let close = clone!(state => move || {
@@ -185,4 +215,10 @@ impl AssetEditState {
             })))
         })
     }
+}
+
+mod preview_events {
+    use wasm_bindgen::JsValue;
+    dominator_helpers::make_custom_event!(ChangeLook, "change-look");
+    dominator_helpers::make_custom_event!(Publish, "publish");
 }

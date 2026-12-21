@@ -94,4 +94,5 @@ import "@elements/entry/asset/edit/assess-review/bank";
 import "@elements/entry/asset/edit/assess-review/settings";
 import "@elements/entry/asset/edit/assess-review/theme-picker";
 import "@elements/entry/asset/edit/assess-review/sidebar-links";
+import "@elements/entry/asset/edit/assess-review/preview-bar";
 import "@elements/entry/asset/ai-creator/entry-points";

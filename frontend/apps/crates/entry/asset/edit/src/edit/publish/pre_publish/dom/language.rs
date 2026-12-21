@@ -4,7 +4,7 @@ use futures_signals::signal::{Signal, SignalExt};
 use std::rc::Rc;
 use utils::{events, languages::Language};
 
-use super::super::state::PrePublish;
+use super::super::state::{PrePublish, STR_TAG_FROM_BRIEF};
 
 const STR_LANGUAGE_LABEL: &str = "Language of instruction";
 const STR_LANGUAGE_PLACEHOLDER: &str = "Select language";
@@ -16,6 +16,7 @@ impl PrePublish {
             .prop("slot", "language")
             .prop("label", STR_LANGUAGE_LABEL)
             .prop("placeholder", STR_LANGUAGE_PLACEHOLDER)
+            .prop("tag", state.prefilled_tag(STR_TAG_FROM_BRIEF))
             .prop_signal("value", language_value_signal(state.clone()))
             .prop_signal("error", {
                 (map_ref! {
