@@ -16,6 +16,9 @@ pub const MAX_PIXELS: u64 = 2048 * 2048;
 /// A source over this many pixels is refused before decoding it. The API runs with 256 MiB: a
 /// 16 MP source decodes to at most 64 MB (RGBA), plus the fitted copy.
 pub const MAX_SOURCE_PIXELS: u64 = 16_000_000;
+/// Most result pixels one Recraft call may make (n x the base's pixels): at most 2 results per
+/// call above about 2 MP
+pub const MAX_RESULT_PIXELS_PER_CALL: u64 = 2 * MAX_PIXELS;
 /// Longest side of the copy sent to Claude
 pub const CLAUDE_MAX_SIDE: u32 = 1568;
 /// Crisp upscale is 4x linear: refuse it above this many pixels (the result would be over
@@ -146,17 +149,18 @@ pub fn normalize_source(bytes: &[u8]) -> Result<RecraftImage, PixelError> {
     }
     let target = fit_box(width, height)?;
     let image = image::load_from_memory(bytes).map_err(|_| PixelError::NotAnImage)?;
-    Ok(fit_decoded(image, target))
+    fit_decoded(image, target)
 }
 
 /// Resize a decoded picture to `target`: opaque pictures directly (no RGBA copy), transparent
 /// ones with premultiplied alpha.
-fn fit_decoded(image: DynamicImage, target: (u32, u32)) -> RecraftImage {
+fn fit_decoded(image: DynamicImage, target: (u32, u32)) -> Result<RecraftImage, PixelError> {
     if image.dimensions() == target {
-        return encode_dynamic(image);
+        return encode_dynamic(image).map_err(|_| PixelError::NotAnImage);
     }
     if image.color().has_alpha() {
-        return encode_rgba(resize_rgba(image.into_rgba8(), target.0, target.1));
+        return encode_rgba(resize_rgba(image.into_rgba8(), target.0, target.1))
+            .map_err(|_| PixelError::NotAnImage);
     }
     let upscaling = u64::from(target.0) * u64::from(target.1)
         > u64::from(image.width()) * u64::from(image.height());
@@ -166,6 +170,7 @@ fn fit_decoded(image: DynamicImage, target: (u32, u32)) -> RecraftImage {
         FilterType::Triangle
     };
     encode_dynamic(image.resize_exact(target.0, target.1, filter))
+        .map_err(|_| PixelError::NotAnImage)
 }
 
 /// A Recraft result fitted to the working box (downscaled if it's bigger; never upscaled, as
@@ -178,7 +183,7 @@ pub fn fit_result(image: RecraftImage) -> Result<RecraftImage, PixelError> {
     let png = image.png;
     let decoded = image::load_from_memory(&png).map_err(|_| PixelError::NotAnImage)?;
     drop(png);
-    Ok(fit_decoded(decoded, target))
+    fit_decoded(decoded, target)
 }
 
 /// The copy of a variation sent to Claude: long side at most [`CLAUDE_MAX_SIDE`], JPEG when it's
@@ -275,7 +280,7 @@ mod tests {
     }
 
     fn png_of(image: RgbaImage) -> Vec<u8> {
-        encode_rgba(image).png
+        encode_rgba(image).unwrap().png
     }
 
     #[test]

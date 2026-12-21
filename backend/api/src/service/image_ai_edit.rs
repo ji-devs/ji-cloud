@@ -1501,6 +1501,20 @@ limit $3
             _ => {}
         }
 
+        // results are held in memory together (the API has 256 MiB): cap them by size
+        let max_n = (images::MAX_RESULT_PIXELS_PER_CALL / from.pixels().max(1)).max(1);
+        if u64::from(op.n()) > max_n {
+            return Ok(Ok((
+                format!(
+                    "At {}×{} px, ask for at most {max_n} result{} per call.",
+                    from.width,
+                    from.height,
+                    if max_n == 1 { "" } else { "s" }
+                ),
+                true,
+            )));
+        }
+
         self.recraft_calls += 1;
         let index = self.recraft_calls - 1;
         let price = op.price_micro_usd();
@@ -1650,9 +1664,8 @@ where id = $1
             has_alpha,
         } = image;
         self.store
-            .put(Bucket::Processing, &key, png.clone(), "image/png")
+            .put(Bucket::Processing, &key, png, "image/png")
             .await?;
-        self.files.insert(id.0, png);
         let mut txn = self.db.begin().await?;
         // the session row lock keeps `n` unique and increasing
         let active = session_row(&mut txn, self.session, true)

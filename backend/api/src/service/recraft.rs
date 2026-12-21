@@ -341,21 +341,22 @@ impl RecraftApi for Recraft {
         image_png: &[u8],
         mask_png: Option<&[u8]>,
     ) -> Result<RecraftOutput, RecraftError> {
-        let body = op.body(image_png, mask_png);
-        let response = self
+        // the request's base64 is freed once it's built, the answer's text once it's read: the
+        // API runs with little memory
+        let request = self
             .client
             .post(format!("{BASE_URL}/{}", op.endpoint()))
             .bearer_auth(&self.api_key)
-            .json(&body)
-            .send()
-            .await
-            .map_err(map_reqwest_error)?;
+            .json(&op.body(image_png, mask_png));
+        let response = request.send().await.map_err(map_reqwest_error)?;
         let status = response.status().as_u16();
         let text = response.text().await.map_err(map_reqwest_error)?;
         if !(200..300).contains(&status) {
             log::warn!("Recraft {} returned status {status}", op.name());
         }
-        let raw = read_response(status, &text)?;
+        let raw = read_response(status, &text);
+        drop(text);
+        let raw = raw?;
         tokio::task::spawn_blocking(move || decode_output(raw))
             .await
             .map_err(|_| RecraftError::Unusable("decoding failed"))?
@@ -452,45 +453,45 @@ pub fn decode_output(raw: RawOutput) -> Result<RecraftOutput, RecraftError> {
 pub fn decode_image(bytes: &[u8]) -> Result<RecraftImage, RecraftError> {
     let image =
         image::load_from_memory(bytes).map_err(|_| RecraftError::Unusable("not a picture"))?;
-    Ok(encode_dynamic(image))
+    encode_dynamic(image).map_err(|_| RecraftError::Unusable("couldn't encode"))
 }
 
-/// Encode a decoded picture as PNG, with its size and whether any pixel isn't fully opaque.
-/// Opaque pictures are encoded as they are (RGB stays RGB), so no RGBA copy is made: the API
-/// runs with little memory.
-#[must_use]
-pub fn encode_dynamic(image: image::DynamicImage) -> RecraftImage {
+/// Encode a decoded picture as 8-bit PNG (RGBA when it has an alpha channel, RGB otherwise),
+/// with its size and whether any pixel isn't fully opaque. Opaque RGB pictures are encoded as
+/// they are, so no RGBA copy is made: the API runs with little memory.
+pub fn encode_dynamic(image: image::DynamicImage) -> Result<RecraftImage, image::ImageError> {
     use image::GenericImageView;
     if image.color().has_alpha() {
         return encode_rgba(image.into_rgba8());
     }
+    // grayscale and 16-bit pictures become 8-bit RGB, like every other variation
+    let image = match image {
+        image::DynamicImage::ImageRgb8(_) => image,
+        other => image::DynamicImage::ImageRgb8(other.into_rgb8()),
+    };
     let (width, height) = image.dimensions();
     let mut png = Vec::new();
-    // encoding an in-memory buffer to a Vec can't fail
-    let _ = image.write_to(&mut png, image::ImageOutputFormat::Png);
-    RecraftImage {
+    image.write_to(&mut png, image::ImageOutputFormat::Png)?;
+    Ok(RecraftImage {
         png,
         width,
         height,
         has_alpha: false,
-    }
+    })
 }
 
 /// Encode RGBA pixels as PNG, with their size and whether any pixel isn't fully opaque.
-#[must_use]
-pub fn encode_rgba(image: image::RgbaImage) -> RecraftImage {
+pub fn encode_rgba(image: image::RgbaImage) -> Result<RecraftImage, image::ImageError> {
     let (width, height) = image.dimensions();
     let has_alpha = image.pixels().any(|pixel| pixel.0[3] < 255);
     let mut png = Vec::new();
-    // encoding an in-memory RGBA buffer to a Vec can't fail
-    let _ =
-        image::DynamicImage::ImageRgba8(image).write_to(&mut png, image::ImageOutputFormat::Png);
-    RecraftImage {
+    image::DynamicImage::ImageRgba8(image).write_to(&mut png, image::ImageOutputFormat::Png)?;
+    Ok(RecraftImage {
         png,
         width,
         height,
         has_alpha,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -499,7 +500,7 @@ mod tests {
 
     fn tiny_png(alpha: u8) -> Vec<u8> {
         let image = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 20, 30, alpha]));
-        encode_rgba(image).png
+        encode_rgba(image).unwrap().png
     }
 
     fn b64(bytes: &[u8]) -> String {

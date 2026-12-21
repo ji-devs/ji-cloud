@@ -158,6 +158,7 @@ fn solid_png(width: u32, height: u32, alpha: u8) -> Vec<u8> {
         height,
         image::Rgba([200, 30, 30, alpha]),
     ))
+    .unwrap()
     .png
 }
 
@@ -202,6 +203,7 @@ impl RecraftApi for FakeRecraft {
                         .unwrap()
                         .into_rgba8(),
                 )
+                .unwrap()
             })
             .collect();
         Ok(RecraftOutput {
@@ -359,7 +361,7 @@ fn mask_png(w: u32, h: u32) -> Vec<u8> {
             image.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
         }
     }
-    encode_rgba(image).png
+    encode_rgba(image).unwrap().png
 }
 
 /// `?` for the service's errors (they aren't `std::error::Error`)
@@ -1184,7 +1186,7 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
             }
         }
     }
-    let picture = encode_rgba(picture).png;
+    let picture = encode_rgba(picture).unwrap().png;
 
     // 1. image to image, n = 1
     let op = RecraftOp::ImageToImage {
