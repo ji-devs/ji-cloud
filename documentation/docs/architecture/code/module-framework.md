@@ -37,6 +37,17 @@ stickers, backgrounds, traces
 !!! warning "Saved data is JSON of Body"
     **Saved data is JSON of Body** in `jig_data_module.contents`: renaming a field or variant breaks saved [JIGs](../product/glossary.md#jig) unless you migrate the stored data.
 
+## Media a new module needs on the CDN
+
+A module's UI images, fonts and editor header tips are served from the media bucket (`gs://ji-cloud-media-origin-eu-001`, served as `https://media.jigzi.org` for both sandbox and release), not from this repo. Upload them to the bucket directly; don't commit them. Use `Cache-Control: public, max-age=86400` and the right content type, like the existing files.
+
+| Path on `media.jigzi.org` | Used by |
+|---|---|
+| `ui/module/<kind>/edit/choose/<mode>{,-hover}.png` (340 × 340) | the editor's choose-mode screen |
+| `ui/entry/jig/modules/large/<kind>{,-hover}.svg` | the module picker and the JIG editor's module window |
+| `ui/entry/jig/modules/small/<kind>.svg` | the JIG editor sidebar |
+| `config/module/_header/tips/<kind>.json` | the editor header's title and help tips |
+
 ## Where this lives in the code
 
 - [`frontend/apps/crates/components/src/module/_common/edit/entry/state.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/module/_common/edit/entry/state.rs) (`GenericState`, `Phase`)
