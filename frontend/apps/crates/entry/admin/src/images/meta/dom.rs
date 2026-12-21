@@ -1,13 +1,14 @@
 use super::{
     actions,
     sections::{
-        categories::dom::CategoriesDom, general::dom::GeneralDom, summary::dom::SummaryDom,
+        ai_edit::AiEditDom, categories::dom::CategoriesDom, general::dom::GeneralDom,
+        summary::dom::SummaryDom,
     },
     state::*,
 };
 use dominator::{clone, html, Dom};
-use futures_signals::signal::SignalExt;
-use shared::domain::image::{ImageId, ImageSearchQuery};
+use futures_signals::{map_ref, signal::SignalExt};
+use shared::domain::image::{ImageFileKind, ImageId, ImageSearchQuery};
 use std::rc::Rc;
 use utils::{events, routes::*, unwrap::UnwrapJiExt};
 use web_sys::HtmlInputElement;
@@ -19,6 +20,9 @@ const STR_IMAGENAME: &str = "Image name";
 const STR_DESCRIPTION: &str = "Image description";
 const STR_NEXT: &str = "Next";
 const STR_PUBLISH: &str = "Publish";
+const STR_AI_EDIT: &str = "Edit a copy with AI";
+const STR_AI_EDIT_HELP: &str =
+    "Makes a copy to edit. This image and the jigs that use it stay as they are.";
 
 const STR_DELETE_TITLE: &str = "Warning";
 const STR_DELETE_CONTENT: &str = "Are you sure you want to delete this image?";
@@ -43,6 +47,7 @@ impl ImageMetaPage {
                         let (image, categories, metadata) = initial_data.borrow_mut().take().unwrap_ji();
 
                         Some(html!("image-meta-container", {
+                            .prop_signal("section", state.section.signal_ref(|x| x.as_str()))
                             .event(|evt:events::CustomRoute| {
                                 if evt.route() == "add" {
                                     let route:String = Route::Admin(AdminRoute::ImageAdd).into();
@@ -145,23 +150,58 @@ impl ImageMetaPage {
                                         actions::change_description(state.clone(), image.clone(), evt.value());
                                     }))
                                 }),
-                                html!("button-rect", {
+                                html!("div", {
                                     .prop("slot", "next")
-                                    .prop("color", "red")
-                                    .prop("size", "regular")
-                                    .text_signal(state.section.signal().map(|section| {
-                                        match section {
+                                    .child_signal(state.section.signal().map(clone!(state => move |section| {
+                                        let text = match section {
                                             Section::General | Section::Categories => STR_NEXT,
-                                            Section::Summary => STR_PUBLISH
-                                        }
-                                    }))
-                                    .event(clone!(state => move |_evt:events::Click| {
-                                        match state.section.get() {
-                                            Section::General => state.section.set(Section::Categories),
-                                            Section::Categories => state.section.set(Section::Summary),
-                                            Section::Summary => actions::publish(state.clone())
-                                        }
-                                    }))
+                                            Section::Summary => STR_PUBLISH,
+                                            // the source's Publish isn't offered while editing a copy
+                                            Section::AiEdit => return None,
+                                        };
+                                        Some(html!("button-rect", {
+                                            .prop("color", "red")
+                                            .prop("size", "regular")
+                                            .text(text)
+                                            .event(clone!(state => move |_evt:events::Click| {
+                                                match state.section.get() {
+                                                    Section::General => state.section.set(Section::Categories),
+                                                    Section::Categories => state.section.set(Section::Summary),
+                                                    Section::Summary => actions::publish(state.clone()),
+                                                    Section::AiEdit => {}
+                                                }
+                                            }))
+                                        }))
+                                    })))
+                                }),
+                                html!("div", {
+                                    .prop("slot", "ai-edit")
+                                    .child_signal(map_ref! {
+                                        let section = state.section.signal(),
+                                        let kind = image.kind.signal(),
+                                        let available = state.ai_available.signal() =>
+                                            *section == Section::Summary && *kind != ImageFileKind::Gif && *available
+                                    }.map(clone!(state => move |show| {
+                                        show.then(|| html!("div", {
+                                            .children(&mut [
+                                                html!("button-rect", {
+                                                    .prop("kind", "outline")
+                                                    .prop("color", "blue")
+                                                    .prop("size", "regular")
+                                                    .text(STR_AI_EDIT)
+                                                    .event(clone!(state => move |_evt:events::Click| {
+                                                        actions::start_ai_session(state.clone());
+                                                    }))
+                                                }),
+                                                html!("div", {
+                                                    .style("font-size", "13px")
+                                                    .style("color", "var(--dark-gray-5)")
+                                                    .style("margin-top", "6px")
+                                                    .text(STR_AI_EDIT_HELP)
+                                                }),
+                                            ])
+                                        }))
+                                    })))
                                 }),
                                 html!("input" => HtmlInputElement, {
                                     .prop("type", "file")
@@ -188,6 +228,9 @@ impl ImageMetaPage {
                                             Section::General => Some(GeneralDom::render(state.clone(), image.clone(), metadata.clone())),
                                             Section::Categories => Some(CategoriesDom::render(state.clone(), image.clone(), categories.clone())),
                                             Section::Summary => Some(SummaryDom::render(state.clone(), image.clone(), metadata.clone(), categories.clone())),
+                                            Section::AiEdit => state.session_id.get().map(|session_id| {
+                                                AiEditDom::render(state.clone(), image.clone(), session_id)
+                                            }),
                                         }
                                     })))
                                 }),

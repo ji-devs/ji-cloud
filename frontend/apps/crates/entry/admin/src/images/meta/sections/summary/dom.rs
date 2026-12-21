@@ -37,6 +37,12 @@ impl SummaryDom {
             .future(clone!(date_time_strings => async move {
                 date_time_strings.set(Some(actions::load_date_time_strings(id).await));
             }))
+            .future(clone!(state => async move {
+                crate::images::meta::actions::load_ai_copies(state.meta.clone()).await;
+            }))
+            .child_signal(state.meta.ai_copies.signal_cloned().map(clone!(state => move |copies| {
+                render_ai_copies(state.meta.clone(), copies?)
+            })))
             .children(&mut [
                 html!("div", {
                     .prop("slot", "category-report")
@@ -154,4 +160,98 @@ impl SummaryDom {
             ])
         })
     }
+}
+
+const STR_AI_SESSIONS: &str = "Copies being edited";
+const STR_AI_SAVED: &str = "Saved as new images";
+const STR_AI_CONTINUE: &str = "Continue editing";
+const STR_AI_OPEN: &str = "Open";
+
+fn format_date(date: chrono::DateTime<chrono::Utc>) -> String {
+    date.with_timezone(&chrono::Local)
+        .format("%b %-d, %Y %H:%M")
+        .to_string()
+}
+
+/// "AI copies of this image": active sessions (Continue editing) and saved images (Open).
+/// `None` (hidden) when both lists are empty.
+fn render_ai_copies(
+    meta: Rc<MetaState>,
+    copies: shared::domain::image::ai_edit::ImageAiSessionListResponse,
+) -> Option<Dom> {
+    use utils::routes::{AdminRoute, Route};
+    if copies.sessions.is_empty() && copies.derived_images.is_empty() {
+        return None;
+    }
+    let mut sessions: Vec<Dom> = Vec::new();
+    if !copies.sessions.is_empty() {
+        sessions.push(html!("div", {
+            .prop("slot", "sessions")
+            .style("font-weight", "500")
+            .text(STR_AI_SESSIONS)
+        }));
+    }
+    for session in copies.sessions {
+        // edited variations, like the workspace's footer (the API's count includes Source)
+        let count = session.variation_count.saturating_sub(1);
+        sessions.push(html!("div", {
+            .prop("slot", "sessions")
+            .children(&mut [
+                html!("span", {
+                    .text(&format!(
+                        "{} · {} variation{}",
+                        format_date(session.updated_at),
+                        count,
+                        if count == 1 { "" } else { "s" }
+                    ))
+                }),
+                html!("button-rect", {
+                    .prop("kind", "text")
+                    .prop("color", "blue")
+                    .text(STR_AI_CONTINUE)
+                    .event(clone!(meta => move |_evt: events::Click| {
+                        meta.session_id.set(Some(session.id));
+                        meta.section.set(Section::AiEdit);
+                    }))
+                }),
+            ])
+        }));
+    }
+    let mut saved: Vec<Dom> = Vec::new();
+    if !copies.derived_images.is_empty() {
+        saved.push(html!("div", {
+            .prop("slot", "saved")
+            .style("font-weight", "500")
+            .text(STR_AI_SAVED)
+        }));
+    }
+    for image in copies.derived_images {
+        saved.push(html!("div", {
+            .prop("slot", "saved")
+            .children(&mut [
+                html!("span", {
+                    .text(&format!(
+                        "{} · {}{}",
+                        if image.name.is_empty() { "(no name)" } else { &image.name },
+                        format_date(image.created_at),
+                        if image.publish_at.is_none() { " · unpublished" } else { "" }
+                    ))
+                }),
+                html!("button-rect", {
+                    .prop("kind", "text")
+                    .prop("color", "blue")
+                    .text(STR_AI_OPEN)
+                    .event(move |_evt: events::Click| {
+                        let route: String = Route::Admin(AdminRoute::ImageMeta(image.id, false)).into();
+                        dominator::routing::go_to_url(&route);
+                    })
+                }),
+            ])
+        }));
+    }
+    Some(html!("image-ai-edit-copies", {
+        .prop("slot", "ai-copies")
+        .children(sessions)
+        .children(saved)
+    }))
 }

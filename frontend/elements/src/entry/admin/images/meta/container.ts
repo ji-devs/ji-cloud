@@ -9,6 +9,11 @@ const STR_TITLE = "Label Images";
 
 @customElement("image-meta-container")
 export class _ extends LitElement {
+    /** The section shown. In "ai-edit" the left column (the source's Replace and Delete) and
+     * the bottom (Next / Publish) are hidden, and the right slot spans the page. */
+    @property({ reflect: true })
+    section: string = "";
+
     static get styles() {
         return [
             css`
@@ -57,6 +62,19 @@ export class _ extends LitElement {
                     grid-column: 2;
                     grid-row: 1;
                 }
+                .ai-edit {
+                    margin-bottom: 20px;
+                }
+                .ai-edit:empty {
+                    display: none;
+                }
+                :host([section="ai-edit"]) .left,
+                :host([section="ai-edit"]) .bottom {
+                    display: none;
+                }
+                :host([section="ai-edit"]) .right {
+                    grid-column: 1 / -1;
+                }
                 .bottom {
                     grid-column: 1 / -1;
                     grid-row: 2;
@@ -88,6 +106,9 @@ export class _ extends LitElement {
                                 <horizontal-full color="blue"></horizontal-full>
                                 <slot name="delete"></slot>
                             </div>
+                        </div>
+                        <div class="ai-edit">
+                            <slot name="ai-edit"></slot>
                         </div>
                         <slot name="divider"></slot>
                         <slot name="description"></slot>
