@@ -811,11 +811,11 @@ pub async fn advance<M: ChatModel>(
     user_id: UserId,
     job_id: AiCreatorJobId,
 ) -> Result<BuildStatus, Error> {
-    let Some(job) = db::ai_creator::claim_job(db, user_id, job_id).await? else {
+    let Some((job, lease_until)) = db::ai_creator::claim_job(db, user_id, job_id).await? else {
         // missing, or another request holds the lease: report where it is
         return get_status(db, user_id, job_id).await;
     };
-    let lease = LeaseGuard::new(db, job.id);
+    let lease = LeaseGuard::new(db, job.id, lease_until);
     let mut state = read_state(&job.state);
     if !state.done {
         state.error = None;
@@ -845,16 +845,19 @@ pub async fn advance<M: ChatModel>(
 /// Releases a claimed job's lease when `advance` ends without saving: an error, or the client
 /// disconnecting mid-step (actix then drops the handler's future), which would otherwise keep
 /// the job busy until the lease runs out. Disarmed once the job is saved (which releases it).
+/// Releases only its own lease (by its end), never a newer holder's.
 struct LeaseGuard {
     db: Option<PgPool>,
     id: AiCreatorJobId,
+    lease_until: chrono::DateTime<chrono::Utc>,
 }
 
 impl LeaseGuard {
-    fn new(db: &PgPool, id: AiCreatorJobId) -> Self {
+    fn new(db: &PgPool, id: AiCreatorJobId, lease_until: chrono::DateTime<chrono::Utc>) -> Self {
         Self {
             db: Some(db.clone()),
             id,
+            lease_until,
         }
     }
 
@@ -868,12 +871,12 @@ impl Drop for LeaseGuard {
         let Some(db) = self.db.take() else {
             return;
         };
-        let id = self.id;
+        let (id, lease_until) = (self.id, self.lease_until);
         // one statement, not background work; a drop outside a runtime leaves the lease to
         // expire
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             runtime.spawn(async move {
-                if let Err(err) = db::ai_creator::release_job(&db, id).await {
+                if let Err(err) = db::ai_creator::release_job(&db, id, lease_until).await {
                     log::warn!("AI Creator: couldn't release a dropped job's lease: {err:?}");
                 }
             });

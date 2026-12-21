@@ -1,5 +1,6 @@
 //! AI Creator: uploaded sources and build jobs. Every lookup filters by the user.
 
+use chrono::{DateTime, Utc};
 use shared::domain::{
     ai_creator::AiCreatorJobId,
     jig::{assess_review::AssessReviewBrief, JigId},
@@ -221,19 +222,21 @@ where id = $1 and user_id = $2
     }))
 }
 
-/// Take the job's lease, if nobody holds it. `None` when the job is missing or busy.
+/// Take the job's lease, if nobody holds it: the job and the lease's end (which identifies this
+/// lease, see [`release_job`]). `None` when the job is missing or busy.
 pub async fn claim_job(
     pool: &PgPool,
     user_id: UserId,
     id: AiCreatorJobId,
-) -> sqlx::Result<Option<JobRow>> {
+) -> sqlx::Result<Option<(JobRow, DateTime<Utc>)>> {
     let row = sqlx::query!(
         //language=SQL
         r#"
 update ai_creator_job
 set running_until = now() + make_interval(secs => $3)
 where id = $1 and user_id = $2 and (running_until is null or running_until < now())
-returning id, jig_id, brief as "brief: Json<AssessReviewBrief>", source_ids, state
+returning id, jig_id, brief as "brief: Json<AssessReviewBrief>", source_ids, state,
+          running_until as "running_until!"
 "#,
         id.0,
         user_id.0,
@@ -241,12 +244,15 @@ returning id, jig_id, brief as "brief: Json<AssessReviewBrief>", source_ids, sta
     )
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(|row| JobRow {
-        id: AiCreatorJobId(row.id),
-        jig_id: JigId(row.jig_id),
-        brief: row.brief.0,
-        source_ids: row.source_ids,
-        state: row.state,
+    Ok(row.map(|row| {
+        let job = JobRow {
+            id: AiCreatorJobId(row.id),
+            jig_id: JigId(row.jig_id),
+            brief: row.brief.0,
+            source_ids: row.source_ids,
+            state: row.state,
+        };
+        (job, row.running_until)
     }))
 }
 
@@ -267,12 +273,19 @@ pub async fn save_job(
     Ok(())
 }
 
-/// Release the job's lease without saving (the request that held it was dropped).
-pub async fn release_job(pool: &PgPool, id: AiCreatorJobId) -> sqlx::Result<()> {
+/// Release the job's lease without saving (the request that held it was dropped), only if it
+/// is still the lease that ended at `lease_until`: after it expired, another request may hold a
+/// newer one.
+pub async fn release_job(
+    pool: &PgPool,
+    id: AiCreatorJobId,
+    lease_until: DateTime<Utc>,
+) -> sqlx::Result<()> {
     sqlx::query!(
         //language=SQL
-        r#"update ai_creator_job set running_until = null where id = $1"#,
+        r#"update ai_creator_job set running_until = null where id = $1 and running_until = $2"#,
         id.0,
+        lease_until,
     )
     .execute(pool)
     .await?;

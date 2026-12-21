@@ -265,7 +265,7 @@ fn both<'a>(
     recraft: &'a FakeRecraft,
 ) -> ImageServices<'a, FakeGemini, FakeRecraft> {
     ImageServices {
-        gemini,
+        gemini: Some(gemini),
         recraft: Some(recraft),
     }
 }
@@ -1165,7 +1165,7 @@ async fn tool_loop(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> any
         &db,
         &store,
         &ImageServices::<FakeGemini, FakeRecraft> {
-            gemini: &gemini,
+            gemini: Some(&gemini),
             recraft: None,
         },
         &chat,
@@ -1570,7 +1570,7 @@ async fn live_smoke(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> an
         &db,
         &store,
         &ImageServices {
-            gemini: &gemini,
+            gemini: Some(&gemini),
             recraft: recraft.as_ref(),
         },
         &chat,

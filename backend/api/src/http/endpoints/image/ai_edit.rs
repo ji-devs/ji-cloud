@@ -58,7 +58,10 @@ pub fn ai_edit_services<'a>(
 ) -> Result<AiEditServices<'a>, ServiceKindError> {
     let s3 = s3.ok_or(ServiceKindError::S3)?;
     let claude = ClaudeTools::from_settings(settings).ok_or(ServiceKindError::Claude)?;
-    let images = ImageDispatch::from_settings(settings).ok_or(ServiceKindError::Gemini)?;
+    let images = ImageDispatch::from_settings(settings);
+    if !images.services().can_edit() {
+        return Err(ServiceKindError::Gemini);
+    }
     Ok(AiEditServices { s3, claude, images })
 }
 

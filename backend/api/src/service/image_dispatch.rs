@@ -3,8 +3,8 @@
 //! The rule, in one place:
 //!
 //! - **Edit** a picture (change a colour, add or remove something, restyle it, keep the rest):
-//!   Gemini ([`crate::service::gemini`]). It fetches the picture by URL and follows an
-//!   instruction; a transparent sticker asks it for a transparent background.
+//!   Gemini ([`crate::service::gemini`]), when its key is configured. It fetches the picture by
+//!   URL and follows an instruction; a transparent sticker asks it for a transparent background.
 //! - **Create** a brand-new picture from a prompt alone: Recraft generate
 //!   ([`crate::service::recraft`]), when its key is configured. For a transparent sticker the
 //!   result comes back as a Recraft-hosted URL and goes straight to Recraft remove background
@@ -17,7 +17,9 @@
 //! call as it goes (the admin "Edit a copy with AI" turn, [`crate::service::image_ai_edit`]) use
 //! those pieces; one-shot callers use [`ImageServices::create_image`] and
 //! [`ImageServices::edit_image`]. Handlers build the services with
-//! [`ImageDispatch::from_settings`].
+//! [`ImageDispatch::from_settings`] and check [`ImageServices::can_edit`] and
+//! [`ImageServices::can_create`] for what they need: each service is optional, and a job for one
+//! that isn't configured fails at no cost.
 //!
 //! Pictures never pass through this API on the way to a service: each takes a URL it fetches
 //! itself.
@@ -35,11 +37,16 @@ use crate::service::{
 /// The aspect ratios a brand-new picture can have (`w:h`)
 pub const CREATE_ASPECT_RATIOS: &[&str] = GENERATE_ASPECT_RATIOS;
 
-/// The image services, borrowed: Gemini always (it makes every edit), Recraft when its key is
-/// configured (it creates brand-new pictures).
+/// Why an edit failed when Gemini isn't configured (it costs nothing)
+pub const GEMINI_NOT_CONFIGURED: &str = "Gemini isn't configured";
+/// Why a create failed when Recraft isn't configured (it costs nothing)
+pub const RECRAFT_NOT_CONFIGURED: &str = "Recraft isn't configured";
+
+/// The image services, borrowed: Gemini edits pictures, Recraft creates brand-new ones; each
+/// only when its key is configured.
 pub struct ImageServices<'a, G, R> {
-    /// Edits pictures
-    pub gemini: &'a G,
+    /// Edits pictures; `None` without `GEMINI_API_KEY`
+    pub gemini: Option<&'a G>,
     /// Creates brand-new pictures (and removes a created picture's background); `None` without
     /// `RECRAFT_API_KEY`
     pub recraft: Option<&'a R>,
@@ -55,28 +62,29 @@ impl<G, R> Copy for ImageServices<'_, G, R> {}
 
 /// The image services, owned: what a handler builds from the settings.
 pub struct ImageDispatch {
-    /// Edits pictures
-    pub gemini: Gemini,
+    /// Edits pictures; `None` without `GEMINI_API_KEY`
+    pub gemini: Option<Gemini>,
     /// Creates brand-new pictures; `None` without `RECRAFT_API_KEY`
     pub recraft: Option<Recraft>,
 }
 
 impl ImageDispatch {
-    /// The services from the runtime settings, or `None` without `GEMINI_API_KEY` (no edits
-    /// without it). Recraft is optional: without it nothing can be created.
+    /// The services from the runtime settings: Gemini with `GEMINI_API_KEY` (edits), Recraft
+    /// with `RECRAFT_API_KEY` (brand-new pictures). A feature checks
+    /// [`ImageServices::can_edit`] / [`ImageServices::can_create`] for the ones it needs.
     #[must_use]
-    pub fn from_settings(settings: &RuntimeSettings) -> Option<Self> {
-        Some(Self {
-            gemini: Gemini::from_settings(settings)?,
+    pub fn from_settings(settings: &RuntimeSettings) -> Self {
+        Self {
+            gemini: Gemini::from_settings(settings),
             recraft: Recraft::from_settings(settings),
-        })
+        }
     }
 
     /// The borrowed view the dispatch functions take
     #[must_use]
     pub const fn services(&self) -> ImageServices<'_, Gemini, Recraft> {
         ImageServices {
-            gemini: &self.gemini,
+            gemini: self.gemini.as_ref(),
             recraft: self.recraft.as_ref(),
         }
     }
@@ -233,6 +241,12 @@ impl std::fmt::Display for ImageFailure {
 }
 
 impl<G, R> ImageServices<'_, G, R> {
+    /// Whether pictures can be edited (Gemini is configured)
+    #[must_use]
+    pub const fn can_edit(&self) -> bool {
+        self.gemini.is_some()
+    }
+
     /// Whether brand-new pictures can be created (Recraft is configured)
     #[must_use]
     pub const fn can_create(&self) -> bool {
@@ -255,21 +269,33 @@ impl<G, R> ImageServices<'_, G, R> {
 }
 
 impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
+    /// The Gemini model, if Gemini is configured
+    fn gemini_model(&self) -> Option<&str> {
+        self.gemini.map(GeminiApi::model)
+    }
+
     /// The listed price of a job, in micro-dollars: the provisional cost while it runs, and the
-    /// cost of one that failed in a way that may have been charged (or was dropped)
+    /// cost of one that failed in a way that may have been charged (or was dropped). Without
+    /// Gemini an edit is priced as the default model's.
     #[must_use]
     pub fn price_micro_usd(&self, job: &ImageJob) -> i64 {
         match job {
-            ImageJob::Gemini(edit) => edit.price_micro_usd(gemini::prices(self.gemini.model())),
+            ImageJob::Gemini(edit) => {
+                edit.price_micro_usd(gemini::prices(self.gemini_model().unwrap_or_default()))
+            }
             ImageJob::Recraft(op) => op.price_micro_usd(),
         }
     }
 
     /// A short title for a job, e.g. "Gemini gemini-nano-banana-3: edit" or "Recraft: generate"
+    /// ("Gemini: edit" without Gemini)
     #[must_use]
     pub fn title(&self, job: &ImageJob) -> String {
         match job {
-            ImageJob::Gemini(_) => format!("Gemini {}: edit", self.gemini.model()),
+            ImageJob::Gemini(_) => match self.gemini_model() {
+                Some(model) => format!("Gemini {model}: edit"),
+                None => "Gemini: edit".to_owned(),
+            },
             ImageJob::Recraft(op) => format!("Recraft: {}", op.human_name()),
         }
     }
@@ -280,24 +306,27 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
     pub async fn run(&self, job: &ImageJob, image_url: Option<&str>, as_url: bool) -> JobOutput {
         let price = self.price_micro_usd(job);
         let (result, cost_micro_usd) = match job {
-            ImageJob::Gemini(edit) => {
-                let prices = gemini::prices(self.gemini.model());
-                match self.gemini.edit(edit, image_url.unwrap_or_default()).await {
-                    Err(err) => {
-                        let cost = if err.may_have_charged() { price } else { 0 };
-                        (Err(err.describe()), cost)
-                    }
-                    Ok(output) => {
-                        let cost = output.cost_micro_usd(edit, prices);
-                        match output.image {
-                            Some(image) => (Ok(Produced::Image(image)), cost),
-                            None => (Err(no_picture_text(&output)), cost),
+            ImageJob::Gemini(edit) => match self.gemini {
+                None => (Err(GEMINI_NOT_CONFIGURED.to_owned()), 0),
+                Some(gemini) => {
+                    let prices = gemini::prices(gemini.model());
+                    match gemini.edit(edit, image_url.unwrap_or_default()).await {
+                        Err(err) => {
+                            let cost = if err.may_have_charged() { price } else { 0 };
+                            (Err(err.describe()), cost)
+                        }
+                        Ok(output) => {
+                            let cost = output.cost_micro_usd(edit, prices);
+                            match output.image {
+                                Some(image) => (Ok(Produced::Image(image)), cost),
+                                None => (Err(no_picture_text(&output)), cost),
+                            }
                         }
                     }
                 }
-            }
+            },
             ImageJob::Recraft(op) => match self.recraft {
-                None => (Err("Recraft isn't configured".to_owned()), 0),
+                None => (Err(RECRAFT_NOT_CONFIGURED.to_owned()), 0),
                 Some(recraft) => match recraft.run(op, image_url, as_url).await {
                     Err(err) => {
                         let cost = if err.may_have_charged() { price } else { 0 };
@@ -336,7 +365,7 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
     ) -> Result<MadeImage, ImageFailure> {
         let Some(job) = self.create_job(prompt, aspect_ratio, 0, 0) else {
             return Err(ImageFailure {
-                error: "Recraft isn't configured".to_owned(),
+                error: RECRAFT_NOT_CONFIGURED.to_owned(),
                 cost_micro_usd: 0,
             });
         };
@@ -373,7 +402,8 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
     ///
     /// # Errors
     ///
-    /// Why no picture was made, with what the call cost anyway.
+    /// Why no picture was made (Gemini isn't configured, or the call failed), with what the call
+    /// cost anyway.
     pub async fn edit_image(
         &self,
         image_url: &str,
@@ -579,7 +609,10 @@ mod tests {
         gemini: &'a FakeGemini,
         recraft: Option<&'a FakeRecraft>,
     ) -> ImageServices<'a, FakeGemini, FakeRecraft> {
-        ImageServices { gemini, recraft }
+        ImageServices {
+            gemini: Some(gemini),
+            recraft,
+        }
     }
 
     /// 1300 x 1.5 + 400 x 7.5 + 1120 x 30
@@ -812,6 +845,41 @@ mod tests {
         assert_eq!(
             no_picture_text(&output(None, None)),
             "Gemini made no picture"
+        );
+    }
+
+    #[tokio::test]
+    async fn create_only_without_gemini() {
+        let recraft = FakeRecraft::default();
+        let create_only = ImageServices::<FakeGemini, FakeRecraft> {
+            gemini: None,
+            recraft: Some(&recraft),
+        };
+        assert!(create_only.can_create());
+        assert!(!create_only.can_edit());
+        let made = create_only
+            .create_image("a lion".into(), None, true)
+            .await
+            .unwrap();
+        assert!(made.image.has_alpha);
+        assert_eq!(made.cost_micro_usd, 35_000 + 10_000);
+        let failed = create_only
+            .edit_image("https://a.test/p.png", "x".into(), 384, 256, false)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            failed,
+            ImageFailure {
+                error: GEMINI_NOT_CONFIGURED.to_owned(),
+                cost_micro_usd: 0,
+            }
+        );
+        let edit = ImageJob::edit("x".into(), 384, 256, false);
+        assert_eq!(create_only.title(&edit), "Gemini: edit");
+        assert_eq!(
+            create_only.price_micro_usd(&edit),
+            edit_price(&edit),
+            "the default model's listed price"
         );
     }
 }
