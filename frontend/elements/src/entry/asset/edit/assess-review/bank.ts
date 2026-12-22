@@ -31,7 +31,9 @@ export class _ extends LitElement {
                     display: block;
                     padding: 32px 40px;
                     background-color: var(--ai-page);
-                    min-height: 100%;
+                    /* the edit page is fixed to the window, so each view scrolls itself */
+                    height: 100dvh;
+                    overflow-y: auto;
                     box-sizing: border-box;
                 }
                 .card {
