@@ -91,6 +91,12 @@ import "@elements/entry/asset/ai-creator/building";
 
 // Assess & Review in the JIG editor (AR7, AR8, AR8b)
 import "@elements/entry/asset/edit/assess-review/bank";
+// the voiceover recorder in the bank
+import "@elements/module/_common/edit/widgets/audio-input/audio-input";
+import "@elements/module/_common/edit/widgets/audio-input/audio-input-action";
+import "@elements/module/_common/edit/widgets/audio-input/audio-input-delete";
+import "@elements/module/_common/edit/widgets/audio-input/audio-input-icon";
+import "@elements/module/_common/edit/widgets/audio-input/audio-input-recording";
 import "@elements/entry/asset/edit/assess-review/settings";
 import "@elements/entry/asset/edit/assess-review/theme-picker";
 import "@elements/entry/asset/edit/assess-review/sidebar-links";

@@ -105,6 +105,7 @@ fn render_chat(state: Rc<AiCreator>) -> Dom {
             let missing = state.missing.signal_ref(|m| m.len()) => subtitle(*step, *missing)
         })
         .prop_signal("pending", state.pending.signal())
+        .prop_signal("language", state.brief.signal_ref(|b| b.language.clone()))
         .event(clone!(state => move |e: ChatSend| {
             let text = e.data().text;
             state.send(&text, true, true);

@@ -44,9 +44,7 @@ impl AssetEditState {
         // add empty at the end
         modules.push(SidebarSpot::new_empty(&jig.id.into(), None));
 
-        let mut spots = self.sidebar_spots.lock_mut();
-        for module in modules {
-            spots.push_cloned(module);
-        }
+        // replace, not add: this also runs when the JIG is reloaded into an open editor
+        self.sidebar_spots.lock_mut().replace_cloned(modules);
     }
 }

@@ -22,6 +22,8 @@ pub struct AssetEditState {
     pub(super) play_jig: Mutable<Option<AssetPlayerOptions>>,
     /// Assess & Review: the next settings page (AR8) opens with the theme picker (AR8b) showing
     pub(super) open_theme_picker: std::cell::Cell<bool>,
+    /// Counts the requests to open the sidebar from a page ("Ready" and "Done")
+    pub(super) sidebar_requests: Mutable<u32>,
 }
 
 impl AssetEditState {
@@ -41,7 +43,13 @@ impl AssetEditState {
             target_index: Mutable::new(None),
             show_onboarding: Mutable::new(show_onboarding),
             open_theme_picker: Default::default(),
+            sidebar_requests: Mutable::new(0),
         })
+    }
+
+    /// Open the sidebar over the current page
+    pub(super) fn open_sidebar(&self) {
+        self.sidebar_requests.replace_with(|n| n.wrapping_add(1));
     }
 
     pub fn set_route_jig(&self, route: JigEditRoute) {

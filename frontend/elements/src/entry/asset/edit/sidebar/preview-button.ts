@@ -1,5 +1,4 @@
 import { LitElement, html, css, customElement, property } from "lit-element";
-import "@elements/core/images/ui";
 
 const STR_PREVIEW_JIG_LABEL = "Preview ";
 
@@ -8,16 +7,33 @@ export class _ extends LitElement {
     static get styles() {
         return [
             css`
-                :host {
+                button {
                     cursor: pointer;
-                    border: 0;
                     display: flex;
-                    column-gap: 12px;
-                    justify-content: space-between;
+                    column-gap: 10px;
                     align-items: center;
+                    padding: 8px 18px;
+                    border: 0;
+                    border-radius: 999px;
+                    background-color: var(--main-blue);
+                    font-family: inherit;
                     font-size: 16px;
-                    font-weight: 500;
-                    color: var(--dark-gray-6);
+                    font-weight: 600;
+                    white-space: nowrap;
+                    color: #fff;
+                    transition: background-color 0.15s;
+                }
+                button:hover {
+                    background-color: var(--dark-blue-4);
+                }
+                button:focus-visible {
+                    outline: 2px solid var(--main-blue);
+                    outline-offset: 2px;
+                }
+                svg {
+                    width: 14px;
+                    height: 14px;
+                    flex: none;
                 }
             `,
         ];
@@ -28,8 +44,10 @@ export class _ extends LitElement {
 
     render() {
         return html`
-            <img-ui path="entry/jig/preview.svg"></img-ui>
-            ${STR_PREVIEW_JIG_LABEL}${this.assetDisplayName}
+            <button type="button">
+                <svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M2 0.5l11 6.5-11 6.5z" /></svg>
+                <span>${STR_PREVIEW_JIG_LABEL}${this.assetDisplayName}</span>
+            </button>
         `;
     }
 }

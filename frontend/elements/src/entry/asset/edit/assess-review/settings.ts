@@ -12,7 +12,7 @@ export interface ExampleActivity {
 /**
  * AR8: the Assess & Review settings of a built JIG.
  *
- * Events: `toggle-reshuffle`, `edit-bank`, `open-activity`, `change-look`.
+ * Events: `toggle-reshuffle`, `edit-bank`, `open-activity`, `change-look`, `done`.
  */
 @customElement("ai-review-settings")
 export class _ extends LitElement {
@@ -24,7 +24,9 @@ export class _ extends LitElement {
                     display: block;
                     padding: 32px 40px;
                     background-color: var(--ai-page);
-                    min-height: 100%;
+                    /* the edit page is fixed to the window, so each view scrolls itself */
+                    height: 100dvh;
+                    overflow-y: auto;
                     box-sizing: border-box;
                 }
                 .wrap {
@@ -32,6 +34,19 @@ export class _ extends LitElement {
                     margin: 0 auto;
                     display: grid;
                     gap: 18px;
+                }
+                .top {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 16px;
+                }
+                .pill.red {
+                    background-color: var(--ai-red);
+                    border-color: var(--ai-red);
+                    color: #fff;
+                    padding: 10px 24px;
+                    font-size: 15px;
                 }
                 .kicker {
                     font-size: 12px;
@@ -212,9 +227,12 @@ export class _ extends LitElement {
     render() {
         return html`
             <div class="wrap">
-                <div>
-                    <div class="kicker">JIG BUILT · ${this.count} QUESTIONS · ${this.activities} ACTIVITIES</div>
-                    <h1>Assess &amp; Review settings</h1>
+                <div class="top">
+                    <div>
+                        <div class="kicker">JIG BUILT · ${this.count} QUESTIONS · ${this.activities} ACTIVITIES</div>
+                        <h1>Assess &amp; Review settings</h1>
+                    </div>
+                    <button class="pill red" title="Open the side panel" @click=${() => this.fire("done")}>Done</button>
                 </div>
                 <div class="card">
                     <div class="row">

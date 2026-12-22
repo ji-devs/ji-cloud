@@ -26,8 +26,19 @@ impl Side {
     }
 }
 
+/// How much to shrink long text so it stays on the card. Measured on the real cards with every
+/// theme's font, in English and Hebrew: text up to 80 characters fits.
+fn long_text_scale(len: usize, size: &Size) -> f32 {
+    match (size, len) {
+        (Size::Flashcards, 56..) => 0.7,
+        (Size::Flashcards, 31..) => 0.85,
+        (Size::QuizTarget | Size::Matching | Size::QuizOption, 46..) => 0.85,
+        _ => 1.0,
+    }
+}
+
 pub fn get_card_font_size(longest_len: usize, size: Option<&Size>) -> String {
-    let size = match size {
+    let font_size = match size {
         None => 40f32, // Return the original font size
         Some(size) => {
             let size_scale = match size {
@@ -50,9 +61,9 @@ pub fn get_card_font_size(longest_len: usize, size: Option<&Size>) -> String {
                 std::cmp::max(TEXT_LENGTH_RANGE.0, longest_len),
             ) - TEXT_LENGTH_RANGE.0;
 
-            capped as f32 * scale + font_size_range.0 as f32
+            (capped as f32 * scale + font_size_range.0 as f32) * long_text_scale(longest_len, size)
         }
     };
 
-    format!("{:.2}rem", size)
+    format!("{:.2}rem", font_size)
 }

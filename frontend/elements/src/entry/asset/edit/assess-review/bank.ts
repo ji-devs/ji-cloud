@@ -12,14 +12,23 @@ export interface BankRow {
     /** A proposal from regenerate or shorten, waiting for accept or reject */
     proposal?: { question: string; answer: string } | null;
     isNew?: boolean;
+    hasVoiceover?: boolean;
+    /** Too long for the game cards */
+    tooLong?: boolean;
 }
+
+// must match MAX_QUESTION_CHARS and MAX_ANSWER_CHARS in shared/rust/src/domain/jig/assess_review.rs
+const MAX_QUESTION_CHARS = 80;
+const MAX_ANSWER_CHARS = 40;
 
 /**
  * AR7: the question bank. Edits are made in place and sent as events; the app keeps the rows.
  *
  * Events: `add`, `regenerate-all`, `regenerate` {id}, `save-row` {id, question, answer},
  * `delete-row` {id}, `accept` {id}, `reject` {id}, `accept-all`, `reject-all`, `shorten`,
- * `drop-word-puzzles`, `show-all`, `save`.
+ * `drop-word-puzzles`, `show-all`, `save`, `ready`, `voiceover` {id}.
+ *
+ * Slot `voiceover`: the recorder of the question `voiceoverId`, shown under its row.
  */
 @customElement("ai-question-bank")
 export class _ extends LitElement {
@@ -154,6 +163,12 @@ export class _ extends LitElement {
                     color: #8a93ad;
                     margin-top: 2px;
                 }
+                .too-long {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #c23a43;
+                    margin-top: 2px;
+                }
                 .answer {
                     color: var(--ai-green);
                     font-weight: 600;
@@ -192,6 +207,23 @@ export class _ extends LitElement {
                     padding: 2px 6px;
                     border-radius: 6px;
                     color: var(--ai-link);
+                }
+                .icon.on {
+                    background-color: var(--ai-fill);
+                }
+                .icon.recorded {
+                    color: var(--ai-green);
+                }
+                .voiceover td {
+                    background-color: var(--ai-fill-2);
+                }
+                .voiceover-title {
+                    font-weight: 600;
+                    margin-bottom: 8px;
+                }
+                .voiceover slot {
+                    display: block;
+                    max-width: 420px;
                 }
                 .icon:hover {
                     background-color: var(--ai-fill);
@@ -233,6 +265,16 @@ export class _ extends LitElement {
                     align-items: center;
                     font-size: 13px;
                     color: #6b7590;
+                    /* always in view: this is the next step */
+                    position: sticky;
+                    /* down to the window's edge, over the page's padding */
+                    bottom: -32px;
+                    background-color: #fff;
+                    padding: 12px 0;
+                    border-top: 1px solid var(--ai-border);
+                }
+                footer .actions {
+                    align-items: center;
                 }
                 .link {
                     background: none;
@@ -261,9 +303,11 @@ export class _ extends LitElement {
     @property({ type: Array }) rows: Array<BankRow> = [];
     @property({ type: Number }) total: number = 0;
     @property({ type: Boolean }) showAll: boolean = false;
-    @property({ type: String }) saveLabel: string = "Save";
     @property({ type: Boolean }) busy: boolean = false;
+    /** There are unsaved changes */
     @property({ type: Boolean }) dirty: boolean = false;
+    /** The question whose voiceover recorder is open (empty for none) */
+    @property({ type: String }) voiceoverId: string = "";
 
     @state() private editing: string | null = null;
 
@@ -286,8 +330,8 @@ export class _ extends LitElement {
                 <td class="num">${n}</td>
                 <td colspan="4">
                     <form class="edit" @submit=${save}>
-                        <input dir="auto" maxlength="300" placeholder="Question" .value=${row.question} />
-                        <input dir="auto" maxlength="100" placeholder="Answer" .value=${row.answer} style="margin-top:6px" />
+                        <input dir="auto" maxlength=${MAX_QUESTION_CHARS} placeholder="Question" .value=${row.question} />
+                        <input dir="auto" maxlength=${MAX_ANSWER_CHARS} placeholder="Answer" .value=${row.answer} style="margin-top:6px" />
                         <div class="edit-actions">
                             <button class="small" type="submit">Done</button>
                             <button class="small light" type="button" @click=${() => (this.editing = null)}>Cancel</button>
@@ -306,6 +350,7 @@ export class _ extends LitElement {
             <td>
                 <div dir="auto">${p ? p.question : row.question}</div>
                 ${p && p.question !== row.question ? html`<div class="old" dir="auto">${row.question}</div>` : nothing}
+                ${row.tooLong ? html`<div class="too-long">Too long for the cards. Shorten it with ✎ or ↻.</div>` : nothing}
                 ${row.sourceRef ? html`<div class="from">From: ${row.sourceRef}</div>` : nothing}
             </td>
             <td>
@@ -326,14 +371,30 @@ export class _ extends LitElement {
                     : html`<div class="row-actions">
                           <button class="icon" title="Write a new question" ?disabled=${this.busy}
                               @click=${() => this.fire("regenerate", { id: row.id })}>↻</button>
+                          <button class="icon ${row.hasVoiceover ? "recorded" : ""} ${this.voiceoverId === row.id ? "on" : ""}"
+                              title=${row.hasVoiceover ? "Voiceover recorded: listen or change it" : "Record a voiceover"}
+                              aria-expanded=${this.voiceoverId === row.id ? "true" : "false"}
+                              @click=${() => this.fire("voiceover", { id: row.id })}>${row.hasVoiceover ? "🔊" : "🎤"}</button>
                           <button class="icon" title="Edit" @click=${() => (this.editing = row.id)}>✎</button>
                       </div>`}
             </td>
         </tr>`;
     }
 
+    private renderVoiceover(row: BankRow) {
+        if (row.id !== this.voiceoverId) return nothing;
+        return html`<tr class="voiceover">
+            <td></td>
+            <td colspan="4">
+                <div class="voiceover-title">Voiceover: read this question aloud in your own voice</div>
+                <slot name="voiceover"></slot>
+            </td>
+        </tr>`;
+    }
+
     render() {
         const proposals = this.rows.filter((r) => r.proposal).length;
+        const blocked = proposals > 0 ? "Accept or reject the proposed changes first" : "";
         const shown = this.showAll ? this.rows : this.rows.slice(0, 20);
         return html`
             <div class="card">
@@ -386,7 +447,7 @@ export class _ extends LitElement {
                         </tr>
                     </thead>
                     <tbody>
-                        ${shown.map((row, i) => this.renderRow(row, i + 1))}
+                        ${shown.map((row, i) => html`${this.renderRow(row, i + 1)}${this.renderVoiceover(row)}`)}
                     </tbody>
                 </table>
                 <footer>
@@ -396,11 +457,17 @@ export class _ extends LitElement {
                             ? html`· <button class="link" @click=${() => this.fire("show-all")}>Show all</button>`
                             : nothing}
                     </span>
-                    <button class="pill red" ?disabled=${this.busy || proposals > 0}
-                        title=${proposals > 0 ? "Accept or reject the proposed changes first" : ""}
-                        @click=${() => this.fire("save")}>
-                        ${this.saveLabel}
-                    </button>
+                    <span class="actions">
+                        <button class="pill" ?disabled=${this.busy || proposals > 0 || !this.dirty}
+                            title=${blocked} @click=${() => this.fire("save")}>
+                            Save changes
+                        </button>
+                        <button class="pill red" ?disabled=${this.busy || proposals > 0 || !this.rows.length}
+                            title=${blocked || "Open the side panel to preview your JIG"}
+                            @click=${() => this.fire("ready")}>
+                            Ready →
+                        </button>
+                    </span>
                 </footer>
             </div>
         `;

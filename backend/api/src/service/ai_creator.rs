@@ -1132,6 +1132,7 @@ async fn run_step<M: ChatModel>(
                         } else {
                             clean_source_ref(written.source_ref)
                         },
+                        audio: None,
                     });
                     added += 1;
                 }
@@ -1257,8 +1258,8 @@ async fn run_step<M: ChatModel>(
                     .filter(|kind| brief.activities.contains(kind) && !state.dropped.contains(kind))
                     .collect();
                 let mode = bodies::word_puzzles_mode_for(brief.age_band.as_deref());
-                let name = jig_name(&brief);
-                let mut modules: Vec<ModuleBody> = vec![bodies::cover_body(theme, &name)];
+                let mut modules: Vec<ModuleBody> =
+                    vec![bodies::cover_body(theme, &brief.topic_text())];
                 for kind in &kept {
                     let fitting = bank.fitting_count(*kind);
                     let per_play =
@@ -1312,6 +1313,10 @@ async fn run_step<M: ChatModel>(
 // Regenerate and shorten (AR7)
 // ---------------------------------------------------------------------------------------------
 
+/// The most characters read from a question or an answer the teacher has now. More than a bank may
+/// save, so one that's too long for the cards can still be rewritten or shortened.
+const MAX_CURRENT_CHARS: usize = 300;
+
 /// The draft's bank of an Assess & Review JIG the user may edit
 async fn owned_bank(
     db: &PgPool,
@@ -1335,10 +1340,11 @@ async fn owned_bank(
             .filter_map(|q| {
                 Some(Question {
                     id: q.id,
-                    question: valid_text(&q.question, MAX_QUESTION_CHARS)?,
-                    answer: valid_text(&q.answer, MAX_ANSWER_CHARS)?,
+                    question: valid_text(&q.question, MAX_CURRENT_CHARS)?,
+                    answer: valid_text(&q.answer, MAX_CURRENT_CHARS)?,
                     fits: Vec::new(),
                     source_ref: clean_source_ref(q.source_ref),
+                    audio: q.audio,
                 })
             })
             .take(shared::domain::jig::assess_review::MAX_BANK_QUESTIONS)
@@ -1774,6 +1780,7 @@ mod tests {
             answer: answer.into(),
             fits: Vec::new(),
             source_ref: None,
+            audio: None,
         };
         let bank = vec![
             question(1, "Esther"),

@@ -37,6 +37,7 @@ fn questions(answers: &[&str]) -> Vec<QuestionInput> {
             question: format!("Question {}?", i + 1),
             answer: answer.to_string(),
             source_ref: None,
+            audio: None,
         })
         .collect()
 }

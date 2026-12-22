@@ -17,7 +17,7 @@ use crate::{
         module::{
             body::{
                 word_puzzles::{validate_word_with_limits, WordLanguage, SUGGESTION_LENGTH_LIMITS},
-                ThemeId,
+                Audio, ThemeId,
             },
             ModuleId, ModuleKind, StableModuleId,
         },
@@ -39,10 +39,11 @@ pub const MAX_BANK_QUESTIONS: usize = 50;
 pub const MIN_QUESTION_COUNT: u8 = 5;
 /// The most questions a brief may ask for
 pub const MAX_QUESTION_COUNT: u8 = 50;
-/// The most characters in a question
-pub const MAX_QUESTION_CHARS: usize = 300;
-/// The most characters in an answer
-pub const MAX_ANSWER_CHARS: usize = 100;
+/// The most characters in a question. Longer ones run off the cards (see `get_card_font_size` in
+/// the frontend, which shrinks text up to this length to fit) and are cut as Word Puzzles clues.
+pub const MAX_QUESTION_CHARS: usize = 80;
+/// The most characters in an answer, so it fits on a card
+pub const MAX_ANSWER_CHARS: usize = 40;
 /// The id of the Assess & Review JIG type in a brief
 pub const JIG_TYPE_ASSESS_REVIEW: &str = "assess_review";
 
@@ -91,6 +92,9 @@ pub struct Question {
     /// Where it came from ("Lesson p.2" or a link's host); `None` when written by the AI
     #[serde(default)]
     pub source_ref: Option<String>,
+    /// The voiceover of the question, recorded by the teacher
+    #[serde(default)]
+    pub audio: Option<Audio>,
 }
 
 impl Question {
@@ -510,6 +514,9 @@ pub struct QuestionInput {
     /// Where it came from
     #[serde(default)]
     pub source_ref: Option<String>,
+    /// The voiceover of the question
+    #[serde(default)]
+    pub audio: Option<Audio>,
 }
 
 /// Save the whole bank.
@@ -548,6 +555,7 @@ mod tests {
             answer: answer.to_string(),
             fits: Vec::new(),
             source_ref: None,
+            audio: None,
         }
     }
 
