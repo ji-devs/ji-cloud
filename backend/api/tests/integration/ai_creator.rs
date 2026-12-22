@@ -355,6 +355,7 @@ async fn chat_build_and_bank(
             question: q.question.clone(),
             answer: q.answer.clone(),
             source_ref: q.source_ref.clone(),
+            audio: q.audio.clone(),
         })
         .collect();
     unsaved[2].answer = "the eight little lanterns".into();

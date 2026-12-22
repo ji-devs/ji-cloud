@@ -64,6 +64,15 @@ impl Sidebar {
                         ready(())
                     })).await
                 }))
+                .future(state.asset_edit_state.sidebar_requests.signal().for_each({
+                    let seen = std::cell::Cell::new(state.asset_edit_state.sidebar_requests.get());
+                    clone!(state => move |requests| {
+                        if seen.replace(requests) != requests {
+                            state.collapsed.set_neq(false);
+                        }
+                        ready(())
+                    })
+                }))
                 .prop_signal("collapsed", state.collapsed.signal())
                 .prop_signal("isModulePage", state.asset_edit_state.route.signal_cloned().map(|route| {
                     // TODO: change?

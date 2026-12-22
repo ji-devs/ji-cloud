@@ -259,6 +259,7 @@ pub async fn save_bank(
                 .source_ref
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            audio: q.audio,
         })
         .collect();
     let language = bank.word_language();

@@ -312,7 +312,11 @@ export class Brief extends LitElement {
         >
             <div class="top">
                 <span>${row.label}</span>
-                <span class=${row.required ? "req" : ""}>${row.required ? "REQUIRED" : "OPTIONAL"}</span>
+                ${!row.required
+                    ? html`<span>OPTIONAL</span>`
+                    : missing
+                    ? html`<span class="req">REQUIRED</span>`
+                    : nothing}
             </div>
             <div class="value">
                 ${missing

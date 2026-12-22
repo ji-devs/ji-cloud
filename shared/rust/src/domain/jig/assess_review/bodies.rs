@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use super::{QuestionBank, QuestionId};
+use super::{Question, QuestionBank, QuestionId};
 use crate::domain::module::{
     body::{
         _groups::{
@@ -205,8 +205,16 @@ pub fn word_puzzles_mode_for(age_band: Option<&str>) -> word_puzzles::Mode {
 /// The bank's questions that fit a card activity, as text pairs, with their ids
 pub fn card_pairs(bank: &QuestionBank, kind: ModuleKind) -> (Vec<CardPair>, Vec<QuestionId>) {
     bank.fitting(kind)
-        .map(|q| (CardPair(text_card(&q.question), text_card(&q.answer)), q.id))
+        .map(|q| (CardPair(question_card(q), text_card(&q.answer)), q.id))
         .unzip()
+}
+
+/// The question side of a pair, with the teacher's voiceover
+fn question_card(question: &Question) -> Card {
+    Card {
+        audio: question.audio.clone(),
+        ..text_card(&question.question)
+    }
 }
 
 fn text_card(text: &str) -> Card {
@@ -225,6 +233,7 @@ pub fn word_items(bank: &QuestionBank) -> Vec<WordItem> {
             word.clue = Clue {
                 text: q.question.trim().to_string(),
                 origin: Origin::Suggested,
+                audio: q.audio.clone(),
                 ..Default::default()
             };
             word
@@ -461,14 +470,29 @@ pub fn guard_update(stored: Option<Body>, incoming: Body, bank: &QuestionBank) -
     body
 }
 
-/// The cover of a new Assess & Review JIG: the theme and one text sticker with the JIG name.
-pub fn cover_body(theme: ThemeId, jig_name: &str) -> Body {
+/// The second line of a new JIG's cover
+const COVER_SUBTITLE: &str = "Assess & Review";
+
+/// The longest topic that fits across the cover in the largest text
+const COVER_LARGE_CHARS: usize = 28;
+
+/// The cover of a new Assess & Review JIG: the theme and one text sticker with the topic and,
+/// on a line of its own, "Assess & Review".
+pub fn cover_body(theme: ThemeId, topic: &str) -> Body {
     let mut data = cover::ModuleData::new_with_mode_and_theme((), theme);
     if let Some(content) = data.content.as_mut() {
+        let (topic_size, subtitle_size) = if topic.chars().count() > COVER_LARGE_CHARS {
+            ("H2", "P1")
+        } else {
+            ("H1", "H2")
+        };
         // `Text::value_from_str` pastes the text in unescaped; build the same JSON safely.
         let value = serde_json::json!({
             "version": "0.1.0",
-            "content": [{ "children": [{ "text": jig_name, "element": "H1" }] }]
+            "content": [
+                { "align": "Center", "children": [{ "text": topic, "element": topic_size }] },
+                { "align": "Center", "children": [{ "text": COVER_SUBTITLE, "element": subtitle_size }] },
+            ]
         });
         // Reuse the default text sticker (and its position) when there is one.
         let existing = content
@@ -493,8 +517,10 @@ pub fn cover_body(theme: ThemeId, jig_name: &str) -> Body {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::jig::assess_review::{compute_fits, AssessReviewBrief, Question};
-    use crate::domain::module::body::word_puzzles::WordLanguage;
+    use crate::domain::audio::AudioId;
+    use crate::domain::jig::assess_review::{compute_fits, AssessReviewBrief};
+    use crate::domain::module::body::{word_puzzles::WordLanguage, Audio};
+    use crate::media::MediaLibrary;
 
     fn bank(n: usize) -> QuestionBank {
         const WORDS: [&str; 10] = [
@@ -512,6 +538,7 @@ mod tests {
                 },
                 fits: vec![],
                 source_ref: None,
+                audio: None,
             })
             .collect();
         compute_fits(&mut questions, WordLanguage::English);
@@ -594,6 +621,7 @@ mod tests {
                 answer: w.clone(),
                 fits: vec![],
                 source_ref: None,
+                audio: None,
             });
         }
         bank.compute_fits();
@@ -614,6 +642,35 @@ mod tests {
         assert!(content.is_complete());
         assert_eq!(content.words[0].id, bank.questions[0].id.0);
         assert_eq!(questions_per_play(&body), Some(8));
+    }
+
+    #[test]
+    fn voiceovers_go_on_the_question_side() {
+        let mut bank = bank(10);
+        let audio = Audio {
+            id: AudioId(uuid::Uuid::from_u128(7)),
+            lib: MediaLibrary::User,
+        };
+        bank.questions[1].audio = Some(audio.clone());
+        for kind in [
+            ModuleKind::CardQuiz,
+            ModuleKind::Matching,
+            ModuleKind::Memory,
+            ModuleKind::Flashcards,
+        ] {
+            let (pairs, _) = card_pairs(&bank, kind);
+            assert_eq!(pairs[1].0.audio, Some(audio.clone()));
+            assert_eq!(pairs[1].1.audio, None);
+            assert_eq!(pairs[0].0.audio, None);
+        }
+        let id = bank.questions[1].id.0;
+        let words = word_items(&bank);
+        let word = words.iter().find(|w| w.id == id).unwrap();
+        assert_eq!(word.clue.audio, Some(audio));
+        // banks saved before voiceovers still read
+        let mut old = serde_json::to_value(&bank.questions[0]).unwrap();
+        old.as_object_mut().unwrap().remove("audio");
+        assert_eq!(serde_json::from_value::<Question>(old).unwrap().audio, None);
     }
 
     #[test]
@@ -765,6 +822,7 @@ mod tests {
             value["content"][0]["children"][0]["text"],
             "The \"Big\" Quiz"
         );
+        assert_eq!(value["content"][1]["children"][0]["text"], COVER_SUBTITLE);
         assert!(body.is_complete());
     }
 }

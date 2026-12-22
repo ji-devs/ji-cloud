@@ -1,9 +1,14 @@
-import { LitElement, html, css, customElement, property, query } from "lit-element";
+import { LitElement, html, css, customElement, property, query, state } from "lit-element";
 import { nothing } from "lit-html";
 import { aiCreatorVars, richText, sparkle } from "./styles";
+import { canListen, canSpeak, listen, speak, stopSpeaking } from "./speech";
 
 const STR_TITLE = "AI Creator";
 const STR_PLACEHOLDER = "Type or say anything";
+const STR_PLACEHOLDER_NO_MIC = "Type anything";
+const STR_LISTENING = "Listening… speak now";
+const STR_MIC_BLOCKED = "The microphone is blocked. Allow it in your browser's site settings, then try again.";
+const STR_MIC_FAILED = "I couldn't hear you. Please try again, or type your message.";
 
 /**
  * The chat card: title and subtitle, the messages (slot "messages"), and the input.
@@ -18,7 +23,7 @@ export class AiCreatorChat extends LitElement {
             css`
                 :host {
                     display: grid;
-                    grid-template-rows: auto 1fr auto;
+                    grid-template-rows: auto 1fr auto auto;
                     background-color: #fff;
                     border-radius: 20px;
                     box-shadow: 0 6px 24px rgba(25, 33, 80, 0.15);
@@ -95,6 +100,44 @@ export class AiCreatorChat extends LitElement {
                 .clip:hover {
                     background-color: var(--ai-fill);
                 }
+                .clip.listening {
+                    background-color: var(--ai-red);
+                    color: #fff;
+                    animation: pulse 1.4s infinite;
+                }
+                @keyframes pulse {
+                    0% {
+                        box-shadow: 0 0 0 0 rgba(253, 107, 113, 0.5);
+                    }
+                    100% {
+                        box-shadow: 0 0 0 10px rgba(253, 107, 113, 0);
+                    }
+                }
+                .speaker {
+                    margin-left: auto;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    border: 1px solid var(--ai-border-2);
+                    border-radius: 999px;
+                    padding: 8px 14px;
+                    background-color: #fff;
+                    font-family: inherit;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: var(--ai-chip-text);
+                    cursor: pointer;
+                }
+                .speaker.on {
+                    background-color: var(--ai-navy);
+                    border-color: var(--ai-navy);
+                    color: #fff;
+                }
+                .mic-error {
+                    padding: 0 24px 16px;
+                    font-size: 13px;
+                    color: #c23a43;
+                }
                 .send {
                     width: 56px;
                     height: 56px;
@@ -120,6 +163,18 @@ export class AiCreatorChat extends LitElement {
     @property({ type: Boolean })
     pending: boolean = false;
 
+    /** The language to listen for: "en" or "he" */
+    @property({ type: String })
+    language: string = "en";
+
+    /** Reading the AI's messages aloud */
+    @state() private speaking: boolean = false;
+    @state() private listening: boolean = false;
+    @state() private micError: string = "";
+
+    private listener: { stop: () => void; abort: () => void } | null = null;
+    private spoken = new WeakSet<Element>();
+
     @query("input")
     input!: HTMLInputElement;
 
@@ -133,14 +188,84 @@ export class AiCreatorChat extends LitElement {
         });
     }
 
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.stopListening();
+        stopSpeaking();
+    }
+
     private onSlotChange() {
         this.scrollToEnd();
+        const unread = this.unspoken();
+        unread.forEach((message) => this.spoken.add(message));
+        if (this.speaking && !this.listening) unread.forEach((message) => speak(message.text));
+    }
+
+    /** The AI's messages that haven't been read aloud or passed over */
+    private unspoken(): Array<AiCreatorMessage> {
+        return Array.from(this.querySelectorAll<AiCreatorMessage>("ai-creator-message")).filter(
+            (m) => m.sender === "ai" && !m.typing && m.text && !this.spoken.has(m)
+        );
+    }
+
+    private toggleSpeaking() {
+        this.speaking = !this.speaking;
+        if (!this.speaking) {
+            stopSpeaking();
+            return;
+        }
+        // start with the message the teacher is looking at
+        const messages = Array.from(this.querySelectorAll<AiCreatorMessage>("ai-creator-message")).filter(
+            (m) => m.sender === "ai" && !m.typing && m.text
+        );
+        if (messages.length) speak(messages[messages.length - 1].text);
+    }
+
+    private stopListening() {
+        if (this.listener) this.listener.abort();
+        this.listener = null;
+        this.listening = false;
+    }
+
+    private toggleListening() {
+        if (this.listener) {
+            // what was heard stays in the box, to check and send
+            this.listener.stop();
+            return;
+        }
+        // or the microphone would hear the AI
+        stopSpeaking();
+        this.micError = "";
+        const before = this.input.value.trim();
+        try {
+            const listener = listen(this.language, {
+                onText: (text) => {
+                    this.input.value = (before ? `${before} ${text}` : text).slice(0, 2000);
+                },
+                onEnd: (error) => {
+                    // a newer listener may have started, or this one was dropped
+                    if (this.listener !== listener) return;
+                    this.listener = null;
+                    this.listening = false;
+                    if (error === "not-allowed" || error === "service-not-allowed") this.micError = STR_MIC_BLOCKED;
+                    else if (error) this.micError = STR_MIC_FAILED;
+                    this.input.focus();
+                },
+            });
+            this.listener = listener;
+            this.listening = true;
+        } catch (_) {
+            this.micError = STR_MIC_FAILED;
+        }
     }
 
     private onSubmit(e: Event) {
         e.preventDefault();
         const text = this.input.value.trim();
         if (!text || this.pending) return;
+        this.stopListening();
+        stopSpeaking();
+        this.micError = "";
         this.input.value = "";
         this.dispatchEvent(new CustomEvent("chat-send", { detail: { text } }));
     }
@@ -157,13 +282,32 @@ export class AiCreatorChat extends LitElement {
                     <h2>${STR_TITLE}</h2>
                     <div class="subtitle">${this.subtitle}</div>
                 </div>
+                ${canSpeak()
+                    ? html`<button type="button" class="speaker ${this.speaking ? "on" : ""}"
+                          aria-pressed=${this.speaking ? "true" : "false"}
+                          title=${this.speaking ? "Stop reading replies aloud" : "Read replies aloud"}
+                          @click=${this.toggleSpeaking}>
+                          ${this.speaking ? "🔊 Reading aloud" : "🔈 Read aloud"}
+                      </button>`
+                    : nothing}
             </header>
             <div class="messages">
                 <slot name="messages" @slotchange=${this.onSlotChange}></slot>
             </div>
             <form @submit=${this.onSubmit}>
                 <div class="field">
-                    <input type="text" dir="auto" maxlength="2000" placeholder=${STR_PLACEHOLDER} />
+                    <input type="text" dir="auto" maxlength="2000" placeholder=${this.listening ? STR_LISTENING : canListen() ? STR_PLACEHOLDER : STR_PLACEHOLDER_NO_MIC} />
+                    ${canListen()
+                        ? html`<button type="button" class="clip ${this.listening ? "listening" : ""}"
+                              aria-pressed=${this.listening ? "true" : "false"}
+                              title=${this.listening ? "Stop listening" : "Speak your message"}
+                              @click=${this.toggleListening}>
+                              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                                  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                      d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" />
+                              </svg>
+                          </button>`
+                        : nothing}
                     <button type="button" class="clip" title="Add a lesson or worksheet" @click=${this.onAttach}>
                         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                             <path
@@ -178,6 +322,7 @@ export class AiCreatorChat extends LitElement {
                 </div>
                 <button class="send" type="submit" ?disabled=${this.pending} title="Send">➤</button>
             </form>
+            ${this.micError ? html`<div class="mic-error" role="alert">${this.micError}</div>` : nothing}
         `;
     }
 }

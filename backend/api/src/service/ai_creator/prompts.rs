@@ -47,7 +47,9 @@ Rules:
 - When there is lesson material and general_knowledge is false, use only facts in it.
 - One clear, correct answer per question. No trick questions and no yes/no questions.
 - Answers are short: one to three words. When one_word_answers is true, use a one-word answer \
-whenever that's natural, and keep each question under about 80 characters.
+whenever that's natural.
+- Questions go on small game cards, so keep them short: aim for 60 characters or fewer, and \
+never more than 80, counting spaces. Answers are never more than 40 characters.
 - Every answer is different from all the others (ignoring case).
 - Write in the requested language only.
 - source_ref is where the fact came from: \"{file base name} p.{page}\" for a PDF page, the \
@@ -59,8 +61,9 @@ Reply as {\"questions\": [{\"question\": \"...\", \"answer\": \"...\", \"source_
 pub const CHECK: &str = "Task: check
 The input has a bank of review questions, each with an id, for the given topic, age and \
 language. Check every one: fix an answer that is wrong or unclear, reword a question that is \
-ambiguous, and mark near-duplicates of an earlier question with remove: true. Keep answers \
-short and keep the language. Return every question, by id.
+ambiguous, and mark near-duplicates of an earlier question with remove: true. Keep questions \
+to 60 characters or fewer where you can and never more than 80, keep answers short (never more \
+than 40 characters) and keep the language. Return every question, by id.
 Reply as {\"questions\": [{\"id\": \"...\", \"question\": \"...\", \"answer\": \"...\", \"remove\": false}]}.";
 
 /// The age band for Word Puzzles
@@ -84,14 +87,15 @@ questions to replace (each with an id), the other questions in the bank (don't r
 or their answers), whether to keep answers to one word, and the lesson material when there \
 is any. Write one new, different question for each id, following the same rules: one clear \
 short answer, no trick or yes/no questions, answers unique, only facts from the material when \
-there is any.
+there is any. Questions go on small game cards: aim for 60 characters or fewer, and never more \
+than 80; answers are never more than 40.
 Reply as {\"questions\": [{\"id\": \"...\", \"question\": \"...\", \"answer\": \"...\", \"source_ref\": null or \"...\"}]}.";
 
 /// Shorten answers to one word
 pub const SHORTEN: &str = "Task: shorten
 Each question in the input has an answer that is longer than one word. Where it can be done \
 without changing the meaning, give a one-word answer (3 to 10 letters, letters only) and \
-reword the question if it needs to point to that word. Leave out questions you can't shorten. \
+reword the question if it needs to point to that word, in 80 characters or fewer. Leave out questions you can't shorten. \
 Keep the language.
 Reply as {\"questions\": [{\"id\": \"...\", \"question\": \"...\", \"answer\": \"...\"}]}.";
 

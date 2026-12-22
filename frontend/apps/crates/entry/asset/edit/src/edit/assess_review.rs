@@ -3,10 +3,13 @@
 
 use std::rc::Rc;
 
+use components::audio::input::{
+    AudioInput, AudioInputCallbacks, AudioInputMode, AudioInputOptions,
+};
 use dominator::{clone, html, Dom};
 use futures_signals::{
     map_ref,
-    signal::{Mutable, SignalExt},
+    signal::{always, Mutable, SignalExt},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -24,11 +27,13 @@ use shared::{
                 AssessReviewThemePath, AssessReviewThemeRequest, AssessReviewUpdatePath,
                 AssessReviewUpdateRequest, Question, QuestionBankGetDraftPath,
                 QuestionBankResponse, QuestionBankUpdatePath, QuestionBankUpdateRequest,
-                QuestionId, QuestionInput, ACTIVITY_KINDS,
+                QuestionId, QuestionInput, ACTIVITY_KINDS, MAX_ANSWER_CHARS, MAX_QUESTION_CHARS,
             },
             JigId,
         },
-        module::{LiteModule, ModuleDeletePath, ModuleDeleteRequest, ModuleId, ModuleKind},
+        module::{
+            body::Audio, LiteModule, ModuleDeletePath, ModuleDeleteRequest, ModuleId, ModuleKind,
+        },
     },
 };
 use utils::{
@@ -47,6 +52,7 @@ const STR_UNAVAILABLE: &str = "The AI Creator isn't available right now. Please 
 const STR_RATE_LIMITED: &str =
     "That's a lot of requests in a short time. Please try again in a little while.";
 const STR_INVALID: &str = "Please check the questions: each needs a question and an answer (up to 300 and 100 characters), and no two answers can be the same.";
+const STR_RECORDING: &str = "Finish the voiceover you're recording first.";
 const STR_EXPIRED: &str = "Your uploaded lesson has expired, so I wrote these from the topic.";
 
 fn js<T: Serialize>(value: &T) -> JsValue {
@@ -162,8 +168,28 @@ struct Row {
     question: String,
     answer: String,
     source_ref: Option<String>,
+    audio: Option<Audio>,
     proposal: Option<(String, String)>,
     is_new: bool,
+}
+
+/// Whether a question or its answer is too long for the cards
+fn too_long(question: &str, answer: &str) -> bool {
+    question.trim().chars().count() > MAX_QUESTION_CHARS
+        || answer.trim().chars().count() > MAX_ANSWER_CHARS
+}
+
+impl Row {
+    /// Take the proposal. A voiceover of the old wording goes, since it no longer matches.
+    fn accept(&mut self) {
+        if let Some((question, answer)) = self.proposal.take() {
+            if question != self.question {
+                self.audio = None;
+            }
+            self.question = question;
+            self.answer = answer;
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -190,6 +216,8 @@ dominator_helpers::make_custom_event!(Shorten, "shorten");
 dominator_helpers::make_custom_event!(DropWordPuzzles, "drop-word-puzzles");
 dominator_helpers::make_custom_event!(ShowAll, "show-all");
 dominator_helpers::make_custom_event!(SaveBank, "save");
+dominator_helpers::make_custom_event!(BankReady, "ready");
+dominator_helpers::make_custom_event_serde!("voiceover", ToggleVoiceover, IdDetail);
 
 /// AR7
 pub struct QuestionBankPage {
@@ -201,6 +229,8 @@ pub struct QuestionBankPage {
     busy: Mutable<bool>,
     message: Mutable<String>,
     word_puzzles_dropped: Mutable<bool>,
+    /// The question whose voiceover recorder is open
+    voiceover: Mutable<Option<(QuestionId, Rc<AudioInput>)>>,
     is_new: bool,
 }
 
@@ -216,6 +246,7 @@ impl QuestionBankPage {
             busy: Mutable::new(false),
             message: Mutable::new(String::new()),
             word_puzzles_dropped: Mutable::new(false),
+            voiceover: Mutable::new(None),
             is_new: utils::routes::get_param("new").as_deref() == Some("1"),
         })
     }
@@ -229,6 +260,7 @@ impl QuestionBankPage {
                     question: q.question.clone(),
                     answer: q.answer.clone(),
                     source_ref: q.source_ref.clone(),
+                    audio: q.audio.clone(),
                     proposal: None,
                     is_new: false,
                 }).collect());
@@ -337,13 +369,106 @@ impl QuestionBankPage {
                 question: r.question.clone(),
                 answer: r.answer.clone(),
                 source_ref: r.source_ref.clone(),
+                audio: r.audio.clone(),
             })
             .collect()
     }
 
-    fn save(self: &Rc<Self>) {
+    /// Whether the teacher has changes that aren't saved yet
+    fn has_changes(&self) -> bool {
+        let data = self.data.lock_ref();
+        let Some(data) = data.as_ref() else {
+            return false;
+        };
+        let now = self.current_questions();
+        now.len() != data.bank.questions.len()
+            || now.iter().zip(&data.bank.questions).any(|(now, saved)| {
+                now.id != saved.id
+                    || now.question != saved.question
+                    || now.answer != saved.answer
+                    || now.audio != saved.audio
+            })
+    }
+
+    /// A voiceover is being recorded or uploaded: say so, and stay where we are
+    fn recording(&self) -> bool {
+        let recording = self
+            .voiceover
+            .lock_ref()
+            .as_ref()
+            .is_some_and(|(_, input)| {
+                matches!(
+                    input.mode.get_cloned(),
+                    AudioInputMode::Recording | AudioInputMode::Uploading
+                )
+            });
+        if recording {
+            self.message.set(STR_RECORDING.to_owned());
+        }
+        recording
+    }
+
+    /// Open the voiceover recorder of a question, or close it
+    fn toggle_voiceover(self: &Rc<Self>, id: QuestionId) {
         let state = self;
+        if state.recording() {
+            return;
+        }
+        let open = state.voiceover.lock_ref().as_ref().map(|(open, _)| *open);
+        if open == Some(id) {
+            state.voiceover.set(None);
+            return;
+        }
+        let audio = state
+            .rows
+            .lock_ref()
+            .iter()
+            .find(|r| r.id == id)
+            .and_then(|r| r.audio.clone());
+        let set_audio = clone!(state => move |audio: Option<Audio>| {
+            if let Some(row) = state.rows.lock_mut().iter_mut().find(|r| r.id == id) {
+                row.audio = audio;
+            }
+            state.message.set(String::new());
+        });
+        let input = AudioInput::new(
+            AudioInputOptions::new(Some(always(audio))),
+            AudioInputCallbacks::new(
+                Some(clone!(set_audio => move |audio| set_audio(Some(audio)))),
+                Some(move || set_audio(None)),
+            ),
+        );
+        state.voiceover.set(Some((id, input)));
+    }
+
+    /// "Ready": save what's unsaved, then open the sidebar, where the JIG can be previewed
+    fn ready(self: &Rc<Self>) {
+        if self.recording() {
+            return;
+        }
+        if self.has_changes() {
+            self.save(true);
+        } else {
+            self.editor.open_sidebar();
+        }
+    }
+
+    fn save(self: &Rc<Self>, then_open_sidebar: bool) {
+        let state = self;
+        if state.recording() {
+            return;
+        }
         let questions = state.current_questions();
+        if let Some(n) = questions
+            .iter()
+            .position(|q| too_long(&q.question, &q.answer))
+        {
+            state.message.set(format!(
+                "Question {} is too long for the cards. Keep questions to {MAX_QUESTION_CHARS} characters and answers to {MAX_ANSWER_CHARS}.",
+                n + 1
+            ));
+            return;
+        }
         state.busy.set(true);
         state.message.set("Saving…".to_owned());
         spawn_local(clone!(state => async move {
@@ -363,8 +488,8 @@ impl QuestionBankPage {
                     }
                     let modules = activity_modules(&state.editor);
                     refresh_editor(&state.editor, state.jig_id, &modules).await;
-                    if state.is_new {
-                        go(&state.editor, state.jig_id, JigEditRoute::AssessReview);
+                    if then_open_sidebar {
+                        state.editor.open_sidebar();
                     }
                 }
                 Err(_) => state.message.set(status_text(status).to_owned()),
@@ -387,6 +512,7 @@ impl QuestionBankPage {
                     answer,
                     fits: Vec::new(),
                     source_ref: r.source_ref.clone(),
+                    audio: None,
                 }
             })
             .collect();
@@ -402,6 +528,8 @@ impl QuestionBankPage {
                     "answer": row.answer,
                     "sourceRef": row.source_ref,
                     "isNew": row.is_new,
+                    "hasVoiceover": row.audio.is_some(),
+                    "tooLong": too_long(&q.question, &q.answer),
                     "proposal": row.proposal.as_ref().map(|(q, a)| json!({ "question": q, "answer": a })),
                     "fits": kinds.iter().map(|k| json!({ "label": short_label(*k), "fits": q.fits(*k) })).collect::<Vec<_>>(),
                 })
@@ -442,6 +570,7 @@ impl QuestionBankPage {
                 answer: r.answer.clone(),
                 fits: Vec::new(),
                 source_ref: None,
+                audio: None,
             })
             .collect();
         compute_fits(&mut questions, data.bank.word_language());
@@ -498,6 +627,7 @@ impl QuestionBankPage {
         state.load();
         html!("ai-question-bank", {
             .prop("slot", "main")
+            .after_removed(clone!(state => move |_| state.voiceover.set(None)))
             .prop_signal("kicker", state.rows.signal_ref(|rows| format!("QUESTION BANK READY · {} QUESTIONS", rows.len())))
             .prop_signal("heading", state.editor.asset.as_jig().display_name.signal_cloned())
             .prop_signal("sourceLine", state.data.signal_ref(|data| {
@@ -526,27 +656,10 @@ impl QuestionBankPage {
             }))
             .prop_signal("total", state.rows.signal_ref(|rows| rows.len() as u32))
             .prop_signal("showAll", state.show_all.signal())
-            .prop_signal("saveLabel", {
-                let is_new = state.is_new;
-                (map_ref! {
-                    let rows = state.rows.signal_cloned(),
-                    let data = state.data.signal_cloned() => (rows.clone(), data.clone())
-                })
-                .map(move |(rows, data)| {
-                    let saved: Vec<_> = data
-                        .as_ref()
-                        .map(|d| d.bank.questions.iter().map(|q| (q.id, q.question.clone(), q.answer.clone())).collect())
-                        .unwrap_or_default();
-                    let now: Vec<_> = rows.iter().map(|r| (r.id, r.question.clone(), r.answer.clone())).collect();
-                    if is_new {
-                        "Save and continue"
-                    } else if saved != now {
-                        "Save changes"
-                    } else {
-                        "Save"
-                    }
-                })
-            })
+            .prop_signal("dirty", map_ref! {
+                let _rows = state.rows.signal_ref(|_| ()),
+                let _data = state.data.signal_ref(|_| ()) => ()
+            }.map(clone!(state => move |_| state.has_changes())))
             .prop_signal("busy", state.busy.signal())
             .prop_signal("message", state.message.signal_cloned())
             .event(clone!(state => move |_: AddRow| {
@@ -556,6 +669,7 @@ impl QuestionBankPage {
                     question: String::new(),
                     answer: String::new(),
                     source_ref: None,
+                    audio: None,
                     proposal: None,
                     is_new: true,
                 });
@@ -563,13 +677,25 @@ impl QuestionBankPage {
             }))
             .event(clone!(state => move |e: SaveRow| {
                 let data = e.data();
+                let mut stale = false;
                 state.row_mut(&data.id, |row| {
+                    stale = row.audio.is_some() && row.question != data.question;
                     row.question = data.question;
                     row.answer = data.answer;
                 });
+                if stale {
+                    state.message.set("You changed a question that has a voiceover. Check that the recording still matches.".to_owned());
+                }
             }))
             .event(clone!(state => move |e: DeleteRow| {
                 if let Ok(id) = e.data().id.parse::<QuestionId>() {
+                    let open = state.voiceover.lock_ref().as_ref().map(|(open, _)| *open);
+                    if open == Some(id) {
+                        if state.recording() {
+                            return;
+                        }
+                        state.voiceover.set(None);
+                    }
                     state.rows.lock_mut().retain(|r| r.id != id);
                 }
             }))
@@ -580,21 +706,13 @@ impl QuestionBankPage {
             }))
             .event(clone!(state => move |_: RegenerateAll| state.regenerate(None)))
             .event(clone!(state => move |e: AcceptOne| {
-                state.row_mut(&e.data().id, |row| {
-                    if let Some((q, a)) = row.proposal.take() {
-                        row.question = q;
-                        row.answer = a;
-                    }
-                });
+                state.voiceover.set(None);
+                state.row_mut(&e.data().id, Row::accept);
             }))
             .event(clone!(state => move |e: RejectOne| state.row_mut(&e.data().id, |row| row.proposal = None)))
             .event(clone!(state => move |_: AcceptAll| {
-                for row in state.rows.lock_mut().iter_mut() {
-                    if let Some((q, a)) = row.proposal.take() {
-                        row.question = q;
-                        row.answer = a;
-                    }
-                }
+                state.voiceover.set(None);
+                state.rows.lock_mut().iter_mut().for_each(Row::accept);
             }))
             .event(clone!(state => move |_: RejectAll| {
                 for row in state.rows.lock_mut().iter_mut() {
@@ -604,7 +722,17 @@ impl QuestionBankPage {
             .event(clone!(state => move |_: Shorten| state.shorten()))
             .event(clone!(state => move |_: DropWordPuzzles| state.drop_word_puzzles()))
             .event(clone!(state => move |_: ShowAll| state.show_all.set(true)))
-            .event(clone!(state => move |_: SaveBank| state.save()))
+            .event(clone!(state => move |_: SaveBank| state.save(false)))
+            .event(clone!(state => move |_: BankReady| state.ready()))
+            .event(clone!(state => move |e: ToggleVoiceover| {
+                if let Ok(id) = e.data().id.parse::<QuestionId>() {
+                    state.toggle_voiceover(id);
+                }
+            }))
+            .prop_signal("voiceoverId", state.voiceover.signal_ref(|v| v.as_ref().map(|(id, _)| id.to_string()).unwrap_or_default()))
+            .child_signal(state.voiceover.signal_ref(|v| {
+                v.as_ref().map(|(_, input)| AudioInput::render(Rc::clone(input), Some("voiceover")))
+            }))
         })
     }
 }
@@ -626,6 +754,7 @@ dominator_helpers::make_custom_event!(ToggleReshuffle, "toggle-reshuffle");
 dominator_helpers::make_custom_event!(EditBank, "edit-bank");
 dominator_helpers::make_custom_event!(OpenActivity, "open-activity");
 dominator_helpers::make_custom_event!(ChangeLook, "change-look");
+dominator_helpers::make_custom_event!(SettingsDone, "done");
 dominator_helpers::make_custom_event_serde!("select", SelectTheme, SelectDetail);
 dominator_helpers::make_custom_event_serde!("apply-to", ApplyTo, TargetDetail);
 dominator_helpers::make_custom_event!(PickerDone, "done");
@@ -827,6 +956,7 @@ impl SettingsPage {
                 .event(clone!(state => move |_: ToggleReshuffle| state.toggle_reshuffle()))
                 .event(clone!(state => move |_: EditBank| go(&state.editor, state.jig_id, JigEditRoute::QuestionBank)))
                 .event(clone!(state => move |_: OpenActivity| state.open_first_activity()))
+                .event(clone!(state => move |_: SettingsDone| state.editor.open_sidebar()))
                 .event(clone!(state => move |_: ChangeLook| {
                     state.picked.set(state.editor.asset.as_jig().theme.get());
                     state.picker.set(true);
