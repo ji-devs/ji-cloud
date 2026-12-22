@@ -157,6 +157,27 @@ player popup keeps only the path and query and swaps in
 (`frontend/apps/crates/components/src/player_popup/dom.rs`). The signature
 covers only the path and query, and the local server doesn't check it anyway.
 
+### Testing in the browser
+
+Use the Chrome DevTools MCP (`chrome-devtools`, configured in `.mcp.json`) to
+open the running app, click, type, and read the console and network. The same
+agent that edits the code should drive the browser. After an edit, wait for
+the rebuild to finish (`waiting for changes...` in the log) before testing, or
+you'll be testing the old build.
+
+- **macOS / Linux:** it uses the Chrome already installed on the machine.
+- **Windows (WSL2):** the MCP runs inside WSL, so Chrome must be installed
+  **inside WSL** too; Chrome on Windows isn't found. Installing needs the
+  user's password, so ask them to run this in their WSL terminal
+  (Ubuntu/Debian, x64):
+  ```
+  wget -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && sudo apt install -y /tmp/chrome.deb
+  ```
+  The window may look blurry on the Windows desktop. The agent's screenshots
+  don't, so don't report that blur as an app bug. The user can test in their
+  normal Windows Chrome at the same `localhost` URL; logins aren't shared
+  between the two.
+
 ## 3. Stop
 
 Stop the background tasks you started, by task id: the app server(s) and the
@@ -208,3 +229,5 @@ user rather than killing it.
   It runs with `--isolated`, so each session gets its own temporary Chrome
   profile. That way several sessions don't fight over one profile lock, but
   sandbox logins aren't kept between sessions.
+- **`Could not find Google Chrome executable` on WSL**: Chrome isn't installed
+  inside WSL. See "Testing in the browser".
