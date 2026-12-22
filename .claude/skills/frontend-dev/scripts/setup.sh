@@ -22,6 +22,19 @@ for t in cargo node npm cargo-make; do
 done
 command -v cargo-make >/dev/null 2>&1 || echo "        install with: cargo install cargo-make"
 
+# WSL only: the Chrome DevTools MCP runs inside WSL and can't use Windows' Chrome.
+# A warning, not a failure: the dev servers work without it.
+case "$(uname -r)" in
+    *[Mm]icrosoft*)
+        echo "== browser (WSL)"
+        if [ -x /opt/google/chrome/chrome ]; then
+            ok "Chrome installed in WSL"
+        else
+            warn "Chrome isn't installed in WSL - the Chrome DevTools MCP needs it (Chrome on Windows doesn't count). See \"Testing in the browser\" in the frontend-dev skill."
+        fi
+        ;;
+esac
+
 echo "== .env ($ENV_FILE)"
 if [ ! -f "$ENV_FILE" ]; then
     fail ".env missing - get the team .env from a teammate (or start from .env.sample)"
