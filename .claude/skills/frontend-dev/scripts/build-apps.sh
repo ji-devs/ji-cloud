@@ -37,7 +37,7 @@ for app in "${apps[@]}"; do
         continue
     fi
     echo "== $app"
-    log="$(mktemp -t build-apps)"
+    log="$(mktemp "${TMPDIR:-/tmp}/build-apps.XXXXXX")"
     if (cd "$frontend/elements" && APP_NAME="$app" npm run --silent build:local) >"$log" 2>&1 \
         && (cd "$frontend/build-utils" && APP_NAME="$app" npm run --silent local-dev-files) >>"$log" 2>&1 \
         && (cd "$frontend/apps" && APP_NAME="$app" npx rollup --config rollup.local.mjs) >>"$log" 2>&1; then
