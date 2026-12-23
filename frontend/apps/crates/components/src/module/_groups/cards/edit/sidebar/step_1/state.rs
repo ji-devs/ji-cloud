@@ -170,6 +170,7 @@ fn make_single_list<RawData: RawDataExt, E: ExtraExt>(
     let options = SingleListOptions {
         max_rows: shared_config::MAX_LIST_WORDS,
         min_valid: shared_config::MIN_LIST_WORDS,
+        char_limit: config::SINGLE_LIST_CHAR_LIMIT,
     };
 
     SingleListState::new(options, callbacks)
@@ -200,6 +201,8 @@ fn make_dual_list<RawData: RawDataExt, E: ExtraExt>(state: Rc<Step1<RawData, E>>
             }
         },
         min_valid: shared_config::MIN_LIST_WORDS,
+        char_limit: config::DUAL_LIST_CHAR_LIMIT,
+        has_sentences: matches!(mode, Mode::Riddles),
     };
 
     DualListState::new(options, callbacks)

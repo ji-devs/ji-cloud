@@ -5,6 +5,7 @@ use utils::prelude::*;
 use super::state::*;
 use crate::{
     hebrew_buttons::HebrewButtons,
+    lists::upload,
     overlay::handle::OverlayHandle,
     tooltip::{
         callbacks::TooltipErrorCallbacks,
@@ -71,6 +72,7 @@ pub fn render(state: Rc<State>) -> Dom {
                 }))
             })
         ])
+        .child(upload::render(clone!(state => move |file| state.upload_file(file))))
         .children_signal_vec(
             state.list.signal_vec_cloned()
                 .enumerate()

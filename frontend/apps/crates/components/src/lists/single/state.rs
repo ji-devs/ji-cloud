@@ -22,6 +22,8 @@ pub struct Options {
     pub max_rows: usize,
     /// minimum number of valid entries required
     pub min_valid: usize,
+    /// longest word that can be uploaded
+    pub char_limit: usize,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

@@ -40,6 +40,10 @@ export class _ extends LitElement {
                     align-items: center;
                 }
 
+                ::slotted([slot="upload"]) {
+                    display: flex;
+                    padding-top: 12px;
+                }
                 .input-buttons {
                     padding: 12px 0;
                     display: flex;
@@ -65,6 +69,7 @@ export class _ extends LitElement {
                     <div>${STR_ADD_WORDS}</div>
                     <div><slot name="clear"></slot></div>
                 </header>
+                <slot name="upload"></slot>
                 <div class="input-buttons">
                     <slot name="hebrew-buttons"></slot>
                 </div>

@@ -27,7 +27,12 @@ pub struct Options {
     pub cell_rows: u8,
     /// minimum number of valid entries required
     pub min_valid: usize,
+    /// longest text that can be uploaded for a cell
+    pub char_limit: usize,
+    /// whether cells hold sentences, which can have commas and dashes in them
+    pub has_sentences: bool,
 }
+
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     NumWords,
