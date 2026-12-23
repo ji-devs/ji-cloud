@@ -282,8 +282,10 @@ async fn update_given(
 ) -> Result<HttpResponse, Error> {
     let (user_id, _) = teacher(&db, &settings, &auth).await?;
     let (class_id, given_id) = path.into_inner();
+    let req = req.into_inner();
     let instructions = validate_instructions(&req.instructions).map_err(invalid)?;
-    db::class_given::update(&db, user_id, class_id, given_id, instructions).await?;
+    let audio = req.instructions_audio;
+    db::class_given::update(&db, user_id, class_id, given_id, instructions, audio).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 

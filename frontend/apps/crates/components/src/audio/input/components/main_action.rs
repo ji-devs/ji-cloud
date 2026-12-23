@@ -5,7 +5,7 @@ use crate::audio::input::{
 };
 use dominator::{clone, html, Dom};
 use std::rc::Rc;
-use utils::{prelude::*, toasts};
+use utils::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 const NO_MICROPHONE: &str =
@@ -48,7 +48,7 @@ pub fn render(state: Rc<AudioInput>, mode: AudioInputMode, add_method: AudioInpu
                                 spawn_local(clone!(state => async move {
                                     match state.recorder.start().await {
                                         Ok(()) => state.mode.set_neq(AudioInputMode::Recording),
-                                        Err(_) => toasts::error(NO_MICROPHONE),
+                                        Err(_) => (state.callbacks.on_no_microphone)(NO_MICROPHONE),
                                     }
                                 }));
                             }

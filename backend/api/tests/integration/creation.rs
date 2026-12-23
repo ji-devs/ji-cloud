@@ -238,7 +238,10 @@ async fn the_family_page_gives_away_only_the_first_name(
     let body: Value = serde_json::from_str(&text)?;
     let mut keys: Vec<_> = body.as_object().unwrap().keys().collect();
     keys.sort();
-    assert_eq!(keys, ["firstName", "id", "playUrl", "title"]);
+    assert_eq!(
+        keys,
+        ["firstName", "id", "instructions", "playUrl", "title"]
+    );
     assert_eq!(body["firstName"], "Noa");
 
     let mut texts = vec![text.clone()];

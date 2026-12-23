@@ -441,7 +441,7 @@ impl KidZones {
     }
 }
 
-fn render_error(error: &Mutable<Option<String>>) -> Dom {
+pub(super) fn render_error(error: &Mutable<Option<String>>) -> Dom {
     html!("p", {
         .class("error")
         .attr("role", "alert")

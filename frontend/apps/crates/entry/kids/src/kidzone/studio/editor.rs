@@ -6,7 +6,7 @@ use dominator::Dom;
 use futures_signals::signal::LocalBoxSignal;
 use shared::domain::{
     class::ClassAgeRange,
-    module::{body::ModuleAssist, ModuleBody, ModuleKind},
+    module::{ModuleBody, ModuleKind},
 };
 
 use super::{
@@ -64,32 +64,4 @@ pub fn open(body: &ModuleBody, age: ClassAgeRange) -> Option<Rc<dyn Editor>> {
         _ => Cards::open(body).map(|editor| Rc::new(editor) as _),
     };
     opened.or_else(|| new(body.kind(), age))
-}
-
-/// Where an activity keeps what people are told to do.
-pub fn assist(body: &mut ModuleBody) -> Option<&mut ModuleAssist> {
-    macro_rules! base {
-        ($data:ident) => {
-            &mut $data.content.as_mut()?.base.instructions
-        };
-    }
-    Some(match body {
-        ModuleBody::Flashcards(data) => base!(data),
-        ModuleBody::Matching(data) => base!(data),
-        ModuleBody::MemoryGame(data) => base!(data),
-        ModuleBody::CardQuiz(data) => base!(data),
-        ModuleBody::Poster(data) => base!(data),
-        ModuleBody::TappingBoard(data) => base!(data),
-        ModuleBody::FindAnswer(data) => base!(data),
-        ModuleBody::WordPuzzles(data) => base!(data),
-        ModuleBody::Tracing(data) => base!(data),
-        ModuleBody::DragDrop(data) => &mut data.content.as_mut()?.instructions,
-        _ => return None,
-    })
-}
-
-pub fn instructions(body: &ModuleBody) -> String {
-    assist(&mut body.clone())
-        .and_then(|assist| assist.text.clone())
-        .unwrap_or_default()
 }

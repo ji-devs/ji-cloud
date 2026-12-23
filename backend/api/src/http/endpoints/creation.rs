@@ -123,6 +123,7 @@ async fn family(
         id: jig.id,
         title: jig.title,
         first_name: first_name(&jig.student).to_owned(),
+        instructions: jig.instructions,
         play_url: play.url,
     }))
 }

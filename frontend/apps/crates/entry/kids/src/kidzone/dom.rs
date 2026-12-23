@@ -9,6 +9,7 @@ use web_sys::{HtmlElement, HtmlInputElement, ShadowRoot};
 
 use super::{
     actions::{CODE_DIGITS, PASSWORD_DIGITS},
+    aloud::said,
     state::{Door, KidZone, Screen},
 };
 
@@ -92,7 +93,9 @@ impl KidZone {
                 .attr("alt", "Jigzi")
                 .attr("src", &art::image_url(include_bytes!("./art/logo.png"), "image/png"))
             }))
-            .child(heading(|dom| dom.text("Type in the code your teacher gave you")))
+            .child(said(heading(|dom| dom.text("Type in the code your teacher gave you")), clone!(state => move || {
+                state.with_error("Type in the code your teacher gave you. Or scan your card.")
+            })))
             .children(state.render_pad(CODE_DIGITS))
             .child(html!("button", {
                 .class("button")
@@ -139,9 +142,9 @@ impl KidZone {
                             .text(&door.class.name)
                         }))
                     ))
-                    .child(html!("p", {
+                    .child(said(html!("p", {
                         .text("Find your name")
-                    }))
+                    }), || "Find your name and tap it.".to_owned()))
                     .apply_if(door.class.students.len() > SEARCH_FROM, |dom| dom.child(html!("label", {
                         .class("search")
                         .child(html!("input" => HtmlInputElement, {
@@ -219,13 +222,13 @@ impl KidZone {
             .child(html!("div", {
                 .class("panel")
                 .child(portrait(index, student))
-                .child(heading(|dom| dom
+                .child(said(heading(|dom| dom
                     .text("Hi ")
                     .child(html!("bdi", {
                         .text(&student.name)
                     }))
                     .text("! Type your password")
-                ))
+                ), clone!(state => move || state.with_error("Type your password."))))
                 .children(state.render_pad(PASSWORD_DIGITS))
                 .child(html!("button", {
                     .class("text-button")
@@ -302,6 +305,14 @@ impl KidZone {
                 }))
             }),
         ]
+    }
+
+    /// What went wrong, if anything did, and what to do.
+    pub(super) fn with_error(&self, words: &str) -> String {
+        match &*self.error.lock_ref() {
+            Some(error) => format!("{error} {words}"),
+            None => words.to_owned(),
+        }
     }
 
     fn nothing_to_clear(&self) -> impl Signal<Item = bool> {

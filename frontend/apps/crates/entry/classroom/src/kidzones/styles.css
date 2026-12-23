@@ -103,6 +103,8 @@ dialog h3 { margin: 20px 0 4px; color: var(--heading); }
 .field { display: block; padding: 10px 16px; border: 1.5px solid var(--action); border-radius: 16px; color: var(--action); font-weight: 500; }
 .field:focus-within { outline: 3px solid #0d4fd6; }
 .field input, .field textarea { display: block; width: 100%; padding: 2px 0; border: 0; outline: 0; background: none; color: var(--text); font-weight: 400; resize: vertical; }
+.say { margin-top: 16px; }
+.say audio-input { width: min(320px, 100%); margin-top: 8px; }
 .note, .hint { margin: 6px 8px; font-size: 15px; color: var(--dim); }
 .error { margin: 12px 8px 0; color: var(--red); font-weight: 500; }
 

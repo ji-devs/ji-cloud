@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate class_given_jig\nset instructions = $3,\n    instructions_audio = case when $4 then instructions_audio else $5 end\nwhere id = $1 and class_id = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d18e38d89ca52ecfb6122225abfe18cb7e1b86bf92b622d2aab9aaa802e16fe3"
+}

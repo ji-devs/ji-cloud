@@ -4,6 +4,7 @@ use shared::{
     api::endpoints::{class, jig},
     domain::{
         asset::{DraftOrLive, PrivacyLevel, UserOrMe},
+        audio::AudioId,
         class::{
             Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassCreationApprovePath,
             ClassCreationFeedbackItemPath, ClassCreationFeedbackPath, ClassCreationPath,
@@ -140,8 +141,16 @@ pub async fn give(id: ClassId, jig_id: JigId) -> Result<GivenJig> {
     )
 }
 
-pub async fn set_instructions(id: ClassId, given: GivenJigId, instructions: String) -> Result<()> {
-    let req = GivenJigUpdateRequest { instructions };
+pub async fn set_instructions(
+    id: ClassId,
+    given: GivenJigId,
+    instructions: String,
+    audio: Option<AudioId>,
+) -> Result<()> {
+    let req = GivenJigUpdateRequest {
+        instructions,
+        instructions_audio: audio.into(),
+    };
     call!(
         class::UpdateGiven,
         ClassGivenUpdatePath(id, given),

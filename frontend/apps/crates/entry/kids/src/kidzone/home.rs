@@ -11,14 +11,18 @@ use components::{
 };
 use dominator::{clone, events, html, Dom};
 use futures_signals::signal::{Mutable, SignalExt};
-use shared::domain::{
-    asset::DraftOrLive,
-    class::GivenJigId,
-    jig::JigId,
-    student::{
-        FamilyToken, StudentGivenJig, StudentJigListResponse, StudentJigPlay, StudentJigState,
-        StudentJigSummary, StudentMe,
+use shared::{
+    domain::{
+        asset::DraftOrLive,
+        class::GivenJigId,
+        jig::JigId,
+        module::body::Audio,
+        student::{
+            FamilyToken, StudentGivenJig, StudentJigListResponse, StudentJigPlay, StudentJigState,
+            StudentJigSummary, StudentMe,
+        },
     },
+    media::MediaLibrary,
 };
 use utils::{clipboard, events::Cancel};
 use wasm_bindgen_futures::spawn_local;
@@ -26,6 +30,7 @@ use web_sys::HtmlDialogElement;
 
 use super::{
     actions::CODE_DIGITS,
+    aloud::{listen, said, speaker},
     api::{self, Refusal},
     dom::{icon, wordmark},
     state::{KidZone, Screen},
@@ -148,7 +153,7 @@ impl KidZone {
 
     /// Shows the instructions first, if there are any.
     fn open_given(self: &Rc<Self>, home: &Rc<Home>, jig: &Rc<StudentGivenJig>) {
-        if jig.instructions.is_empty() {
+        if jig.instructions.is_empty() && jig.instructions_audio.is_none() {
             self.play_given(home, jig.id);
         } else {
             home.window.set(Some(Window::Instructions(Rc::clone(jig))));
@@ -237,10 +242,10 @@ impl KidZone {
                 .attr("aria-labelledby", "from-teacher")
                 .child(html!("div", {
                     .class("section")
-                    .child(html!("h2", {
+                    .child(said(html!("h2", {
                         .attr("id", "from-teacher")
                         .text("Play: JIGs from my teacher")
-                    }))
+                    }), || "Here are JIGs from your teacher. Tap Play to start one.".to_owned()))
                     .child(html!("button", {
                         .class("pill")
                         .attr("type", "button")
@@ -289,10 +294,10 @@ impl KidZone {
             .attr("aria-labelledby", "my-jigs")
             .child(html!("div", {
                 .class("section")
-                .child(html!("h2", {
+                .child(said(html!("h2", {
                     .attr("id", "my-jigs")
                     .text("My JIGs")
-                }))
+                }), || "Here are the JIGs you made. Tap Make a JIG to make a new one.".to_owned()))
                 .child_signal(home.made.signal_cloned().map(clone!(state, home => move |made| {
                     let made = made?.ok()?;
                     Some(html!("button", {
@@ -476,10 +481,9 @@ impl KidZone {
             .event(clone!(close => move |_: Cancel| close()))
             .apply(|dom| match window {
                 Window::Code => dom
-                    .child(html!("h2", {
-                        .attr("id", "window-title")
-                        .text("Type in the JIG code")
-                    }))
+                    .child(said(title("Type in the JIG code"), clone!(state => move || {
+                        state.with_error("Type in the JIG code.")
+                    })))
                     .children(state.render_pad(CODE_DIGITS)),
                 Window::Instructions(jig) => dom
                     .child(html!("h2", {
@@ -487,11 +491,16 @@ impl KidZone {
                         .attr("dir", "auto")
                         .text(&jig.title)
                     }))
-                    .child(html!("p", {
+                    .apply_if(!jig.instructions.is_empty(), |dom| dom.child(html!("p", {
                         .class("instructions")
                         .attr("dir", "auto")
                         .text(&jig.instructions)
-                    }))
+                    })))
+                    // The teacher's own voice, or else the device's
+                    .child(match jig.instructions_audio {
+                        Some(id) => listen(&Audio { id, lib: MediaLibrary::User }),
+                        None => speaker(clone!(jig => move || jig.instructions.clone())),
+                    })
                     .child(html!("button", {
                         .class("button")
                         .attr("type", "button")
@@ -503,22 +512,21 @@ impl KidZone {
                         }))
                     })),
                 Window::Shown => dom
-                    .child(title("Your teacher can see it now!"))
-                    .child(html!("p", {
-                        .text("They’ll play your JIG and tell you what they think.")
-                    })),
+                    .children(message(
+                        "Your teacher can see it now!",
+                        "They’ll play your JIG and tell you what they think.",
+                    )),
                 Window::AskTeacher => dom
-                    .child(title("Ask your teacher"))
-                    .child(html!("p", {
-                        .text("You can’t make a new JIG right now. You can still play and change the ones you have.")
-                    })),
+                    .children(message(
+                        "Ask your teacher",
+                        "You can’t make a new JIG right now. You can still play and change the ones you have.",
+                    )),
                 Window::Failed => dom
-                    .child(title("That didn’t work"))
-                    .child(html!("p", {
-                        .text("Check the internet and try again.")
-                    })),
+                    .children(message("That didn’t work", "Check the internet and try again.")),
                 Window::Delete(jig) => dom
-                    .child(title("Delete this JIG?"))
+                    .child(said(title("Delete this JIG?"), || {
+                        "Delete this JIG? You can’t get it back.".to_owned()
+                    }))
                     .child(html!("p", {
                         .attr("dir", "auto")
                         .text(&jig.title)
@@ -542,10 +550,10 @@ impl KidZone {
                 Window::Link(token) => {
                     let url = cards::family_url(token);
                     dom
-                        .child(title("Show your family"))
-                        .child(html!("p", {
-                            .text("Scan this with a phone, or copy the link.")
-                        }))
+                        .children(message(
+                            "Show your family",
+                            "Scan this with a phone, or copy the link.",
+                        ))
                         .child(html!("div", {
                             .class("qr")
                             .attr("role", "img")
@@ -587,6 +595,22 @@ fn title(text: &str) -> Dom {
         .attr("id", "window-title")
         .text(text)
     })
+}
+
+/// A window's title and what it says, with a button that reads both aloud.
+fn message(heading: &'static str, text: &'static str) -> [Dom; 2] {
+    // The title may end with its own ! or ?
+    let stop = if heading.ends_with(['!', '?']) {
+        ""
+    } else {
+        "."
+    };
+    [
+        said(title(heading), move || format!("{heading}{stop} {text}")),
+        html!("p", {
+            .text(text)
+        }),
+    ]
 }
 
 fn render_failed(retry: impl Fn() + 'static) -> Dom {

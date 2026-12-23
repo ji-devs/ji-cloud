@@ -1,11 +1,13 @@
 //! ClassMate: JIGs a teacher gives to a class, and the students' plays of them.
 
 use shared::domain::{
+    audio::AudioId,
     class::{ClassId, GivenJig, GivenJigId, GivenJigPreview, StudentId},
     jig::{codes::JigCode, JigId, JigPlayerSettings, TextDirection},
     module::{LiteModule, ModuleId, ModuleKind, StableModuleId},
     student::StudentGivenJig,
     user::UserId,
+    UpdateNullable,
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -27,6 +29,7 @@ struct Row {
     code: Option<i32>,
     code_expires_at: Option<chrono::DateTime<chrono::Utc>>,
     instructions: String,
+    instructions_audio: Option<AudioId>,
     played_count: i64,
     /// By the student asked about
     played: bool,
@@ -56,6 +59,7 @@ impl From<Row> for GivenJig {
             code: row.code.map(JigCode),
             code_expires_at: row.code_expires_at,
             instructions: row.instructions,
+            instructions_audio: row.instructions_audio,
             played_count: row.played_count as u32,
         }
     }
@@ -79,6 +83,7 @@ select given.id as "id: GivenJigId",
        given.code,
        jig_code.expires_at as "code_expires_at?",
        given.instructions,
+       given.instructions_audio as "instructions_audio: AudioId",
        (select count(distinct play.student_id) from class_given_jig_play play
         where play.given_id = given.id and play.finished_at is not null) as "played_count!",
        exists(select 1 from class_given_jig_play play
@@ -208,17 +213,35 @@ pub async fn update(
     class: ClassId,
     id: GivenJigId,
     instructions: &str,
+    audio: UpdateNullable<AudioId>,
 ) -> Result<(), Error> {
     let mut txn = db.begin().await?;
     lock(&mut txn, teacher, class).await?;
     let updated = sqlx::query!(
-        "update class_given_jig set instructions = $3 where id = $1 and class_id = $2",
+        r#"
+update class_given_jig
+set instructions = $3,
+    instructions_audio = case when $4 then instructions_audio else $5 end
+where id = $1 and class_id = $2
+"#,
         id.0,
         class.0,
         instructions,
+        audio.is_keep(),
+        match audio {
+            UpdateNullable::Change(audio) => Some(audio.0),
+            UpdateNullable::Keep | UpdateNullable::Unset => None,
+        },
     )
     .execute(&mut *txn)
-    .await?
+    .await
+    .map_err(|err| match err.as_database_error() {
+        // Such as a student's recording, which isn't in the teachers' library
+        Some(db_err) if db_err.is_foreign_key_violation() => {
+            Error::BadRequest("That recording can't be used".to_owned())
+        }
+        _ => err.into(),
+    })?
     .rows_affected();
     txn.commit().await?;
     (updated > 0).then_some(()).ok_or(Error::NotFound)
@@ -310,6 +333,7 @@ pub async fn list_for_student(
                 title: row.title,
                 code: row.code.map(JigCode),
                 instructions: row.instructions,
+                instructions_audio: row.instructions_audio,
                 played: row.played,
             })
         })

@@ -15,7 +15,7 @@ use utils::{events::Ended, path::audio_lib_url};
 use wasm_bindgen_futures::spawn_local;
 
 use super::Studio;
-use crate::kidzone::{api, dom::icon};
+use crate::kidzone::{aloud, api, dom::icon};
 
 /// Longest recording
 const SECONDS: u32 = 60;
@@ -57,6 +57,8 @@ enum Doing {
 /// One thing that can have a recording.
 pub struct Voice {
     pub audio: Mutable<Option<Audio>>,
+    /// The JIG can do without it
+    optional: bool,
     doing: Mutable<Doing>,
     seconds: Mutable<u32>,
     /// Counts the recordings that were stopped, by the button or by the clock
@@ -73,9 +75,17 @@ impl Voice {
     pub fn new(audio: Option<Audio>) -> Self {
         Self {
             audio: Mutable::new(audio),
+            optional: false,
             doing: Mutable::new(Doing::Nothing),
             seconds: Default::default(),
             stopped: Default::default(),
+        }
+    }
+
+    pub fn optional(audio: Option<Audio>) -> Self {
+        Self {
+            optional: true,
+            ..Self::new(audio)
         }
     }
 
@@ -88,6 +98,8 @@ impl Voice {
             return;
         }
         studio.error.set(None);
+        // Or it would be in the recording
+        aloud::stop();
         self.doing.set(Doing::Starting);
         let (state, studio) = (Rc::clone(self), Rc::clone(studio));
         spawn_local(async move {
@@ -231,8 +243,8 @@ impl Voice {
                     ),
                     record("Record again"),
                 ];
-                // Young students can't write instead, so they always need one
-                if !studio.young {
+                // Young students can't write instead, so most of theirs are needed
+                if !studio.young || state.optional {
                     buttons.push(html!("button", {
                         .class("text-button")
                         .attr("type", "button")

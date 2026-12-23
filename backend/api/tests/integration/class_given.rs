@@ -304,6 +304,31 @@ async fn given_jigs_can_be_changed_and_taken_back(
         "Match each word\nto its picture."
     );
 
+    // Said by the teacher. Saving only words, as an older page does, keeps the recording.
+    let recording: uuid::Uuid =
+        sqlx::query_scalar("insert into user_audio_library default values returning id")
+            .fetch_one(&api.db)
+            .await?;
+    let said = |audio| json!({ "instructions": "", "instructionsAudio": audio });
+    let nobodys = json!(uuid::Uuid::from_u128(1));
+    assert_eq!(patch(RIVKA, said(nobodys)).await?, StatusCode::BAD_REQUEST);
+    for (body, expected) in [
+        (said(json!(recording)), json!(recording)),
+        (words("Hi"), json!(recording)),
+        (said(json!(null)), json!(null)),
+        (said(json!(recording)), json!(recording)),
+    ] {
+        assert_eq!(patch(RIVKA, body).await?, StatusCode::NO_CONTENT);
+        assert_eq!(
+            api.from_teacher(&noa).await?[0]["instructionsAudio"],
+            expected
+        );
+    }
+    sqlx::query("delete from user_audio_library")
+        .execute(&api.db)
+        .await?;
+    assert!(api.from_teacher(&noa).await?[0]["instructionsAudio"].is_null());
+
     let resp = api
         .send(M::POST, &format!("{path}/code"), RIVKA, json!(null))
         .await?;

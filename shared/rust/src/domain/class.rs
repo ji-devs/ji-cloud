@@ -3,10 +3,12 @@
 use crate::{
     api::endpoints::PathPart,
     domain::{
+        audio::AudioId,
         jig::{codes::JigCode, JigId},
         module::{LiteModule, ModuleKind},
         student::FeedbackId,
         user::UserId,
+        UpdateNullable,
     },
 };
 use chrono::{DateTime, Utc};
@@ -347,6 +349,9 @@ pub struct GivenJig {
     pub code_expires_at: Option<DateTime<Utc>>,
     /// What the teacher wrote for the students. Empty when there is nothing.
     pub instructions: String,
+    /// The same, said by the teacher
+    #[serde(default)]
+    pub instructions_audio: Option<AudioId>,
     /// How many of the class's students finished it
     pub played_count: u32,
 }
@@ -389,6 +394,9 @@ make_path_parts!(ClassGivenUpdatePath => "/v1/class/{}/given/{}" => ClassId, Giv
 pub struct GivenJigUpdateRequest {
     /// The new instructions, up to [`MAX_INSTRUCTIONS_CHARS`]. Empty removes them.
     pub instructions: String,
+    /// A recording of them, in the `user` library. Left out, it stays as it is.
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub instructions_audio: UpdateNullable<AudioId>,
 }
 
 make_path_parts!(ClassTakeBackPath => "/v1/class/{}/given/{}" => ClassId, GivenJigId);
