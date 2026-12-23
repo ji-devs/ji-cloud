@@ -8,6 +8,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use super::{
     api::{self, Refusal},
+    home::Home,
     scan::{Scanned, Scanner},
     state::{Door, KidZone, Screen},
 };
@@ -51,11 +52,23 @@ impl KidZone {
             if let Some(code) = code.and_then(|code| code.parse().ok()) {
                 return state.enter(code).await;
             }
-            match api::me().await {
-                Ok(Some(me)) => state.show_home(me),
-                _ => state.show(Screen::Code),
-            }
+            state.show_start().await;
         });
+    }
+
+    /// The student's page, or the code screen when nobody is signed in.
+    async fn show_start(self: &Rc<Self>) {
+        match api::me().await {
+            Ok(Some(me)) => self.show_home(me),
+            _ => self.show(Screen::Code),
+        }
+    }
+
+    /// After a JIG is closed.
+    pub(super) fn resume(self: &Rc<Self>) {
+        let state = Rc::clone(self);
+        self.show(Screen::Loading);
+        spawn_local(async move { state.show_start().await });
     }
 
     pub(super) fn show(self: &Rc<Self>, screen: Screen) {
@@ -66,7 +79,9 @@ impl KidZone {
     }
 
     fn show_home(self: &Rc<Self>, me: StudentMe) {
-        self.show(Screen::Home(Rc::new(me)));
+        let home = Rc::new(Home::new(me));
+        self.show(Screen::Home(Rc::clone(&home)));
+        self.load_given(home);
         self.last_active.set(js_sys::Date::now());
         self.watch_idle();
     }
@@ -94,6 +109,7 @@ impl KidZone {
     pub(super) fn press(self: &Rc<Self>, digit: char) {
         let digits = match *self.screen.lock_ref() {
             Screen::Code => CODE_DIGITS,
+            Screen::Home(ref home) if home.is_typing_code() => CODE_DIGITS,
             Screen::Password(..) => PASSWORD_DIGITS,
             _ => return,
         };
@@ -131,13 +147,14 @@ impl KidZone {
                         Err(refusal) => state.refuse(refusal, WRONG_PASSWORD),
                     }
                 }
+                Screen::Home(home) => state.enter_jig_code(&home, typed.parse().unwrap_ji()).await,
                 _ => state.enter(typed.parse().unwrap_ji()).await,
             }
             state.busy.set(false);
         });
     }
 
-    fn refuse(self: &Rc<Self>, refusal: Refusal, wrong: &str) {
+    pub(super) fn refuse(self: &Rc<Self>, refusal: Refusal, wrong: &str) {
         self.typed.set(String::new());
         let message = match refusal {
             Refusal::Wrong => wrong,
@@ -187,7 +204,7 @@ impl KidZone {
 
     pub(super) fn sign_out(self: &Rc<Self>) {
         self.show(Screen::Code);
-        spawn_local(async move {
+        spawn_local(async {
             let _ = api::sign_out().await;
         });
     }

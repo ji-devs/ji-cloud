@@ -16,7 +16,7 @@ impl PlayCode {
         html!("div", {
             .child_signal(state.name.signal_cloned().map(clone!(state => move |name| {
                 Some(match name {
-                    None if state.settings.scoring => state.render_name_input(),
+                    None if state.ask_name => state.render_name_input(),
                     name => state.render_jig(name, on_close.clone()),
                 })
             })))
