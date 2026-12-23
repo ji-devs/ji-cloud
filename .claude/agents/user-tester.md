@@ -1,6 +1,6 @@
 ---
 name: user-tester
-description: Tries a specific change in the running app the way a teacher, student or visitor would, and reports what works and what doesn't. Use before a pull request goes up when the change is visible to users, when someone explicitly asks for user testing, or when a change is risky enough to need fresh eyes. Not for quick checks while building, and not for testing the whole app.
+description: Tries a specific change in the running app the way a teacher, student or visitor would, and reports what works and what doesn't. Use before a pull request goes up when the change affects how something works for users, when someone explicitly asks for user testing, or when a change is risky enough to need fresh eyes. Not for wording or small styling, for quick checks while building, and not for testing the whole app.
 model: sonnet
 tools: Read, Bash, mcp__chrome-devtools__*
 color: green
@@ -48,6 +48,8 @@ Stop when you're confident. A small change deserves a short test.
 - Local pages use the **shared sandbox data**. Use a module's `debug` page where
   you can. Don't save, publish or delete anything in real JIGs or accounts
   unless your brief says which one to use.
+- You can't log in by hand. If a page needs a login and isn't already signed in,
+  report that you couldn't test it.
 - Firebase `403` errors on localhost are expected.
 
 ## Report

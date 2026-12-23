@@ -30,7 +30,8 @@ Defined in `frontend/apps/static/head.css`. Always use the variables.
 - Coral means "do this", not "something is wrong". Errors use `--red-alert`.
 - **Contrast:** white on coral (2.8:1), `--main-blue` (3.1:1) or green (1.9:1) is
   hard to read. Keep it to short, bold labels at 16px or more, and never use it
-  for small text or sentences. Safe for text on white: `--dark-gray-5`,
+  for small text or sentences. Leave the existing `button-rect` labels as they
+  are. Safe for text on white: `--dark-gray-5`,
   `--dark-gray-6`, `--dark-blue-2`, `--dark-blue-4` and navy. `--dark-gray-3` and
   lighter are only for large text or decoration.
 - The `--ai-*` variables in the AI Creator are copies of these colors. Don't use

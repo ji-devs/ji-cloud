@@ -50,8 +50,9 @@ one that has already passed on the same code.
 
 - **`tech-lead`**, for any change to how something works. Skip it for trivial
   changes, such as wording, docs or small styling.
-- **`user-tester`**, when something people see or do has changed. Start the app
-  with the `frontend-dev` skill first.
+- **`user-tester`**, when the change affects how something works for the people
+  using it. Skip it for wording and small styling, unless you think it's risky.
+  Start the app with the `frontend-dev` skill first.
 
 Give the tech lead the goal, what was agreed, and where the diff is. Leave out
 your reasoning and your doubts, so it forms its own view. Give the tester what

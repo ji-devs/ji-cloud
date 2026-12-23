@@ -102,7 +102,8 @@ CI runs only format and compile checks, not tests, so check the work yourself:
 2. For visible changes, how to check is the person's choice: trying it in their
    own browser from a local link, Claude running automated tests in Chrome (the
    `frontend-dev` skill covers both), or pushing without checking. Offer, but
-   don't insist, and don't open a browser unasked.
+   don't insist, and don't open a browser unasked. The `user-tester` run before
+   a pull request doesn't need asking, but they can skip it.
 3. For backend changes, run the relevant tests in `backend/api/tests`.
 4. Update the dev book if the change makes it wrong.
 5. Say what you tested and what you didn't.
