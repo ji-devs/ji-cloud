@@ -1,9 +1,8 @@
 name: Pages - Backend - PR
 
 on:
-  # No path filter: these checks are required to merge, and a required check that
-  # never runs blocks the pull request.
-  pull_request:
+  # Called by pr.yml when a pull request changes this part.
+  workflow_call:
   push:
     branches:
       - master
@@ -15,7 +14,7 @@ on:
 
 jobs:
   format:
-    name: Pages format
+    name: Format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
@@ -32,7 +31,7 @@ jobs:
           command: fmt
           args: --all --manifest-path backend/pages/Cargo.toml -- --check
   check:
-    name: Pages check
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2

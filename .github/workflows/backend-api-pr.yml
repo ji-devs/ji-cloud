@@ -1,9 +1,8 @@
 name: Api - Backend - PR
 
 on:
-  # No path filter: these checks are required to merge, and a required check that
-  # never runs blocks the pull request.
-  pull_request:
+  # Called by pr.yml when a pull request changes this part.
+  workflow_call:
   push:
     branches:
       - master
@@ -15,7 +14,7 @@ on:
 
 jobs:
   format:
-    name: API format
+    name: Format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +26,7 @@ jobs:
 
       - run: cargo fmt --all --manifest-path backend/api/Cargo.toml --check
   check:
-    name: API check
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
