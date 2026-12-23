@@ -38,6 +38,7 @@ awsm_web = { workspace = true, features = ["dom", "loaders"] }
 discard = { workspace = true }
 gloo-timers = { workspace = true, features = ["futures"] }
 anyhow = { workspace = true }
+rqrr = { workspace = true }
 
 [features]
 default = ["wee_alloc"]

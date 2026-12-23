@@ -1,29 +1,40 @@
 use std::rc::Rc;
 
-use awsm_web::loaders::helpers::AsyncLoader;
 use futures_signals::signal::Mutable;
-use shared::domain::jig::{JigId, JigPlayerSettings};
+use shared::{
+    api::endpoints::jig,
+    domain::jig::{
+        codes::{
+            instance::{PlayerSessionInstanceCreatePath, PlayerSessionInstanceCreateRequest},
+            JigCode,
+        },
+        JigId, JigPlayerSettings,
+    },
+};
+use utils::prelude::*;
 
-pub struct StudentCode {
-    pub loader: AsyncLoader,
-    pub error: Mutable<bool>,
-    pub(super) play_jig: Mutable<Option<PlayJig>>,
+pub struct PlayCode {
+    pub(super) id: JigId,
+    pub(super) settings: JigPlayerSettings,
+    pub(super) share_url: String,
+    pub(super) name: Mutable<Option<String>>,
 }
 
-impl StudentCode {
-    pub fn new() -> Rc<Self> {
-        Rc::new(Self {
-            loader: AsyncLoader::new(),
-            error: Mutable::new(false),
-            play_jig: Mutable::new(None),
+impl PlayCode {
+    /// Starts a play with a code, or `None` if it isn't a play code that works.
+    pub async fn open(code: i32) -> Option<Rc<Self>> {
+        let req = PlayerSessionInstanceCreateRequest {
+            code: JigCode(code),
+        };
+        let path = PlayerSessionInstanceCreatePath();
+        let (res, _) = jig::codes::instance::Create::api_no_auth_status(path, Some(req)).await;
+        res.ok().map(|res| {
+            Rc::new(Self {
+                id: res.jig_id,
+                settings: res.settings,
+                share_url: res.share_url,
+                name: Mutable::new(None),
+            })
         })
     }
-}
-
-#[derive(Clone)]
-pub(super) struct PlayJig {
-    pub id: JigId,
-    pub settings: JigPlayerSettings,
-    pub share_url: String,
-    pub name: Mutable<Option<String>>,
 }

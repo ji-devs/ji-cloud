@@ -8,74 +8,24 @@ use shared::domain::asset::DraftOrLive;
 use utils::{asset::JigPlayerOptions, events};
 use web_sys::HtmlInputElement;
 
-use super::state::{PlayJig, StudentCode};
+use super::state::PlayCode;
 
-const STR_TRY_AGAIN: &str = "Try again";
-const STR_HELP: &str = "Ask for help";
-
-impl StudentCode {
-    pub fn render(self: Rc<Self>, code: Option<String>) -> Dom {
+impl PlayCode {
+    pub fn render(self: Rc<Self>, on_close: impl Fn() + Clone + 'static) -> Dom {
         let state = self;
-        if let Some(code) = code {
-            state.submit_code(code);
-        };
-
         html!("div", {
-            .child_signal(state.play_jig.signal_cloned().map(clone!(state => move|play_jig| {
-                Some(match play_jig {
-                    None => state.render_code_input(),
-                    Some(play_jig) => {
-                        html!("div", {
-                            .child_signal(play_jig.name.signal_cloned().map(clone!(state => move |name| {
-                                Some(match name {
-                                    None if play_jig.settings.scoring => {
-                                        state.render_name_input(play_jig.clone())
-                                    },
-                                    _ => {
-                                        state.render_jig(play_jig.clone())
-                                    },
-                                })
-                            })))
-                        })
-                    },
+            .child_signal(state.name.signal_cloned().map(clone!(state => move |name| {
+                Some(match name {
+                    None if state.settings.scoring => state.render_name_input(),
+                    name => state.render_jig(name, on_close.clone()),
                 })
             })))
         })
     }
 
-    fn render_code_input(self: &Rc<Self>) -> Dom {
-        let state = self;
-        html!("kids-student-code", {
-            .child(html!("kids-student-code-input", {
-                .prop("slot", "input")
-                .prop_signal("error", state.error.signal())
-                .event(clone!(state => move |evt: events::CustomInput| {
-                    state.submit_code(evt.value());
-                }))
-            }))
-            .child(html!("kids-student-code-jigzi", {
-                .prop("slot", "jigzi")
-                .prop_signal("mode", state.error.signal().map(|error| {
-                    match error {
-                        true => "try-again",
-                        false => "default",
-                    }
-                }))
-                .child(html!("button", {
-                    .prop("slot", "try-again")
-                    .text(STR_TRY_AGAIN)
-                }))
-                .child(html!("button", {
-                    .prop("slot", "help")
-                    .text(STR_HELP)
-                }))
-            }))
-        })
-    }
-
-    fn render_name_input(self: &Rc<Self>, play_jig: PlayJig) -> Dom {
+    fn render_name_input(self: &Rc<Self>) -> Dom {
         // name after finish typing
-        let final_name = play_jig.name.clone();
+        let final_name = self.name.clone();
         // name signal that changes as the user types.
         let local_name = Mutable::new(String::new());
 
@@ -124,37 +74,36 @@ impl StudentCode {
         })
     }
 
-    fn render_jig(self: &Rc<Self>, play_jig: PlayJig) -> Dom {
-        let state = self;
-        let close = clone!(state => move || {
-            state.play_jig.set(None);
-        });
-
+    fn render_jig(
+        self: &Rc<Self>,
+        name: Option<String>,
+        on_close: impl Fn() + Clone + 'static,
+    ) -> Dom {
         let player_options = JigPlayerOptions {
             draft_or_live: DraftOrLive::Live,
-            players_name: play_jig.name.get_cloned(),
+            players_name: name.clone(),
             is_student: true,
             quota: false,
-            direction: Some(play_jig.settings.direction),
-            scoring: Some(play_jig.settings.scoring),
-            drag_assist: Some(play_jig.settings.drag_assist),
+            direction: Some(self.settings.direction),
+            scoring: Some(self.settings.scoring),
+            drag_assist: Some(self.settings.drag_assist),
             ..Default::default()
         };
 
-        let signed_url = match play_jig.name.get_cloned() {
+        let signed_url = match name {
             Some(name) => format!(
                 "{}#players_name={}",
-                play_jig.share_url,
+                self.share_url,
                 encode_uri_component(&name)
             ),
-            None => play_jig.share_url,
+            None => self.share_url.clone(),
         };
 
         PlayerPopup::new_signed_url(
-            play_jig.id.into(),
+            self.id.into(),
             signed_url,
             player_options.into(),
-            PreviewPopupCallbacks::new(close),
+            PreviewPopupCallbacks::new(on_close),
         )
         .render(None)
     }

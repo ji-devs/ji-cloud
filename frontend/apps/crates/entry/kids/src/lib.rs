@@ -4,8 +4,9 @@
 #[global_allocator]
 static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;
 
+mod kidzone;
+mod play_code;
 mod router;
-mod student_code;
 
 use router::Router;
 use wasm_bindgen::prelude::*;
@@ -15,7 +16,10 @@ pub async fn main_js() {
     utils::panic_hook::set_hook();
     utils::logging::setup_logging();
 
+    // Before anything that measures visits can read the address
+    let card = kidzone::take_card_token();
+
     utils::init::init().await;
 
-    dominator::append_dom(&dominator::get_id("root"), Router::render());
+    dominator::append_dom(&dominator::get_id("root"), Router::render(card));
 }
