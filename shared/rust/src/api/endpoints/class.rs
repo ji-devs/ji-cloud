@@ -7,15 +7,20 @@ use super::ApiEndpoint;
 use crate::{
     api::Method,
     domain::class::{
-        Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassCreationPlayPath,
-        ClassDeletePath, ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath,
-        ClassGivePath, ClassGivenListPath, ClassGivenNewCodePath, ClassGivenUpdatePath,
-        ClassListPath, ClassListResponse, ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest,
-        GiveJigRequest, GivenJig, GivenJigListResponse, GivenJigUpdateRequest, Student,
-        StudentDeletePath, StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest,
-        StudentsAddPath, StudentsAddRequest,
+        Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassCreationApprovePath,
+        ClassCreationFeedbackItemPath, ClassCreationFeedbackPath, ClassCreationPath,
+        ClassCreationPlayPath, ClassCreationStopSharingPath, ClassCreationsPath, ClassDeletePath,
+        ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath, ClassGivePath,
+        ClassGivenListPath, ClassGivenNewCodePath, ClassGivenUpdatePath, ClassListPath,
+        ClassListResponse, ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest, GiveJigRequest,
+        GivenJig, GivenJigListResponse, GivenJigUpdateRequest, Student, StudentDeletePath,
+        StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest, StudentsAddPath,
+        StudentsAddRequest,
     },
-    domain::student::StudentJigPlay,
+    domain::student::{
+        ApproveCreationRequest, ClassCreationListResponse, FeedbackRequest, StudentJigFeedback,
+        StudentJigPlay,
+    },
     error::EmptyError,
 };
 
@@ -101,4 +106,29 @@ endpoint!(
 endpoint!(
     /// Play a JIG a student submitted. 404 while it's a draft.
     PlayCreation, Post, ClassCreationPlayPath, () => StudentJigPlay
+);
+endpoint!(
+    /// The JIGs the class's students showed their teacher.
+    ListCreations, Get, ClassCreationsPath, () => ClassCreationListResponse
+);
+endpoint!(
+    /// Approve a JIG, which gives the student a link for their family. 412 if the student changed
+    /// it since this version.
+    ApproveCreation, Post, ClassCreationApprovePath, ApproveCreationRequest => ()
+);
+endpoint!(
+    /// Close a JIG's family link and take the approval back.
+    StopSharing, Post, ClassCreationStopSharingPath, () => ()
+);
+endpoint!(
+    /// Delete a student's JIG.
+    DeleteCreation, Delete, ClassCreationPath, () => ()
+);
+endpoint!(
+    /// Give a sticker or a comment. The student sees it.
+    AddFeedback, Post, ClassCreationFeedbackPath, FeedbackRequest => StudentJigFeedback
+);
+endpoint!(
+    /// Take a sticker or comment back.
+    DeleteFeedback, Delete, ClassCreationFeedbackItemPath, () => ()
 );

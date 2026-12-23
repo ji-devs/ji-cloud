@@ -1,4 +1,4 @@
-use crate::kidzone::KidZone;
+use crate::kidzone::{FamilyPage, KidZone};
 
 use dominator::{html, Dom};
 use futures_signals::signal::Signal;
@@ -22,6 +22,7 @@ impl Router {
             match route {
                 Route::Kids(route) => match route {
                     KidsRoute::StudentCode(code) => Some(KidZone::new(code, card.take()).render()),
+                    KidsRoute::Family => Some(FamilyPage::new().render()),
                 },
                 _ => None,
             }

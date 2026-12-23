@@ -11,12 +11,13 @@ use shared::{
         search::WebImageSearchItem,
         student::{
             CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-            StudentGivenJig, StudentGivenPath, StudentGivenPlayPath, StudentJig,
-            StudentJigListResponse, StudentJigPath, StudentJigPlay, StudentJigPlayPath,
-            StudentJigSaveRequest, StudentJigSubmitPath, StudentJigsPath,
-            StudentLibraryPicturesPath, StudentMe, StudentMePath, StudentPictureQuery,
-            StudentPicturesPath, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
-            StudentWebPictureRequest, StudentWebPicturesPath,
+            FamilyJig, FamilyLinkPath, FamilyLinkRequest, FamilyToken, StudentGivenJig,
+            StudentGivenPath, StudentGivenPlayPath, StudentJig, StudentJigListResponse,
+            StudentJigPath, StudentJigPlay, StudentJigPlayPath, StudentJigSaveRequest,
+            StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
+            StudentMePath, StudentPictureQuery, StudentPicturesPath, StudentSignInPath,
+            StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest,
+            StudentWebPicturesPath,
         },
     },
 };
@@ -175,4 +176,13 @@ pub async fn upload_picture(picture: &Blob) -> Result<Image> {
         .ok()
         .and_then(|text| serde_json::from_str(&text.as_string()?).ok())
         .ok_or(Refusal::Failed)
+}
+
+/// What a family link opens. `Wrong` when it's closed.
+pub async fn family(token: FamilyToken) -> Result<FamilyJig> {
+    call!(
+        student::OpenFamilyLink,
+        FamilyLinkPath(),
+        Some(FamilyLinkRequest { token })
+    )
 }

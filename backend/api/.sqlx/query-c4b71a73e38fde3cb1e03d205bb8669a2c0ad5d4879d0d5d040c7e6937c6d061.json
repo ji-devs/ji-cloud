@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect student_jig.jig_id as \"id: JigId\",\n       data.display_name as \"title!\",\n       module.kind as \"kind!: ModuleKind\",\n       student_jig.state as \"state: StudentJigState\",\n       module.is_complete as \"complete!\",\n       student_jig.updated_at\nfrom student_jig\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student_jig.student_id = $1\norder by student_jig.updated_at desc, student_jig.jig_id\n",
+  "query": "\nselect student_jig.jig_id as \"id: JigId\",\n       data.display_name as \"title!\",\n       module.kind as \"kind!: ModuleKind\",\n       student_jig.state as \"state: StudentJigState\",\n       module.is_complete as \"complete!\",\n       student_jig.updated_at,\n       case when student_jig.family_expires_at > now() then student_jig.family_token end\n           as \"family_token: FamilyToken\"\nfrom student_jig\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student_jig.student_id = $1\norder by student_jig.updated_at desc, student_jig.jig_id\n",
   "describe": {
     "columns": [
       {
@@ -68,6 +68,12 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "family_token: FamilyToken",
+        "type_info": "Uuid",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -81,8 +87,9 @@
       false,
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "2af42362a390d3240dbd6257701230497cd32ec521469cd3584a8066bd22342b"
+  "hash": "c4b71a73e38fde3cb1e03d205bb8669a2c0ad5d4879d0d5d040c7e6937c6d061"
 }

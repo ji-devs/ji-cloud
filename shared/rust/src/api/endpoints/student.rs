@@ -9,12 +9,13 @@ use crate::{
     domain::jig::{codes::instance::PlayerSessionInstanceResponse, JigId},
     domain::student::{
         CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-        StudentGivenPath, StudentGivenPlayPath, StudentGivenResponse, StudentJig,
-        StudentJigAdminPlayPath, StudentJigListResponse, StudentJigPath, StudentJigPlay,
-        StudentJigPlayPath, StudentJigSaveRequest, StudentJigSubmitPath, StudentJigsPath,
-        StudentLibraryPicturesPath, StudentMe, StudentMePath, StudentMeResponse,
-        StudentPictureQuery, StudentPicturesPath, StudentPicturesResponse, StudentSignInPath,
-        StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest, StudentWebPicturesPath,
+        FamilyJig, FamilyLinkPath, FamilyLinkRequest, StudentGivenPath, StudentGivenPlayPath,
+        StudentGivenResponse, StudentJig, StudentJigAdminPlayPath, StudentJigListResponse,
+        StudentJigPath, StudentJigPlay, StudentJigPlayPath, StudentJigSaveRequest,
+        StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
+        StudentMePath, StudentMeResponse, StudentPictureQuery, StudentPicturesPath,
+        StudentPicturesResponse, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
+        StudentWebPictureRequest, StudentWebPicturesPath,
     },
     domain::{module::body::Image, search::WebImageSearchResponse, CreateResponse},
     error::EmptyError,
@@ -112,4 +113,8 @@ endpoint!(
 endpoint!(
     /// Copy a picture from the web search into Jigzi.
     AddWebPicture, Post, StudentWebPicturesPath, StudentWebPictureRequest => Image
+);
+endpoint!(
+    /// Open a family link. For anyone who has it.
+    OpenFamilyLink, Post, FamilyLinkPath, FamilyLinkRequest => FamilyJig
 );

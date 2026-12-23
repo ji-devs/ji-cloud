@@ -50,6 +50,12 @@ impl Component<KidZones> for Rc<KidZones> {
             }
             .map(clone!(state => move |playing| playing.map(|jig| state.render_player(jig)))),
         )
+        .child_signal(state.watching.signal_cloned().map(clone!(state => move |watching| {
+            match (watching, state.page) {
+                (Some(watching), Page::Class(class)) => Some(state.render_watching(class, watching)),
+                _ => None,
+            }
+        })))
         .child(state.render_toast())
     }
 }
@@ -508,22 +514,35 @@ impl KidZones {
                 .child(html!("ul", {
                     .class("wide")
                     .class_signal("all", state.all_students.signal())
-                    .children(class.students.iter().map(|student| html!("li", {
-                        .child(html!("img", {
-                            .attr("alt", "")
-                            .attr("src", &art::character_url(student.character))
-                        }))
-                        .child(html!("span", {
-                            .attr("dir", "auto")
-                            .text(&student.name)
-                        }))
-                    })))
+                    .children(class.students.iter().map(|student| {
+                        let id = student.id;
+                        html!("li", {
+                            // Shows only this student's JIGs
+                            .child(html!("button", {
+                                .attr("type", "button")
+                                .attr_signal("aria-pressed", pressed(state.only_student.signal_ref(move |only| *only == Some(id))))
+                                .child(html!("img", {
+                                    .attr("alt", "")
+                                    .attr("src", &art::character_url(student.character))
+                                }))
+                                .child(html!("span", {
+                                    .attr("dir", "auto")
+                                    .text(&student.name)
+                                }))
+                                .event(clone!(state => move |_: events::Click| {
+                                    let only = state.only_student.get();
+                                    state.only_student.set((only != Some(id)).then_some(id));
+                                }))
+                            }))
+                        })
+                    }))
                     .apply_if(count == 0, |dom| dom.child(html!("li", {
                         .class("none")
                         .text("No students yet. Add them in Manage KidZone.")
                     })))
                 }))
             }))
+            .child(state.render_creations(&class))
             .child(state.render_given(class.summary.id, archived))
             .apply_if(!archived, clone!(state => move |dom| dom.child(html!("div", {
                 .class("empty")

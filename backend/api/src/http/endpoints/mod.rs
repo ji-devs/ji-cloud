@@ -10,6 +10,7 @@ pub mod category;
 pub mod circle;
 pub mod class;
 pub mod course;
+pub mod creation;
 pub mod image;
 pub mod jig;
 pub mod locale;

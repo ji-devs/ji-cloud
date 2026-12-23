@@ -170,3 +170,14 @@ progress { margin-top: 30vh; }
 .own { cursor: pointer; }
 .own input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .own:focus-within { outline: 3px solid #0d4fd6; outline-offset: 2px; }
+
+.jigs .feedback { display: grid; gap: 6px; }
+.jigs .feedback li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #ffdf9f; box-shadow: none; text-align: start; overflow-wrap: anywhere; }
+.feedback img { flex: none; height: 32px; mix-blend-mode: multiply; }
+.feedback span { white-space: pre-line; text-align: start; unicode-bidi: plaintext; }
+.qr svg { display: block; width: min(220px, 60vw); height: auto; }
+
+.family { align-content: center; }
+.family img { width: 150px; border-radius: 24px; }
+.family h1 { overflow-wrap: anywhere; }
+.family .name { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }

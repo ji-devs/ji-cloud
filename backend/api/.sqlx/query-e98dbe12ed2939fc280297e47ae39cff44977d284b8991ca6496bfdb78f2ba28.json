@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into student_jig_feedback (jig_id, sticker, comment) values ($1, $2, $3)\nreturning id as \"id: FeedbackId\", sticker as \"sticker: FeedbackSticker\", comment, created_at\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: FeedbackId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "student_jig_feedback",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "sticker: FeedbackSticker",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "student_jig_feedback",
+            "name": "sticker"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "comment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "student_jig_feedback",
+            "name": "comment"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "student_jig_feedback",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "e98dbe12ed2939fc280297e47ae39cff44977d284b8991ca6496bfdb78f2ba28"
+}

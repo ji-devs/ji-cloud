@@ -2,7 +2,10 @@
 //! print-out, so what the teacher sees is what comes out of the printer.
 
 use qrcode_generator::QrCodeEcc;
-use shared::domain::class::{Class, Student};
+use shared::domain::{
+    class::{Class, Student},
+    student::FamilyToken,
+};
 use utils::{
     routes::{KidsRoute, Route},
     unwrap::UnwrapJiExt,
@@ -35,6 +38,12 @@ pub fn card_url(token: &str) -> String {
 pub fn class_url(code: &str) -> String {
     let kids = Route::Kids(KidsRoute::StudentCode(Some(code.to_string()))).to_string();
     format!("{}{kids}", origin())
+}
+
+/// The address that opens an approved JIG for the family. The secret comes after `#`, as above.
+pub fn family_url(token: FamilyToken) -> String {
+    let family = Route::Kids(KidsRoute::Family).to_string();
+    format!("{}{family}#{token}", origin())
 }
 
 /// A QR code as SVG, made in the browser.

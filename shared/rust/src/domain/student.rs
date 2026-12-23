@@ -179,6 +179,163 @@ pub struct StudentJigSummary {
     pub complete: bool,
     /// When it was last saved
     pub updated_at: DateTime<Utc>,
+    /// What the teacher said about it, in the order they said it
+    #[serde(default)]
+    pub feedback: Vec<StudentJigFeedback>,
+    /// Opens it for the family, while it's approved and the link hasn't run out
+    #[serde(default)]
+    pub family_token: Option<FamilyToken>,
+}
+
+wrap_uuid! {
+    /// The secret in a family link. New with every approval.
+    pub struct FamilyToken
+}
+
+wrap_uuid! {
+    /// One thing a teacher said about a student's JIG.
+    pub struct FeedbackId
+}
+
+/// The stickers a teacher can give.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "backend", derive(sqlx::Type))]
+#[serde(rename_all = "camelCase")]
+#[repr(i16)]
+pub enum FeedbackSticker {
+    /// Love it
+    LoveIt = 0,
+    /// Star work
+    StarWork = 1,
+    /// Correct
+    Correct = 2,
+    /// Good job
+    GoodJob = 3,
+    /// Bravo
+    Bravo = 4,
+    /// Keep working on it
+    KeepWorking = 5,
+}
+
+impl FeedbackSticker {
+    /// Every sticker, in the order they're shown.
+    pub const ALL: [Self; 6] = [
+        Self::LoveIt,
+        Self::StarWork,
+        Self::Correct,
+        Self::GoodJob,
+        Self::Bravo,
+        Self::KeepWorking,
+    ];
+
+    /// What it says
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::LoveIt => "Love it",
+            Self::StarWork => "Star work",
+            Self::Correct => "Correct",
+            Self::GoodJob => "Good job",
+            Self::Bravo => "Bravo",
+            Self::KeepWorking => "Keep working on it",
+        }
+    }
+}
+
+/// What a teacher said about a student's JIG: a sticker, a comment or both.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJigFeedback {
+    /// The ID
+    pub id: FeedbackId,
+    /// The sticker
+    pub sticker: Option<FeedbackSticker>,
+    /// The comment. Empty when there is only a sticker.
+    pub comment: String,
+    /// When the teacher said it
+    pub created_at: DateTime<Utc>,
+}
+
+/// Longest comment, in characters
+pub const MAX_FEEDBACK_CHARS: usize = 600;
+
+/// The comment without spaces around it, or `None` if it's too long or there's nothing to say.
+pub fn validate_feedback(sticker: Option<FeedbackSticker>, comment: &str) -> Option<String> {
+    let comment = comment.trim();
+    (comment.chars().count() <= MAX_FEEDBACK_CHARS && (sticker.is_some() || !comment.is_empty()))
+        .then(|| comment.to_owned())
+}
+
+/// Say something about a student's JIG.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FeedbackRequest {
+    /// The sticker
+    pub sticker: Option<FeedbackSticker>,
+    /// The comment, up to [`MAX_FEEDBACK_CHARS`]. Needed when there's no sticker.
+    pub comment: String,
+}
+
+/// A JIG that a student showed their teacher.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ClassCreation {
+    /// The JIG
+    pub id: JigId,
+    /// Who made it
+    pub student_id: StudentId,
+    /// What the student called it
+    pub title: String,
+    /// Which activity it is
+    pub kind: ModuleKind,
+    /// Submitted or approved, never a draft
+    pub state: StudentJigState,
+    /// When the student showed it
+    pub shown_at: DateTime<Utc>,
+    /// The student changed it after it was approved, which closed the family link
+    #[serde(default)]
+    pub changed: bool,
+    /// What the teacher said about it, in the order they said it
+    pub feedback: Vec<StudentJigFeedback>,
+    /// Opens it for the family, while it's approved and the link hasn't run out
+    pub family_token: Option<FamilyToken>,
+}
+
+/// The JIGs a class's students showed their teacher, the last one shown first.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ClassCreationListResponse {
+    /// The JIGs
+    pub creations: Vec<ClassCreation>,
+}
+
+/// Approve a student's JIG.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ApproveCreationRequest {
+    /// The version the teacher played, from [`StudentJigPlay`]
+    pub version: i32,
+}
+
+/// Open a family link. The token is in the body so that it stays out of server logs.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FamilyLinkRequest {
+    /// The secret from the link
+    pub token: FamilyToken,
+}
+
+/// Everything the family page gets. Never add the surname, class, school or teacher.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FamilyJig {
+    /// The JIG
+    pub id: JigId,
+    /// What the student called it
+    pub title: String,
+    /// The student's first name
+    pub first_name: String,
+    /// The player's address, with a pass: see [`StudentJigPlay`]
+    pub play_url: String,
 }
 
 /// A JIG a student made, to go on working on it.
@@ -259,6 +416,7 @@ pub fn validate_jig_title(title: &str) -> Option<String> {
         .then(|| title.to_string())
 }
 
+make_path_parts!(FamilyLinkPath => "/v1/family");
 make_path_parts!(StudentPicturesPath => "/v1/kids/pictures");
 make_path_parts!(StudentLibraryPicturesPath => "/v1/kids/pictures/library");
 make_path_parts!(StudentWebPicturesPath => "/v1/kids/pictures/web");

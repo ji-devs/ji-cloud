@@ -56,7 +56,7 @@ pub(super) async fn teacher<'a>(
 }
 
 /// The same rule as the JIG limit: a subscription that isn't valid counts as Free.
-async fn require_pro(db: &PgPool, user_id: UserId) -> Result<(), Error> {
+pub(super) async fn require_pro(db: &PgPool, user_id: UserId) -> Result<(), Error> {
     let tier = db::account::get_user_account_summary(db, &user_id)
         .await?
         .map(|summary| match summary.subscription_status {

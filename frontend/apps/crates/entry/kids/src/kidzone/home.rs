@@ -3,7 +3,10 @@
 use std::rc::Rc;
 
 use components::{
-    kidzone::art,
+    kidzone::{
+        art, cards,
+        student_jig::{activity_picture, feedback_contents, render_player},
+    },
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
 };
 use dominator::{clone, events, html, Dom};
@@ -13,11 +16,11 @@ use shared::domain::{
     class::GivenJigId,
     jig::JigId,
     student::{
-        StudentGivenJig, StudentJigListResponse, StudentJigPlay, StudentJigState,
+        FamilyToken, StudentGivenJig, StudentJigListResponse, StudentJigPlay, StudentJigState,
         StudentJigSummary, StudentMe,
     },
 };
-use utils::events::Cancel;
+use utils::{clipboard, events::Cancel};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlDialogElement;
 
@@ -26,7 +29,7 @@ use super::{
     api::{self, Refusal},
     dom::{icon, wordmark},
     state::{KidZone, Screen},
-    studio::{activity_picture, render_player, Studio},
+    studio::Studio,
 };
 use crate::play_code::state::PlayCode;
 
@@ -39,6 +42,8 @@ pub struct Home {
     /// The JIGs this student made. `None` while loading.
     made: Mutable<Option<Result<Rc<StudentJigListResponse>, Refusal>>>,
     window: Mutable<Option<Window>>,
+    /// The link was just copied
+    copied: Mutable<bool>,
 }
 
 #[derive(Clone)]
@@ -52,6 +57,8 @@ enum Window {
     /// There's no room for more JIGs in the teacher's plan
     AskTeacher,
     Delete(Rc<StudentJigSummary>),
+    /// The link for the family
+    Link(FamilyToken),
     /// Playing a JIG of their own
     Play(JigId, StudentJigPlay),
     Failed,
@@ -64,6 +71,7 @@ impl Home {
             given: Default::default(),
             made: Default::default(),
             window: Mutable::new(just_shown.then_some(Window::Shown)),
+            copied: Default::default(),
         }
     }
 
@@ -266,7 +274,7 @@ impl KidZone {
             .child_signal(home.window.signal_cloned().map(clone!(state, home => move |window| {
                 window.map(|window| match window {
                     Window::Play(id, play) => {
-                        render_player(id, play, clone!(home => move || home.window.set(None)))
+                        render_player(id, play.url, clone!(home => move || home.window.set(None)))
                     }
                     window => state.render_window(&home, window),
                 })
@@ -354,6 +362,19 @@ impl KidZone {
                     StudentJigState::Approved => "✓ Approved",
                 })
             }))
+            .apply_if(!jig.feedback.is_empty(), |dom| dom.child(html!("ul", {
+                .class("feedback")
+                .attr("aria-label", "What my teacher said")
+                .children(jig.feedback.iter().map(|feedback| html!("li", {
+                    .children(feedback_contents(feedback))
+                })))
+            })))
+            .apply_if(jig.family_token.is_some(), |dom| {
+                dom.child(state.jig_button(&jig, "Get my link", false, clone!(home, jig => move |_: events::Click| {
+                    home.copied.set_neq(false);
+                    home.window.set(jig.family_token.map(Window::Link));
+                })))
+            })
             .apply(|dom| if jig.complete {
                 dom
                     .child(state.jig_button(&jig, "Play", true, play))
@@ -518,6 +539,34 @@ impl KidZone {
                             });
                         }))
                     })),
+                Window::Link(token) => {
+                    let url = cards::family_url(token);
+                    dom
+                        .child(title("Show your family"))
+                        .child(html!("p", {
+                            .text("Scan this with a phone, or copy the link.")
+                        }))
+                        .child(html!("div", {
+                            .class("qr")
+                            .attr("role", "img")
+                            .attr("aria-label", "QR code with your link")
+                            .prop("innerHTML", cards::qr_svg(&url))
+                        }))
+                        .child(html!("button", {
+                            .class("button")
+                            .attr("type", "button")
+                            .child(icon("fa-regular fa-copy"))
+                            .text("Copy my link")
+                            .event(clone!(home => move |_: events::Click| {
+                                clipboard::write_text(&url);
+                                home.copied.set_neq(true);
+                            }))
+                        }))
+                        .child(html!("p", {
+                            .attr("role", "status")
+                            .text_signal(home.copied.signal_ref(|copied| if *copied { "Copied!" } else { "" }))
+                        }))
+                }
                 // Shown by itself
                 Window::Play(..) => dom,
             })

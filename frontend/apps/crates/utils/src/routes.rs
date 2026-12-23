@@ -185,6 +185,8 @@ pub enum CommunityCirclesRoute {
 #[derive(Debug, Clone)]
 pub enum KidsRoute {
     StudentCode(Option<String>),
+    /// A JIG that a student shared with their family. Its secret is after the `#`.
+    Family,
 }
 
 #[derive(Debug, Clone)]
@@ -477,6 +479,7 @@ impl Route {
             ["home", "plan", "pro"] => Self::Home(HomeRoute::Plan(HomePlanRoute::Pro)),
             ["home", "plan", "school"] => Self::Home(HomeRoute::Plan(HomePlanRoute::School)),
             ["kids"] => Self::Kids(KidsRoute::StudentCode(None)),
+            ["kids", "family"] => Self::Kids(KidsRoute::Family),
             ["kids", code] => Self::Kids(KidsRoute::StudentCode(Some(code.to_string()))),
             ["classroom"] => Self::Classroom(ClassroomRoute::Home),
             ["classroom", "kidzones"] => Self::Classroom(ClassroomRoute::Classes),
@@ -939,6 +942,7 @@ impl From<&Route> for String {
                     Some(code) => format!("/kids/{}", code),
                     None => "/kids".to_string(),
                 },
+                KidsRoute::Family => "/kids/family".to_string(),
             },
             Route::Classroom(route) => match route {
                 ClassroomRoute::Home => "/classroom".to_string(),

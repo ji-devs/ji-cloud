@@ -8,6 +8,7 @@ pub(crate) mod circle;
 pub(crate) mod class;
 pub(crate) mod class_given;
 pub(crate) mod course;
+pub(crate) mod creation;
 pub(crate) mod entry_code;
 pub(crate) mod image;
 pub(crate) mod jig;

@@ -24,7 +24,7 @@ impl PlayerPopup {
                 AssetId::ResourceId(_) => unreachable!(),
                 AssetId::CourseId(_) => "full-screen",
             })
-            .prop("preview", state.player_options.is_draft())
+            .prop("preview", state.player_options.is_preview())
             .apply_if(slot.is_some(), |dom| {
                 dom.prop("slot", slot.unwrap_ji())
             })

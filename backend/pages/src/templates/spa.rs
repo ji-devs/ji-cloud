@@ -4,6 +4,7 @@ use crate::db::{
 };
 use actix_web::{
     error::{ErrorForbidden, ErrorInternalServerError},
+    http::header::{HeaderName, HeaderValue},
     web::{Data, Path},
     HttpRequest, HttpResponse,
 };
@@ -206,6 +207,16 @@ pub async fn community_template(
 
 pub async fn kids_template(settings: Data<RuntimeSettings>) -> actix_web::Result<HttpResponse> {
     spa_template(&settings, SpaPage::Kids, None)
+}
+
+/// A student's JIG, for their family. The link's secret is after the `#`, so it isn't seen here.
+pub async fn family_template(settings: Data<RuntimeSettings>) -> actix_web::Result<HttpResponse> {
+    let mut page = spa_template(&settings, SpaPage::Kids, None)?;
+    page.headers_mut().insert(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex"),
+    );
+    Ok(page)
 }
 
 pub async fn classroom_template(

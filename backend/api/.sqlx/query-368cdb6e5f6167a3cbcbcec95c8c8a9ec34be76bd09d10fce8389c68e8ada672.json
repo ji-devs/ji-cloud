@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate student_jig\nset state = $2, approved_at = now(), family_token = gen_random_uuid(), family_expires_at = now() + interval '1 year'\nwhere jig_id = $1 and (state <> $2 or family_expires_at is null or family_expires_at < now())\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "368cdb6e5f6167a3cbcbcec95c8c8a9ec34be76bd09d10fce8389c68e8ada672"
+}

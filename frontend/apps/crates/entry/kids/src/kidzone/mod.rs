@@ -3,10 +3,12 @@
 mod actions;
 mod api;
 mod dom;
+mod family;
 mod home;
 mod scan;
 mod state;
 mod studio;
 
 pub use actions::take_card_token;
+pub use family::FamilyPage;
 pub use state::KidZone;

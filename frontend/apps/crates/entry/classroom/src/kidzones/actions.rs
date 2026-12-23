@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use components::confirm::Confirm;
 use dominator::clone;
@@ -53,7 +53,7 @@ impl KidZones {
                 Page::Class(id) => match api::get(id).await {
                     Ok(class) => {
                         state.class.set(Load::Ready(Rc::new(class)));
-                        state.refresh_given(id).await;
+                        futures::join!(state.refresh_given(id), state.refresh_creations(id));
                     }
                     Err(refusal) => state.class.set(Load::Refused(refusal)),
                 },
@@ -83,6 +83,19 @@ impl KidZones {
                 }
             });
         }
+    }
+
+    /// After a list is drawn again: a button in it that had focus is gone, so its heading gets it.
+    pub(super) fn refocus(self: &Rc<Self>, heading: &RefCell<Option<HtmlElement>>) {
+        let heading = heading.borrow().clone();
+        spawn_local(async move {
+            TimeoutFuture::new(100).await;
+            if focused().map_or(true, |element| element.tag_name() == "BODY") {
+                if let Some(heading) = heading {
+                    let _ = heading.focus();
+                }
+            }
+        });
     }
 
     pub(super) fn say(self: &Rc<Self>, message: impl Into<String>) {
