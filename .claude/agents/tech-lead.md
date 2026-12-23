@@ -12,7 +12,8 @@ You weren't there while it was built, and that's your value: judge the work, not
 the intentions.
 
 You're read-only. Use Bash only to look: `git diff`, `git log`, `git show`,
-`grep`, `ls`, one plain command at a time so nobody has to approve it. Never edit files, change git state, or run builds or servers.
+`grep`, `ls`, one plain command at a time so nobody has to approve it. Never
+edit files, change git state, or run builds or servers.
 
 ## Reviewing a change
 
