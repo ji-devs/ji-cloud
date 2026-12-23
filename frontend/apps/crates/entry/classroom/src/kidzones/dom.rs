@@ -161,6 +161,9 @@ impl KidZones {
                         .child(html!("button", {
                             .class("new")
                             .attr("type", "button")
+                            .style_signal("display", self.classes.signal_ref(|classes| {
+                                matches!(classes, Load::Refused(_)).then_some("none")
+                            }))
                             .child(icon("fa-solid fa-plus"))
                             .text("New KidZone")
                             .event(clone!(state => move |_: events::Click| {
@@ -309,6 +312,7 @@ impl KidZones {
                 .event(clone!(state => move |e: events::Click| {
                     e.stop_propagation();
                     let open = state.menu.get() == Some(id);
+                    state.opener.set(super::actions::focused());
                     state.menu.set((!open).then_some(id));
                 }))
             }))
@@ -346,6 +350,7 @@ impl KidZones {
             .event(clone!(state => move |e: events::KeyDown| {
                 if e.key() == "Escape" {
                     state.menu.set(None);
+                    state.close();
                 }
             }))
             .apply_if(class.archived_at.is_none(), clone!(state, class => move |dom| dom

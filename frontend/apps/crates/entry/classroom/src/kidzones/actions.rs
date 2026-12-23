@@ -25,7 +25,7 @@ use super::{
     state::{CreateForm, Dialog, KidZones, Load, Manage, Page},
 };
 
-fn focused() -> Option<HtmlElement> {
+pub(super) fn focused() -> Option<HtmlElement> {
     let mut element = web_sys::window()?.document()?.active_element()?;
     while let Some(inner) = element.shadow_root().and_then(|root| root.active_element()) {
         element = inner;
@@ -61,7 +61,10 @@ impl KidZones {
     pub(super) fn open(self: &Rc<Self>, dialog: Dialog) {
         self.menu.set(None);
         if self.dialog.lock_ref().is_none() {
-            self.opener.set(focused());
+            // From a menu, the item is gone by now, and the menu's button is already remembered
+            if let Some(element) = focused().filter(|element| element.tag_name() != "BODY") {
+                self.opener.set(Some(element));
+            }
         }
         self.dialog.set(Some(dialog));
     }
@@ -69,9 +72,13 @@ impl KidZones {
     pub(super) fn close(self: &Rc<Self>) {
         self.dialog.set(None);
         if let Some(opener) = self.opener.take() {
-            if opener.is_connected() {
-                let _ = opener.focus();
-            }
+            spawn_local(async move {
+                // Nothing behind the dialog can take focus until it's gone
+                TimeoutFuture::new(50).await;
+                if opener.is_connected() {
+                    let _ = opener.focus();
+                }
+            });
         }
     }
 
@@ -178,7 +185,6 @@ impl KidZones {
         id: ClassId,
         dialog: impl FnOnce(Rc<Class>) -> Dialog + 'static,
     ) {
-        self.menu.set(None);
         let state = Rc::clone(self);
         self.run(async move {
             let class = api::get(id).await?;
