@@ -6,10 +6,11 @@
 use super::ApiEndpoint;
 use crate::{
     api::Method,
+    domain::jig::codes::instance::PlayerSessionInstanceResponse,
     domain::student::{
         CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-        StudentMe, StudentMePath, StudentMeResponse, StudentSignInPath, StudentSignInRequest,
-        StudentSignOutPath,
+        StudentGivenPath, StudentGivenPlayPath, StudentGivenResponse, StudentMe, StudentMePath,
+        StudentMeResponse, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
     },
     error::EmptyError,
 };
@@ -49,4 +50,12 @@ endpoint!(
 endpoint!(
     /// Sign out.
     SignOut, Delete, StudentSignOutPath, () => ()
+);
+endpoint!(
+    /// The JIGs from the student's teacher.
+    ListGiven, Get, StudentGivenPath, () => StudentGivenResponse
+);
+endpoint!(
+    /// Start playing a JIG from the teacher. Finishing it is recorded for the signed-in student.
+    PlayGiven, Post, StudentGivenPlayPath, () => PlayerSessionInstanceResponse
 );

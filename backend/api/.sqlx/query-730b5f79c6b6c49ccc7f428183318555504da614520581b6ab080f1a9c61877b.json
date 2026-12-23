@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update class_given_jig set code = $2 where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "730b5f79c6b6c49ccc7f428183318555504da614520581b6ab080f1a9c61877b"
+}

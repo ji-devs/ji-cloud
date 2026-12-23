@@ -123,7 +123,11 @@ order by idx
 }
 
 /// Locks a class for a change, so two changes can't hand out the same password or position.
-async fn lock(txn: &mut PgConnection, teacher: UserId, id: ClassId) -> Result<(), Error> {
+pub(super) async fn lock(
+    txn: &mut PgConnection,
+    teacher: UserId,
+    id: ClassId,
+) -> Result<(), Error> {
     let row = sqlx::query!(
         "select archived_at from class where id = $1 and teacher_id = $2 for update",
         id.0,
@@ -308,14 +312,29 @@ pub async fn archive(db: &PgPool, teacher: UserId, id: ClassId) -> Result<(), Er
 }
 
 pub async fn delete(db: &PgPool, teacher: UserId, id: ClassId) -> Result<(), Error> {
+    let mut txn = db.begin().await?;
+    // The codes made for its JIGs, and the scores that go with them
+    sqlx::query!(
+        r#"
+delete from jig_code
+using class_given_jig given, class
+where jig_code.code = given.code and given.class_id = class.id
+  and class.id = $1 and class.teacher_id = $2
+"#,
+        id.0,
+        teacher.0,
+    )
+    .execute(&mut *txn)
+    .await?;
     let deleted = sqlx::query!(
         "delete from class where id = $1 and teacher_id = $2",
         id.0,
         teacher.0
     )
-    .execute(db)
+    .execute(&mut *txn)
     .await?
     .rows_affected();
+    txn.commit().await?;
     (deleted > 0).then_some(()).ok_or(Error::NotFound)
 }
 
@@ -348,6 +367,22 @@ pub async fn delete_student(
     class: ClassId,
     student: StudentId,
 ) -> Result<(), Error> {
+    let mut txn = db.begin().await?;
+    // The scores of what they played
+    sqlx::query!(
+        r#"
+delete from jig_code_session
+using class_given_jig_play play, class_student student, class
+where jig_code_session.id = play.session_id and play.student_id = student.id
+  and student.id = $1 and student.class_id = class.id
+  and class.id = $2 and class.teacher_id = $3
+"#,
+        student.0,
+        class.0,
+        teacher.0,
+    )
+    .execute(&mut *txn)
+    .await?;
     let deleted = sqlx::query!(
         r#"
 delete from class_student
@@ -359,9 +394,10 @@ where class_student.id = $1 and class.id = $2 and class.teacher_id = $3
         class.0,
         teacher.0,
     )
-    .execute(db)
+    .execute(&mut *txn)
     .await?
     .rows_affected();
+    txn.commit().await?;
     (deleted > 0).then_some(()).ok_or(Error::NotFound)
 }
 

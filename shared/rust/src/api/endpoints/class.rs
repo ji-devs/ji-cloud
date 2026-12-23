@@ -8,8 +8,10 @@ use crate::{
     api::Method,
     domain::class::{
         Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassDeletePath,
-        ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath, ClassListPath,
-        ClassListResponse, ClassUpdatePath, ClassUpdateRequest, Student, StudentDeletePath,
+        ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath, ClassGivePath,
+        ClassGivenListPath, ClassGivenNewCodePath, ClassGivenUpdatePath, ClassListPath,
+        ClassListResponse, ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest, GiveJigRequest,
+        GivenJig, GivenJigListResponse, GivenJigUpdateRequest, Student, StudentDeletePath,
         StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest, StudentsAddPath,
         StudentsAddRequest,
     },
@@ -73,4 +75,25 @@ endpoint!(
 endpoint!(
     /// Issue a new password and card. The old ones stop working.
     NewPassword, Put, StudentNewPasswordPath, () => Student
+);
+endpoint!(
+    /// List the JIGs given to a class.
+    ListGiven, Get, ClassGivenListPath, () => GivenJigListResponse
+);
+endpoint!(
+    /// Give a JIG to a class. Needs the Pro tier (402 without it). 404 for a JIG the teacher can't
+    /// give, 400 if the class already has it.
+    Give, Post, ClassGivePath, GiveJigRequest => GivenJig
+);
+endpoint!(
+    /// Change the instructions for a given JIG.
+    UpdateGiven, Patch, ClassGivenUpdatePath, GivenJigUpdateRequest => ()
+);
+endpoint!(
+    /// Take a JIG back. Its code stops working and its played record goes.
+    TakeBack, Delete, ClassTakeBackPath, () => ()
+);
+endpoint!(
+    /// Replace a given JIG's code, for when the old one runs out.
+    NewGivenCode, Post, ClassGivenNewCodePath, () => GivenJig
 );

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into class_given_jig (class_id, jig_id, title, code) values ($1, $2, $3, $4)\nreturning id as \"id: GivenJigId\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: GivenJigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_given_jig",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ca9225e8298bc7a238ebb9b251a07e8b17110ffc1af31d520142f4ab16ba5a2b"
+}

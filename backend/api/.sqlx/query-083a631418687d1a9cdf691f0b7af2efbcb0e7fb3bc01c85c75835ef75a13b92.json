@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                id,\n                code,\n                players_name,\n                started_at,\n                finished_at,\n                info\n            FROM jig_code_session\n            WHERE code = $1 AND finished_at IS NOT NULL\n            ORDER BY started_at;\n        ",
+  "query": "\n            SELECT\n                session.id,\n                session.code,\n                -- Students who were signed in to KidZone don't type a name\n                coalesce(student.name, session.players_name) as players_name,\n                session.started_at,\n                session.finished_at,\n                session.info\n            FROM jig_code_session session\n            LEFT JOIN class_given_jig_play play ON play.session_id = session.id\n            LEFT JOIN class_student student ON student.id = play.student_id\n            WHERE session.code = $1 AND session.finished_at IS NOT NULL\n            ORDER BY session.started_at;\n        ",
   "describe": {
     "columns": [
       {
@@ -29,12 +29,7 @@
         "ordinal": 2,
         "name": "players_name",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "jig_code_session",
-            "name": "players_name"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 3,
@@ -78,11 +73,11 @@
     "nullable": [
       false,
       false,
-      true,
+      null,
       false,
       true,
       true
     ]
   },
-  "hash": "11eb915c9d72698b78f7bc819c97a9583421cd35477c5b860f717a8d0a1937e7"
+  "hash": "083a631418687d1a9cdf691f0b7af2efbcb0e7fb3bc01c85c75835ef75a13b92"
 }

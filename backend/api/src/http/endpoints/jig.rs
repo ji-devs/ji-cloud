@@ -33,7 +33,7 @@ use crate::{
     share_url, trending,
 };
 
-mod codes;
+pub(super) mod codes;
 pub mod curation;
 pub mod report;
 

@@ -6,6 +6,7 @@ pub(crate) mod billing;
 pub(crate) mod category;
 pub(crate) mod circle;
 pub(crate) mod class;
+pub(crate) mod class_given;
 pub(crate) mod course;
 pub(crate) mod entry_code;
 pub(crate) mod image;

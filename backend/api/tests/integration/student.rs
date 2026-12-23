@@ -8,12 +8,12 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::class::{Api, MOSHE, RIVKA};
 
-const SCHOOL: &str = "203.0.113.9";
-const HOME: &str = "198.51.100.4";
+pub const SCHOOL: &str = "203.0.113.9";
+pub const HOME: &str = "198.51.100.4";
 
 /// A student's side of the API: no teacher session, only what the browser would send.
 impl Api {
-    async fn kids(
+    pub async fn kids(
         &self,
         method: M,
         path: &str,

@@ -9,6 +9,7 @@ mod auth;
 mod category;
 mod circle;
 mod class;
+mod class_given;
 mod course;
 mod fixture;
 mod helpers;

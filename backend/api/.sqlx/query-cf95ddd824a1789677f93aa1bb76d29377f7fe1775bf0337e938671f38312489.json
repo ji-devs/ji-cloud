@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig_code.jig_id as \"jig_id: JigId\", jig_code.direction as \"direction: TextDirection\",\n       jig_code.scoring, jig_code.drag_assist\nfrom class_given_jig given\njoin jig_code on jig_code.code = given.code\nwhere given.id = $1 and given.class_id = $2\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_id: JigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_code",
+            "name": "jig_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "direction: TextDirection",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_code",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "scoring",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig_code",
+            "name": "scoring"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "drag_assist",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig_code",
+            "name": "drag_assist"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "cf95ddd824a1789677f93aa1bb76d29377f7fe1775bf0337e938671f38312489"
+}

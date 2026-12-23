@@ -1,8 +1,12 @@
 //! Types for KidZone: students signing in to their class at `/kids`.
 
 use crate::{
+    api::endpoints::PathPart,
     config::RemoteTarget,
-    domain::class::{ClassAgeRange, StudentId},
+    domain::{
+        class::{ClassAgeRange, GivenJigId, GivenJigPreview, StudentId},
+        jig::codes::JigCode,
+    },
 };
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
@@ -106,3 +110,33 @@ make_path_parts!(StudentSignInPath => "/v1/kids/session");
 make_path_parts!(CardSignInPath => "/v1/kids/session/card");
 make_path_parts!(StudentMePath => "/v1/kids/session");
 make_path_parts!(StudentSignOutPath => "/v1/kids/session");
+
+make_path_parts!(StudentGivenPath => "/v1/kids/given");
+
+/// The JIGs a student's teacher gave their class, newest first.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentGivenResponse {
+    /// Only the ones that can be played now
+    pub jigs: Vec<StudentGivenJig>,
+}
+
+/// A JIG from the teacher, as the student sees it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentGivenJig {
+    /// The ID to play it with
+    pub id: GivenJigId,
+    /// The JIG's name
+    pub title: String,
+    /// The JIG's picture
+    pub jig: GivenJigPreview,
+    /// The code that plays it, for "I have a JIG code"
+    pub code: Option<JigCode>,
+    /// What the teacher wrote. Empty when there is nothing.
+    pub instructions: String,
+    /// Whether this student finished it
+    pub played: bool,
+}
+
+make_path_parts!(StudentGivenPlayPath => "/v1/kids/given/{}/play" => GivenJigId);

@@ -1,0 +1,134 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect given.id as \"id: GivenJigId\",\n       coalesce(live.display_name, given.title) as \"title!\",\n       jig.id as \"jig_id?: JigId\",\n       module.id as \"module_id?: ModuleId\",\n       module.stable_id as \"module_stable_id?: StableModuleId\",\n       module.kind as \"module_kind?: ModuleKind\",\n       given.code,\n       jig_code.expires_at as \"code_expires_at?\",\n       given.instructions,\n       (select count(distinct play.student_id) from class_given_jig_play play\n        where play.given_id = given.id and play.finished_at is not null) as \"played_count!\",\n       exists(select 1 from class_given_jig_play play\n              where play.given_id = given.id and play.finished_at is not null\n                and play.student_id = $2) as \"played!\"\nfrom class_given_jig given\nleft join jig on jig.id = given.jig_id\n             and jig.published_at is not null\n             and not exists (select 1 from jig_admin_data admin\n                             where admin.jig_id = jig.id and admin.blocked)\nleft join jig_data live on live.id = jig.live_id\nleft join lateral (\n    select id, stable_id, kind from jig_data_module\n    where jig_data_id = live.id order by \"index\" limit 1\n) module on true\nleft join jig_code on jig_code.code = given.code\nwhere given.class_id = $1\norder by given.created_at desc, given.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: GivenJigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_given_jig",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "jig_id?: JigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "module_id?: ModuleId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "module_stable_id?: StableModuleId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "stable_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "module_kind?: ModuleKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "code",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "class_given_jig",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "code_expires_at?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "jig_code",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "instructions",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class_given_jig",
+            "name": "instructions"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "played_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "played!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "4ac2e844aa6c5fc7e91e9e4938de5ab04e91c41cd785e315e58368481e88a0dd"
+}

@@ -2,7 +2,11 @@
 
 use crate::{
     api::endpoints::PathPart,
-    domain::{module::ModuleKind, user::UserId},
+    domain::{
+        jig::{codes::JigCode, JigId},
+        module::{LiteModule, ModuleKind},
+        user::UserId,
+    },
 };
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
@@ -100,6 +104,8 @@ pub enum ClassValidationError {
     TooManyStudents,
     /// No modules, a repeated module, or one students can't use
     Modules,
+    /// The instructions are too long
+    Instructions,
 }
 
 impl fmt::Display for ClassValidationError {
@@ -116,6 +122,12 @@ impl fmt::Display for ClassValidationError {
                 )
             }
             Self::TooManyStudents => write!(f, "A class can hold {MAX_CLASS_STUDENTS} students"),
+            Self::Instructions => {
+                write!(
+                    f,
+                    "Instructions can have {MAX_INSTRUCTIONS_CHARS} characters"
+                )
+            }
             Self::Modules => write!(f, "Choose at least one activity that students can use"),
         }
     }
@@ -135,6 +147,14 @@ pub fn validate_class_name(name: &str) -> Result<String, ClassValidationError> {
 /// The student name with its spaces tidied, or why it can't be used.
 pub fn validate_student_name(name: &str) -> Result<String, ClassValidationError> {
     validate_name(name, MAX_STUDENT_NAME_CHARS).ok_or(ClassValidationError::StudentName)
+}
+
+/// Instructions for a JIG without the space around them. Line breaks stay.
+pub fn validate_instructions(text: &str) -> Result<&str, ClassValidationError> {
+    let text = text.trim();
+    (text.chars().count() <= MAX_INSTRUCTIONS_CHARS)
+        .then_some(text)
+        .ok_or(ClassValidationError::Instructions)
 }
 
 /// Checks a class's module list: at least one, no repeats, and only [`STUDENT_MODULES`].
@@ -302,6 +322,78 @@ make_path_parts!(StudentsAddPath => "/v1/class/{}/student" => ClassId);
 make_path_parts!(StudentUpdatePath => "/v1/class/{}/student/{}" => ClassId, StudentId);
 make_path_parts!(StudentDeletePath => "/v1/class/{}/student/{}" => ClassId, StudentId);
 make_path_parts!(StudentNewPasswordPath => "/v1/class/{}/student/{}/password" => ClassId, StudentId);
+
+wrap_uuid! {
+    /// Wrapper type around [`Uuid`](uuid::Uuid), represents the ID of a JIG given to a class.
+    pub struct GivenJigId
+}
+
+/// Longest written instructions for a JIG, in characters
+pub const MAX_INSTRUCTIONS_CHARS: usize = 400;
+
+/// A JIG the teacher gave to a class.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GivenJig {
+    /// The ID of this giving, not of the JIG
+    pub id: GivenJigId,
+    /// The JIG's name
+    pub title: String,
+    /// The JIG, or `None` once it's deleted, unpublished or blocked. Students don't see it then.
+    pub jig: Option<GivenJigPreview>,
+    /// The code that plays this JIG for anyone who types it at `/kids`
+    pub code: Option<JigCode>,
+    /// When the code runs out
+    pub code_expires_at: Option<DateTime<Utc>>,
+    /// What the teacher wrote for the students. Empty when there is nothing.
+    pub instructions: String,
+    /// How many of the class's students finished it
+    pub played_count: u32,
+}
+
+/// Enough of a JIG to show its picture.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GivenJigPreview {
+    /// The JIG's ID
+    pub id: JigId,
+    /// Its first activity
+    pub module: Option<LiteModule>,
+}
+
+make_path_parts!(ClassGivenListPath => "/v1/class/{}/given" => ClassId);
+
+/// The JIGs given to a class, newest first.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GivenJigListResponse {
+    /// The JIGs
+    pub jigs: Vec<GivenJig>,
+}
+
+make_path_parts!(ClassGivePath => "/v1/class/{}/given" => ClassId);
+
+/// Request to give a JIG to a class.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GiveJigRequest {
+    /// The teacher's own published JIG, or any public one
+    pub jig_id: JigId,
+}
+
+make_path_parts!(ClassGivenUpdatePath => "/v1/class/{}/given/{}" => ClassId, GivenJigId);
+
+/// Request to change the instructions for a given JIG.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GivenJigUpdateRequest {
+    /// The new instructions, up to [`MAX_INSTRUCTIONS_CHARS`]. Empty removes them.
+    pub instructions: String,
+}
+
+make_path_parts!(ClassTakeBackPath => "/v1/class/{}/given/{}" => ClassId, GivenJigId);
+
+make_path_parts!(ClassGivenNewCodePath => "/v1/class/{}/given/{}/code" => ClassId, GivenJigId);
 
 #[cfg(test)]
 mod tests {
