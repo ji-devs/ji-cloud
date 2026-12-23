@@ -18,7 +18,9 @@ use shared::domain::{
     class::ClassAgeRange,
     jig::JigId,
     module::{ModuleBody, ModuleKind},
-    student::{StudentJig, StudentJigPlay, StudentJigSaveRequest, StudentJigState},
+    student::{
+        StudentJig, StudentJigListResponse, StudentJigPlay, StudentJigSaveRequest, StudentJigState,
+    },
 };
 use wasm_bindgen_futures::spawn_local;
 
@@ -30,6 +32,7 @@ use super::{
 const FAILED: &str = "That didn’t work. Check the internet and try again.";
 const SIGNED_OUT: &str = "You were signed out, so this can’t be saved. Tell your teacher.";
 const ASK_TEACHER: &str = "You can’t make a new JIG right now. Ask your teacher.";
+const LONGEST: &str = "That’s as long as it can be.";
 const MODULE_OFF: &str = "Your class doesn’t make this kind of JIG now. Pick another one.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +56,8 @@ pub struct Studio {
     /// Up to 6: tapping letters and pictures instead of typing
     young: bool,
     modules: Vec<ModuleKind>,
+    /// What the student's other JIGs are called
+    titles: Vec<String>,
     step: Mutable<Step>,
     kind: Mutable<Option<ModuleKind>>,
     /// `None` until it's saved for the first time
@@ -64,6 +69,8 @@ pub struct Studio {
     title: Mutable<String>,
     sides: Mutable<Sides>,
     rows: MutableVec<Rc<Row>>,
+    /// How many rows were added, to move to a new one
+    added: Mutable<usize>,
     instructions: Mutable<String>,
     changed: Mutable<bool>,
     busy: Mutable<bool>,
@@ -76,15 +83,18 @@ impl Studio {
     pub(super) fn new(
         zone: &Rc<KidZone>,
         age: ClassAgeRange,
-        modules: Vec<ModuleKind>,
+        made: &StudentJigListResponse,
     ) -> Rc<Self> {
         Rc::new(Self {
             zone: Rc::clone(zone),
             young: age == ClassAgeRange::UpToSix,
-            modules: modules
-                .into_iter()
+            modules: made
+                .modules
+                .iter()
+                .copied()
                 .filter(|kind| cards::is_card_activity(*kind))
                 .collect(),
+            titles: made.jigs.iter().map(|jig| jig.title.clone()).collect(),
             step: Mutable::new(Step::Choose),
             kind: Default::default(),
             id: Default::default(),
@@ -97,6 +107,7 @@ impl Studio {
                 Sides::WordPicture
             }),
             rows: MutableVec::new_with_values(vec![Default::default(), Default::default()]),
+            added: Default::default(),
             instructions: Default::default(),
             changed: Default::default(),
             busy: Default::default(),
@@ -116,6 +127,7 @@ impl Studio {
             zone: Rc::clone(zone),
             young: age == ClassAgeRange::UpToSix,
             modules: Vec::new(),
+            titles: Vec::new(),
             step: Mutable::new(Step::Make),
             kind: Mutable::new(Some(summary.kind)),
             id: RefCell::new(Some(summary.id)),
@@ -124,6 +136,7 @@ impl Studio {
             title: Mutable::new(summary.title),
             sides: Mutable::new(sides),
             rows: MutableVec::new_with_values(rows),
+            added: Default::default(),
             instructions: Mutable::new(instructions),
             changed: Default::default(),
             busy: Default::default(),
@@ -136,6 +149,15 @@ impl Studio {
         self.kind.set(Some(kind));
         self.error.set(None);
         self.step.set(Step::Make);
+    }
+
+    /// The name of a JIG that isn't given one. Numbered, so that no two look the same.
+    fn usual_title(&self, kind: ModuleKind) -> String {
+        let name = format!("My {}", kind.display_name());
+        std::iter::once(name.clone())
+            .chain((2..).map(|number| format!("{name} {number}")))
+            .find(|title| !self.titles.contains(title))
+            .unwrap_or(name)
     }
 
     fn change(&self) {
@@ -182,7 +204,7 @@ impl Studio {
         }
         let kind = self.kind.get()?;
         let title = match self.title.lock_ref().trim() {
-            "" => format!("My {}", kind.display_name()),
+            "" => self.usual_title(kind),
             title => title.to_owned(),
         };
         let body = cards::write(

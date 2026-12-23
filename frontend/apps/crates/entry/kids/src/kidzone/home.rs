@@ -124,7 +124,7 @@ impl KidZone {
 
     fn make_new(self: &Rc<Self>, home: &Rc<Home>, made: &StudentJigListResponse) {
         if made.can_create {
-            let studio = Studio::new(self, home.me.age_range, made.modules.clone());
+            let studio = Studio::new(self, home.me.age_range, made);
             self.show(Screen::Studio(studio));
         } else {
             home.window.set(Some(Window::AskTeacher));
@@ -445,6 +445,7 @@ impl KidZone {
             state.clear();
             home.window.set(None);
         });
+        let is_delete = matches!(window, Window::Delete(_));
         html!("dialog" => HtmlDialogElement, {
             .class("window")
             .attr("aria-labelledby", "window-title")
@@ -523,6 +524,8 @@ impl KidZone {
             .child(html!("button", {
                 .class("text-button")
                 .attr("type", "button")
+                // So that pressing Enter twice doesn't delete a JIG
+                .apply_if(is_delete, |dom| dom.attr("autofocus", ""))
                 .text("Close")
                 .event(move |_: events::Click| close())
             }))

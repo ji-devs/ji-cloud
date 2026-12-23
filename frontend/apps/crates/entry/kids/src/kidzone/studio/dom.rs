@@ -10,6 +10,7 @@ use futures_signals::{
     signal::{Mutable, ReadOnlyMutable, Signal, SignalExt},
     signal_vec::SignalVecExt,
 };
+use gloo_timers::future::TimeoutFuture;
 use shared::domain::{
     asset::DraftOrLive,
     jig::JigId,
@@ -26,12 +27,14 @@ use web_sys::{HtmlDialogElement, HtmlElement, HtmlInputElement, HtmlTextAreaElem
 use super::{
     cards::{Row, Sides, MAX_ROWS, MIN_ROWS},
     pictures::{self, Picker},
-    Step, Studio, Window,
+    Step, Studio, Window, LONGEST,
 };
 use crate::kidzone::dom::{heading, icon};
 
 /// What young students tap to fill a box
 const PICTURES: &str = "🍎 🍯 🍞 🍇 🐟 🐶 🐱 🐑 🐦 🌳 🌸 ⭐ 🌙 ☀️ 🏠 📖 🕎 🕯️ 🎁 ⛵ 🥁 👑 ❤️ ✡️";
+/// The longest word on a card
+const WORD_CHARS: usize = 40;
 const HEBREW: &str = "א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ש ת";
 const ENGLISH: &str = "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z";
 
@@ -133,6 +136,11 @@ impl Studio {
     fn render_make(self: &Rc<Self>) -> Dom {
         let state = self;
         let kind = state.kind.get().map_or("", |kind| kind.display_name());
+        let usual_title = state
+            .kind
+            .get()
+            .map_or_else(String::new, |kind| state.usual_title(kind));
+        let is_quiz = state.kind.get() == Some(ModuleKind::CardQuiz);
         // The box that the letters and pictures below go into
         let chosen: Mutable<Option<(Rc<Row>, usize)>> = Mutable::new(None);
         html!("section", {
@@ -151,7 +159,7 @@ impl Studio {
                 .child(html!("input" => HtmlInputElement, {
                     .attr("dir", "auto")
                     .attr("maxlength", &MAX_STUDENT_JIG_TITLE_CHARS.to_string())
-                    .attr("placeholder", &format!("My {kind}"))
+                    .attr("placeholder", &usual_title)
                     .attr("autocomplete", "off")
                     .prop("value", state.title.get_cloned())
                     .with_node!(input => {
@@ -190,8 +198,30 @@ impl Studio {
                     }))
                     .child(hebrew_keys::render(TYPING))
             })
-            .child(html!("ol", {
+            .apply_if(is_quiz, |dom| dom
+                .child(html!("p", {
+                    .class("tip")
+                    .text("The wrong answers come from your other rows.")
+                }))
+                .child(html!("div", {
+                    .class("heads")
+                    .child(html!("strong", { .text("Question") }))
+                    .child(html!("strong", { .text("Right answer") }))
+                })))
+            .child(html!("ol" => HtmlElement, {
                 .class("rows")
+                .with_node!(list => {
+                    .future(state.added.signal().for_each(move |added| clone!(list => async move {
+                        if added == 0 {
+                            return;
+                        }
+                        // Once the row is on the page
+                        TimeoutFuture::new(50).await;
+                        if let Ok(Some(first)) = list.query_selector("li:last-child .box") {
+                            let _ = first.unchecked_into::<HtmlElement>().focus();
+                        }
+                    })))
+                })
                 .children_signal_vec(state.rows.signal_vec_cloned().enumerate().map(clone!(state, chosen => move |(index, row)| {
                     state.render_row(&index, &row, &chosen)
                 })))
@@ -204,6 +234,7 @@ impl Studio {
                     .text("Add another")
                     .event(clone!(state => move |_: events::Click| {
                         state.rows.lock_mut().push_cloned(Default::default());
+                        state.added.replace_with(|added| *added + 1);
                         state.change();
                     }))
                 }))
@@ -264,13 +295,16 @@ impl Studio {
 
     fn render_word_box(self: &Rc<Self>, index: &RowIndex, row: &Rc<Row>, side: usize) -> Dom {
         let state = self;
+        let is_quiz = state.kind.get() == Some(ModuleKind::CardQuiz);
         html!("input" => HtmlInputElement, {
             .class("box")
             .attr("dir", "auto")
-            .attr("maxlength", "40")
+            .attr("maxlength", &WORD_CHARS.to_string())
             .attr("autocomplete", "off")
             .attr_signal("aria-label", row_label(index, if side == 0 { "first word" } else { "second word" }))
             .attr_signal("placeholder", state.sides.signal().map(move |sides| Some(match (sides, side) {
+                // Has headings instead
+                _ if is_quiz => "",
                 (Sides::Words, 0) => "First word",
                 (Sides::Words, _) => "Goes with it",
                 _ => "Word",
@@ -278,8 +312,13 @@ impl Studio {
             .prop("value", row.words[side].get_cloned())
             .with_node!(input => {
                 .event(clone!(state, row => move |_: events::Input| {
-                    row.words[side].set(input.value());
+                    let word = input.value();
+                    let full = word.encode_utf16().count() >= WORD_CHARS;
+                    row.words[side].set(word);
                     state.change();
+                    if full {
+                        state.error.set(Some(LONGEST));
+                    }
                 }))
             })
             .apply(remember_typing)

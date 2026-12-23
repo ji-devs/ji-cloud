@@ -199,8 +199,10 @@ pub struct StudentJigListResponse {
     /// The JIGs
     pub jigs: Vec<StudentJigSummary>,
     /// The activities the class can make
+    #[serde(default)]
     pub modules: Vec<ModuleKind>,
     /// Whether the student can make another JIG. Not when the teacher's plan has no room for it.
+    #[serde(default)]
     pub can_create: bool,
 }
 

@@ -665,7 +665,7 @@ async fn files_belong_to_one_student_and_go_with_the_jig(
     Ok(())
 }
 
-/// Web pictures come only from the search, so the server can't be sent to other addresses.
+/// A teacher or a visitor can't look for or add pictures here.
 #[sqlx::test]
 async fn picture_routes_need_a_student(
     pool_opts: PgPoolOptions,

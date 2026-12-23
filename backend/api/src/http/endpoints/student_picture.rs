@@ -31,7 +31,7 @@ use crate::{
 /// The studio makes pictures smaller before it sends them, so this is generous.
 const MAX_PICTURE_BYTES: usize = 10 * 1024 * 1024;
 /// A small file can unpack into an enormous picture
-const MAX_PICTURE_PIXELS: u64 = 40_000_000;
+const MAX_PICTURE_PIXELS: u64 = 16_000_000;
 const PICTURES_PER_PAGE: u32 = 40;
 /// The only site that web search finds pictures on
 const WEB_PICTURE_HOST: &str = "pixabay.com";
@@ -127,6 +127,14 @@ async fn web(
     }))
 }
 
+/// The server fetches this address, so it mustn't be one that a visitor makes up.
+fn is_from_search(url: &url::Url) -> bool {
+    url.scheme() == "https"
+        && url.host_str().is_some_and(|host| {
+            host == WEB_PICTURE_HOST || host.ends_with(&format!(".{WEB_PICTURE_HOST}"))
+        })
+}
+
 /// Copies a picture from the web search into Jigzi, so that it goes on working.
 async fn add_web(
     db: Data<PgPool>,
@@ -134,11 +142,7 @@ async fn add_web(
     _student: TokenStudent,
     req: Json<<student::AddWebPicture as ApiEndpoint>::Req>,
 ) -> Result<Json<Image>, Error> {
-    let from_search = req.url.scheme() == "https"
-        && req.url.host_str().is_some_and(|host| {
-            host == WEB_PICTURE_HOST || host.ends_with(&format!(".{WEB_PICTURE_HOST}"))
-        });
-    if !from_search {
+    if !is_from_search(&req.url) {
         return Err(Error::BadRequest("Not a picture from the search".into()));
     }
     let (id, kind, _) = db::media::create(&db, &s3, &req.url.to_string()).await?;
@@ -169,4 +173,24 @@ pub fn configure(cfg: &mut ServiceConfig) {
         <student::AddWebPicture as ApiEndpoint>::Path::PATH,
         student::AddWebPicture::METHOD.route().to(add_web),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_from_search;
+
+    #[test]
+    fn only_fetches_from_the_search_site() {
+        for (url, ok) in [
+            ("https://pixabay.com/get/a.jpg", true),
+            ("https://cdn.pixabay.com/photo/a.jpg", true),
+            ("http://pixabay.com/get/a.jpg", false),
+            ("https://notpixabay.com/a.jpg", false),
+            ("https://pixabay.com.example.org/a.jpg", false),
+            ("https://pixabay.com@169.254.169.254/a.jpg", false),
+            ("https://localhost/a.jpg", false),
+        ] {
+            assert_eq!(is_from_search(&url.parse().unwrap()), ok, "{url}");
+        }
+    }
 }

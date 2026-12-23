@@ -144,6 +144,7 @@ progress { margin-top: 30vh; }
 .hebrew-toggle { display: block; margin-inline-start: auto; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; color: var(--action); font-weight: 600; }
 .keys { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .keys button { width: 44px; border-radius: 8px; background: #eef5ff; font: 500 22px Rubik, sans-serif; }
+.heads { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 10px; }
 .rows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rows li { display: grid; grid-template-columns: 1fr 1fr 44px; align-items: center; gap: 10px; }
 .rows .box { display: grid; place-items: center; height: 100%; min-height: 72px; text-align: center; }

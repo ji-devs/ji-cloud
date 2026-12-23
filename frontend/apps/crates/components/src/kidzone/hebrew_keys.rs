@@ -6,6 +6,9 @@ use futures_signals::signal::{Mutable, SignalExt};
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement, Node};
 
+/// The key that takes away the letter before the cursor
+const DELETE: char = '\u{8}';
+
 const LETTERS: &str = "אבגדהוזחטיכךלמםנןסעפףצץקרשת";
 
 /// Renders the button and the keys. `field` finds the input or textarea to type into, starting
@@ -29,6 +32,7 @@ pub fn render(field: &'static str) -> Dom {
             .style_signal("display", open.signal().map(|open| (!open).then_some("none")))
             .children(LETTERS.chars().map(|letter| key(letter, &letter.to_string(), field)))
             .child(key(' ', "Space", field))
+            .child(key(DELETE, "Delete", field))
         }))
     })
 }
@@ -37,7 +41,11 @@ fn key(letter: char, label: &str, field: &'static str) -> Dom {
     html!("button", {
         .attr("type", "button")
         .attr("aria-label", label)
-        .text(if letter == ' ' { "␣" } else { label })
+        .text(match letter {
+            ' ' => "␣",
+            DELETE => "⌫",
+            _ => label,
+        })
         .event(move |e: events::Click| {
             if let Some(button) = e.dyn_target::<web_sys::Element>() {
                 insert(&button, field, letter);
@@ -54,17 +62,27 @@ fn insert(button: &web_sys::Element, field: &str, letter: char) {
     else {
         return;
     };
-    let letter = letter.to_string();
+    // Without a selection, Delete takes the letter before the cursor
+    let from = |start: u32, end: u32| match letter {
+        DELETE if start == end => start.saturating_sub(1),
+        _ => start,
+    };
+    let text = if letter == DELETE {
+        String::new()
+    } else {
+        letter.to_string()
+    };
     if let Some(input) = target.dyn_ref::<HtmlInputElement>() {
         let start = input.selection_start().ok().flatten().unwrap_or_default();
         let end = input.selection_end().ok().flatten().unwrap_or(start);
-        let at_limit = input.max_length() > 0
+        let at_limit = letter != DELETE
+            && input.max_length() > 0
             && input.value().encode_utf16().count() as i32 >= input.max_length()
             && start == end;
         if !at_limit {
             let _ = input.set_range_text_with_start_and_end_and_selection_mode(
-                &letter,
-                start,
+                &text,
+                from(start, end),
                 end,
                 web_sys::SelectionMode::End,
             );
@@ -72,7 +90,8 @@ fn insert(button: &web_sys::Element, field: &str, letter: char) {
     } else if let Some(area) = target.dyn_ref::<HtmlTextAreaElement>() {
         let start = area.selection_start().ok().flatten().unwrap_or_default();
         let end = area.selection_end().ok().flatten().unwrap_or(start);
-        let _ = area.set_range_text_with_start_and_end_and_mode(&letter, start, end, "end");
+        let _ =
+            area.set_range_text_with_start_and_end_and_mode(&text, from(start, end), end, "end");
     }
     // The field's own listeners keep the state
     let options = web_sys::EventInit::new();
