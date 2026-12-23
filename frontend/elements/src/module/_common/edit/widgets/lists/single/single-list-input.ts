@@ -54,6 +54,22 @@ export class _ extends LitElement {
         );
     }
 
+    // Enter moves to the next row
+    onKeyDown(evt: KeyboardEvent) {
+        // While composing, enter only confirms the text of the input method
+        if (evt.key !== "Enter" || evt.isComposing) return;
+
+        evt.preventDefault();
+        const next = this.nextElementSibling;
+        if (next instanceof _) next.focusInput();
+    }
+
+    focusInput() {
+        const input = this.shadowRoot!.querySelector("input")!;
+        input.focus();
+        input.scrollIntoView({ block: "nearest" });
+    }
+
     @property({ hasChanged: () => true })
     value: string = "";
 
@@ -72,6 +88,7 @@ export class _ extends LitElement {
                 type="text"
                 @input="${this.onInput}"
                 @change="${this.onChange}"
+                @keydown="${this.onKeyDown}"
                 .value="${live(value)}"
             />
         `;

@@ -50,6 +50,30 @@ export class _ extends LitElement {
         );
     }
 
+    // Enter moves to the other side of the pair, and from there to the next pair
+    onKeyDown(evt: KeyboardEvent) {
+        // While composing, enter only confirms the text of the input method. Shift+enter adds a
+        // line break.
+        if (evt.key !== "Enter" || evt.shiftKey || evt.isComposing) return;
+
+        evt.preventDefault();
+        const column = this.parentElement;
+        if (!column) return;
+
+        const row = Array.from(column.children).indexOf(this);
+        const next =
+            column.getAttribute("side") === "left"
+                ? column.nextElementSibling?.children[row]
+                : column.previousElementSibling?.children[row + 1];
+        if (next instanceof _) next.focusInput();
+    }
+
+    focusInput() {
+        const input = this.shadowRoot!.querySelector("textarea")!;
+        input.focus();
+        input.scrollIntoView({ block: "nearest" });
+    }
+
     @property({ hasChanged: () => true })
     value: string = "";
 
@@ -67,6 +91,7 @@ export class _ extends LitElement {
                 dir="auto"
                 @input="${this.onInput}"
                 @change="${this.onChange}"
+                @keydown="${this.onKeyDown}"
                 .value="${live(value)}"
                 rows="${rows}"
             ></textarea>

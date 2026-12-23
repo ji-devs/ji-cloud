@@ -5,6 +5,7 @@ use utils::prelude::*;
 use super::state::*;
 use crate::{
     hebrew_buttons::HebrewButtons,
+    lists::upload,
     overlay::handle::OverlayHandle,
     tooltip::{
         callbacks::TooltipErrorCallbacks,
@@ -29,6 +30,7 @@ pub fn render(state: Rc<State>) -> Dom {
     html!("sidebar-widget-dual-list", {
         .children(&mut [
             HebrewButtons::full().render(Some("hebrew-buttons")),
+            upload::render(clone!(state => move |file| state.upload_file(file))),
             html!("button-rect", {
                 .prop("slot", "clear")
                 .prop("kind", "text")
