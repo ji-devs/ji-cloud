@@ -1,6 +1,6 @@
 ---
 name: design-ui
-description: Design and build Jigzi's user interface to a top-tier standard - layout, look and feel, user experience, wording and brand. Use whenever work creates or changes something people see, such as a new page, component, popup or flow, a restyle, or implementing a design or claude.ai design artifact, and when asked to make something look better or easier to use. Not for backend work, or for changes with no visible effect.
+description: Design and build Jigzi's user interface to a top-tier standard - layout, look and feel, user experience, wording and brand. Use whenever work creates or changes something people see, such as a new page, component, popup or flow, a restyle, even a single color or font, or implementing a design or claude.ai design artifact, and when asked to make something look better or easier to use. Not for backend work, or for changes with no visible effect.
 ---
 
 # Design UI
@@ -31,7 +31,29 @@ Scale this to the job. Moving a button doesn't need a design process.
   and agree on it before building. Offer alternatives only when there's a real
   choice to make.
 
-## 2. Design it well
+## 2. Notice when it's off-brand
+
+Compare what's being asked for, or what the design shows, with `brand.md`:
+colors, type, shapes, imagery, tone, and how things usually work in Jigzi.
+Leaving the brand is allowed, and is sometimes the point. It just shouldn't
+happen without anyone noticing.
+
+- **In the site's interface** (pages, menus, editors, popups): say what's
+  different and what it would affect, such as looking out of place next to other
+  screens. Offer the closest on-brand version, and ask which they want.
+- **Inside a module's content:** modules have their own themes and more freedom,
+  so a different look is often intended. Mention it in a sentence and carry on,
+  unless it makes the module hard to read or use, or ignores the theme the
+  teacher chose.
+
+Say it once, before building, in plain words and without lecturing. Then build
+what they choose, and do it well. Small differences that nobody would notice
+aren't worth raising. If they already said it's deliberate, don't question it.
+
+List deliberate departures in the pull request. If the team keeps choosing the
+same one, suggest updating `brand.md`.
+
+## 3. Design it well
 
 - **One clear main action** per screen. Everything else is quieter.
 - **Remove before adding.** Fewer words, options and boxes. Show advanced things
@@ -50,7 +72,7 @@ Avoid the generic look: gradients, glass effects, emoji as icons, rows of
 identical cards, a border and shadow on everything, or a heading and subtitle
 that say the same thing.
 
-## 3. Build it from what exists
+## 4. Build it from what exists
 
 - Look in `frontend/elements/src/core` before making a component. `brand.md`
   lists the common ones.
@@ -66,7 +88,7 @@ that say the same thing.
 - **Screen sizes:** start small and widen at `1024px`, like the rest of the site.
   Module editors are for desktop; players must work on tablets and phones.
 
-## 4. Critique it before showing it
+## 5. Critique it before showing it
 
 Judge the real thing, not the code. Following the `frontend-dev` skill, give the
 person a link to look at, and offer to check it in Chrome yourself. If they've
