@@ -42,7 +42,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
     <link rel="manifest" href="/manifest.json" />
-    {% if is_release -%}
+    {% if is_release && tracking -%}
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-054H3BL2PM"></script>
     <script>
@@ -90,6 +90,7 @@
     {% else %}
     {% endmatch %}
 
+    {% if tracking -%}
     <!-- Hotjar Tracking Code -->
     <script>
         (function (h, o, t, j, a, r) {
@@ -103,13 +104,16 @@
         })(window, document, 'https://static.hotjar.com/c/hotjar-', '.js?sv=');
     </script>
     <!-- End Hotjar Tracking Code -->
+    {% endif -%}
     <script src="https://js.stripe.com/v3/"></script>
 </head>
 
 <body>
+    {% if tracking -%}
     <!-- Google Tag Manager -->
     <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P4BFMJW" height="0" width="0" style="display:none;visibility:hidden"></iframe>
     <!-- End Google Tag Manager -->
+    {% endif -%}
 
     <div id="root"></div>
 

@@ -98,6 +98,9 @@ struct SpaPageInfo {
     google_maps_url: Option<String>,
     local_dev: bool,
     include_hubspot: bool,
+    /// Whether outside services may measure visits. Never on the students' pages, which show
+    /// children's names and open with a card's secret in the address.
+    tracking: bool,
     is_release: bool,
 }
 
@@ -150,6 +153,7 @@ fn spa_template(
         google_maps_url,
         local_dev: settings.is_local(),
         is_release: matches!(settings.remote_target(), RemoteTarget::Release),
+        tracking: spa != SpaPage::Kids,
         include_hubspot: match spa {
             SpaPage::Asset(ModuleAssetPageKind::Play) => false,
             SpaPage::Module(_, _) => false,
