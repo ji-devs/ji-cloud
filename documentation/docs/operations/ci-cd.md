@@ -16,6 +16,8 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 
 You can also run the `{release|sandbox}-*` tasks in the root `Makefile.toml` by hand, with the Google Cloud SDK and Docker `buildx` installed and logged in. The project IDs are hard-coded in `Makefile.toml` and the Dockerfiles.
 
+The frontend, API and pages workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.
+
 ## Pull request checks
 
 `pr.yml` finds out what the pull request changes and runs only the checks for those parts:

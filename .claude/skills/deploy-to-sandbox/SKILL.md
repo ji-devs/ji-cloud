@@ -64,6 +64,9 @@ already has one. Write the description in plain language:
   `gh run list --branch sandbox --commit <merge sha>`, and wait for them in the
   background. The frontend usually takes about 4 minutes, and the API and pages
   servers up to about 11. Changes outside the deployed code start none.
+- Deploys of the same part take turns, so one may wait for an earlier merge. If
+  yours is cancelled, a newer merge replaced it and will deploy your change too:
+  wait for that run instead.
 - If one fails, read the log, say what's affected, and fix it with a new pull
   request.
 - Go back to an up-to-date `sandbox` and delete the merged branch, as
