@@ -23,6 +23,7 @@ js-sys = { workspace = true }
 web-sys = { workspace = true }
 once_cell = { workspace = true }
 uuid = { workspace = true, features = ["serde", "wasm-bindgen"] }
+url = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 htmlescape = { workspace = true }
 dominator = { workspace = true }

@@ -275,9 +275,9 @@ pub trait ApiEndpointExt {
     ) -> (ApiResult<Self::Res, Self::Err>, u16) {
         let (url, data) = api_get_query(&path.get_filled(), Self::EXT_METHOD, data);
 
-        let res = fetch_with_data(&url, Self::EXT_METHOD.as_str(), true, data)
-            .await
-            .unwrap_ji();
+        let Ok(res) = fetch_with_data(&url, Self::EXT_METHOD.as_str(), true, data).await else {
+            return (Err(FetchError::Connection), 0);
+        };
 
         let status = res.status();
 

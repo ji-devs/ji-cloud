@@ -19,7 +19,7 @@ Related: [Architecture](../index.md) · [Signed iframe](../how-it-runs/signed-if
 | `/user/…` | user | sign-in, sign-up, settings, subscribe; shell adds Firebase and Google Maps |
 | `/community/…` | community | circles, members; shell adds Google Maps |
 | `/classroom/…` | classroom | a teacher's JIG codes and their results |
-| `/kids/…` | kids | student code entry |
+| `/kids/…` | kids | KidZone: student sign-in, home and studio, and play codes |
 | `/admin/…` | admin | curation, images, categories, locale, users, schools |
 | `/asset/edit/…` | `asset/edit` | gallery, studio and the JIG / playlist / course / resource editors; hosts module editor iframes |
 | `/asset/edit/ai-creator[/job/{id}\|/debug]`, `/asset/edit/jig/{id}/question-bank`, `/asset/edit/jig/{id}/assess-review` | `asset/edit` | the AI Creator chat and build, and an Assess & Review JIG's question bank and settings; `debug` is a mock chat for development |

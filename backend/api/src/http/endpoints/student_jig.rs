@@ -27,10 +27,11 @@ use super::class::teacher;
 use crate::{
     db::{
         jig::access::{JigPass, Viewer},
-        student_jig,
+        student_jig, student_media,
     },
     error::{Class as ClassError, StudentJig as Error},
     extractor::{ScopeAdmin, TokenStudent, TokenUser, TokenUserWithScope},
+    service::{s3, ServiceData},
     share_url::{generate_jig_share_url, JigShareUrlOptions},
     token::create_jig_pass,
 };
@@ -73,8 +74,7 @@ async fn list(
     db: Data<PgPool>,
     student: TokenStudent,
 ) -> Result<Json<StudentJigListResponse>, Error> {
-    let jigs = student_jig::list(&db, student.0).await?;
-    Ok(Json(StudentJigListResponse { jigs }))
+    Ok(Json(student_jig::list(&db, student.0).await?))
 }
 
 async fn create(
@@ -110,8 +110,10 @@ async fn delete(
     db: Data<PgPool>,
     student: TokenStudent,
     path: Path<JigId>,
+    s3: Option<ServiceData<s3::Client>>,
 ) -> Result<HttpResponse, Error> {
     student_jig::delete(&db, student.0, path.into_inner()).await?;
+    student_media::delete_files_soon(&db, s3);
     Ok(HttpResponse::NoContent().finish())
 }
 

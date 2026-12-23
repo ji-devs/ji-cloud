@@ -605,3 +605,83 @@ async fn a_profile_lists_only_public_jigs(
     assert!(listed(Some(ADMIN)).await);
     Ok(())
 }
+
+/// A student's files belong to them alone, go with their JIG, and leave a note to delete them from
+/// storage too.
+#[sqlx::test]
+async fn files_belong_to_one_student_and_go_with_the_jig(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (api, class, noa) = setup(pool_opts, conn_opts).await?;
+    let daniel = api.student_cookie(&class, 1).await?;
+    let picture = |student: usize| {
+        let (db, id) = (&api.db, class.students[student].id.0);
+        async move {
+            sqlx::query_scalar::<_, uuid::Uuid>(
+                "insert into student_media (student_id, kind) values ($1, 0) returning id",
+            )
+            .bind(id)
+            .fetch_one(db)
+            .await
+            .unwrap()
+        }
+    };
+    let with = |id: uuid::Uuid| {
+        let mut jig = animals();
+        jig["body"]["memoryGame"]["content"]["base"]["pairs"][0][1]["card_content"] =
+            json!({ "Image": { "id": id, "lib": "User", "kind": "png" } });
+        jig
+    };
+    let (first, second) = (picture(0).await, picture(0).await);
+
+    // Someone else's picture, one that doesn't exist, and one from another JIG
+    let (status, _) = api.my(M::POST, "", &daniel, with(first)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = api.my(M::POST, "", &noa, with(uuid::Uuid::new_v4())).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, made) = api.my(M::POST, "", &noa, with(first)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let (status, _) = api.my(M::POST, "", &noa, with(first)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Another picture instead: the first is let go of, and can be used again
+    let path = format!("/{}", made["id"].as_str().unwrap());
+    for id in [second, first, second] {
+        let (status, _) = api.my(M::PUT, &path, &noa, with(id)).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
+    let unused = "select count(*) from student_media where jig_id is null";
+    assert_eq!(api.count_rows(unused).await, 1);
+
+    let (status, _) = api.my(M::DELETE, &path, &noa, json!(null)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let gone = "select count(*) from student_media_to_delete";
+    assert_eq!(api.count_rows(gone).await, 1);
+    let class_path = format!("/v1/class/{}", class.summary.id.0);
+    api.status(M::DELETE, &class_path, RIVKA, json!(null))
+        .await?;
+    assert_eq!(api.count_rows(gone).await, 2);
+    Ok(())
+}
+
+/// A teacher or a visitor can't look for or add pictures here.
+#[sqlx::test]
+async fn picture_routes_need_a_student(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (api, _, _) = setup(pool_opts, conn_opts).await?;
+    for (method, path) in [
+        (M::GET, "/v1/kids/pictures/web?q=cat"),
+        (M::GET, "/v1/kids/pictures/library?q=cat"),
+        (M::POST, "/v1/kids/pictures"),
+        (M::POST, "/v1/kids/pictures/web"),
+    ] {
+        for who in [None, Some(RIVKA)] {
+            let (status, _) = api.request(&method, path, who, &json!(null)).await;
+            assert!(!status.is_success(), "{method} {path} as {who:?}");
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate student_media set jig_id = $1, updated_at = now()\nwhere id = any($2) and student_id = $3 and (jig_id is null or jig_id = $1)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "33782f43d2c7b5f0c0775b45b8f864f32101e0e3950f40dde28a36e633aa59ea"
+}

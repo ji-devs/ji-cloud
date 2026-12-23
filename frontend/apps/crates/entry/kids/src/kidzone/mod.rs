@@ -6,6 +6,7 @@ mod dom;
 mod home;
 mod scan;
 mod state;
+mod studio;
 
 pub use actions::take_card_token;
 pub use state::KidZone;

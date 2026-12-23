@@ -28,7 +28,13 @@ impl Component<KidZone> for Rc<KidZone> {
 
     fn dom(&self, dom: DomBuilder<ShadowRoot>) -> DomBuilder<ShadowRoot> {
         let state = self;
-        dom.child_signal(state.screen.signal_cloned().map(clone!(state => move |screen| {
+        dom.global_event(clone!(state => move |_: events::PointerDown| {
+            state.last_active.set(js_sys::Date::now());
+        }))
+        .global_event(clone!(state => move |_: events::KeyDown| {
+            state.last_active.set(js_sys::Date::now());
+        }))
+        .child_signal(state.screen.signal_cloned().map(clone!(state => move |screen| {
             Some(match screen {
                 Screen::Loading => html!("main", {
                     .class("start")
@@ -38,6 +44,7 @@ impl Component<KidZone> for Rc<KidZone> {
                 Screen::Name(door) => state.render_names(&door),
                 Screen::Password(door, student) => state.render_password(&door, &student),
                 Screen::Home(home) => state.render_home(&home),
+                Screen::Studio(studio) => studio.render(),
                 Screen::Play(play) => play.render(clone!(state => move || state.resume())),
             })
         })))

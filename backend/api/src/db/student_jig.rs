@@ -6,13 +6,16 @@ use shared::domain::{
     class::{ClassId, StudentId},
     jig::{JigId, JigPlayerSettings},
     module::{ModuleBody, ModuleKind},
-    student::{StudentJig, StudentJigState, StudentJigSummary},
+    student::{StudentJig, StudentJigListResponse, StudentJigState, StudentJigSummary},
     user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::jig::{create_jig_data, module, within_jig_limit, CreateJigError};
+use super::{
+    jig::{create_jig_data, module, within_jig_limit, CreateJigError},
+    student_media,
+};
 use crate::error::StudentJig as Error;
 
 impl From<CreateJigError> for Error {
@@ -26,8 +29,25 @@ impl From<CreateJigError> for Error {
     }
 }
 
-pub async fn list(db: &PgPool, student: StudentId) -> sqlx::Result<Vec<StudentJigSummary>> {
-    sqlx::query_as!(
+/// The student's JIGs, and what they can still make.
+pub async fn list(db: &PgPool, student: StudentId) -> Result<StudentJigListResponse, Error> {
+    let mut txn = db.begin().await?;
+    let class = sqlx::query!(
+        r#"
+select class.teacher_id as "teacher: UserId", class.modules as "modules: Vec<ModuleKind>"
+from class_student student
+join class on class.id = student.class_id
+where student.id = $1
+"#,
+        student.0,
+    )
+    .fetch_optional(&mut *txn)
+    .await?
+    .ok_or(Error::NotFound)?;
+    let can_create = within_jig_limit(&mut txn, class.teacher, None).await?;
+    txn.commit().await?;
+
+    let jigs = sqlx::query_as!(
         StudentJigSummary,
         r#"
 select student_jig.jig_id as "id: JigId",
@@ -46,7 +66,12 @@ order by student_jig.updated_at desc, student_jig.jig_id
         student.0,
     )
     .fetch_all(db)
-    .await
+    .await?;
+    Ok(StudentJigListResponse {
+        jigs,
+        modules: class.modules,
+        can_create,
+    })
 }
 
 pub async fn get(db: &PgPool, student: StudentId, id: JigId) -> Result<StudentJig, Error> {
@@ -143,6 +168,8 @@ returning id as "id: JigId"
     )
     .execute(&mut *txn)
     .await?;
+    let (_, contents) = ModuleBody::map_module_contents(body)?;
+    student_media::claim(&mut txn, student, id, &contents).await?;
     txn.commit().await?;
     Ok(id)
 }
@@ -179,6 +206,7 @@ pub async fn save(
     let mut txn = db.begin().await?;
     lock(&mut txn, student, id).await?;
     let (kind, contents) = ModuleBody::map_module_contents(body)?;
+    student_media::claim(&mut txn, student, id, &contents).await?;
     let saved = sqlx::query!(
         r#"
 update jig_data_module module

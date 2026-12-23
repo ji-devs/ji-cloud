@@ -836,6 +836,7 @@ pub enum StudentJig {
     ModuleOff,
     /// The teacher's plan has no room for more JIGs: 402
     AskTeacher,
+    Upload(Upload),
     NotFound,
     InternalServerError(anyhow::Error),
 }
@@ -859,6 +860,7 @@ impl Into<actix_web::Error> for StudentJig {
                 "Ask your teacher".into(),
             ),
             Self::NotFound => (http::StatusCode::NOT_FOUND, "Resource Not Found".into()),
+            Self::Upload(e) => return e.into(),
             Self::InternalServerError(e) => return ise(e),
         };
         BasicError::with_message(status, message).into()

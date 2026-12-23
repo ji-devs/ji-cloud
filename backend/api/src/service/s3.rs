@@ -93,6 +93,16 @@ impl Client {
         }
     }
 
+    /// Like [`Self::delete_media`], for when it has to be known that the file is gone.
+    pub async fn try_delete_media(
+        &self,
+        library: MediaLibrary,
+        file: FileKind,
+        id: Uuid,
+    ) -> anyhow::Result<()> {
+        self.try_delete(media_key(library, id, file)).await
+    }
+
     // note: does nothing if object doesn't exist.
     async fn try_delete(&self, key: String) -> anyhow::Result<()> {
         self.client

@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select id, kind as \"kind: Kind\" from student_media_to_delete order by at limit 1000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "student_media_to_delete",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: Kind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "student_media_to_delete",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "451585dc63c5f28561978498eef163808083241baa27b672fe061696f1828a37"
+}

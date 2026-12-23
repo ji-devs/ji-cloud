@@ -11,7 +11,11 @@ use futures_signals::signal::{Mutable, SignalExt};
 use shared::domain::{
     asset::DraftOrLive,
     class::GivenJigId,
-    student::{StudentGivenJig, StudentMe},
+    jig::JigId,
+    student::{
+        StudentGivenJig, StudentJigListResponse, StudentJigPlay, StudentJigState,
+        StudentJigSummary, StudentMe,
+    },
 };
 use utils::events::Cancel;
 use wasm_bindgen_futures::spawn_local;
@@ -22,6 +26,7 @@ use super::{
     api::{self, Refusal},
     dom::{icon, wordmark},
     state::{KidZone, Screen},
+    studio::{activity_picture, render_player, Studio},
 };
 use crate::play_code::state::PlayCode;
 
@@ -31,6 +36,8 @@ pub struct Home {
     me: StudentMe,
     /// `None` while loading
     given: Mutable<Option<Result<Rc<Vec<StudentGivenJig>>, Refusal>>>,
+    /// The JIGs this student made. `None` while loading.
+    made: Mutable<Option<Result<Rc<StudentJigListResponse>, Refusal>>>,
     window: Mutable<Option<Window>>,
 }
 
@@ -40,14 +47,23 @@ enum Window {
     Code,
     /// What the teacher wrote, before playing
     Instructions(Rc<StudentGivenJig>),
+    /// The teacher can see a JIG now
+    Shown,
+    /// There's no room for more JIGs in the teacher's plan
+    AskTeacher,
+    Delete(Rc<StudentJigSummary>),
+    /// Playing a JIG of their own
+    Play(JigId, StudentJigPlay),
+    Failed,
 }
 
 impl Home {
-    pub(super) fn new(me: StudentMe) -> Self {
+    pub(super) fn new(me: StudentMe, just_shown: bool) -> Self {
         Self {
             me,
             given: Default::default(),
-            window: Default::default(),
+            made: Default::default(),
+            window: Mutable::new(just_shown.then_some(Window::Shown)),
         }
     }
 
@@ -67,6 +83,52 @@ impl KidZone {
                 Err(refusal) => home.given.set(Some(Err(refusal))),
             }
         });
+    }
+
+    pub(super) fn load_made(self: &Rc<Self>, home: Rc<Home>) {
+        let state = Rc::clone(self);
+        spawn_local(async move {
+            match api::my_jigs().await {
+                Ok(made) => home.made.set(Some(Ok(Rc::new(made)))),
+                Err(Refusal::Wrong) => state.signed_out(),
+                Err(refusal) => home.made.set(Some(Err(refusal))),
+            }
+        });
+    }
+
+    /// Does something with one of the student's JIGs, with the buttons off meanwhile.
+    fn with_jig<T: 'static>(
+        self: &Rc<Self>,
+        home: &Rc<Home>,
+        job: impl std::future::Future<Output = Result<T, Refusal>> + 'static,
+        then: impl FnOnce(&Rc<Self>, &Rc<Home>, T) + 'static,
+    ) {
+        if self.busy.replace(true) {
+            return;
+        }
+        let (state, home) = (Rc::clone(self), Rc::clone(home));
+        spawn_local(async move {
+            let result = job.await;
+            state.busy.set(false);
+            match result {
+                Ok(done) => then(&state, &home, done),
+                // Signed out, or deleted a moment ago. Loading the list again finds out which.
+                Err(Refusal::Wrong) => {
+                    home.window.set(None);
+                    state.load_made(home);
+                }
+                Err(_) => home.window.set(Some(Window::Failed)),
+            }
+        });
+    }
+
+    fn make_new(self: &Rc<Self>, home: &Rc<Home>, made: &StudentJigListResponse) {
+        if made.can_create {
+            let studio = Studio::new(self, home.me.age_range, made);
+            self.show(Screen::Studio(studio));
+        } else {
+            home.window.set(Some(Window::AskTeacher));
+        }
     }
 
     /// The session ended: an hour without a tap, a new password, or an archived class.
@@ -132,12 +194,6 @@ impl KidZone {
         let me = &home.me;
         html!("main", {
             .class("zone")
-            .global_event(clone!(state => move |_: events::PointerDown| {
-                state.last_active.set(js_sys::Date::now());
-            }))
-            .global_event(clone!(state => move |_: events::KeyDown| {
-                state.last_active.set(js_sys::Date::now());
-            }))
             .child(html!("header", {
                 .class("wide")
                 .class("top")
@@ -192,7 +248,9 @@ impl KidZone {
                         None => html!("progress", {
                             .attr("aria-label", "Loading")
                         }),
-                        Some(Err(_)) => state.render_failed(&home),
+                        Some(Err(_)) => render_failed(clone!(state, home => move || {
+                            state.load_given(Rc::clone(&home));
+                        })),
                         Some(Ok(jigs)) if jigs.is_empty() => html!("p", {
                             .class("message")
                             .text("No JIGs yet. Your teacher will put some here.")
@@ -204,28 +262,139 @@ impl KidZone {
                     })
                 })))
             }))
+            .child(state.render_made(home))
             .child_signal(home.window.signal_cloned().map(clone!(state, home => move |window| {
-                window.map(|window| state.render_window(&home, window))
+                window.map(|window| match window {
+                    Window::Play(id, play) => {
+                        render_player(id, play, clone!(home => move || home.window.set(None)))
+                    }
+                    window => state.render_window(&home, window),
+                })
             })))
         })
     }
 
-    fn render_failed(self: &Rc<Self>, home: &Rc<Home>) -> Dom {
+    fn render_made(self: &Rc<Self>, home: &Rc<Home>) -> Dom {
         let state = self;
-        html!("div", {
-            .class("message")
-            .attr("role", "alert")
-            .child(html!("p", {
-                .text("That didn’t work. Check the internet and try again.")
+        html!("section", {
+            .class("wide")
+            .attr("aria-labelledby", "my-jigs")
+            .child(html!("div", {
+                .class("section")
+                .child(html!("h2", {
+                    .attr("id", "my-jigs")
+                    .text("My JIGs")
+                }))
+                .child_signal(home.made.signal_cloned().map(clone!(state, home => move |made| {
+                    let made = made?.ok()?;
+                    Some(html!("button", {
+                        .class("button")
+                        .attr("type", "button")
+                        .child(icon("fa-solid fa-plus"))
+                        .text("Make a JIG")
+                        .event(clone!(state, home => move |_: events::Click| {
+                            state.make_new(&home, &made);
+                        }))
+                    }))
+                })))
             }))
+            .child_signal(home.made.signal_cloned().map(clone!(state, home => move |made| {
+                Some(match made {
+                    None => html!("progress", {
+                        .attr("aria-label", "Loading")
+                    }),
+                    Some(Err(_)) => render_failed(clone!(state, home => move || {
+                        home.made.set(None);
+                        state.load_made(Rc::clone(&home));
+                    })),
+                    Some(Ok(made)) if made.jigs.is_empty() => html!("p", {
+                        .class("message")
+                        .text("You haven’t made a JIG yet.")
+                    }),
+                    Some(Ok(made)) => html!("ul", {
+                        .class("jigs")
+                        .children(made.jigs.iter().map(|jig| state.render_mine(&home, Rc::new(jig.clone()))))
+                    }),
+                })
+            })))
+        })
+    }
+
+    fn render_mine(self: &Rc<Self>, home: &Rc<Home>, jig: Rc<StudentJigSummary>) -> Dom {
+        let state = self;
+        let id = jig.id;
+        let play = clone!(state, home => move |_: events::Click| {
+            state.with_jig(&home, api::play_jig(id), move |_, home, play| {
+                home.window.set(Some(Window::Play(id, play)));
+            });
+        });
+        let change = clone!(state, home => move |_: events::Click| {
+            state.with_jig(&home, api::get_jig(id), |state, home, jig| {
+                state.show(Screen::Studio(Studio::open(state, home.me.age_range, jig)));
+            });
+        });
+        html!("li", {
+            // No screenshot, as other JIGs have: this one is private
+            .child(html!("div", {
+                .class("picture")
+                .class("activity")
+                .child(activity_picture(jig.kind))
+            }))
+            .child(html!("h3", {
+                .attr("dir", "auto")
+                .text(&jig.title)
+            }))
+            .child(html!("p", {
+                .class("status")
+                .apply_if(jig.state != StudentJigState::Approved, |dom| dom.class("new"))
+                .text(match jig.state {
+                    StudentJigState::Draft if !jig.complete => "Not finished yet",
+                    StudentJigState::Draft => "Working on it",
+                    StudentJigState::Submitted => "Waiting for my teacher to approve",
+                    StudentJigState::Approved => "✓ Approved",
+                })
+            }))
+            .apply(|dom| if jig.complete {
+                dom
+                    .child(state.jig_button(&jig, "Play", true, play))
+                    .child(state.jig_button(&jig, "Change it", false, change))
+            } else {
+                dom.child(state.jig_button(&jig, "Finish it", true, change))
+            })
+            .apply_if(jig.complete && jig.state == StudentJigState::Draft, |dom| {
+                dom.child(state.jig_button(&jig, "Show my teacher", false, clone!(state, home => move |_: events::Click| {
+                    state.with_jig(&home, api::submit_jig(id), |state, home, ()| {
+                        home.window.set(Some(Window::Shown));
+                        state.load_made(Rc::clone(home));
+                    });
+                })))
+            })
             .child(html!("button", {
-                .class("button")
+                .class("remove")
                 .attr("type", "button")
-                .text("Try again")
-                .event(clone!(state, home => move |_: events::Click| {
-                    state.load_given(Rc::clone(&home));
+                .attr("aria-label", &format!("Delete {}", jig.title))
+                .child(icon("fa-regular fa-trash-can"))
+                .event(clone!(home, jig => move |_: events::Click| {
+                    home.window.set(Some(Window::Delete(Rc::clone(&jig))));
                 }))
             }))
+        })
+    }
+
+    fn jig_button(
+        self: &Rc<Self>,
+        jig: &StudentJigSummary,
+        label: &str,
+        main: bool,
+        run: impl FnMut(events::Click) + 'static,
+    ) -> Dom {
+        html!("button", {
+            .class(if main { "button" } else { "text-button" })
+            .attr("type", "button")
+            .attr("aria-label", &format!("{label}: {}", jig.title))
+            .prop_signal("disabled", self.busy.signal())
+            .text(label)
+            .event(run)
         })
     }
 
@@ -276,6 +445,7 @@ impl KidZone {
             state.clear();
             home.window.set(None);
         });
+        let is_delete = matches!(window, Window::Delete(_));
         html!("dialog" => HtmlDialogElement, {
             .class("window")
             .attr("aria-labelledby", "window-title")
@@ -311,13 +481,77 @@ impl KidZone {
                             state.play_given(&home, jig.id);
                         }))
                     })),
+                Window::Shown => dom
+                    .child(title("Your teacher can see it now!"))
+                    .child(html!("p", {
+                        .text("They’ll play your JIG and tell you what they think.")
+                    })),
+                Window::AskTeacher => dom
+                    .child(title("Ask your teacher"))
+                    .child(html!("p", {
+                        .text("You can’t make a new JIG right now. You can still play and change the ones you have.")
+                    })),
+                Window::Failed => dom
+                    .child(title("That didn’t work"))
+                    .child(html!("p", {
+                        .text("Check the internet and try again.")
+                    })),
+                Window::Delete(jig) => dom
+                    .child(title("Delete this JIG?"))
+                    .child(html!("p", {
+                        .attr("dir", "auto")
+                        .text(&jig.title)
+                    }))
+                    .child(html!("p", {
+                        .text("You can’t get it back.")
+                    }))
+                    .child(html!("button", {
+                        .class("button")
+                        .class("danger")
+                        .attr("type", "button")
+                        .prop_signal("disabled", state.busy.signal())
+                        .text("Delete")
+                        .event(clone!(state, home => move |_: events::Click| {
+                            state.with_jig(&home, api::delete_jig(jig.id), |state, home, ()| {
+                                home.window.set(None);
+                                state.load_made(Rc::clone(home));
+                            });
+                        }))
+                    })),
+                // Shown by itself
+                Window::Play(..) => dom,
             })
             .child(html!("button", {
                 .class("text-button")
                 .attr("type", "button")
+                // So that pressing Enter twice doesn't delete a JIG
+                .apply_if(is_delete, |dom| dom.attr("autofocus", ""))
                 .text("Close")
                 .event(move |_: events::Click| close())
             }))
         })
     }
+}
+
+fn title(text: &str) -> Dom {
+    html!("h2", {
+        .attr("id", "window-title")
+        .text(text)
+    })
+}
+
+fn render_failed(retry: impl Fn() + 'static) -> Dom {
+    html!("div", {
+        .class("message")
+        .attr("role", "alert")
+        .child(html!("p", {
+            .text("That didn’t work. Check the internet and try again.")
+        }))
+        .child(html!("button", {
+            .class("button")
+            .attr("type", "button")
+            .text("Try again")
+            .event(move |_: events::Click| retry())
+        }))
+    })
 }

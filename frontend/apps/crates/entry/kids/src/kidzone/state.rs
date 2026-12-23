@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use futures_signals::signal::Mutable;
 use shared::domain::student::{ClassDoor, StudentAtDoor};
 
-use super::{home::Home, scan::Scanner};
+use super::{home::Home, scan::Scanner, studio::Studio};
 use crate::play_code::state::PlayCode;
 
 pub struct KidZone {
@@ -16,6 +16,10 @@ pub struct KidZone {
     pub(super) scanner: Mutable<Option<Rc<Scanner>>>,
     /// When the student last touched anything, for signing out an unattended screen
     pub(super) last_active: Cell<f64>,
+    /// Only one timer looks at that
+    pub(super) watching: Cell<bool>,
+    /// The student just showed a JIG to their teacher, so their page says it worked
+    pub(super) just_shown: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -25,6 +29,8 @@ pub enum Screen {
     Name(Rc<Door>),
     Password(Rc<Door>, StudentAtDoor),
     Home(Rc<Home>),
+    /// Making a JIG
+    Studio(Rc<Studio>),
     /// A JIG, whether or not someone is signed in
     Play(Rc<PlayCode>),
 }
@@ -47,6 +53,8 @@ impl KidZone {
             busy: Default::default(),
             scanner: Default::default(),
             last_active: Cell::new(js_sys::Date::now()),
+            watching: Default::default(),
+            just_shown: Default::default(),
         });
         state.start(code, card);
         state
