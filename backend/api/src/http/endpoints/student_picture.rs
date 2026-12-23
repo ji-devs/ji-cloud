@@ -1,4 +1,4 @@
-//! Pictures for the JIGs that students make: their own, Jigzi's library and the web.
+//! Pictures and recordings for the JIGs that students make: their own, Jigzi's library and the web.
 
 use actix_web::{
     web::{Data, Json, Payload, Query, ServiceConfig},
@@ -10,8 +10,9 @@ use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::student, ApiEndpoint, PathParts},
     domain::{
+        audio::AudioId,
         image::{ImageFileKind, ImageId, ImageSize},
-        module::body::Image,
+        module::body::{Audio, Image},
         search::{ImageType, WebImageSearchResponse},
         student::StudentPicturesResponse,
     },
@@ -30,6 +31,8 @@ use crate::{
 
 /// The studio makes pictures smaller before it sends them, so this is generous.
 const MAX_PICTURE_BYTES: usize = 10 * 1024 * 1024;
+/// The studio records for a minute at most, which is well under half of this
+const MAX_RECORDING_BYTES: usize = 3 * 1024 * 1024;
 /// A small file can unpack into an enormous picture
 const MAX_PICTURE_PIXELS: u64 = 16_000_000;
 const PICTURES_PER_PAGE: u32 = 40;
@@ -50,19 +53,24 @@ fn read_picture(file: Vec<u8>) -> Result<(Vec<u8>, Vec<u8>, Vec<u8>), Upload> {
     Ok(generate_images(&picture, ImageSize::Sticker)?)
 }
 
-async fn upload(
-    db: Data<PgPool>,
-    s3: ServiceData<s3::Client>,
-    student: TokenStudent,
-    mut payload: Payload,
-) -> Result<HttpResponse, Error> {
+async fn read_file(mut payload: Payload, max_bytes: usize) -> Result<Vec<u8>, Error> {
     let mut file = Vec::new();
     while let Some(chunk) = payload.try_next().await? {
-        if file.len() + chunk.len() > MAX_PICTURE_BYTES {
+        if file.len() + chunk.len() > max_bytes {
             return Err(Error::Upload(Upload::FileTooLarge));
         }
         file.extend_from_slice(&chunk);
     }
+    Ok(file)
+}
+
+async fn upload(
+    db: Data<PgPool>,
+    s3: ServiceData<s3::Client>,
+    student: TokenStudent,
+    payload: Payload,
+) -> Result<HttpResponse, Error> {
+    let file = read_file(payload, MAX_PICTURE_BYTES).await?;
     let (original, resized, thumbnail) = tokio::task::spawn_blocking(move || read_picture(file))
         .await?
         .map_err(Error::Upload)?;
@@ -79,6 +87,40 @@ async fn upload(
         id: ImageId(id),
         lib: MediaLibrary::User,
         kind: ImageFileKind::Png,
+    }))
+}
+
+/// Whether a file starts the way MP3 files do: with a tag or a frame of sound.
+fn is_mp3(file: &[u8]) -> bool {
+    match file {
+        [b'I', b'D', b'3', ..] => true,
+        // The start of a frame, then "layer 3"
+        [0xFF, second, ..] => second & 0xE6 == 0xE2,
+        _ => false,
+    }
+}
+
+async fn upload_recording(
+    db: Data<PgPool>,
+    s3: ServiceData<s3::Client>,
+    student: TokenStudent,
+    payload: Payload,
+) -> Result<HttpResponse, Error> {
+    let file = read_file(payload, MAX_RECORDING_BYTES).await?;
+    if !is_mp3(&file) {
+        return Err(Error::Upload(Upload::InvalidMedia));
+    }
+    let id = student_media::create(&db, student.0, student_media::Kind::Recording).await?;
+    if let Err(e) = s3
+        .upload_media(file, MediaLibrary::User, id, FileKind::AudioMp3)
+        .await
+    {
+        student_media::delete(&db, id).await?;
+        return Err(e.into());
+    }
+    Ok(HttpResponse::Created().json(Audio {
+        id: AudioId(id),
+        lib: MediaLibrary::User,
     }))
 }
 
@@ -162,6 +204,12 @@ pub fn configure(cfg: &mut ServiceConfig) {
         student::UploadPicture::METHOD.route().to(upload),
     )
     .route(
+        <student::UploadRecording as ApiEndpoint>::Path::PATH,
+        student::UploadRecording::METHOD
+            .route()
+            .to(upload_recording),
+    )
+    .route(
         <student::LibraryPictures as ApiEndpoint>::Path::PATH,
         student::LibraryPictures::METHOD.route().to(library),
     )
@@ -177,7 +225,16 @@ pub fn configure(cfg: &mut ServiceConfig) {
 
 #[cfg(test)]
 mod tests {
-    use super::is_from_search;
+    use super::{is_from_search, is_mp3};
+
+    #[test]
+    fn recordings_are_mp3() {
+        assert!(is_mp3(b"ID3\x04"));
+        assert!(is_mp3(&[0xFF, 0xFB, 0x90]));
+        for other in [&b""[..], &[0xFF], &[0xFF, 0xD8, 0xFF], b"<html>", b"OggS"] {
+            assert!(!is_mp3(other), "{other:?}");
+        }
+    }
 
     #[test]
     fn only_fetches_from_the_search_site() {

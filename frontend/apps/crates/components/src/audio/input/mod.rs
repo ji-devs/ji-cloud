@@ -3,7 +3,7 @@ pub(super) mod callbacks;
 pub(super) mod components;
 pub(super) mod dom;
 pub(super) mod options;
-pub(super) mod recorder;
+pub mod recorder;
 pub(super) mod state;
 
 pub use callbacks::*;

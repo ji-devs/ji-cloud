@@ -420,6 +420,7 @@ make_path_parts!(FamilyLinkPath => "/v1/family");
 make_path_parts!(StudentPicturesPath => "/v1/kids/pictures");
 make_path_parts!(StudentLibraryPicturesPath => "/v1/kids/pictures/library");
 make_path_parts!(StudentWebPicturesPath => "/v1/kids/pictures/web");
+make_path_parts!(StudentRecordingsPath => "/v1/kids/recordings");
 make_path_parts!(StudentJigsPath => "/v1/kids/jigs");
 make_path_parts!(StudentJigPath => "/v1/kids/jigs/{}" => JigId);
 make_path_parts!(StudentJigSubmitPath => "/v1/kids/jigs/{}/submit" => JigId);

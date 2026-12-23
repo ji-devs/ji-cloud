@@ -3,7 +3,10 @@
 use http::StatusCode;
 use reqwest::Method as M;
 use serde_json::{json, Value};
-use shared::domain::{class::Class, module::ModuleKind};
+use shared::domain::{
+    class::{Class, STUDENT_MODULES},
+    module::{body::Body, ModuleKind},
+};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::{
@@ -677,11 +680,84 @@ async fn picture_routes_need_a_student(
         (M::GET, "/v1/kids/pictures/library?q=cat"),
         (M::POST, "/v1/kids/pictures"),
         (M::POST, "/v1/kids/pictures/web"),
+        (M::POST, "/v1/kids/recordings"),
     ] {
         for who in [None, Some(RIVKA)] {
             let (status, _) = api.request(&method, path, who, &json!(null)).await;
             assert!(!status.is_success(), "{method} {path} as {who:?}");
         }
     }
+    Ok(())
+}
+
+/// Recordings are found wherever they are in an activity.
+#[sqlx::test]
+async fn a_recording_belongs_to_one_student(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (api, class, noa) = setup(pool_opts, conn_opts).await?;
+    let daniel = api.student_cookie(&class, 1).await?;
+    let recording: uuid::Uuid = sqlx::query_scalar(
+        "insert into student_media (student_id, kind) values ($1, 1) returning id",
+    )
+    .bind(class.students[0].id.0)
+    .fetch_one(&api.db)
+    .await?;
+    let mut jig = animals();
+    jig["body"]["memoryGame"]["content"]["base"]["instructions"]["audio"] =
+        json!({ "id": recording, "lib": "User" });
+    let (status, _) = api.my(M::POST, "", &daniel, jig.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = api.my(M::POST, "", &noa, jig).await;
+    assert_eq!(status, StatusCode::CREATED);
+    Ok(())
+}
+
+/// Every activity that a class can allow can be saved, and none can bring in another website.
+#[sqlx::test]
+async fn every_activity_can_be_saved(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (api, class, noa) = setup(pool_opts, conn_opts).await?;
+    api.set_tier(2).await?;
+    let class_path = format!("/v1/class/{}", class.summary.id.0);
+    let all = json!({ "modules": STUDENT_MODULES });
+    let status = api.status(M::PATCH, &class_path, RIVKA, all).await?;
+    assert!(status.is_success(), "{status}");
+    for kind in STUDENT_MODULES {
+        let body = json!({ "title": "x", "body": Body::new(kind) });
+        let (status, made) = api.my(M::POST, "", &noa, body).await;
+        assert_eq!(status, StatusCode::CREATED, "{kind:?}: {made}");
+        let id = made["id"].as_str().unwrap();
+        assert_eq!(
+            api.submit_jig(&noa, id).await,
+            StatusCode::BAD_REQUEST,
+            "an empty {kind:?}"
+        );
+    }
+
+    // Hidden anywhere in one that's allowed
+    let mut body = json!({ "title": "x", "body": Body::new(ModuleKind::Poster) });
+    body["body"]["poster"]["content"] = json!({
+        "mode": "Poster", "audio": null,
+        "editor_state": { "step": "One", "steps_completed": [] },
+        "play_settings": { "next": "ClickNext" },
+        "base": {
+            "instructions": { "text": null, "audio": null }, "theme": "Jigzi",
+            "backgrounds": { "layer_1": null, "layer_2": null },
+            "stickers": [{ "Embed": {
+                "host": { "Youtube": { "url": "https://youtu.be/dQw4w9WgXcQ", "start_at": null,
+                    "end_at": null, "captions": false, "muted": false, "autoplay": false,
+                    "done_action": null } },
+                "transform": { "translation": [0, 0, 0], "rotation": [0, 0, 0, 1],
+                    "scale": [1, 1, 1], "origin": [0, 0, 0] },
+            } }],
+        },
+    });
+    let (status, refused) = api.my(M::POST, "", &noa, body).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(refused.to_string().contains("website"), "{refused}");
     Ok(())
 }

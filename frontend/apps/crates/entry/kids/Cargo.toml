@@ -22,7 +22,7 @@ wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { workspace = true }
 once_cell = { workspace = true }
-uuid = { workspace = true, features = ["serde", "wasm-bindgen"] }
+uuid = { workspace = true, features = ["serde", "v4", "wasm-bindgen"] }
 url = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 htmlescape = { workspace = true }
@@ -40,6 +40,8 @@ discard = { workspace = true }
 gloo-timers = { workspace = true, features = ["futures"] }
 anyhow = { workspace = true }
 rqrr = { workspace = true }
+tracing-common = { path = "../module/tracing/_common" }
+word-puzzles-common = { path = "../module/word-puzzles/_common" }
 
 [features]
 default = ["wee_alloc"]

@@ -14,10 +14,14 @@ use crate::{
         StudentJigPath, StudentJigPlay, StudentJigPlayPath, StudentJigSaveRequest,
         StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
         StudentMePath, StudentMeResponse, StudentPictureQuery, StudentPicturesPath,
-        StudentPicturesResponse, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
-        StudentWebPictureRequest, StudentWebPicturesPath,
+        StudentPicturesResponse, StudentRecordingsPath, StudentSignInPath, StudentSignInRequest,
+        StudentSignOutPath, StudentWebPictureRequest, StudentWebPicturesPath,
     },
-    domain::{module::body::Image, search::WebImageSearchResponse, CreateResponse},
+    domain::{
+        module::body::{Audio, Image},
+        search::WebImageSearchResponse,
+        CreateResponse,
+    },
     error::EmptyError,
 };
 
@@ -101,6 +105,10 @@ endpoint!(
 endpoint!(
     /// Add a picture of the student's own. The request body is the file.
     UploadPicture, Post, StudentPicturesPath, () => Image
+);
+endpoint!(
+    /// Add a recording. The request body is the MP3 file.
+    UploadRecording, Post, StudentRecordingsPath, () => Audio
 );
 endpoint!(
     /// Look for pictures in Jigzi's library.
