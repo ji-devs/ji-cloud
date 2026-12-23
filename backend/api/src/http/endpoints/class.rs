@@ -43,6 +43,11 @@ pub(super) async fn teacher<'a>(
         .class_password_key
         .as_deref()
         .ok_or(Error::Disabled)?;
+    // Admins have their own way to look at a student's work, which leaves out drafts and is recorded.
+    // Signed in as the teacher they'd get around that, and could even sign in as a child.
+    if auth.0.impersonated {
+        return Err(Error::Forbidden);
+    }
     let user_id = auth.user_id();
     if !db::user::has_scopes(db, user_id, &[UserScope::Admin, UserScope::ClassMate]).await? {
         return Err(Error::Forbidden);

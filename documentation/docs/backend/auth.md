@@ -50,8 +50,8 @@ A student's JIG is an ordinary row in `jig`, with the teacher as its author and 
 
 - The only routes that work are the student's (`/v1/kids/jigs`), the teacher's (`/v1/class/{}/creations/{}/play`) and the admin's (`/v1/admin/student-jigs/{}/play`). Each checks who is asking.
 - To play one, the route returns a player address that ends in `#pass=<token>`. The player removes the pass from the address and sends it in the `x-jig-pass` header. A pass is encrypted, names one JIG and one viewer, and lasts 8 hours.
-- The API looks the viewer up again on **every** request (`db/jig/access.rs`). Signing out, editing the JIG or removing the student therefore stops a pass at once.
-- The teacher and admins can open only what has been submitted. Each admin view is recorded in `student_jig_admin_view`.
+- The API looks the viewer up again on **every** request (`db/jig/access.rs`). Editing the JIG or removing the student therefore stops every pass at once, and signing out stops the student's own.
+- The teacher and admins can open only what has been submitted. Each admin view is recorded in `student_jig_admin_view`. An admin who is signed in *as* a teacher can't use the class routes at all, because that would get around both.
 - The JIG has only a draft. It can't be published, copied, given a play code, reported, moved to another author or listed.
 
 A new route or query that reads or changes a JIG by id must refuse gated ones, unless it goes through `access`. Add it to the table in `backend/api/tests/integration/student_jig.rs`, which tries every such route as every kind of visitor.
