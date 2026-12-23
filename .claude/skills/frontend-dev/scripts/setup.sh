@@ -30,7 +30,7 @@ case "$(uname -r)" in
         if [ -x /opt/google/chrome/chrome ]; then
             ok "Chrome installed in WSL"
         else
-            warn "Chrome isn't installed in WSL - the Chrome DevTools MCP needs it (Chrome on Windows doesn't count). See \"Testing in the browser\" in the frontend-dev skill."
+            warn "Chrome isn't installed in WSL - the Chrome DevTools MCP needs it (Chrome on Windows doesn't count). See \"Automated tests in Chrome\" in the frontend-dev skill."
         fi
         ;;
 esac

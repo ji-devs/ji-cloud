@@ -71,6 +71,9 @@ Wait for a yes, or adjust it.
 Build what was agreed. If something you find changes the plan, stop and say so
 instead of quietly building something else.
 
+For anything visible, offer to run it locally with the `frontend-dev` skill, and
+give them the link so they can watch it take shape.
+
 When it's finished, follow "Before calling something done" in `CLAUDE.md`. If
 they want a pull request, start its description from the plan, updated to match
 what was actually built.
