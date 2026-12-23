@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ndelete from student_session\nwhere student_id in (select id from class_student where class_id = $1)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b2fdee747f557f76ff807d80a2ac05c9754356e600e303134973093f42b78b58"
+}

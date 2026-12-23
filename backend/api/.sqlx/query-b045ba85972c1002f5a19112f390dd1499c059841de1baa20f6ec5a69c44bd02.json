@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect s.password_enc, s.failed_tries, s.wait_until\nfrom class_student s\njoin class on class.id = s.class_id\nwhere s.id = $1 and class.code = $2 and class.archived_at is null\nfor update of s\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "password_enc",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "password_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "failed_tries",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "failed_tries"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "wait_until",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "wait_until"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b045ba85972c1002f5a19112f390dd1499c059841de1baa20f6ec5a69c44bd02"
+}

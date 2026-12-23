@@ -22,6 +22,7 @@ pub mod resource;
 pub mod scheduler;
 pub mod search;
 pub mod session;
+pub mod student;
 pub mod tracing_alphabet;
 pub mod user;
 pub mod word_puzzles;

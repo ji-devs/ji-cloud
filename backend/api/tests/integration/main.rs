@@ -21,6 +21,7 @@ mod resource;
 mod search_inside_jigs;
 mod service;
 mod session;
+mod student;
 mod tracing_alphabet;
 mod user;
 
