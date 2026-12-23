@@ -190,7 +190,8 @@ covers only the path and query, and the local server doesn't check it anyway.
 
 The Chrome DevTools MCP (`chrome-devtools`, configured in `.mcp.json`) is only
 for tests **you** run: clicking, typing, and reading the console and network.
-The first call to any of its tools opens a separate Chrome window, so:
+It runs the installed Chrome with `--headless`, so there's no window and the user
+can't see what it does. Share screenshots when they help.
 
 - Use it only when the user asked you to test or investigate in the browser, or
   agreed when you offered.
@@ -201,6 +202,12 @@ The first call to any of its tools opens a separate Chrome window, so:
 After an edit, wait for the rebuild to finish (`waiting for changes...` in the
 log) before testing, or you'll be testing the old build.
 
+Differences from a normal window: screenshots aren't high-resolution, and the
+browser identifies itself as `HeadlessChrome`, which some outside sites (such as
+Google sign-in) may refuse. Nobody can log in by hand, so pages that need a login
+use `LOCAL_API_AUTH_OVERRIDE`. If someone wants to watch a test, they can remove
+`--headless` from `.mcp.json` and restart Claude Code, without committing that.
+
 - **macOS / Linux:** it uses the Chrome already installed on the machine.
 - **Windows (WSL2):** the MCP runs inside WSL, so Chrome must be installed
   **inside WSL** too; Chrome on Windows isn't found. Installing needs the
@@ -209,10 +216,8 @@ log) before testing, or you'll be testing the old build.
   ```
   wget -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && sudo apt install -y /tmp/chrome.deb
   ```
-  The window may look blurry on the Windows desktop. The agent's screenshots
-  don't, so don't report that blur as an app bug. The user can test in their
-  normal Windows Chrome at the same `localhost` URL; logins aren't shared
-  between the two.
+  The user can test in their normal Windows Chrome at the same `localhost` URL;
+  logins aren't shared between the two.
 
 ## 4. Stop
 
