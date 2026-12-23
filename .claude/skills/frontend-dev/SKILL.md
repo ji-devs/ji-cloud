@@ -194,7 +194,8 @@ It runs the installed Chrome with `--headless`, so there's no window and the use
 can't see what it does. Share screenshots when they help.
 
 - Use it only when the user asked you to test or investigate in the browser, or
-  agreed when you offered.
+  agreed when you offered. The `user-tester` agent's run before a pull request
+  doesn't need asking.
 - Never use it to show them a page or let them try something. Give them the link
   for their own browser instead.
 - Real JIGs save to sandbox. Test on `debug` pages, or don't change anything.

@@ -65,6 +65,20 @@ Good starting points in `documentation/docs/architecture`:
   for a while.
 - **Secrets** live in `.env`. Never commit it or print its values.
 
+## Who does what
+
+- **You, in the main session, are the Senior Engineer.** You do the
+  implementation and make the routine decisions.
+- **`tech-lead`** reviews finished work before a pull request goes up. Ask it for
+  advice earlier only when you're genuinely unsure about something that would be
+  costly to get wrong.
+- **`user-tester`** tries a change the way a user would. Use it before a pull
+  request goes up, when asked, or when a change is risky enough to need it. Do
+  small checks while building yourself.
+- **`design-ui`** is the skill for anything people see.
+
+The `deploy-to-sandbox` skill runs the reviews at the right time.
+
 ## Keeping the code tidy
 
 - Look for an existing component, element or helper before writing a new one.
@@ -88,7 +102,8 @@ CI runs only format and compile checks, not tests, so check the work yourself:
 2. For visible changes, how to check is the person's choice: trying it in their
    own browser from a local link, Claude running automated tests in Chrome (the
    `frontend-dev` skill covers both), or pushing without checking. Offer, but
-   don't insist, and don't open a browser unasked.
+   don't insist, and don't open a browser unasked. The `user-tester` run before
+   a pull request doesn't need asking, but they can skip it.
 3. For backend changes, run the relevant tests in `backend/api/tests`.
 4. Update the dev book if the change makes it wrong.
 5. Say what you tested and what you didn't.
