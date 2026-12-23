@@ -58,6 +58,9 @@ pub enum UserScope {
 
     /// The User can create resource focused jigs.
     Resources = 10,
+
+    /// Early access to ClassMate, until it opens to every Pro teacher.
+    ClassMate = 11,
 }
 
 impl TryFrom<i16> for UserScope {
@@ -74,6 +77,7 @@ impl TryFrom<i16> for UserScope {
             8 => Ok(Self::ManageSelfAsset),
             9 => Ok(Self::ManageAudio),
             10 => Ok(Self::Resources),
+            11 => Ok(Self::ClassMate),
             _ => anyhow::bail!("Scope {} is invalid", i),
         }
     }
@@ -419,6 +423,10 @@ pub struct UserResponse {
     /// Plan tier override
     #[serde(default)]
     pub tier_override: Option<PlanTier>,
+
+    /// Whether the user has early access to ClassMate
+    #[serde(default)]
+    pub class_mate: bool,
 
     /// Login type
     pub login_type: UserLoginType,

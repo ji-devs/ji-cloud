@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into class_student\n    (id, class_id, idx, name, character, password_enc, card_token_enc, card_token_hash)\nvalues ($1, $2, $3, $4, $5, $6, $7, $8)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Text",
+        "Int2",
+        "Text",
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3385f1286ced7045c16f5f7356d039a5b256a3d5da675cb9dbaf7f9df1da30af"
+}

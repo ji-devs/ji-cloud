@@ -11,7 +11,7 @@ use std::{rc::Rc, str::FromStr};
 use strum::IntoEnumIterator;
 use utils::{events, init::user::get_user_id, routes::AdminUsersRoute, unwrap::UnwrapJiExt};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlSelectElement;
+use web_sys::{HtmlInputElement, HtmlSelectElement};
 
 impl UsersTable {
     pub fn render(self: Rc<Self>) -> Dom {
@@ -421,6 +421,18 @@ impl UsersTable {
                                 })
                             }))
                         })))
+                    }))
+                    .child(html!("label", {
+                        .child(html!("input" => HtmlInputElement, {
+                            .with_node!(input => {
+                                .attr("type", "checkbox")
+                                .attr("aria-label", "ClassMate early access")
+                                .prop_signal("checked", user.class_mate.signal())
+                                .event(clone!(state, user => move |_: events::Change| {
+                                    state.set_class_mate(&user, input.checked());
+                                }))
+                            })
+                        }))
                     }))
                     .child(html!("label", {
                         .child(html!("select" => HtmlSelectElement, {

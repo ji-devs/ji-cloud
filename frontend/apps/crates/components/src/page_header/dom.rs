@@ -33,6 +33,7 @@ const STR_MY_PLAYLISTS: &str = "My playlists";
 // const STR_MY_COURSES: &str = "My courses";
 const STR_MY_RESOURCES: &str = "My resources";
 const STR_CLASSES: &str = "My classes";
+const STR_CLASSMATE: &str = "ClassMate";
 const STR_LIKES: &str = "My likes";
 
 impl PageHeader {
@@ -211,6 +212,18 @@ fn render_logged_in(state: Rc<PageHeader>, user: &UserProfile) -> Vec<Dom> {
                 }
             })
         }))
+        .apply_if(
+            user.scopes.contains(&UserScope::ClassMate) || user.scopes.contains(&UserScope::Admin),
+            |dom| dom.child(html!("a", {
+                .prop("slot", "user-links")
+                .prop("href", Route::Classroom(ClassroomRoute::Home).to_string())
+                .prop("target", "_top")
+                .child(html!("img-ui", {
+                    .prop("path", "core/page-header/nav-icon-classes.svg")
+                }))
+                .text(STR_CLASSMATE)
+            }))
+        )
         .child(html!("a", {
             .prop("slot", "user-links")
             .prop("href", Route::User(UserRoute::Likes).to_string())

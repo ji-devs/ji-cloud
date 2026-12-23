@@ -743,6 +743,48 @@ impl From<Auth> for JigCode {
     }
 }
 
+/// Errors from the ClassMate endpoints.
+#[derive(Debug)]
+pub enum Class {
+    /// The request failed validation
+    BadRequest(String),
+    /// The teacher doesn't have early access
+    Forbidden,
+    /// No such class or student, or it belongs to someone else
+    NotFound,
+    /// Creating classes and adding students needs the Pro tier
+    ProRequired,
+    /// The class is archived, so it can't be changed
+    Archived,
+    /// No `CLASS_PASSWORD_KEY`: 501
+    Disabled,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for Class {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for Class {
+    fn into(self) -> actix_web::Error {
+        let (status, message) = match self {
+            Self::BadRequest(message) => (http::StatusCode::BAD_REQUEST, message),
+            Self::Forbidden => return BasicError::new(http::StatusCode::FORBIDDEN).into(),
+            Self::NotFound => (http::StatusCode::NOT_FOUND, "Resource Not Found".to_owned()),
+            Self::ProRequired => (
+                http::StatusCode::PAYMENT_REQUIRED,
+                "pro_required".to_owned(),
+            ),
+            Self::Archived => (http::StatusCode::CONFLICT, "class_archived".to_owned()),
+            Self::Disabled => return BasicError::new(http::StatusCode::NOT_IMPLEMENTED).into(),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message).into()
+    }
+}
+
 /// Errors from the tracing alphabet endpoints.
 pub enum TracingAlphabet {
     /// The request failed validation

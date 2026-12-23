@@ -1,0 +1,10 @@
+//! ClassMate for teachers: KidZones (classes), their students, and printed student cards.
+
+mod actions;
+mod api;
+mod dialogs;
+mod dom;
+mod names;
+mod state;
+
+pub use state::{KidZones, Page};

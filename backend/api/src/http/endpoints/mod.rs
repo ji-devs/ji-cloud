@@ -8,6 +8,7 @@ pub mod audio;
 pub mod billing;
 pub mod category;
 pub mod circle;
+pub mod class;
 pub mod course;
 pub mod image;
 pub mod jig;

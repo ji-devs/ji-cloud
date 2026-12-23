@@ -7,6 +7,7 @@ use shared::domain::{
     asset::{AssetId, AssetType, DraftOrLive},
     category::CategoryId,
     circle::CircleId,
+    class::ClassId,
     course::{unit::CourseUnitId, CourseId},
     image::{ImageId, ImageSearchQuery},
     jig::JigId,
@@ -188,6 +189,12 @@ pub enum KidsRoute {
 
 #[derive(Debug, Clone)]
 pub enum ClassroomRoute {
+    /// The ClassMate home page
+    Home,
+    /// The teacher's KidZones
+    Classes,
+    /// One KidZone
+    Class(ClassId),
     Codes(ClassroomCodesRoute),
 }
 
@@ -471,6 +478,12 @@ impl Route {
             ["home", "plan", "school"] => Self::Home(HomeRoute::Plan(HomePlanRoute::School)),
             ["kids"] => Self::Kids(KidsRoute::StudentCode(None)),
             ["kids", code] => Self::Kids(KidsRoute::StudentCode(Some(code.to_string()))),
+            ["classroom"] => Self::Classroom(ClassroomRoute::Home),
+            ["classroom", "kidzones"] => Self::Classroom(ClassroomRoute::Classes),
+            ["classroom", "kidzones", class_id] => match ClassId::from_str(class_id) {
+                Ok(class_id) => Self::Classroom(ClassroomRoute::Class(class_id)),
+                Err(_) => Self::Classroom(ClassroomRoute::Classes),
+            },
             ["classroom", "codes"] => {
                 Self::Classroom(ClassroomRoute::Codes(ClassroomCodesRoute::Jigs))
             }
@@ -928,6 +941,9 @@ impl From<&Route> for String {
                 },
             },
             Route::Classroom(route) => match route {
+                ClassroomRoute::Home => "/classroom".to_string(),
+                ClassroomRoute::Classes => "/classroom/kidzones".to_string(),
+                ClassroomRoute::Class(class_id) => format!("/classroom/kidzones/{class_id}"),
                 ClassroomRoute::Codes(route) => match route {
                     ClassroomCodesRoute::Jigs => {
                         format!("/classroom/codes")

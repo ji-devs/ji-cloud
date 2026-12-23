@@ -11,7 +11,11 @@ use dominator::{html, Dom, DomBuilder};
 use futures_signals::signal::{Signal, SignalExt};
 use web_sys::ShadowRoot;
 
-use crate::{codes::Codes, state::Classroom};
+use crate::{
+    codes::Codes,
+    kidzones::{KidZones, Page},
+    state::Classroom,
+};
 
 impl Component<Classroom> for Rc<Classroom> {
     fn styles() -> &'static str {
@@ -36,6 +40,9 @@ impl Classroom {
     fn page_signal(self: &Rc<Self>) -> impl Signal<Item = Option<Dom>> {
         self.route_signal().map(|route| match route {
             Route::Classroom(route) => Some(match route {
+                ClassroomRoute::Home => KidZones::new(Page::Home).render(),
+                ClassroomRoute::Classes => KidZones::new(Page::List).render(),
+                ClassroomRoute::Class(id) => KidZones::new(Page::Class(id)).render(),
                 ClassroomRoute::Codes(route) => Codes::new(route).render(),
             }),
             _ => None,

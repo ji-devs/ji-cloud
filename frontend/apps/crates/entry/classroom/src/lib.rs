@@ -6,6 +6,7 @@ static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;
 
 mod codes;
 mod dom;
+mod kidzones;
 mod state;
 
 use state::Classroom;

@@ -99,9 +99,11 @@ overlay = []
 editable_profile_image =[]
 help_center = []
 unit = []
+kidzone = []
 
 default = ["all"]
 all = [
+    "kidzone",
     "animation",
     "asset_card",
     "asset_search_bar",
