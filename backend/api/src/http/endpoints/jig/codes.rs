@@ -111,7 +111,7 @@ pub mod instance {
     use serde::Deserialize;
     use shared::{
         api::{endpoints::jig::codes, ApiEndpoint},
-        domain::jig::codes::instance::PlayerSessionInstanceResponse,
+        domain::jig::{codes::instance::PlayerSessionInstanceResponse, JigId, JigPlayerSettings},
     };
     use sqlx::PgPool;
 
@@ -138,18 +138,28 @@ pub mod instance {
     > {
         let req = req.into_inner();
 
-        let resp = db::jig::codes::start_session(&*db, req.code, ip_address).await?;
+        let play = db::jig::codes::start_session(&*db, req.code, ip_address).await?;
+        Ok((
+            Json(open_play(&settings, play)?),
+            actix_web::http::StatusCode::CREATED,
+        ))
+    }
 
+    /// The signed link that plays a session just started, and the token that finishes it.
+    pub fn open_play(
+        settings: &RuntimeSettings,
+        (jig_id, player_settings, session_id): (JigId, JigPlayerSettings, Uuid),
+    ) -> anyhow::Result<PlayerSessionInstanceResponse> {
         let token: String = create_player_session_instance_token(
             &settings.token_secret,
             Duration::weeks(2),
-            &resp.2,
+            &session_id,
             Utc::now(),
         )?;
 
         let share_url = share_url::generate_jig_share_url(
-            &settings,
-            resp.0,
+            settings,
+            jig_id,
             share_url::JigShareUrlOptions {
                 module_id: None,
                 draft_or_live: shared::domain::asset::DraftOrLive::Live,
@@ -157,21 +167,18 @@ pub mod instance {
                 players_name: None,
                 is_student: true,
                 quota: false,
-                direction: Some(resp.1.direction),
-                scoring: Some(resp.1.scoring),
-                drag_assist: Some(resp.1.drag_assist),
+                direction: Some(player_settings.direction),
+                scoring: Some(player_settings.scoring),
+                drag_assist: Some(player_settings.drag_assist),
             },
         );
 
-        Ok((
-            Json(PlayerSessionInstanceResponse {
-                jig_id: resp.0,
-                settings: resp.1,
-                token,
-                share_url,
-            }),
-            actix_web::http::StatusCode::CREATED,
-        ))
+        Ok(PlayerSessionInstanceResponse {
+            jig_id,
+            settings: player_settings,
+            token,
+            share_url,
+        })
     }
 
     #[derive(Deserialize)]

@@ -1,9 +1,9 @@
 use std::{cell::Cell, rc::Rc};
 
 use futures_signals::signal::Mutable;
-use shared::domain::student::{ClassDoor, StudentAtDoor, StudentMe};
+use shared::domain::student::{ClassDoor, StudentAtDoor};
 
-use super::scan::Scanner;
+use super::{home::Home, scan::Scanner};
 use crate::play_code::state::PlayCode;
 
 pub struct KidZone {
@@ -24,8 +24,8 @@ pub enum Screen {
     Code,
     Name(Rc<Door>),
     Password(Rc<Door>, StudentAtDoor),
-    Home(Rc<StudentMe>),
-    /// A play code, which needs no sign in
+    Home(Rc<Home>),
+    /// A JIG, whether or not someone is signed in
     Play(Rc<PlayCode>),
 }
 

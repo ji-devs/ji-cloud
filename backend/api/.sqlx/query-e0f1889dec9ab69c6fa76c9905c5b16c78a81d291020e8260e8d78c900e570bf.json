@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect live.display_name, live.direction as \"direction: TextDirection\", live.scoring,\n       live.drag_assist,\n       exists(select 1 from class_given_jig where class_id = $3 and jig_id = $1) as \"given!\"\nfrom jig\njoin jig_data live on live.id = jig.live_id\nwhere jig.id = $1 and jig.published_at is not null\n  and (jig.author_id = $2 or live.privacy_level = 0)\n  and not exists (select 1 from jig_admin_data admin where admin.jig_id = jig.id and admin.blocked)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "direction: TextDirection",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "scoring",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "scoring"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "drag_assist",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "drag_assist"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "given!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e0f1889dec9ab69c6fa76c9905c5b16c78a81d291020e8260e8d78c900e570bf"
+}

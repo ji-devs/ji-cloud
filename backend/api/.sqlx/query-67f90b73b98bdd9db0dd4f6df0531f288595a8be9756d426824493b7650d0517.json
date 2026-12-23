@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ndelete from jig_code\nusing class_given_jig given, class\nwhere jig_code.code = given.code and given.class_id = class.id\n  and class.id = $1 and class.teacher_id = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "67f90b73b98bdd9db0dd4f6df0531f288595a8be9756d426824493b7650d0517"
+}

@@ -18,6 +18,7 @@
 * { box-sizing: border-box; min-width: 0; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 h1, h2, h3 { line-height: 1.2; }
+h2:focus { outline: none; }
 ul { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -150,3 +151,22 @@ dialog dd { overflow-wrap: anywhere; }
     .roster li > button:first-of-type { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.given { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; padding-block: 4px 24px; }
+.given li, .give li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px #1b225024; }
+.given h3, .give h3 { margin: 0; text-align: left; color: var(--text); font-size: 16px; overflow-wrap: anywhere; }
+.given .text-button { display: block; min-height: 32px; padding: 0; }
+.dim { color: var(--dim); font-size: 15px; }
+.thumbnail { position: relative; display: grid; place-items: center; width: 112px; height: 63px; border-radius: 10px; overflow: hidden; background: var(--pale); color: var(--dim); font-size: 22px; }
+.thumbnail > * { grid-area: 1 / 1; }
+.thumbnail img-module-screenshot { display: block; width: 112px; height: 63px; }
+button.thumbnail fa-icon { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: #fff; font-size: 14px; }
+.remove { width: 44px; }
+.give ul { display: grid; gap: 12px; margin-top: 20px; }
+.give .button { padding-inline: 20px; }
+.search button { min-height: 44px; color: var(--action); }
+@media (max-width: 520px) {
+    .given { grid-template-columns: 1fr; }
+    .give li { grid-template-columns: 112px minmax(0, 1fr); }
+    .give li .button { grid-column: 1 / -1; }
+}

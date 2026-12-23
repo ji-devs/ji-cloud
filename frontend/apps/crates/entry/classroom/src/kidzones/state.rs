@@ -1,13 +1,17 @@
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use futures_signals::signal::Mutable;
 use shared::domain::{
-    class::{Class, ClassAgeRange, ClassId, ClassSummary},
+    class::{Class, ClassAgeRange, ClassId, ClassSummary, GivenJig},
+    jig::JigId,
     module::ModuleKind,
 };
 use web_sys::HtmlElement;
 
-use super::api::Refusal;
+use super::{api::Refusal, give::Picker};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -34,6 +38,11 @@ pub struct KidZones {
     /// The class page
     pub(super) class: Mutable<Load<Rc<Class>>>,
     pub(super) all_students: Mutable<bool>,
+    /// The JIGs given to it
+    pub(super) given: Mutable<Load<Rc<Vec<GivenJig>>>>,
+    pub(super) given_heading: RefCell<Option<HtmlElement>>,
+    /// The JIG the teacher is looking at
+    pub(super) playing: Mutable<Option<JigId>>,
 
     pub(super) dialog: Mutable<Option<Dialog>>,
     /// What had focus before the dialog opened, to give it back
@@ -53,6 +62,8 @@ pub enum Dialog {
     Live(Rc<Class>),
     Cards(Rc<Class>),
     Manage(Rc<Manage>),
+    Give(Rc<Picker>),
+    Instructions(ClassId, Rc<GivenJig>),
 }
 
 #[derive(Default)]
@@ -80,7 +91,10 @@ impl KidZones {
             menu: Default::default(),
             class: Mutable::new(Load::Loading),
             all_students: Default::default(),
+            given: Mutable::new(Load::Loading),
+            playing: Default::default(),
             dialog: Mutable::new(None),
+            given_heading: Default::default(),
             opener: Default::default(),
             busy: Default::default(),
             toast: Default::default(),

@@ -4,6 +4,7 @@ mod actions;
 mod api;
 mod dialogs;
 mod dom;
+mod give;
 mod names;
 mod state;
 

@@ -5,10 +5,12 @@
 use shared::{
     api::endpoints::student,
     domain::{
-        class::StudentId,
+        class::{GivenJigId, StudentId},
+        jig::codes::instance::PlayerSessionInstanceResponse,
         student::{
             CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-            StudentMe, StudentMePath, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
+            StudentGivenJig, StudentGivenPath, StudentGivenPlayPath, StudentMe, StudentMePath,
+            StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
         },
     },
 };
@@ -68,4 +70,13 @@ pub async fn me() -> Result<Option<StudentMe>> {
 
 pub async fn sign_out() -> Result<()> {
     call!(student::SignOut, StudentSignOutPath(), None)
+}
+
+/// The JIGs from the teacher
+pub async fn given() -> Result<Vec<StudentGivenJig>> {
+    call!(student::ListGiven, StudentGivenPath(), None).map(|res| res.jigs)
+}
+
+pub async fn play_given(id: GivenJigId) -> Result<PlayerSessionInstanceResponse> {
+    call!(student::PlayGiven, StudentGivenPlayPath(id), None)
 }

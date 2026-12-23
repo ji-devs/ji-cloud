@@ -24,7 +24,7 @@ use shared::domain::{
     meta::{AffiliationId, AgeRangeId},
     module::{body::ThemeId, ModuleId, ModuleKind, StableModuleId},
 };
-use sqlx::{postgres::PgDatabaseError, types::Json, PgPool};
+use sqlx::{postgres::PgDatabaseError, types::Json, PgConnection, PgPool};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -39,12 +39,30 @@ pub async fn create(
     creator_id: UserId,
     opts: &JigPlayerSessionCreateRequest,
 ) -> Result<JigCodeResponse, error::JigCode> {
+    let mut txn = db.begin().await?;
+    let code = insert(
+        &mut txn,
+        creator_id,
+        opts.jig_id,
+        opts.name.as_deref(),
+        &opts.settings,
+    )
+    .await?;
+    txn.commit().await?;
+    Ok(code)
+}
+
+pub async fn insert(
+    txn: &mut PgConnection,
+    creator_id: UserId,
+    jig_id: JigId,
+    name: Option<&str>,
+    settings: &JigPlayerSettings,
+) -> Result<JigCodeResponse, error::JigCode> {
     let expires_at = Utc::now() + Duration::seconds(JIG_PLAYER_SESSION_VALID_DURATION_SECS as i64);
 
-    let mut txn = db.begin().await?;
-
     // Never a code that is already a play code or a class code
-    let code = entry_code::reserve(&mut txn)
+    let code = entry_code::reserve(&mut *txn)
         .await?
         .ok_or(error::JigCode::AllCodesUsed)?;
 
@@ -55,13 +73,13 @@ insert into jig_code (jig_id, creator_id, name, code, direction, scoring, drag_a
 values ($1, $2, $3, $4, $5, $6, $7, $8)
 returning created_at as "created_at: DateTime<Utc>"
 "#,
-        opts.jig_id.0,
+        jig_id.0,
         creator_id.0,
-        opts.name,
+        name,
         code,
-        opts.settings.direction as i16,
-        opts.settings.scoring,
-        opts.settings.drag_assist,
+        settings.direction as i16,
+        settings.scoring,
+        settings.drag_assist,
         expires_at,
     )
     .fetch_one(&mut *txn)
@@ -69,13 +87,11 @@ returning created_at as "created_at: DateTime<Utc>"
     .map_err(session_create_error)?
     .created_at;
 
-    txn.commit().await?;
-
     Ok(JigCodeResponse {
         index: JigCode(code),
-        jig_id: opts.jig_id,
-        name: opts.name.clone(),
-        settings: opts.settings.clone(),
+        jig_id,
+        name: name.map(str::to_owned),
+        settings: settings.clone(),
         created_at,
         expires_at,
     })
@@ -476,15 +492,18 @@ pub async fn list_code_sessions(
         //language=SQL
         r#"
             SELECT
-                id,
-                code,
-                players_name,
-                started_at,
-                finished_at,
-                info
-            FROM jig_code_session
-            WHERE code = $1 AND finished_at IS NOT NULL
-            ORDER BY started_at;
+                session.id,
+                session.code,
+                -- Students who were signed in to KidZone don't type a name
+                coalesce(student.name, session.players_name) as players_name,
+                session.started_at,
+                session.finished_at,
+                session.info
+            FROM jig_code_session session
+            LEFT JOIN class_given_jig_play play ON play.session_id = session.id
+            LEFT JOIN class_student student ON student.id = play.student_id
+            WHERE session.code = $1 AND session.finished_at IS NOT NULL
+            ORDER BY session.started_at;
         "#,
         code.0
     )
@@ -572,9 +591,21 @@ pub async fn complete_session(
     sqlx::query!(
         //language=SQL
         r#"
-            UPDATE jig_code_session
-            SET finished_at = current_timestamp, info=$1, players_name=$2
-            WHERE id = $3 and ip_address = $4 and finished_at is null;
+            WITH finished AS (
+                UPDATE jig_code_session
+                SET finished_at = current_timestamp, info=$1, players_name=$2
+                WHERE id = $3 and finished_at is null
+                    -- A signed-in student's address may change while they play
+                    and (
+                        ip_address = $4
+                        or exists (select 1 from class_given_jig_play where session_id = $3)
+                    )
+                RETURNING id
+            )
+            UPDATE class_given_jig_play
+            SET finished_at = current_timestamp
+            FROM finished
+            WHERE session_id = finished.id;
         "#,
         session,
         players_name,

@@ -5,7 +5,10 @@ use shared::{
     api::endpoints::jig,
     domain::jig::{
         codes::{
-            instance::{PlayerSessionInstanceCreatePath, PlayerSessionInstanceCreateRequest},
+            instance::{
+                PlayerSessionInstanceCreatePath, PlayerSessionInstanceCreateRequest,
+                PlayerSessionInstanceResponse,
+            },
             JigCode,
         },
         JigId, JigPlayerSettings,
@@ -17,6 +20,8 @@ pub struct PlayCode {
     pub(super) id: JigId,
     pub(super) settings: JigPlayerSettings,
     pub(super) share_url: String,
+    /// Asks who is playing, for a teacher who wants scores
+    pub(super) ask_name: bool,
     pub(super) name: Mutable<Option<String>>,
 }
 
@@ -29,12 +34,18 @@ impl PlayCode {
         let path = PlayerSessionInstanceCreatePath();
         let (res, _) = jig::codes::instance::Create::api_no_auth_status(path, Some(req)).await;
         res.ok().map(|res| {
-            Rc::new(Self {
-                id: res.jig_id,
-                settings: res.settings,
-                share_url: res.share_url,
-                name: Mutable::new(None),
-            })
+            let ask_name = res.settings.scoring;
+            Self::new(res, ask_name)
+        })
+    }
+
+    pub fn new(res: PlayerSessionInstanceResponse, ask_name: bool) -> Rc<Self> {
+        Rc::new(Self {
+            id: res.jig_id,
+            settings: res.settings,
+            share_url: res.share_url,
+            ask_name,
+            name: Mutable::new(None),
         })
     }
 }

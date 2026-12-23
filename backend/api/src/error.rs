@@ -687,6 +687,7 @@ impl Into<actix_web::Error> for ReportError {
     }
 }
 
+#[derive(Debug)]
 pub enum JigCode {
     InternalServerError(anyhow::Error),
     ResourceNotFound,

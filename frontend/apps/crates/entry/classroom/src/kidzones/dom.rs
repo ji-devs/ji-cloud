@@ -41,6 +41,15 @@ impl Component<KidZones> for Rc<KidZones> {
                     dialog.map(|dialog| state.render_dialog(dialog))
                 })),
         )
+        // Inside the window when one is open: nothing outside it can be used
+        .child_signal(
+            map_ref! {
+                let playing = state.playing.signal(),
+                let dialog = state.dialog.signal_ref(Option::is_some) =>
+                playing.filter(|_| !dialog)
+            }
+            .map(clone!(state => move |playing| playing.map(|jig| state.render_player(jig)))),
+        )
         .child(state.render_toast())
     }
 }
@@ -515,6 +524,7 @@ impl KidZones {
                     })))
                 }))
             }))
+            .child(state.render_given(class.summary.id, archived))
             .apply_if(!archived, clone!(state => move |dom| dom.child(html!("div", {
                 .class("empty")
                 .child(html!("p", {

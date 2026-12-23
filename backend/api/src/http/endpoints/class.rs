@@ -13,8 +13,9 @@ use shared::{
     domain::{
         billing::PlanTier,
         class::{
-            validate_class_name, validate_modules, validate_student_name, Class, ClassId,
-            ClassListResponse, ClassValidationError, StudentId, MAX_CLASS_STUDENTS,
+            validate_class_name, validate_instructions, validate_modules, validate_student_name,
+            Class, ClassId, ClassListResponse, ClassValidationError, GivenJigId,
+            GivenJigListResponse, StudentId, MAX_CLASS_STUDENTS,
         },
         user::{UserId, UserScope},
     },
@@ -238,6 +239,70 @@ async fn new_password(
     Ok(HttpResponse::Ok().json(student))
 }
 
+async fn list_given(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<ClassId>,
+) -> Result<Json<GivenJigListResponse>, Error> {
+    let (user_id, _) = teacher(&db, &settings, &auth).await?;
+    let jigs = db::class_given::list(&db, user_id, path.into_inner()).await?;
+    Ok(Json(GivenJigListResponse { jigs }))
+}
+
+async fn give(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<ClassId>,
+    req: Json<<class::Give as ApiEndpoint>::Req>,
+) -> Result<HttpResponse, Error> {
+    let (user_id, _) = teacher(&db, &settings, &auth).await?;
+    // Students can play premium JIGs from their teacher, so the teacher's plan has to cover them
+    require_pro(&db, user_id).await?;
+    let given = db::class_given::give(&db, user_id, path.into_inner(), req.jig_id).await?;
+    Ok(HttpResponse::Created().json(given))
+}
+
+async fn update_given(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<(ClassId, GivenJigId)>,
+    req: Json<<class::UpdateGiven as ApiEndpoint>::Req>,
+) -> Result<HttpResponse, Error> {
+    let (user_id, _) = teacher(&db, &settings, &auth).await?;
+    let (class_id, given_id) = path.into_inner();
+    let instructions = validate_instructions(&req.instructions).map_err(invalid)?;
+    db::class_given::update(&db, user_id, class_id, given_id, instructions).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+async fn take_back(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<(ClassId, GivenJigId)>,
+) -> Result<HttpResponse, Error> {
+    let (user_id, _) = teacher(&db, &settings, &auth).await?;
+    let (class_id, given_id) = path.into_inner();
+    db::class_given::take_back(&db, user_id, class_id, given_id).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+async fn new_given_code(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    auth: TokenUser,
+    path: Path<(ClassId, GivenJigId)>,
+) -> Result<HttpResponse, Error> {
+    let (user_id, _) = teacher(&db, &settings, &auth).await?;
+    require_pro(&db, user_id).await?;
+    let (class_id, given_id) = path.into_inner();
+    let given = db::class_given::new_code(&db, user_id, class_id, given_id).await?;
+    Ok(HttpResponse::Created().json(given))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
         <class::SetEarlyAccess as ApiEndpoint>::Path::PATH,
@@ -282,5 +347,25 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <class::NewPassword as ApiEndpoint>::Path::PATH,
         class::NewPassword::METHOD.route().to(new_password),
+    )
+    .route(
+        <class::ListGiven as ApiEndpoint>::Path::PATH,
+        class::ListGiven::METHOD.route().to(list_given),
+    )
+    .route(
+        <class::Give as ApiEndpoint>::Path::PATH,
+        class::Give::METHOD.route().to(give),
+    )
+    .route(
+        <class::UpdateGiven as ApiEndpoint>::Path::PATH,
+        class::UpdateGiven::METHOD.route().to(update_given),
+    )
+    .route(
+        <class::TakeBack as ApiEndpoint>::Path::PATH,
+        class::TakeBack::METHOD.route().to(take_back),
+    )
+    .route(
+        <class::NewGivenCode as ApiEndpoint>::Path::PATH,
+        class::NewGivenCode::METHOD.route().to(new_given_code),
     );
 }

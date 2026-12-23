@@ -53,6 +53,12 @@ impl KidZones {
             Dialog::Live(class) => ("Your new KidZone is live", false, state.render_live(class)),
             Dialog::Cards(class) => ("Student cards", true, state.render_cards(class)),
             Dialog::Manage(manage) => ("Manage KidZone", false, state.render_manage(manage)),
+            Dialog::Give(picker) => ("Give a JIG to the class", true, state.render_give(picker)),
+            Dialog::Instructions(class, given) => (
+                "Instructions for this JIG",
+                false,
+                state.render_instructions(class, given),
+            ),
         };
         html!("dialog" => HtmlDialogElement, {
             .class_signal("wide-dialog", futures_signals::signal::always(wide))
@@ -81,11 +87,14 @@ impl KidZones {
                 }))
             }))
             .child(body)
+            .child_signal(state.playing.signal().map(clone!(state => move |playing| {
+                playing.map(|jig| state.render_player(jig))
+            })))
             .child(state.render_toast())
         })
     }
 
-    fn cancel_button(self: &Rc<Self>, label: &str) -> Dom {
+    pub(super) fn cancel_button(self: &Rc<Self>, label: &str) -> Dom {
         let state = self;
         html!("button", {
             .class("text-button")

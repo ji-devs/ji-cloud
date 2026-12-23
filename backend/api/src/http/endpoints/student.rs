@@ -2,20 +2,26 @@
 
 use actix_web::{
     cookie::{Cookie, CookieBuilder, SameSite},
-    web::{Data, Json, ServiceConfig},
+    web::{Data, Json, Path, ServiceConfig},
     HttpRequest, HttpResponse,
 };
 use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::student, ApiEndpoint, PathParts},
-    domain::student::{student_cookie_name, EntryCodeResponse, StudentMeResponse},
+    domain::{
+        class::GivenJigId,
+        student::{
+            student_cookie_name, EntryCodeResponse, StudentGivenResponse, StudentMeResponse,
+        },
+    },
 };
 use sqlx::PgPool;
 
 use crate::{
     db,
     error::Student as Error,
-    extractor::{Network, TokenStudent},
+    extractor::{IPAddress, Network, TokenStudent},
+    http::endpoints::jig::codes::instance::open_play,
     token::auth_cookie_domain,
 };
 
@@ -120,6 +126,25 @@ async fn sign_out(
     Ok(HttpResponse::NoContent().cookie(gone).finish())
 }
 
+async fn list_given(
+    db: Data<PgPool>,
+    student: TokenStudent,
+) -> Result<Json<StudentGivenResponse>, Error> {
+    let jigs = db::class_given::list_for_student(&db, student.0).await?;
+    Ok(Json(StudentGivenResponse { jigs }))
+}
+
+async fn play_given(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    student: TokenStudent,
+    ip_address: IPAddress,
+    path: Path<GivenJigId>,
+) -> Result<HttpResponse, Error> {
+    let play = db::class_given::play(&db, student.0, path.into_inner(), ip_address).await?;
+    Ok(HttpResponse::Created().json(open_play(&settings, play)?))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
         <student::EntryCode as ApiEndpoint>::Path::PATH,
@@ -140,5 +165,13 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <student::SignOut as ApiEndpoint>::Path::PATH,
         student::SignOut::METHOD.route().to(sign_out),
+    )
+    .route(
+        <student::ListGiven as ApiEndpoint>::Path::PATH,
+        student::ListGiven::METHOD.route().to(list_given),
+    )
+    .route(
+        <student::PlayGiven as ApiEndpoint>::Path::PATH,
+        student::PlayGiven::METHOD.route().to(play_given),
     );
 }

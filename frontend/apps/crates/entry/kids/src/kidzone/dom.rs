@@ -37,10 +37,8 @@ impl Component<KidZone> for Rc<KidZone> {
                 Screen::Code => state.render_code(),
                 Screen::Name(door) => state.render_names(&door),
                 Screen::Password(door, student) => state.render_password(&door, &student),
-                Screen::Home(me) => state.render_home(&me),
-                Screen::Play(play) => play.render(clone!(state => move || {
-                    state.show(Screen::Code);
-                })),
+                Screen::Home(home) => state.render_home(&home),
+                Screen::Play(play) => play.render(clone!(state => move || state.resume())),
             })
         })))
         .child_signal(state.scanner.signal_cloned().map(clone!(state => move |scanner| {
@@ -65,7 +63,9 @@ pub(super) fn wordmark() -> Dom {
 
 /// A heading that takes focus when its screen appears, so screen readers say where they are and
 /// the keyboard starts from the top.
-fn heading(content: impl FnOnce(DomBuilder<HtmlElement>) -> DomBuilder<HtmlElement>) -> Dom {
+pub(super) fn heading(
+    content: impl FnOnce(DomBuilder<HtmlElement>) -> DomBuilder<HtmlElement>,
+) -> Dom {
     html!("h1" => HtmlElement, {
         .attr("tabindex", "-1")
         .after_inserted(|heading| {

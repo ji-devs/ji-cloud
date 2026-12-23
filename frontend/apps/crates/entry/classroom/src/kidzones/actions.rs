@@ -51,7 +51,10 @@ impl KidZones {
                     Err(refusal) => state.classes.set(Load::Refused(refusal)),
                 },
                 Page::Class(id) => match api::get(id).await {
-                    Ok(class) => state.class.set(Load::Ready(Rc::new(class))),
+                    Ok(class) => {
+                        state.class.set(Load::Ready(Rc::new(class)));
+                        state.refresh_given(id).await;
+                    }
                     Err(refusal) => state.class.set(Load::Refused(refusal)),
                 },
             }
@@ -96,7 +99,7 @@ impl KidZones {
     }
 
     /// Runs one request at a time, and says why if it was refused.
-    fn run<F>(self: &Rc<Self>, request: F)
+    pub(super) fn run<F>(self: &Rc<Self>, request: F)
     where
         F: std::future::Future<Output = Result<(), Refusal>> + 'static,
     {
