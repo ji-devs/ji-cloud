@@ -1,11 +1,9 @@
 name: Pages - Backend - PR
 
 on:
+  # No path filter: these checks are required to merge, and a required check that
+  # never runs blocks the pull request.
   pull_request:
-    paths:
-      - 'shared/**'
-      - 'backend/ji_core/**'
-      - 'backend/pages/**'
   push:
     branches:
       - master
@@ -17,7 +15,7 @@ on:
 
 jobs:
   format:
-    name: Format
+    name: Pages format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
@@ -34,7 +32,7 @@ jobs:
           command: fmt
           args: --all --manifest-path backend/pages/Cargo.toml -- --check
   check:
-    name: Check
+    name: Pages check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2

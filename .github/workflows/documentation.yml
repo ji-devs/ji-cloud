@@ -15,10 +15,9 @@ on:
       - '.github/workflows/documentation.yml'
       - 'documentation/**'
       - 'shared/rust/**'
+  # No path filter: these checks are required to merge, and a required check that
+  # never runs blocks the pull request.
   pull_request:
-    paths:
-      - '.github/workflows/documentation.yml'
-      - 'documentation/**'
 
 permissions:
   contents: read
@@ -29,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: Docs build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

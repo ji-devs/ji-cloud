@@ -1,26 +1,13 @@
 name: Frontend - PR
 
 on:
+  # No path filter: these checks are required to merge, and a required check that
+  # never runs blocks the pull request.
   pull_request:
-    paths:
-      - '.github/workflows/frontend.yml'
-      - 'shared/**'
-      - 'frontend/config/**'
-      - 'frontend/apps/crates/components/**'
-      - 'frontend/apps/crates/utils/**'
-      - 'frontend/apps/crates/entry/admin/**'
-      - 'frontend/apps/crates/entry/home/**'
-      - 'frontend/apps/crates/entry/asset/**'
-      - 'frontend/apps/crates/entry/user/**'
-      - 'frontend/apps/crates/entry/community/**'
-      - 'frontend/apps/crates/entry/kids/**'
-      - 'frontend/apps/crates/entry/classroom/**'
-      - 'frontend/apps/crates/entry/module/**'
-      - 'frontend/ts-utils/**'
-      - 'frontend/elements/**'
 
 jobs:
   check:
+    name: Frontend check
     runs-on: ubuntu-latest
     env:
       RUSTFLAGS: -D warnings

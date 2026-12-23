@@ -1,12 +1,9 @@
 name: Api - Backend - PR
 
 on:
+  # No path filter: these checks are required to merge, and a required check that
+  # never runs blocks the pull request.
   pull_request:
-    paths:
-      - '.github/workflows/backend-api-pr.yml'
-      - 'shared/**'
-      - 'backend/ji_core/**'
-      - 'backend/api/**'
   push:
     branches:
       - master
@@ -18,7 +15,7 @@ on:
 
 jobs:
   format:
-    name: Format
+    name: API format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +27,7 @@ jobs:
 
       - run: cargo fmt --all --manifest-path backend/api/Cargo.toml --check
   check:
-    name: Check
+    name: API check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

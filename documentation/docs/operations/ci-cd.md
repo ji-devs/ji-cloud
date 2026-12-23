@@ -21,6 +21,8 @@ You can also run the `{release|sandbox}-*` tasks in the root `Makefile.toml` by 
 - `frontend-pr.yml`, `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. The two backend ones also run on pushes to `master` and `sandbox`.
 - `documentation.yml` builds the book, so a broken link fails the check.
 
+All of them run on every pull request, whatever it changes, so that they can be required to merge. A required check that a path filter skips never reports, and blocks the pull request.
+
 !!! note "No tests run in CI"
     They're commented out in `frontend.yml`, `frontend-pr.yml` and `backend-api-pr.yml`, and `backend-pages-pr.yml` has none.
 
