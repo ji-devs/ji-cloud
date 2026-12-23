@@ -21,6 +21,7 @@ temp_make_event!(Pause, "pause" => web_sys::Event);
 temp_make_event!(Ended, "ended" => web_sys::Event);
 temp_make_event!(Ready, "ready" => web_sys::Event);
 
+temp_make_event!(BeforeUnload, "beforeunload" => web_sys::Event);
 temp_make_event!(Open, "open" => web_sys::Event);
 temp_make_event!(Close, "close" => web_sys::Event);
 temp_make_event!(Cancel, "cancel" => web_sys::Event);

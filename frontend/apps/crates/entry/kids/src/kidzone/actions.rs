@@ -27,6 +27,8 @@ const FAILED: &str = "That didn’t work. Check the internet and try again.";
 /// The server signs a student out after an hour without a request. This does the same for a
 /// screen that was left open.
 const IDLE_MS: f64 = 60.0 * 60.0 * 1000.0;
+/// How often the server hears that a student is still busy
+const TELL_SERVER_MS: f64 = 10.0 * 60.0 * 1000.0;
 
 /// Takes the card's secret out of the address, so it isn't left in the address bar or history.
 pub fn take_card_token() -> Option<String> {
@@ -78,29 +80,49 @@ impl KidZone {
         self.screen.set(screen);
     }
 
+    /// After a JIG was shown to the teacher.
+    pub(super) fn resume_after_showing(self: &Rc<Self>) {
+        self.just_shown.set(true);
+        self.resume();
+    }
+
     fn show_home(self: &Rc<Self>, me: StudentMe) {
-        let home = Rc::new(Home::new(me));
+        let home = Rc::new(Home::new(me, self.just_shown.take()));
         self.show(Screen::Home(Rc::clone(&home)));
-        self.load_given(home);
+        self.load_given(Rc::clone(&home));
+        self.load_made(home);
         self.last_active.set(js_sys::Date::now());
         self.watch_idle();
     }
 
-    fn is_home(&self) -> bool {
-        matches!(*self.screen.lock_ref(), Screen::Home(_))
+    fn is_signed_in(&self) -> bool {
+        matches!(*self.screen.lock_ref(), Screen::Home(_) | Screen::Studio(_))
     }
 
     fn watch_idle(self: &Rc<Self>) {
+        if self.watching.replace(true) {
+            return;
+        }
         let state = Rc::downgrade(self);
         spawn_local(async move {
+            let mut told_server = js_sys::Date::now();
             loop {
                 TimeoutFuture::new(30_000).await;
-                let Some(state) = state.upgrade().filter(|state| state.is_home()) else {
+                let Some(state) = state.upgrade() else {
                     return;
                 };
-                if js_sys::Date::now() - state.last_active.get() > IDLE_MS {
-                    state.sign_out();
+                if !state.is_signed_in() {
+                    state.watching.set(false);
                     return;
+                }
+                let (now, active) = (js_sys::Date::now(), state.last_active.get());
+                if now - active > IDLE_MS {
+                    state.sign_out();
+                } else if active > told_server && now - told_server > TELL_SERVER_MS {
+                    // Making a JIG can take longer than an hour without a single request, and then
+                    // it couldn't be saved
+                    let _ = api::me().await;
+                    told_server = now;
                 }
             }
         });
@@ -160,7 +182,7 @@ impl KidZone {
             Refusal::Wrong => wrong,
             Refusal::StudentWait => STUDENT_WAIT,
             Refusal::NetworkWait => NETWORK_WAIT,
-            Refusal::Failed => FAILED,
+            _ => FAILED,
         };
         self.error.set(Some(message.to_owned()));
     }

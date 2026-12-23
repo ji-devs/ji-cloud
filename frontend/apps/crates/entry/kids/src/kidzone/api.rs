@@ -3,18 +3,27 @@
 //! teachers' sign-in page.
 
 use shared::{
-    api::endpoints::student,
+    api::{endpoints::student, ApiEndpoint, PathParts},
     domain::{
         class::{GivenJigId, StudentId},
-        jig::codes::instance::PlayerSessionInstanceResponse,
+        jig::{codes::instance::PlayerSessionInstanceResponse, JigId},
+        module::body::Image,
+        search::WebImageSearchItem,
         student::{
             CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-            StudentGivenJig, StudentGivenPath, StudentGivenPlayPath, StudentMe, StudentMePath,
-            StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
+            StudentGivenJig, StudentGivenPath, StudentGivenPlayPath, StudentJig,
+            StudentJigListResponse, StudentJigPath, StudentJigPlay, StudentJigPlayPath,
+            StudentJigSaveRequest, StudentJigSubmitPath, StudentJigsPath,
+            StudentLibraryPicturesPath, StudentMe, StudentMePath, StudentPictureQuery,
+            StudentPicturesPath, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
+            StudentWebPictureRequest, StudentWebPicturesPath,
         },
     },
 };
-use utils::prelude::ApiEndpointExt;
+use utils::{init::settings::SETTINGS, prelude::ApiEndpointExt, unwrap::UnwrapJiExt};
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{Blob, RequestCredentials, RequestInit, Response};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -24,6 +33,12 @@ pub enum Refusal {
     StudentWait,
     /// Too many wrong tries from this network
     NetworkWait,
+    /// The teacher's plan has no room for another JIG
+    AskTeacher,
+    /// The class doesn't have this activity
+    ModuleOff,
+    /// Not a picture, or far too large
+    NotUsable,
     /// Anything else, including being offline
     Failed,
 }
@@ -34,7 +49,9 @@ macro_rules! call {
     ($endpoint:ty, $path:expr, $req:expr) => {{
         let (res, status) = <$endpoint>::api_no_auth_with_credentials_status($path, $req).await;
         res.map_err(|_| match status {
-            401 | 403 | 404 => Refusal::Wrong,
+            401 | 404 => Refusal::Wrong,
+            402 => Refusal::AskTeacher,
+            403 => Refusal::ModuleOff,
             423 => Refusal::StudentWait,
             429 => Refusal::NetworkWait,
             _ => Refusal::Failed,
@@ -79,4 +96,83 @@ pub async fn given() -> Result<Vec<StudentGivenJig>> {
 
 pub async fn play_given(id: GivenJigId) -> Result<PlayerSessionInstanceResponse> {
     call!(student::PlayGiven, StudentGivenPlayPath(id), None)
+}
+
+/// The JIGs the student made, and what they can still make
+pub async fn my_jigs() -> Result<StudentJigListResponse> {
+    call!(student::ListJigs, StudentJigsPath(), None)
+}
+
+pub async fn get_jig(id: JigId) -> Result<StudentJig> {
+    call!(student::GetJig, StudentJigPath(id), None)
+}
+
+pub async fn create_jig(req: StudentJigSaveRequest) -> Result<JigId> {
+    call!(student::CreateJig, StudentJigsPath(), Some(req)).map(|res| res.id)
+}
+
+pub async fn save_jig(id: JigId, req: StudentJigSaveRequest) -> Result<()> {
+    call!(student::SaveJig, StudentJigPath(id), Some(req))
+}
+
+pub async fn delete_jig(id: JigId) -> Result<()> {
+    call!(student::DeleteJig, StudentJigPath(id), None)
+}
+
+pub async fn submit_jig(id: JigId) -> Result<()> {
+    call!(student::SubmitJig, StudentJigSubmitPath(id), None)
+}
+
+pub async fn play_jig(id: JigId) -> Result<StudentJigPlay> {
+    call!(student::PlayJig, StudentJigPlayPath(id), None)
+}
+
+pub async fn library_pictures(q: String) -> Result<Vec<Image>> {
+    let query = StudentPictureQuery { q };
+    call!(
+        student::LibraryPictures,
+        StudentLibraryPicturesPath(),
+        Some(query)
+    )
+    .map(|res| res.pictures)
+}
+
+pub async fn web_pictures(q: String) -> Result<Vec<WebImageSearchItem>> {
+    let query = StudentPictureQuery { q };
+    call!(student::WebPictures, StudentWebPicturesPath(), Some(query)).map(|res| res.images)
+}
+
+pub async fn add_web_picture(url: url::Url) -> Result<Image> {
+    let req = StudentWebPictureRequest { url };
+    call!(student::AddWebPicture, StudentWebPicturesPath(), Some(req))
+}
+
+/// Sends a file as it is, which the helpers above can't.
+pub async fn upload_picture(picture: &Blob) -> Result<Image> {
+    let url = format!(
+        "{}{}",
+        SETTINGS.get().unwrap_ji().remote_target.api_url(),
+        StudentPicturesPath().get_filled()
+    );
+    let options = RequestInit::new();
+    options.set_method(student::UploadPicture::METHOD.as_str());
+    options.set_credentials(RequestCredentials::Include);
+    options.set_body(picture);
+    let window = web_sys::window().ok_or(Refusal::Failed)?;
+    let response: Response = JsFuture::from(window.fetch_with_str_and_init(&url, &options))
+        .await
+        .map_err(|_| Refusal::Failed)?
+        .unchecked_into();
+    match response.status() {
+        201 => {}
+        401 => return Err(Refusal::Wrong),
+        400 | 413 | 422 => return Err(Refusal::NotUsable),
+        _ => return Err(Refusal::Failed),
+    }
+    let text = response.text().map_err(|_| Refusal::Failed)?;
+    JsFuture::from(text)
+        .await
+        .ok()
+        .and_then(|text| serde_json::from_str(&text.as_string()?).ok())
+        .ok_or(Refusal::Failed)
 }
