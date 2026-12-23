@@ -18,8 +18,12 @@ You can also run the `{release|sandbox}-*` tasks in the root `Makefile.toml` by 
 
 ## Pull request checks
 
+`pr.yml` finds out what the pull request changes and runs only the checks for those parts:
+
 - `frontend-pr.yml`, `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. The two backend ones also run on pushes to `master` and `sandbox`.
-- `documentation.yml` builds the book, so a broken link fails the check.
+- The docs check builds the book, so a broken link fails it.
+
+The last job, **`CI`**, always runs, and passes if none of those checks failed. It's the one to require in branch protection, because a check that a path filter skips never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
 
 !!! note "No tests run in CI"
     They're commented out in `frontend.yml`, `frontend-pr.yml` and `backend-api-pr.yml`, and `backend-pages-pr.yml` has none.

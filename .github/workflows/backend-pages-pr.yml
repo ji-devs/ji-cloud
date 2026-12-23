@@ -1,11 +1,8 @@
 name: Pages - Backend - PR
 
 on:
-  pull_request:
-    paths:
-      - 'shared/**'
-      - 'backend/ji_core/**'
-      - 'backend/pages/**'
+  # Called by pr.yml when a pull request changes this part.
+  workflow_call:
   push:
     branches:
       - master
