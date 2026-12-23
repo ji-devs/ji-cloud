@@ -202,6 +202,12 @@ async fn requests(api: &Api, id: &str) -> Vec<(M, String, Value, Option<&'static
         ),
         (M::GET, jig("/curation"), json!(null), Some(ADMIN)),
         (
+            M::PATCH,
+            jig("/curation"),
+            json!({ "displayName": true }),
+            Some(ADMIN),
+        ),
+        (
             M::POST,
             "/v1/jig/admin/transfer".into(),
             json!({ "from": RIVKA_ID, "to": "c1a55000-0000-4000-8000-000000000002",
@@ -266,6 +272,12 @@ async fn no_ordinary_route_opens_or_changes_a_students_jig(
     let jigs = api.count_rows("select count(*) from jig").await;
 
     let mut table = requests(&api, &id).await;
+    table.push((
+        M::PUT,
+        format!("/v1/jig/{id}/assess-review/theme"),
+        json!({ "theme": "blank" }),
+        None,
+    ));
     for path in ["question-bank/live", "question-bank/draft"] {
         table.push((M::GET, format!("/v1/jig/{id}/{path}"), json!(null), None));
     }
@@ -304,6 +316,9 @@ async fn no_ordinary_route_opens_or_changes_a_students_jig(
         ("/v1/jig/browse?pageLimit=100".into(), Some(ADMIN)),
         (format!("/v1/jig/browse?authorId={RIVKA_ID}"), Some(ADMIN)),
         ("/v1/jig/featured".into(), None),
+        ("/v1/jig/likes".into(), Some(RIVKA)),
+        ("/v1/jig/played".into(), Some(RIVKA)),
+        (format!("/v1/jig/{id}/playlists"), None),
         ("/v1/jig/codes/jig-codes".into(), Some(RIVKA)),
         (format!("/v1/user/{RIVKA_ID}/public/jig/browse"), None),
         (
@@ -500,6 +515,27 @@ async fn a_lapsed_plan_stops_new_jigs_only(
     let (status, _) = api.my(M::PUT, &format!("/{id}"), &noa, animals()).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(api.submit_jig(&noa, &id).await, StatusCode::NO_CONTENT);
+    Ok(())
+}
+
+/// An admin signed in as the teacher would see the students' work without it being recorded, and
+/// could get a child's new password and sign in as them.
+#[sqlx::test]
+async fn an_admin_signed_in_as_the_teacher_gets_no_class(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (api, _, _) = setup(pool_opts, conn_opts).await?;
+    let classes = "/v1/class";
+    let status = api.status(M::GET, classes, RIVKA, json!(null)).await?;
+    assert_eq!(status, StatusCode::OK);
+    sqlx::query("update session set impersonator_id = (select user_id from session where token = $1) where token = $2")
+        .bind(ADMIN)
+        .bind(RIVKA)
+        .execute(&api.db)
+        .await?;
+    let status = api.status(M::GET, classes, RIVKA, json!(null)).await?;
+    assert_eq!(status, StatusCode::FORBIDDEN);
     Ok(())
 }
 
