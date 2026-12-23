@@ -19,7 +19,10 @@ use wasm_bindgen::JsCast;
 use web_sys::{HtmlDialogElement, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
 use super::{Step, Studio, Window};
-use crate::kidzone::dom::{heading, icon};
+use crate::kidzone::{
+    aloud::said,
+    dom::{heading, icon},
+};
 
 /// The box that the Hebrew keyboard types into
 pub(super) const TYPING: &str = ".typing";
@@ -93,7 +96,14 @@ impl Studio {
         let state = self;
         html!("section", {
             .class("wide")
-            .child(heading(|dom| dom.text("What do you want to make?")))
+            .child(said(heading(|dom| dom.text("What do you want to make?")), clone!(state => move || {
+                let kinds: Vec<_> = state
+                    .modules
+                    .iter()
+                    .map(|kind| format!("{}: {}.", kind.display_name(), what_it_is(*kind)))
+                    .collect();
+                format!("What do you want to make? {}", kinds.join(" "))
+            })))
             .child(html!("ul", {
                 .class("activities")
                 .children(state.modules.iter().map(|kind| {
@@ -127,15 +137,19 @@ impl Studio {
         let need = editor
             .as_ref()
             .map_or("", |editor| editor.need(state.young));
+        let warning = match state.opened_as {
+            StudentJigState::Draft => "",
+            StudentJigState::Submitted => "Your teacher can see this JIG. If you change it, show it to them again.",
+            StudentJigState::Approved => "Your teacher approved this JIG. If you change it, your family’s link stops working until your teacher approves it again. Then you get a new link.",
+        };
         html!("section", {
             .class("sheet")
-            .child(heading(|dom| dom.text(&format!("Make your {kind} JIG"))))
+            .child(said(heading(|dom| dom.text(&format!("Make your {kind} JIG"))), move || {
+                format!("{warning} Make your {kind} JIG. {need} Then tap Next.")
+            }))
             .apply_if(state.opened_as != StudentJigState::Draft, |dom| dom.child(html!("p", {
                 .class("note")
-                .text(match state.opened_as {
-                    StudentJigState::Approved => "Your teacher approved this JIG. If you change it, your family’s link stops working until your teacher approves it again. Then you get a new link.",
-                    _ => "Your teacher can see this JIG. If you change it, show it to them again.",
-                })
+                .text(warning)
             })))
             .child(html!("label", {
                 .class("field")
@@ -188,26 +202,32 @@ impl Studio {
         let state = self;
         html!("section", {
             .class("sheet")
-            .child(heading(|dom| dom.text("Tell people what to do")))
-            .child(html!("label", {
-                .class("field")
-                .text("What to do")
-                .child(html!("textarea" => HtmlTextAreaElement, {
-                    .attr("dir", "auto")
-                    .attr("rows", "3")
-                    .attr("maxlength", "400")
-                    .attr("placeholder", state.kind.get().map_or("", what_to_do))
-                    .prop("value", state.instructions.get_cloned())
-                    .with_node!(area => {
-                        .event(clone!(state => move |_: events::Input| {
-                            state.instructions.set(area.value());
-                            state.change();
-                        }))
-                    })
-                    .apply(remember_typing)
-                }))
+            .child(said(heading(|dom| dom.text("Tell people what to do")), || {
+                "Tap Record, and tell people what to do. Then tap Show my teacher.".to_owned()
             }))
-            .child(hebrew_keys::render(TYPING))
+            .child(state.said.render(state, "what to do".to_owned()))
+            // Young students can't type
+            .apply_if(!state.young || !state.instructions.lock_ref().is_empty(), |dom| dom
+                .child(html!("label", {
+                    .class("field")
+                    .text("What to do")
+                    .child(html!("textarea" => HtmlTextAreaElement, {
+                        .attr("dir", "auto")
+                        .attr("rows", "3")
+                        .attr("maxlength", "400")
+                        .attr("placeholder", state.kind.get().map_or("", what_to_do))
+                        .prop("value", state.instructions.get_cloned())
+                        .with_node!(area => {
+                            .event(clone!(state => move |_: events::Input| {
+                                state.instructions.set(area.value());
+                                state.change();
+                            }))
+                        })
+                        .apply(remember_typing)
+                    }))
+                }))
+                .child(hebrew_keys::render(TYPING))
+            )
             .child(state.render_error())
             .child(html!("div", {
                 .class("actions")
@@ -247,10 +267,10 @@ impl Studio {
                 let _ = dialog.show_modal();
             })
             .event(clone!(state => move |_: Cancel| state.window.set(None)))
-            .child(html!("h2", {
+            .child(said(html!("h2", {
                 .attr("id", "window-title")
                 .text("Save your JIG?")
-            }))
+            }), || "Save your JIG? Tap Save, or Don’t save, or Keep working on it.".to_owned()))
             .child(html!("div", {
                 .class("actions")
                 .child(state.render_action("Save", true, Studio::save_and_leave))

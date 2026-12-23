@@ -1,5 +1,6 @@
 import "@elements/_bundles/_sub-bundles/all";
 import "@elements/_bundles/_sub-bundles/page/header";
+import "@elements/_bundles/_sub-bundles/components/audio_input/imports";
 import "@elements/core/asset/asset-card";
 import "@elements/core/images/composed/module-screenshot";
 import "@elements/core/page-footer/page-footer";

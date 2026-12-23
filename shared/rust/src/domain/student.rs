@@ -4,13 +4,14 @@ use crate::{
     api::endpoints::PathPart,
     config::RemoteTarget,
     domain::{
+        audio::AudioId,
         class::{ClassAgeRange, GivenJigId, GivenJigPreview, StudentId},
         jig::{codes::JigCode, JigId},
         module::{
             body::{
                 _groups::design::{Backgrounds, Sticker},
                 search_text::extract_rich_text,
-                Audio, Image,
+                Audio, Image, ModuleAssist,
             },
             ModuleBody, ModuleKind,
         },
@@ -144,6 +145,9 @@ pub struct StudentGivenJig {
     pub code: Option<JigCode>,
     /// What the teacher wrote. Empty when there is nothing.
     pub instructions: String,
+    /// The teacher's recording of what to do
+    #[serde(default)]
+    pub instructions_audio: Option<AudioId>,
     /// Whether this student finished it
     pub played: bool,
 }
@@ -341,8 +345,33 @@ pub struct FamilyJig {
     pub title: String,
     /// The student's first name
     pub first_name: String,
+    /// What the student wrote and said about what to do
+    #[serde(default)]
+    pub instructions: Option<ModuleAssist>,
     /// The player's address, with a pass: see [`StudentJigPlay`]
     pub play_url: String,
+}
+
+/// Where an activity that students can make keeps what people are told to do.
+pub fn instructions_mut(body: &mut ModuleBody) -> Option<&mut ModuleAssist> {
+    macro_rules! base {
+        ($data:ident) => {
+            &mut $data.content.as_mut()?.base.instructions
+        };
+    }
+    Some(match body {
+        ModuleBody::Flashcards(data) => base!(data),
+        ModuleBody::Matching(data) => base!(data),
+        ModuleBody::MemoryGame(data) => base!(data),
+        ModuleBody::CardQuiz(data) => base!(data),
+        ModuleBody::Poster(data) => base!(data),
+        ModuleBody::TappingBoard(data) => base!(data),
+        ModuleBody::FindAnswer(data) => base!(data),
+        ModuleBody::WordPuzzles(data) => base!(data),
+        ModuleBody::Tracing(data) => base!(data),
+        ModuleBody::DragDrop(data) => &mut data.content.as_mut()?.instructions,
+        _ => return None,
+    })
 }
 
 /// Fewest things to drag in a student's Drag & Drop

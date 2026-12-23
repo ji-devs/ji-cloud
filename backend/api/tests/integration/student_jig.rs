@@ -712,8 +712,17 @@ async fn a_recording_belongs_to_one_student(
         json!({ "id": recording, "lib": "User" });
     let (status, _) = api.my(M::POST, "", &daniel, jig.clone()).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    let (status, _) = api.my(M::POST, "", &noa, jig).await;
+    let (status, made) = api.my(M::POST, "", &noa, jig).await;
     assert_eq!(status, StatusCode::CREATED);
+
+    // Deleting the JIG deletes it
+    let path = format!("/{}", made["id"].as_str().unwrap());
+    let (status, _) = api.my(M::DELETE, &path, &noa, json!(null)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let deleted: Vec<uuid::Uuid> = sqlx::query_scalar("select id from student_media_to_delete")
+        .fetch_all(&api.db)
+        .await?;
+    assert_eq!(deleted, [recording]);
     Ok(())
 }
 

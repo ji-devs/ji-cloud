@@ -8,10 +8,10 @@ use std::collections::HashMap;
 use shared::domain::{
     class::{ClassId, StudentId},
     jig::JigId,
-    module::ModuleKind,
+    module::{body::ModuleAssist, ModuleBody, ModuleKind},
     student::{
-        ClassCreation, FamilyToken, FeedbackId, FeedbackSticker, StudentJigFeedback,
-        StudentJigState,
+        instructions_mut, ClassCreation, FamilyToken, FeedbackId, FeedbackSticker,
+        StudentJigFeedback, StudentJigState,
     },
     user::UserId,
 };
@@ -285,20 +285,21 @@ pub struct FamilyJig {
     pub title: String,
     /// The student's full name. Only the first name may leave the server.
     pub student: String,
+    pub instructions: Option<ModuleAssist>,
     pub version: i32,
 }
 
 /// The JIG a family link opens, if it still opens one.
-pub async fn family(db: &PgPool, token: FamilyToken) -> sqlx::Result<Option<FamilyJig>> {
-    sqlx::query_as!(
-        FamilyJig,
+pub async fn family(db: &PgPool, token: FamilyToken) -> anyhow::Result<Option<FamilyJig>> {
+    let row = sqlx::query!(
         r#"
 select student_jig.jig_id as "id: JigId", data.display_name as title, student.name as student,
-       student_jig.version
+       student_jig.version, module.kind as "kind!: ModuleKind", module.contents
 from student_jig
 join class_student student on student.id = student_jig.student_id
 join jig on jig.id = student_jig.jig_id
 join jig_data data on data.id = jig.draft_id
+join jig_data_module module on module.jig_data_id = data.id
 where student_jig.family_token = $1 and student_jig.state = $2
   and student_jig.family_expires_at > now()
 "#,
@@ -306,5 +307,16 @@ where student_jig.family_token = $1 and student_jig.state = $2
         StudentJigState::Approved as i16,
     )
     .fetch_optional(db)
-    .await
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let mut body = ModuleBody::transform_response_kind(row.contents, row.kind)?;
+    Ok(Some(FamilyJig {
+        id: row.id,
+        title: row.title,
+        student: row.student,
+        instructions: instructions_mut(&mut body).cloned(),
+        version: row.version,
+    }))
 }

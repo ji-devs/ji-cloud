@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect student_jig.jig_id as \"id: JigId\", data.display_name as title, student.name as student,\n       student_jig.version\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\nwhere student_jig.family_token = $1 and student_jig.state = $2\n  and student_jig.family_expires_at > now()\n",
+  "query": "\nselect student_jig.jig_id as \"id: JigId\", data.display_name as title, student.name as student,\n       student_jig.version, module.kind as \"kind!: ModuleKind\", module.contents\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student_jig.family_token = $1 and student_jig.state = $2\n  and student_jig.family_expires_at > now()\n",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,28 @@
             "name": "version"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "kind!: ModuleKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "contents",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "contents"
+          }
+        }
       }
     ],
     "parameters": {
@@ -58,8 +80,10 @@
       false,
       false,
       false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "58d6e4071ba21e7dc062f88d92ca735ebdecb487f205540ba9c62996844fbca5"
+  "hash": "06ca15214762b6ddd6980ebb7136af971c536201994d0db0c580ecb50ebff0d5"
 }

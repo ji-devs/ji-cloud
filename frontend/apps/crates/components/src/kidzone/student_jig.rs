@@ -45,6 +45,18 @@ pub fn sticker_picture(sticker: FeedbackSticker, alt: &str) -> Dom {
     })
 }
 
+/// What the teacher said, in words.
+pub fn feedback_words(feedback: &StudentJigFeedback) -> String {
+    if feedback.comment.is_empty() {
+        feedback
+            .sticker
+            .map_or("", FeedbackSticker::label)
+            .to_owned()
+    } else {
+        feedback.comment.clone()
+    }
+}
+
 /// What the teacher said: the sticker, with the comment or the sticker's name next to it.
 pub fn feedback_contents(feedback: &StudentJigFeedback) -> Vec<Dom> {
     let has_comment = !feedback.comment.is_empty();
@@ -58,7 +70,7 @@ pub fn feedback_contents(feedback: &StudentJigFeedback) -> Vec<Dom> {
     }
     contents.push(html!("span", {
         .attr("dir", "auto")
-        .text(if has_comment { &feedback.comment } else { label })
+        .text(&feedback_words(feedback))
     }));
     contents
 }

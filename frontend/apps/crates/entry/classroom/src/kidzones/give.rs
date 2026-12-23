@@ -3,6 +3,7 @@
 use std::{cell::Cell, rc::Rc};
 
 use components::{
+    audio::input::{AudioInput, AudioInputCallbacks, AudioInputMode, AudioInputOptions},
     confirm::Confirm,
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
     player_popup::{PlayerPopup, PreviewPopupCallbacks},
@@ -10,13 +11,17 @@ use components::{
 use dominator::{clone, events, html, with_node, Dom};
 use futures_signals::{
     map_ref,
-    signal::{Mutable, SignalExt},
+    signal::{always, Mutable, SignalExt},
 };
-use shared::domain::{
-    asset::DraftOrLive,
-    class::{ClassId, GivenJig, MAX_INSTRUCTIONS_CHARS},
-    jig::{JigId, JigResponse},
-    module::LiteModule,
+use shared::{
+    domain::{
+        asset::DraftOrLive,
+        audio::AudioId,
+        class::{ClassId, GivenJig, MAX_INSTRUCTIONS_CHARS},
+        jig::{JigId, JigResponse},
+        module::{body::Audio, LiteModule},
+    },
+    media::MediaLibrary,
 };
 use utils::paywall;
 use wasm_bindgen_futures::spawn_local;
@@ -24,6 +29,7 @@ use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
 use super::{
     api,
+    dialogs::render_error,
     dom::{icon, pressed},
     state::{Dialog, KidZones, Load},
 };
@@ -157,10 +163,16 @@ impl KidZones {
         });
     }
 
-    fn save_instructions(self: &Rc<Self>, class: ClassId, given: &GivenJig, text: String) {
+    fn save_instructions(
+        self: &Rc<Self>,
+        class: ClassId,
+        given: &GivenJig,
+        text: String,
+        audio: Option<AudioId>,
+    ) {
         let (state, id) = (Rc::clone(self), given.id);
         self.run(async move {
-            api::set_instructions(class, id, text).await?;
+            api::set_instructions(class, id, text, audio).await?;
             state.refresh_given(class).await;
             state.close();
             state.say("Instructions saved.");
@@ -283,7 +295,7 @@ impl KidZones {
                         .class("text-button")
                         .attr("type", "button")
                         .attr("aria-label", &format!("Instructions for {}", given.title))
-                        .text(if given.instructions.is_empty() {
+                        .text(if given.instructions.is_empty() && given.instructions_audio.is_none() {
                             "Add instructions"
                         } else {
                             "✓ Instructions"
@@ -492,6 +504,23 @@ impl KidZones {
     pub(super) fn render_instructions(self: &Rc<Self>, class: ClassId, given: Rc<GivenJig>) -> Dom {
         let state = self;
         let text = Mutable::new(given.instructions.clone());
+        let audio = Rc::new(Cell::new(given.instructions_audio));
+        let problem = Mutable::new(None);
+        let recorder = AudioInput::new(
+            AudioInputOptions::new(Some(always(audio.get().map(|id| Audio {
+                id,
+                lib: MediaLibrary::User,
+            })))),
+            AudioInputCallbacks::new(
+                Some(clone!(audio => move |new: Audio| audio.set(Some(new.id)))),
+                Some(clone!(audio => move || audio.set(None))),
+            )
+            // A toast would be behind the window
+            .on_no_microphone(clone!(problem => move |text| problem.set(Some(text.to_owned())))),
+        );
+        let is_recording = clone!(recorder => move || recorder.mode.signal_ref(|mode| {
+            matches!(mode, AudioInputMode::Recording | AudioInputMode::Uploading)
+        }));
         html!("div", {
             .child(html!("p", {
                 .text("Students see these before they play ")
@@ -519,15 +548,36 @@ impl KidZones {
             }))
             .child(components::kidzone::hebrew_keys::render("textarea"))
             .child(html!("div", {
+                .class("say")
+                .attr("role", "group")
+                .attr("aria-label", "Say the instructions")
+                .child(html!("p", {
+                    .text("Say them too, for students who can’t read yet")
+                }))
+                .child(AudioInput::render(Rc::clone(&recorder), None))
+                .child(render_error(&problem))
+            }))
+            .future(is_recording().for_each(clone!(problem => move |recording| {
+                if recording {
+                    problem.set(None);
+                }
+                async {}
+            })))
+            // Lets go of the microphone
+            .after_removed(clone!(recorder => move |_| recorder.recorder.close()))
+            .child(html!("div", {
                 .class("actions")
                 .child(state.cancel_button("Cancel"))
                 .child(html!("button", {
                     .class("button")
                     .attr("type", "button")
-                    .prop_signal("disabled", state.busy.signal())
+                    .prop_signal("disabled", map_ref! {
+                        let busy = state.busy.signal(),
+                        let recording = is_recording() => *busy || *recording
+                    })
                     .text("Save")
                     .event(clone!(state => move |_: events::Click| {
-                        state.save_instructions(class, &given, text.get_cloned());
+                        state.save_instructions(class, &given, text.get_cloned(), audio.get());
                     }))
                 }))
             }))

@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use serde::{Deserialize, Serialize};
 use utils::{init::settings::SETTINGS, unwrap::UnwrapJiExt};
 use wasm_bindgen::prelude::*;
@@ -35,6 +37,8 @@ extern "C" {
 
 pub struct AudioRecorder {
     vmsg: Recorder,
+    /// Whoever was recording has left
+    closed: Cell<bool>,
 }
 
 impl Default for AudioRecorder {
@@ -55,6 +59,7 @@ impl AudioRecorder {
         let config = serde_wasm_bindgen::to_value(&config).unwrap_ji();
         Self {
             vmsg: Recorder::new(&config),
+            closed: Cell::new(false),
         }
     }
 
@@ -62,6 +67,11 @@ impl AudioRecorder {
     pub async fn start(&self) -> Result<(), JsValue> {
         self.vmsg.initAudio().await?;
         self.vmsg.initWorker().await?;
+        // They may have left while the browser was still asking them about the microphone
+        if self.closed.get() {
+            self.close();
+            return Err(JsValue::from_str("closed"));
+        }
         self.vmsg.startRecording()
     }
 
@@ -69,8 +79,9 @@ impl AudioRecorder {
         self.vmsg.stopRecording().await.map(Into::into)
     }
 
-    /// Lets go of the microphone, also while recording.
+    /// Lets go of the microphone for good, also while recording.
     pub fn close(&self) {
+        self.closed.set(true);
         // Fails when it was already let go of
         let _ = self.vmsg.close();
     }

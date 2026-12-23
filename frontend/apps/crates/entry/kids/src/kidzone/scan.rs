@@ -13,7 +13,7 @@ use web_sys::{
     MediaStreamConstraints, MediaStreamTrack,
 };
 
-use super::dom::icon;
+use super::{aloud::said, dom::icon};
 
 /// Pictures are read at about this width: enough for a card held at arm's length
 const WIDTH: f64 = 640.0;
@@ -140,9 +140,9 @@ impl Scanner {
                 let _ = dialog.show_modal();
             })
             .event(clone!(close => move |_: Cancel| close()))
-            .child(html!("h2", {
+            .child(said(html!("h2", {
                 .text("Scan my card")
-            }))
+            }), || "Hold your card in front of the camera.".to_owned()))
             .child(html!("p", {
                 .attr("role", "status")
                 .text_signal(scanner.message.signal())

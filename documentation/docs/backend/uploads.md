@@ -20,6 +20,7 @@ Students in KidZone have their own routes (`backend/api/src/http/endpoints/stude
 - `POST /v1/kids/recordings` takes MP3 files up to 3 MB. The studio records them in the browser with `vmsg`, for a minute at most. Its encoder, `frontend/apps/static/vmsg.wasm`, comes from Jigzi's own file server and must match the `vmsg` version in `frontend/apps/package.json`. The teachers' recorder uses the same file.
 - `student_media` records which student a file belongs to, and which JIG uses it. Saving a JIG that names another student's file is refused.
 - Files are deleted when their JIG, student or class is. The `media-clean` job deletes those that weren't used in a JIG within a day.
+- A teacher's recorded instructions for a JIG they give to a class (`class_given_jig.instructions_audio`) are an ordinary teacher's upload, not one of these.
 - Until then, anyone who has a file's address can open it, as with every upload. The address contains a random id and is only given to people who can open the JIG.
 
 ## Where it is in the code

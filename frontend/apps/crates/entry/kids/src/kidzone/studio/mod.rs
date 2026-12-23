@@ -28,10 +28,11 @@ use shared::domain::{
     jig::JigId,
     module::{ModuleBody, ModuleKind},
     student::{
-        StudentJig, StudentJigListResponse, StudentJigPlay, StudentJigSaveRequest, StudentJigState,
+        instructions_mut, StudentJig, StudentJigListResponse, StudentJigPlay,
+        StudentJigSaveRequest, StudentJigState,
     },
 };
-use voice::Recorder;
+use voice::{Recorder, Voice};
 use wasm_bindgen_futures::spawn_local;
 
 use super::{
@@ -81,6 +82,8 @@ pub struct Studio {
     /// Making the activity. `None` until one is chosen.
     editor: Mutable<Option<Rc<dyn Editor>>>,
     instructions: Mutable<String>,
+    /// The same, recorded
+    said: Rc<Voice>,
     changed: Mutable<bool>,
     busy: Mutable<bool>,
     /// The microphone is on, or its recording is being saved
@@ -111,6 +114,7 @@ impl Studio {
             title: Default::default(),
             editor: Default::default(),
             instructions: Default::default(),
+            said: Rc::new(Voice::optional(None)),
             changed: Default::default(),
             busy: Default::default(),
             recording: Default::default(),
@@ -122,9 +126,9 @@ impl Studio {
 
     /// To go on with a JIG.
     pub(super) fn open(zone: &Rc<KidZone>, age: ClassAgeRange, jig: StudentJig) -> Rc<Self> {
-        let StudentJig { summary, body } = jig;
+        let StudentJig { summary, mut body } = jig;
         let editor = editor::open(&body, age);
-        let instructions = editor::instructions(&body);
+        let instructions = instructions_mut(&mut body).cloned().unwrap_or_default();
         Rc::new(Self {
             zone: Rc::clone(zone),
             age,
@@ -138,7 +142,8 @@ impl Studio {
             saved: RefCell::new(Some(body)),
             title: Mutable::new(summary.title),
             editor: Mutable::new(editor),
-            instructions: Mutable::new(instructions),
+            instructions: Mutable::new(instructions.text.unwrap_or_default()),
+            said: Rc::new(Voice::optional(instructions.audio)),
             changed: Default::default(),
             busy: Default::default(),
             recording: Default::default(),
@@ -229,9 +234,10 @@ impl Studio {
             .editor
             .get_cloned()?
             .write(kind, self.saved.borrow().as_ref())?;
-        if let Some(assist) = editor::assist(&mut body) {
+        if let Some(assist) = instructions_mut(&mut body) {
             let text = self.instructions.lock_ref().trim().to_owned();
             assist.text = (!text.is_empty()).then_some(text);
+            assist.audio = self.said.audio.get_cloned();
         }
         let req = StudentJigSaveRequest {
             title,

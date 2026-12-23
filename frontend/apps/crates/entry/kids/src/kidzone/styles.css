@@ -24,6 +24,12 @@ progress { margin-top: 30vh; }
 .button:disabled { background: #6f7a80; }
 .text-button { justify-self: center; padding: 0 8px; color: var(--action); font-weight: 600; }
 
+.said { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.section .said { justify-content: flex-start; }
+.said > * { margin: 0; }
+.speaker { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 50%; background: #fff; color: var(--action); font-size: 18px; }
+.speaker:focus-visible { border-radius: 50%; }
+
 .start { position: relative; display: grid; justify-items: center; align-content: start; gap: 16px; min-height: 100dvh; padding: 24px 16px 150px; overflow: hidden; background: #d6f0df; text-align: center; }
 .start > * { z-index: 1; }
 .start h1 { color: var(--heading); font-size: clamp(26px, 4vw, 38px); font-weight: 800; }
@@ -110,7 +116,8 @@ progress { margin-top: 30vh; }
 .button.quiet:disabled { border-color: #6f7a80; color: #55666f; }
 .button.danger { background: var(--red); }
 
-.studio h1 { margin-block: 8px 20px; font-size: clamp(26px, 4vw, 38px); font-weight: 800; text-align: center; }
+.studio .wide > .said { margin-block: 8px 20px; }
+.studio h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 800; text-align: center; }
 .studio .pill { margin-inline-start: 0; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; margin-inline-start: auto; padding: 0; list-style: none; font-weight: 600; }
 .steps li { display: flex; align-items: center; gap: 8px; }
@@ -131,7 +138,7 @@ progress { margin-top: 30vh; }
 
 .sheet { display: grid; gap: 16px; width: min(760px, 100% - 24px); margin: auto; padding: clamp(16px, 4vw, 32px); border-radius: 24px; background: #fff; box-shadow: 0 6px 18px #1b225026; }
 .sheet .error:empty, .sheet .tip:empty { display: none; }
-.sheet h1 { margin: 0; color: var(--heading); }
+.sheet h1 { color: var(--heading); }
 .sheet .text-button { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
 .note { padding: 12px 16px; border-radius: 12px; background: #fff3cf; font-weight: 500; }
 .tip { font-weight: 500; }
@@ -232,3 +239,4 @@ progress { margin-top: 30vh; }
 .family img { width: 150px; border-radius: 24px; }
 .family h1 { overflow-wrap: anywhere; }
 .family .name { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.family .instructions { width: min(560px, 100%); }

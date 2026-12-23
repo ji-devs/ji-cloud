@@ -12,6 +12,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::ShadowRoot;
 
 use super::{
+    aloud::listen,
     api::{self, Refusal},
     dom::icon,
 };
@@ -101,6 +102,15 @@ impl FamilyPage {
                         .attr("dir", "auto")
                         .text(&jig.title)
                     }))
+                    .apply(|dom| {
+                        let to_do = jig.instructions.clone().unwrap_or_default();
+                        dom.children(to_do.text.map(|text| html!("p", {
+                            .class("instructions")
+                            .attr("dir", "auto")
+                            .text(&text)
+                        })))
+                        .children(to_do.audio.as_ref().map(listen))
+                    })
                     .child(button("fa-solid fa-play", "Play", true)),
                 View::Closed => dom
                     .child(mascot())

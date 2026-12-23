@@ -11,6 +11,10 @@ export class _ extends LitElement {
                     display: grid;
                     justify-self: start;
                 }
+                button-rect:focus-within {
+                    outline: 2px solid var(--dark-blue-3);
+                    border-radius: 8px;
+                }
                 .content {
                     display: flex;
                     align-items: center;
