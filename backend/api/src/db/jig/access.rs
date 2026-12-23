@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use shared::domain::{
     asset::DraftOrLive,
     jig::JigId,
-    student::StudentJigState,
+    student::{FamilyToken, StudentJigState},
     user::{UserId, UserScope},
 };
 use sqlx::PgPool;
@@ -35,6 +35,8 @@ pub enum Viewer {
     Teacher(UserId),
     /// A Jigzi admin, once it's submitted
     Admin(UserId),
+    /// Anyone with the family link, while it's approved and the link hasn't run out
+    Family(FamilyToken),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -114,6 +116,21 @@ select exists (
                 StudentJigState::Draft as i16,
                 admin.0,
                 UserScope::Admin as i16,
+            )
+            .fetch_one(db)
+            .await?
+        }
+        Viewer::Family(token) => {
+            sqlx::query_scalar!(
+                r#"
+select exists (
+    select 1 from student_jig
+    where jig_id = $1 and family_token = $2 and state = $3 and family_expires_at > now()
+) as "exists!"
+"#,
+                jig.0,
+                token.0,
+                StudentJigState::Approved as i16,
             )
             .fetch_one(db)
             .await?

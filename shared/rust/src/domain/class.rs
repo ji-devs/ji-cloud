@@ -5,6 +5,7 @@ use crate::{
     domain::{
         jig::{codes::JigCode, JigId},
         module::{LiteModule, ModuleKind},
+        student::FeedbackId,
         user::UserId,
     },
 };
@@ -462,4 +463,10 @@ mod tests {
     }
 }
 
+make_path_parts!(ClassCreationsPath => "/v1/class/{}/creations" => ClassId);
+make_path_parts!(ClassCreationPath => "/v1/class/{}/creations/{}" => ClassId, JigId);
+make_path_parts!(ClassCreationApprovePath => "/v1/class/{}/creations/{}/approve" => ClassId, JigId);
+make_path_parts!(ClassCreationStopSharingPath => "/v1/class/{}/creations/{}/stop-sharing" => ClassId, JigId);
+make_path_parts!(ClassCreationFeedbackPath => "/v1/class/{}/creations/{}/feedback" => ClassId, JigId);
+make_path_parts!(ClassCreationFeedbackItemPath => "/v1/class/{}/creations/{}/feedback/{}" => ClassId, JigId, FeedbackId);
 make_path_parts!(ClassCreationPlayPath => "/v1/class/{}/creations/{}/play" => ClassId, JigId);

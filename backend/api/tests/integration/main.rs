@@ -11,6 +11,7 @@ mod circle;
 mod class;
 mod class_given;
 mod course;
+mod creation;
 mod fixture;
 mod helpers;
 mod image;

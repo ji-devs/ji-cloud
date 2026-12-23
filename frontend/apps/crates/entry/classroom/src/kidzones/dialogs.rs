@@ -59,6 +59,9 @@ impl KidZones {
                 false,
                 state.render_instructions(class, given),
             ),
+            Dialog::Feedback(class, form) => {
+                ("Your feedback", false, state.render_feedback(class, form))
+            }
         };
         html!("dialog" => HtmlDialogElement, {
             .class_signal("wide-dialog", futures_signals::signal::always(wide))

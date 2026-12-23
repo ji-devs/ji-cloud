@@ -25,6 +25,7 @@ pub fn configure(config: &mut ServiceConfig) {
             .finish()
     }
     config
+        .route("/kids/family", web::get().to(spa::family_template))
         .route("/kids/{path:.*}", web::get().to(spa::kids_template))
         .route("/kids", web::get().to(spa::kids_template))
         .route(

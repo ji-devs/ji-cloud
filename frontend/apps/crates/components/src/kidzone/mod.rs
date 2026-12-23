@@ -3,3 +3,4 @@
 pub mod art;
 pub mod cards;
 pub mod hebrew_keys;
+pub mod student_jig;

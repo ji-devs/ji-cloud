@@ -257,6 +257,12 @@ impl AssetPlayerOptions {
         }
     }
 
+    /// Whether an author is trying a draft. The JIGs that students make are always drafts, so for
+    /// whoever they're shared with it isn't a preview.
+    pub fn is_preview(&self) -> bool {
+        self.is_draft() && !matches!(self, Self::Jig(options) if options.is_student)
+    }
+
     pub fn default_from_id(asset_id: &AssetId) -> Self {
         match asset_id {
             AssetId::JigId(_) => Self::Jig(Default::default()),

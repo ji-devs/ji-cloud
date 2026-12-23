@@ -8,7 +8,6 @@ mod pictures;
 use std::{cell::RefCell, rc::Rc};
 
 use cards::{Row, Sides};
-pub(super) use dom::{activity_picture, render_player};
 use futures_signals::{
     signal::{Mutable, Signal},
     signal_vec::{MutableVec, SignalVecExt},

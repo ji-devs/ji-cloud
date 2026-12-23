@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect student_jig.jig_id as \"id: JigId\",\n       student_jig.student_id as \"student_id: StudentId\",\n       data.display_name as \"title!\",\n       module.kind as \"kind!: ModuleKind\",\n       student_jig.state as \"state: StudentJigState\",\n       coalesce(student_jig.submitted_at, student_jig.updated_at) as \"shown_at!\",\n       case when student_jig.family_expires_at > now() then student_jig.family_token end\n           as \"family_token: FamilyToken\"\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student.class_id = $1 and student_jig.state <> $2\norder by 6 desc, student_jig.jig_id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: JigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "jig_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "student_id: StudentId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "student_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind!: ModuleKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state: StudentJigState",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "shown_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "family_token: FamilyToken",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "e4590c07e6d2f685b4832805e36a5ebb1954e056d3d88942f317b6616c05c6ea"
+}

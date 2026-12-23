@@ -12,7 +12,6 @@ use futures_signals::{
     map_ref,
     signal::{Mutable, SignalExt},
 };
-use gloo_timers::future::TimeoutFuture;
 use shared::domain::{
     asset::DraftOrLive,
     class::{ClassId, GivenJig, MAX_INSTRUCTIONS_CHARS},
@@ -24,7 +23,6 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
 use super::{
-    actions::focused,
     api,
     dom::{icon, pressed},
     state::{Dialog, KidZones, Load},
@@ -56,19 +54,9 @@ impl KidZones {
             Err(refusal) => Load::Refused(refusal),
         };
         let first = matches!(self.given.replace(jigs), Load::Loading);
-        if first {
-            return;
+        if !first {
+            self.refocus(&self.given_heading);
         }
-        // The list is drawn again, so a button in it that had focus is gone
-        let state = Rc::clone(self);
-        spawn_local(async move {
-            TimeoutFuture::new(100).await;
-            if focused().map_or(true, |element| element.tag_name() == "BODY") {
-                if let Some(heading) = &*state.given_heading.borrow() {
-                    let _ = heading.focus();
-                }
-            }
-        });
     }
 
     fn start_giving(self: &Rc<Self>, class: ClassId) {

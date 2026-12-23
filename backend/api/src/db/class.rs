@@ -307,6 +307,7 @@ pub async fn archive(db: &PgPool, teacher: UserId, id: ClassId) -> Result<(), Er
     .execute(&mut *txn)
     .await?;
     super::student::end_class_sessions(&mut txn, id.0).await?;
+    super::creation::close_class_links(&mut txn, id).await?;
     txn.commit().await?;
     Ok(())
 }

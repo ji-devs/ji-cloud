@@ -19,6 +19,7 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="curation"></a>Curation | Admin review of an asset: per-field checks, a status and comments | `*_curation_data`, admin app |
 | <a id="premium"></a>Premium | Content, images or themes that only paid plans can use | `*_admin_data.is_premium`, `image_metadata.is_premium` |
 | <a id="jig-code"></a>JIG code | A 6-digit code a teacher creates so students can play without accounts | `jig_code`, `jig_code_session` |
+| Family link | Lets anyone who has it play one approved student JIG, for a year; see [authentication](../../backend/auth.md#jigs-students-make) | `student_jig.family_token` |
 | <a id="gated-jig"></a>Gated JIG | A JIG made by a student. Its id opens it for nobody; see [authentication](../../backend/auth.md#jigs-students-make) | `jig.gated`, `student_jig` |
 | <a id="circle"></a>Circle | A community group that users create and join | `circle`, `circle_member` |
 | <a id="public-user"></a>Public user | The community-facing profile of a user, with followers | `public_user`, `user_follow` |

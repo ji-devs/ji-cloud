@@ -6,13 +6,16 @@ use shared::domain::{
     class::{ClassId, StudentId},
     jig::{JigId, JigPlayerSettings},
     module::{ModuleBody, ModuleKind},
-    student::{StudentJig, StudentJigListResponse, StudentJigState, StudentJigSummary},
+    student::{
+        FamilyToken, StudentJig, StudentJigListResponse, StudentJigState, StudentJigSummary,
+    },
     user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
+    creation,
     jig::{create_jig_data, module, within_jig_limit, CreateJigError},
     student_media,
 };
@@ -47,15 +50,16 @@ where student.id = $1
     let can_create = within_jig_limit(&mut txn, class.teacher, None).await?;
     txn.commit().await?;
 
-    let jigs = sqlx::query_as!(
-        StudentJigSummary,
+    let rows = sqlx::query!(
         r#"
 select student_jig.jig_id as "id: JigId",
        data.display_name as "title!",
        module.kind as "kind!: ModuleKind",
        student_jig.state as "state: StudentJigState",
        module.is_complete as "complete!",
-       student_jig.updated_at
+       student_jig.updated_at,
+       case when student_jig.family_expires_at > now() then student_jig.family_token end
+           as "family_token: FamilyToken"
 from student_jig
 join jig on jig.id = student_jig.jig_id
 join jig_data data on data.id = jig.draft_id
@@ -67,6 +71,21 @@ order by student_jig.updated_at desc, student_jig.jig_id
     )
     .fetch_all(db)
     .await?;
+    let ids: Vec<JigId> = rows.iter().map(|row| row.id).collect();
+    let mut feedback = creation::feedback(db, &ids).await?;
+    let jigs = rows
+        .into_iter()
+        .map(|row| StudentJigSummary {
+            feedback: feedback.remove(&row.id).unwrap_or_default(),
+            id: row.id,
+            title: row.title,
+            kind: row.kind,
+            state: row.state,
+            complete: row.complete,
+            updated_at: row.updated_at,
+            family_token: row.family_token,
+        })
+        .collect();
     Ok(StudentJigListResponse {
         jigs,
         modules: class.modules,
@@ -99,6 +118,9 @@ where student_jig.jig_id = $1 and student_jig.student_id = $2
             state: row.state,
             complete: row.is_complete,
             updated_at: row.updated_at,
+            // Only the list shows these
+            feedback: Vec::new(),
+            family_token: None,
         },
         body: ModuleBody::transform_response_kind(row.contents, row.kind)?,
     })
@@ -194,7 +216,8 @@ for update
     .ok_or(Error::NotFound)
 }
 
-/// Any save makes it a draft again, so the teacher only ever sees what the student showed them.
+/// Any save makes it a draft again and closes the family link, so other people only ever see what
+/// the teacher approved, and the teacher only what the student showed them.
 /// The class's modules aren't checked: turning one off doesn't take away what was already made.
 pub async fn save(
     db: &PgPool,
@@ -240,7 +263,8 @@ from jig where jig.id = $1 and jig_data.id = jig.draft_id
     sqlx::query!(
         r#"
 update student_jig
-set state = $2, version = version + 1, submitted_at = null, updated_at = now()
+set state = $2, version = version + 1, submitted_at = null, updated_at = now(),
+    family_token = null, family_expires_at = null
 where jig_id = $1
 "#,
         id.0,

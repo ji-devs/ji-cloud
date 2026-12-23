@@ -37,7 +37,7 @@ use crate::{
 };
 
 /// The player's address with a pass for one viewer.
-fn play(
+pub(super) fn play(
     settings: &RuntimeSettings,
     jig: JigId,
     viewer: Viewer,

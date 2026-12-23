@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use components::{
-    kidzone::hebrew_keys,
-    player_popup::{PlayerPopup, PreviewPopupCallbacks},
+use components::kidzone::{
+    hebrew_keys,
+    student_jig::{activity_picture, render_player},
 };
 use dominator::{clone, events, html, with_node, Dom, EventOptions};
 use futures_signals::{
@@ -12,15 +12,10 @@ use futures_signals::{
 };
 use gloo_timers::future::TimeoutFuture;
 use shared::domain::{
-    asset::DraftOrLive,
-    jig::JigId,
     module::ModuleKind,
-    student::{StudentJigPlay, StudentJigState, MAX_STUDENT_JIG_TITLE_CHARS},
+    student::{StudentJigState, MAX_STUDENT_JIG_TITLE_CHARS},
 };
-use utils::{
-    asset::JigPlayerOptions,
-    events::{BeforeUnload, Cancel},
-};
+use utils::events::{BeforeUnload, Cancel};
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlDialogElement, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
@@ -87,7 +82,7 @@ impl Studio {
                     Window::Leave => state.render_leave(),
                     Window::Picture(picker) => picker.render(&state),
                     Window::Play(id, play) => {
-                        render_player(id, play, clone!(state => move || state.window.set(None)))
+                        render_player(id, play.url, clone!(state => move || state.window.set(None)))
                     }
                 })
             })))
@@ -512,14 +507,6 @@ impl Studio {
     }
 }
 
-/// Jigzi's own picture of an activity.
-pub(in crate::kidzone) fn activity_picture(kind: ModuleKind) -> Dom {
-    html!("img-ui", {
-        .prop("path", format!("entry/jig/modules/large/{}.svg", kind.as_str()))
-        .attr("aria-hidden", "true")
-    })
-}
-
 type RowIndex = ReadOnlyMutable<Option<usize>>;
 
 /// Says which row something is in, also after another row is removed.
@@ -527,27 +514,6 @@ fn row_label(index: &RowIndex, what: &'static str) -> impl Signal<Item = Option<
     index
         .signal()
         .map(move |index| Some(format!("Row {}, {what}", index? + 1)))
-}
-
-/// Plays a JIG that a student made.
-pub(in crate::kidzone) fn render_player(
-    id: JigId,
-    play: StudentJigPlay,
-    on_close: impl Fn() + 'static,
-) -> Dom {
-    let options = JigPlayerOptions {
-        draft_or_live: DraftOrLive::Draft,
-        is_student: true,
-        quota: false,
-        ..Default::default()
-    };
-    PlayerPopup::new_signed_url(
-        id.into(),
-        play.url,
-        options.into(),
-        PreviewPopupCallbacks::new(on_close),
-    )
-    .render(None)
 }
 
 /// Marks the field that the Hebrew keyboard types into: the last one that was used.

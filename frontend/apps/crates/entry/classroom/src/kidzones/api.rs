@@ -5,14 +5,20 @@ use shared::{
     domain::{
         asset::{DraftOrLive, PrivacyLevel, UserOrMe},
         class::{
-            Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassDeletePath,
-            ClassGetPath, ClassGivePath, ClassGivenListPath, ClassGivenNewCodePath,
-            ClassGivenUpdatePath, ClassId, ClassListPath, ClassSummary, ClassTakeBackPath,
-            ClassUpdatePath, ClassUpdateRequest, GiveJigRequest, GivenJig, GivenJigId,
-            GivenJigUpdateRequest, Student, StudentDeletePath, StudentId, StudentNewPasswordPath,
-            StudentUpdatePath, StudentUpdateRequest, StudentsAddPath, StudentsAddRequest,
+            Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassCreationApprovePath,
+            ClassCreationFeedbackItemPath, ClassCreationFeedbackPath, ClassCreationPath,
+            ClassCreationPlayPath, ClassCreationStopSharingPath, ClassCreationsPath,
+            ClassDeletePath, ClassGetPath, ClassGivePath, ClassGivenListPath,
+            ClassGivenNewCodePath, ClassGivenUpdatePath, ClassId, ClassListPath, ClassSummary,
+            ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest, GiveJigRequest, GivenJig,
+            GivenJigId, GivenJigUpdateRequest, Student, StudentDeletePath, StudentId,
+            StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest, StudentsAddPath,
+            StudentsAddRequest,
         },
         jig::{JigBrowsePath, JigBrowseQuery, JigId, JigResponse, JigSearchPath, JigSearchQuery},
+        student::{
+            ApproveCreationRequest, ClassCreation, FeedbackId, FeedbackRequest, StudentJigPlay,
+        },
     },
 };
 use utils::prelude::ApiEndpointExt;
@@ -30,6 +36,8 @@ pub enum Refusal {
     NotFound,
     /// The class is archived
     Archived,
+    /// The student changed the JIG since the teacher played it
+    Changed,
     /// Anything else, including being offline
     Failed,
 }
@@ -41,6 +49,7 @@ impl Refusal {
             403 | 501 => Self::NotAvailable,
             404 => Self::NotFound,
             409 => Self::Archived,
+            412 => Self::Changed,
             _ => Self::Failed,
         }
     }
@@ -51,6 +60,7 @@ impl Refusal {
             Self::NotAvailable => "ClassMate isn’t open for your account yet.",
             Self::NotFound => "We couldn’t find that KidZone. It may have been deleted.",
             Self::Archived => "This KidZone is archived, so it can’t be changed.",
+            Self::Changed => "That changed in the meantime. Try again.",
             Self::Failed => "That didn’t work. Check your connection and try again.",
         }
     }
@@ -145,6 +155,52 @@ pub async fn take_back(id: ClassId, given: GivenJigId) -> Result<()> {
 
 pub async fn new_given_code(id: ClassId, given: GivenJigId) -> Result<GivenJig> {
     call!(class::NewGivenCode, ClassGivenNewCodePath(id, given), None)
+}
+
+pub async fn creations(id: ClassId) -> Result<Vec<ClassCreation>> {
+    call!(class::ListCreations, ClassCreationsPath(id), None).map(|res| res.creations)
+}
+
+pub async fn play_creation(id: ClassId, jig: JigId) -> Result<StudentJigPlay> {
+    call!(class::PlayCreation, ClassCreationPlayPath(id, jig), None)
+}
+
+pub async fn approve_creation(id: ClassId, jig: JigId, version: i32) -> Result<()> {
+    let req = ApproveCreationRequest { version };
+    call!(
+        class::ApproveCreation,
+        ClassCreationApprovePath(id, jig),
+        Some(req)
+    )
+}
+
+pub async fn stop_sharing(id: ClassId, jig: JigId) -> Result<()> {
+    call!(
+        class::StopSharing,
+        ClassCreationStopSharingPath(id, jig),
+        None
+    )
+}
+
+pub async fn delete_creation(id: ClassId, jig: JigId) -> Result<()> {
+    call!(class::DeleteCreation, ClassCreationPath(id, jig), None)
+}
+
+pub async fn add_feedback(id: ClassId, jig: JigId, req: FeedbackRequest) -> Result<()> {
+    call!(
+        class::AddFeedback,
+        ClassCreationFeedbackPath(id, jig),
+        Some(req)
+    )
+    .map(|_| ())
+}
+
+pub async fn delete_feedback(id: ClassId, jig: JigId, feedback: FeedbackId) -> Result<()> {
+    call!(
+        class::DeleteFeedback,
+        ClassCreationFeedbackItemPath(id, jig, feedback),
+        None
+    )
 }
 
 /// A page of published JIGs, and how many pages there are.

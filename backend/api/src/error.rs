@@ -757,6 +757,8 @@ pub enum Class {
     ProRequired,
     /// The class is archived, so it can't be changed
     Archived,
+    /// The student changed the JIG after the teacher opened it: 412
+    Outdated,
     /// No `CLASS_PASSWORD_KEY`: 501
     Disabled,
     InternalServerError(anyhow::Error),
@@ -779,6 +781,10 @@ impl Into<actix_web::Error> for Class {
                 "pro_required".to_owned(),
             ),
             Self::Archived => (http::StatusCode::CONFLICT, "class_archived".to_owned()),
+            Self::Outdated => (
+                http::StatusCode::PRECONDITION_FAILED,
+                "jig_changed".to_owned(),
+            ),
             Self::Disabled => return BasicError::new(http::StatusCode::NOT_IMPLEMENTED).into(),
             Self::InternalServerError(e) => return ise(e),
         };
