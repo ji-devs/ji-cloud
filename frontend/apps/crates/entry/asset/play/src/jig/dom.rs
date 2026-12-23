@@ -265,6 +265,7 @@ impl JigPlayer {
                                                 url.search_params().set(utils::iframe::ASSESS_REVIEW_DEAL_PARAM, &deal);
                                                 url.search_params().set(utils::iframe::ASSESS_REVIEW_SEED_PARAM, &seed.to_string());
                                             }
+                                            utils::jig_pass::add_to(&url);
                                             url.href()
                                         },
                                     }

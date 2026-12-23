@@ -57,6 +57,9 @@ pub async fn get(
 ) -> anyhow::Result<(String, ResourceTypeId, ResourceContent), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    if super::is_gated(&mut txn, jig_id).await? {
+        return Err(error::NotFound::ResourceNotFound);
+    }
     let (draft_id, live_id) = super::get_draft_and_live_ids(&mut txn, jig_id)
         .await
         .ok_or(error::NotFound::ResourceNotFound)?;

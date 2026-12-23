@@ -461,3 +461,5 @@ mod tests {
         assert_eq!(ClassCode(4518).to_string(), "004518");
     }
 }
+
+make_path_parts!(ClassCreationPlayPath => "/v1/class/{}/creations/{}/play" => ClassId, JigId);

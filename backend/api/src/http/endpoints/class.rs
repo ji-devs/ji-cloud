@@ -34,7 +34,7 @@ fn invalid(err: ClassValidationError) -> Error {
 }
 
 /// The signed-in teacher and the encryption key, or why they can't use ClassMate.
-async fn teacher<'a>(
+pub(super) async fn teacher<'a>(
     db: &PgPool,
     settings: &'a RuntimeSettings,
     auth: &TokenUser,

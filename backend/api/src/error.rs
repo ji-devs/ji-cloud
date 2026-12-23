@@ -828,6 +828,43 @@ impl Into<actix_web::Error> for Student {
     }
 }
 
+/// Errors from the routes for JIGs that students make.
+#[derive(Debug)]
+pub enum StudentJig {
+    BadRequest(String),
+    /// The class doesn't have this activity
+    ModuleOff,
+    /// The teacher's plan has no room for more JIGs: 402
+    AskTeacher,
+    NotFound,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for StudentJig {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for StudentJig {
+    fn into(self) -> actix_web::Error {
+        let (status, message) = match self {
+            Self::BadRequest(message) => (http::StatusCode::BAD_REQUEST, message),
+            Self::ModuleOff => (
+                http::StatusCode::FORBIDDEN,
+                "This class doesn't have this activity".into(),
+            ),
+            Self::AskTeacher => (
+                http::StatusCode::PAYMENT_REQUIRED,
+                "Ask your teacher".into(),
+            ),
+            Self::NotFound => (http::StatusCode::NOT_FOUND, "Resource Not Found".into()),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message).into()
+    }
+}
+
 /// Errors from the tracing alphabet endpoints.
 pub enum TracingAlphabet {
     /// The request failed validation

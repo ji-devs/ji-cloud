@@ -23,8 +23,10 @@ use std::collections::HashMap;
 use tracing::{instrument, Instrument};
 use uuid::Uuid;
 
+use self::access::{Access, JigPass};
 use crate::error;
 
+pub(crate) mod access;
 pub(crate) mod additional_resource;
 pub(crate) mod assess_review;
 pub(crate) mod codes;
@@ -33,7 +35,7 @@ pub(crate) mod module;
 pub(crate) mod report;
 
 /// Serialize quota checks with the write so concurrent requests cannot exceed the limit.
-async fn within_jig_limit(
+pub(super) async fn within_jig_limit(
     txn: &mut PgConnection,
     user_id: UserId,
     publishing: Option<JigId>,
@@ -222,7 +224,13 @@ pub async fn get_one(
     id: JigId,
     draft_or_live: DraftOrLive,
     user_id: Option<UserId>,
+    pass: Option<&JigPass>,
 ) -> anyhow::Result<Option<JigResponse>> {
+    let access = access::access(pool, id, draft_or_live, pass).await?;
+    if access == Access::Refused {
+        return Ok(None);
+    }
+
     let res = sqlx::query!( //language=SQL
         r#"
 with cte as (
@@ -417,7 +425,16 @@ from jig_data
         matched_activity: None,
     });
 
-    Ok(jig)
+    // A student's JIG has the teacher as its author, which the family isn't told
+    Ok(match access {
+        Access::Student => jig.map(|jig| JigResponse {
+            creator_id: None,
+            author_id: None,
+            author_name: None,
+            ..jig
+        }),
+        _ => jig,
+    })
 }
 
 #[instrument(skip(db))]
@@ -458,6 +475,7 @@ from jig
          inner join unnest($1::uuid[])
     with ordinality t(id, ord) using (id)
     inner join jig_admin_data "admin" on admin.jig_id = jig.id
+    where not jig.gated
     order by ord asc
     "#,
         &ids.iter().map(|i| i.0).collect::<Vec<Uuid>>(),
@@ -679,7 +697,8 @@ with cte as (
           inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
           left join jig_admin_data "admin" on admin.jig_id = jig.id
           left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-    where (author_id = $1 or $1 is null)
+    where not jig.gated
+        and (author_id = $1 or $1 is null)
         and (jd.draft_or_live = $2 or $2 is null)
         and (blocked = $3 or $3 is null)
         and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
@@ -1276,7 +1295,8 @@ pub async fn filtered_count(
                   inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1 or $1 is null)
+            where not jig.gated
+                and (jd.draft_or_live = $1 or $1 is null)
                 and (author_id = $2 or $2 is null)
                 and (blocked = $3 or $3 is null)
                 and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
@@ -1305,7 +1325,8 @@ pub async fn filtered_count(
                   inner join jig_data jd on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1 or $1 is null)
+            where not jig.gated
+                and (jd.draft_or_live = $1 or $1 is null)
               and (author_id = $2 or $2 is null)
               and (blocked = $3 or $3 is null)
               and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
@@ -1335,7 +1356,7 @@ pub async fn count(db: &PgPool, privacy_level: PrivacyLevel) -> sqlx::Result<u64
 select count(*) as "count!: i64"
 from jig_data
 inner join jig on jig.live_id = jig_data.id
-where (privacy_level = coalesce($1, privacy_level))
+where not jig.gated and (privacy_level = coalesce($1, privacy_level))
 "#,
         privacy_level as i16,
     )
@@ -1633,6 +1654,10 @@ pub async fn clone_jig(
         .await
         .ok_or(error::CloneDraft::ResourceNotFound)?;
 
+    if is_gated(&mut txn, parent).await? {
+        return Err(error::CloneDraft::ResourceNotFound);
+    }
+
     let mut stable_id_map = HashMap::new();
 
     let new_draft_id = clone_data(&mut txn, &draft_id, DraftOrLive::Draft, |old_stable_id| {
@@ -1685,6 +1710,16 @@ values ($1, 0)
     txn.commit().await?;
 
     Ok(new_jig.id)
+}
+
+/// Whether this is a student's JIG: see [`access`].
+pub async fn is_gated(conn: &mut PgConnection, id: JigId) -> sqlx::Result<bool> {
+    Ok(
+        sqlx::query_scalar!("select gated from jig where id = $1", id.0)
+            .fetch_optional(conn)
+            .await?
+            .unwrap_or(false),
+    )
 }
 
 pub async fn jig_play(db: &PgPool, jig_id: JigId) -> anyhow::Result<()> {
@@ -1789,7 +1824,7 @@ pub async fn update_admin_data(
 
     let blocked = admin_data.blocked.into_option();
 
-    sqlx::query!(
+    let updated = sqlx::query!(
         // language=SQL
         r#"
 update jig_admin_data
@@ -1799,7 +1834,7 @@ set
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium),
     requires_signature = coalesce($6, requires_signature)
-where jig_id = $1
+where jig_id = $1 and not exists (select 1 from jig where id = $1 and gated)
 "#,
         jig_id.0,
         admin_data.rating.into_option() as Option<JigRating>,
@@ -1809,7 +1844,11 @@ where jig_id = $1
         admin_data.requires_signature.into_option(),
     )
     .execute(&mut *txn)
-    .await?;
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        return Err(error::NotFound::ResourceNotFound);
+    }
 
     if blocked.is_some() {
         sqlx::query!(
@@ -1882,6 +1921,7 @@ set author_id = $1,
     creator_id = $1
 where (creator_id = $2 or author_id = $2)
 and id = any($3)
+and not gated
 returning live_id
         "#,
         to.0,
@@ -2317,6 +2357,7 @@ select exists(select 1 from user_scope where user_id = $1) as "authed!"
     Ok(())
 }
 
+/// Whether a user may change a JIG. Never a student's JIG, not even their teacher or an admin.
 pub async fn authz(db: &PgPool, user_id: UserId, jig_id: Option<JigId>) -> Result<(), error::Auth> {
     let authed = match jig_id {
         None => {
@@ -2339,12 +2380,14 @@ select exists(select 1 from user_scope where user_id = $1 and scope = any($2)) a
             sqlx::query!(
                 //language=SQL
                 r#"
-select exists (
-    select 1 from user_scope where user_id = $1 and scope = any($2)
-) or (
-    exists (select 1 from user_scope where user_id = $1 and scope = $3) and
-    not exists (select 1 from jig where jig.id = $4 and jig.author_id <> $1)
-) as "authed!"
+select (
+    exists (
+        select 1 from user_scope where user_id = $1 and scope = any($2)
+    ) or (
+        exists (select 1 from user_scope where user_id = $1 and scope = $3) and
+        not exists (select 1 from jig where jig.id = $4 and jig.author_id <> $1)
+    )
+) and not exists (select 1 from jig where jig.id = $4 and jig.gated) as "authed!"
 "#,
                 user_id.0,
                 &[UserScope::Admin as i16, UserScope::AdminAsset as i16,][..],
@@ -2417,7 +2460,7 @@ pub async fn jigs_export(db: &sqlx::PgPool) -> anyhow::Result<Vec<AdminJigExport
                   inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1)
+            where not jig.gated and (jd.draft_or_live = $1)
             group by updated_at, created_at, jig.published_at, admin.jig_id
         ),
         cte1 as (

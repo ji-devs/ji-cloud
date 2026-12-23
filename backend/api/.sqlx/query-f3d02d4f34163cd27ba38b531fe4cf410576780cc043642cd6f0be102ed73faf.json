@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into jig_play_count (jig_id, play_count) values ($1, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3d02d4f34163cd27ba38b531fe4cf410576780cc043642cd6f0be102ed73faf"
+}

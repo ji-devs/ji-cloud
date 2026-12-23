@@ -21,7 +21,10 @@ use crate::{
     storage::load_csrf_token,
     unwrap::UnwrapJiExt,
 };
-use shared::{api::ApiEndpoint, domain::auth::CSRF_HEADER_NAME};
+use shared::{
+    api::ApiEndpoint,
+    domain::{auth::CSRF_HEADER_NAME, student::JIG_PASS_HEADER},
+};
 
 use super::init::settings::SETTINGS;
 use async_trait::async_trait;
@@ -168,9 +171,15 @@ pub trait ApiEndpointExt {
     ) -> (ApiResult<Self::Res, Self::Err>, u16) {
         let (url, data) = api_get_query(&path.get_filled(), Self::EXT_METHOD, data);
 
-        let res = fetch_with_data(&url, Self::EXT_METHOD.as_str(), false, data)
-            .await
-            .unwrap_ji();
+        let method = Self::EXT_METHOD.as_str();
+        let res = match crate::jig_pass::get() {
+            Some(pass) => {
+                fetch_with_headers_and_data(&url, method, false, &[(JIG_PASS_HEADER, &pass)], data)
+                    .await
+            }
+            None => fetch_with_data(&url, method, false, data).await,
+        }
+        .unwrap_ji();
 
         let status = res.status();
 

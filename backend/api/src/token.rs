@@ -15,7 +15,10 @@ use sqlx::PgPool;
 use tracing::instrument;
 use uuid::Uuid;
 
-use crate::error::{self, BasicError};
+use crate::{
+    db::jig::access::JigPass,
+    error::{self, BasicError},
+};
 
 const AUTHORIZED_FOOTER: &str = "authorized";
 
@@ -276,6 +279,26 @@ pub fn create_player_session_instance_token(
         .set_subject(&session_instance_id.to_string())
         .build()
         .map_err(|err| anyhow::anyhow!("failed to create player session instance token: {}", err))
+}
+
+const JIG_PASS_FOOTER: &str = "jig-pass";
+/// A pass is checked against the JIG and its viewer on every request, so this only tidies up.
+const JIG_PASS_DURATION_HOURS: i64 = 8;
+
+pub fn create_jig_pass(token_secret: &[u8; 32], pass: &JigPass) -> anyhow::Result<String> {
+    let now = Utc::now();
+    PasetoBuilder::new()
+        .set_expiration(&(now + Duration::hours(JIG_PASS_DURATION_HOURS)))
+        .set_encryption_key(token_secret)
+        .set_footer(JIG_PASS_FOOTER)
+        .set_claim("pass", serde_json::to_value(pass)?)
+        .build()
+        .map_err(|err| anyhow::anyhow!("failed to create a JIG pass: {err}"))
+}
+
+pub fn read_jig_pass(token_secret: &[u8; 32], token: &str) -> Option<JigPass> {
+    let mut claims = validate_token(token, Some(JIG_PASS_FOOTER), token_secret).ok()?;
+    serde_json::from_value(claims.get_mut("pass")?.take()).ok()
 }
 
 #[instrument(skip_all)]

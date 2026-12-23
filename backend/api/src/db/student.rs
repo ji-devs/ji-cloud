@@ -16,7 +16,7 @@ use crate::{
 };
 
 /// Signed out after this long without a request
-const IDLE: Duration = Duration::hours(1);
+pub const IDLE: Duration = Duration::hours(1);
 /// Signed out after this long whatever happens
 pub const LONGEST: Duration = Duration::hours(8);
 
@@ -215,9 +215,9 @@ async fn start_session(txn: &mut PgConnection, student: StudentId) -> anyhow::Re
     Ok(token)
 }
 
-/// The student a session belongs to, if it still works. Counts as activity.
-pub async fn use_session(db: &PgPool, token: &str) -> sqlx::Result<Option<StudentId>> {
-    sqlx::query_scalar!(
+/// The student a session belongs to and the session's id, if it still works. Counts as activity.
+pub async fn use_session(db: &PgPool, token: &str) -> sqlx::Result<Option<(StudentId, Uuid)>> {
+    let session = sqlx::query!(
         r#"
 update student_session
 set last_used = now()
@@ -228,13 +228,14 @@ where student_session.token_hash = $1
   and student_session.last_used > $2
   and s.id = student_session.student_id
   and class.archived_at is null
-returning s.id as "id: StudentId"
+returning s.id as "student: StudentId", student_session.id as session
 "#,
         hash_token(token),
         Utc::now() - IDLE,
     )
     .fetch_optional(db)
-    .await
+    .await?;
+    Ok(session.map(|row| (row.student, row.session)))
 }
 
 pub async fn sign_out(db: &PgPool, token: &str) -> sqlx::Result<()> {

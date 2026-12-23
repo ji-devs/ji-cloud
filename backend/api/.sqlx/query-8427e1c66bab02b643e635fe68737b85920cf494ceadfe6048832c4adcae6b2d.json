@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select gated from jig where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gated",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig",
+            "name": "gated"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8427e1c66bab02b643e635fe68737b85920cf494ceadfe6048832c4adcae6b2d"
+}

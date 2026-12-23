@@ -256,6 +256,7 @@ pub fn build(
             .configure(endpoints::circle::configure)
             .configure(endpoints::class::configure)
             .configure(endpoints::student::configure)
+            .configure(endpoints::student_jig::configure)
             .configure(endpoints::tracing_alphabet::configure)
             .configure(endpoints::word_puzzles::configure)
             .configure(endpoints::assess_review::configure)

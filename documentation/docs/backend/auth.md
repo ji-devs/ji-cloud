@@ -42,7 +42,19 @@ Students sign in at `/kids` with their class code, name and four-digit password,
 - A session ends after **1 hour** without a request, and after **8 hours** at most. A new password, removing the student, and archiving or deleting the class end it right away.
 - Five wrong passwords for one student mean a one-minute wait (**423**). 100 wrong codes and passwords from one network in 15 minutes mean a wait for that network (**429**).
 - The network is the last address in `X-Forwarded-For`, which is the one Google adds. Earlier entries come from the visitor and can be faked. Putting a load balancer or CDN in front of the API changes which entry is right.
-- The pages server leaves Google's tags, Hotjar and HubSpot out of `/kids`, because it shows children's names.
+- Nothing on `/kids` goes to outside services, because it shows children's names. The pages server leaves out Google's tags, Hotjar and HubSpot, and the apps don't start Mixpanel. The same goes for the player when it plays a student's own JIG.
+
+### JIGs students make
+
+A student's JIG is an ordinary row in `jig`, with the teacher as its author and `jig.gated` set. Ordinary drafts can be opened by anyone who has the id. A gated JIG can't, and its id gives no access to anyone, including its teacher and admins.
+
+- The only routes that work are the student's (`/v1/kids/jigs`), the teacher's (`/v1/class/{}/creations/{}/play`) and the admin's (`/v1/admin/student-jigs/{}/play`). Each checks who is asking.
+- To play one, the route returns a player address that ends in `#pass=<token>`. The player removes the pass from the address and sends it in the `x-jig-pass` header. A pass is encrypted, names one JIG and one viewer, and lasts 8 hours.
+- The API looks the viewer up again on **every** request (`db/jig/access.rs`). Signing out, editing the JIG or removing the student therefore stops a pass at once.
+- The teacher and admins can open only what has been submitted. Each admin view is recorded in `student_jig_admin_view`.
+- The JIG has only a draft. It can't be published, copied, given a play code, reported, moved to another author or listed.
+
+A new route or query that reads or changes a JIG by id must refuse gated ones, unless it goes through `access`. Add it to the table in `backend/api/tests/integration/student_jig.rs`, which tries every such route as every kind of visitor.
 
 ## Signed play links
 

@@ -28,7 +28,7 @@ use uuid::Uuid;
 use crate::{
     db::{self, jig::CreateJigError},
     error,
-    extractor::{get_user_id, ScopeAdmin, TokenUser, TokenUserWithScope},
+    extractor::{get_user_id, OptionalJigPass, ScopeAdmin, TokenUser, TokenUserWithScope},
     service::ServiceData,
     share_url, trending,
 };
@@ -89,18 +89,25 @@ async fn create(
     ))
 }
 
-#[instrument(skip(db, settings, auth))]
+#[instrument(skip(db, settings, auth, pass))]
 async fn get_live(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     auth: Option<TokenUser>,
+    pass: OptionalJigPass,
     path: web::Path<JigId>,
 ) -> Result<Json<<jig::GetLive as ApiEndpoint>::Res>, error::NotFound> {
     let user_id = get_user_id(&auth);
 
-    let mut jig_response = db::jig::get_one(&db, path.into_inner(), DraftOrLive::Live, user_id)
-        .await?
-        .ok_or(error::NotFound::ResourceNotFound)?;
+    let mut jig_response = db::jig::get_one(
+        &db,
+        path.into_inner(),
+        DraftOrLive::Live,
+        user_id,
+        pass.get(),
+    )
+    .await?
+    .ok_or(error::NotFound::ResourceNotFound)?;
 
     share_url::add_share_url_to_jig(&settings, &mut jig_response);
 
@@ -111,13 +118,20 @@ async fn get_draft(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     auth: Option<TokenUser>,
+    pass: OptionalJigPass,
     path: web::Path<JigId>,
 ) -> Result<Json<<jig::GetDraft as ApiEndpoint>::Res>, error::NotFound> {
     let user_id = get_user_id(&auth);
 
-    let mut jig_response = db::jig::get_one(&db, path.into_inner(), DraftOrLive::Draft, user_id)
-        .await?
-        .ok_or(error::NotFound::ResourceNotFound)?;
+    let mut jig_response = db::jig::get_one(
+        &db,
+        path.into_inner(),
+        DraftOrLive::Draft,
+        user_id,
+        pass.get(),
+    )
+    .await?
+    .ok_or(error::NotFound::ResourceNotFound)?;
 
     share_url::add_share_url_to_jig(&settings, &mut jig_response);
 
@@ -581,7 +595,7 @@ async fn get_share_url(
 ) -> Result<Json<<jig::ShareUrl as ApiEndpoint>::Res>, error::NotFound> {
     let jig_id = path.into_inner();
     let req = req.into_inner();
-    let jig_response = db::jig::get_one(&db, jig_id, DraftOrLive::Live, None)
+    let jig_response = db::jig::get_one(&db, jig_id, DraftOrLive::Live, None, None)
         .await?
         .ok_or(error::NotFound::ResourceNotFound)?;
 

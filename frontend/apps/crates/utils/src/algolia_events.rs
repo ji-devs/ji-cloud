@@ -15,6 +15,9 @@ const ALGOLIA_EVENTS_URL: &str = "https://insights.algolia.io/1/events";
 const UNAUTHENTICATED: &str = "unauthenticated-token";
 
 fn send_event(data: impl Serialize + 'static) {
+    if crate::init::is_students_page() {
+        return;
+    }
     spawn_local(async move {
         fetch_with_headers_and_data(
             ALGOLIA_EVENTS_URL,

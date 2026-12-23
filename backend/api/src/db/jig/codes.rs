@@ -61,6 +61,10 @@ pub async fn insert(
 ) -> Result<JigCodeResponse, error::JigCode> {
     let expires_at = Utc::now() + Duration::seconds(JIG_PLAYER_SESSION_VALID_DURATION_SECS as i64);
 
+    if super::is_gated(&mut *txn, jig_id).await? {
+        return Err(error::JigCode::ResourceNotFound);
+    }
+
     // Never a code that is already a play code or a class code
     let code = entry_code::reserve(&mut *txn)
         .await?

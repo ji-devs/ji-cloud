@@ -23,6 +23,7 @@ mod search_inside_jigs;
 mod service;
 mod session;
 mod student;
+mod student_jig;
 mod tracing_alphabet;
 mod user;
 

@@ -1,5 +1,6 @@
 use anyhow::Context;
 use shared::domain::{
+    asset::DraftOrLive,
     jig::{
         assess_review::{bodies, is_activity_kind, QuestionBank, ACTIVITY_KINDS},
         JigId,
@@ -10,7 +11,10 @@ use sqlx::{PgConnection, PgPool};
 use std::cmp;
 use uuid::Uuid;
 
-use super::assess_review;
+use super::{
+    access::{access, Access, JigPass},
+    assess_review,
+};
 
 /// In an Assess & Review JIG, the body to store for an activity save (see
 /// `bodies::guard_update`); `None` to store the request's body as is.
@@ -157,11 +161,16 @@ from jig_data where id = $1
         .context("not an Assess & Review activity")
 }
 
-pub async fn get_live(pool: &PgPool, id: ModuleId) -> anyhow::Result<Option<Module>> {
+pub async fn get_live(
+    pool: &PgPool,
+    id: ModuleId,
+    pass: Option<&JigPass>,
+) -> anyhow::Result<Option<Module>> {
     let module = sqlx::query!(
         //language=SQL
         r#"
-select jdm.id          as "id!: ModuleId",
+select jig.id      as "jig_id!: JigId",
+       jdm.id          as "id!: ModuleId",
        stable_id   as "stable_id!: StableModuleId",
        contents    as "body!",
        created_at  as "created_at!",
@@ -176,6 +185,12 @@ where jdm.id is not distinct from $1
     )
     .fetch_optional(pool)
     .await?;
+
+    if let Some(module) = &module {
+        if access(pool, module.jig_id, DraftOrLive::Live, pass).await? == Access::Refused {
+            return Ok(None);
+        }
+    }
 
     let map_response = |body, kind| ModuleBody::transform_response_kind(body, kind);
 
@@ -196,11 +211,16 @@ where jdm.id is not distinct from $1
     }
 }
 
-pub async fn get_draft(pool: &PgPool, id: ModuleId) -> anyhow::Result<Option<Module>> {
+pub async fn get_draft(
+    pool: &PgPool,
+    id: ModuleId,
+    pass: Option<&JigPass>,
+) -> anyhow::Result<Option<Module>> {
     let module = sqlx::query!(
         //language=SQL
         r#"
-select jdm.id      as "id!: ModuleId",
+select jig.id      as "jig_id!: JigId",
+       jdm.id      as "id!: ModuleId",
        stable_id   as "stable_id!: StableModuleId",
        contents    as "body!",
        created_at  as "created_at!",
@@ -215,6 +235,12 @@ where jdm.id is not distinct from $1
     )
     .fetch_optional(pool)
     .await?;
+
+    if let Some(module) = &module {
+        if access(pool, module.jig_id, DraftOrLive::Draft, pass).await? == Access::Refused {
+            return Ok(None);
+        }
+    }
 
     let map_response = |body, kind| ModuleBody::transform_response_kind(body, kind);
 
