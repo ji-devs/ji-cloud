@@ -8,10 +8,11 @@ use sqlx::PgPool;
 use crate::http::endpoints::scheduler::expired_emails::delete_expired_emails;
 use crate::{
     algolia::Manager,
+    db::student_media,
     error,
     extractor::UserAgent,
     jwk::{IdentityClaims, JwkVerifier},
-    service::{upload::cleaner::UploadCleaner, ServiceData},
+    service::{s3, upload::cleaner::UploadCleaner, ServiceData},
     translate::GoogleTranslate,
 };
 
@@ -41,6 +42,8 @@ async fn batch_update(
 
 async fn media_clean(
     media_upload_cleaner: ServiceData<UploadCleaner>,
+    db: Data<PgPool>,
+    s3: ServiceData<s3::Client>,
     bearer_auth: BearerAuth,
     jwks: Data<JwkVerifier>,
     user_agent: UserAgent,
@@ -57,6 +60,8 @@ async fn media_clean(
         .await?;
 
     media_upload_cleaner.spawn_cron_jobs().await?;
+    student_media::delete_unused(&db).await?;
+    student_media::delete_files(&db, &s3).await?;
 
     Ok(HttpResponse::Ok().finish())
 }

@@ -12,10 +12,11 @@ use crate::{
         StudentGivenPath, StudentGivenPlayPath, StudentGivenResponse, StudentJig,
         StudentJigAdminPlayPath, StudentJigListResponse, StudentJigPath, StudentJigPlay,
         StudentJigPlayPath, StudentJigSaveRequest, StudentJigSubmitPath, StudentJigsPath,
-        StudentMe, StudentMePath, StudentMeResponse, StudentSignInPath, StudentSignInRequest,
-        StudentSignOutPath,
+        StudentLibraryPicturesPath, StudentMe, StudentMePath, StudentMeResponse,
+        StudentPictureQuery, StudentPicturesPath, StudentPicturesResponse, StudentSignInPath,
+        StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest, StudentWebPicturesPath,
     },
-    domain::CreateResponse,
+    domain::{module::body::Image, search::WebImageSearchResponse, CreateResponse},
     error::EmptyError,
 };
 
@@ -95,4 +96,20 @@ endpoint!(
 endpoint!(
     /// Look at a JIG a student submitted, as a Jigzi admin. Recorded.
     AdminPlayJig, Post, StudentJigAdminPlayPath, () => StudentJigPlay
+);
+endpoint!(
+    /// Add a picture of the student's own. The request body is the file.
+    UploadPicture, Post, StudentPicturesPath, () => Image
+);
+endpoint!(
+    /// Look for pictures in Jigzi's library.
+    LibraryPictures, Get, StudentLibraryPicturesPath, StudentPictureQuery => StudentPicturesResponse
+);
+endpoint!(
+    /// Look for pictures on the web. Only finds ones that are safe for children.
+    WebPictures, Get, StudentWebPicturesPath, StudentPictureQuery => WebImageSearchResponse
+);
+endpoint!(
+    /// Copy a picture from the web search into Jigzi.
+    AddWebPicture, Post, StudentWebPicturesPath, StudentWebPictureRequest => Image
 );

@@ -23,10 +23,10 @@ use shared::{
 use sqlx::PgPool;
 
 use crate::{
-    db,
+    db::{self, student_media},
     error::Class as Error,
     extractor::{ScopeAdmin, TokenUser, TokenUserWithScope},
-    service::class_secret::Key,
+    service::{class_secret::Key, s3, ServiceData},
 };
 
 fn invalid(err: ClassValidationError) -> Error {
@@ -170,9 +170,11 @@ async fn delete(
     settings: Data<RuntimeSettings>,
     auth: TokenUser,
     path: Path<ClassId>,
+    s3: Option<ServiceData<s3::Client>>,
 ) -> Result<HttpResponse, Error> {
     let (user_id, _) = teacher(&db, &settings, &auth).await?;
     db::class::delete(&db, user_id, path.into_inner()).await?;
+    student_media::delete_files_soon(&db, s3);
     Ok(HttpResponse::NoContent().finish())
 }
 
@@ -220,10 +222,12 @@ async fn delete_student(
     settings: Data<RuntimeSettings>,
     auth: TokenUser,
     path: Path<(ClassId, StudentId)>,
+    s3: Option<ServiceData<s3::Client>>,
 ) -> Result<HttpResponse, Error> {
     let (user_id, _) = teacher(&db, &settings, &auth).await?;
     let (class_id, student_id) = path.into_inner();
     db::class::delete_student(&db, user_id, class_id, student_id).await?;
+    student_media::delete_files_soon(&db, s3);
     Ok(HttpResponse::NoContent().finish())
 }
 

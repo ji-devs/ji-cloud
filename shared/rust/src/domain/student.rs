@@ -6,7 +6,7 @@ use crate::{
     domain::{
         class::{ClassAgeRange, GivenJigId, GivenJigPreview, StudentId},
         jig::{codes::JigCode, JigId},
-        module::{ModuleBody, ModuleKind},
+        module::{body::Image, ModuleBody, ModuleKind},
     },
 };
 use chrono::{DateTime, Utc};
@@ -198,6 +198,34 @@ pub struct StudentJig {
 pub struct StudentJigListResponse {
     /// The JIGs
     pub jigs: Vec<StudentJigSummary>,
+    /// The activities the class can make
+    pub modules: Vec<ModuleKind>,
+    /// Whether the student can make another JIG. Not when the teacher's plan has no room for it.
+    pub can_create: bool,
+}
+
+/// What to look for
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentPictureQuery {
+    /// The words the student typed
+    pub q: String,
+}
+
+/// Pictures that can go straight into a JIG.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentPicturesResponse {
+    /// The pictures
+    pub pictures: Vec<Image>,
+}
+
+/// Copies a picture from the web search into Jigzi.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentWebPictureRequest {
+    /// The picture's address, as the search gave it
+    pub url: url::Url,
 }
 
 /// Create or save a student's JIG. Saving makes it a draft again.
@@ -229,6 +257,9 @@ pub fn validate_jig_title(title: &str) -> Option<String> {
         .then(|| title.to_string())
 }
 
+make_path_parts!(StudentPicturesPath => "/v1/kids/pictures");
+make_path_parts!(StudentLibraryPicturesPath => "/v1/kids/pictures/library");
+make_path_parts!(StudentWebPicturesPath => "/v1/kids/pictures/web");
 make_path_parts!(StudentJigsPath => "/v1/kids/jigs");
 make_path_parts!(StudentJigPath => "/v1/kids/jigs/{}" => JigId);
 make_path_parts!(StudentJigSubmitPath => "/v1/kids/jigs/{}/submit" => JigId);
