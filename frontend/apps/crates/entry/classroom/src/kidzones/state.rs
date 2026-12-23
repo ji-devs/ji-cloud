@@ -53,7 +53,7 @@ pub struct KidZones {
     pub(super) filter: Mutable<Filter>,
     pub(super) only_student: Mutable<Option<StudentId>>,
     /// The version of each creation that the teacher played last
-    pub(super) seen: RefCell<HashMap<JigId, i32>>,
+    pub(super) seen: Mutable<HashMap<JigId, i32>>,
     pub(super) watching: Mutable<Option<Watching>>,
     /// The JIG the teacher is looking at
     pub(super) playing: Mutable<Option<JigId>>,

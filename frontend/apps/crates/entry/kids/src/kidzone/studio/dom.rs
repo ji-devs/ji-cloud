@@ -144,7 +144,7 @@ impl Studio {
             .apply_if(state.opened_as != StudentJigState::Draft, |dom| dom.child(html!("p", {
                 .class("note")
                 .text(match state.opened_as {
-                    StudentJigState::Approved => "Your teacher approved this JIG. If you change it, they need to look at it again.",
+                    StudentJigState::Approved => "Your teacher approved this JIG. If you change it, your family’s link stops working until your teacher approves it again. Then you get a new link.",
                     _ => "Your teacher can see this JIG. If you change it, show it to them again.",
                 })
             })))

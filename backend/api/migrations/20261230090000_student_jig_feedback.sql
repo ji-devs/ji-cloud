@@ -12,6 +12,8 @@ create index student_jig_feedback_jig_id_idx on student_jig_feedback (jig_id);
 -- A new random token with every approval, so an old link never works again. It's kept as it is,
 -- because the student can look their link up at any time.
 alter table student_jig
+  -- When it was approved last, to tell the teacher about one that was changed since
+  add column approved_at       timestamptz,
   add column family_token      uuid unique,
   add column family_expires_at timestamptz,
   add constraint student_jig_family_approved check (family_token is null or state = 2),

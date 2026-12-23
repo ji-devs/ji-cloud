@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect student_jig.jig_id as \"id: JigId\",\n       student_jig.student_id as \"student_id: StudentId\",\n       data.display_name as \"title!\",\n       module.kind as \"kind!: ModuleKind\",\n       student_jig.state as \"state: StudentJigState\",\n       coalesce(student_jig.submitted_at, student_jig.updated_at) as \"shown_at!\",\n       case when student_jig.family_expires_at > now() then student_jig.family_token end\n           as \"family_token: FamilyToken\"\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student.class_id = $1 and student_jig.state <> $2\norder by 6 desc, student_jig.jig_id\n",
+  "query": "\nselect student_jig.jig_id as \"id: JigId\",\n       student_jig.student_id as \"student_id: StudentId\",\n       data.display_name as \"title!\",\n       module.kind as \"kind!: ModuleKind\",\n       student_jig.state as \"state: StudentJigState\",\n       coalesce(student_jig.submitted_at, student_jig.updated_at) as \"shown_at!\",\n       coalesce(student_jig.submitted_at > student_jig.approved_at, false) as \"changed!\",\n       case when student_jig.family_expires_at > now() then student_jig.family_token end\n           as \"family_token: FamilyToken\"\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin jig on jig.id = student_jig.jig_id\njoin jig_data data on data.id = jig.draft_id\njoin jig_data_module module on module.jig_data_id = data.id\nwhere student.class_id = $1 and student_jig.state <> $2\norder by \"shown_at!\" desc, student_jig.jig_id\n",
   "describe": {
     "columns": [
       {
@@ -66,6 +66,12 @@
       },
       {
         "ordinal": 6,
+        "name": "changed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
         "name": "family_token: FamilyToken",
         "type_info": "Uuid",
         "origin": "Expression"
@@ -84,8 +90,9 @@
       false,
       false,
       null,
+      null,
       null
     ]
   },
-  "hash": "e4590c07e6d2f685b4832805e36a5ebb1954e056d3d88942f317b6616c05c6ea"
+  "hash": "ec5d7e886809660051ee68884e3fb1a948a99bb78edfa29fa48ba3122ca8e563"
 }

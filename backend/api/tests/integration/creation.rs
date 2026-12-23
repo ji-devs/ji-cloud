@@ -305,6 +305,7 @@ async fn a_family_link_closes_at_once(
     assert_eq!(stop.await, StatusCode::NO_CONTENT);
     c.is_closed(&token, &first).await;
     assert_eq!(c.creations().await[0]["state"], "submitted");
+    assert_eq!(c.creations().await[0]["changed"], false);
 
     // Edited by the student
     let second = c.approve().await;
@@ -316,6 +317,7 @@ async fn a_family_link_closes_at_once(
 
     // Run out. The teacher can approve again
     c.api.submit_jig(&c.noa, &c.id).await;
+    assert_eq!(c.creations().await[0]["changed"], true);
     let third = c.approve().await;
     let pass = c.family_pass(&third).await;
     sqlx::query("update student_jig set family_expires_at = now() - interval '1 second'")
@@ -377,5 +379,31 @@ async fn a_family_link_goes_with_the_student(
         .send()
         .await?;
     assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    Ok(())
+}
+
+/// Without a plan, a teacher can still look, stop sharing and delete, and links go on working.
+/// Approving makes a new link, so that and feedback need the plan.
+#[sqlx::test]
+async fn a_lapsed_plan_adds_nothing(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let c = Creation::new(pool_opts, conn_opts).await?;
+    let token = c.approve().await;
+    let version = json!({ "version": c.version().await });
+    c.api.set_tier(0).await?;
+
+    assert_eq!(c.family(&token).await.0, StatusCode::OK);
+    assert_eq!(c.creations().await.len(), 1);
+    let nice = json!({ "sticker": "bravo", "comment": "" });
+    let feedback = c.as_teacher(RIVKA, M::POST, "/feedback", nice).await;
+    assert_eq!(feedback, StatusCode::PAYMENT_REQUIRED);
+    let stop = c.as_teacher(RIVKA, M::POST, "/stop-sharing", json!(null));
+    assert_eq!(stop.await, StatusCode::NO_CONTENT);
+    let approve = c.as_teacher(RIVKA, M::POST, "/approve", version).await;
+    assert_eq!(approve, StatusCode::PAYMENT_REQUIRED);
+    let status = c.as_teacher(RIVKA, M::DELETE, "", json!(null)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
     Ok(())
 }

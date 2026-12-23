@@ -291,6 +291,9 @@ pub struct ClassCreation {
     pub state: StudentJigState,
     /// When the student showed it
     pub shown_at: DateTime<Utc>,
+    /// The student changed it after it was approved, which closed the family link
+    #[serde(default)]
+    pub changed: bool,
     /// What the teacher said about it, in the order they said it
     pub feedback: Vec<StudentJigFeedback>,
     /// Opens it for the family, while it's approved and the link hasn't run out

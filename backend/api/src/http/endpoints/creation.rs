@@ -11,14 +11,17 @@ use shared::{
         ApiEndpoint, PathParts,
     },
     domain::{
-        class::ClassId,
+        class::{first_name, ClassId},
         jig::JigId,
         student::{validate_feedback, ClassCreationListResponse, FamilyJig, FeedbackId},
     },
 };
 use sqlx::PgPool;
 
-use super::{class::teacher, student_jig::play};
+use super::{
+    class::{require_pro, teacher},
+    student_jig::play,
+};
 use crate::{
     db::{creation, jig::access::Viewer, student_media},
     error::{Class as Error, StudentJig as StudentJigError},
@@ -45,6 +48,7 @@ async fn approve(
     req: Json<<class::ApproveCreation as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
     let (teacher, _) = teacher(&db, &settings, &auth).await?;
+    require_pro(&db, teacher).await?;
     let (class, id) = path.into_inner();
     creation::approve(&db, teacher, class, id, req.version).await?;
     Ok(HttpResponse::NoContent().finish())
@@ -84,6 +88,7 @@ async fn add_feedback(
     req: Json<<class::AddFeedback as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
     let (teacher, _) = teacher(&db, &settings, &auth).await?;
+    require_pro(&db, teacher).await?;
     let (class, id) = path.into_inner();
     let comment = validate_feedback(req.sticker, &req.comment)
         .ok_or_else(|| Error::BadRequest("Choose a sticker or write a short comment".into()))?;
@@ -117,12 +122,7 @@ async fn family(
     Ok(Json(FamilyJig {
         id: jig.id,
         title: jig.title,
-        first_name: jig
-            .student
-            .split_whitespace()
-            .next()
-            .unwrap_or_default()
-            .to_owned(),
+        first_name: first_name(&jig.student).to_owned(),
         play_url: play.url,
     }))
 }

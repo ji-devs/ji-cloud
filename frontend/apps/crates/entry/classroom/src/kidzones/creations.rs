@@ -16,7 +16,7 @@ use futures_signals::{
     signal::{Mutable, SignalExt},
 };
 use shared::domain::{
-    class::{Class, ClassId, StudentId},
+    class::{first_name, Class, ClassId, StudentId},
     jig::JigId,
     student::{
         validate_feedback, ClassCreation, FeedbackId, FeedbackRequest, FeedbackSticker,
@@ -80,10 +80,6 @@ pub struct FeedbackForm {
     error: Mutable<Option<&'static str>>,
 }
 
-fn first_name(name: &str) -> &str {
-    name.split_whitespace().next().unwrap_or_default()
-}
-
 impl KidZones {
     pub(super) async fn refresh_creations(self: &Rc<Self>, class: ClassId) {
         let creations = match api::creations(class).await {
@@ -120,7 +116,7 @@ impl KidZones {
             match api::play_creation(class, creation.id).await {
                 Ok(play) => {
                     // Approving is for this version, not one the teacher hasn't seen
-                    state.seen.borrow_mut().insert(creation.id, play.version);
+                    state.seen.lock_mut().insert(creation.id, play.version);
                     state.watching.set(Some(Watching {
                         creation,
                         play_url: play.url,
@@ -149,7 +145,7 @@ impl KidZones {
     /// Plays it first, if the teacher hasn't yet.
     fn approve(self: &Rc<Self>, class: ClassId, creation: &Rc<ClassCreation>) {
         let id = creation.id;
-        let Some(version) = self.seen.borrow().get(&id).copied() else {
+        let Some(version) = self.seen.lock_ref().get(&id).copied() else {
             return self.watch(class, creation, true);
         };
         let student = self.student_name(creation.student_id);
@@ -168,7 +164,7 @@ impl KidZones {
         spawn_local(async move {
             if confirm.confirm().await {
                 // Seen again before another try, in case it changed
-                state.seen.borrow_mut().remove(&id);
+                state.seen.lock_mut().remove(&id);
                 state.change_creation(
                     class,
                     api::approve_creation(class, id, version),
@@ -248,11 +244,22 @@ impl KidZones {
     }
 
     fn delete_feedback(self: &Rc<Self>, class: ClassId, creation: JigId, feedback: FeedbackId) {
-        self.change_creation(
-            class,
-            api::delete_feedback(class, creation, feedback),
-            "Feedback deleted.".to_owned(),
-        );
+        let confirm = Confirm {
+            title: "Delete this feedback?".into(),
+            message: "It goes from the student’s page too.".into(),
+            confirm_text: "Delete".into(),
+            cancel_text: "Cancel".into(),
+        };
+        let state = Rc::clone(self);
+        spawn_local(async move {
+            if confirm.confirm().await {
+                state.change_creation(
+                    class,
+                    api::delete_feedback(class, creation, feedback),
+                    "Feedback deleted.".to_owned(),
+                );
+            }
+        });
     }
 
     fn student_name(&self, id: StudentId) -> String {
@@ -392,8 +399,9 @@ impl KidZones {
         let id = class.summary.id;
         let archived = class.summary.archived_at.is_some();
         let student = state.student_name(creation.student_id);
+        let creation_id = creation.id;
         let approved = creation.state == StudentJigState::Approved;
-        let button = |class: &str, label: &str, run: Box<dyn Fn()>| {
+        let button = clone!(state, creation, student => move |class: &str, label: &str, run: Box<dyn Fn()>| {
             html!("button", {
                 .class(class)
                 .attr("type", "button")
@@ -402,7 +410,7 @@ impl KidZones {
                 .text(label)
                 .event(move |_: events::Click| run())
             })
-        };
+        });
         let approve = clone!(state, creation => move || state.approve(id, &creation));
         html!("li", {
             .child(html!("button", {
@@ -466,7 +474,22 @@ impl KidZones {
                         .text("The family link has run out")
                     }))
                     .child(button("text-button", "Make a new link", Box::new(approve))),
-                None => dom.child(button("button", "Approve to share", Box::new(approve))),
+                None => dom
+                    .apply_if(creation.changed, |dom| dom.child(html!("p", {
+                        .class("changed")
+                        .text("Changed since you approved it, so the family link is closed")
+                    })))
+                    .child_signal(
+                        state
+                            .seen
+                            .signal_ref(move |seen| seen.contains_key(&creation_id))
+                            .dedupe()
+                            .map(move |seen| {
+                                // Approving starts with playing it, so the button says so
+                                let label = if seen { "Approve to share" } else { "Play and approve" };
+                                Some(button("button", label, Box::new(approve.clone())))
+                            }),
+                    ),
             })
             .child(html!("button", {
                 .class("remove")

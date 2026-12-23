@@ -43,6 +43,7 @@ select student_jig.jig_id as "id: JigId",
        module.kind as "kind!: ModuleKind",
        student_jig.state as "state: StudentJigState",
        coalesce(student_jig.submitted_at, student_jig.updated_at) as "shown_at!",
+       coalesce(student_jig.submitted_at > student_jig.approved_at, false) as "changed!",
        case when student_jig.family_expires_at > now() then student_jig.family_token end
            as "family_token: FamilyToken"
 from student_jig
@@ -51,7 +52,7 @@ join jig on jig.id = student_jig.jig_id
 join jig_data data on data.id = jig.draft_id
 join jig_data_module module on module.jig_data_id = data.id
 where student.class_id = $1 and student_jig.state <> $2
-order by 6 desc, student_jig.jig_id
+order by "shown_at!" desc, student_jig.jig_id
 "#,
         class.0,
         StudentJigState::Draft as i16,
@@ -70,6 +71,7 @@ order by 6 desc, student_jig.jig_id
             kind: row.kind,
             state: row.state,
             shown_at: row.shown_at,
+            changed: row.changed,
             family_token: row.family_token,
         })
         .collect())
@@ -109,39 +111,45 @@ order by created_at, id
 }
 
 struct Shown {
-    state: StudentJigState,
     version: i32,
     archived: bool,
 }
 
-/// Finds and locks a JIG that was shown to this teacher. The class is locked against being
-/// archived meanwhile, which closes the links in it.
+/// Finds and locks a JIG that was shown to this teacher. The class is locked first, as when it's
+/// archived, which closes the links in it: the other way round, the two could wait for each other.
 async fn lock(
     txn: &mut PgConnection,
     teacher: UserId,
     class: ClassId,
     id: JigId,
 ) -> Result<Shown, Error> {
-    sqlx::query_as!(
-        Shown,
+    let archived = sqlx::query_scalar!(
         r#"
-select student_jig.state as "state: StudentJigState", student_jig.version,
-       class.archived_at is not null as "archived!"
-from student_jig
+select archived_at is not null as "archived!" from class
+where id = $1 and teacher_id = $2
+for share
+"#,
+        class.0,
+        teacher.0,
+    )
+    .fetch_optional(&mut *txn)
+    .await?
+    .ok_or(Error::NotFound)?;
+    let version = sqlx::query_scalar!(
+        r#"
+select student_jig.version from student_jig
 join class_student student on student.id = student_jig.student_id
-join class on class.id = student.class_id
-where student_jig.jig_id = $1 and class.id = $2 and class.teacher_id = $3
-  and student_jig.state <> $4
-for update of student_jig for share of class
+where student_jig.jig_id = $1 and student.class_id = $2 and student_jig.state <> $3
+for update of student_jig
 "#,
         id.0,
         class.0,
-        teacher.0,
         StudentJigState::Draft as i16,
     )
-    .fetch_optional(txn)
+    .fetch_optional(&mut *txn)
     .await?
-    .ok_or(Error::NotFound)
+    .ok_or(Error::NotFound)?;
+    Ok(Shown { version, archived })
 }
 
 /// Approves the version the teacher looked at, and makes a new family link. Refused when the
@@ -164,7 +172,7 @@ pub async fn approve(
     sqlx::query!(
         r#"
 update student_jig
-set state = $2, family_token = gen_random_uuid(), family_expires_at = now() + interval '1 year'
+set state = $2, approved_at = now(), family_token = gen_random_uuid(), family_expires_at = now() + interval '1 year'
 where jig_id = $1 and (state <> $2 or family_expires_at is null or family_expires_at < now())
 "#,
         id.0,

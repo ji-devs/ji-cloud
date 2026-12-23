@@ -168,16 +168,15 @@ pub fn validate_modules(modules: &[ModuleKind]) -> Result<(), ClassValidationErr
     ok.then_some(()).ok_or(ClassValidationError::Modules)
 }
 
+/// The first word of a student's name: all that classmates and families see of it.
+pub fn first_name(name: &str) -> &str {
+    name.split_whitespace().next().unwrap_or_default()
+}
+
 /// What classmates see on "Find your name": the first name, plus a last initial when another
 /// student in the class has the same first name. `names` is the whole class, in order.
 pub fn display_names(names: &[String]) -> Vec<String> {
-    let first = |name: &str| {
-        name.split_whitespace()
-            .next()
-            .unwrap_or_default()
-            .to_string()
-    };
-    let firsts: Vec<String> = names.iter().map(|name| first(name)).collect();
+    let firsts: Vec<&str> = names.iter().map(|name| first_name(name)).collect();
     names
         .iter()
         .zip(&firsts)
@@ -194,7 +193,7 @@ pub fn display_names(names: &[String]) -> Vec<String> {
                 .and_then(|last| last.chars().next());
             match initial {
                 Some(initial) if shared => format!("{mine} {initial}"),
-                _ => mine.clone(),
+                _ => mine.to_string(),
             }
         })
         .collect()
