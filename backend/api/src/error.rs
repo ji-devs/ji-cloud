@@ -785,6 +785,48 @@ impl Into<actix_web::Error> for Class {
     }
 }
 
+/// Errors from the KidZone endpoints.
+#[derive(Debug)]
+pub enum Student {
+    /// Wrong password or card, or signed out
+    Wrong,
+    /// Five wrong passwords in a row, this one being the last: 423
+    StudentWaitStarts,
+    /// This student has to wait before the next try: 423
+    StudentWait,
+    /// Too many wrong codes and passwords from this network: 429
+    NetworkWait,
+    NotFound,
+    /// No `CLASS_PASSWORD_KEY`: 501
+    Disabled,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for Student {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for Student {
+    fn into(self) -> actix_web::Error {
+        let (status, message) = match self {
+            Self::Wrong => return BasicError::new(http::StatusCode::UNAUTHORIZED).into(),
+            Self::StudentWaitStarts | Self::StudentWait => {
+                (http::StatusCode::LOCKED, "Too many wrong passwords")
+            }
+            Self::NetworkWait => (
+                http::StatusCode::TOO_MANY_REQUESTS,
+                "Too many wrong tries from this network",
+            ),
+            Self::NotFound => (http::StatusCode::NOT_FOUND, "Resource Not Found"),
+            Self::Disabled => return BasicError::new(http::StatusCode::NOT_IMPLEMENTED).into(),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message.to_owned()).into()
+    }
+}
+
 /// Errors from the tracing alphabet endpoints.
 pub enum TracingAlphabet {
     /// The request failed validation

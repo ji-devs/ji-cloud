@@ -302,6 +302,7 @@ pub async fn archive(db: &PgPool, teacher: UserId, id: ClassId) -> Result<(), Er
     )
     .execute(&mut *txn)
     .await?;
+    super::student::end_class_sessions(&mut txn, id.0).await?;
     txn.commit().await?;
     Ok(())
 }
@@ -364,7 +365,7 @@ where class_student.id = $1 and class.id = $2 and class.teacher_id = $3
     (deleted > 0).then_some(()).ok_or(Error::NotFound)
 }
 
-/// Replaces a student's password and card, and clears any wait for wrong tries.
+/// Replaces a student's password and card, clears any wait for wrong tries, and signs them out.
 pub async fn new_password(
     db: &PgPool,
     key: &Key,
@@ -401,6 +402,7 @@ where id = $1 and class_id = $2
     if updated == 0 {
         return Err(Error::NotFound);
     }
+    super::student::end_sessions(&mut txn, student).await?;
 
     let student = students(&mut txn, key, class)
         .await?

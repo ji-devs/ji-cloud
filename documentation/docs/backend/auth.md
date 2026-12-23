@@ -34,6 +34,16 @@ The `/v1/class…` routes need the `ClassMate` scope (early access, granted by a
 
 Students are not users. Their passwords and card codes are encrypted with `CLASS_PASSWORD_KEY` rather than hashed, because teachers reprint cards.
 
+### Students (KidZone)
+
+Students sign in at `/kids` with their class code, name and four-digit password, or with the QR code on their card (`/kids#card=<token>`). Their session is separate from a user's: it can't be used on teacher routes, and a teacher's session can't be used on student routes (`TokenStudent` in `extractor.rs`).
+
+- `POST /v1/kids/session` creates a row in `student_session` and sets an HttpOnly, SameSite=Lax cookie, `X-STUDENT` (`X-STUDENT-SANDBOX` on sandbox). Only a hash of the token is stored.
+- A session ends after **1 hour** without a request, and after **8 hours** at most. A new password, removing the student, and archiving or deleting the class end it right away.
+- Five wrong passwords for one student mean a one-minute wait (**423**). 100 wrong codes and passwords from one network in 15 minutes mean a wait for that network (**429**).
+- The network is the last address in `X-Forwarded-For`, which is the one Google adds. Earlier entries come from the visitor and can be faked. Putting a load balancer or CDN in front of the API changes which entry is right.
+- The pages server leaves Google's tags, Hotjar and HubSpot out of `/kids`, because it shows children's names.
+
 ## Signed play links
 
 The API signs play and share links for JIGs, playlists and courses (`backend/api/src/share_url.rs`):

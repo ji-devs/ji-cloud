@@ -21,8 +21,11 @@ use futures::future::{self, ready, FutureExt};
 use http::StatusCode;
 use ji_core::settings::RuntimeSettings;
 use rand::thread_rng;
+use sha2::{Digest, Sha256};
 use shared::domain::{
+    class::StudentId,
     session::{auth_cookie_name, SessionTokenQuery, CSRF_HEADER_NAME},
+    student::student_cookie_name,
     user::{UserId, UserScope},
 };
 use sqlx::postgres::PgPool;
@@ -615,5 +618,95 @@ impl FromRequest for IPAddress {
             .map(|s| s.to_string());
 
         ready(Ok(Self(ip_address))).into()
+    }
+}
+
+/// The student signed in at `/kids`. A teacher's session never counts, and a student's never
+/// passes [`TokenUser`].
+pub struct TokenStudent(pub StudentId);
+
+impl FromRequest for TokenStudent {
+    type Error = actix_web::Error;
+    type Future = ReadyOrNot<'static, Result<Self, Self::Error>>;
+    fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let settings: &Data<RuntimeSettings> = req.app_data().expect("Settings??");
+        let db: &Data<PgPool> = req.app_data().expect("Missing `Data` for db?");
+        let db = db.as_ref().clone();
+        let Some(cookie) = req.cookie(student_cookie_name(settings.remote_target())) else {
+            return ready(Err(BasicError::new(StatusCode::UNAUTHORIZED).into())).into();
+        };
+
+        async move {
+            crate::db::student::use_session(&db, cookie.value())
+                .await
+                .map_err(|err| crate::error::ise(err.into()))?
+                .map(Self)
+                .ok_or_else(|| BasicError::new(StatusCode::UNAUTHORIZED).into())
+        }
+        .boxed()
+        .into()
+    }
+}
+
+/// The visitor's network, for limiting wrong sign-in tries. Hashed with a server secret, so the
+/// address itself is never stored.
+///
+/// Unlike [`IPAddress`], this can't be faked: a visitor can send any `X-Forwarded-For` they like,
+/// and Cloud Run adds the address it really saw to the **end** of it. There is no load balancer or
+/// CDN in front of the API; if one is added, its own address ends up last and this has to change.
+pub struct Network(pub [u8; 32]);
+
+impl FromRequest for Network {
+    type Error = actix_web::Error;
+    type Future = ReadyOrNot<'static, Result<Self, Self::Error>>;
+    fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let settings: &Data<RuntimeSettings> = req.app_data().expect("Settings??");
+        let forwarded = req
+            .headers()
+            .get_all("x-forwarded-for")
+            .last()
+            .and_then(|value| value.to_str().ok());
+        let network = network(forwarded, req.peer_addr().map(|addr| addr.ip()));
+
+        let mut hash = Sha256::new();
+        hash.update(&settings.token_secret[..]);
+        hash.update(network.as_bytes());
+        ready(Ok(Self(hash.finalize().into()))).into()
+    }
+}
+
+fn network(forwarded: Option<&str>, peer: Option<std::net::IpAddr>) -> String {
+    let ip = forwarded
+        .and_then(|list| list.rsplit(',').next())
+        .and_then(|last| last.trim().parse().ok())
+        .or(peer);
+    match ip {
+        // One home or school gets a whole /64, so the rest says nothing about who it is
+        Some(std::net::IpAddr::V6(ip)) if ip.to_ipv4_mapped().is_none() => {
+            format!("{:?}", &ip.segments()[..4])
+        }
+        Some(ip) => ip.to_canonical().to_string(),
+        None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::network;
+
+    #[test]
+    fn the_network_is_the_address_cloud_run_saw() {
+        let real = network(Some("203.0.113.9"), None);
+        assert_eq!(network(Some("1.1.1.1, 203.0.113.9"), None), real);
+        assert_eq!(network(Some("1.1.1.1,8.8.8.8 ,203.0.113.9"), None), real);
+        assert_ne!(network(Some("203.0.113.9, 1.1.1.1"), None), real);
+        assert_eq!(network(None, "203.0.113.9".parse().ok()), real);
+    }
+
+    #[test]
+    fn a_whole_ipv6_network_counts_as_one() {
+        let one = network(Some("2001:db8:1:2:aaaa::1"), None);
+        assert_eq!(network(Some("2001:db8:1:2:bbbb::9"), None), one);
+        assert_ne!(network(Some("2001:db8:1:3::1"), None), one);
     }
 }

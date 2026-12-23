@@ -19,9 +19,9 @@ use crate::{
 };
 
 /// Session tokens of two teachers with early access
-const RIVKA: &str = "rivka-session-token-for-class-tests";
-const MOSHE: &str = "moshe-session-token-for-class-tests";
-const RIVKA_ID: &str = "c1a55000-0000-4000-8000-000000000001";
+pub const RIVKA: &str = "rivka-session-token-for-class-tests";
+pub const MOSHE: &str = "moshe-session-token-for-class-tests";
+pub const RIVKA_ID: &str = "c1a55000-0000-4000-8000-000000000001";
 const MOSHE_ID: &str = "c1a55000-0000-4000-8000-000000000002";
 
 const PRO: i16 = 2;
@@ -29,14 +29,17 @@ const BASIC: i16 = 1;
 const FREE: i16 = 0;
 const CLASSMATE_SCOPE: i16 = 11;
 
-struct Api {
-    client: reqwest::Client,
+pub struct Api {
+    pub client: reqwest::Client,
     port: u16,
-    db: PgPool,
+    pub db: PgPool,
 }
 
 impl Api {
-    async fn new(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<Self> {
+    pub async fn new(
+        pool_opts: PgPoolOptions,
+        conn_opts: PgConnectOptions,
+    ) -> anyhow::Result<Self> {
         let (app, db) = initialize_server_and_get_db(
             &[Fixture::MetaKinds, Fixture::User, Fixture::Jig],
             &[],
@@ -77,11 +80,11 @@ impl Api {
         Ok(Self { client, port, db })
     }
 
-    fn url(&self, path: &str) -> String {
+    pub fn url(&self, path: &str) -> String {
         format!("http://0.0.0.0:{}{path}", self.port)
     }
 
-    async fn send(
+    pub async fn send(
         &self,
         method: reqwest::Method,
         path: &str,
@@ -98,7 +101,7 @@ impl Api {
         Ok(req.send().await?)
     }
 
-    async fn status(
+    pub async fn status(
         &self,
         method: reqwest::Method,
         path: &str,
@@ -108,7 +111,7 @@ impl Api {
         Ok(self.send(method, path, session, body).await?.status())
     }
 
-    async fn create(&self, session: &str, students: &[&str]) -> anyhow::Result<Class> {
+    pub async fn create(&self, session: &str, students: &[&str]) -> anyhow::Result<Class> {
         let body = json!({ "name": "Kitah Bet", "ageRange": "sevenToNine", "students": students });
         let resp = self
             .send(reqwest::Method::POST, "/v1/class", session, body)
@@ -117,7 +120,7 @@ impl Api {
         Ok(resp.json().await?)
     }
 
-    async fn get(&self, session: &str, id: impl std::fmt::Display) -> anyhow::Result<Class> {
+    pub async fn get(&self, session: &str, id: impl std::fmt::Display) -> anyhow::Result<Class> {
         let resp = self
             .send(
                 reqwest::Method::GET,
@@ -130,7 +133,7 @@ impl Api {
         Ok(resp.json().await?)
     }
 
-    async fn set_tier(&self, tier: i16) -> anyhow::Result<()> {
+    pub async fn set_tier(&self, tier: i16) -> anyhow::Result<()> {
         sqlx::query("update account set tier_override = $1")
             .bind(tier)
             .execute(&self.db)

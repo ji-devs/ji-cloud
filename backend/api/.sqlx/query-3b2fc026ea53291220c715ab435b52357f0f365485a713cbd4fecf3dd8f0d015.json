@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update class_student set failed_tries = 0, wait_until = null where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3b2fc026ea53291220c715ab435b52357f0f365485a713cbd4fecf3dd8f0d015"
+}

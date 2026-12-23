@@ -1,0 +1,11 @@
+//! KidZone, the student side of ClassMate, at `/kids`. One box takes class codes and play codes.
+
+mod actions;
+mod api;
+mod dom;
+mod home;
+mod scan;
+mod state;
+
+pub use actions::take_card_token;
+pub use state::KidZone;

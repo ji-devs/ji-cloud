@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from student_session where student_id = $1 and (expires_at < now() or last_used < $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "70b2dbd83c17a727e7a43b02812c8bd844daad4c3fb0fd84e33ec094cce8ee42"
+}

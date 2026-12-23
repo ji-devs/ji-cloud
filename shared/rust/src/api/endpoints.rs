@@ -58,6 +58,7 @@ pub mod media;
 
 /// Session endpoints
 pub mod session;
+pub mod student;
 
 /// Locale endpoints
 pub mod locale;

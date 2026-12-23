@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nwith old as (delete from student_sign_in_miss where at < now() - interval '1 day')\ninsert into student_sign_in_miss (network) values ($1)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b9af9fc141edce1e2d78d075edd69cba7d8b5bd5140698746bb07c604d875c6"
+}
