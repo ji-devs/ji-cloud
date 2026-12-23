@@ -124,7 +124,7 @@ impl Puzzle {
         studio.change();
     }
 
-    /// Makes the puzzle anew. All the words are in one language: Hebrew if any of them is.
+    /// Makes the puzzle anew. All the words are in one language, the first one's.
     fn make(&self) {
         let words: Vec<WordItem> = self
             .words
@@ -143,10 +143,11 @@ impl Puzzle {
             ..Default::default()
         };
         content.topic.age = self.age;
-        if words
+        let first = words
             .iter()
-            .any(|word| word.text.chars().any(is_hebrew_letter))
-        {
+            .flat_map(|word| word.text.chars())
+            .find(|c| c.is_alphabetic());
+        if first.is_some_and(is_hebrew_letter) {
             content.topic.language = WordLanguage::Hebrew;
         }
         content.words = words;
@@ -304,7 +305,7 @@ impl Editor for Puzzle {
         self.made.signal_ref(|made| is_ready(made)).boxed_local()
     }
 
-    fn need(&self) -> &'static str {
+    fn need(&self, _: bool) -> &'static str {
         "Fill every box. You need at least 4 words that work."
     }
 
@@ -375,7 +376,7 @@ impl Editor for Puzzle {
 
     fn write(&self, _: ModuleKind, saved: Option<&ModuleBody>) -> Option<ModuleBody> {
         let mut data = match saved {
-            Some(ModuleBody::WordPuzzles(data)) => data.clone(),
+            Some(ModuleBody::WordPuzzles(data)) if data.content.is_some() => data.clone(),
             _ => ModuleData::new_with_mode_and_theme(self.mode.get(), ThemeId::Jigzi),
         };
         let made = self.made.get_cloned();

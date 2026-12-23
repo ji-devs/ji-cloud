@@ -24,8 +24,8 @@ pub trait Editor {
     /// Everything that's needed is there.
     fn ready(&self) -> LocalBoxSignal<'static, bool>;
 
-    /// What to say when it isn't.
-    fn need(&self) -> &'static str;
+    /// What to say when it isn't. Young students can't type.
+    fn need(&self, young: bool) -> &'static str;
 
     fn render(self: Rc<Self>, studio: &Rc<Studio>) -> Dom;
 

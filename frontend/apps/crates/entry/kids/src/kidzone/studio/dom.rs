@@ -124,7 +124,9 @@ impl Studio {
             .get()
             .map_or_else(String::new, |kind| state.usual_title(kind));
         let editor = state.editor.get_cloned();
-        let need = editor.as_ref().map_or("", |editor| editor.need());
+        let need = editor
+            .as_ref()
+            .map_or("", |editor| editor.need(state.young));
         html!("section", {
             .class("sheet")
             .child(heading(|dom| dom.text(&format!("Make your {kind} JIG"))))

@@ -5,7 +5,10 @@ use reqwest::Method as M;
 use serde_json::{json, Value};
 use shared::domain::{
     class::{Class, STUDENT_MODULES},
-    module::{body::Body, ModuleKind},
+    module::{
+        body::{drag_drop, find_answer, poster, tapping_board, Body, BodyExt, ThemeId},
+        ModuleKind,
+    },
 };
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
@@ -736,6 +739,23 @@ async fn every_activity_can_be_saved(
             StatusCode::BAD_REQUEST,
             "an empty {kind:?}"
         );
+    }
+
+    // Left before anything was chosen, as the studio saves it
+    let jigzi = ThemeId::Jigzi;
+    for body in [
+        poster::ModuleData::new_with_mode_and_theme(poster::Mode::Poster, jigzi).as_body(),
+        tapping_board::ModuleData::new_with_mode_and_theme(tapping_board::Mode::Scene, jigzi)
+            .as_body(),
+        find_answer::ModuleData::new_with_mode_and_theme(find_answer::Mode::Scene, jigzi).as_body(),
+        drag_drop::ModuleData::new_with_mode_and_theme(drag_drop::Mode::SceneBuilder, jigzi)
+            .as_body(),
+    ] {
+        let body = json!({ "title": "x", "body": body });
+        let (status, made) = api.my(M::POST, "", &noa, body).await;
+        assert_eq!(status, StatusCode::CREATED, "{made}");
+        let id = made["id"].as_str().unwrap();
+        assert_eq!(api.submit_jig(&noa, id).await, StatusCode::BAD_REQUEST);
     }
 
     // Hidden anywhere in one that's allowed

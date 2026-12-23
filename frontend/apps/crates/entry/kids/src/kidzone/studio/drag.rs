@@ -9,15 +9,18 @@ use futures_signals::{
     signal_vec::{MutableVec, SignalVecExt},
 };
 use shared::{
-    domain::module::{
-        body::{
-            _groups::design::{Sprite, Sticker, TraceKind},
-            drag_drop::{
-                Interactive, Item, ItemKind, Mode, ModuleData, TargetArea, TargetTransform,
+    domain::{
+        module::{
+            body::{
+                _groups::design::{Sprite, Sticker, TraceKind},
+                drag_drop::{
+                    Interactive, Item, ItemKind, Mode, ModuleData, TargetArea, TargetTransform,
+                },
+                BodyExt, Image, ThemeId, Transform, Vec3,
             },
-            BodyExt, Image, ThemeId, Transform, Vec3,
+            ModuleBody, ModuleKind,
         },
-        ModuleBody, ModuleKind,
+        student::MIN_STUDENT_DRAG_THINGS,
     },
     media::PngImageFile,
 };
@@ -33,7 +36,6 @@ use super::{
 };
 use crate::kidzone::dom::icon;
 
-const LEAST: usize = 2;
 const MOST: usize = 6;
 
 /// The box a thing is made to fit, as a part of the picture. The same numbers are in styles.css.
@@ -134,12 +136,15 @@ impl Drag {
                 // The file that the player uses, because its size matters
                 .attr("src", &module_image_url(thing.image.lib, thing.image.kind, PngImageFile::Resized, thing.image.id))
                 .with_node!(picture => {
-                    .event(clone!(thing => move |_: events::Load| {
+                    .event(clone!(studio, thing => move |_: events::Load| {
                         let (width, height) = (picture.natural_width(), picture.natural_height());
                         if width > 0 && height > 0 {
                             let across = SIZE.0 * STAGE.0 / f64::from(width);
                             let down = SIZE.1 * STAGE.1 / f64::from(height);
-                            thing.scale.set(across.min(down));
+                            let scale = across.min(down);
+                            if (thing.scale.replace(scale) - scale).abs() > 1e-6 {
+                                studio.change();
+                            }
                         }
                     }))
                 })
@@ -153,12 +158,12 @@ impl Editor for Drag {
         map_ref! {
             let picture = self.picture.signal_ref(Option::is_some),
             let things = self.things.signal_vec_cloned().len() =>
-            *picture && *things >= LEAST
+            *picture && *things >= MIN_STUDENT_DRAG_THINGS
         }
         .boxed_local()
     }
 
-    fn need(&self) -> &'static str {
+    fn need(&self, _: bool) -> &'static str {
         "Choose a picture and add at least 2 things."
     }
 
@@ -225,7 +230,7 @@ impl Editor for Drag {
 
     fn write(&self, _: ModuleKind, saved: Option<&ModuleBody>) -> Option<ModuleBody> {
         let mut data = match saved {
-            Some(ModuleBody::DragDrop(data)) => data.clone(),
+            Some(ModuleBody::DragDrop(data)) if data.content.is_some() => data.clone(),
             _ => ModuleData::new_with_mode_and_theme(Mode::SceneBuilder, ThemeId::Jigzi),
         };
         let content = data.content.as_mut()?;

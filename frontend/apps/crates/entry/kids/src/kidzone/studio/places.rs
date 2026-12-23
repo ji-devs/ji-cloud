@@ -194,7 +194,9 @@ impl Places {
             .attr("type", "button")
             .attr("aria-label", &format!("{} {number}. Move it with the arrow keys.", state.asks.name()))
             .attr_signal("aria-pressed", state.is_chosen(place).map(pressed))
-            .visible_signal(place.is_placed.signal())
+            .style_signal("display", place.is_placed.signal().map(|placed| {
+                (!placed).then_some("none")
+            }))
             .text(&number.to_string())
             .apply(|dom| scene::movable(dom, studio, &place.at, AREA_LIMITS))
             .event(clone!(state, place => move |_: events::Focus| {
@@ -293,8 +295,14 @@ impl Editor for Places {
         .boxed_local()
     }
 
-    fn need(&self) -> &'static str {
+    fn need(&self, young: bool) -> &'static str {
         match self.asks {
+            Asks::Nothing if young => {
+                "Choose a picture and add places. Every place needs a recording."
+            }
+            Asks::Questions if young => {
+                "Choose a picture. Every question needs a recording, and a place in the picture."
+            }
             Asks::Nothing => {
                 "Choose a picture and add places. Every place needs a word or a recording."
             }
@@ -353,7 +361,9 @@ impl Editor for Places {
                         Asks::Questions => "Add a question",
                     })
                     .event(clone!(state, studio => move |_: events::Click| {
-                        let at = (state.asks == Asks::Nothing).then_some(MIDDLE);
+                        // Next to each other
+                        let across = 0.14 + count as f64 * 0.1;
+                        let at = (state.asks == Asks::Nothing).then_some((across, 0.25));
                         state.add(&studio, at);
                     }))
                 }))
@@ -366,7 +376,7 @@ impl Editor for Places {
         let places = self.places.lock_ref();
         if self.asks == Asks::Nothing {
             let mut data = match saved {
-                Some(ModuleBody::TappingBoard(data)) => data.clone(),
+                Some(ModuleBody::TappingBoard(data)) if data.content.is_some() => data.clone(),
                 _ => {
                     let mut data = tapping_board::ModuleData::new_with_mode_and_theme(
                         tapping_board::Mode::Scene,
@@ -395,7 +405,7 @@ impl Editor for Places {
         }
 
         let mut data = match saved {
-            Some(ModuleBody::FindAnswer(data)) => data.clone(),
+            Some(ModuleBody::FindAnswer(data)) if data.content.is_some() => data.clone(),
             _ => find_answer::ModuleData::new_with_mode_and_theme(
                 find_answer::Mode::Scene,
                 ThemeId::Jigzi,

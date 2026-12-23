@@ -184,7 +184,7 @@ impl Editor for Cards {
             .boxed_local()
     }
 
-    fn need(&self) -> &'static str {
+    fn need(&self, _: bool) -> &'static str {
         "Fill every box to go on. You need at least 2 rows."
     }
 

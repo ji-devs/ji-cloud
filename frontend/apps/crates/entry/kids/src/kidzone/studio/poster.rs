@@ -41,7 +41,16 @@ pub struct Poster {
 
 /// The size for these words to fit on one line, out of a width of 1920.
 fn font_size(words: &str) -> f64 {
-    (2700.0 / words.chars().count().max(1) as f64).clamp(44.0, 110.0)
+    // Roughly how wide each letter is, compared with its height
+    let width: f64 = words
+        .chars()
+        .map(|letter| match letter {
+            'm' | 'w' | 'M' | 'W' => 1.0,
+            letter if letter.is_uppercase() => 0.8,
+            _ => 0.62,
+        })
+        .sum();
+    (1700.0 / width.max(1.0)).min(110.0)
 }
 
 impl Poster {
@@ -98,8 +107,12 @@ impl Editor for Poster {
         .boxed_local()
     }
 
-    fn need(&self) -> &'static str {
-        "Choose a picture. Then add words or a recording."
+    fn need(&self, young: bool) -> &'static str {
+        if young {
+            "Choose a picture. Then record what it says."
+        } else {
+            "Choose a picture. Then add words or a recording."
+        }
     }
 
     fn render(self: Rc<Self>, studio: &Rc<Studio>) -> Dom {
@@ -147,7 +160,7 @@ impl Editor for Poster {
 
     fn write(&self, _: ModuleKind, saved: Option<&ModuleBody>) -> Option<ModuleBody> {
         let mut data = match saved {
-            Some(ModuleBody::Poster(data)) => data.clone(),
+            Some(ModuleBody::Poster(data)) if data.content.is_some() => data.clone(),
             _ => ModuleData::new_with_mode_and_theme(Mode::Poster, ThemeId::Jigzi),
         };
         let content = data.content.as_mut()?;

@@ -114,7 +114,7 @@ impl Editor for Tracing {
             .boxed_local()
     }
 
-    fn need(&self) -> &'static str {
+    fn need(&self, _: bool) -> &'static str {
         "Choose at least one."
     }
 
@@ -159,7 +159,7 @@ impl Editor for Tracing {
 
     fn write(&self, _: ModuleKind, saved: Option<&ModuleBody>) -> Option<ModuleBody> {
         let mut data = match saved {
-            Some(ModuleBody::Tracing(data)) => data.clone(),
+            Some(ModuleBody::Tracing(data)) if data.content.is_some() => data.clone(),
             _ => ModuleData::new_with_mode_and_theme((), ThemeId::Jigzi),
         };
         let content = data.content.as_mut()?;

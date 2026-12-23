@@ -6,7 +6,14 @@ use crate::{
     domain::{
         class::{ClassAgeRange, GivenJigId, GivenJigPreview, StudentId},
         jig::{codes::JigCode, JigId},
-        module::{body::Image, ModuleBody, ModuleKind},
+        module::{
+            body::{
+                _groups::design::{Backgrounds, Sticker},
+                search_text::extract_rich_text,
+                Audio, Image,
+            },
+            ModuleBody, ModuleKind,
+        },
     },
 };
 use chrono::{DateTime, Utc};
@@ -336,6 +343,47 @@ pub struct FamilyJig {
     pub first_name: String,
     /// The player's address, with a pass: see [`StudentJigPlay`]
     pub play_url: String,
+}
+
+/// Fewest things to drag in a student's Drag & Drop
+pub const MIN_STUDENT_DRAG_THINGS: usize = 2;
+
+/// Whether a student can show this activity to their teacher: the same rules as in the studio.
+/// Some of the modules' own `is_complete` say yes to an empty one, because the full studio has
+/// other ways to stop a teacher.
+pub fn is_finished(body: &ModuleBody) -> bool {
+    let picture = |backgrounds: &Backgrounds| backgrounds.layer_1.is_some();
+    let says = |text: &str, audio: &Option<Audio>| !text.trim().is_empty() || audio.is_some();
+    body.is_complete()
+        && match body {
+            ModuleBody::Poster(data) => data.content.as_ref().is_some_and(|content| {
+                let words = content.base.stickers.iter().any(|sticker| {
+                    matches!(sticker, Sticker::Text(text)
+                        if extract_rich_text(&text.value).is_some())
+                });
+                picture(&content.base.backgrounds) && (words || content.audio.is_some())
+            }),
+            ModuleBody::TappingBoard(data) => data.content.as_ref().is_some_and(|content| {
+                picture(&content.base.backgrounds)
+                    && !content.traces.is_empty()
+                    && content
+                        .traces
+                        .iter()
+                        .all(|trace| says(trace.text.as_deref().unwrap_or(""), &trace.audio))
+            }),
+            ModuleBody::FindAnswer(data) => data.content.as_ref().is_some_and(|content| {
+                picture(&content.base.backgrounds)
+                    && content
+                        .questions
+                        .iter()
+                        .all(|question| says(&question.question_text, &question.question_audio))
+            }),
+            ModuleBody::DragDrop(data) => data.content.as_ref().is_some_and(|content| {
+                picture(&content.backgrounds)
+                    && content.item_targets.len() >= MIN_STUDENT_DRAG_THINGS
+            }),
+            _ => true,
+        }
 }
 
 /// A JIG a student made, to go on working on it.

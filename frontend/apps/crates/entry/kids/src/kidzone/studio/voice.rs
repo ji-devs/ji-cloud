@@ -59,8 +59,8 @@ pub struct Voice {
     pub audio: Mutable<Option<Audio>>,
     doing: Mutable<Doing>,
     seconds: Mutable<u32>,
-    /// The microphone is being stopped, by the button or by the clock
-    stopping: Cell<bool>,
+    /// Counts the recordings that were stopped, by the button or by the clock
+    stopped: Cell<u32>,
 }
 
 impl Default for Voice {
@@ -75,7 +75,7 @@ impl Voice {
             audio: Mutable::new(audio),
             doing: Mutable::new(Doing::Nothing),
             seconds: Default::default(),
-            stopping: Default::default(),
+            stopped: Default::default(),
         }
     }
 
@@ -97,12 +97,12 @@ impl Voice {
                 studio.error.set(Some(NO_MICROPHONE));
                 return;
             }
-            state.stopping.set(false);
+            let stopped = state.stopped.get();
             state.seconds.set(0);
             state.doing.set(Doing::Recording);
             while state.seconds.get() < SECONDS {
                 TimeoutFuture::new(1000).await;
-                if state.stopping.get() {
+                if state.stopped.get() != stopped {
                     return;
                 }
                 state.seconds.replace_with(|seconds| *seconds + 1);
@@ -112,10 +112,10 @@ impl Voice {
     }
 
     fn stop(self: &Rc<Self>, studio: &Rc<Studio>) {
-        if self.stopping.replace(true) {
+        if self.doing.replace(Doing::Saving) != Doing::Recording {
             return;
         }
-        self.doing.set(Doing::Saving);
+        self.stopped.set(self.stopped.get() + 1);
         let (state, studio) = (Rc::clone(self), Rc::clone(studio));
         spawn_local(async move {
             let saved = match studio.recorder.get().stop().await {
@@ -234,10 +234,9 @@ impl Voice {
                 // Young students can't write instead, so they always need one
                 if !studio.young {
                     buttons.push(html!("button", {
-                        .class("remove")
+                        .class("text-button")
                         .attr("type", "button")
-                        .attr("aria-label", "Delete the recording")
-                        .child(icon("fa-regular fa-trash-can"))
+                        .text("Delete recording")
                         .event(clone!(state, studio => move |_: events::Click| {
                             state.audio.set(None);
                             studio.change();

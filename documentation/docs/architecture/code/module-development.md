@@ -26,7 +26,7 @@ Related: [Module framework](module-framework.md) · [Draft and live](../how-it-r
 
 ## Modules that students make
 
-Students make JIGs in KidZone's studio, not in the `edit` apps. The studio has a small editor for each kind in `STUDENT_MODULES` (`shared/rust/src/domain/class.rs`), which reads and writes the same body as the `edit` app. When you change a module's body, check its editor in `frontend/apps/crates/entry/kids/src/kidzone/studio/` too. To let students make another kind, add it to `STUDENT_MODULES` and implement `Editor` for it (`studio/editor.rs`).
+Students make JIGs in KidZone's studio, not in the `edit` apps. The studio has a small editor for each kind in `STUDENT_MODULES` (`shared/rust/src/domain/class.rs`), which reads and writes the same body as the `edit` app. When you change a module's body, check its editor in `frontend/apps/crates/entry/kids/src/kidzone/studio/` too. To let students make another kind, add it to `STUDENT_MODULES` implement `Editor` for it (`studio/editor.rs`), and say when it's finished in `is_finished` (`shared/rust/src/domain/student.rs`). The API uses that to refuse an unfinished JIG that a student tries to show the teacher.
 
 ## Where this lives in the code
 
