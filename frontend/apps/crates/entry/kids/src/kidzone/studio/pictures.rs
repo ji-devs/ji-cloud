@@ -16,7 +16,7 @@ use web_sys::{
     HtmlInputElement, Url,
 };
 
-use super::{super::api, Row, Studio};
+use super::{super::api, Studio, Window};
 use crate::kidzone::{api::Refusal, dom::icon};
 
 /// Longest side of a picture that's sent. Nothing shows one larger.
@@ -38,8 +38,8 @@ enum Found {
 }
 
 pub struct Picker {
-    row: Rc<Row>,
-    side: usize,
+    /// What to do with the picture that's chosen
+    choose: Box<dyn Fn(Image)>,
     place: Mutable<Place>,
     words: Mutable<String>,
     /// `None` while looking, `Some(None)` if that failed
@@ -50,18 +50,18 @@ pub struct Picker {
 }
 
 impl Picker {
-    pub fn new(row: &Rc<Row>, side: usize) -> Rc<Self> {
+    /// Opens it over the studio, looking for `words`.
+    pub fn open(studio: &Studio, words: &str, choose: impl Fn(Image) + 'static) {
         let picker = Rc::new(Self {
-            row: Rc::clone(row),
-            side,
+            choose: Box::new(choose),
             place: Mutable::new(Place::Jigzi),
-            words: Mutable::new(row.words[1 - side].get_cloned()),
+            words: Mutable::new(words.to_owned()),
             found: Default::default(),
             busy: Default::default(),
             error: Default::default(),
         });
         picker.search();
-        picker
+        studio.window.set(Some(Window::Picture(picker)));
     }
 
     fn search(self: &Rc<Self>) {
@@ -120,7 +120,7 @@ impl Picker {
     }
 
     fn finish(&self, studio: &Rc<Studio>, image: Image) {
-        self.row.pictures[self.side].set(Some(image));
+        (self.choose)(image);
         studio.change();
         studio.window.set(None);
     }
@@ -276,7 +276,7 @@ impl Picker {
     }
 }
 
-/// Shows a picture that was chosen for a card.
+/// Shows a picture that was chosen.
 pub fn show(
     dom: DomBuilder<web_sys::HtmlElement>,
     image: &Image,

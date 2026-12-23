@@ -65,14 +65,30 @@ fn files_in(contents: &serde_json::Value, found: &mut HashSet<Uuid>) {
     }
 }
 
+/// A video or another website in an activity. Students can't add those, and the studio has no way
+/// to, but a request can be made up.
+fn has_embed(contents: &serde_json::Value) -> bool {
+    match contents {
+        serde_json::Value::Object(map) => map.contains_key("Embed") || map.values().any(has_embed),
+        serde_json::Value::Array(items) => items.iter().any(has_embed),
+        _ => false,
+    }
+}
+
 /// Ties the files in an activity to its JIG, so that they're deleted with it. Refuses files that
-/// aren't this student's: anyone else's could be a teacher's or another child's.
+/// aren't this student's: anyone else's could be a teacher's or another child's. Refuses anything
+/// from another website too.
 pub async fn claim(
     txn: &mut PgConnection,
     student: StudentId,
     jig: JigId,
     contents: &serde_json::Value,
 ) -> Result<(), Error> {
+    if has_embed(contents) {
+        return Err(Error::BadRequest(
+            "A JIG can't have a video or a website in it".into(),
+        ));
+    }
     let mut files = HashSet::new();
     files_in(contents, &mut files);
     let files: Vec<Uuid> = files.into_iter().collect();

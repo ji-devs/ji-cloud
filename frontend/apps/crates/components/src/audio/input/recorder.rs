@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use utils::unwrap::UnwrapJiExt;
+use utils::{init::settings::SETTINGS, unwrap::UnwrapJiExt};
 use wasm_bindgen::prelude::*;
 use web_sys::File;
 
@@ -17,17 +17,20 @@ extern "C" {
     #[wasm_bindgen(constructor)]
     fn new(config: &JsValue) -> Recorder;
 
-    #[wasm_bindgen(method)]
-    async fn initAudio(this: &Recorder);
+    #[wasm_bindgen(method, catch)]
+    async fn initAudio(this: &Recorder) -> Result<JsValue, JsValue>;
 
-    #[wasm_bindgen(method)]
-    async fn initWorker(this: &Recorder);
+    #[wasm_bindgen(method, catch)]
+    async fn initWorker(this: &Recorder) -> Result<JsValue, JsValue>;
 
-    #[wasm_bindgen(method)]
-    fn startRecording(this: &Recorder);
+    #[wasm_bindgen(method, catch)]
+    fn startRecording(this: &Recorder) -> Result<(), JsValue>;
 
-    #[wasm_bindgen(method)]
-    async fn stopRecording(this: &Recorder) -> JsValue;
+    #[wasm_bindgen(method, catch)]
+    async fn stopRecording(this: &Recorder) -> Result<JsValue, JsValue>;
+
+    #[wasm_bindgen(method, catch)]
+    fn close(this: &Recorder) -> Result<(), JsValue>;
 }
 
 pub struct AudioRecorder {
@@ -43,8 +46,11 @@ impl Default for AudioRecorder {
 impl AudioRecorder {
     pub fn new() -> Self {
         let config = RecorderConfig {
-            // TODO: change to a local file
-            wasm_url: "https://unpkg.com/vmsg@0.3.0/vmsg.wasm".to_string(),
+            wasm_url: SETTINGS
+                .get()
+                .unwrap_ji()
+                .remote_target
+                .static_url("vmsg.wasm"),
         };
         let config = serde_wasm_bindgen::to_value(&config).unwrap_ji();
         Self {
@@ -52,13 +58,20 @@ impl AudioRecorder {
         }
     }
 
-    pub async fn start(&self) {
-        self.vmsg.initAudio().await;
-        self.vmsg.initWorker().await;
-        self.vmsg.startRecording();
+    /// Fails when there's no microphone or the person doesn't allow it.
+    pub async fn start(&self) -> Result<(), JsValue> {
+        self.vmsg.initAudio().await?;
+        self.vmsg.initWorker().await?;
+        self.vmsg.startRecording()
     }
 
-    pub async fn stop(&self) -> File {
-        self.vmsg.stopRecording().await.into()
+    pub async fn stop(&self) -> Result<File, JsValue> {
+        self.vmsg.stopRecording().await.map(Into::into)
+    }
+
+    /// Lets go of the microphone, also while recording.
+    pub fn close(&self) {
+        // Fails when it was already let go of
+        let _ = self.vmsg.close();
     }
 }

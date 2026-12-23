@@ -7,7 +7,7 @@ use shared::{
     domain::{
         class::{GivenJigId, StudentId},
         jig::{codes::instance::PlayerSessionInstanceResponse, JigId},
-        module::body::Image,
+        module::body::{Audio, Image},
         search::WebImageSearchItem,
         student::{
             CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
@@ -15,8 +15,8 @@ use shared::{
             StudentGivenPath, StudentGivenPlayPath, StudentJig, StudentJigListResponse,
             StudentJigPath, StudentJigPlay, StudentJigPlayPath, StudentJigSaveRequest,
             StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
-            StudentMePath, StudentPictureQuery, StudentPicturesPath, StudentSignInPath,
-            StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest,
+            StudentMePath, StudentPictureQuery, StudentPicturesPath, StudentRecordingsPath,
+            StudentSignInPath, StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest,
             StudentWebPicturesPath,
         },
     },
@@ -148,17 +148,25 @@ pub async fn add_web_picture(url: url::Url) -> Result<Image> {
     call!(student::AddWebPicture, StudentWebPicturesPath(), Some(req))
 }
 
-/// Sends a file as it is, which the helpers above can't.
 pub async fn upload_picture(picture: &Blob) -> Result<Image> {
+    upload::<student::UploadPicture>(StudentPicturesPath(), picture).await
+}
+
+pub async fn upload_recording(recording: &Blob) -> Result<Audio> {
+    upload::<student::UploadRecording>(StudentRecordingsPath(), recording).await
+}
+
+/// Sends a file as it is, which `call!` can't.
+async fn upload<E: ApiEndpoint>(path: E::Path, file: &Blob) -> Result<E::Res> {
     let url = format!(
         "{}{}",
         SETTINGS.get().unwrap_ji().remote_target.api_url(),
-        StudentPicturesPath().get_filled()
+        path.get_filled()
     );
     let options = RequestInit::new();
-    options.set_method(student::UploadPicture::METHOD.as_str());
+    options.set_method(E::METHOD.as_str());
     options.set_credentials(RequestCredentials::Include);
-    options.set_body(picture);
+    options.set_body(file);
     let window = web_sys::window().ok_or(Refusal::Failed)?;
     let response: Response = JsFuture::from(window.fetch_with_str_and_init(&url, &options))
         .await

@@ -12,11 +12,12 @@ Users upload images, audio, animations and PDFs to the API, which processes them
 3. **The files go to the bucket** through the S3-compatible API, under `media/<library>/<id>/<file>`, and the record is marked as processed.
 4. **Clean-up:** uploads still unprocessed after three days are deleted by the `media-clean` scheduled job.
 
-## Pictures from students
+## Pictures and recordings from students
 
 Students in KidZone have their own routes (`backend/api/src/http/endpoints/student_picture.rs`), because a teacher's uploads are reused across that teacher's JIGs and a student's must not be.
 
 - `POST /v1/kids/pictures` takes files up to 10 MB. The student's browser first shrinks the picture and turns it the right way up, because the API ignores a photo's rotation note. The API draws every picture again as PNG, which also removes the place and time a phone stores in photos.
+- `POST /v1/kids/recordings` takes MP3 files up to 3 MB. The studio records them in the browser with `vmsg`, for a minute at most. Its encoder, `frontend/apps/static/vmsg.wasm`, comes from Jigzi's own file server and must match the `vmsg` version in `frontend/apps/package.json`. The teachers' recorder uses the same file.
 - `student_media` records which student a file belongs to, and which JIG uses it. Saving a JIG that names another student's file is refused.
 - Files are deleted when their JIG, student or class is. The `media-clean` job deletes those that weren't used in a JIG within a day.
 - Until then, anyone who has a file's address can open it, as with every upload. The address contains a random id and is only given to people who can open the JIG.

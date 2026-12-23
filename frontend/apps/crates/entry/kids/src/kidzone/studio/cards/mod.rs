@@ -1,25 +1,31 @@
 //! The four activities made of pairs of cards, as rows with two boxes.
 
+mod dom;
+
+use dominator::Dom;
 use futures_signals::{
     map_ref,
-    signal::{Mutable, Signal, SignalExt},
+    signal::{LocalBoxSignal, Mutable, Signal, SignalExt},
+    signal_vec::{MutableVec, SignalVecExt},
 };
 use shared::domain::module::{
     body::{
         _groups::cards::{Card, CardContent, CardPair, Mode},
-        card_quiz, flashcards, matching, memory, BodyExt, Image, ModuleAssist, ThemeId,
+        card_quiz, flashcards, matching, memory, BodyExt, Image, ThemeId,
     },
     ModuleBody, ModuleKind,
 };
 use std::rc::Rc;
 
+use super::{editor::Editor, Studio};
+
 /// The same number as the server needs before a JIG can be shown to a teacher
-pub const MIN_ROWS: usize = 2;
-pub const MAX_ROWS: usize = 8;
+const MIN_ROWS: usize = 2;
+const MAX_ROWS: usize = 8;
 
 /// What the two boxes of every row hold. An activity can't mix them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Sides {
+enum Sides {
     WordPicture,
     Words,
     Pictures,
@@ -57,7 +63,7 @@ impl Sides {
 /// Keeps both a word and a picture for each box, so that nothing is lost when a student tries
 /// another kind of card.
 #[derive(Default)]
-pub struct Row {
+struct Row {
     pub words: [Mutable<String>; 2],
     pub pictures: [Mutable<Option<Image>>; 2],
 }
@@ -125,59 +131,96 @@ pub fn is_card_activity(kind: ModuleKind) -> bool {
     matches!(kind, Flashcards | Matching | Memory | CardQuiz)
 }
 
-/// The cards and typed instructions of a saved activity.
-pub fn read(body: &ModuleBody) -> (Sides, Vec<Rc<Row>>, String) {
-    let empty = (Sides::WordPicture, Vec::new(), String::new());
-    with_cards!(body, data => {
-        let Some(content) = &data.content else {
-            return empty;
-        };
-        let sides = match content.base.mode {
-            Mode::WordsAndImages => Sides::WordPicture,
-            Mode::Images => Sides::Pictures,
-            _ => Sides::Words,
-        };
-        let rows = content.base.pairs.iter().map(|pair| Rc::new(Row::read(pair))).collect();
-        (sides, rows, content.base.instructions.text.clone().unwrap_or_default())
-    }, _ => empty)
+pub struct Cards {
+    sides: Mutable<Sides>,
+    rows: MutableVec<Rc<Row>>,
+    /// How many rows were added, to move to a new one
+    added: Mutable<usize>,
 }
 
-/// The activity to save. Whatever this studio doesn't show stays as it was in `saved`.
-pub fn write(
-    kind: ModuleKind,
-    saved: Option<&ModuleBody>,
-    sides: Sides,
-    rows: &[Rc<Row>],
-    instructions: &str,
-) -> Option<ModuleBody> {
-    let (mode, theme) = (sides.mode(), ThemeId::Jigzi);
-    let mut body = match (saved, kind) {
-        (Some(saved), _) => saved.clone(),
-        (None, ModuleKind::Flashcards) => {
-            ModuleBody::Flashcards(flashcards::ModuleData::new_with_mode_and_theme(mode, theme))
+impl Cards {
+    fn with(sides: Sides, mut rows: Vec<Rc<Row>>) -> Self {
+        while rows.len() < MIN_ROWS {
+            rows.push(Default::default());
         }
-        (None, ModuleKind::Matching) => {
-            ModuleBody::Matching(matching::ModuleData::new_with_mode_and_theme(mode, theme))
+        Self {
+            sides: Mutable::new(sides),
+            rows: MutableVec::new_with_values(rows),
+            added: Default::default(),
         }
-        (None, ModuleKind::Memory) => {
-            ModuleBody::MemoryGame(memory::ModuleData::new_with_mode_and_theme(mode, theme))
-        }
-        (None, ModuleKind::CardQuiz) => {
-            ModuleBody::CardQuiz(card_quiz::ModuleData::new_with_mode_and_theme(mode, theme))
-        }
-        _ => return None,
-    };
-    with_cards!(&mut body, data => {
-        let base = &mut data.content.get_or_insert_with(Default::default).base;
-        base.mode = mode;
-        base.pairs = rows
-            .iter()
-            .map(|row| CardPair(row.card(0, sides), row.card(1, sides)))
-            .collect();
-        base.instructions = ModuleAssist {
-            text: (!instructions.is_empty()).then(|| instructions.to_owned()),
-            ..base.instructions.clone()
+    }
+
+    pub fn new(young: bool) -> Self {
+        let sides = if young {
+            Sides::Words
+        } else {
+            Sides::WordPicture
         };
-    }, _ => return None);
-    Some(body)
+        Self::with(sides, Vec::new())
+    }
+
+    pub fn open(body: &ModuleBody) -> Option<Self> {
+        with_cards!(body, data => {
+            let base = &data.content.as_ref()?.base;
+            let sides = match base.mode {
+                Mode::WordsAndImages => Sides::WordPicture,
+                Mode::Images => Sides::Pictures,
+                _ => Sides::Words,
+            };
+            let rows = base.pairs.iter().map(|pair| Rc::new(Row::read(pair))).collect();
+            Some(Self::with(sides, rows))
+        }, _ => None)
+    }
+}
+
+impl Editor for Cards {
+    /// Every box in at least two rows has something in it.
+    fn ready(&self) -> LocalBoxSignal<'static, bool> {
+        let sides = self.sides.clone();
+        self.rows
+            .signal_vec_cloned()
+            .map_signal(move |row| row.is_full(sides.signal()))
+            .to_signal_map(|full| full.len() >= MIN_ROWS && full.iter().all(|full| *full))
+            .boxed_local()
+    }
+
+    fn need(&self, _: bool) -> &'static str {
+        "Fill every box to go on. You need at least 2 rows."
+    }
+
+    fn render(self: Rc<Self>, studio: &Rc<Studio>) -> Dom {
+        self.render_rows(studio)
+    }
+
+    fn write(&self, kind: ModuleKind, saved: Option<&ModuleBody>) -> Option<ModuleBody> {
+        let sides = self.sides.get();
+        let (mode, theme) = (sides.mode(), ThemeId::Jigzi);
+        let mut body = match (saved, kind) {
+            (Some(saved), _) => saved.clone(),
+            (None, ModuleKind::Flashcards) => {
+                ModuleBody::Flashcards(flashcards::ModuleData::new_with_mode_and_theme(mode, theme))
+            }
+            (None, ModuleKind::Matching) => {
+                ModuleBody::Matching(matching::ModuleData::new_with_mode_and_theme(mode, theme))
+            }
+            (None, ModuleKind::Memory) => {
+                ModuleBody::MemoryGame(memory::ModuleData::new_with_mode_and_theme(mode, theme))
+            }
+            (None, ModuleKind::CardQuiz) => {
+                ModuleBody::CardQuiz(card_quiz::ModuleData::new_with_mode_and_theme(mode, theme))
+            }
+            _ => return None,
+        };
+        with_cards!(&mut body, data => {
+            let base = &mut data.content.get_or_insert_with(Default::default).base;
+            base.mode = mode;
+            base.pairs = self
+                .rows
+                .lock_ref()
+                .iter()
+                .map(|row| CardPair(row.card(0, sides), row.card(1, sides)))
+                .collect();
+        }, _ => return None);
+        Some(body)
+    }
 }

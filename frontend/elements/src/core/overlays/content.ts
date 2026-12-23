@@ -6,7 +6,7 @@ export type MoveStrategy = "" | "none" | "dispatchClose" | "track";
 
 //if it's a string then it will work as a querySelector
 //unless it's "window" which will use the window (this is also the default for `container`)
-//unless it's or "mainOrWindow" which will first try "#main" and fallback to window
+//unless it's or "mainOrWindow" which will first try a player's stage ("#content") and fallback to window
 //the querySelector will work from the top of the document (and pierces through the shadowDom)
 export type TrackerProp = TrackerSource | string | (() => TrackerSource);
 export type TrackerSource = HTMLElement | DOMRect | Window;
@@ -197,7 +197,7 @@ class Tracker {
             } else if (prop === "mainOrWindow") {
                 const source: TrackerSource | null = queryPierceShadow(
                     document,
-                    "#main"
+                    "#content"
                 );
 
                 this.source = source == null ? window : source;
@@ -409,8 +409,16 @@ function createState(opts: StateOpts): State {
         content.withElement((element) => {
             const style: CSSStyleDeclaration = element.style;
 
-            style.setProperty("top", `${y}px`);
-            style.setProperty("left", `${x}px`);
+            // x and y are in the window. A player's stage has a transform, so an overlay-container
+            // in it starts at the stage's corner instead, such as on an upright phone.
+            const origin = element.offsetParent;
+            const { left, top } =
+                origin?.localName === "overlay-container"
+                    ? origin.getBoundingClientRect()
+                    : { left: 0, top: 0 };
+
+            style.setProperty("top", `${y - top}px`);
+            style.setProperty("left", `${x - left}px`);
         });
 
         const newAnchor = `${contentAnchor}-${targetAnchor}`;

@@ -5,8 +5,11 @@ use crate::audio::input::{
 };
 use dominator::{clone, html, Dom};
 use std::rc::Rc;
-use utils::prelude::*;
+use utils::{prelude::*, toasts};
 use wasm_bindgen_futures::spawn_local;
+
+const NO_MICROPHONE: &str =
+    "Couldn't use the microphone. Check that your browser allows it for this site.";
 
 pub fn render(state: Rc<AudioInput>, mode: AudioInputMode, add_method: AudioInputAddMethod) -> Dom {
     if let AudioInputMode::Uploading = mode {
@@ -43,8 +46,10 @@ pub fn render(state: Rc<AudioInput>, mode: AudioInputMode, add_method: AudioInpu
                         match add_method {
                             AudioInputAddMethod::Record => {
                                 spawn_local(clone!(state => async move {
-                                    state.recorder.start().await;
-                                    state.mode.set_neq(AudioInputMode::Recording);
+                                    match state.recorder.start().await {
+                                        Ok(()) => state.mode.set_neq(AudioInputMode::Recording),
+                                        Err(_) => toasts::error(NO_MICROPHONE),
+                                    }
                                 }));
                             }
                             AudioInputAddMethod::Upload => {
@@ -55,8 +60,10 @@ pub fn render(state: Rc<AudioInput>, mode: AudioInputMode, add_method: AudioInpu
                     },
                     AudioInputMode::Recording => {
                         spawn_local(clone!(state => async move {
-                            let file = state.recorder.stop().await;
-                            file_change(state.clone(), file).await;
+                            match state.recorder.stop().await {
+                                Ok(file) => file_change(state.clone(), file).await,
+                                Err(_) => state.mode.set_neq(AudioInputMode::Empty),
+                            }
                         }));
                     },
                     AudioInputMode::Stopped(audio) => {

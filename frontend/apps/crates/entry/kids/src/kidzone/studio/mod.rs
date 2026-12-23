@@ -1,16 +1,26 @@
 //! Where students make their JIGs, in three steps: choose an activity, make it, and tell people
 //! what to do. A JIG has one activity, saved the same way as in the full studio.
+//!
+//! This is the frame around them. Each kind of activity has its own [`editor::Editor`].
 
 mod cards;
 mod dom;
+mod drag;
+mod editor;
 mod pictures;
+mod places;
+mod poster;
+mod puzzle;
+mod scene;
+mod tracing;
+mod voice;
 
 use std::{cell::RefCell, rc::Rc};
 
-use cards::{Row, Sides};
+use editor::Editor;
 use futures_signals::{
-    signal::{Mutable, Signal},
-    signal_vec::{MutableVec, SignalVecExt},
+    map_ref,
+    signal::{always, Mutable, Signal, SignalExt},
 };
 use pictures::Picker;
 use shared::domain::{
@@ -21,6 +31,7 @@ use shared::domain::{
         StudentJig, StudentJigListResponse, StudentJigPlay, StudentJigSaveRequest, StudentJigState,
     },
 };
+use voice::Recorder;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{
@@ -52,6 +63,7 @@ enum Window {
 
 pub struct Studio {
     zone: Rc<KidZone>,
+    age: ClassAgeRange,
     /// Up to 6: tapping letters and pictures instead of typing
     young: bool,
     modules: Vec<ModuleKind>,
@@ -66,13 +78,14 @@ pub struct Studio {
     /// As it was last saved, to keep what this studio doesn't show
     saved: RefCell<Option<ModuleBody>>,
     title: Mutable<String>,
-    sides: Mutable<Sides>,
-    rows: MutableVec<Rc<Row>>,
-    /// How many rows were added, to move to a new one
-    added: Mutable<usize>,
+    /// Making the activity. `None` until one is chosen.
+    editor: Mutable<Option<Rc<dyn Editor>>>,
     instructions: Mutable<String>,
     changed: Mutable<bool>,
     busy: Mutable<bool>,
+    /// The microphone is on, or its recording is being saved
+    recording: Mutable<bool>,
+    recorder: Recorder,
     error: Mutable<Option<&'static str>>,
     window: Mutable<Option<Window>>,
 }
@@ -86,13 +99,9 @@ impl Studio {
     ) -> Rc<Self> {
         Rc::new(Self {
             zone: Rc::clone(zone),
+            age,
             young: age == ClassAgeRange::UpToSix,
-            modules: made
-                .modules
-                .iter()
-                .copied()
-                .filter(|kind| cards::is_card_activity(*kind))
-                .collect(),
+            modules: made.modules.clone(),
             titles: made.jigs.iter().map(|jig| jig.title.clone()).collect(),
             step: Mutable::new(Step::Choose),
             kind: Default::default(),
@@ -100,16 +109,12 @@ impl Studio {
             opened_as: StudentJigState::Draft,
             saved: Default::default(),
             title: Default::default(),
-            sides: Mutable::new(if age == ClassAgeRange::UpToSix {
-                Sides::Words
-            } else {
-                Sides::WordPicture
-            }),
-            rows: MutableVec::new_with_values(vec![Default::default(), Default::default()]),
-            added: Default::default(),
+            editor: Default::default(),
             instructions: Default::default(),
             changed: Default::default(),
             busy: Default::default(),
+            recording: Default::default(),
+            recorder: Default::default(),
             error: Default::default(),
             window: Default::default(),
         })
@@ -118,12 +123,11 @@ impl Studio {
     /// To go on with a JIG.
     pub(super) fn open(zone: &Rc<KidZone>, age: ClassAgeRange, jig: StudentJig) -> Rc<Self> {
         let StudentJig { summary, body } = jig;
-        let (sides, mut rows, instructions) = cards::read(&body);
-        while rows.len() < cards::MIN_ROWS {
-            rows.push(Default::default());
-        }
+        let editor = editor::open(&body, age);
+        let instructions = editor::instructions(&body);
         Rc::new(Self {
             zone: Rc::clone(zone),
+            age,
             young: age == ClassAgeRange::UpToSix,
             modules: Vec::new(),
             titles: Vec::new(),
@@ -133,18 +137,25 @@ impl Studio {
             opened_as: summary.state,
             saved: RefCell::new(Some(body)),
             title: Mutable::new(summary.title),
-            sides: Mutable::new(sides),
-            rows: MutableVec::new_with_values(rows),
-            added: Default::default(),
+            editor: Mutable::new(editor),
             instructions: Mutable::new(instructions),
             changed: Default::default(),
             busy: Default::default(),
+            recording: Default::default(),
+            recorder: Default::default(),
             error: Default::default(),
             window: Default::default(),
         })
     }
 
     fn choose(&self, kind: ModuleKind) {
+        // The four card activities share what was made so far
+        let same = |old: ModuleKind| {
+            old == kind || (cards::is_card_activity(old) && cards::is_card_activity(kind))
+        };
+        if !self.kind.get().is_some_and(same) {
+            self.editor.set(editor::new(kind, self.age));
+        }
         self.kind.set(Some(kind));
         self.error.set(None);
         self.step.set(Step::Make);
@@ -186,13 +197,21 @@ impl Studio {
         }
     }
 
-    /// Every box in at least two rows has something in it.
+    /// Everything the activity needs is there.
     fn is_ready(&self) -> impl Signal<Item = bool> {
-        let sides = self.sides.clone();
-        self.rows
-            .signal_vec_cloned()
-            .map_signal(move |row| row.is_full(sides.signal()))
-            .to_signal_map(|full| full.len() >= cards::MIN_ROWS && full.iter().all(|full| *full))
+        self.editor.signal_cloned().switch(|editor| match editor {
+            Some(editor) => editor.ready(),
+            None => always(false).boxed_local(),
+        })
+    }
+
+    /// Saving, or recording, which would be lost.
+    fn is_busy(&self) -> impl Signal<Item = bool> {
+        map_ref! {
+            let busy = self.busy.signal(),
+            let recording = self.recording.signal() =>
+            *busy || *recording
+        }
     }
 
     /// Saves if anything changed. Returns the JIG, or shows what went wrong.
@@ -206,13 +225,14 @@ impl Studio {
             "" => self.usual_title(kind),
             title => title.to_owned(),
         };
-        let body = cards::write(
-            kind,
-            self.saved.borrow().as_ref(),
-            self.sides.get(),
-            &self.rows.lock_ref(),
-            self.instructions.lock_ref().trim(),
-        )?;
+        let mut body = self
+            .editor
+            .get_cloned()?
+            .write(kind, self.saved.borrow().as_ref())?;
+        if let Some(assist) = editor::assist(&mut body) {
+            let text = self.instructions.lock_ref().trim().to_owned();
+            assist.text = (!text.is_empty()).then_some(text);
+        }
         let req = StudentJigSaveRequest {
             title,
             body: body.clone(),

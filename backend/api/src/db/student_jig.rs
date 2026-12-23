@@ -7,7 +7,8 @@ use shared::domain::{
     jig::{JigId, JigPlayerSettings},
     module::{ModuleBody, ModuleKind},
     student::{
-        FamilyToken, StudentJig, StudentJigListResponse, StudentJigState, StudentJigSummary,
+        is_finished, FamilyToken, StudentJig, StudentJigListResponse, StudentJigState,
+        StudentJigSummary,
     },
     user::UserId,
 };
@@ -182,7 +183,7 @@ returning id as "id: JigId"
     )
     .execute(&mut *txn)
     .await?;
-    module::insert(&mut txn, Some(draft), body, body.is_complete()).await?;
+    module::insert(&mut txn, Some(draft), body, is_finished(body)).await?;
     sqlx::query!(
         "insert into student_jig (jig_id, student_id) values ($1, $2)",
         id.0,
@@ -240,7 +241,7 @@ where jig.id = $1 and module.jig_data_id = jig.draft_id and module.kind = $2
         id.0,
         kind as i16,
         contents,
-        body.is_complete(),
+        is_finished(body),
     )
     .execute(&mut *txn)
     .await?
