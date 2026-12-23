@@ -1,6 +1,6 @@
 ---
 name: frontend-dev
-description: Set up and run the ji-cloud frontend locally with live rebuild/reload (cargo make local-* in frontend/apps), pointed at the sandbox API. Use when asked to start, stop or restart the frontend dev server, run a specific app or module (home, user, asset/edit, module/*/edit|play, ...), play or preview JIGs locally, do first-time frontend setup, or fix the local .env.
+description: Run the right local dev servers for a page, module or JIG and give the user the link to open. Use when someone wants to see, try, play or work on something locally ("run the memory game", "let me see the home page", "where can I try this?"), start, stop or restart the frontend dev server, preview JIGs locally, do first-time frontend setup, or fix the local .env. Runs against the sandbox API with live rebuild/reload.
 ---
 
 # Frontend dev servers
@@ -49,7 +49,39 @@ If you edit `.env` for the user, change only these non-secret URL lines.
 - Tools: `cargo-make` (`cargo install cargo-make`), node/npm. The Rust nightly
   toolchain comes from `rust-toolchain.toml`.
 
-## 2. Start an app
+## 2. Choose what to run, and give them the link
+
+Work out what they want to see, and run only what it needs. If the change you're
+working on makes it obvious, don't ask.
+
+| They want | Port 4104 (`local-main-no-media`) | Port 4105 (`local-iframe`) | Link to give |
+|---|---|---|---|
+| A page of the site | its app, e.g. `home`, `user`, `asset/edit` | | `http://localhost:4104/<path>`, e.g. `/` or `/asset/edit/jig-gallery` |
+| A module's editor | `module/<kind>/edit` | | `http://localhost:4104/module/<kind>/edit/jig/debug` |
+| A module's player | | `module/<kind>/play` | `http://localhost:4105/module/<kind>/play/jig/debug` |
+| A module's editor inside a real JIG | `asset/edit` | `module/<kind>/edit` | `http://localhost:4104/asset/edit/jig/<jig id>` |
+| A whole JIG being played | | `asset/play`, with its module players built (see "Playing JIGs") | `http://localhost:4105/asset/play/jig/<jig id>`, plus `?draft=true` for the draft |
+
+Every row also needs the elements server (section 3).
+
+- **Prefer the `debug` pages for module work.** They use built-in sample data,
+  need no login or JIG, and never save. `legacy` has no debug editor.
+- **Real JIGs are shared data.** Edits made locally are saved to sandbox, so say
+  so when you give a link to one. Those pages need a sandbox login, unless
+  `LOCAL_API_AUTH_OVERRIDE` is set.
+- **Reuse what's running.** Check the ports first. If you started the server
+  that's in the way, swap it. If you didn't, ask.
+
+When the ready checks in section 3 pass, finish with:
+
+- the full link
+- one line on what they'll see there, and whether they need to log in
+- that it reloads by itself after a change
+- that you can stop it when they're done
+
+**Give the link and stop there.** Don't open it in any browser unless they ask.
+
+## 3. Start an app
 
 From `frontend/apps`, run the server **in the background** (it never exits):
 
@@ -82,9 +114,6 @@ main landing site), `user`, `asset/edit`, `asset/play`,
 | `local-main` | 4104 | yes (4102) | only with a local copy of the media folder |
 | `local-iframe` | 4105 | no | a second app that is embedded in an iframe, e.g. `module/*/play` inside `module/*/edit` |
 | `local-iframe-with-media` | 4105 | yes | same, with local media |
-
-(The docs in `documentation/.../commands.md` say `local-main-nomedia`; the
-real task name is `local-main-no-media`.)
 
 What it does: builds `frontend/elements` once, writes `apps/dist/<app>/index.html`,
 then watches **both** the elements (web components) and the Rust app. It
@@ -157,13 +186,20 @@ player popup keeps only the path and query and swaps in
 (`frontend/apps/crates/components/src/player_popup/dom.rs`). The signature
 covers only the path and query, and the local server doesn't check it anyway.
 
-### Testing in the browser
+### Automated tests in Chrome
 
-Use the Chrome DevTools MCP (`chrome-devtools`, configured in `.mcp.json`) to
-open the running app, click, type, and read the console and network. The same
-agent that edits the code should drive the browser. After an edit, wait for
-the rebuild to finish (`waiting for changes...` in the log) before testing, or
-you'll be testing the old build.
+The Chrome DevTools MCP (`chrome-devtools`, configured in `.mcp.json`) is only
+for tests **you** run: clicking, typing, and reading the console and network.
+The first call to any of its tools opens a separate Chrome window, so:
+
+- Use it only when the user asked you to test or investigate in the browser, or
+  agreed when you offered.
+- Never use it to show them a page or let them try something. Give them the link
+  for their own browser instead.
+- Real JIGs save to sandbox. Test on `debug` pages, or don't change anything.
+
+After an edit, wait for the rebuild to finish (`waiting for changes...` in the
+log) before testing, or you'll be testing the old build.
 
 - **macOS / Linux:** it uses the Chrome already installed on the machine.
 - **Windows (WSL2):** the MCP runs inside WSL, so Chrome must be installed
@@ -178,7 +214,7 @@ you'll be testing the old build.
   normal Windows Chrome at the same `localhost` URL; logins aren't shared
   between the two.
 
-## 3. Stop
+## 4. Stop
 
 Stop the background tasks you started, by task id: the app server(s) and the
 elements server. Then confirm nothing is left listening:
@@ -196,7 +232,7 @@ user rather than killing it.
 ## Troubleshooting
 
 - **Blank white page**: if `custom-elements.js` failed to load, the elements
-  server isn't running (see section 2). If it loaded and `#root` holds only an
+  server isn't running (see section 3). If it loaded and `#root` holds only an
   empty `<main>`, the URL doesn't match a route (e.g. `/home/` instead of `/`).
 - **`WebAssembly.instantiateStreaming(): ... fell off end` on first load**:
   the page fetched the `.wasm` file while a build was still writing it. Reload
@@ -224,10 +260,10 @@ user rather than killing it.
 - **Firebase `403 PERMISSION_DENIED` (analytics/installations) and a 401 on
   `/v1/user/me/profile`** in the console: expected on localhost when logged
   out, and harmless.
-- **Need to see console/network errors**: use the Chrome DevTools MCP
-  (`chrome-devtools`, configured in `.mcp.json`) on the running app.
+- **Need to see console/network errors**: use the Chrome DevTools MCP (see
+  "Automated tests in Chrome"), or ask the user to copy them from their browser.
   It runs with `--isolated`, so each session gets its own temporary Chrome
   profile. That way several sessions don't fight over one profile lock, but
   sandbox logins aren't kept between sessions.
 - **`Could not find Google Chrome executable` on WSL**: Chrome isn't installed
-  inside WSL. See "Testing in the browser".
+  inside WSL. See "Automated tests in Chrome".
