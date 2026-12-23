@@ -12,6 +12,13 @@ on:
       - 'backend/ji_core/**'
       - 'backend/pages/**'
 
+# One deploy at a time per branch, so an older one can't finish last and
+# overwrite a newer one. Of the runs that are waiting, GitHub keeps only the
+# newest, which is fine because every run deploys everything here.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   prepare:
     name: Prepare

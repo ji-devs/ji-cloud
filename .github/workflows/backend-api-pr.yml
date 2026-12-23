@@ -1,12 +1,8 @@
 name: Api - Backend - PR
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/backend-api-pr.yml'
-      - 'shared/**'
-      - 'backend/ji_core/**'
-      - 'backend/api/**'
+  # Called by pr.yml when a pull request changes this part.
+  workflow_call:
   push:
     branches:
       - master

@@ -1,0 +1,107 @@
+name: PR
+
+# Runs only the checks for the parts a pull request changes. Branch protection
+# requires the last job, `CI`, which always runs and passes only if none of the
+# checks failed. Don't add a path filter here: a required check that never runs
+# blocks the pull request.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push replaces the run for the previous one.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find changes
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      api: ${{ steps.filter.outputs.api }}
+      pages: ${{ steps.filter.outputs.pages }}
+      docs: ${{ steps.filter.outputs.docs }}
+    steps:
+      # The merge of the pull request into its base, and that merge's parents.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: filter
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          filter() {
+            if grep -qE "^($2)" <<< "$files"; then
+              echo "$1=true"
+            else
+              echo "$1=false"
+            fi
+          }
+          {
+            filter frontend 'shared/|frontend/config/|frontend/apps/(crates/|Cargo\.)|rust-toolchain\.toml|\.github/workflows/(pr|frontend-pr)\.yml'
+            filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'
+            filter pages 'shared/|backend/ji_core/|backend/pages/|rust-toolchain\.toml|\.github/workflows/(pr|backend-pages-pr)\.yml'
+            filter docs 'documentation/|\.github/workflows/(pr|documentation)\.yml'
+          } | tee -a "$GITHUB_OUTPUT"
+
+  frontend:
+    name: Frontend
+    needs: [changes]
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/frontend-pr.yml
+
+  api:
+    name: API
+    needs: [changes]
+    if: needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/backend-api-pr.yml
+
+  pages:
+    name: Pages
+    needs: [changes]
+    if: needs.changes.outputs.pages == 'true'
+    uses: ./.github/workflows/backend-pages-pr.yml
+
+  docs:
+    name: Docs
+    needs: [changes]
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: documentation/uv.lock
+
+      - name: Build the book
+        working-directory: documentation
+        run: uv run --locked zensical build --clean --strict
+
+  ci:
+    name: CI
+    needs: [changes, frontend, api, pages, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # Skipped checks are fine, as long as finding the changes worked.
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          if [ "$CHANGES" != success ]; then
+            echo "::error::Couldn't find out what changed"
+            exit 1
+          fi
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A check didn't pass ($result)"; exit 1 ;;
+            esac
+          done

@@ -4,7 +4,7 @@ name: Documentation
 # and publishes both to GitHub Pages from the `sandbox` branch:
 #   https://ji-devs.github.io/ji-cloud/book/
 #   https://ji-devs.github.io/ji-cloud/crate/shared/
-# Pull requests only build (with --strict, so broken links fail the check).
+# Pull requests build the book in pr.yml.
 
 on:
   workflow_dispatch:
@@ -15,10 +15,6 @@ on:
       - '.github/workflows/documentation.yml'
       - 'documentation/**'
       - 'shared/rust/**'
-  pull_request:
-    paths:
-      - '.github/workflows/documentation.yml'
-      - 'documentation/**'
 
 permissions:
   contents: read
@@ -44,17 +40,14 @@ jobs:
         run: uv run --locked zensical build --clean --strict
 
       - uses: dtolnay/rust-toolchain@master
-        if: github.event_name != 'pull_request'
         with:
           toolchain: nightly
 
       - name: Build the shared crate docs
-        if: github.event_name != 'pull_request'
         working-directory: shared/rust
         run: cargo doc --no-deps
 
       - name: Assemble the site
-        if: github.event_name != 'pull_request'
         run: |
           mkdir -p public
           cp -R documentation/site public/book
@@ -70,14 +63,13 @@ jobs:
           HTML
 
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
         with:
           path: public
 
   deploy:
     name: Deploy
     needs: [build]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/sandbox'
+    if: github.ref == 'refs/heads/sandbox'
     runs-on: ubuntu-latest
     permissions:
       pages: write
