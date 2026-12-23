@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into class (teacher_id, name, code, age_range, modules)\nvalues ($1, $2, $3, $4, $5)\nreturning id as \"id: ClassId\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ClassId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int2",
+        "Int2Array"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b66594aa4217add9061ec77a88b1b2c79741212f85fe696f791be3e9e4cdb90c"
+}

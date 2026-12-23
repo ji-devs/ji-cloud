@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from user_scope where user_id = $1 and scope = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a917005d48b6cf71f66ce02320cce267ee7e4ab26073c125a8b7d42978325e9d"
+}

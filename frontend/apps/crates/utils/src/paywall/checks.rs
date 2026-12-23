@@ -110,3 +110,7 @@ pub fn can_create_codes() -> bool {
         PlanTier::Free => false,
     }
 }
+/// ClassMate's classes are part of the Pro plan, which includes schools.
+pub fn can_create_classes() -> bool {
+    get_plan_tier() == PlanTier::Pro
+}

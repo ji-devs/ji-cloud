@@ -65,6 +65,7 @@ export class _ extends LitElement {
         "Period End",
         "School Account",
         "Tier Override",
+        "ClassMate",
         "Actions",
     ];
 

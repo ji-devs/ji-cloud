@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update class set archived_at = now(), updated_at = now() where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f0a26bcd10599900f69b82e90b42f8149bbfff5334a1ed115b18b2da124f76f"
+}

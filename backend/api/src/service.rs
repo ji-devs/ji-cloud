@@ -15,6 +15,7 @@ use self::translate::GoogleTranslate;
 use self::upload::cleaner::UploadCleaner;
 
 pub mod ai_creator;
+pub mod class_secret;
 pub mod claude;
 pub mod claude_tools;
 pub mod gemini;

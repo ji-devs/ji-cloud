@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate class_student\nset password_enc = $3, card_token_enc = $4, card_token_hash = $5,\n    failed_tries = 0, wait_until = null\nwhere id = $1 and class_id = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0b77cfa531d19fdfe9fa481cf20ab387a4a31533faf4daef0190ad54b9478a28"
+}

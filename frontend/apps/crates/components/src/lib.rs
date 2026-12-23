@@ -43,6 +43,8 @@ pub mod hebrew_buttons;
 pub mod instructions;
 #[cfg(feature = "jigzi_help")]
 pub mod jigzi_help;
+#[cfg(feature = "kidzone")]
+pub mod kidzone;
 #[cfg(feature = "lists")]
 pub mod lists;
 #[cfg(feature = "module")]

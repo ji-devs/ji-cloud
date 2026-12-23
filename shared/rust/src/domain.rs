@@ -96,6 +96,7 @@ pub mod resource;
 pub mod search;
 pub mod ser;
 pub mod session;
+pub mod class;
 pub mod tracing_alphabet;
 pub mod user;
 pub mod word_puzzles;

@@ -41,6 +41,12 @@ The servers need secrets such as the database password, `TOKEN_SECRET`, and keys
 
 The complete list of backend variables is `backend/ji_core/src/env/keys.rs`.
 
+### ClassMate
+
+| Variable | |
+|---|---|
+| `CLASS_PASSWORD_KEY` | Encrypts the passwords and card codes of students in ClassMate classes. 32 bytes, as hex (`openssl rand -hex 32`). Optional: without it, every `/v1/class…` route returns 501. Use a different value on each server, and don't change it: a new key makes every student password and printed card unreadable. |
+
 ### Word Puzzles suggestions and the AI Creator
 
 | Variable | |

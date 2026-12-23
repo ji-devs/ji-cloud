@@ -90,6 +90,7 @@ pub mod billing;
 pub mod account;
 
 /// Tracing alphabet endpoints.
+pub mod class;
 pub mod tracing_alphabet;
 
 /// Word Puzzles suggestion endpoints.

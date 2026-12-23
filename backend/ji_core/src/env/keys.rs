@@ -155,6 +155,11 @@ pub mod algolia {
 /// Must be 32 bytes of hex
 pub const TOKEN_SECRET: &str = "TOKEN_SECRET";
 
+/// Encrypts the passwords and card tokens of students in ClassMate classes (32 bytes, as hex).
+/// Is optional. If missing, ClassMate is switched off: its routes return "501 - Not Implemented".
+/// Changing it makes every stored password and printed card unreadable.
+pub const CLASS_PASSWORD_KEY: &str = "CLASS_PASSWORD_KEY";
+
 /// Enable play URL signature verification. Defaults to false.
 pub const ENABLE_URL_SIGNATURE_VERIFICATION: &str = "ENABLE_URL_SIGNATURE_VERIFICATION";
 

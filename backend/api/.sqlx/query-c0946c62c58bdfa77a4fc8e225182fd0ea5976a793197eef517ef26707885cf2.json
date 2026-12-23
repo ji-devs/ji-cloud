@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ndelete from class_student\nusing class\nwhere class_student.id = $1 and class.id = $2 and class.teacher_id = $3\n  and class_student.class_id = class.id\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c0946c62c58bdfa77a4fc8e225182fd0ea5976a793197eef517ef26707885cf2"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect c.code as \"code!\"\nfrom unnest($1::int[]) with ordinality as c(code, ord)\nwhere not exists (select 1 from jig_code where jig_code.code = c.code)\n  and not exists (select 1 from class where class.code = c.code)\norder by c.ord\nlimit 1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "46eec0f1e8b576fd6c30a1c98aa7f8250c89fe6632193920df2ee65f9a27dee4"
+}

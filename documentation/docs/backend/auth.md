@@ -28,6 +28,12 @@ A login lasts **two weeks**. Registration, email verification and password reset
 
 Each endpoint declares what it needs through the extractor it takes (`backend/api/src/extractor.rs`): any signed-in user, or a user with a particular `UserScope`, such as `Admin`, `AdminAsset` or `ManageImage` (`shared/rust/src/domain/user.rs`). `Admin` implies every other scope, and admins can sign in as another user (`/v1/admin/session/user/{id}`).
 
+### ClassMate
+
+The `/v1/class…` routes need the `ClassMate` scope (early access, granted by an admin from the users page), and creating a class or adding students also needs the Pro tier. A class that belongs to another teacher is reported as not found.
+
+Students are not users. Their passwords and card codes are encrypted with `CLASS_PASSWORD_KEY` rather than hashed, because teachers reprint cards.
+
 ## Signed play links
 
 The API signs play and share links for JIGs, playlists and courses (`backend/api/src/share_url.rs`):

@@ -8,6 +8,7 @@ use shared::domain::admin::{
 use shared::domain::billing::{
     AdminUpgradeSubscriptionPlanPath, AdminUpgradeSubscriptionPlanRequest, PlanTier, PlanType,
 };
+use shared::domain::class::{ClassEarlyAccessPath, ClassEarlyAccessRequest};
 use shared::domain::session::ImpersonatePath;
 use shared::domain::UpdateNullable;
 use shared::{
@@ -90,6 +91,26 @@ impl UsersTable {
             .unwrap_ji();
 
             toasts::success("Tier overridden");
+        }))
+    }
+
+    pub fn set_class_mate(self: &Rc<Self>, user: &Rc<EditableUser>, enabled: bool) {
+        self.loader.load(clone!(user => async move {
+            let res = endpoints::class::SetEarlyAccess::api_with_auth(
+                ClassEarlyAccessPath(user.id),
+                Some(ClassEarlyAccessRequest { enabled }),
+            )
+            .await
+            .toast_on_err();
+
+            match res {
+                Ok(_) => {
+                    user.class_mate.set(enabled);
+                    toasts::success(if enabled { "ClassMate turned on" } else { "ClassMate turned off" });
+                }
+                // Puts the checkbox back
+                Err(_) => user.class_mate.set(!enabled),
+            }
         }))
     }
 

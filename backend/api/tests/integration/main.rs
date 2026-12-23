@@ -8,6 +8,7 @@ mod audio;
 mod auth;
 mod category;
 mod circle;
+mod class;
 mod course;
 mod fixture;
 mod helpers;

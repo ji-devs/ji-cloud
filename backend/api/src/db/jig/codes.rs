@@ -1,8 +1,7 @@
 use chrono::{DateTime, Duration, Utc};
 use futures::future::join_all;
-use rand::{rngs::ThreadRng, Rng};
 use serde_json::value::Value;
-use shared::config::{JIG_PLAYER_SESSION_CODE_MAX, JIG_PLAYER_SESSION_VALID_DURATION_SECS};
+use shared::config::JIG_PLAYER_SESSION_VALID_DURATION_SECS;
 use shared::domain::additional_resource::{AdditionalResource, ResourceContent};
 use shared::domain::asset::DraftOrLive;
 use shared::domain::jig::codes::{
@@ -25,12 +24,13 @@ use shared::domain::{
     meta::{AffiliationId, AgeRangeId},
     module::{body::ThemeId, ModuleId, ModuleKind, StableModuleId},
 };
-use sqlx::{error::DatabaseError, postgres::PgDatabaseError, types::Json, PgPool};
+use sqlx::{postgres::PgDatabaseError, types::Json, PgPool};
 use std::collections::HashMap;
 use uuid::Uuid;
 
 use shared::domain::jig::{AudioEffects, JigAdminData, JigData, JigResponse, TextDirection};
 
+use crate::db::entry_code;
 use crate::error;
 use crate::extractor::IPAddress;
 
@@ -39,56 +39,46 @@ pub async fn create(
     creator_id: UserId,
     opts: &JigPlayerSessionCreateRequest,
 ) -> Result<JigCodeResponse, error::JigCode> {
-    let mut generator = rand::thread_rng();
-
-    let mut code = generate_random_code(&mut generator);
-
     let expires_at = Utc::now() + Duration::seconds(JIG_PLAYER_SESSION_VALID_DURATION_SECS as i64);
 
-    // retry as many times as there are possible codes
-    // NOTE: this is NOT guaranteed to successfully insert if there
-    for _ in 0..JIG_PLAYER_SESSION_CODE_MAX * 2 {
-        match sqlx::query!(
-            //language=SQL
-            r#"
+    let mut txn = db.begin().await?;
+
+    // Never a code that is already a play code or a class code
+    let code = entry_code::reserve(&mut txn)
+        .await?
+        .ok_or(error::JigCode::AllCodesUsed)?;
+
+    let created_at = sqlx::query!(
+        //language=SQL
+        r#"
 insert into jig_code (jig_id, creator_id, name, code, direction, scoring, drag_assist, expires_at)
 values ($1, $2, $3, $4, $5, $6, $7, $8)
 returning created_at as "created_at: DateTime<Utc>"
 "#,
-            opts.jig_id.0,
-            creator_id.0,
-            opts.name,
-            code,
-            opts.settings.direction as i16,
-            opts.settings.scoring,
-            opts.settings.drag_assist,
-            expires_at,
-        )
-        .fetch_one(db)
-        .await
-        {
-            Ok(res) => {
-                return Ok(JigCodeResponse {
-                    index: JigCode(code),
-                    jig_id: opts.jig_id,
-                    name: opts.name.clone(),
-                    settings: opts.settings.clone(),
-                    created_at: res.created_at,
-                    expires_at,
-                })
-            }
-            Err(err) => match err {
-                sqlx::Error::Database(db_err) => {
-                    session_create_error_or_continue(db_err)?;
-                    // did not return error on previous line, retry with new code
-                    code = generate_random_code(&mut generator);
-                }
-                err => return Err(anyhow::anyhow!("sqlx error: {:?}", err).into()),
-            },
-        }
-    }
+        opts.jig_id.0,
+        creator_id.0,
+        opts.name,
+        code,
+        opts.settings.direction as i16,
+        opts.settings.scoring,
+        opts.settings.drag_assist,
+        expires_at,
+    )
+    .fetch_one(&mut *txn)
+    .await
+    .map_err(session_create_error)?
+    .created_at;
 
-    Err(anyhow::anyhow!("Maximum retries reached for creating a new jig session").into())
+    txn.commit().await?;
+
+    Ok(JigCodeResponse {
+        index: JigCode(code),
+        jig_id: opts.jig_id,
+        name: opts.name.clone(),
+        settings: opts.settings.clone(),
+        created_at,
+        expires_at,
+    })
 }
 
 pub async fn update(
@@ -124,26 +114,17 @@ pub async fn update(
     Ok(())
 }
 
-fn session_create_error_or_continue(db_err: Box<dyn DatabaseError>) -> Result<(), error::JigCode> {
-    let constraint = db_err.downcast_ref::<PgDatabaseError>().constraint();
-
-    match constraint {
-        Some("jig_player_session_pkey") => {
-            // same code but different jig. retry insert with a new code
-            Ok(())
-        }
-        Some("jig_player_session_jig_id_fkey") => {
+fn session_create_error(err: sqlx::Error) -> error::JigCode {
+    match &err {
+        sqlx::Error::Database(db_err)
+            if db_err.downcast_ref::<PgDatabaseError>().constraint()
+                == Some("jig_player_session_jig_id_fkey") =>
+        {
             // no jig with this id exists
-            Err(error::JigCode::ResourceNotFound)
+            error::JigCode::ResourceNotFound
         }
-        db_err => Err(anyhow::anyhow!("{}", db_err.unwrap_or("unknown database error")).into()),
+        _ => anyhow::anyhow!("sqlx error: {:?}", err).into(),
     }
-}
-
-fn generate_random_code(generator: &mut ThreadRng) -> i32 {
-    debug_assert!(JIG_PLAYER_SESSION_CODE_MAX > 0);
-
-    generator.gen_range(0..JIG_PLAYER_SESSION_CODE_MAX)
 }
 
 pub async fn get_code(db: &PgPool, code: JigCode) -> sqlx::Result<JigCodeResponse> {

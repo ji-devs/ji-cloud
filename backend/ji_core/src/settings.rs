@@ -95,6 +95,10 @@ pub struct RuntimeSettings {
     /// Secret for signing/encrypting tokens.
     pub token_secret: Box<[u8; 32]>,
 
+    /// Encrypts the passwords and card tokens of students in ClassMate classes.
+    /// If missing, ClassMate is switched off and its routes return `501 - Not Implemented`
+    pub class_password_key: Option<Box<[u8; 32]>>,
+
     /// Whether pages should verify play URL signatures. Disabled by default.
     pub enable_url_signature_verification: bool,
 
@@ -162,6 +166,7 @@ impl RuntimeSettings {
             google_oauth,
             google_api_key,
             token_secret,
+            class_password_key: None,
             enable_url_signature_verification: false,
             login_token_valid_duration,
             blocked_countries: Vec::new(),
@@ -181,6 +186,7 @@ impl RuntimeSettings {
         google_api_key: Option<String>,
         google_oauth: Option<GoogleOAuth>,
         token_secret: Box<[u8; 32]>,
+        class_password_key: Option<Box<[u8; 32]>>,
         enable_url_signature_verification: bool,
         login_token_valid_duration: Option<chrono::Duration>,
         blocked_countries: Vec<String>,
@@ -212,6 +218,7 @@ impl RuntimeSettings {
             google_oauth,
             google_api_key,
             token_secret,
+            class_password_key,
             enable_url_signature_verification,
             login_token_valid_duration,
             blocked_countries,
@@ -797,6 +804,25 @@ impl SettingsManager {
                 Ok(Box::new(secret))
             })?;
 
+        let class_password_key = self
+            .get_optional_secret(keys::CLASS_PASSWORD_KEY)
+            .await?
+            .filter(|secret| !secret.trim().is_empty())
+            .map(|secret| {
+                let secret: [u8; 32] =
+                    hex::decode(secret.trim())?
+                        .try_into()
+                        .map_err(|s: Vec<u8>| {
+                            anyhow::anyhow!(
+                                "class password key must be 32 bytes long, it was: {} bytes long",
+                                s.len()
+                            )
+                        })?;
+
+                anyhow::Ok(Box::new(secret))
+            })
+            .transpose()?;
+
         let pixabay_search_key = self.get_optional_secret(keys::PIXABAY_SEARCH_KEY).await?;
 
         let enable_url_signature_verification = self
@@ -842,6 +868,7 @@ impl SettingsManager {
             google_api_key,
             google_oauth,
             token_secret,
+            class_password_key,
             enable_url_signature_verification,
             login_token_valid_duration,
             blocked_countries,

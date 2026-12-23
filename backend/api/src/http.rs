@@ -254,6 +254,7 @@ pub fn build(
             .configure(endpoints::scheduler::configure)
             .configure(endpoints::pdf::configure)
             .configure(endpoints::circle::configure)
+            .configure(endpoints::class::configure)
             .configure(endpoints::tracing_alphabet::configure)
             .configure(endpoints::word_puzzles::configure)
             .configure(endpoints::assess_review::configure)
