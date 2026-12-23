@@ -17,8 +17,8 @@ play interactive lessons called **JIGs**. A JIG is an ordered list of
   Never bypass a failing check; fix the cause.
 - Merging deploys: `sandbox` to https://sandbox.jigzi.org, `master` to
   https://jigzi.org.
-- One branch per feature or fix. Once it's merged, start a new branch for the
-  next piece of work instead of reusing the old one.
+- A branch can hold several features or fixes. Once it's merged, start the next
+  work on a new branch from the latest `sandbox`.
 - Don't create git worktrees. Work in the main checkout.
 - When starting new work, delete local branches that are already merged into
   `origin/sandbox`, with `git branch -d`. Never force-delete (`-D`) a branch
@@ -73,8 +73,8 @@ Good starting points in `documentation/docs/architecture`:
   a second way of doing something without a good reason, and say so if you do.
 - Remove what the change replaces: unused code, old files, commented-out code
   and debugging leftovers.
-- Keep each pull request to one purpose. Mention unrelated problems you notice
-  instead of fixing them in the same branch.
+- Give each feature or fix its own commits, and list them all in the pull
+  request. Mention other problems you notice, and ask before fixing them.
 - Fix the cause of a problem rather than hiding the symptom. If a shortcut is
   unavoidable, say so in the pull request.
 
