@@ -1,4 +1,5 @@
 use crate::{
+    db::jig::access::JigPass,
     domain::RegistrationStatus,
     error::BasicError,
     more_futures::ReadyOrNot,
@@ -17,7 +18,7 @@ use argon2::{
     password_hash::{Encoding, SaltString},
     Argon2, PasswordHasher, PasswordVerifier,
 };
-use futures::future::{self, ready, FutureExt};
+use futures::future::{self, ready, FutureExt, Ready};
 use http::StatusCode;
 use ji_core::settings::RuntimeSettings;
 use rand::thread_rng;
@@ -25,11 +26,12 @@ use sha2::{Digest, Sha256};
 use shared::domain::{
     class::StudentId,
     session::{auth_cookie_name, SessionTokenQuery, CSRF_HEADER_NAME},
-    student::student_cookie_name,
+    student::{student_cookie_name, JIG_PASS_HEADER},
     user::{UserId, UserScope},
 };
 use sqlx::postgres::PgPool;
 use std::{borrow::Cow, marker::PhantomData};
+use uuid::Uuid;
 
 fn token_from_query(query_string: &str) -> Option<String> {
     serde_urlencoded::from_str::<SessionTokenQuery>(query_string)
@@ -621,9 +623,9 @@ impl FromRequest for IPAddress {
     }
 }
 
-/// The student signed in at `/kids`. A teacher's session never counts, and a student's never
-/// passes [`TokenUser`].
-pub struct TokenStudent(pub StudentId);
+/// The student signed in at `/kids`, and their session. A teacher's session never counts, and a
+/// student's never passes [`TokenUser`].
+pub struct TokenStudent(pub StudentId, pub Uuid);
 
 impl FromRequest for TokenStudent {
     type Error = actix_web::Error;
@@ -640,11 +642,35 @@ impl FromRequest for TokenStudent {
             crate::db::student::use_session(&db, cookie.value())
                 .await
                 .map_err(|err| crate::error::ise(err.into()))?
-                .map(Self)
+                .map(|(student, session)| Self(student, session))
                 .ok_or_else(|| BasicError::new(StatusCode::UNAUTHORIZED).into())
         }
         .boxed()
         .into()
+    }
+}
+
+/// The pass to a student's JIG, if the visitor has a valid one: see [`crate::db::jig::access`].
+/// A bad pass is no pass, so what it was for is "not found".
+pub struct OptionalJigPass(Option<JigPass>);
+
+impl OptionalJigPass {
+    pub fn get(&self) -> Option<&JigPass> {
+        self.0.as_ref()
+    }
+}
+
+impl FromRequest for OptionalJigPass {
+    type Error = actix_web::Error;
+    type Future = Ready<Result<Self, Self::Error>>;
+    fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let settings: &Data<RuntimeSettings> = req.app_data().expect("Settings??");
+        let pass = req
+            .headers()
+            .get(JIG_PASS_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|token| crate::token::read_jig_pass(&settings.token_secret, token));
+        ready(Ok(Self(pass)))
     }
 }
 

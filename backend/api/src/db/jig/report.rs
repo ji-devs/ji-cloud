@@ -144,7 +144,7 @@ pub async fn check_jig(db: &PgPool, jig_id: JigId) -> Result<(), error::ReportEr
         //language=SQL
         r#"
 select exists (
-    select 1 from jig where id = $1
+    select 1 from jig where id = $1 and not gated
 ) as "authed!"
 "#,
         jig_id.0

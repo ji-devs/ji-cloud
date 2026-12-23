@@ -5,9 +5,11 @@ use crate::{
     config::RemoteTarget,
     domain::{
         class::{ClassAgeRange, GivenJigId, GivenJigPreview, StudentId},
-        jig::codes::JigCode,
+        jig::{codes::JigCode, JigId},
+        module::{ModuleBody, ModuleKind},
     },
 };
+use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
 
@@ -140,3 +142,95 @@ pub struct StudentGivenJig {
 }
 
 make_path_parts!(StudentGivenPlayPath => "/v1/kids/given/{}/play" => GivenJigId);
+
+/// Carries a [pass](StudentJigPlay::url) to a student's JIG. The player sends it with every request.
+pub const JIG_PASS_HEADER: &str = "x-jig-pass";
+
+/// Longest name for a student's JIG, in characters
+pub const MAX_STUDENT_JIG_TITLE_CHARS: usize = 60;
+
+/// Where a student's JIG is on its way to being shared.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[repr(i16)]
+#[cfg_attr(feature = "backend", derive(sqlx::Type))]
+pub enum StudentJigState {
+    /// Only the student can see it
+    Draft = 0,
+    /// Shown to the teacher
+    Submitted = 1,
+    /// Approved by the teacher, so the student has a family link
+    Approved = 2,
+}
+
+/// A JIG a student made, in their list.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJigSummary {
+    /// The JIG
+    pub id: JigId,
+    /// What the student called it
+    pub title: String,
+    /// Which activity it is. This never changes.
+    pub kind: ModuleKind,
+    /// Who can see it
+    pub state: StudentJigState,
+    /// Whether it can be played, and shown to the teacher
+    pub complete: bool,
+    /// When it was last saved
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A JIG a student made, to go on working on it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJig {
+    /// The JIG
+    #[serde(flatten)]
+    pub summary: StudentJigSummary,
+    /// The activity
+    pub body: ModuleBody,
+}
+
+/// The JIGs a student made, the last one they worked on first.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJigListResponse {
+    /// The JIGs
+    pub jigs: Vec<StudentJigSummary>,
+}
+
+/// Create or save a student's JIG. Saving makes it a draft again.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJigSaveRequest {
+    /// What the student called it
+    pub title: String,
+    /// The activity
+    pub body: ModuleBody,
+}
+
+/// Opens a student's JIG in the player.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentJigPlay {
+    /// The player's address, ending in `#pass=`. The pass is after the `#` so that it stays out of
+    /// server logs. It stops working when the viewer may no longer see the JIG.
+    pub url: String,
+    /// Which version of the JIG this is
+    pub version: i32,
+}
+
+/// A student JIG's name without spaces around it, or `None` if it's empty or too long.
+pub fn validate_jig_title(title: &str) -> Option<String> {
+    let title = title.trim();
+    (1..=MAX_STUDENT_JIG_TITLE_CHARS)
+        .contains(&title.chars().count())
+        .then(|| title.to_string())
+}
+
+make_path_parts!(StudentJigsPath => "/v1/kids/jigs");
+make_path_parts!(StudentJigPath => "/v1/kids/jigs/{}" => JigId);
+make_path_parts!(StudentJigSubmitPath => "/v1/kids/jigs/{}/submit" => JigId);
+make_path_parts!(StudentJigPlayPath => "/v1/kids/jigs/{}/play" => JigId);
+make_path_parts!(StudentJigAdminPlayPath => "/v1/admin/student-jigs/{}/play" => JigId);

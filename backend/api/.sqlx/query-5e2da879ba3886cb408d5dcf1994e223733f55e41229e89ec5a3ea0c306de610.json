@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data_module module\nset contents = $3, is_complete = $4, updated_at = now()\nfrom jig\nwhere jig.id = $1 and module.jig_data_id = jig.draft_id and module.kind = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5e2da879ba3886cb408d5dcf1994e223733f55e41229e89ec5a3ea0c306de610"
+}

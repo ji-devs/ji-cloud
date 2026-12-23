@@ -131,6 +131,23 @@ fn spa_template(
     spa: SpaPage,
     metadata: Option<Metadata>,
 ) -> actix_web::Result<HttpResponse> {
+    let tracking = spa != SpaPage::Kids;
+    spa_template_with(settings, spa, metadata, tracking)
+}
+
+/// Whether a page plays a JIG that a student made. Only those are opened as a draft for a student:
+/// play codes always open the live copy.
+fn is_students_jig(req: &HttpRequest) -> bool {
+    let has = |wanted| req.query_string().split('&').any(|param| param == wanted);
+    has("is_student=true") && has("draft_or_live=draft")
+}
+
+fn spa_template_with(
+    settings: &RuntimeSettings,
+    spa: SpaPage,
+    metadata: Option<Metadata>,
+    tracking: bool,
+) -> actix_web::Result<HttpResponse> {
     let google_maps_url = match spa {
         // todo: `Cow::borrowed` ('static)
         SpaPage::User | SpaPage::Community => {
@@ -153,7 +170,7 @@ fn spa_template(
         google_maps_url,
         local_dev: settings.is_local(),
         is_release: matches!(settings.remote_target(), RemoteTarget::Release),
-        tracking: spa != SpaPage::Kids,
+        tracking,
         include_hubspot: match spa {
             SpaPage::Asset(ModuleAssetPageKind::Play) => false,
             SpaPage::Module(_, _) => false,
@@ -259,7 +276,12 @@ pub async fn asset_template(
         }
     }
 
-    spa_template(&settings, SpaPage::Asset(page_kind), metadata)
+    spa_template_with(
+        &settings,
+        SpaPage::Asset(page_kind),
+        metadata,
+        !is_students_jig(&req),
+    )
 }
 
 pub async fn legacy_template(
@@ -289,7 +311,12 @@ pub async fn module_template(
         ));
     }
 
-    spa_template(&settings, SpaPage::Module(module_kind, page_kind), None)
+    spa_template_with(
+        &settings,
+        SpaPage::Module(module_kind, page_kind),
+        None,
+        !is_students_jig(&req),
+    )
 }
 
 fn is_iframe(req: &HttpRequest) -> bool {

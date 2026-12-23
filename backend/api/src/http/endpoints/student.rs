@@ -60,7 +60,7 @@ async fn signed_in(
     settings: &RuntimeSettings,
     token: String,
 ) -> Result<HttpResponse, Error> {
-    let id = db::student::use_session(db, &token)
+    let (id, _) = db::student::use_session(db, &token)
         .await?
         .ok_or(Error::Wrong)?;
     let me = db::student::me(db, id).await?.ok_or(Error::Wrong)?;
@@ -107,7 +107,7 @@ async fn me(
     student: Option<TokenStudent>,
 ) -> Result<Json<StudentMeResponse>, Error> {
     let student = match student {
-        Some(TokenStudent(id)) => db::student::me(&db, id).await?,
+        Some(TokenStudent(id, _)) => db::student::me(&db, id).await?,
         None => None,
     };
     Ok(Json(StudentMeResponse { student }))

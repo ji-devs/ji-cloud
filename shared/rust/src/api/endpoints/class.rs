@@ -7,14 +7,15 @@ use super::ApiEndpoint;
 use crate::{
     api::Method,
     domain::class::{
-        Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassDeletePath,
-        ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath, ClassGivePath,
-        ClassGivenListPath, ClassGivenNewCodePath, ClassGivenUpdatePath, ClassListPath,
-        ClassListResponse, ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest, GiveJigRequest,
-        GivenJig, GivenJigListResponse, GivenJigUpdateRequest, Student, StudentDeletePath,
-        StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest, StudentsAddPath,
-        StudentsAddRequest,
+        Class, ClassArchivePath, ClassCreatePath, ClassCreateRequest, ClassCreationPlayPath,
+        ClassDeletePath, ClassEarlyAccessPath, ClassEarlyAccessRequest, ClassGetPath,
+        ClassGivePath, ClassGivenListPath, ClassGivenNewCodePath, ClassGivenUpdatePath,
+        ClassListPath, ClassListResponse, ClassTakeBackPath, ClassUpdatePath, ClassUpdateRequest,
+        GiveJigRequest, GivenJig, GivenJigListResponse, GivenJigUpdateRequest, Student,
+        StudentDeletePath, StudentNewPasswordPath, StudentUpdatePath, StudentUpdateRequest,
+        StudentsAddPath, StudentsAddRequest,
     },
+    domain::student::StudentJigPlay,
     error::EmptyError,
 };
 
@@ -96,4 +97,8 @@ endpoint!(
 endpoint!(
     /// Replace a given JIG's code, for when the old one runs out.
     NewGivenCode, Post, ClassGivenNewCodePath, () => GivenJig
+);
+endpoint!(
+    /// Play a JIG a student submitted. 404 while it's a draft.
+    PlayCreation, Post, ClassCreationPlayPath, () => StudentJigPlay
 );

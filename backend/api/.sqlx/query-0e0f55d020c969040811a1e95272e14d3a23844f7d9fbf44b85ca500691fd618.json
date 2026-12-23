@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect exists (\n    select 1 from jig where id = $1\n) as \"authed!\"\n",
+  "query": "\nselect exists (\n    select 1 from jig where id = $1 and not gated\n) as \"authed!\"\n",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "cbf72977b86cfd79cc5b3577cad8ce2b11394b783608e0f7d947e271bc1d2663"
+  "hash": "0e0f55d020c969040811a1e95272e14d3a23844f7d9fbf44b85ca500691fd618"
 }

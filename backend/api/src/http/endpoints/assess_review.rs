@@ -26,6 +26,9 @@ async fn get_bank(
     draft_or_live: DraftOrLive,
 ) -> Result<Json<<ai_creator::QuestionBankGetDraft as ApiEndpoint>::Res>, Error> {
     let mut conn = db.acquire().await?;
+    if db::jig::is_gated(&mut conn, jig_id).await? {
+        return Err(Error::NotFound);
+    }
     let row = db::jig::assess_review::get(&mut conn, jig_id, draft_or_live)
         .await?
         .ok_or(Error::NotFound)?;

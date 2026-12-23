@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect exists (\n    select 1 from student_jig where jig_id = $1 and state <> $2\n) and exists (\n    select 1 from user_scope where user_id = $3 and scope = $4\n) as \"exists!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "11d2c8c2e4c7a74cdec187408db6c5c91ebcba0d50a167521d6248c4cecbab4c"
+}

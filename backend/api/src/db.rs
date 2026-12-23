@@ -20,6 +20,7 @@ pub(crate) mod resource;
 pub(crate) mod search_settings;
 pub(crate) mod session;
 pub(crate) mod student;
+pub(crate) mod student_jig;
 pub(crate) mod tracing_alphabet;
 pub(crate) mod user;
 

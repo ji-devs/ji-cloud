@@ -6,12 +6,16 @@
 use super::ApiEndpoint;
 use crate::{
     api::Method,
-    domain::jig::codes::instance::PlayerSessionInstanceResponse,
+    domain::jig::{codes::instance::PlayerSessionInstanceResponse, JigId},
     domain::student::{
         CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
-        StudentGivenPath, StudentGivenPlayPath, StudentGivenResponse, StudentMe, StudentMePath,
-        StudentMeResponse, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
+        StudentGivenPath, StudentGivenPlayPath, StudentGivenResponse, StudentJig,
+        StudentJigAdminPlayPath, StudentJigListResponse, StudentJigPath, StudentJigPlay,
+        StudentJigPlayPath, StudentJigSaveRequest, StudentJigSubmitPath, StudentJigsPath,
+        StudentMe, StudentMePath, StudentMeResponse, StudentSignInPath, StudentSignInRequest,
+        StudentSignOutPath,
     },
+    domain::CreateResponse,
     error::EmptyError,
 };
 
@@ -58,4 +62,37 @@ endpoint!(
 endpoint!(
     /// Start playing a JIG from the teacher. Finishing it is recorded for the signed-in student.
     PlayGiven, Post, StudentGivenPlayPath, () => PlayerSessionInstanceResponse
+);
+endpoint!(
+    /// The JIGs the student made.
+    ListJigs, Get, StudentJigsPath, () => StudentJigListResponse
+);
+endpoint!(
+    /// Make a JIG. 403 when the class doesn't have this activity, 402 when the teacher's plan has
+    /// no room for more JIGs.
+    CreateJig, Post, StudentJigsPath, StudentJigSaveRequest => CreateResponse<JigId>
+);
+endpoint!(
+    /// One JIG, to go on working on it.
+    GetJig, Get, StudentJigPath, () => StudentJig
+);
+endpoint!(
+    /// Save a JIG. It becomes a draft again.
+    SaveJig, Put, StudentJigPath, StudentJigSaveRequest => ()
+);
+endpoint!(
+    /// Delete a JIG.
+    DeleteJig, Delete, StudentJigPath, () => ()
+);
+endpoint!(
+    /// Show a finished JIG to the teacher.
+    SubmitJig, Post, StudentJigSubmitPath, () => ()
+);
+endpoint!(
+    /// Play a JIG the student made.
+    PlayJig, Post, StudentJigPlayPath, () => StudentJigPlay
+);
+endpoint!(
+    /// Look at a JIG a student submitted, as a Jigzi admin. Recorded.
+    AdminPlayJig, Post, StudentJigAdminPlayPath, () => StudentJigPlay
 );

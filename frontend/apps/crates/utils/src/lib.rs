@@ -25,6 +25,7 @@ pub mod image;
 pub mod image_effects;
 pub mod init;
 pub mod intl;
+pub mod jig_pass;
 pub mod js_object;
 pub mod js_wrappers;
 pub mod keyboard;

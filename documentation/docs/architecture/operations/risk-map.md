@@ -8,6 +8,7 @@ Related: [Build and deploy](build-and-deploy.md) · [Crate dependencies](../code
 |---|---|---|---|
 | High | [Frontend apps and modules](../code/module-development.md) | 34 shipped WASM apps with 16 Rust unit tests, 1 elements test and 2 Playwright specs; CI runs only `cargo check` + fmt | Manual testing on sandbox |
 | High | [Saved module data](../code/module-framework.md) | Body is stored as JSON in `jig_data_module.contents`; renaming a field or variant breaks saved JIGs | Nothing automatic; needs a data migration |
+| High | [Students' JIGs](../../backend/auth.md#jigs-students-make) | They share the `jig` table with everyone else's. A new route or query that doesn't refuse gated JIGs shows children's work to anyone with the id | `tests/integration/student_jig.rs`, for the routes it lists; CI doesn't run it |
 | High | [Database triggers](../code/database-model.md) | `live_up_to_date`, `updated_at` bumps, counts and admin rows live in plpgsql, invisible from Rust | Backend integration tests (run by hand) |
 | High | [Shipping order](build-and-deploy.md) | Frontend bundles, API and pages deploy from separate workflows, and the API migrates the shared database as soon as it starts | Nothing; coordinate merges to sandbox and master |
 | Medium | [Backend API](../product/api-contract-map.md) | 159 integration tests and 123 snapshots in `backend/api/tests` | Only when run by hand: the CI test job is commented out |

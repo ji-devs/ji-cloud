@@ -13,7 +13,10 @@ use sqlx::PgPool;
 
 // use serde_qs::actix::QsQuery;
 
-use crate::{db, error, extractor::TokenUser};
+use crate::{
+    db, error,
+    extractor::{OptionalJigPass, TokenUser},
+};
 
 /// Create a new Draft module
 async fn create(
@@ -50,13 +53,14 @@ async fn create(
 /// Get a Live.
 async fn get_live(
     db: Data<PgPool>,
+    pass: OptionalJigPass,
     path: web::Path<(AssetType, ModuleId)>,
 ) -> Result<Json<<module::GetLive as ApiEndpoint>::Res>, error::NotFound> {
     let asset = path.0;
     let module_id = path.1;
 
     let module = match asset {
-        AssetType::Jig => db::jig::module::get_live(&db, module_id)
+        AssetType::Jig => db::jig::module::get_live(&db, module_id, pass.get())
             .await?
             .ok_or(error::NotFound::ResourceNotFound)?,
         AssetType::Playlist => db::playlist::module::get_live(&db, module_id)
@@ -76,13 +80,14 @@ async fn get_live(
 /// Get a Draft module
 async fn get_draft(
     db: Data<PgPool>,
+    pass: OptionalJigPass,
     path: web::Path<(AssetType, ModuleId)>,
 ) -> Result<Json<<module::GetDraft as ApiEndpoint>::Res>, error::NotFound> {
     let asset = path.0;
     let module_id = path.1;
 
     let module = match asset {
-        AssetType::Jig => db::jig::module::get_draft(&db, module_id)
+        AssetType::Jig => db::jig::module::get_draft(&db, module_id, pass.get())
             .await?
             .ok_or(error::NotFound::ResourceNotFound)?,
         AssetType::Playlist => db::playlist::module::get_draft(&db, module_id)

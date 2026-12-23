@@ -7,7 +7,7 @@ use futures::try_join;
 use shared::{
     api::{endpoints::user, ApiEndpoint},
     domain::{
-        asset::DraftOrLive,
+        asset::{DraftOrLive, PrivacyLevel},
         jig::JigBrowseResponse,
         playlist::PlaylistBrowseResponse,
         user::{
@@ -133,6 +133,16 @@ pub async fn browse(
     }))
 }
 
+/// What a profile page lists: only what's public, except to the person whose profile it is.
+/// Unlisted JIGs and playlists, which the site calls "Private", open with a link.
+fn listed_privacy(owner: UserId, visitor: Option<UserId>) -> Vec<PrivacyLevel> {
+    if visitor == Some(owner) {
+        Vec::new()
+    } else {
+        vec![PrivacyLevel::Public]
+    }
+}
+
 /// Get a Public Users Jigs
 pub async fn browse_user_jigs(
     db: Data<PgPool>,
@@ -151,7 +161,7 @@ pub async fn browse_user_jigs(
         .await
         .map_err(|e| error::NotFound::InternalServerError(e))?;
 
-    let privacy_level = vec![];
+    let privacy_level = listed_privacy(user_id, claim_id);
     let resource_types = vec![];
 
     let browse_future = db::jig::browse(
@@ -237,7 +247,7 @@ pub async fn browse_user_playlists(
 
     let claim_id = get_user_id(&auth);
 
-    let privacy_level = vec![];
+    let privacy_level = listed_privacy(user_id, claim_id);
     let resource_types = vec![];
 
     let page_limit = page_limit(query.page_limit)

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect module.is_complete from jig_data_module module\njoin jig on jig.draft_id = module.jig_data_id\nwhere jig.id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_complete",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "is_complete"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1b80cce7e73510dadaeee6fa4b008cc73290ff0faf42c78b9d78891d16d6c431"
+}

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect student_jig.version\nfrom student_jig\njoin class_student student on student.id = student_jig.student_id\njoin class on class.id = student.class_id\nwhere student_jig.jig_id = $1 and class.id = $2 and class.teacher_id = $3\n  and student_jig.state <> $4\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "73a451589f41b5e03e2c44288085168c62088bff97c4c91dc8a7938c82f9c205"
+}
