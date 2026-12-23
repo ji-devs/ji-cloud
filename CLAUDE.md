@@ -85,8 +85,9 @@ CI runs only format and compile checks, not tests, so check the work yourself:
 1. Run `cargo fmt --all` and `cargo check` for each Rust workspace you affected
    (add `--manifest-path`, e.g. `frontend/apps/Cargo.toml`). Warnings fail CI
    for the frontend.
-2. For anything visible, try it in the running app. The `frontend-dev` skill
-   covers running it and testing in Chrome.
+2. For visible changes, how to check is the person's choice: Claude testing in
+   Chrome (see the `frontend-dev` skill), trying it in their own browser, or
+   pushing without checking. Offer, but don't insist.
 3. For backend changes, run the relevant tests in `backend/api/tests`.
 4. Update the dev book if the change makes it wrong.
 5. Say what you tested and what you didn't.
