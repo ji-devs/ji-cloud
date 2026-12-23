@@ -233,6 +233,16 @@ async fn the_family_page_gives_away_only_the_first_name(
     .bind(RIVKA_ID)
     .execute(&c.api.db)
     .await?;
+    let to_do = json!({ "text": "Find the pairs", "audio": { "id": uuid::Uuid::from_u128(7), "lib": "User" } });
+    sqlx::query(
+        "update jig_data_module set contents = \
+         jsonb_set(contents::jsonb, '{content,base,instructions}', $1) \
+         where jig_data_id = (select draft_id from jig where id = $2::uuid)",
+    )
+    .bind(&to_do)
+    .bind(&c.id)
+    .execute(&c.api.db)
+    .await?;
     let token = c.approve().await;
     let (_, text) = c.family(&token).await;
     let body: Value = serde_json::from_str(&text)?;
@@ -243,6 +253,8 @@ async fn the_family_page_gives_away_only_the_first_name(
         ["firstName", "id", "instructions", "playUrl", "title"]
     );
     assert_eq!(body["firstName"], "Noa");
+    assert_eq!(body["instructions"]["text"], to_do["text"]);
+    assert_eq!(body["instructions"]["audio"], to_do["audio"]);
 
     let mut texts = vec![text.clone()];
     let pass = c.family_pass(&token).await;

@@ -17,7 +17,7 @@ use web_sys::{
 };
 
 use super::{super::api, Studio, Window};
-use crate::kidzone::{api::Refusal, dom::icon};
+use crate::kidzone::{aloud::said, api::Refusal, dom::icon};
 
 /// Longest side of a picture that's sent. Nothing shows one larger.
 const MAX_SIDE: f64 = 1440.0;
@@ -135,10 +135,10 @@ impl Picker {
                 let _ = dialog.show_modal();
             })
             .event(clone!(studio => move |_: Cancel| studio.window.set(None)))
-            .child(html!("h2", {
+            .child(said(html!("h2", {
                 .attr("id", "window-title")
                 .text("Find a picture")
-            }))
+            }), || "Find a picture. Tap My own to use one from this device.".to_owned()))
             .child(html!("form", {
                 .class("find")
                 .event_with_options(&dominator::EventOptions::preventable(), clone!(state => move |e: events::Submit| {

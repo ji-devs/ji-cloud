@@ -1,11 +1,11 @@
 //! The page of a signed-in student.
 
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use components::{
     kidzone::{
         art, cards,
-        student_jig::{activity_picture, feedback_contents, render_player},
+        student_jig::{activity_picture, feedback_contents, feedback_words, render_player},
     },
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
 };
@@ -297,7 +297,17 @@ impl KidZone {
                 .child(said(html!("h2", {
                     .attr("id", "my-jigs")
                     .text("My JIGs")
-                }), || "Here are the JIGs you made. Tap Make a JIG to make a new one.".to_owned()))
+                }), clone!(home => move || {
+                    let none = match &*home.made.lock_ref() {
+                        Some(Ok(made)) => made.jigs.is_empty(),
+                        _ => false,
+                    };
+                    if none {
+                        "You haven’t made a JIG yet. Tap Make a JIG to start."
+                    } else {
+                        "Here are the JIGs you made. Tap Make a JIG to make a new one."
+                    }.to_owned()
+                })))
                 .child_signal(home.made.signal_cloned().map(clone!(state, home => move |made| {
                     let made = made?.ok()?;
                     Some(html!("button", {
@@ -346,6 +356,12 @@ impl KidZone {
                 state.show(Screen::Studio(Studio::open(state, home.me.age_range, jig)));
             });
         });
+        let status = match jig.state {
+            StudentJigState::Draft if !jig.complete => "Not finished yet",
+            StudentJigState::Draft => "Working on it",
+            StudentJigState::Submitted => "Waiting for my teacher to approve",
+            StudentJigState::Approved => "✓ Approved",
+        };
         html!("li", {
             // No screenshot, as other JIGs have: this one is private
             .child(html!("div", {
@@ -357,16 +373,22 @@ impl KidZone {
                 .attr("dir", "auto")
                 .text(&jig.title)
             }))
-            .child(html!("p", {
+            .child(said(html!("p", {
                 .class("status")
                 .apply_if(jig.state != StudentJigState::Approved, |dom| dom.class("new"))
-                .text(match jig.state {
-                    StudentJigState::Draft if !jig.complete => "Not finished yet",
-                    StudentJigState::Draft => "Working on it",
-                    StudentJigState::Submitted => "Waiting for my teacher to approve",
-                    StudentJigState::Approved => "✓ Approved",
-                })
-            }))
+                .text(status)
+            }), clone!(jig => move || {
+                let status = status.trim_start_matches("✓ ");
+                let mut words = format!("{}. {status}.", jig.title);
+                if !jig.feedback.is_empty() {
+                    let said: Vec<_> = jig.feedback.iter().map(feedback_words).collect();
+                    words += &format!(" Your teacher said: {}.", said.join(". "));
+                }
+                if jig.family_token.is_some() {
+                    words += " Tap Get my link to show it to your family.";
+                }
+                words
+            })))
             .apply_if(!jig.feedback.is_empty(), |dom| dom.child(html!("ul", {
                 .class("feedback")
                 .attr("aria-label", "What my teacher said")
@@ -467,7 +489,12 @@ impl KidZone {
 
     fn render_window(self: &Rc<Self>, home: &Rc<Home>, window: Window) -> Dom {
         let state = self;
-        let close = clone!(state, home => move || {
+        let dialog = Rc::new(RefCell::new(None::<HtmlDialogElement>));
+        let close = clone!(state, home, dialog => move || {
+            // Closing it, not only removing it, puts the focus back where it was
+            if let Some(dialog) = dialog.take() {
+                dialog.close();
+            }
             state.clear();
             home.window.set(None);
         });
@@ -475,8 +502,9 @@ impl KidZone {
         html!("dialog" => HtmlDialogElement, {
             .class("window")
             .attr("aria-labelledby", "window-title")
-            .after_inserted(|dialog| {
-                let _ = dialog.show_modal();
+            .after_inserted(move |element| {
+                let _ = element.show_modal();
+                *dialog.borrow_mut() = Some(element);
             })
             .event(clone!(close => move |_: Cancel| close()))
             .apply(|dom| match window {
@@ -496,10 +524,12 @@ impl KidZone {
                         .attr("dir", "auto")
                         .text(&jig.instructions)
                     })))
-                    // The teacher's own voice, or else the device's
-                    .child(match jig.instructions_audio {
-                        Some(id) => listen(&Audio { id, lib: MediaLibrary::User }),
-                        None => speaker(clone!(jig => move || jig.instructions.clone())),
+                    // The teacher's own voice, which may not say the same as the words
+                    .children(jig.instructions_audio.map(|id| {
+                        listen(&Audio { id, lib: MediaLibrary::User })
+                    }))
+                    .apply_if(!jig.instructions.is_empty(), |dom| {
+                        dom.child(speaker(clone!(jig => move || jig.instructions.clone())))
                     })
                     .child(html!("button", {
                         .class("button")

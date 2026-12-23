@@ -97,8 +97,12 @@ impl Studio {
         html!("section", {
             .class("wide")
             .child(said(heading(|dom| dom.text("What do you want to make?")), clone!(state => move || {
-                let kinds: Vec<_> = state.modules.iter().map(|kind| kind.display_name()).collect();
-                format!("What do you want to make? {}.", kinds.join(". "))
+                let kinds: Vec<_> = state
+                    .modules
+                    .iter()
+                    .map(|kind| format!("{}: {}.", kind.display_name(), what_it_is(*kind)))
+                    .collect();
+                format!("What do you want to make? {}", kinds.join(" "))
             })))
             .child(html!("ul", {
                 .class("activities")
@@ -133,17 +137,19 @@ impl Studio {
         let need = editor
             .as_ref()
             .map_or("", |editor| editor.need(state.young));
+        let warning = match state.opened_as {
+            StudentJigState::Draft => "",
+            StudentJigState::Submitted => "Your teacher can see this JIG. If you change it, show it to them again.",
+            StudentJigState::Approved => "Your teacher approved this JIG. If you change it, your family’s link stops working until your teacher approves it again. Then you get a new link.",
+        };
         html!("section", {
             .class("sheet")
             .child(said(heading(|dom| dom.text(&format!("Make your {kind} JIG"))), move || {
-                format!("Make your {kind} JIG. {need} Then tap Next.")
+                format!("{warning} Make your {kind} JIG. {need} Then tap Next.")
             }))
             .apply_if(state.opened_as != StudentJigState::Draft, |dom| dom.child(html!("p", {
                 .class("note")
-                .text(match state.opened_as {
-                    StudentJigState::Approved => "Your teacher approved this JIG. If you change it, your family’s link stops working until your teacher approves it again. Then you get a new link.",
-                    _ => "Your teacher can see this JIG. If you change it, show it to them again.",
-                })
+                .text(warning)
             })))
             .child(html!("label", {
                 .class("field")
@@ -197,7 +203,7 @@ impl Studio {
         html!("section", {
             .class("sheet")
             .child(said(heading(|dom| dom.text("Tell people what to do")), || {
-                "Tell people what to do. Then tap Show my teacher.".to_owned()
+                "Tap Record, and tell people what to do. Then tap Show my teacher.".to_owned()
             }))
             .child(state.said.render(state, "what to do".to_owned()))
             // Young students can't type
@@ -261,10 +267,10 @@ impl Studio {
                 let _ = dialog.show_modal();
             })
             .event(clone!(state => move |_: Cancel| state.window.set(None)))
-            .child(html!("h2", {
+            .child(said(html!("h2", {
                 .attr("id", "window-title")
                 .text("Save your JIG?")
-            }))
+            }), || "Save your JIG? Tap Save, or Don’t save, or Keep working on it.".to_owned()))
             .child(html!("div", {
                 .class("actions")
                 .child(state.render_action("Save", true, Studio::save_and_leave))

@@ -512,10 +512,7 @@ impl KidZones {
                 lib: MediaLibrary::User,
             })))),
             AudioInputCallbacks::new(
-                Some(clone!(audio, problem => move |new: Audio| {
-                    audio.set(Some(new.id));
-                    problem.set(None);
-                })),
+                Some(clone!(audio => move |new: Audio| audio.set(Some(new.id)))),
                 Some(clone!(audio => move || audio.set(None))),
             )
             // A toast would be behind the window
@@ -560,6 +557,12 @@ impl KidZones {
                 .child(AudioInput::render(Rc::clone(&recorder), None))
                 .child(render_error(&problem))
             }))
+            .future(is_recording().for_each(clone!(problem => move |recording| {
+                if recording {
+                    problem.set(None);
+                }
+                async {}
+            })))
             // Lets go of the microphone
             .after_removed(clone!(recorder => move |_| recorder.recorder.close()))
             .child(html!("div", {
