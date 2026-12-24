@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select options, shape from image_generation where id = $1 and user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "options",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "image_generation",
+            "name": "options"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "shape",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_generation",
+            "name": "shape"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "72c4f9a53a0726b91a9f4199d023155b0e51d701189ed4886ce700ace70b6224"
+}

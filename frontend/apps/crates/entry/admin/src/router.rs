@@ -20,6 +20,7 @@ use crate::playlist_curation::PlaylistCuration;
 use crate::{
     categories::dom::CategoriesPage,
     export::Export,
+    image_generation::ImageGeneration,
     image_table::ImageTable,
     images::{
         add::dom::ImageAddPage, meta::dom::ImageMetaPage, search::dom::ImageSearchPage,
@@ -131,6 +132,7 @@ impl Router {
                                                 AdminRoute::Images => Some(state.with_child(route, ImageTable::new().render())),
                                                 AdminRoute::Export => Some(state.with_child(route, Export::new().render())),
                                                 AdminRoute::SearchSettings => Some(state.with_child(route, SearchSettings::new().render())),
+                                                AdminRoute::ImageGeneration => Some(state.with_child(route, ImageGeneration::new().render())),
                                             }
                                         }
                                     }

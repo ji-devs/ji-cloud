@@ -1,6 +1,7 @@
 mod actions;
 mod callbacks;
 mod dom;
+mod generate;
 mod state;
 mod types;
 

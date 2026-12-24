@@ -1,3 +1,7 @@
+import "@elements/module/_common/edit/widgets/image-search/image-generate";
+import "@elements/module/_common/edit/widgets/image-search/image-generate-card";
+import "@elements/module/_common/edit/widgets/image-search/image-generate-chip";
+import "@elements/module/_common/edit/widgets/image-search/image-generate-option";
 import "@elements/module/_common/edit/widgets/image-search/image-select";
 import "@elements/module/_common/edit/widgets/image-search/image-search-filters";
 import "@elements/module/_common/edit/widgets/image-search/image-search-upload";

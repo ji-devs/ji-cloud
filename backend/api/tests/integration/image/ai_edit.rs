@@ -198,6 +198,10 @@ impl RecraftApi for FakeRecraft {
             credits: Some(op.price_credits()),
         })
     }
+
+    async fn download(&self, _url: &str) -> Result<GeneratedImage, RecraftError> {
+        unreachable!("AI edits never download a hosted picture")
+    }
 }
 
 /// What Gemini bills the fake's every call: 1300 in, 400 text and thinking, 1120 image (1K) =

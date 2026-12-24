@@ -179,7 +179,7 @@ pub(super) fn parse_char_budget(input: &str) -> Result<i64, String> {
 }
 
 /// Formats a count with thousands separators: `1234567` → `1,234,567`.
-pub(super) fn format_count(n: i64) -> String {
+pub fn format_count(n: i64) -> String {
     let digits = n.unsigned_abs().to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3 + 1);
     if n < 0 {
@@ -195,7 +195,7 @@ pub(super) fn format_count(n: i64) -> String {
 }
 
 /// Formats dollars with cents and thousands separators: `1234.5` → `$1,234.50`.
-pub(super) fn format_usd(amount: f64) -> String {
+pub fn format_usd(amount: f64) -> String {
     if !amount.is_finite() {
         return "$?".to_string();
     }

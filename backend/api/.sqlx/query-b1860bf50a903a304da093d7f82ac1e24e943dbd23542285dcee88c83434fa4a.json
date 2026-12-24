@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update image_generation set options = $2 where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1860bf50a903a304da093d7f82ac1e24e943dbd23542285dcee88c83434fa4a"
+}

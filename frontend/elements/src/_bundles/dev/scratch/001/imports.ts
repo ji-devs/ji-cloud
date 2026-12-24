@@ -9,10 +9,7 @@ import "@elements/core/progress-bar/progress-bar";
 import "@elements/_bundles/_sub-bundles/hebrew-buttons";
 import "@elements/_bundles/_sub-bundles/all";
 
-import "@elements/module/_common/edit/widgets/image-search/image-select";
-import "@elements/module/_common/edit/widgets/image-search/image-search-filters";
-import "@elements/module/_common/edit/widgets/image-search/image-search-style-option";
-import "@elements/module/_common/edit/widgets/image-search/image-search-upload";
+import "@elements/_bundles/_sub-bundles/components/image_search/imports";
 
 import "@elements/module/_common/edit/widgets/audio-input/audio-input";
 import "@elements/module/_common/edit/widgets/audio-input/audio-input-action";

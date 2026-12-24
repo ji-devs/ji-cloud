@@ -1,12 +1,13 @@
 use super::ApiEndpoint;
 use crate::domain::admin::{
-    AdminSchoolAccountPath, AdminSchoolsPath, AdminSearchSettingsPath, AdminSendPasswordResetPath,
-    AdminSwitchToBasicAuthPath, AdminVerifySchoolPath, DeleteUserAccountPath,
-    GetAdminSchoolAccountResponse, ImportSchoolNamesPath, InviteSchoolUsersPath,
+    AdminImageGenerationSettingsPath, AdminSchoolAccountPath, AdminSchoolsPath,
+    AdminSearchSettingsPath, AdminSendPasswordResetPath, AdminSwitchToBasicAuthPath,
+    AdminVerifySchoolPath, DeleteUserAccountPath, GetAdminSchoolAccountResponse,
+    ImageGenerationSettingsResponse, ImportSchoolNamesPath, InviteSchoolUsersPath,
     InviteSchoolUsersRequest, InviteSchoolUsersResponse, RemoveUserFromSchoolPath, SchoolNamesPath,
     SearchSchoolsParams, SearchSchoolsResponse, SearchSettingsResponse, SetAccountTierOverridePath,
-    SetInternalSchoolNamePath, UpdateSchoolNamePath, UpdateSearchSettingsRequest,
-    VerifySchoolRequest,
+    SetInternalSchoolNamePath, UpdateImageGenerationSettingsRequest, UpdateSchoolNamePath,
+    UpdateSearchSettingsRequest, VerifySchoolRequest,
 };
 use crate::domain::billing::{PlanTier, SchoolName, SchoolNameId, SchoolNameValue};
 use crate::domain::user::UserId;
@@ -230,6 +231,26 @@ impl ApiEndpoint for UpdateSearchSettings {
     type Path = AdminSearchSettingsPath;
     type Req = UpdateSearchSettingsRequest;
     type Res = SearchSettingsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Patch;
+}
+
+/// Get the settings of "Generate with AI" in the image picker, and its recent use.
+pub struct GetImageGenerationSettings;
+impl ApiEndpoint for GetImageGenerationSettings {
+    type Path = AdminImageGenerationSettingsPath;
+    type Req = ();
+    type Res = ImageGenerationSettingsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Update the settings of "Generate with AI". Returns the updated settings.
+pub struct UpdateImageGenerationSettings;
+impl ApiEndpoint for UpdateImageGenerationSettings {
+    type Path = AdminImageGenerationSettingsPath;
+    type Req = UpdateImageGenerationSettingsRequest;
+    type Res = ImageGenerationSettingsResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Patch;
 }

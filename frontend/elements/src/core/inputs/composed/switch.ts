@@ -1,12 +1,25 @@
 import { LitElement, html, css, customElement, property } from "lit-element";
+import { ifDefined } from "lit-html/directives/if-defined";
 
 @customElement("input-switch")
 export class _ extends LitElement {
     static get styles() {
         return [
             css`
+                :host {
+                    position: relative;
+                }
+                /* invisible, but can still be reached with the keyboard */
                 input {
-                    display: none;
+                    position: absolute;
+                    opacity: 0;
+                    margin: 0;
+                    pointer-events: none;
+                }
+                input:focus-visible + label {
+                    outline: solid 2px var(--dark-blue-3);
+                    outline-offset: 4px;
+                    border-radius: 10px;
                 }
                 label {
                     display: inline-grid;
@@ -46,6 +59,10 @@ export class _ extends LitElement {
     @property({ type: Boolean })
     disabled: boolean = false;
 
+    // read out by screen readers
+    @property()
+    label?: string;
+
     private toggle() {
         this.enabled = !this.enabled;
         this.dispatchEvent(
@@ -62,6 +79,8 @@ export class _ extends LitElement {
             <input
                 id="input"
                 type="checkbox"
+                role="switch"
+                aria-label=${ifDefined(this.label)}
                 ?disabled="${this.disabled}"
                 ?checked="${this.enabled}"
                 @change="${this.toggle}"

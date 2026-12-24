@@ -1,6 +1,7 @@
 //! Types for images.
 
 pub mod ai_edit;
+pub mod generate;
 pub mod recent;
 pub mod tag;
 pub mod user;

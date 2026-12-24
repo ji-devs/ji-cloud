@@ -30,9 +30,15 @@
 //! Pictures never pass through this API on the way to a service: each takes a URL it fetches
 //! itself (Gemini fetches at most [`gemini::MAX_URL_BYTES`]).
 
+use futures::stream::{FuturesUnordered, StreamExt};
 use ji_core::settings::RuntimeSettings;
 use serde_json::{json, Value};
-use std::fmt::Write as _;
+use shared::domain::image::generate::ImageGenerationModel;
+use std::{
+    fmt::Write as _,
+    sync::atomic::{AtomicI64, Ordering},
+    time::Duration,
+};
 
 use crate::service::{
     gemini::{self, Gemini, GeminiApi, GeminiEdit, GeminiOutput, ImageSize},
@@ -132,6 +138,7 @@ impl ImageJob {
         Self::Recraft(RecraftOp::Generate {
             prompt,
             aspect_ratio,
+            model: ImageGenerationModel::Standard,
         })
     }
 
@@ -225,6 +232,24 @@ pub struct JobOutput {
 pub struct MadeImage {
     /// The picture
     pub image: GeneratedImage,
+    /// The calls' cost, in micro-dollars
+    pub cost_micro_usd: i64,
+}
+
+/// How long a call for one of several pictures may take before it's started again
+const SLOW_CALL: Duration = Duration::from_secs(8);
+/// How many times a call for one of several pictures may be started
+const MAX_ATTEMPTS: u8 = 3;
+/// How long to wait for all of several pictures, once there's at least one
+const PATIENCE: Duration = Duration::from_secs(30);
+/// The wait before trying a failed call again
+const RETRY_PAUSE: Duration = Duration::from_millis(1200);
+
+/// A few pictures to choose from, still hosted by the service, and what they cost together.
+#[derive(Clone, Debug)]
+pub struct MadeOptions {
+    /// Their URLs (at least one), valid about 24 hours
+    pub urls: Vec<String>,
     /// The calls' cost, in micro-dollars
     pub cost_micro_usd: i64,
 }
@@ -400,6 +425,85 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
         fit(finish(out.result, cost, "Recraft")?, width, height).await
     }
 
+    /// The listed price of [`Self::create_options`], in micro-dollars
+    #[must_use]
+    pub fn options_price_micro_usd(model: ImageGenerationModel, n: u8, transparent: bool) -> i64 {
+        let remove = if transparent {
+            RecraftOp::RemoveBackground.price_micro_usd()
+        } else {
+            0
+        };
+        (model.price_micro_usd() + remove) * i64::from(n)
+    }
+
+    /// Create `n` brand-new pictures from `prompt` to choose from (Recraft), in the shape nearest
+    /// `width` × `height`, as the service drew them. `transparent` removes their backgrounds.
+    /// They're made side by side, each step as in [`make_hosted`]; one that fails, or isn't ready
+    /// within [`PATIENCE`], is left out.
+    ///
+    /// # Errors
+    ///
+    /// Why no picture was made, with what the calls cost anyway.
+    pub async fn create_options(
+        &self,
+        prompt: String,
+        width: u32,
+        height: u32,
+        model: ImageGenerationModel,
+        n: u8,
+        transparent: bool,
+    ) -> Result<MadeOptions, ImageFailure> {
+        let Some(recraft) = self.recraft else {
+            return Err(ImageFailure {
+                error: RECRAFT_NOT_CONFIGURED.to_owned(),
+                cost_micro_usd: 0,
+            });
+        };
+        let op = RecraftOp::Generate {
+            prompt,
+            aspect_ratio: nearest_aspect_ratio(width, height, CREATE_ASPECT_RATIOS).to_owned(),
+            model,
+        };
+        let spent = AtomicI64::new(0);
+        let mut drawing: FuturesUnordered<_> = (0..n)
+            .map(|_| async {
+                let url = make_hosted(recraft, &op, None, &spent).await?;
+                if transparent {
+                    make_hosted(recraft, &RecraftOp::RemoveBackground, Some(&url), &spent).await
+                } else {
+                    Ok(url)
+                }
+            })
+            .collect();
+
+        let mut urls = Vec::new();
+        let mut error = String::new();
+        let patience = tokio::time::sleep(PATIENCE);
+        tokio::pin!(patience);
+        loop {
+            tokio::select! {
+                made = drawing.next() => match made {
+                    Some(Ok(url)) => urls.push(url),
+                    Some(Err(err)) => error = err,
+                    None => break,
+                },
+                () = &mut patience, if !urls.is_empty() => break,
+            }
+        }
+        drop(drawing);
+        let cost_micro_usd = spent.into_inner();
+        if urls.is_empty() {
+            return Err(ImageFailure {
+                error,
+                cost_micro_usd,
+            });
+        }
+        Ok(MadeOptions {
+            urls,
+            cost_micro_usd,
+        })
+    }
+
     /// Edit the picture at `image_url` (Gemini fetches it: at most [`gemini::MAX_URL_BYTES`])
     /// following `instruction`, into a new version of exactly `width` × `height` px (by default
     /// the picture's own size; as drawn when 0). `transparent` (a sticker) keeps a transparent
@@ -451,6 +555,54 @@ async fn fit(made: MadeImage, width: u32, height: u32) -> Result<MadeImage, Imag
                 cost_micro_usd,
             })
         }
+    }
+}
+
+/// Run a Recraft operation for its result's URL, starting it again if it fails or is slow, up to
+/// [`MAX_ATTEMPTS`]: most calls take a few seconds, but many hang for a minute and a half.
+/// Whichever finishes first counts. Adds what each call costs to `spent`, at its listed price
+/// until it's known, so that calls that are given up on are counted.
+async fn make_hosted<R: RecraftApi>(
+    recraft: &R,
+    op: &RecraftOp,
+    image_url: Option<&str>,
+    spent: &AtomicI64,
+) -> Result<String, String> {
+    let attempt = || async move {
+        let listed = op.price_micro_usd();
+        spent.fetch_add(listed, Ordering::Relaxed);
+        let (result, cost) = match recraft.run(op, image_url, true).await {
+            Ok(out) => {
+                let cost = out.cost_micro_usd(op);
+                match out.results.into_iter().next() {
+                    Some(RecraftResult::Url(url)) => (Ok(url), cost),
+                    _ => (Err("Recraft sent no picture.".to_owned()), cost),
+                }
+            }
+            Err(err) if err.may_have_charged() => (Err(err.describe()), listed),
+            Err(err) => (Err(err.describe()), 0),
+        };
+        spent.fetch_add(cost - listed, Ordering::Relaxed);
+        result
+    };
+
+    let mut running = FuturesUnordered::new();
+    running.push(attempt());
+    let mut started = 1;
+    loop {
+        tokio::select! {
+            Some(result) = running.next() => match result {
+                Err(_) if started < MAX_ATTEMPTS => {
+                    // it may have been over the limit of calls a second
+                    tokio::time::sleep(RETRY_PAUSE).await;
+                }
+                Err(_) if !running.is_empty() => continue,
+                result => return result,
+            },
+            () = tokio::time::sleep(SLOW_CALL), if started < MAX_ATTEMPTS => {}
+        }
+        running.push(attempt());
+        started += 1;
     }
 }
 
@@ -514,6 +666,7 @@ fn params_json(op: &RecraftOp) -> Value {
         RecraftOp::Generate {
             prompt,
             aspect_ratio,
+            ..
         } => json!({ "prompt": prompt, "aspect_ratio": aspect_ratio }),
         RecraftOp::ImageToImage {
             prompt,
@@ -603,10 +756,11 @@ mod tests {
     struct FakeRecraft {
         calls: Mutex<Vec<(&'static str, Option<String>, bool)>>,
         remove_background_failures: Mutex<usize>,
+        /// How many of the next calls take a minute and a half
+        hanging: Mutex<usize>,
     }
 
     impl RecraftApi for FakeRecraft {
-        #[allow(clippy::unused_async_trait_impl)]
         async fn run(
             &self,
             op: &RecraftOp,
@@ -617,6 +771,15 @@ mod tests {
                 .lock()
                 .unwrap()
                 .push((op.name(), image_url.map(str::to_owned), as_url));
+            let hangs = {
+                let mut left = self.hanging.lock().unwrap();
+                let hangs = *left > 0;
+                *left = left.saturating_sub(1);
+                hangs
+            };
+            if hangs {
+                tokio::time::sleep(Duration::from_secs(95)).await;
+            }
             if matches!(op, RecraftOp::RemoveBackground) {
                 let mut left = self.remove_background_failures.lock().unwrap();
                 if *left > 0 {
@@ -638,6 +801,11 @@ mod tests {
                 results: vec![result],
                 credits: Some(op.price_credits()),
             })
+        }
+
+        #[allow(clippy::unused_async_trait_impl)]
+        async fn download(&self, _url: &str) -> Result<GeneratedImage, RecraftError> {
+            Ok(picture(255))
         }
     }
 
@@ -693,6 +861,7 @@ mod tests {
             ImageJob::Recraft(RecraftOp::Generate {
                 prompt: "a lion".into(),
                 aspect_ratio: "16:9".into(),
+                model: ImageGenerationModel::Standard,
             })
         );
         assert_eq!(
@@ -932,5 +1101,61 @@ mod tests {
             edit_price(&edit),
             "the default model's listed price"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn options_to_choose_from() {
+        let (gemini, recraft) = (FakeGemini::default(), FakeRecraft::default());
+        let services_with_recraft = services(&gemini, Some(&recraft));
+        let make = |transparent| {
+            services_with_recraft.create_options(
+                "a lion".into(),
+                810,
+                810,
+                ImageGenerationModel::Fast,
+                4,
+                transparent,
+            )
+        };
+        let price = |transparent| {
+            ImageServices::<FakeGemini, FakeRecraft>::options_price_micro_usd(
+                ImageGenerationModel::Fast,
+                4,
+                transparent,
+            )
+        };
+        // opaque: one call each
+        let made = make(false).await.unwrap();
+        assert_eq!(made.urls.len(), 4);
+        assert_eq!(made.cost_micro_usd, 28_000);
+        assert_eq!(made.cost_micro_usd, price(false));
+        assert_eq!(recraft.calls.lock().unwrap().len(), 4);
+        // transparent: each background removed; one failure is tried again
+        *recraft.remove_background_failures.lock().unwrap() = 1;
+        let made = make(true).await.unwrap();
+        assert_eq!(made.urls.len(), 4);
+        assert_eq!(made.cost_micro_usd, price(true));
+        // backgrounds can't be removed: no pictures, but the drawing is paid for
+        *recraft.remove_background_failures.lock().unwrap() = 12;
+        assert_eq!(make(true).await.unwrap_err().cost_micro_usd, 28_000);
+        // one hangs: another is started in its place, and both are counted
+        *recraft.hanging.lock().unwrap() = 1;
+        let made = make(false).await.unwrap();
+        assert_eq!(made.urls.len(), 4);
+        assert_eq!(made.cost_micro_usd, 5 * 7_000);
+        // everything hangs: the first one ready is offered, and all the calls are counted
+        *recraft.hanging.lock().unwrap() = 100;
+        let started = tokio::time::Instant::now();
+        let made = make(false).await.unwrap();
+        assert_eq!(made.urls.len(), 1);
+        assert_eq!(started.elapsed().as_secs(), 95);
+        assert_eq!(made.cost_micro_usd, 12 * 7_000);
+        *recraft.hanging.lock().unwrap() = 0;
+        // no key: no cost
+        let failure = services(&gemini, None)
+            .create_options("x".into(), 0, 0, ImageGenerationModel::Standard, 4, false)
+            .await
+            .unwrap_err();
+        assert_eq!(failure.cost_micro_usd, 0);
     }
 }

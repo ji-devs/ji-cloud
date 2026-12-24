@@ -1,6 +1,7 @@
 //! Types for admin routes.
 use crate::api::endpoints::PathPart;
 use crate::domain::billing::{Account, AccountUser, AdminSchool, SchoolNameId};
+use crate::domain::image::generate::ImageGenerationModel;
 use crate::domain::user::UserId;
 use crate::domain::{billing::SchoolId, ItemCount, Page, PageLimit};
 use chrono::Utc;
@@ -255,4 +256,26 @@ pub struct UpdateSearchSettingsRequest {
     #[serde(default)]
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub reset_chars_used: bool,
+}
+
+make_path_parts!(AdminImageGenerationSettingsPath => "/v1/admin/image-generation-settings");
+
+/// Settings of "Generate with AI" in the image picker, as returned to admins.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageGenerationSettingsResponse {
+    /// The model that draws the pictures
+    pub model: ImageGenerationModel,
+    /// Generations in the last 30 days (each makes a few options)
+    pub recent_count: i64,
+    /// What they cost, in micro-dollars
+    pub recent_cost_micro_usd: i64,
+}
+
+/// Request to change the settings of "Generate with AI".
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateImageGenerationSettingsRequest {
+    /// The model that draws the pictures
+    pub model: ImageGenerationModel,
 }

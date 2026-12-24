@@ -18,6 +18,11 @@ export class _ extends LitElement {
                     background-size: 200% 100%;
                     background-repeat: no-repeat;
                 }
+                @media (prefers-reduced-motion: reduce) {
+                    div {
+                        animation: none;
+                    }
+                }
                 @keyframes loading {
                     to {
                         background-position: -200% 0;

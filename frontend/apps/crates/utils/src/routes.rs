@@ -227,6 +227,7 @@ pub enum AdminRoute {
     ImageMeta(ImageId, bool), //flag is for if it's a new image
     Export,
     SearchSettings,
+    ImageGeneration,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -294,6 +295,7 @@ impl AdminRoute {
             }
             Self::Export => scopes.contains(&UserScope::Admin),
             Self::SearchSettings => scopes.contains(&UserScope::Admin),
+            Self::ImageGeneration => scopes.contains(&UserScope::Admin),
         }
     }
 }
@@ -672,6 +674,7 @@ impl Route {
             }
             ["admin", "export"] => Self::Admin(AdminRoute::Export),
             ["admin", "search-settings"] => Self::Admin(AdminRoute::SearchSettings),
+            ["admin", "image-generation"] => Self::Admin(AdminRoute::ImageGeneration),
             ["admin"] => Self::Admin(AdminRoute::Landing),
             // ["jig", "edit", path] => Self::Asset(AssetRoute::RedirectToJig(path.to_string())),
             ["asset", "edit", "studio"] => Self::Asset(AssetRoute::Studio),
@@ -1095,6 +1098,7 @@ impl From<&Route> for String {
                 }
                 AdminRoute::Export => "/admin/export".to_string(),
                 AdminRoute::SearchSettings => "/admin/search-settings".to_string(),
+                AdminRoute::ImageGeneration => "/admin/image-generation".to_string(),
             },
             Route::Asset(route) => match route {
                 AssetRoute::Studio => "/asset/edit/studio".to_string(),
