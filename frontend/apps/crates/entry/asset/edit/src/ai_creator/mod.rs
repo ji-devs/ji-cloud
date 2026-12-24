@@ -1,4 +1,5 @@
 //! AI Creator (AR0–AR6): a chat that collects an Assess & Review brief, then builds the JIG.
+//! The editor shows it in a panel (`edit::ai_panel`).
 //!
 //! The server is stateless: every turn sends the brief and history, and the server answers
 //! with the next step. Each step has a fixed line and widgets here (§7.4); the AI's own
@@ -19,8 +20,11 @@ use std::{
 use dominator::Dom;
 use futures_signals::{signal::Mutable, signal_vec::MutableVec};
 use shared::domain::{
-    ai_creator::{ChatMessage, ChatStep, SuggestionsResponse},
-    jig::assess_review::{AssessReviewBrief, BriefField},
+    ai_creator::{AiCreatorJobId, ChatMessage, ChatStep, SuggestionsResponse},
+    jig::{
+        assess_review::{AssessReviewBrief, BriefField},
+        JigId,
+    },
     meta::AgeRangeId,
     module::{body::ThemeId, ModuleKind},
 };
@@ -135,10 +139,16 @@ pub struct Source {
     pub kind: shared::domain::jig::assess_review::SourceKind,
 }
 
-/// The AI Creator chat page
+/// The AI Creator chat
 pub struct AiCreator {
     /// Debug route: no API calls
     pub debug: bool,
+    /// The JIG to build in; `None` until the first answer creates it
+    pub jig_id: Cell<Option<JigId>>,
+    /// The build that started, and its JIG
+    pub started: Mutable<Option<(JigId, AiCreatorJobId)>>,
+    /// The greeting was said (the chat may be shown more than once)
+    greeted: Cell<bool>,
     /// The brief
     pub brief: Mutable<AssessReviewBrief>,
     /// Where each brief value came from (`chosen`, `suggested`, `from chat`, `uploaded`, `default`)
@@ -176,13 +186,44 @@ pub struct AiCreator {
     pub given_name: String,
 }
 
+thread_local! {
+    /// The chat of the JIG last worked on
+    static KEPT: RefCell<Option<Rc<AiCreator>>> = const { RefCell::new(None) };
+}
+
 impl AiCreator {
+    /// The chat the teacher left in this JIG
+    pub fn kept(jig_id: JigId) -> Option<Rc<Self>> {
+        KEPT.with(|kept| kept.borrow().clone())
+            .filter(|chat| chat.jig_id.get() == Some(jig_id))
+    }
+
+    /// A new chat for an empty JIG
+    pub fn for_jig(jig_id: JigId) -> Rc<Self> {
+        let chat = Self::new(false, Some(jig_id));
+        chat.keep();
+        chat
+    }
+
+    /// Keep this chat, so that closing its panel or moving to its JIG's editor doesn't lose it
+    fn keep(self: &Rc<Self>) {
+        KEPT.with(|kept| *kept.borrow_mut() = Some(Rc::clone(self)));
+    }
+
+    /// Its build started (or it's to start over): the next chat is a new one
+    pub fn forget() {
+        KEPT.with(|kept| *kept.borrow_mut() = None);
+    }
+
     /// A new chat; `debug` answers locally
-    pub fn new(debug: bool) -> Rc<Self> {
+    pub fn new(debug: bool, jig_id: Option<JigId>) -> Rc<Self> {
         let given_name =
             utils::init::user::with_user(|user| user.given_name.clone()).unwrap_or_default();
         Rc::new(Self {
             debug,
+            jig_id: Cell::new(jig_id),
+            started: Mutable::new(None),
+            greeted: Cell::new(false),
             brief: Mutable::new(AssessReviewBrief::default()),
             tags: Mutable::new(HashMap::new()),
             entries: MutableVec::new(),
@@ -204,9 +245,9 @@ impl AiCreator {
         })
     }
 
-    /// The page
-    pub fn render(self: Rc<Self>) -> Dom {
-        dom::render(self)
+    /// The chat and the brief, for the panel's slots
+    pub fn render(self: Rc<Self>, on_close: impl Fn() + 'static) -> Vec<Dom> {
+        dom::render(self, on_close)
     }
 }
 

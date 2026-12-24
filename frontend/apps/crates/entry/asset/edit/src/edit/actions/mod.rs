@@ -69,12 +69,8 @@ impl AssetEditState {
                 self.navigate_to_publish();
             }
             ModuleToAssetEditorMessage::OpenQuestionBank => {
-                if let AssetId::JigId(jig_id) = self.asset_id {
-                    self.set_route_jig(JigEditRoute::QuestionBank);
-                    Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-                        jig_id,
-                        JigEditRoute::QuestionBank,
-                    ))));
+                if self.asset_id.is_jig_id() {
+                    self.go_jig(JigEditRoute::QuestionBank);
                 }
             }
         }

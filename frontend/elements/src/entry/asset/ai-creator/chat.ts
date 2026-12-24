@@ -13,7 +13,7 @@ const STR_MIC_FAILED = "I couldn't hear you. Please try again, or type your mess
 /**
  * The chat card: title and subtitle, the messages (slot "messages"), and the input.
  *
- * Events: `chat-send` (detail `{ text }`), `chat-attach` (the paperclip).
+ * Events: `chat-send` (detail `{ text }`), `chat-attach` (the paperclip), `close`.
  */
 @customElement("ai-creator-chat")
 export class AiCreatorChat extends LitElement {
@@ -113,8 +113,25 @@ export class AiCreatorChat extends LitElement {
                         box-shadow: 0 0 0 10px rgba(253, 107, 113, 0);
                     }
                 }
+                .close {
+                    min-height: 44px;
+                    border: none;
+                    background: none;
+                    font-family: inherit;
+                    font-size: 14px;
+                    font-weight: 500;
+                    color: var(--dark-blue-2);
+                    text-decoration: underline;
+                    cursor: pointer;
+                }
+                .close:disabled {
+                    opacity: 0.5;
+                    cursor: default;
+                }
+                .heading {
+                    flex: 1;
+                }
                 .speaker {
-                    margin-left: auto;
                     display: flex;
                     align-items: center;
                     gap: 6px;
@@ -162,6 +179,12 @@ export class AiCreatorChat extends LitElement {
     /** A turn is in progress: no sending */
     @property({ type: Boolean })
     pending: boolean = false;
+
+    /** The button that leaves the chat */
+    @property({ type: String })
+    closeLabel: string = "";
+    @property({ type: Boolean })
+    closeDisabled: boolean = false;
 
     /** The language to listen for: "en" or "he" */
     @property({ type: String })
@@ -278,7 +301,7 @@ export class AiCreatorChat extends LitElement {
         return html`
             <header>
                 <div class="avatar">${sparkle}</div>
-                <div>
+                <div class="heading">
                     <h2>${STR_TITLE}</h2>
                     <div class="subtitle">${this.subtitle}</div>
                 </div>
@@ -290,6 +313,10 @@ export class AiCreatorChat extends LitElement {
                           ${this.speaking ? "🔊 Reading aloud" : "🔈 Read aloud"}
                       </button>`
                     : nothing}
+                <button type="button" class="close" ?disabled=${this.closeDisabled}
+                    @click=${() => this.dispatchEvent(new CustomEvent("close"))}>
+                    ${this.closeLabel}
+                </button>
             </header>
             <div class="messages">
                 <slot name="messages" @slotchange=${this.onSlotChange}></slot>

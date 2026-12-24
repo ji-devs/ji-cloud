@@ -1,30 +1,22 @@
-//! AR6: the build. Calls `advance` one at a time until the JIG is done, then asks for
-//! thumbnails and opens the question bank (AR7). A reload reads the status first and goes on.
-//! On a failure it shows ARX5: "Finish the rest" retries, "Start again" deletes the half-built
-//! JIG and goes back to the chat.
+//! AR6: the build. Calls `advance` one at a time until the questions wait for the teacher's
+//! review, or the JIG is done. A reload reads the status first and goes on. On a failure it
+//! shows ARX5: "Finish the rest" retries, "Start again" goes back to the chat.
 
 use std::{cell::Cell, rc::Rc};
 
-use components::page_header::{PageHeader, PageHeaderConfig, PageLinks};
 use dominator::{clone, html, Dom};
-use futures_signals::signal::{Mutable, SignalExt};
+use futures_signals::signal::Mutable;
 use gloo::timers::future::TimeoutFuture;
 use serde::{Deserialize, Serialize};
 use shared::{
-    api::endpoints::{ai_creator, jig},
+    api::endpoints::ai_creator,
     domain::{
         ai_creator::{AdvancePath, AiCreatorJobId, BuildStatus, BuildStatusPath},
-        asset::{AssetId, DraftOrLive},
-        jig::{assess_review::AssessReviewBrief, JigDeletePath, JigGetDraftPath},
+        jig::{assess_review::AssessReviewBrief, JigId},
         meta::AgeRangeId,
     },
 };
-use utils::{
-    prelude::ApiEndpointExt,
-    routes::{AiCreatorRoute, AssetEditRoute, AssetRoute, JigEditRoute, Route},
-    storage,
-    unwrap::UnwrapJiExt,
-};
+use utils::{prelude::ApiEndpointExt, storage, unwrap::UnwrapJiExt};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 
@@ -88,17 +80,31 @@ impl JobSummary {
     }
 }
 
+/// What happens after the build page
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuildEvent {
+    /// The questions are ready for the teacher
+    Review,
+    /// The JIG is built
+    Done,
+    /// The teacher starts over
+    StartAgain,
+}
+
 /// The building page
 pub struct Building {
-    job_id: AiCreatorJobId,
+    /// The job
+    pub job_id: AiCreatorJobId,
     debug: bool,
     summary: JobSummary,
     status: Mutable<Option<BuildStatus>>,
+    /// What the panel does next
+    pub event: Mutable<Option<BuildEvent>>,
+    /// The page is gone: another one goes on with the build
+    left: Cell<bool>,
     busy: Mutable<bool>,
     calls: Cell<u32>,
     failed_once: Cell<bool>,
-    /// The job doesn't exist (or isn't this user's)
-    not_found: Mutable<bool>,
 }
 
 impl Building {
@@ -110,10 +116,11 @@ impl Building {
             debug,
             summary: JobSummary::load(job_id).unwrap_or_default(),
             status: Mutable::new(None),
+            event: Mutable::new(None),
+            left: Cell::new(false),
             busy: Mutable::new(false),
             calls: Cell::new(0),
             failed_once: Cell::new(false),
-            not_found: Mutable::new(false),
         })
     }
 
@@ -143,9 +150,6 @@ impl Building {
         if matches!(status, 401 | 403) {
             utils::fetch::side_effect_status_code(status).await;
         }
-        if status == 404 {
-            self.not_found.set(true);
-        }
         res.ok()
     }
 
@@ -168,9 +172,16 @@ impl Building {
                     state.status.set(Some(stopped));
                     break;
                 };
+                if state.left.get() {
+                    break;
+                }
                 state.status.set(Some(status.clone()));
+                if status.awaiting_review {
+                    state.event.set(Some(BuildEvent::Review));
+                    break;
+                }
                 if status.done {
-                    state.finish(&status).await;
+                    state.finish().await;
                     break;
                 }
                 if status.error.is_some() {
@@ -186,86 +197,50 @@ impl Building {
         }));
     }
 
-    async fn finish(&self, status: &BuildStatus) {
-        if !self.debug {
-            // thumbnails for the sidebar and My JIGs
-            if let Ok(jig) =
-                jig::GetDraft::api_with_auth(JigGetDraftPath(status.jig_id), None).await
-            {
-                for module in jig.jig_data.modules {
-                    let asset_id: AssetId = status.jig_id.into();
-                    spawn_local(async move {
-                        utils::screenshot::call_screenshot_service(
-                            asset_id,
-                            module.id,
-                            module.kind,
-                            DraftOrLive::Draft,
-                        )
-                        .await;
-                    });
-                }
-            }
-            utils::init::user::refresh().await;
-            if let Ok(storage) = storage::get_session_storage() {
-                let _ = storage.remove_item(&storage_key(self.job_id));
-            }
+    async fn finish(&self) {
+        if self.debug {
+            return;
         }
-        let url = Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-            status.jig_id,
-            JigEditRoute::QuestionBank,
-        )))
-        .to_string();
-        // in-app navigation: nothing is unloaded, so the screenshot requests finish
-        dominator::routing::go_to_url(&format!("{url}?new=1"));
+        utils::init::user::refresh().await;
+        if let Ok(storage) = storage::get_session_storage() {
+            let _ = storage.remove_item(&storage_key(self.job_id));
+        }
+        self.event.set(Some(BuildEvent::Done));
     }
 
-    fn start_again(self: &Rc<Self>) {
-        let state = self;
-        state.busy.set(true);
-        spawn_local(clone!(state => async move {
-            if !state.debug {
-                if let Some(status) = state.status.get_cloned() {
-                    // frees the free-plan slot; may fail without Algolia locally: go on anyway
-                    let _ = jig::Delete::api_with_auth_status(JigDeletePath(status.jig_id), None).await;
-                    utils::init::user::refresh().await;
-                }
-            }
-            if let (Some(brief), Ok(storage)) = (state.summary.brief.clone(), storage::get_session_storage()) {
-                if let Ok(json) = serde_json::to_string(&brief) {
-                    let _ = storage.set_item("ai-creator-restart", &json);
-                }
-            }
-            let route = if state.debug { AiCreatorRoute::Debug } else { AiCreatorRoute::Landing };
-            Route::Asset(AssetRoute::AiCreator(route)).go_to();
-        }));
+    /// The brief it was started with, if this browser still has it
+    pub fn brief(&self) -> Option<AssessReviewBrief> {
+        self.summary.brief.clone()
+    }
+
+    /// Give up the build; its JIG is an ordinary empty JIG again. `false` if that failed.
+    pub async fn cancel(&self) -> bool {
+        if self.debug {
+            return true;
+        }
+        self.busy.set(true);
+        let (res, status) =
+            ai_creator::CancelBuild::api_with_auth_status(BuildStatusPath(self.job_id), None).await;
+        self.busy.set(false);
+        self.event.set(None);
+        // 404: given up already
+        res.is_ok() || status == 404
+    }
+
+    /// The JIG of a job
+    pub async fn jig_of(job_id: AiCreatorJobId) -> Option<JigId> {
+        ai_creator::GetBuildStatus::api_with_auth(BuildStatusPath(job_id), None)
+            .await
+            .ok()
+            .map(|status| status.jig_id)
     }
 
     /// The page
     pub fn render(self: Rc<Self>) -> Dom {
         let state = self;
         state.run_on_load();
-        html!("ai-creator-page", {
-            .prop("single", true)
-            .child(PageHeader::new(PageHeaderConfig {
-                slot: Some("header"),
-                active_page: Some(PageLinks::Create),
-                ..Default::default()
-            }).render())
-            .child_signal(state.not_found.signal().map(|missing| missing.then(|| {
-                html!("ai-creator-building", {
-                    .prop("slot", "single")
-                    .prop("kicker", "ASSESS & REVIEW")
-                    .prop("heading", "This build can't be found")
-                    .prop("text", "It may have finished already. Your JIGs are in My JIGs.")
-                    .prop("progress", 0)
-                    .child(html!("a", {
-                        .prop("href", Route::Asset(AssetRoute::JigGallery).to_string())
-                        .text("Go to My JIGs")
-                    }))
-                })
-            })))
-            .child(html!("ai-creator-building", {
-                .visible_signal(state.not_found.signal().map(|missing| !missing))
+        html!("ai-creator-building", {
+                .after_removed(clone!(state => move |_| state.left.set(true)))
                 .prop("slot", "single")
                 .prop("kicker", {
                     let mut parts = vec!["ASSESS & REVIEW".to_owned()];
@@ -307,8 +282,7 @@ impl Building {
                     js(&latest)
                 }))
                 .event(clone!(state => move |_: AiCreatorFinishRest| state.run()))
-                .event(clone!(state => move |_: AiCreatorStartAgain| state.start_again()))
-            }))
+                .event(clone!(state => move |_: AiCreatorStartAgain| state.event.set(Some(BuildEvent::StartAgain))))
         })
     }
 

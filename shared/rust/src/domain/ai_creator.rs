@@ -224,12 +224,19 @@ make_path_parts!(BuildPath => "/v1/ai-creator/build");
 pub struct BuildRequest {
     /// The brief
     pub brief: AssessReviewBrief,
+    /// Build in this JIG, which must have no modules yet; `None` creates a new one
+    #[serde(default)]
+    pub jig_id: Option<JigId>,
+    /// Stop once the questions are written and checked, until the teacher approves them
+    /// ([`ApprovePath`])
+    #[serde(default)]
+    pub review: bool,
 }
 
 /// A build that started.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct BuildResponse {
-    /// The new JIG (already in My JIGs, as a draft)
+    /// The JIG being built (already in My JIGs, as a draft)
     pub jig_id: JigId,
     /// The build job
     pub job_id: AiCreatorJobId,
@@ -237,6 +244,7 @@ pub struct BuildResponse {
 
 make_path_parts!(AdvancePath => "/v1/ai-creator/build/{}/advance" => AiCreatorJobId);
 make_path_parts!(BuildStatusPath => "/v1/ai-creator/build/{}" => AiCreatorJobId);
+make_path_parts!(ApprovePath => "/v1/ai-creator/build/{}/approve" => AiCreatorJobId);
 
 /// One of the latest questions written.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -281,6 +289,10 @@ pub struct BuildStatus {
     pub pages: Option<u32>,
     /// How many activities the JIG has (known at the end)
     pub activities: u32,
+    /// The questions are ready and wait for the teacher's approval; `advance` does nothing
+    /// until then
+    #[serde(default)]
+    pub awaiting_review: bool,
 }
 
 make_path_parts!(RegeneratePath => "/v1/jig/{}/question-bank/regenerate" => JigId);

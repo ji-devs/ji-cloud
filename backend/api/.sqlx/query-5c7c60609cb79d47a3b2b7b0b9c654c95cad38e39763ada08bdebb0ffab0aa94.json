@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update jig_data set assess_review = null, updated_at = now() where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5c7c60609cb79d47a3b2b7b0b9c654c95cad38e39763ada08bdebb0ffab0aa94"
+}

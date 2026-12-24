@@ -1,8 +1,7 @@
-//! The chat page: header, chat card with its messages and widgets, and the brief panel.
+//! The chat card with its messages and widgets, and the brief card.
 
 use std::rc::Rc;
 
-use components::page_header::{PageHeader, PageHeaderConfig, PageLinks};
 use dominator::{clone, events, html, Dom};
 use futures_signals::{
     map_ref,
@@ -59,6 +58,7 @@ dominator_helpers::make_custom_event_serde!("add-link", AddLink, UrlDetail);
 dominator_helpers::make_custom_event_serde!("toggle", ToggleTile, KindDetail);
 dominator_helpers::make_custom_event_serde!("brief-edit", BriefEdit, EditDetail);
 dominator_helpers::make_custom_event!(ChatAttach, "chat-attach");
+dominator_helpers::make_custom_event!(CloseChat, "close");
 dominator_helpers::make_custom_event!(PickType, "pick-type");
 dominator_helpers::make_custom_event!(PickSuggestion, "pick");
 dominator_helpers::make_custom_event!(PickDocument, "pick-document");
@@ -73,17 +73,9 @@ fn js<T: Serialize>(value: &T) -> wasm_bindgen::JsValue {
         .unwrap_ji()
 }
 
-pub fn render(state: Rc<AiCreator>) -> Dom {
+pub fn render(state: Rc<AiCreator>, on_close: impl Fn() + 'static) -> Vec<Dom> {
     state.init();
-    html!("ai-creator-page", {
-        .child(PageHeader::new(PageHeaderConfig {
-            slot: Some("header"),
-            active_page: Some(PageLinks::Create),
-            ..Default::default()
-        }).render())
-        .child(render_chat(state.clone()))
-        .child(render_brief(state))
-    })
+    vec![render_chat(state.clone(), on_close), render_brief(state)]
 }
 
 fn subtitle(step: ChatStep, missing: usize) -> String {
@@ -91,13 +83,13 @@ fn subtitle(step: ChatStep, missing: usize) -> String {
         ChatStep::Type => "Start here: pick the kind of JIG".into(),
         ChatStep::Start => "Assess & Review · suggestions for this week".into(),
         ChatStep::Sources => "Assess & Review · optional: add your material".into(),
-        ChatStep::Ready => "Assess & Review · ready to build".into(),
+        ChatStep::Ready => "Assess & Review · ready to write".into(),
         _ if missing == 1 => "Assess & Review · 1 thing left".into(),
         _ => format!("Assess & Review · {missing} things left"),
     }
 }
 
-fn render_chat(state: Rc<AiCreator>) -> Dom {
+fn render_chat(state: Rc<AiCreator>, on_close: impl Fn() + 'static) -> Dom {
     html!("ai-creator-chat", {
         .prop("slot", "chat")
         .prop_signal("subtitle", map_ref! {
@@ -105,6 +97,9 @@ fn render_chat(state: Rc<AiCreator>) -> Dom {
             let missing = state.missing.signal_ref(|m| m.len()) => subtitle(*step, *missing)
         })
         .prop_signal("pending", state.pending.signal())
+        .prop("closeLabel", "Build it myself")
+        .prop_signal("closeDisabled", state.building.signal())
+        .event(move |_: CloseChat| on_close())
         .prop_signal("language", state.brief.signal_ref(|b| b.language.clone()))
         .event(clone!(state => move |e: ChatSend| {
             let text = e.data().text;
@@ -313,7 +308,7 @@ fn render_widget(state: Rc<AiCreator>, widget: Widget) -> Dom {
             let count = state.brief.lock_ref().question_count.unwrap_or(20);
             let other = if count == 20 { 30 } else { 20 };
             let labels = vec![
-                json!({ "label": "Build the JIG", "recommended": true }),
+                json!({ "label": "Write the questions", "recommended": true }),
                 json!({ "label": "Change the split" }),
                 json!({ "label": format!("Make it {other} questions") }),
             ];
@@ -654,13 +649,9 @@ fn render_brief(state: Rc<AiCreator>) -> Dom {
                 if brief.jig_type.is_none() {
                     "Pick a JIG type to start".to_owned()
                 } else if *missing > 0 {
-                    format!("Build JIG · {missing} more to answer")
+                    format!("{missing} more to answer")
                 } else {
-                    format!(
-                        "✦ Build JIG · {} questions, {} activities",
-                        brief.question_count.unwrap_or_default(),
-                        brief.activities.len()
-                    )
+                    format!("Write {} questions", brief.question_count.unwrap_or_default())
                 }
             }
         })

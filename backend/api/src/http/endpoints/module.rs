@@ -31,6 +31,11 @@ async fn create(
     let module = match req.parent_id {
         AssetId::JigId(jig_id) => {
             db::jig::authz(&*db, user_id, Some(jig_id)).await?;
+            // the end of an AI Creator build replaces the JIG's modules, so one added meanwhile
+            // (from another tab: the editor shows the build instead of the picker) would be lost
+            if db::ai_creator::is_building(&db, jig_id).await? {
+                return Err(error::Auth::Forbidden);
+            }
             db::jig::module::create(&*db, jig_id, req.body, is_complete).await?
         }
         AssetId::PlaylistId(playlist_id) => {

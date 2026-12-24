@@ -5,15 +5,17 @@
 
 use anyhow::Context;
 use shared::domain::{
+    ai_creator::AiCreatorJobId,
     asset::DraftOrLive,
     jig::{
         assess_review::{
-            bodies, compute_fits, AssessReviewSettings, DealActivity, Question, QuestionBank,
-            QuestionInput,
+            bodies, compute_fits, AssessReviewBrief, AssessReviewSettings, DealActivity, Question,
+            QuestionBank, QuestionInput,
         },
         JigId,
     },
     module::{body::ThemeId, ModuleBody, ModuleId, ModuleKind, StableModuleId},
+    user::UserId,
 };
 use sqlx::{types::Json, PgConnection, PgPool};
 use uuid::Uuid;
@@ -422,6 +424,132 @@ where jig_data.id = $1
         Some(row) if row.is_ar => Some(row.bank.map(|b| b.0).unwrap_or_default()),
         _ => None,
     })
+}
+
+/// What an AI Creator build found when it wanted to start in an existing JIG.
+pub enum StartBuild {
+    /// The job was created
+    Started(AiCreatorJobId),
+    /// No such JIG
+    NotFound,
+    /// The JIG has modules, which the build would replace, or already has a build
+    InUse,
+}
+
+/// Mark an empty JIG as Assess & Review, name it (unless the teacher has), and create its job,
+/// in one transaction.
+pub async fn start_build(
+    pool: &PgPool,
+    user_id: UserId,
+    jig_id: JigId,
+    display_name: &str,
+    brief: &AssessReviewBrief,
+    state: &serde_json::Value,
+) -> anyhow::Result<StartBuild> {
+    let mut txn = pool.begin().await?;
+    let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? else {
+        return Ok(StartBuild::NotFound);
+    };
+    // two builds of one JIG can't both start
+    sqlx::query!(
+        //language=SQL
+        r#"select id from jig_data where id = $1 for update"#,
+        row.jig_data_id
+    )
+    .fetch_one(&mut *txn)
+    .await?;
+    let in_use = sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select exists(select 1 from jig_data_module where jig_data_id = $1)
+    or exists(
+        select 1 from ai_creator_job
+        where jig_id = $2 and coalesce((state->>'done')::boolean, false) = false
+    ) as "in_use!"
+"#,
+        row.jig_data_id,
+        jig_id.0,
+    )
+    .fetch_one(&mut *txn)
+    .await?;
+    if in_use {
+        return Ok(StartBuild::InUse);
+    }
+    sqlx::query!(
+        //language=SQL
+        r#"
+update jig_data
+set display_name = case when trim(display_name) = '' then $2 else display_name end,
+    language = $3,
+    updated_at = now()
+where id = $1
+"#,
+        row.jig_data_id,
+        display_name,
+        brief.language,
+    )
+    .execute(&mut *txn)
+    .await?;
+    crate::db::recycle_metadata(&mut txn, "jig_data", row.jig_data_id, &brief.age_ranges).await?;
+    set_settings(
+        &mut txn,
+        row.jig_data_id,
+        &AssessReviewSettings {
+            reshuffle_every_play: true,
+            topic: brief.topic_text(),
+        },
+    )
+    .await?;
+    let job_id = crate::db::ai_creator::create_job(&mut txn, user_id, jig_id, brief, state).await?;
+    txn.commit().await?;
+    Ok(StartBuild::Started(job_id))
+}
+
+/// Save the bank an AI Creator build wrote on the JIG's draft, for the teacher to review.
+pub async fn save_built_bank(
+    pool: &PgPool,
+    jig_id: JigId,
+    bank: &QuestionBank,
+) -> anyhow::Result<()> {
+    let mut conn = pool.acquire().await?;
+    let row = get(&mut conn, jig_id, DraftOrLive::Draft)
+        .await?
+        .context("the JIG has no draft")?;
+    write_bank(&mut conn, row.jig_data_id, bank).await
+}
+
+/// Delete an unfinished build's job and make its JIG an ordinary JIG again.
+pub async fn cancel_build(
+    pool: &PgPool,
+    jig_id: JigId,
+    job_id: AiCreatorJobId,
+) -> anyhow::Result<()> {
+    let mut txn = pool.begin().await?;
+    sqlx::query!(
+        //language=SQL
+        r#"delete from ai_creator_job where id = $1"#,
+        job_id.0
+    )
+    .execute(&mut *txn)
+    .await?;
+    if let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? {
+        sqlx::query!(
+            //language=SQL
+            r#"delete from jig_question_bank where jig_data_id = $1"#,
+            row.jig_data_id
+        )
+        .execute(&mut *txn)
+        .await?;
+        sqlx::query!(
+            //language=SQL
+            r#"update jig_data set assess_review = null, updated_at = now() where id = $1"#,
+            row.jig_data_id
+        )
+        .execute(&mut *txn)
+        .await?;
+    }
+    txn.commit().await?;
+    Ok(())
 }
 
 /// The JIG fields an AI Creator build fills in.

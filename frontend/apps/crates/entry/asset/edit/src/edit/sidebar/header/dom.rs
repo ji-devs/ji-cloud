@@ -30,7 +30,7 @@ impl HeaderDom {
                 // TODO: change?
                 matches!(
                     route,
-                    AssetEditRoute::Jig(_, JigEditRoute::Landing) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing)
+                    AssetEditRoute::Jig(_, JigEditRoute::Landing | JigEditRoute::AiCreator) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing)
                 )
             }))
             .apply(|dom| {
@@ -104,7 +104,7 @@ impl HeaderDom {
                     .event(clone!(sidebar_state, asset_edit_state => move |_: events::Click| {
                         match &sidebar_state.settings {
                             SidebarSetting::Jig(jig) => {
-                                let settings = get_player_options(Rc::clone(jig));
+                                let settings = get_player_options(&jig.jig);
                                 let settings = AssetPlayerOptions::Jig(settings);
                                 asset_edit_state.play_jig.set(Some(settings));
                             },

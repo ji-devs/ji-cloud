@@ -58,7 +58,7 @@ impl Sidebar {
                     state.asset_edit_state.route.signal_cloned().for_each(clone!(state => move |route| {
                         let should_collapse = !matches!(
                             route,
-                            AssetEditRoute::Jig(_, JigEditRoute::Landing) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Unit(_))
+                            AssetEditRoute::Jig(_, JigEditRoute::Landing | JigEditRoute::AiCreator) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Unit(_))
                         );
                         state.collapsed.set(should_collapse);
                         ready(())
@@ -78,7 +78,7 @@ impl Sidebar {
                     // TODO: change?
                     matches!(
                         route,
-                        AssetEditRoute::Jig(_, JigEditRoute::Landing) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Unit(_))
+                        AssetEditRoute::Jig(_, JigEditRoute::Landing | JigEditRoute::AiCreator) | AssetEditRoute::Playlist(_, PlaylistEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Landing) | AssetEditRoute::Course(_, CourseEditRoute::Unit(_))
                     )
                 }))
                 .prop_signal("loading", state.loader.is_loading())
@@ -226,10 +226,11 @@ fn assess_review_links(state: Rc<Sidebar>) -> impl Signal<Item = Option<Dom>> {
             return None;
         }
         let jig_id = *state.asset_edit_state.asset_id.unwrap_jig();
-        // a build that never finished goes back to its page
-        crate::edit::assess_review::check_unfinished(jig_id);
+        crate::edit::assess_review::check_unfinished(&state.asset_edit_state, jig_id);
         Some(html!("ai-review-sidebar-links", {
             .prop("slot", "publish")
+            // nothing to open until the build is done
+            .visible_signal(state.asset_edit_state.ai_unfinished.signal().map(|unfinished| !unfinished))
             .prop_signal("collapsed", state.collapsed.signal())
             .prop_signal("selected", state.asset_edit_state.route.signal_cloned().map(|route| match route {
                 AssetEditRoute::Jig(_, JigEditRoute::QuestionBank) => "bank",
@@ -237,20 +238,13 @@ fn assess_review_links(state: Rc<Sidebar>) -> impl Signal<Item = Option<Dom>> {
                 _ => "",
             }))
             .event(clone!(state => move |_: OpenBank| {
-                open(&state, jig_id, JigEditRoute::QuestionBank);
+                state.asset_edit_state.go_jig(JigEditRoute::QuestionBank);
             }))
             .event(clone!(state => move |_: OpenSettings| {
-                open(&state, jig_id, JigEditRoute::AssessReview);
+                state.asset_edit_state.go_jig(JigEditRoute::AssessReview);
             }))
         }))
     })
-}
-
-fn open(state: &Rc<Sidebar>, jig_id: shared::domain::jig::JigId, route: JigEditRoute) {
-    state.asset_edit_state.set_route_jig(route.clone());
-    Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-        jig_id, route,
-    ))));
 }
 
 mod review_events {
