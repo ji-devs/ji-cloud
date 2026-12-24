@@ -88,7 +88,9 @@ impl KidZones {
     fn render_home(self: &Rc<Self>) -> Dom {
         let tile = |route: Route, picture: Dom, title: &str, text: &str| {
             html!("div", {
-                .child(link!(route, {
+                // A plain link, because My likes is in another app
+                .child(html!("a", {
+                    .prop("href", route.to_string())
                     .class("tile")
                     .child(picture)
                     .child(html!("span", {
@@ -141,7 +143,7 @@ impl KidZones {
                             .class("picture")
                             .child(icon("fa-solid fa-heart"))
                         }),
-                        "My library",
+                        "My likes",
                         "Your favorite JIGs and assets are here, so you can find them when you need them.",
                     ),
                 ])

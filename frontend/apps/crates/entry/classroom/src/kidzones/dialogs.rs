@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use components::kidzone::{art, cards, hebrew_keys};
+use components::{
+    hebrew_buttons::{HebrewButtons, Kind},
+    kidzone::{art, cards},
+};
 use dominator::{clone, events, html, with_node, Dom, EventOptions};
 use futures_signals::signal::{Mutable, Signal, SignalExt};
 use shared::domain::{
@@ -11,7 +14,10 @@ use shared::domain::{
     module::ModuleKind,
 };
 use utils::events as custom_events;
-use web_sys::{HtmlDialogElement, HtmlIFrameElement, HtmlInputElement, HtmlTextAreaElement};
+use wasm_bindgen::JsCast;
+use web_sys::{
+    HtmlDialogElement, HtmlElement, HtmlIFrameElement, HtmlInputElement, HtmlTextAreaElement, Node,
+};
 
 use super::{
     dom::{icon, pressed},
@@ -147,18 +153,21 @@ impl KidZones {
                 .child(turn("Next", "fa-solid fa-angle-right", 1))
             }))
             .child(html!("div", {
+                .class("words")
                 .attr("aria-live", "polite")
-                .child_signal(slide.signal().map(|n| Some(html!("div", {
+                // All of them are there, so that the window is always as tall as the longest needs
+                .children(SLIDES.iter().enumerate().map(|(n, (title, text))| html!("div", {
+                    .style_signal("visibility", slide.signal().map(move |now| (now != n).then_some("hidden")))
                     .child(html!("h3", {
-                        .text(SLIDES[n].0)
+                        .text(title)
                     }))
                     .child(html!("p", {
-                        .text(SLIDES[n].1)
+                        .text(text)
                     }))
-                    .child(html!("small", {
-                        .text(&format!("{} of {}", n + 1, SLIDES.len()))
-                    }))
-                }))))
+                })))
+            }))
+            .child(html!("small", {
+                .text_signal(slide.signal().map(|n| format!("{} of {}", n + 1, SLIDES.len())))
             }))
             .child(html!("div", {
                 .class("actions")
@@ -268,19 +277,32 @@ impl KidZones {
         let frame: Mutable<Option<HtmlIFrameElement>> = Mutable::new(None);
         html!("div", {
             .child(html!("p", {
-                .text(&format!(
-                    "{count} {} on {pages} A4 {}, {} to a page. Print them, then cut along the dashed lines.",
-                    if count == 1 { "card" } else { "cards" },
-                    if pages == 1 { "page" } else { "pages" },
-                    cards::CARDS_PER_PAGE,
-                ))
+                .text(&if count == 1 {
+                    "1 card on an A4 page. Print it, then cut along the dashed line.".to_owned()
+                } else {
+                    format!(
+                        "{count} cards on {pages} A4 {}, {} to a page. Print them, then cut along the dashed lines.",
+                        if pages == 1 { "page" } else { "pages" },
+                        cards::CARDS_PER_PAGE,
+                    )
+                })
             }))
             .child(html!("iframe" => HtmlIFrameElement, {
                 .class("sheet")
                 .attr("title", "Preview of the cards")
                 .after_inserted(clone!(frame => move |iframe| frame.set(Some(iframe))))
-                .event(clone!(ready => move |_: custom_events::Load| ready.set(true)))
-                .attr("srcdoc", &cards::document(&class))
+                .event(clone!(state, frame, ready => move |_: custom_events::Load| {
+                    let document = frame.lock_ref().as_ref().and_then(|frame| frame.content_document());
+                    if let Some(document) = document {
+                        state.copy_links(&document);
+                    }
+                    ready.set(true);
+                }))
+                .attr("srcdoc", &cards::document(&class, true))
+            }))
+            .child(html!("p", {
+                .class("hint")
+                .text("To get a direct link to the student’s KidZone, click the Copy link button. Be careful who you send it to - only the student and their family!")
             }))
             .child(html!("p", {
                 .class("hint")
@@ -429,8 +451,21 @@ impl KidZones {
             }))
             .child(html!("button", {
                 .class("text-button")
+                .attr("type", "button")
+                .attr("title", "Print card")
+                .attr("aria-label", &format!("Print the card for {}", student.name))
+                .child(icon("fa-light fa-print"))
+                .event(clone!(state, manage, student => move |_: events::Click| {
+                    let mut class = Class::clone(&manage.class.lock_ref());
+                    class.students.retain(|other| other.id == student.id);
+                    state.open(Dialog::Cards(Rc::new(class)));
+                }))
+            }))
+            .child(html!("button", {
+                .class("text-button")
                 .class("danger")
                 .attr("type", "button")
+                .attr("title", "Remove student")
                 .attr("aria-label", &format!("Remove {}", student.name))
                 .child(icon("fa-light fa-trash-can"))
                 .event(clone!(state, manage, student => move |_: events::Click| {
@@ -450,10 +485,24 @@ pub(super) fn render_error(error: &Mutable<Option<String>>) -> Dom {
     })
 }
 
-/// The class name with its Hebrew keys. With `on_change` it saves when the teacher leaves it.
+/// The class name with its Hebrew buttons. With `on_change` it saves on Enter, or when the teacher
+/// leaves the field and its keyboard: each key of that keyboard sends a change event.
 fn name_field(name: Mutable<String>, on_change: Option<Box<dyn Fn(String)>>) -> Dom {
-    html!("div", {
-        .child(hebrew_keys::render("#class-name"))
+    let save = Rc::new(clone!(name => move || {
+        if let Some(on_change) = &on_change {
+            on_change(name.get_cloned());
+        }
+    }));
+    html!("div" => HtmlElement, {
+        .with_node!(elem => {
+            .event(clone!(save => move |e: events::FocusOut| {
+                let to = e.related_target().and_then(|to| to.dyn_into::<Node>().ok());
+                if !elem.contains(to.as_ref()) {
+                    save();
+                }
+            }))
+        })
+        .child(HebrewButtons::for_field(Kind::Reveal, "#class-name").render(None))
         .child(html!("label", {
             .class("field")
             .text("Name of KidZone")
@@ -468,9 +517,9 @@ fn name_field(name: Mutable<String>, on_change: Option<Box<dyn Fn(String)>>) -> 
                     .event(clone!(input => move |_: events::Input| {
                         name.set_neq(input.value());
                     }))
-                    .event(move |_: events::Change| {
-                        if let Some(on_change) = &on_change {
-                            on_change(input.value());
+                    .event(move |e: events::KeyDown| {
+                        if e.key() == "Enter" {
+                            save();
                         }
                     })
                 })
@@ -481,7 +530,7 @@ fn name_field(name: Mutable<String>, on_change: Option<Box<dyn Fn(String)>>) -> 
 
 fn names_field(label: &str, names: Mutable<String>, existing: Vec<String>) -> Dom {
     html!("div", {
-        .child(hebrew_keys::render("#student-names"))
+        .child(HebrewButtons::for_field(Kind::Reveal, "#student-names").render(None))
         .child(html!("label", {
             .class("field")
             .text(label)
@@ -582,7 +631,7 @@ fn slide_picture(slide: usize) -> Dom {
             .attr("title", "A sample student card")
             .attr("tabindex", "-1")
             .attr("scrolling", "no")
-            .attr("srcdoc", &cards::document(&sample_class()))
+            .attr("srcdoc", &cards::document(&sample_class(), false))
         });
     }
     let picture: &'static [u8] = match slide {
