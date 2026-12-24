@@ -8,6 +8,8 @@
 //!   write the bank in batches of [`BATCH`], check it, prepare the activities, build the JIG.
 //!   A lease on the job row keeps two tabs from running it at once, without holding a database
 //!   connection during a model call. No background task: the API runs on Cloud Run.
+//! - A build with `review` stops after the check, with the bank saved on the JIG's draft. The
+//!   teacher edits it with the question bank endpoints, then [`approve`]s it.
 //! - Every model call asks for one JSON object; a reply that can't be used is retried once.
 //!
 //! Generic over [`ChatModel`], so tests use [`fake::FakeChat`] and never call the API.
@@ -25,8 +27,8 @@ use shared::{
     config::RemoteTarget,
     domain::{
         ai_creator::{
-            AiCreatorJobId, BuildError, BuildResponse, BuildStatus, ChatMessage, ChatRequest,
-            ChatResponse, ChatStep, LatestQuestion, ProposedBank, MAX_BRIEF_PDF_BYTES,
+            AiCreatorJobId, BuildError, BuildRequest, BuildResponse, BuildStatus, ChatMessage,
+            ChatRequest, ChatResponse, ChatStep, LatestQuestion, ProposedBank, MAX_BRIEF_PDF_BYTES,
             MAX_CHAT_MESSAGES, MAX_CHAT_MESSAGE_CHARS, MAX_SOURCES,
         },
         asset::DraftOrLive,
@@ -57,7 +59,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    db,
+    db::{self, jig::assess_review::StartBuild},
     error::AiCreator as Error,
     service::claude::extract_json,
     service::claude_tools::{
@@ -608,6 +610,17 @@ pub struct JobState {
     pub dropped: Vec<ModuleKind>,
     /// `advance` calls that reached the model (see [`MAX_MODEL_CALLS`])
     pub model_calls: u32,
+    /// Stop after step 3 until the teacher approves the questions
+    pub review: bool,
+    /// The teacher approved the questions
+    pub approved: bool,
+}
+
+impl JobState {
+    /// The questions are ready and the teacher hasn't approved them yet
+    const fn awaiting_review(&self) -> bool {
+        self.review && !self.approved && !self.done && self.step == 4
+    }
 }
 
 /// The display name of a built JIG
@@ -616,20 +629,25 @@ pub fn jig_name(brief: &AssessReviewBrief) -> String {
     format!("{} — Assess & Review", brief.topic_text())
 }
 
-/// Create the JIG and a job from a complete brief.
+/// Create a job from a complete brief, in the request's JIG or a new one.
 pub async fn build(
     db: &PgPool,
     user_id: UserId,
     remote_target: RemoteTarget,
-    brief: AssessReviewBrief,
+    req: BuildRequest,
 ) -> Result<BuildResponse, Error> {
+    let BuildRequest {
+        brief,
+        jig_id,
+        review,
+    } = req;
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
     let mut brief = sanitize_brief(brief, &age_ids, remote_target);
     if brief.jig_type.as_deref() != Some(JIG_TYPE_ASSESS_REVIEW) || !brief.missing().is_empty() {
         return Err(Error::BadRequest("The brief isn't complete".into()));
     }
-    db::jig::authz(db, user_id, None).await?;
+    db::jig::authz(db, user_id, jig_id).await?;
     if brief.source_ids.is_empty() {
         brief.sources.clear();
     } else {
@@ -643,6 +661,11 @@ pub async fn build(
         if pdf_bytes as usize > MAX_BRIEF_PDF_BYTES {
             return Err(Error::FileTooLarge);
         }
+    }
+
+    if let Some(jig_id) = jig_id {
+        let job_id = start_job(db, user_id, jig_id, &brief, review).await?;
+        return Ok(BuildResponse { jig_id, job_id });
     }
 
     let jig_id = db::jig::create(
@@ -664,7 +687,7 @@ pub async fn build(
         db::jig::CreateJigError::InternalServerError(e) => Error::InternalServerError(e),
     })?;
 
-    match start_job(db, user_id, jig_id, &brief).await {
+    match start_job(db, user_id, jig_id, &brief, review).await {
         Ok(job_id) => Ok(BuildResponse { jig_id, job_id }),
         Err(err) => {
             // don't leave a half-made JIG using up a free JIG slot
@@ -684,36 +707,98 @@ pub async fn build(
     }
 }
 
-/// Mark a new JIG as Assess & Review and create its job
+/// Mark an empty JIG as Assess & Review and create its job
 async fn start_job(
     db: &PgPool,
     user_id: UserId,
     jig_id: JigId,
     brief: &AssessReviewBrief,
+    review: bool,
 ) -> Result<AiCreatorJobId, Error> {
-    let mut conn = db.acquire().await?;
-    let row = db::jig::assess_review::get(&mut conn, jig_id, DraftOrLive::Draft)
-        .await?
-        .ok_or_else(|| Error::InternalServerError(anyhow::anyhow!("the new JIG has no draft")))?;
-    db::jig::assess_review::set_settings(
-        &mut conn,
-        row.jig_data_id,
-        &AssessReviewSettings {
-            reshuffle_every_play: true,
-            topic: brief.topic_text(),
-        },
-    )
-    .await?;
-    drop(conn);
-
     let state = JobState {
         step: 1,
+        review,
         ..Default::default()
     };
-    Ok(
-        db::ai_creator::create_job(db, user_id, jig_id, brief, &serde_json::to_value(&state)?)
-            .await?,
+    match db::jig::assess_review::start_build(
+        db,
+        user_id,
+        jig_id,
+        &jig_name(brief),
+        brief,
+        &serde_json::to_value(&state)?,
     )
+    .await?
+    {
+        StartBuild::Started(job_id) => Ok(job_id),
+        StartBuild::NotFound => Err(Error::NotFound),
+        StartBuild::InUse => Err(Error::Conflict(
+            "This JIG already has modules or a build".into(),
+        )),
+    }
+}
+
+/// The teacher approves the saved bank: the build goes on from it.
+pub async fn approve(
+    db: &PgPool,
+    user_id: UserId,
+    job_id: AiCreatorJobId,
+) -> Result<BuildStatus, Error> {
+    let (job, mut state, lease) = claim_stopped(db, user_id, job_id).await?;
+    if !state.awaiting_review() {
+        return Err(Error::Conflict(
+            "This build isn't waiting for approval".into(),
+        ));
+    }
+    let mut conn = db.acquire().await?;
+    let bank = db::jig::assess_review::get(&mut conn, job.jig_id, DraftOrLive::Draft)
+        .await?
+        .and_then(|row| row.bank)
+        .ok_or(Error::NotFound)?;
+    drop(conn);
+    if !job
+        .brief
+        .activities
+        .iter()
+        .any(|kind| bank.fitting_count(*kind) >= min_questions_for(*kind))
+    {
+        return Err(Error::BadRequest(
+            "There are too few questions for these activities".into(),
+        ));
+    }
+    state.questions = bank.questions;
+    state.approved = true;
+    db::ai_creator::save_job(db, job.id, &serde_json::to_value(&state)?).await?;
+    lease.disarm();
+    Ok(status(job.jig_id, &job.brief, &state))
+}
+
+/// Give up an unfinished build; its JIG is an ordinary empty JIG again.
+pub async fn cancel(db: &PgPool, user_id: UserId, job_id: AiCreatorJobId) -> Result<(), Error> {
+    let (job, _, lease) = claim_stopped(db, user_id, job_id).await?;
+    db::jig::assess_review::cancel_build(db, job.jig_id, job.id).await?;
+    lease.disarm();
+    Ok(())
+}
+
+/// Take the lease of an unfinished job that isn't working right now
+async fn claim_stopped(
+    db: &PgPool,
+    user_id: UserId,
+    job_id: AiCreatorJobId,
+) -> Result<(db::ai_creator::JobRow, JobState, LeaseGuard), Error> {
+    let Some((job, lease_until)) = db::ai_creator::claim_job(db, user_id, job_id).await? else {
+        db::ai_creator::get_job(db, user_id, job_id)
+            .await?
+            .ok_or(Error::NotFound)?;
+        return Err(Error::Conflict("This build is working right now".into()));
+    };
+    let lease = LeaseGuard::new(db, job.id, lease_until);
+    let state = read_state(&job.state);
+    if state.done {
+        return Err(Error::Conflict("This build is finished".into()));
+    }
+    Ok((job, state, lease))
 }
 
 /// A build's status, from its state
@@ -748,6 +833,7 @@ pub fn status(jig_id: JigId, brief: &AssessReviewBrief, state: &JobState) -> Bui
         error: state.error.clone(),
         pages: state.pages,
         activities: state.activities,
+        awaiting_review: state.awaiting_review(),
     }
 }
 
@@ -818,7 +904,7 @@ pub async fn advance<M: ChatModel>(
     };
     let lease = LeaseGuard::new(db, job.id, lease_until);
     let mut state = read_state(&job.state);
-    if !state.done {
+    if !state.done && !state.awaiting_review() {
         state.error = None;
         let result = if state.model_calls >= MAX_MODEL_CALLS {
             // stopped for good: only "Start again" is left
@@ -1201,6 +1287,17 @@ async fn run_step<M: ChatModel>(
                 dedupe_answers(&mut state.questions);
                 if state.questions.is_empty() {
                     return Err(StepError::NoQuestions);
+                }
+                if state.review {
+                    let sources =
+                        db::ai_creator::get_sources(db, user_id, &job.source_ids, false).await?;
+                    let mut bank = QuestionBank {
+                        questions: state.questions.clone(),
+                        sources: summaries(&sources),
+                        brief: brief.clone(),
+                    };
+                    bank.compute_fits();
+                    db::jig::assess_review::save_built_bank(db, job.jig_id, &bank).await?;
                 }
                 state.checked = true;
                 state.step = 4;

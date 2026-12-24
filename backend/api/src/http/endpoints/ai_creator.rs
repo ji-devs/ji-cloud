@@ -9,7 +9,10 @@
 //!   memory, per instance.
 //! - Uploaded PDFs are parsed on a blocking thread; a parser panic is `unreadable` (422).
 
-use actix_web::web::{Bytes, Data, Json, Path, Payload, Query, ServiceConfig};
+use actix_web::{
+    web::{Bytes, Data, Json, Path, Payload, Query, ServiceConfig},
+    HttpResponse,
+};
 use futures::StreamExt;
 use ji_core::settings::RuntimeSettings;
 use shared::{
@@ -215,8 +218,26 @@ async fn build(
     require_configured(&settings)?;
     let user = auth.user_id();
     limit(&BUILD_LIMITER, user)?;
-    let res = service::build(&db, user, settings.remote_target(), req.into_inner().brief).await?;
+    let res = service::build(&db, user, settings.remote_target(), req.into_inner()).await?;
     Ok(Json(res))
+}
+
+async fn approve(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<AiCreatorJobId>,
+) -> Result<Json<<ai_creator::Approve as ApiEndpoint>::Res>, Error> {
+    let res = service::approve(&db, auth.user_id(), path.into_inner()).await?;
+    Ok(Json(res))
+}
+
+async fn cancel_build(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<AiCreatorJobId>,
+) -> Result<HttpResponse, Error> {
+    service::cancel(&db, auth.user_id(), path.into_inner()).await?;
+    Ok(HttpResponse::NoContent().finish())
 }
 
 async fn advance(
@@ -307,6 +328,14 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <ai_creator::Advance as ApiEndpoint>::Path::PATH,
         ai_creator::Advance::METHOD.route().to(advance),
+    )
+    .route(
+        <ai_creator::Approve as ApiEndpoint>::Path::PATH,
+        ai_creator::Approve::METHOD.route().to(approve),
+    )
+    .route(
+        <ai_creator::CancelBuild as ApiEndpoint>::Path::PATH,
+        ai_creator::CancelBuild::METHOD.route().to(cancel_build),
     )
     .route(
         <ai_creator::GetBuildStatus as ApiEndpoint>::Path::PATH,

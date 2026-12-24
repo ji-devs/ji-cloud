@@ -6,7 +6,7 @@ use shared::domain::{
     jig::{assess_review::AssessReviewBrief, JigId},
     user::UserId,
 };
-use sqlx::{types::Json, PgPool};
+use sqlx::{types::Json, PgConnection, PgPool};
 use uuid::Uuid;
 
 /// Sources are kept this many days (unless an unfinished job uses them)
@@ -171,7 +171,7 @@ pub struct JobRow {
 
 /// Create a job.
 pub async fn create_job(
-    pool: &PgPool,
+    conn: &mut PgConnection,
     user_id: UserId,
     jig_id: JigId,
     brief: &AssessReviewBrief,
@@ -190,7 +190,7 @@ returning id
         &brief.source_ids,
         state,
     )
-    .fetch_one(pool)
+    .fetch_one(&mut *conn)
     .await?;
     Ok(AiCreatorJobId(row.id))
 }
@@ -290,6 +290,22 @@ pub async fn release_job(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Whether anyone has an unfinished job for this JIG
+pub async fn is_building(pool: &PgPool, jig_id: JigId) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select exists(
+    select 1 from ai_creator_job
+    where jig_id = $1 and coalesce((state->>'done')::boolean, false) = false
+) as "exists!"
+"#,
+        jig_id.0,
+    )
+    .fetch_one(pool)
+    .await
 }
 
 /// The user's newest unfinished job for this JIG

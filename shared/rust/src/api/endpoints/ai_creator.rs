@@ -4,10 +4,10 @@ use super::ApiEndpoint;
 use crate::{
     api::Method,
     domain::ai_creator::{
-        AdvancePath, BuildPath, BuildRequest, BuildResponse, BuildStatus, BuildStatusPath,
-        ChatPath, ChatRequest, ChatResponse, ProposedBank, RegeneratePath, RegenerateRequest,
-        ShortenPath, ShortenRequest, SourceFilePath, SourceLinkPath, SourceLinkRequest,
-        SourceResponse, SuggestionsPath, SuggestionsResponse,
+        AdvancePath, ApprovePath, BuildPath, BuildRequest, BuildResponse, BuildStatus,
+        BuildStatusPath, ChatPath, ChatRequest, ChatResponse, ProposedBank, RegeneratePath,
+        RegenerateRequest, ShortenPath, ShortenRequest, SourceFilePath, SourceLinkPath,
+        SourceLinkRequest, SourceResponse, SuggestionsPath, SuggestionsResponse,
     },
     domain::jig::assess_review::{
         AssessReviewSettings, AssessReviewThemePath, AssessReviewThemeRequest,
@@ -151,10 +151,11 @@ impl ApiEndpoint for SourceLink {
     const METHOD: Method = Method::Post;
 }
 
-/// Create the JIG and a build job from a complete brief.
+/// Create a build job from a complete brief, in the given JIG or a new one.
 ///
 /// # Errors
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the brief is incomplete.
+/// * [`Conflict`](http::StatusCode::CONFLICT) if the given JIG already has modules or a build.
 /// * [`PaymentRequired`](http::StatusCode::PAYMENT_REQUIRED) at the free plan's JIG limit.
 /// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if the PDFs are over 10 MB.
 pub struct Build;
@@ -185,6 +186,35 @@ impl ApiEndpoint for GetBuildStatus {
     type Res = BuildStatus;
     type Err = EmptyError;
     const METHOD: Method = Method::Get;
+}
+
+/// The teacher approves the draft's question bank as it is saved: the build goes on and makes
+/// the modules from it.
+///
+/// # Errors
+/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if there are too few questions for any of the
+///   chosen activities.
+/// * [`Conflict`](http::StatusCode::CONFLICT) if the build isn't waiting for approval.
+pub struct Approve;
+impl ApiEndpoint for Approve {
+    type Path = ApprovePath;
+    type Req = ();
+    type Res = BuildStatus;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Give up an unfinished build. Its JIG is an ordinary empty JIG again.
+///
+/// # Errors
+/// * [`Conflict`](http::StatusCode::CONFLICT) if the build is finished, or working right now.
+pub struct CancelBuild;
+impl ApiEndpoint for CancelBuild {
+    type Path = BuildStatusPath;
+    type Req = ();
+    type Res = ();
+    type Err = EmptyError;
+    const METHOD: Method = Method::Delete;
 }
 
 /// Rewrite one question of the bank, or all of them, with the AI. Returns a proposal; nothing

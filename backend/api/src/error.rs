@@ -1087,6 +1087,8 @@ pub enum AiCreator {
     Forbidden,
     /// No such JIG, bank, source or job (or someone else's)
     NotFound,
+    /// The JIG or the build isn't in a state that allows this; the message says why
+    Conflict(String),
     /// The free plan's JIG limit
     JigLimitReached,
     /// An uploaded file, or the PDFs of a brief, are too large
@@ -1128,6 +1130,7 @@ impl AiCreator {
             Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
             Self::Forbidden => http::StatusCode::FORBIDDEN,
             Self::NotFound => http::StatusCode::NOT_FOUND,
+            Self::Conflict(_) => http::StatusCode::CONFLICT,
             Self::JigLimitReached => http::StatusCode::PAYMENT_REQUIRED,
             Self::FileTooLarge => http::StatusCode::PAYLOAD_TOO_LARGE,
             Self::UnsupportedType => http::StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -1144,7 +1147,7 @@ impl Into<actix_web::Error> for AiCreator {
     fn into(self) -> actix_web::Error {
         let status = self.status();
         match self {
-            Self::BadRequest(message) | Self::Unreadable(message) => {
+            Self::BadRequest(message) | Self::Conflict(message) | Self::Unreadable(message) => {
                 BasicError::with_message(status, message).into()
             }
             Self::Forbidden => BasicError::new(status).into(),

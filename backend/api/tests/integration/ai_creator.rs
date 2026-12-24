@@ -8,7 +8,7 @@ use ji_cloud_api::service::ai_creator::{self, fake::FakeChat, Models};
 use shared::{
     config::RemoteTarget,
     domain::{
-        ai_creator::{ChatRequest, ChatResponse, ChatStep},
+        ai_creator::{BuildRequest, ChatRequest, ChatResponse, ChatStep},
         asset::DraftOrLive,
         jig::{
             assess_review::{AssessReviewBrief, QuestionBankResponse, JIG_TYPE_ASSESS_REVIEW},
@@ -176,15 +176,18 @@ async fn chat_build_and_bank(
     assert_eq!(gated.load(Ordering::SeqCst), 3);
 
     // --- build ---
-    let built = ai_creator::build(&db, user(), target, res.brief.clone())
+    let built = ai_creator::build(&db, user(), target, in_new_jig(res.brief.clone()))
         .await
         .unwrap();
     // incomplete briefs are refused
-    assert!(
-        ai_creator::build(&db, user(), target, AssessReviewBrief::default())
-            .await
-            .is_err()
-    );
+    assert!(ai_creator::build(
+        &db,
+        user(),
+        target,
+        in_new_jig(AssessReviewBrief::default())
+    )
+    .await
+    .is_err());
 
     // the owner sees the unfinished build on the bank (AR6 can resume it)
     let before = bank(port, built.jig_id).await?;
@@ -374,6 +377,15 @@ async fn chat_build_and_bank(
     Ok(())
 }
 
+/// Build without a review, in a JIG of its own (as a client from before the review does)
+fn in_new_jig(brief: AssessReviewBrief) -> BuildRequest {
+    BuildRequest {
+        brief,
+        jig_id: None,
+        review: false,
+    }
+}
+
 /// A brief ready to build: 20 questions, Matching, no sources
 fn ready_brief() -> AssessReviewBrief {
     AssessReviewBrief {
@@ -405,7 +417,7 @@ async fn dry_runs_and_giving_up(
     let target = RemoteTarget::Local;
 
     // The model runs dry after one batch: two empty batches in a row, then on with 10
-    let built = ai_creator::build(&db, user(), target, ready_brief())
+    let built = ai_creator::build(&db, user(), target, in_new_jig(ready_brief()))
         .await
         .unwrap();
     let status = ai_creator::advance(&db, &models, user(), built.job_id)
@@ -437,7 +449,7 @@ async fn dry_runs_and_giving_up(
     assert_eq!(bank(port, built.jig_id).await?.bank.questions.len(), 10);
 
     // Dry from the start: fewer than 5 questions fails the step
-    let built = ai_creator::build(&db, user(), target, ready_brief())
+    let built = ai_creator::build(&db, user(), target, in_new_jig(ready_brief()))
         .await
         .unwrap();
     for _ in 0..2 {
@@ -511,7 +523,7 @@ async fn a_dropped_request_releases_the_lease(
     )
     .await;
     let _join_handle = tokio::spawn(app.run_until_stopped());
-    let built = ai_creator::build(&db, user(), RemoteTarget::Local, ready_brief())
+    let built = ai_creator::build(&db, user(), RemoteTarget::Local, in_new_jig(ready_brief()))
         .await
         .unwrap();
     let models = models();
@@ -551,5 +563,179 @@ async fn a_dropped_request_releases_the_lease(
         .await
         .unwrap();
     assert_eq!(status.questions_written, 10);
+    Ok(())
+}
+
+/// A build in the teacher's own empty JIG: it waits for the review, makes the modules from the
+/// questions as edited, never starts in a JIG with modules, and can be given up.
+#[sqlx::test]
+async fn build_in_a_jig_with_review(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let url = |path: &str| format!("http://0.0.0.0:{port}/v1/{path}");
+    let models = models();
+    let target = RemoteTarget::Local;
+
+    let jig: serde_json::Value = client
+        .post(url("jig"))
+        .login()
+        .json(&serde_json::json!({}))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let jig_id: JigId = serde_json::from_value(jig["id"].clone())?;
+    let request = || BuildRequest {
+        brief: ready_brief(),
+        jig_id: Some(jig_id),
+        review: true,
+    };
+    let add_module = |kind: ModuleKind| {
+        client
+            .post(url("module/draft"))
+            .login()
+            .json(&shared::domain::module::ModuleCreateRequest {
+                parent_id: jig_id.into(),
+                body: shared::domain::module::ModuleBody::new(kind),
+            })
+            .send()
+    };
+
+    // someone else's JIG is refused
+    let stranger = UserId(Uuid::parse_str("7b96a41c-e406-11eb-8176-efd86dd7f444")?);
+    assert!(ai_creator::build(&db, stranger, target, request())
+        .await
+        .is_err());
+
+    // given up: an ordinary empty JIG again
+    let built = ai_creator::build(&db, user(), target, request())
+        .await
+        .unwrap();
+    assert_eq!(built.jig_id, jig_id);
+    let twice = ai_creator::build(&db, user(), target, request()).await;
+    assert_eq!(twice.unwrap_err().status(), StatusCode::CONFLICT);
+    let early = ai_creator::approve(&db, user(), built.job_id).await;
+    assert_eq!(early.unwrap_err().status(), StatusCode::CONFLICT);
+    let resp = client
+        .delete(url(&format!("ai-creator/build/{}", built.job_id.0)))
+        .login()
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+    assert!(bank(port, jig_id).await.is_err(), "not Assess & Review");
+
+    // the build stops once the questions are checked, however often it's asked to go on
+    let built = ai_creator::build(&db, user(), target, request())
+        .await
+        .unwrap();
+    let mut status = ai_creator::get_status(&db, user(), built.job_id)
+        .await
+        .unwrap();
+    while !status.awaiting_review {
+        status = ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+        assert!(status.error.is_none(), "{:?}", status.error);
+        assert!(!status.done);
+    }
+    let again = ai_creator::advance(&db, &models, user(), built.job_id)
+        .await
+        .unwrap();
+    assert_eq!(again, status);
+    let draft = bank(port, jig_id).await?;
+    assert_eq!(draft.unfinished_job, Some(built.job_id));
+    assert_eq!(draft.bank.questions.len(), 20);
+    assert!(draft.activities.is_empty(), "no modules yet");
+    assert!(
+        ai_creator::regenerate(&db, &models, user(), jig_id, None, None)
+            .await
+            .is_ok()
+    );
+
+    // a module added meanwhile would be lost, so it's refused
+    assert_eq!(
+        add_module(ModuleKind::Video).await?.status(),
+        StatusCode::FORBIDDEN
+    );
+
+    // too few questions for the activities
+    let save = |count: usize| {
+        let mut questions: Vec<serde_json::Value> = draft.bank.questions[..count]
+            .iter()
+            .map(|q| serde_json::json!({ "id": q.id, "question": q.question, "answer": q.answer }))
+            .collect();
+        questions[0]["question"] = serde_json::json!("Edited by the teacher?");
+        client
+            .put(url(&format!("jig/{}/question-bank", jig_id.0)))
+            .login()
+            .json(&serde_json::json!({ "questions": questions }))
+            .send()
+    };
+    save(1).await?.error_for_status()?;
+    let few = ai_creator::approve(&db, user(), built.job_id).await;
+    assert_eq!(few.unwrap_err().status(), StatusCode::BAD_REQUEST);
+
+    // approved: the modules are made from the questions as edited
+    save(12).await?.error_for_status()?;
+    let resp = client
+        .post(url(&format!("ai-creator/build/{}/approve", built.job_id.0)))
+        .login()
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::OK);
+    while !status.done {
+        status = ai_creator::advance(&db, &models, user(), built.job_id)
+            .await
+            .unwrap();
+        assert!(status.error.is_none(), "{:?}", status.error);
+    }
+    let finished = bank(port, jig_id).await?;
+    assert_eq!(finished.unfinished_job, None);
+    assert_eq!(finished.bank.questions.len(), 12);
+    assert_eq!(
+        finished.bank.questions[0].question,
+        "Edited by the teacher?"
+    );
+    assert_eq!(finished.activities.len(), 1);
+    let cancelled = ai_creator::cancel(&db, user(), built.job_id).await;
+    assert_eq!(cancelled.unwrap_err().status(), StatusCode::CONFLICT);
+
+    // any module can be added now, and saving the bank leaves it alone
+    let video: serde_json::Value = add_module(ModuleKind::Video)
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    save(12).await?.error_for_status()?;
+    let jig: serde_json::Value = client
+        .get(url(&format!("jig/{}/draft", jig_id.0)))
+        .login()
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let data = &jig["jigData"];
+    assert_eq!(data["displayName"], "Purim — Assess & Review");
+    let modules = data["modules"].as_array().unwrap();
+    assert_eq!(modules.len(), 3, "a cover, Matching and the video");
+    assert!(modules.iter().any(|m| m["id"] == video["id"]));
+    assert_eq!(bank(port, jig_id).await?.activities.len(), 1);
+
+    // a started JIG never gets a build, which would replace its modules
+    let started = ai_creator::build(&db, user(), target, request()).await;
+    assert_eq!(started.unwrap_err().status(), StatusCode::CONFLICT);
     Ok(())
 }
