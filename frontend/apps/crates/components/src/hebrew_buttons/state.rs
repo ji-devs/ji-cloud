@@ -10,6 +10,7 @@ pub struct HebrewButtons {
     pub(super) kind: Kind,
     pub(super) active_popup: Mutable<Option<Popup>>,
     pub(super) on_open_toggle: Box<dyn Fn(bool)>,
+    pub(super) field: Option<&'static str>,
 }
 
 impl HebrewButtons {
@@ -19,6 +20,7 @@ impl HebrewButtons {
             active_popup,
             kind: config.kind,
             on_open_toggle: config.on_open_toggle,
+            field: config.field,
         })
     }
     pub fn keyboard_only() -> Rc<Self> {
@@ -36,6 +38,14 @@ impl HebrewButtons {
     pub fn full() -> Rc<Self> {
         Self::new(HebrewButtonsConfig {
             kind: Kind::Full,
+            ..Default::default()
+        })
+    }
+    /// For a field in a modal dialog, or on a page without an `OverlayContainer`
+    pub fn for_field(kind: Kind, field: &'static str) -> Rc<Self> {
+        Self::new(HebrewButtonsConfig {
+            kind,
+            field: Some(field),
             ..Default::default()
         })
     }

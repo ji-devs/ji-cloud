@@ -3,7 +3,8 @@ use std::rc::Rc;
 use super::{HebrewButtonOpened, HebrewButtons, Popup};
 use dominator::traits::StaticEvent;
 use utils::unwrap::UnwrapJiExt;
-use web_sys::{window, Event};
+use wasm_bindgen::JsCast;
+use web_sys::{window, DocumentFragment, Event, HtmlElement};
 
 impl HebrewButtons {
     pub(super) fn on_action_click(self: &Rc<Self>, popup: Popup) {
@@ -17,5 +18,22 @@ impl HebrewButtons {
             Some(active_popup) if active_popup == &popup => None,
             _ => Some(popup),
         };
+    }
+
+    /// The field to type into, if there's a set one. `elem` is these buttons.
+    pub(super) fn find_field(&self, elem: &HtmlElement) -> Option<HtmlElement> {
+        elem.get_root_node()
+            .dyn_ref::<DocumentFragment>()?
+            .query_selector(self.field?)
+            .ok()??
+            .dyn_into()
+            .ok()
+    }
+
+    /// The keyboard types into whatever has the focus, which a click on a button takes away
+    pub(super) fn focus_field(&self, elem: &HtmlElement) {
+        if let Some(field) = self.find_field(elem) {
+            let _ = field.focus();
+        }
     }
 }
