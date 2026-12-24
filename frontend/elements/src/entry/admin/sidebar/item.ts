@@ -17,7 +17,8 @@ export type ID =
     | "featured-jigs"
     | "featured-playlists"
     | "export"
-    | "search-settings";
+    | "search-settings"
+    | "image-generation";
 
 const STR_LABEL_LOOKUP: { [key in ID]: string } = {
     "image-add": "Add image",
@@ -36,6 +37,7 @@ const STR_LABEL_LOOKUP: { [key in ID]: string } = {
     "featured-playlists": "Featured playlists",
     "export": "Export",
     "search-settings": "Search settings",
+    "image-generation": "AI images",
 };
 
 @customElement("admin-sidebar-item")

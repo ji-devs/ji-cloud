@@ -8,6 +8,7 @@ mod categories;
 mod course_curation;
 mod export;
 mod featured_assets;
+mod image_generation;
 mod image_table;
 mod images;
 mod jig_curation;

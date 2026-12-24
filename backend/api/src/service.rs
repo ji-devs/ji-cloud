@@ -22,6 +22,7 @@ pub mod gemini;
 pub mod generated_image;
 pub mod image_ai_edit;
 pub mod image_dispatch;
+pub mod image_generate;
 pub mod mail;
 pub mod recraft;
 pub mod s3;

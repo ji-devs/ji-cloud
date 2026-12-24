@@ -49,9 +49,21 @@ Sizes: each job is asked for at its *target*, the size the new picture will be (
 
 The services fetch pictures by URL (a public or presigned one); no picture passes through the API on the way in. Each call returns what it made and its cost: the service's own figure, or the listed price when a failed call may still have been charged. The AI-edit turn records each call in its run as it goes; a one-shot caller uses `create_image` or `edit_image`. Handlers build the services with `ImageDispatch::from_settings`. Each service is optional (Gemini needs `GEMINI_API_KEY`, Recraft `RECRAFT_API_KEY`), so a feature checks `can_edit` or `can_create` for what it needs: "Edit a copy with AI" answers 501 without Gemini, while a create-only feature needs only Recraft. A job for a service that isn't configured fails at no cost. The keys are in [.env and secrets](../../getting-started/env.md).
 
+### Generate with AI in the image picker
+
+Every signed-in user who sees the Images or Backgrounds selector can describe a picture and pick one of four (`service/image_generate.rs`). It follows web image search: no plan check and no limit on use. It isn't offered for overlays, or in KidZone, which has its own picture finder.
+
+1. Claude (`claude-haiku-5-5`) checks the description is suitable for a classroom and puts it in English. An unsuitable one answers 422, and nothing is drawn.
+2. The image dispatch draws four options (`create_options`) with the model chosen in **Admin → AI images** (`/admin/image-generation`), and removes their backgrounds if asked. The four are drawn side by side, and one that takes over 12 seconds is started again, because Recraft now and then hangs for a minute and a half. That makes most generations take about 10 seconds, at the cost of an extra picture sometimes.
+3. Claude looks at small copies of the options, and unsuitable ones are dropped. If a check fails, nothing is shown (502).
+4. The options stay on Recraft's servers for about a day. The one that's used is copied to the user's own image library at the size Jigzi shows it, so to modules it's like any uploaded picture.
+
+Each generation is a row in `image_generation` (description, options, cost), which the admin page adds up. The picture kept points to it (`user_image_library.generation_id`), which is how **Generated** in the picker lists and searches them.
+
 ## Where this lives in the code
 
 - [`backend/api/src/service/image_dispatch.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_dispatch.rs) (which service edits or creates, one call, its cost)
+- [`backend/api/src/service/image_generate.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_generate.rs) and [`components/src/image/search/generate`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/components/src/image/search/generate) ("Generate with AI")
 - [`backend/api/src/service/image_ai_edit.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_ai_edit.rs) ("Edit a copy with AI")
 - [`shared/rust/src/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/media.rs) (`media_key`, `FileKind`, `MediaLibrary`)
 - [`backend/api/src/service/upload.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/upload.rs)

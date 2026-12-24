@@ -1023,6 +1023,58 @@ impl Into<actix_web::Error> for ImageAiEdit {
     }
 }
 
+/// Errors from "Generate with AI" in the image picker. The frontend tells them apart by status.
+#[derive(Debug)]
+pub enum ImageGenerate {
+    /// The request failed validation
+    BadRequest(String),
+    /// The description, or every picture made from it, isn't suitable for a classroom: 422
+    Unsuitable,
+    /// Not one of the user's generations, or it has no such option
+    NotFound,
+    /// S3, `ANTHROPIC_API_KEY` or `RECRAFT_API_KEY` is missing: 501
+    DisabledService(ServiceKindError),
+    /// An AI service failed or timed out: 502
+    BadGateway,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for ImageGenerate {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl ImageGenerate {
+    /// The response status
+    #[must_use]
+    pub fn status(&self) -> http::StatusCode {
+        match self {
+            Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
+            Self::Unsuitable => http::StatusCode::UNPROCESSABLE_ENTITY,
+            Self::NotFound => http::StatusCode::NOT_FOUND,
+            Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
+            Self::BadGateway => http::StatusCode::BAD_GATEWAY,
+            Self::InternalServerError(_) => http::StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+impl Into<actix_web::Error> for ImageGenerate {
+    fn into(self) -> actix_web::Error {
+        let status = self.status();
+        let message = match self {
+            Self::BadRequest(message) => message,
+            Self::Unsuitable => "Not suitable for a classroom".to_owned(),
+            Self::NotFound => "Resource Not Found".to_owned(),
+            Self::DisabledService(s) => format!("{s} is disabled"),
+            Self::BadGateway => "The image service failed".to_owned(),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message).into()
+    }
+}
+
 /// Errors from the AI Creator and Assess & Review endpoints.
 ///
 /// The frontend tells the cases apart by status alone (upload helpers drop error bodies), so

@@ -1,0 +1,171 @@
+//! "Generate with AI" in the image picker: its settings, each generation, and the pictures kept.
+
+use shared::domain::{
+    admin::ImageGenerationSettingsResponse,
+    image::{
+        generate::{ImageGenerateRequest, ImageGenerationId, ImageGenerationModel},
+        ImageId,
+    },
+    user::UserId,
+};
+use sqlx::{PgConnection, PgPool};
+
+/// The model that draws new pictures (the default if the settings row is missing).
+pub async fn model(db: &PgPool) -> sqlx::Result<ImageGenerationModel> {
+    let model = sqlx::query_scalar!(
+        r#"select model as "model: ImageGenerationModel" from image_generation_settings where singleton"#
+    )
+    .fetch_optional(db)
+    .await?;
+
+    Ok(model.unwrap_or_default())
+}
+
+/// The settings, and the last 30 days' use.
+pub async fn settings(db: &PgPool) -> sqlx::Result<ImageGenerationSettingsResponse> {
+    let model = model(db).await?;
+    let recent = sqlx::query!(
+        r#"
+select count(*)                               as "count!",
+       coalesce(sum(cost_micro_usd), 0)::int8 as "cost_micro_usd!"
+from image_generation
+where created_at > now() - interval '30 days'
+"#
+    )
+    .fetch_one(db)
+    .await?;
+
+    Ok(ImageGenerationSettingsResponse {
+        model,
+        recent_count: recent.count,
+        recent_cost_micro_usd: recent.cost_micro_usd,
+    })
+}
+
+pub async fn set_model(db: &PgPool, model: ImageGenerationModel) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"
+insert into image_generation_settings (model, updated_at)
+values ($1, now())
+on conflict (singleton) do update set model = excluded.model, updated_at = excluded.updated_at
+"#,
+        model as i16,
+    )
+    .execute(db)
+    .await?;
+
+    Ok(())
+}
+
+/// Record a generation as it starts, at its listed price.
+pub async fn start(
+    db: &PgPool,
+    user: UserId,
+    prompt: &str,
+    req: &ImageGenerateRequest,
+    model: ImageGenerationModel,
+    cost_micro_usd: i64,
+) -> sqlx::Result<ImageGenerationId> {
+    let id = sqlx::query_scalar!(
+        r#"
+insert into image_generation (user_id, prompt, style, shape, transparent, model, cost_micro_usd)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id
+"#,
+        user.0,
+        prompt,
+        req.style.to_string(),
+        req.shape.to_string(),
+        req.transparent,
+        model as i16,
+        cost_micro_usd,
+    )
+    .fetch_one(db)
+    .await?;
+
+    Ok(ImageGenerationId(id))
+}
+
+/// Record what a generation cost.
+pub async fn set_cost(db: &PgPool, id: ImageGenerationId, cost_micro_usd: i64) -> sqlx::Result<()> {
+    sqlx::query!(
+        "update image_generation set cost_micro_usd = $2 where id = $1",
+        id.0,
+        cost_micro_usd,
+    )
+    .execute(db)
+    .await?;
+
+    Ok(())
+}
+
+/// Record the options the user may choose from.
+pub async fn set_options(
+    db: &PgPool,
+    id: ImageGenerationId,
+    options: &[String],
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "update image_generation set options = $2 where id = $1",
+        id.0,
+        options,
+    )
+    .execute(db)
+    .await?;
+
+    Ok(())
+}
+
+/// The options and shape of one of the user's own generations.
+pub async fn get(
+    db: &PgPool,
+    user: UserId,
+    id: ImageGenerationId,
+) -> sqlx::Result<Option<(Vec<String>, String)>> {
+    let row = sqlx::query!(
+        "select options, shape from image_generation where id = $1 and user_id = $2",
+        id.0,
+        user.0,
+    )
+    .fetch_optional(db)
+    .await?;
+
+    Ok(row.map(|row| (row.options, row.shape)))
+}
+
+/// Mark a picture in the user's library as made by a generation.
+pub async fn link_image(
+    conn: &mut PgConnection,
+    image: ImageId,
+    id: ImageGenerationId,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "update user_image_library set generation_id = $2 where id = $1",
+        image.0,
+        id.0,
+    )
+    .execute(conn)
+    .await?;
+
+    Ok(())
+}
+
+/// The user's kept pictures, newest first; with `q`, those whose description contains it.
+pub async fn list(db: &PgPool, user: UserId, q: &str) -> sqlx::Result<Vec<ImageId>> {
+    sqlx::query_scalar!(
+        r#"
+select library.id as "id: ImageId"
+from user_image_library library
+         join image_generation generation on generation.id = library.generation_id
+         join user_image_upload upload on upload.image_id = library.id
+where library.user_id = $1
+  and upload.processing_result is true
+  and strpos(lower(generation.prompt), lower($2)) > 0
+order by library.created_at desc
+"#,
+        user.0,
+        q.trim(),
+    )
+    .fetch_all(db)
+    .await
+}

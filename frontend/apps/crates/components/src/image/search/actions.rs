@@ -6,6 +6,7 @@ use super::state::{ImageSearch, PremiumableImage};
 use dominator::clone;
 use futures_signals::signal_vec::MutableVec;
 use shared::api::endpoints::image;
+use shared::domain::image::generate::{GeneratedImageListQuery, ImageGenerationPath};
 use shared::domain::image::recent::{UserRecentImageListPath, UserRecentImageUpsertPath};
 use shared::domain::image::recent::{UserRecentImageListRequest, UserRecentImageUpsertRequest};
 use shared::domain::image::{ImageFileKind, ImageId, ImageSearchPath};
@@ -78,6 +79,7 @@ impl ImageSearch {
             match state.search_mode.get_cloned() {
                 SearchMode::Sticker(_) => state.search_async(page.unwrap_or_default()).await,
                 SearchMode::Web(_) => state.search_async_web().await,
+                SearchMode::Generated(_) => state.search_async_generated().await,
             };
         }));
     }
@@ -133,6 +135,36 @@ impl ImageSearch {
                 self.search_mode
                     .set(SearchMode::Web(Rc::new(MutableVec::new_with_values(
                         res.images,
+                    ))));
+            }
+            Err(e) => {
+                log::error!("{:#?}", e);
+            }
+        }
+    }
+
+    async fn search_async_generated(self: &Rc<Self>) {
+        let req = GeneratedImageListQuery {
+            q: self.query.get_cloned(),
+        };
+
+        match image::generate::ListGenerated::api_with_auth(ImageGenerationPath(), Some(req)).await
+        {
+            Ok(res) => {
+                let images = res
+                    .images
+                    .into_iter()
+                    .map(|id| {
+                        PremiumableImage::from_image_free(Image {
+                            id,
+                            lib: MediaLibrary::User,
+                            kind: ImageFileKind::Png,
+                        })
+                    })
+                    .collect();
+                self.search_mode
+                    .set(SearchMode::Generated(Rc::new(MutableVec::new_with_values(
+                        images,
                     ))));
             }
             Err(e) => {
@@ -221,8 +253,8 @@ impl ImageSearch {
                     let search_mode = self.search_mode.lock_mut();
 
                     match &*search_mode {
-                        SearchMode::Web(_) => {
-                            unreachable!("Should not get non 0 page for sticker when in web mode")
+                        SearchMode::Web(_) | SearchMode::Generated(_) => {
+                            unreachable!("Only the Jigzi library has more pages")
                         }
                         SearchMode::Sticker(images_on_page) => {
                             let mut images_on_page = images_on_page.lock_mut();

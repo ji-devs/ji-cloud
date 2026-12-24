@@ -14,6 +14,7 @@ const STR_MY_RECENT = "My recent";
 const STR_SEE_MORE = "See more";
 const STR_SEE_LESS = "See less";
 const STR_ALL_IMAGES = "All images";
+const STR_NO_GENERATED = "Images you make with AI show up here.";
 
 @customElement("image-select")
 export class _ extends LitElement {
@@ -71,14 +72,14 @@ export class _ extends LitElement {
                     margin-left: 24px;
                 }
                 .bottom-row {
-                    display: grid;
-                    grid-template-columns: min-content min-content;
+                    display: flex;
+                    flex-wrap: wrap;
                     justify-content: space-between;
                     align-items: center;
                     line-height: 30px;
                 }
                 .bottom-row ::slotted([slot="upload"]) {
-                    grid-column: 2;
+                    margin-inline-start: auto;
                 }
                 .source-options {
                     display: flex;
@@ -159,6 +160,12 @@ export class _ extends LitElement {
                     transform: scale(1.02);
                     box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
                 }
+                .empty {
+                    grid-column: 1 / -1;
+                    margin: 0;
+                    font-size: 14px;
+                    color: var(--dark-gray-5);
+                }
                 .algolia {
                     display: grid;
                     justify-content: center;
@@ -208,6 +215,10 @@ export class _ extends LitElement {
     @property({ type: Boolean, reflect: true })
     loading: boolean = false;
 
+    // there are no generated images to show
+    @property({ type: Boolean })
+    noGenerated: boolean = false;
+
     @property({ type: Boolean, reflect: true })
     private moreShown: boolean = false;
 
@@ -247,6 +258,7 @@ export class _ extends LitElement {
     render() {
         return html`
             <div class="main">
+                <slot name="generate"></slot>
                 <div class="top-row">
                     <h2>${this.label || nothing}</h2>
                     <slot name="action"></slot>
@@ -287,6 +299,9 @@ export class _ extends LitElement {
                     ` : nothing }
                     <div class="images-section main">
                         <h4>${STR_ALL_IMAGES}</h4>
+                        ${ this.noGenerated
+                            ? html`<p class="empty">${STR_NO_GENERATED}</p>`
+                            : nothing }
                         <div id="main-images-wrapper" class="images-wrapper">
                             <slot
                                 name="images"

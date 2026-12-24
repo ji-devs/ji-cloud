@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select model as \"model: ImageGenerationModel\" from image_generation_settings where singleton",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "model: ImageGenerationModel",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_generation_settings",
+            "name": "model"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9534c273af010590fdc38161af2f1f193ae334abbf90d9363a5723a5b81adefc"
+}

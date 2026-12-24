@@ -6,7 +6,8 @@ use super::{
 };
 use dominator::{clone, html, Dom};
 use futures_signals::{
-    signal::SignalExt,
+    map_ref,
+    signal::{Signal, SignalExt},
     signal_vec::{MutableVec, SignalVec, SignalVecExt},
 };
 use shared::domain::search::{ImageType, WebImageSearchItem};
@@ -17,6 +18,7 @@ const STR_SHOW_ONLY_BACKGROUNDS: &str = "Only background";
 const STR_DONT_INCLUDE_BACKGROUND: &str = "No backgrounds";
 const STR_WEB: &str = "Web";
 const STR_JIGZI: &str = "Jigzi";
+const STR_GENERATED: &str = "Generated";
 const STR_SEARCH: &str = "Search";
 
 impl ImageSearch {
@@ -41,10 +43,29 @@ impl ImageSearch {
                     }))
                 } else {
                     let action = get_action.as_ref().map(|get_action| get_action());
-                    Some(state.render_loaded(action))
+                    Some(state.render_picker(action))
                 }
             })))
         })
+    }
+
+    /// The search, or "Generate with AI" in its place while that's open.
+    fn render_picker(self: &Rc<Self>, action: Option<Dom>) -> Dom {
+        let state = self;
+        let search = state.render_loaded(action);
+        match &state.generate {
+            None => search,
+            Some(generate) => html!("empty-fragment", {
+                // hidden rather than removed, so it keeps its results
+                .child(html!("div", {
+                    .visible_signal(generate.is_closed())
+                    .child(search)
+                }))
+                .child_signal(generate.is_closed().map(clone!(state, generate => move |closed| {
+                    (!closed).then(|| generate.render(&state))
+                })))
+            }),
+        }
     }
 
     pub fn render_loaded(self: &Rc<Self>, action: Option<Dom>) -> Dom {
@@ -68,6 +89,10 @@ impl ImageSearch {
                     .prop("slot", "action")
                     .child(action.unwrap_ji())
                 }))
+            })
+            .prop_signal("noGenerated", state.no_generated_signal())
+            .apply_if(state.generate.is_some(), |dom| {
+                dom.children(state.generate.iter().map(|generate| generate.render_card(state)))
             })
             .children(state.render_controls())
             .apply_if(state.options.kind != ImageSearchKind::Sticker, clone!(state => move |dom| {
@@ -121,13 +146,26 @@ impl ImageSearch {
         })
     }
 
+    /// Whether "Generated" is chosen, has loaded, and has nothing to show for no search
+    fn no_generated_signal(&self) -> impl Signal<Item = bool> {
+        map_ref! {
+            let empty = self.search_mode.signal_ref(|search_mode| {
+                matches!(search_mode, SearchMode::Generated(images) if images.lock_ref().is_empty())
+            }),
+            let loading = self.loader.is_loading(),
+            let query = self.query.signal_ref(|query| query.trim().is_empty()) => {
+                *empty && !*loading && *query
+            }
+        }
+    }
+
     fn images_signal_vec(
         self: &Rc<Self>,
         search_mode: &SearchMode,
     ) -> Pin<Box<dyn SignalVec<Item = Dom>>> {
         let state = self;
         match search_mode {
-            SearchMode::Sticker(images) => {
+            SearchMode::Sticker(images) | SearchMode::Generated(images) => {
                 let elements = images
                     .signal_vec_cloned()
                     .map(clone!(state => move |image| {
@@ -254,6 +292,23 @@ impl ImageSearch {
                     }))
                     .text(STR_WEB)
                 }));
+                vec.push(html!("label", {
+                    .prop("slot", "source-options")
+                    .child(html!("input", {
+                        .prop("type", "radio")
+                        .prop("name", "type")
+                        .prop("value", "generated")
+                        .style("margin", "0")
+                        .prop_signal("checked", state.search_mode.signal_ref(|search_mode| {
+                            matches!(search_mode, &SearchMode::Generated(_))
+                        }))
+                        .event(clone!(state => move |_: events::Change| {
+                            state.search_mode.set(SearchMode::Generated(Rc::new(MutableVec::new())));
+                            state.search(None);
+                        }))
+                    }))
+                    .text(STR_GENERATED)
+                }));
 
                 if options.upload {
                     vec.push(html!("image-search-upload", {
@@ -279,6 +334,7 @@ impl ImageSearch {
                 let s = match search_mode {
                     SearchMode::Sticker(_) => STR_JIGZI,
                     SearchMode::Web(_) => STR_WEB,
+                    SearchMode::Generated(_) => STR_GENERATED,
                 };
                 format!("{} {}", STR_SEARCH, s)
             }))
@@ -297,10 +353,11 @@ impl ImageSearch {
         html!("empty-fragment", {
             .prop("slot", "filters")
             .child_signal(state.search_mode.signal_cloned().map(clone!(state => move |search_mode| {
-                Some(match search_mode {
-                    SearchMode::Sticker(_) => state.render_filters_sticker(),
-                    SearchMode::Web(_) => state.render_filters_web(),
-                })
+                match search_mode {
+                    SearchMode::Sticker(_) => Some(state.render_filters_sticker()),
+                    SearchMode::Web(_) => Some(state.render_filters_web()),
+                    SearchMode::Generated(_) => None,
+                }
             })))
         })
     }

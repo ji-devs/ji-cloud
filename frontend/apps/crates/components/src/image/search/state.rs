@@ -2,6 +2,7 @@ use crate::image::tag::ImageTag;
 
 use super::actions::get_styles;
 use super::callbacks::ImageSearchCallbacks;
+use super::generate::ImageGenerate;
 use dominator::clone;
 use dominator_helpers::futures::AsyncLoader;
 use futures_signals::signal::Mutable;
@@ -36,6 +37,8 @@ pub struct ImageSearch {
     pub user: Rc<RefCell<Option<UserProfile>>>,
     pub next_page: RefCell<NextPage>,
     pub recent: bool,
+    /// "Generate with AI"; not offered for overlays
+    pub generate: Option<Rc<ImageGenerate>>,
 }
 
 impl ImageSearch {
@@ -59,6 +62,12 @@ impl ImageSearch {
             ImageSearchKind::Overlay => true, // overlays don't show the checkbox
         });
 
+        let generate = match image_search_options.kind {
+            ImageSearchKind::Background => Some(ImageGenerate::new(true)),
+            ImageSearchKind::Sticker => Some(ImageGenerate::new(false)),
+            ImageSearchKind::Overlay => None,
+        };
+
         Rc::new(Self {
             options: image_search_options,
             search: Mutable::new(Some(String::new())),
@@ -76,6 +85,7 @@ impl ImageSearch {
             search_mode: Mutable::new(SearchMode::Sticker(Rc::new(MutableVec::new()))),
             next_page: RefCell::new(NextPage::default()),
             recent,
+            generate,
         })
     }
 }
@@ -151,22 +161,8 @@ impl PremiumableImage {
 pub enum SearchMode {
     Sticker(Rc<MutableVec<PremiumableImage>>),
     Web(Rc<MutableVec<WebImageSearchItem>>),
-}
-
-impl SearchMode {
-    pub fn is_sticker(&self) -> bool {
-        match self {
-            Self::Sticker(_) => true,
-            Self::Web(_) => false,
-        }
-    }
-
-    pub fn is_web(&self) -> bool {
-        match self {
-            Self::Sticker(_) => false,
-            Self::Web(_) => true,
-        }
-    }
+    /// The images the user made with "Generate with AI"
+    Generated(Rc<MutableVec<PremiumableImage>>),
 }
 
 #[derive(Clone, Copy, Debug)]

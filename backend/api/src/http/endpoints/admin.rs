@@ -17,8 +17,9 @@ use sendgrid::v3::Email;
 use serde::{Deserialize, Serialize};
 use shared::api::endpoints::admin::{
     AdminSendPasswordReset, AdminSwitchToBasicAuth, CreateSchoolName, DeleteUserAccount,
-    GetSchoolNames, GetSearchSettings, ImportSchoolNames, InviteUsers, RemoveUserFromSchool,
-    SearchSchools, SetInternalSchoolName, UpdateSchoolName, UpdateSearchSettings, VerifySchool,
+    GetImageGenerationSettings, GetSchoolNames, GetSearchSettings, ImportSchoolNames, InviteUsers,
+    RemoveUserFromSchool, SearchSchools, SetInternalSchoolName, UpdateImageGenerationSettings,
+    UpdateSchoolName, UpdateSearchSettings, VerifySchool,
 };
 use shared::domain::admin::{
     InviteFailedReason, InviteSchoolUserFailure, InviteSchoolUsersResponse, SearchSchoolsResponse,
@@ -583,8 +584,39 @@ async fn update_search_settings(
     Ok(Json(settings))
 }
 
+/// Settings of "Generate with AI" in the image picker, and its recent use. Admin only.
+async fn get_image_generation_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+) -> Result<Json<<GetImageGenerationSettings as ApiEndpoint>::Res>, error::Server> {
+    Ok(Json(db::image::generation::settings(&db).await?))
+}
+
+/// Update the settings of "Generate with AI". Admin only.
+async fn update_image_generation_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+    req: Json<<UpdateImageGenerationSettings as ApiEndpoint>::Req>,
+) -> Result<Json<<UpdateImageGenerationSettings as ApiEndpoint>::Res>, error::Server> {
+    db::image::generation::set_model(&db, req.model).await?;
+
+    Ok(Json(db::image::generation::settings(&db).await?))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
+        <GetImageGenerationSettings as ApiEndpoint>::Path::PATH,
+        GetImageGenerationSettings::METHOD
+            .route()
+            .to(get_image_generation_settings),
+    )
+    .route(
+        <UpdateImageGenerationSettings as ApiEndpoint>::Path::PATH,
+        UpdateImageGenerationSettings::METHOD
+            .route()
+            .to(update_image_generation_settings),
+    )
+    .route(
         <GetSearchSettings as ApiEndpoint>::Path::PATH,
         GetSearchSettings::METHOD.route().to(get_search_settings),
     )

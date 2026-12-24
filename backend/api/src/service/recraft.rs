@@ -13,6 +13,7 @@
 
 use ji_core::settings::RuntimeSettings;
 use serde::Deserialize;
+use shared::domain::image::generate::ImageGenerationModel;
 
 use crate::service::generated_image::GeneratedImage;
 use serde_json::{json, Value};
@@ -26,10 +27,6 @@ pub const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The model for inpaint, outpaint and replaceBackground, which only support V3.
 pub const MODEL: &str = "recraftv3";
-
-/// The model for text to image (generations): V4.1, 1K sizes, prompts up to 10,000 characters,
-/// $0.035 an image.
-pub const GENERATE_MODEL: &str = "recraftv4_1";
 
 /// The aspect ratios V4.1 generates (`size` as `w:h`), from the API reference.
 pub const GENERATE_ASPECT_RATIOS: &[&str] = &[
@@ -63,6 +60,8 @@ pub enum RecraftOp {
         prompt: String,
         /// One of [`GENERATE_ASPECT_RATIOS`]
         aspect_ratio: String,
+        /// The model that draws it (prompts up to 10,000 characters)
+        model: ImageGenerationModel,
     },
     /// Redraw the whole picture following the prompt; `strength` 0 keeps it almost the same, 1
     /// changes it most. Drops transparency.
@@ -181,8 +180,8 @@ impl RecraftOp {
     #[must_use]
     pub fn price_credits(&self) -> i64 {
         match self {
+            Self::Generate { model, .. } => model.price_micro_usd() / MICRO_USD_PER_CREDIT,
             // V4.1 raster: $0.035 per image
-            Self::Generate { .. } => 35,
             Self::ImageToImage { n, .. } => 35 * i64::from(*n),
             // V3 raster: $0.04 per image
             Self::Inpaint { n, .. }
@@ -217,8 +216,9 @@ impl RecraftOp {
             Self::Generate {
                 prompt,
                 aspect_ratio,
+                model,
             } => json!({
-                "prompt": prompt, "n": 1, "model": GENERATE_MODEL, "size": aspect_ratio
+                "prompt": prompt, "n": 1, "model": model.id(), "size": aspect_ratio
             }),
             Self::ImageToImage {
                 prompt,
@@ -348,6 +348,9 @@ pub trait RecraftApi {
         image_url: Option<&str>,
         as_url: bool,
     ) -> Result<RecraftOutput, RecraftError>;
+
+    /// Download a result from its Recraft-hosted URL.
+    async fn download(&self, url: &str) -> Result<GeneratedImage, RecraftError>;
 }
 
 /// The Recraft API client.
@@ -396,6 +399,27 @@ impl RecraftApi for Recraft {
             log::warn!("Recraft {} returned status {status}", op.name());
         }
         read_response(status, &text)
+    }
+
+    async fn download(&self, url: &str) -> Result<GeneratedImage, RecraftError> {
+        // no key: the URL is public
+        let response = self
+            .client
+            .get(url)
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
+        let status = response.status().as_u16();
+        if !(200..300).contains(&status) {
+            log::warn!("downloading a Recraft picture returned status {status}");
+            return Err(RecraftError::Unusable("the picture is gone"));
+        }
+        let bytes = response.bytes().await.map_err(map_reqwest_error)?.to_vec();
+        tokio::task::spawn_blocking(move || GeneratedImage::from_any(bytes))
+            .await
+            .ok()
+            .flatten()
+            .ok_or(RecraftError::Unusable("not a picture"))
     }
 }
 
@@ -575,6 +599,7 @@ mod tests {
         let body = RecraftOp::Generate {
             prompt: "a lion".into(),
             aspect_ratio: "3:2".into(),
+            model: ImageGenerationModel::Standard,
         }
         .body(None, false);
         assert!(body.get("image_url").is_none());

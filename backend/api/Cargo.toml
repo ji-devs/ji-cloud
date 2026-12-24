@@ -99,5 +99,6 @@ default = ["listenfd", "ji_core/listenfd"]
 opt-level = 3
 
 [dev-dependencies]
+tokio = { version = "1.21.2", default-features = false, features = ["test-util"] }
 insta = { version = "1.20.0", features = ["redactions", "json"] }
 yup-oauth2 = { version = "7.0.1", features = ["hyper-rustls"] }

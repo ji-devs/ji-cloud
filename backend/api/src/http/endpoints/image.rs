@@ -23,6 +23,7 @@ use crate::{
 };
 
 pub mod ai_edit;
+mod generate;
 pub mod recent;
 pub mod tag;
 pub mod user;
@@ -319,6 +320,7 @@ pub fn configure(cfg: &mut ServiceConfig) {
     use endpoints::image;
     // before the `/v1/image/{id}` routes; no pattern overlaps, but keep the specific paths first
     self::ai_edit::configure(cfg);
+    self::generate::configure(cfg);
     cfg.route(
         <image::Create as ApiEndpoint>::Path::PATH,
         image::Create::METHOD.route().to(create),
