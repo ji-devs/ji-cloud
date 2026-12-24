@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::{
-    super::edit::publish::Publish, course::unit_editor::UnitEditor,
+    super::edit::publish::Publish, ai_panel::AiPanel, course::unit_editor::UnitEditor,
     jig::module_selection::ModuleSelection, module_iframe::ModuleIframe,
     playlist::playlist_selection::state::PlaylistSelection, sidebar::Sidebar,
     state::AssetEditState,
@@ -48,7 +48,17 @@ impl AssetEditState {
                     let state = Sidebar::new(Rc::clone(&state));
                     dom.child(state.render())
                 })
-                .child_signal(state.route.signal_cloned().map(clone!(state => move |route| {
+                .child_signal(map_ref! {
+                    let route = state.route.signal_cloned(),
+                    let unfinished = state.ai_unfinished.signal() => match route {
+                        // an unfinished build replaces the JIG's modules when it's done, so
+                        // nothing else can be edited until then
+                        AssetEditRoute::Jig(jig_id, _) if *unfinished => {
+                            AssetEditRoute::Jig(*jig_id, JigEditRoute::AiCreator)
+                        }
+                        route => route.clone(),
+                    }
+                }.dedupe_cloned().map(clone!(state => move |route| {
                     match route {
                         AssetEditRoute::Jig(_jig_id, jig_edit_route) => {
                             match jig_edit_route {
@@ -60,6 +70,9 @@ impl AssetEditState {
                                 },
                                 JigEditRoute::Publish => {
                                     Some(Publish::new(Rc::clone(&state)).render())
+                                }
+                                JigEditRoute::AiCreator => {
+                                    Some(AiPanel::new(Rc::clone(&state), _jig_id).render())
                                 }
                                 JigEditRoute::QuestionBank => {
                                     Some(super::assess_review::QuestionBankPage::new(Rc::clone(&state), _jig_id).render())
@@ -112,10 +125,13 @@ impl AssetEditState {
                 })))
                 .child_signal(map_ref! {
                     let show = state.show_onboarding.signal_cloned(),
-                    // not over the Assess & Review views a teacher reaches straight from a build
+                    // not over the AI Creator and the Assess & Review views
                     let review = state.route.signal_ref(|route| matches!(
                         route,
-                        AssetEditRoute::Jig(_, JigEditRoute::QuestionBank | JigEditRoute::AssessReview)
+                        AssetEditRoute::Jig(
+                            _,
+                            JigEditRoute::AiCreator | JigEditRoute::QuestionBank | JigEditRoute::AssessReview
+                        )
                     )) => *show && !*review
                 }.map(clone!(state => move |show| {
                     if show {
@@ -171,12 +187,7 @@ impl AssetEditState {
                                         .event(clone!(state => move |_: preview_events::ChangeLook| {
                                             state.play_jig.set(None);
                                             state.open_theme_picker.set(true);
-                                            let route = JigEditRoute::AssessReview;
-                                            state.set_route_jig(route.clone());
-                                            Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-                                                *state.asset_id.unwrap_jig(),
-                                                route,
-                                            ))));
+                                            state.go_jig(JigEditRoute::AssessReview);
                                         }))
                                         .event(clone!(state => move |_: preview_events::Publish| {
                                             state.play_jig.set(None);

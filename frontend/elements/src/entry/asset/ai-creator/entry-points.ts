@@ -62,6 +62,45 @@ export class HomeButton extends LitElement {
     }
 }
 
+/** The AI Creator button at the top of an empty JIG in the editor */
+@customElement("ai-creator-button")
+export class EditorButton extends LitElement {
+    static get styles() {
+        return [
+            css`
+                button {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
+                    min-height: 44px;
+                    border: none;
+                    border-radius: 22px;
+                    padding: 0 22px;
+                    background-color: var(--dark-blue-8);
+                    color: var(--white);
+                    font-family: Poppins, sans-serif;
+                    font-size: 16px;
+                    font-weight: 600;
+                    white-space: nowrap;
+                    cursor: pointer;
+                }
+                button:focus-visible {
+                    outline: 3px solid var(--main-blue);
+                    outline-offset: 2px;
+                }
+                .icon {
+                    display: grid;
+                    color: var(--main-yellow);
+                }
+            `,
+        ];
+    }
+
+    render() {
+        return html`<button type="button"><span class="icon">${sparkle}</span> AI Creator</button>`;
+    }
+}
+
 /** E2: the AI Creator card in the Studio. Fires `open` and `gallery`. */
 @customElement("ai-creator-studio-card")
 export class StudioCard extends LitElement {

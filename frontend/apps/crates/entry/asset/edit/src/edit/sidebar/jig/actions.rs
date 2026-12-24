@@ -4,7 +4,7 @@ use crate::edit::sidebar::{
 };
 
 use super::super::state::Sidebar;
-use super::settings::JigSettings as SettingsState;
+
 use dominator::clone;
 use shared::{
     api::endpoints,
@@ -19,7 +19,10 @@ use shared::{
     error::IntoAnyhow,
 };
 use std::rc::Rc;
-use utils::{asset::JigPlayerOptions, iframe::ModuleToJigEditorMessage, prelude::*};
+use utils::{
+    asset::JigPlayerOptions, editable_asset::EditableJig, iframe::ModuleToJigEditorMessage,
+    prelude::*,
+};
 
 pub fn navigate_to_publish(state: Rc<Sidebar>) {
     state.collapsed.set(true);
@@ -71,10 +74,10 @@ pub fn duplicate_module(state: Rc<Sidebar>, module_id: &ModuleId) {
 //     )
 // }
 
-pub fn get_player_options(settings_state: Rc<SettingsState>) -> JigPlayerOptions {
-    let direction = settings_state.jig.direction.get_cloned();
-    let scoring = settings_state.jig.scoring.get();
-    let drag_assist = settings_state.jig.drag_assist.get();
+pub fn get_player_options(jig: &EditableJig) -> JigPlayerOptions {
+    let direction = jig.direction.get_cloned();
+    let scoring = jig.scoring.get();
+    let drag_assist = jig.drag_assist.get();
 
     JigPlayerOptions {
         direction: Some(direction),

@@ -26,7 +26,7 @@ const MAX_ANSWER_CHARS = 40;
  *
  * Events: `add`, `regenerate-all`, `regenerate` {id}, `save-row` {id, question, answer},
  * `delete-row` {id}, `accept` {id}, `reject` {id}, `accept-all`, `reject-all`, `shorten`,
- * `drop-word-puzzles`, `show-all`, `save`, `ready`, `voiceover` {id}.
+ * `drop-word-puzzles`, `show-all`, `save`, `ready`, `voiceover` {id}, and in a review `back`.
  *
  * Slot `voiceover`: the recorder of the question `voiceoverId`, shown under its row.
  */
@@ -288,6 +288,8 @@ export class _ extends LitElement {
         ];
     }
 
+    /** The AI Creator's review: the modules are made after it */
+    @property({ type: Boolean }) review: boolean = false;
     @property({ type: String }) kicker: string = "";
     @property({ type: String }) heading: string = "";
     /** **bold** allowed */
@@ -458,14 +460,19 @@ export class _ extends LitElement {
                             : nothing}
                     </span>
                     <span class="actions">
+                        ${this.review
+                            ? html`<button class="pill" ?disabled=${this.busy} @click=${() => this.fire("back")}>
+                                  Back to the brief
+                              </button>`
+                            : nothing}
                         <button class="pill" ?disabled=${this.busy || proposals > 0 || !this.dirty}
                             title=${blocked} @click=${() => this.fire("save")}>
                             Save changes
                         </button>
                         <button class="pill red" ?disabled=${this.busy || proposals > 0 || !this.rows.length}
-                            title=${blocked || "Open the side panel to preview your JIG"}
+                            title=${blocked || (this.review ? "Make the modules from these questions" : "Open the side panel to preview your JIG")}
                             @click=${() => this.fire("ready")}>
-                            Ready →
+                            ${this.review ? "Create modules" : "Ready →"}
                         </button>
                     </span>
                 </footer>

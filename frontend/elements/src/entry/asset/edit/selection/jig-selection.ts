@@ -22,6 +22,11 @@ export class _ extends LitElement {
                     display: flex;
                     justify-content: space-between;
                 }
+                .actions {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 16px;
+                }
                 .title1 {
                     font-size: 32px;
                     font-weight: 900;
@@ -86,7 +91,10 @@ export class _ extends LitElement {
                     <div class="title2">${STR_TITLE_2}</div>
                     <div class="title3">${STR_TITLE_3}</div>
                 </div>
-                <slot name="help"></slot>
+                <div class="actions">
+                    <slot name="ai-creator"></slot>
+                    <slot name="help"></slot>
+                </div>
             </div>
             <div class="modules">
                 <slot name="modules"> </slot>

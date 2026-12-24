@@ -139,5 +139,6 @@ pub fn status(calls: u32, total: u32, fail: bool) -> BuildStatus {
         }),
         pages: Some(3),
         activities: 4,
+        awaiting_review: false,
     }
 }

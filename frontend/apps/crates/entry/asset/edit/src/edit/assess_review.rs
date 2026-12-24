@@ -3,8 +3,9 @@
 
 use std::rc::Rc;
 
-use components::audio::input::{
-    AudioInput, AudioInputCallbacks, AudioInputMode, AudioInputOptions,
+use components::{
+    audio::input::{AudioInput, AudioInputCallbacks, AudioInputMode, AudioInputOptions},
+    overlay::handle::OverlayHandle,
 };
 use dominator::{clone, html, Dom};
 use futures_signals::{
@@ -17,12 +18,13 @@ use shared::{
     api::endpoints::{ai_creator, module},
     domain::{
         ai_creator::{
-            ProposedBank, RegeneratePath, RegenerateRequest, ShortenPath, ShortenRequest,
+            AiCreatorJobId, ApprovePath, ProposedBank, RegeneratePath, RegenerateRequest,
+            ShortenPath, ShortenRequest,
         },
         asset::{AssetId, DraftOrLive},
         jig::{
             assess_review::{
-                compute_fits, deal,
+                compute_fits, deal, min_questions_for,
                 themes::{theme_by_str_id, theme_info, ThemeCategory, THEMES},
                 AssessReviewThemePath, AssessReviewThemeRequest, AssessReviewUpdatePath,
                 AssessReviewUpdateRequest, Question, QuestionBankGetDraftPath,
@@ -36,12 +38,7 @@ use shared::{
         },
     },
 };
-use utils::{
-    paywall,
-    prelude::ApiEndpointExt,
-    routes::{AiCreatorRoute, AssetEditRoute, AssetRoute, JigEditRoute, Route},
-    unwrap::UnwrapJiExt,
-};
+use utils::{events, paywall, prelude::ApiEndpointExt, routes::JigEditRoute, unwrap::UnwrapJiExt};
 use uuid::Uuid;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
@@ -53,6 +50,8 @@ const STR_RATE_LIMITED: &str =
     "That's a lot of requests in a short time. Please try again in a little while.";
 const STR_INVALID: &str = "Please check the questions: each needs a question and an answer (up to 300 and 100 characters), and no two answers can be the same.";
 const STR_RECORDING: &str = "Finish the voiceover you're recording first.";
+const STR_TOO_FEW: &str =
+    "There are too few questions for your activities. Add some more, then build your JIG.";
 const STR_EXPIRED: &str = "Your uploaded lesson has expired, so I wrote these from the topic.";
 
 fn js<T: Serialize>(value: &T) -> JsValue {
@@ -93,8 +92,9 @@ fn status_text(status: u16) -> &'static str {
     }
 }
 
-/// The draft's bank; sends the teacher to the build page when the build never finished.
-async fn fetch_bank(jig_id: JigId) -> Option<QuestionBankResponse> {
+/// The draft's bank, and with it whether a build is unfinished; `None` if it isn't an Assess &
+/// Review JIG (or can't be had).
+pub(super) async fn load_bank(jig_id: JigId) -> Option<QuestionBankResponse> {
     let (res, status) = ai_creator::QuestionBankGetDraft::api_with_auth_status(
         QuestionBankGetDraftPath(jig_id),
         None,
@@ -103,24 +103,33 @@ async fn fetch_bank(jig_id: JigId) -> Option<QuestionBankResponse> {
     if matches!(status, 401 | 403) {
         utils::fetch::side_effect_status_code(status).await;
     }
-    let data = res.ok()?;
-    if let Some(job_id) = data.unfinished_job {
-        Route::Asset(AssetRoute::AiCreator(AiCreatorRoute::Job(job_id))).go_to();
+    res.ok()
+}
+
+/// The bank of a finished JIG; opens the AI Creator panel when the build never finished.
+async fn fetch_bank(editor: &AssetEditState, jig_id: JigId) -> Option<QuestionBankResponse> {
+    let data = load_bank(jig_id).await?;
+    if data.unfinished_job.is_some() {
+        editor.ai_unfinished.set_neq(true);
         return None;
     }
     Some(data)
 }
 
-/// For an Assess & Review JIG whose build never finished: back to the build page
-pub fn check_unfinished(jig_id: JigId) {
-    spawn_local(async move {
-        let _ = fetch_bank(jig_id).await;
-    });
+/// For an Assess & Review JIG whose build never finished: back to the AI Creator panel
+pub fn check_unfinished(editor: &Rc<AssetEditState>, jig_id: JigId) {
+    spawn_local(clone!(editor => async move {
+        let _ = fetch_bank(&editor, jig_id).await;
+    }));
 }
 
 /// Reload the JIG into the editor (modules, completeness, sidebar) and ask for thumbnails of
 /// the given modules
-async fn refresh_editor(editor: &Rc<AssetEditState>, jig_id: JigId, screenshots: &[LiteModule]) {
+pub(super) async fn refresh_editor(
+    editor: &Rc<AssetEditState>,
+    jig_id: JigId,
+    screenshots: &[LiteModule],
+) {
     for module in screenshots {
         let module = module.clone();
         spawn_local(async move {
@@ -149,13 +158,6 @@ fn activity_modules(editor: &AssetEditState) -> Vec<LiteModule> {
         .filter(|m| ACTIVITY_KINDS.contains(&m.kind))
         .cloned()
         .collect()
-}
-
-fn go(editor: &Rc<AssetEditState>, jig_id: JigId, route: JigEditRoute) {
-    editor.set_route_jig(route.clone());
-    Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-        jig_id, route,
-    ))));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -217,6 +219,7 @@ dominator_helpers::make_custom_event!(DropWordPuzzles, "drop-word-puzzles");
 dominator_helpers::make_custom_event!(ShowAll, "show-all");
 dominator_helpers::make_custom_event!(SaveBank, "save");
 dominator_helpers::make_custom_event!(BankReady, "ready");
+dominator_helpers::make_custom_event!(BackToBrief, "back");
 dominator_helpers::make_custom_event_serde!("voiceover", ToggleVoiceover, IdDetail);
 
 /// AR7
@@ -231,12 +234,38 @@ pub struct QuestionBankPage {
     word_puzzles_dropped: Mutable<bool>,
     /// The question whose voiceover recorder is open
     voiceover: Mutable<Option<(QuestionId, Rc<AudioInput>)>>,
-    is_new: bool,
+    /// The AI Creator's review, before the modules are made; `None` for the bank of a built JIG
+    review: Option<Review>,
+    /// "Back to the brief?" is being asked
+    confirm_back: Mutable<bool>,
+}
+
+/// The review of a build's questions
+pub(super) struct Review {
+    /// The build
+    pub job_id: AiCreatorJobId,
+    /// The teacher approved the questions: the build can go on
+    pub on_approved: Box<dyn Fn()>,
+    /// The teacher wants to change the brief
+    pub on_back: Box<dyn Fn()>,
 }
 
 impl QuestionBankPage {
     /// The page for a JIG
     pub fn new(editor: Rc<AssetEditState>, jig_id: JigId) -> Rc<Self> {
+        Self::new_with(editor, jig_id, None)
+    }
+
+    /// The review of a build's questions, before its modules are made
+    pub(super) fn new_review(
+        editor: Rc<AssetEditState>,
+        jig_id: JigId,
+        review: Review,
+    ) -> Rc<Self> {
+        Self::new_with(editor, jig_id, Some(review))
+    }
+
+    fn new_with(editor: Rc<AssetEditState>, jig_id: JigId, review: Option<Review>) -> Rc<Self> {
         Rc::new(Self {
             editor,
             jig_id,
@@ -247,14 +276,20 @@ impl QuestionBankPage {
             message: Mutable::new(String::new()),
             word_puzzles_dropped: Mutable::new(false),
             voiceover: Mutable::new(None),
-            is_new: utils::routes::get_param("new").as_deref() == Some("1"),
+            review,
+            confirm_back: Mutable::new(false),
         })
     }
 
     fn load(self: &Rc<Self>) {
         let state = self;
         spawn_local(clone!(state => async move {
-            if let Some(data) = fetch_bank(state.jig_id).await {
+            let data = if state.review.is_some() {
+                load_bank(state.jig_id).await
+            } else {
+                fetch_bank(&state.editor, state.jig_id).await
+            };
+            if let Some(data) = data {
                 state.rows.set(data.bank.questions.iter().map(|q| Row {
                     id: q.id,
                     question: q.question.clone(),
@@ -441,7 +476,13 @@ impl QuestionBankPage {
         state.voiceover.set(Some((id, input)));
     }
 
-    /// "Ready": save what's unsaved, then open the sidebar, where the JIG can be previewed
+    /// Say that something didn't work
+    pub(super) fn show_unavailable(&self) {
+        self.message.set(STR_UNAVAILABLE.to_owned());
+    }
+
+    /// "Ready": save what's unsaved, then go on: open the sidebar, where the JIG can be
+    /// previewed, or in a review make the modules
     fn ready(self: &Rc<Self>) {
         if self.recording() {
             return;
@@ -449,11 +490,32 @@ impl QuestionBankPage {
         if self.has_changes() {
             self.save(true);
         } else {
-            self.editor.open_sidebar();
+            self.go_on();
         }
     }
 
-    fn save(self: &Rc<Self>, then_open_sidebar: bool) {
+    fn go_on(self: &Rc<Self>) {
+        let state = self;
+        let Some(review) = &state.review else {
+            state.editor.open_sidebar();
+            return;
+        };
+        let path = ApprovePath(review.job_id);
+        state.busy.set(true);
+        spawn_local(clone!(state => async move {
+            let (res, status) = ai_creator::Approve::api_with_auth_status(path, None).await;
+            state.busy.set(false);
+            match (res, &state.review) {
+                // 409: approved already, in another tab
+                (Ok(_), Some(review)) => (review.on_approved)(),
+                (_, Some(review)) if status == 409 => (review.on_approved)(),
+                _ if status == 400 => state.message.set(STR_TOO_FEW.to_owned()),
+                _ => state.message.set(status_text(status).to_owned()),
+            }
+        }));
+    }
+
+    fn save(self: &Rc<Self>, then_go_on: bool) {
         let state = self;
         if state.recording() {
             return;
@@ -479,17 +541,23 @@ impl QuestionBankPage {
             state.busy.set(false);
             match res {
                 Ok(bank) => {
-                    state.message.set("Saved. Every activity now uses these questions.".to_owned());
+                    state.message.set(if state.review.is_some() {
+                        "Saved.".to_owned()
+                    } else {
+                        "Saved. Every activity now uses these questions.".to_owned()
+                    });
                     if let Some(data) = state.data.lock_mut().as_mut() {
                         data.bank = bank;
                     }
                     for row in state.rows.lock_mut().iter_mut() {
                         row.is_new = false;
                     }
-                    let modules = activity_modules(&state.editor);
-                    refresh_editor(&state.editor, state.jig_id, &modules).await;
-                    if then_open_sidebar {
-                        state.editor.open_sidebar();
+                    if state.review.is_none() {
+                        let modules = activity_modules(&state.editor);
+                        refresh_editor(&state.editor, state.jig_id, &modules).await;
+                    }
+                    if then_go_on {
+                        state.go_on();
                     }
                 }
                 Err(_) => state.message.set(status_text(status).to_owned()),
@@ -538,8 +606,15 @@ impl QuestionBankPage {
         js(&rows)
     }
 
-    /// The activities of the JIG (and Word Puzzles when it was asked for)
+    /// The activities of the JIG (and Word Puzzles when it was asked for), or in a review the
+    /// ones asked for
     fn kinds(&self, data: &QuestionBankResponse) -> Vec<ModuleKind> {
+        if self.review.is_some() {
+            return ACTIVITY_KINDS
+                .into_iter()
+                .filter(|k| data.bank.brief.activities.contains(k))
+                .collect();
+        }
         ACTIVITY_KINDS
             .into_iter()
             .filter(|k| {
@@ -588,18 +663,18 @@ impl QuestionBankPage {
             .activities
             .iter()
             .any(|a| a.kind == ModuleKind::WordPuzzles);
-        if !has_module {
-            // dropped at build: said once, on the visit straight after the build
-            if !self.is_new {
-                return (String::new(), false, String::new());
+        if self.review.is_some() {
+            if fit < min_questions_for(ModuleKind::WordPuzzles) {
+                return (
+                    format!("Only **{fit}** questions have one-word answers, so Word Puzzles will be left out."),
+                    true,
+                    String::new(),
+                );
             }
-            return (
-                format!("Only **{fit}** questions have one-word answers, so Word Puzzles would be very short."),
-                true,
-                String::new(),
-            );
+        } else if !has_module {
+            return (String::new(), false, String::new());
         }
-        if fit < 4 {
+        if fit < min_questions_for(ModuleKind::WordPuzzles) {
             (
                 format!("Only **{fit}** questions have one-word answers, so Word Puzzles would be very short."),
                 true,
@@ -628,8 +703,17 @@ impl QuestionBankPage {
         html!("ai-question-bank", {
             .prop("slot", "main")
             .after_removed(clone!(state => move |_| state.voiceover.set(None)))
-            .prop_signal("kicker", state.rows.signal_ref(|rows| format!("QUESTION BANK READY · {} QUESTIONS", rows.len())))
-            .prop_signal("heading", state.editor.asset.as_jig().display_name.signal_cloned())
+            .prop("review", state.review.is_some())
+            .prop_signal("kicker", state.rows.signal_ref(clone!(state => move |rows| if state.review.is_some() {
+                format!("{} QUESTIONS", rows.len())
+            } else {
+                format!("QUESTION BANK READY · {} QUESTIONS", rows.len())
+            })))
+            .apply(clone!(state => move |dom| if state.review.is_some() {
+                dom.prop("heading", "Check your questions")
+            } else {
+                dom.prop_signal("heading", state.editor.asset.as_jig().display_name.signal_cloned())
+            }))
             .prop_signal("sourceLine", state.data.signal_ref(|data| {
                 let Some(data) = data else { return String::new() };
                 if data.bank.sources.is_empty() {
@@ -724,6 +808,24 @@ impl QuestionBankPage {
             .event(clone!(state => move |_: ShowAll| state.show_all.set(true)))
             .event(clone!(state => move |_: SaveBank| state.save(false)))
             .event(clone!(state => move |_: BankReady| state.ready()))
+            .event(clone!(state => move |_: BackToBrief| state.confirm_back.set(true)))
+            .child_signal(state.confirm_back.signal().map(clone!(state => move |confirm| confirm.then(|| {
+                html!("empty-fragment", {
+                    .apply(OverlayHandle::lifecycle(clone!(state => move || html!("modal-confirm", {
+                        .prop("title", "Go back to the brief?")
+                        .prop("content", "These questions will be deleted. I'll write new ones from your brief.")
+                        .prop("cancel_text", "Keep these questions")
+                        .prop("confirm_text", "Go back")
+                        .event(clone!(state => move |_: events::CustomCancel| state.confirm_back.set(false)))
+                        .event(clone!(state => move |_: events::CustomConfirm| {
+                            state.confirm_back.set(false);
+                            if let Some(review) = &state.review {
+                                (review.on_back)();
+                            }
+                        }))
+                    }))))
+                })
+            }))))
             .event(clone!(state => move |e: ToggleVoiceover| {
                 if let Ok(id) = e.data().id.parse::<QuestionId>() {
                     state.toggle_voiceover(id);
@@ -793,7 +895,7 @@ impl SettingsPage {
     fn load(self: &Rc<Self>) {
         let state = self;
         spawn_local(clone!(state => async move {
-            if let Some(data) = fetch_bank(state.jig_id).await {
+            if let Some(data) = fetch_bank(&state.editor, state.jig_id).await {
                 state.reshuffle.set(data.settings.reshuffle_every_play);
                 state.data.set(Some(data));
             }
@@ -818,12 +920,7 @@ impl SettingsPage {
 
     fn open_first_activity(&self) {
         if let Some(module) = activity_modules(&self.editor).first() {
-            let route = JigEditRoute::Module(module.id);
-            self.editor.set_route_jig(route.clone());
-            Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
-                self.jig_id,
-                route,
-            ))));
+            self.editor.go_jig(JigEditRoute::Module(module.id));
         }
     }
 
@@ -954,7 +1051,7 @@ impl SettingsPage {
                 .prop_signal("topic", state.data.signal_ref(|d| d.as_ref().map(|d| d.settings.topic.clone()).unwrap_or_default()))
                 .prop_signal("plays", state.data.signal_ref(|d| d.as_ref().map_or_else(|| js(&Vec::<Value>::new()), Self::plays)))
                 .event(clone!(state => move |_: ToggleReshuffle| state.toggle_reshuffle()))
-                .event(clone!(state => move |_: EditBank| go(&state.editor, state.jig_id, JigEditRoute::QuestionBank)))
+                .event(clone!(state => move |_: EditBank| state.editor.go_jig(JigEditRoute::QuestionBank)))
                 .event(clone!(state => move |_: OpenActivity| state.open_first_activity()))
                 .event(clone!(state => move |_: SettingsDone| state.editor.open_sidebar()))
                 .event(clone!(state => move |_: ChangeLook| {

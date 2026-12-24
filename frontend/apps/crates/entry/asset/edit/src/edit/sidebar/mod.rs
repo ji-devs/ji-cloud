@@ -9,4 +9,5 @@ mod playlist;
 mod spot;
 mod state;
 
+pub use jig::actions::get_player_options;
 pub use state::*;

@@ -5,16 +5,19 @@ use std::rc::Rc;
 use chrono::Datelike;
 use dominator::clone;
 use shared::{
-    api::endpoints::{ai_creator, meta},
+    api::endpoints::{ai_creator, jig, meta},
     domain::{
         ai_creator::{
             BuildPath, BuildRequest, ChatMessage, ChatPath, ChatRequest, ChatResponse, ChatRole,
             ChatStep, SourceFilePath, SourceFileQuery, SourceLinkPath, SourceLinkRequest,
             SourceResponse, SuggestionsPath, MAX_BRIEF_PDF_BYTES, MAX_SOURCES, MAX_SOURCE_BYTES,
         },
-        jig::assess_review::{
-            themes::theme_info, AssessReviewBrief, Difficulty, SourceKind, SourceSummary,
-            JIG_TYPE_ASSESS_REVIEW,
+        jig::{
+            assess_review::{
+                themes::theme_info, AssessReviewBrief, Difficulty, SourceKind, SourceSummary,
+                JIG_TYPE_ASSESS_REVIEW,
+            },
+            JigCreatePath, JigCreateRequest, JigId,
         },
         meta::{AgeRangeId, GetMetadataPath},
         module::ModuleKind,
@@ -24,7 +27,7 @@ use utils::{
     fetch::api_upload_file_with_auth_abortable,
     paywall,
     prelude::ApiEndpointExt,
-    routes::{AiCreatorRoute, AssetRoute, Route},
+    routes::{AssetEditRoute, AssetRoute, JigEditRoute, Route},
     unwrap::UnwrapJiExt,
 };
 use uuid::Uuid;
@@ -38,6 +41,9 @@ use super::{
 };
 
 const STR_UNAVAILABLE: &str = "The AI Creator isn't available right now. Please try again later.";
+const STR_JIG_LIMIT: &str =
+    "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.";
+const STR_IN_USE: &str = "This JIG was changed in another tab. Reload the page to see it.";
 const STR_RATE_LIMITED: &str =
     "That's a lot of requests in a short time. Please try again in a little while.";
 const STR_TOO_LARGE: &str =
@@ -81,26 +87,10 @@ impl AiCreator {
     /// Load metadata and suggestions, and greet
     pub fn init(self: &Rc<Self>) {
         let state = self;
-        state.push(EntryKind::Divider(today_label()));
-        // "Start again" from a stopped build: back to the plan with the same brief
-        let restart = utils::storage::get_session_storage()
-            .ok()
-            .and_then(|storage| {
-                let json = storage.get_item("ai-creator-restart").ok()??;
-                let _ = storage.remove_item("ai-creator-restart");
-                serde_json::from_str::<AssessReviewBrief>(&json).ok()
-            });
-        if let Some(brief) = restart {
-            for field in [F_TYPE, F_TOPIC, F_AGE, F_COUNT, F_ACTIVITIES] {
-                state.set_tag(field, "chosen");
-            }
-            state.tiles.set(brief.activities.clone());
-            state.brief.set(brief);
-            state.step.set(ChatStep::Type);
-            state.load_lists();
-            state.send("", false, false);
+        if state.greeted.replace(true) {
             return;
         }
+        state.push(EntryKind::Divider(today_label()));
         let greeting = if state.given_name.is_empty() {
             "Hi! What kind of JIG do you want to create?".to_owned()
         } else {
@@ -111,6 +101,21 @@ impl AiCreator {
         };
         state.push_ai(greeting, Some(Widget::TypeCards));
         state.load_lists();
+    }
+
+    /// Start over from a build that was given up: back to the plan with the same brief
+    pub fn restart_with(self: &Rc<Self>, brief: Option<AssessReviewBrief>) {
+        let state = self;
+        let Some(brief) = brief else { return };
+        state.greeted.set(true);
+        state.push(EntryKind::Divider(today_label()));
+        for field in [F_TYPE, F_TOPIC, F_AGE, F_COUNT, F_ACTIVITIES] {
+            state.set_tag(field, "chosen");
+        }
+        state.tiles.set(brief.activities.clone());
+        state.brief.set(brief);
+        state.load_lists();
+        state.send("", false, false);
     }
 
     fn load_lists(self: &Rc<Self>) {
@@ -214,6 +219,8 @@ impl AiCreator {
         spawn_local(clone!(state => async move {
             let res = if state.debug {
                 Ok(mock::chat(&req))
+            } else if let Err(err) = state.create_jig().await {
+                Err(err)
             } else {
                 let (res, status) = ai_creator::Chat::api_with_auth_status(ChatPath(), Some(req)).await;
                 match (res, status) {
@@ -233,6 +240,40 @@ impl AiCreator {
                 Err(None) => {}
             }
         }));
+    }
+
+    /// The first answer creates the JIG, and the chat goes on in its editor. The error is what
+    /// to say, if anything.
+    async fn create_jig(self: &Rc<Self>) -> Result<(), Option<&'static str>> {
+        if self.jig_id.get().is_some() {
+            return Ok(());
+        }
+        let (res, status) =
+            jig::Create::api_with_auth_status(JigCreatePath(), Some(JigCreateRequest::default()))
+                .await;
+        match (res, status) {
+            (Ok(res), _) => {
+                self.jig_id.set(Some(res.id));
+                self.keep();
+                utils::init::user::refresh().await;
+                // in place of the page without a JIG: "Back" would only make another one
+                Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+                    res.id,
+                    JigEditRoute::AiCreator,
+                )))
+                .replace_with();
+                Ok(())
+            }
+            (Err(_), 402) => {
+                paywall::dialog_limit(STR_JIG_LIMIT);
+                Err(Some(STR_JIG_LIMIT))
+            }
+            (Err(_), 401 | 403) => {
+                utils::fetch::side_effect_status_code(status).await;
+                Err(None)
+            }
+            (Err(_), _) => Err(Some(STR_UNAVAILABLE)),
+        }
     }
 
     /// Retry the last turn
@@ -810,7 +851,7 @@ impl AiCreator {
 
     // ---- build ----
 
-    /// Build the JIG (the brief's button and AR5's chip)
+    /// Start the build: write the questions (the brief's button and AR5's chip)
     pub fn build(self: &Rc<Self>) {
         let state = self;
         if state.building.get() || !state.missing.lock_ref().is_empty() {
@@ -822,21 +863,27 @@ impl AiCreator {
             let summary = super::building::JobSummary::from_brief(&brief, &state.age_ranges.get_cloned());
             if state.debug {
                 summary.save(mock::JOB_ID);
-                Route::Asset(AssetRoute::AiCreator(AiCreatorRoute::Job(mock::JOB_ID))).go_to();
+                state.building.set(false);
+                state.started.set(Some((JigId::from_u128(0), mock::JOB_ID)));
                 return;
             }
             let (res, status) =
-                ai_creator::Build::api_with_auth_status(BuildPath(), Some(BuildRequest { brief })).await;
+                ai_creator::Build::api_with_auth_status(BuildPath(), Some(BuildRequest {
+                    brief,
+                    jig_id: state.jig_id.get(),
+                    review: true,
+                })).await;
             state.building.set(false);
             match (res, status) {
                 (Ok(res), _) => {
                     summary.save(res.job_id);
                     utils::init::user::refresh().await;
-                    Route::Asset(AssetRoute::AiCreator(AiCreatorRoute::Job(res.job_id))).go_to();
+                    state.started.set(Some((res.jig_id, res.job_id)));
                 }
                 (Err(_), 402) => paywall::dialog_limit(
-                    "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.",
+                    STR_JIG_LIMIT,
                 ),
+                (Err(_), 409) => state.push_ai(STR_IN_USE, None),
                 (Err(_), 413) => state.source_problem(SourceProblem::TooLarge, None),
                 (Err(_), 429) => state.push_ai(STR_RATE_LIMITED, None),
                 (Err(_), 400) => {

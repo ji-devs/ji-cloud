@@ -4,9 +4,13 @@ use super::item::ModuleSelectionItem;
 use super::ModuleSelection;
 use components::jigzi_help::JigziHelp;
 use dominator::{clone, html, Dom};
-use futures_signals::signal::SignalExt;
-use shared::domain::{jig::assess_review::is_activity_kind, module::ModuleKind};
-use utils::{events, init::settings::SETTINGS, unwrap::UnwrapJiExt};
+use futures_signals::{
+    map_ref,
+    signal::{Signal, SignalExt},
+    signal_vec::SignalVecExt,
+};
+use shared::domain::module::ModuleKind;
+use utils::{events, init::settings::SETTINGS, routes::JigEditRoute, unwrap::UnwrapJiExt};
 
 static MODULE_KINDS: &[ModuleKind] = &[
     ModuleKind::Cover,
@@ -30,23 +34,25 @@ const STR_TOOLTIP_BODY: &str =
 const STR_SHOW_ONBOARDING: &str = "Take the tour";
 
 impl ModuleSelection {
+    /// The AI Creator fills a whole JIG, so it's offered only while this one is empty
+    fn show_ai_creator_signal(&self) -> impl Signal<Item = bool> {
+        map_ref! {
+            let available = utils::ai_creator::show_entry_points_signal(),
+            let empty = self.asset_edit_state.sidebar_spots.signal_vec_cloned().to_signal_map(|spots| {
+                // no spots at all: the JIG is still loading
+                !spots.is_empty() && spots.iter().all(|spot| spot.item.is_none())
+            }) => *available && *empty
+        }
+        .dedupe()
+    }
+
     pub fn render(self: Rc<Self>) -> Dom {
         let state = self;
-        // Assess & Review JIGs are built from their question bank: only its activities are
-        // offered (the JIG may still be loading when this renders, so follow it)
-        let is_assess_review = state
-            .asset_edit_state
-            .asset
-            .as_jig()
-            .assess_review
-            .signal_ref(Option::is_some)
-            .dedupe();
         html!("asset-edit-jig-selection", {
             .prop("slot", "main")
-            .children_signal_vec(is_assess_review.map(clone!(state => move |is_assess_review| {
+            .children(
                 MODULE_KINDS
                     .iter()
-                    .filter(|module_kind| !is_assess_review || is_activity_kind(**module_kind))
                     // Tracing is offered on Local and Sandbox only (see RemoteTarget::tracing_enabled)
                     .filter(|module_kind| {
                         **module_kind != ModuleKind::Tracing
@@ -62,7 +68,15 @@ impl ModuleSelection {
                         ModuleSelectionItem::new(*module_kind, &state).render()
                     })
                     .collect::<Vec<Dom>>()
-            })).to_signal_vec())
+            )
+            .child_signal(state.show_ai_creator_signal().map(clone!(state => move |show| {
+                show.then(|| html!("ai-creator-button", {
+                    .prop("slot", "ai-creator")
+                    .event(clone!(state => move |_: events::Click| {
+                        state.asset_edit_state.go_jig(JigEditRoute::AiCreator);
+                    }))
+                }))
+            })))
             .child(
                 JigziHelp::new(
                     STR_TOOLTIP_TITLE.to_string(),

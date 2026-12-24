@@ -1,4 +1,5 @@
 mod actions;
+pub mod ai_panel;
 pub mod assess_review;
 mod course;
 mod dom;

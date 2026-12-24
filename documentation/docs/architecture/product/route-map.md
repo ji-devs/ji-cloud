@@ -22,7 +22,8 @@ Related: [Architecture](../index.md) · [Signed iframe](../how-it-runs/signed-if
 | `/kids/…` | kids | KidZone: student sign-in, home and studio, family links (`/kids/family`), and play codes |
 | `/admin/…` | admin | curation, images, categories, locale, users, schools |
 | `/asset/edit/…` | `asset/edit` | gallery, studio and the JIG / playlist / course / resource editors; hosts module editor iframes |
-| `/asset/edit/ai-creator[/job/{id}\|/debug]`, `/asset/edit/jig/{id}/question-bank`, `/asset/edit/jig/{id}/assess-review` | `asset/edit` | the AI Creator chat and build, and an Assess & Review JIG's question bank and settings; `debug` is a mock chat for development |
+| `/asset/edit/jig/{id}/ai-creator`, `/asset/edit/jig/{id}/question-bank`, `/asset/edit/jig/{id}/assess-review` | `asset/edit` | in the JIG editor: the AI Creator panel (only while the JIG has no modules, or its build is unfinished), and an Assess & Review JIG's question bank and settings |
+| `/asset/edit/ai-creator[/job/{id}\|/debug]` | `asset/edit` | the AI Creator from Home and the Studio: the editor of a JIG that the first answer creates; `job` is an old link that goes to the build's JIG, `debug` is a mock chat for development |
 | `/asset/play/…` | `asset/play` | JIG, playlist and course players; signature check, embedding rule, link-preview metadata from the DB |
 | `/module/{kind}/{edit\|play}/…` | `module/{kind}/{edit\|play}` | for JIGs, only inside a same-host iframe |
 | `/legacy/play/{jig}[/{module}]` | `legacy/play` | old imported JIGs; CI no longer builds a bundle by this name (only `module/legacy`) |

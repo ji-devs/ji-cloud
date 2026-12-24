@@ -354,11 +354,11 @@ pub enum AssetRoute {
 /// AI Creator pages
 #[derive(Debug, Clone, PartialEq)]
 pub enum AiCreatorRoute {
-    /// The chat (AR0–AR5)
+    /// The AI Creator in the editor of a JIG that is created with the teacher's first answer
     Landing,
-    /// A build in progress (AR6), so it survives a reload
+    /// An old link to a build: goes to its JIG
     Job(shared::domain::ai_creator::AiCreatorJobId),
-    /// AR0–AR6 against mocked data
+    /// The chat and the build against mocked data
     Debug,
 }
 
@@ -375,6 +375,8 @@ pub enum JigEditRoute {
     Landing,
     Module(ModuleId),
     Publish,
+    /// The AI Creator: the chat, the build and the review of its questions
+    AiCreator,
     /// Assess & Review JIGs: the question bank (AR7)
     QuestionBank,
     /// Assess & Review JIGs: the settings (AR8)
@@ -446,6 +448,16 @@ impl Route {
         let history = web_sys::window().unwrap_ji().history().unwrap_ji();
         let url: String = self.into();
         let _ = history.push_state_with_url(&JsValue::NULL, "", Some(&url));
+    }
+
+    /// Go to the route in place of the current page, so "Back" skips the current page
+    pub fn replace_with(&self) {
+        let history = window().history().unwrap_ji();
+        let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&self.to_string()));
+        // dominator's router reads the URL again on `popstate`
+        if let Ok(event) = web_sys::Event::new("popstate") {
+            let _ = window().dispatch_event(&event);
+        }
     }
 
     pub fn go_to(&self) {
@@ -701,6 +713,9 @@ impl Route {
                     JigEditRoute::QuestionBank,
                 )))
             }
+            ["asset", "edit", "jig", jig_id, "ai-creator"] => Self::Asset(AssetRoute::Edit(
+                AssetEditRoute::Jig(JigId::from_str(jig_id).unwrap_ji(), JigEditRoute::AiCreator),
+            )),
             ["asset", "edit", "jig", jig_id, "assess-review"] => {
                 Self::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
                     JigId::from_str(jig_id).unwrap_ji(),
@@ -1121,6 +1136,9 @@ impl From<&Route> for String {
                         }
                         JigEditRoute::Publish => {
                             format!("/asset/edit/jig/{}/publish", jig_id.0)
+                        }
+                        JigEditRoute::AiCreator => {
+                            format!("/asset/edit/jig/{}/ai-creator", jig_id.0)
                         }
                         JigEditRoute::QuestionBank => {
                             format!("/asset/edit/jig/{}/question-bank", jig_id.0)

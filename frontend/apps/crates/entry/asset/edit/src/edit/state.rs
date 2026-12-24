@@ -6,7 +6,10 @@ use shared::domain::asset::AssetId;
 use utils::{
     asset::AssetPlayerOptions,
     editable_asset::EditableAsset,
-    routes::{AssetEditRoute, CourseEditRoute, JigEditRoute, PlaylistEditRoute, ResourceEditRoute},
+    routes::{
+        AssetEditRoute, AssetRoute, CourseEditRoute, JigEditRoute, PlaylistEditRoute,
+        ResourceEditRoute, Route,
+    },
     storage,
     unwrap::UnwrapJiExt,
 };
@@ -22,6 +25,8 @@ pub struct AssetEditState {
     pub(super) play_jig: Mutable<Option<AssetPlayerOptions>>,
     /// Assess & Review: the next settings page (AR8) opens with the theme picker (AR8b) showing
     pub(super) open_theme_picker: std::cell::Cell<bool>,
+    /// An AI Creator build of this JIG isn't finished: its panel shows whatever the route is
+    pub(super) ai_unfinished: Mutable<bool>,
     /// Counts the requests to open the sidebar from a page ("Ready" and "Done")
     pub(super) sidebar_requests: Mutable<u32>,
 }
@@ -43,6 +48,7 @@ impl AssetEditState {
             target_index: Mutable::new(None),
             show_onboarding: Mutable::new(show_onboarding),
             open_theme_picker: Default::default(),
+            ai_unfinished: Mutable::new(false),
             sidebar_requests: Mutable::new(0),
         })
     }
@@ -56,6 +62,15 @@ impl AssetEditState {
         assert!(&self.asset_id.is_jig_id());
         self.route
             .set(AssetEditRoute::Jig(*self.asset_id.unwrap_jig(), route));
+    }
+
+    /// Show a page of the JIG's editor, with its URL
+    pub fn go_jig(&self, route: JigEditRoute) {
+        self.set_route_jig(route.clone());
+        Route::push_state(Route::Asset(AssetRoute::Edit(AssetEditRoute::Jig(
+            *self.asset_id.unwrap_jig(),
+            route,
+        ))));
     }
 
     pub fn set_route_resource(&self, route: ResourceEditRoute) {
