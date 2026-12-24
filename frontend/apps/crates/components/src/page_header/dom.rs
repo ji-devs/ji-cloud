@@ -225,12 +225,11 @@ fn render_logged_in(state: Rc<PageHeader>, user: &UserProfile) -> Vec<Dom> {
             }))
             .text(STR_CLASSMATE)
             .event_with_options(&EventOptions::preventable(), move |e: events::Click| {
-                // Teachers whose plan has lapsed still get to the classes they have
-                if !has_classmate && !paywall::can_create_classes() {
+                if !has_classmate {
                     e.prevent_default();
-                    paywall::dialog_limit("
-                        ClassMate gives your students their own place to play and create.
-                        It’s part of our Pro and school plans. Upgrade now to set up your classes.
+                    paywall::dialog_coming_soon("
+                        ClassMate is coming soon!
+                        It will give your students their own place to play and create.
                     ");
                 }
             })

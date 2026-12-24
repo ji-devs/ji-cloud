@@ -58,7 +58,7 @@ impl Refusal {
     pub fn message(self) -> &'static str {
         match self {
             Self::Pro => "KidZones are part of the Pro plan. Upgrade to add classes and students.",
-            Self::NotAvailable => "ClassMate isn’t open for your account yet.",
+            Self::NotAvailable => "ClassMate is coming soon!",
             Self::NotFound => "We couldn’t find that KidZone. It may have been deleted.",
             Self::Archived => "This KidZone is archived, so it can’t be changed.",
             Self::Changed => "That changed in the meantime. Try again.",
