@@ -118,12 +118,17 @@ impl HebrewButtons {
                 render_iframe(SEFARIA_URL, SEFARIA_IFRAME_WIDTH),
             ),
         };
-        let field = self.find_field(elem);
+        // Without a field yet, such as before one is tapped, it goes next to these buttons
+        let target = self
+            .field
+            .map(|_| self.find_field(elem).unwrap_or_else(|| elem.clone()));
         html!(overlay, {
-            .apply(|dom| match &field {
+            .apply(|dom| match &target {
                 // Under the field, or above it if there's no room
-                Some(field) => dom
-                    .prop("target", field)
+                Some(target) => dom
+                    .prop("target", target)
+                    .prop("keepInside", true)
+                    .prop("marginX", FIELD_MARGIN)
                     .prop("targetAnchor", "br")
                     .prop("contentAnchor", "tr")
                     .prop("marginY", FIELD_MARGIN),
@@ -137,6 +142,7 @@ impl HebrewButtons {
         let state = Rc::clone(self);
 
         html!("hebrew-inputs-closable-popup", {
+            .apply_if(self.field.is_some(), |dom| dom.style("width", "max-content"))
             .event(clone!(state, elem => move|_: events::Close| {
                 state.focus_field(&elem);
                 state.active_popup.set(None);
