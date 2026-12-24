@@ -107,6 +107,8 @@ fn has_privileges(state: Rc<PageHeader>, scope: UserScope) -> impl Signal<Item =
 }
 
 fn render_logged_in(state: Rc<PageHeader>, user: &UserProfile) -> Vec<Dom> {
+    let has_classmate =
+        user.scopes.contains(&UserScope::ClassMate) || user.scopes.contains(&UserScope::Admin);
     vec![html!("page-header-profile", {
         .prop("slot", "user")
         .prop("name", &user.given_name)
@@ -212,20 +214,27 @@ fn render_logged_in(state: Rc<PageHeader>, user: &UserProfile) -> Vec<Dom> {
                 }
             })
         }))
-        .apply_if(
-            user.scopes.contains(&UserScope::ClassMate) || user.scopes.contains(&UserScope::Admin),
-            |dom| dom.child(html!("a", {
-                .prop("slot", "user-links")
-                .prop("href", Route::Classroom(ClassroomRoute::Home).to_string())
-                .prop("target", "_top")
-                .child(html!("fa-icon", {
-                    .prop("icon", "fa-light fa-chalkboard-user")
-                    // It's wider than it is tall, and the menu's icon column is 18px
-                    .style("font-size", "14px")
-                }))
-                .text(STR_CLASSMATE)
+        .child(html!("a", {
+            .prop("slot", "user-links")
+            .prop("href", Route::Classroom(ClassroomRoute::Home).to_string())
+            .prop("target", "_top")
+            .child(html!("fa-icon", {
+                .prop("icon", "fa-light fa-chalkboard-user")
+                // It's wider than it is tall, and the menu's icon column is 18px
+                .style("font-size", "14px")
             }))
-        )
+            .text(STR_CLASSMATE)
+            .event_with_options(&EventOptions::preventable(), move |e: events::Click| {
+                // Teachers whose plan has lapsed still get to the classes they have
+                if !has_classmate && !paywall::can_create_classes() {
+                    e.prevent_default();
+                    paywall::dialog_limit("
+                        ClassMate gives your students their own place to play and create.
+                        It’s part of our Pro and school plans. Upgrade now to set up your classes.
+                    ");
+                }
+            })
+        }))
         .child(html!("a", {
             .prop("slot", "user-links")
             .prop("href", Route::User(UserRoute::Likes).to_string())
