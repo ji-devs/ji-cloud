@@ -4,7 +4,6 @@ use crate::image::tag::ImageTag;
 use super::super::upload::upload_user_image;
 use super::state::{ImageSearch, PremiumableImage};
 use dominator::clone;
-use futures::future::join;
 use futures_signals::signal_vec::MutableVec;
 use shared::api::endpoints::image;
 use shared::domain::image::recent::{UserRecentImageListPath, UserRecentImageUpsertPath};
@@ -86,16 +85,14 @@ impl ImageSearch {
     pub fn fetch_init_data(self: &Rc<Self>) {
         let state = self;
         state.loader.load(clone!(state => async move {
-            let search = state.search_async(0);
-            if state.recent {
-                join(
-                    search,
-                    state.get_recent()
-                ).await;
-            } else {
-                search.await;
-            }
+            state.search_async(0).await;
         }));
+        if state.recent {
+            // on its own loader, so that loading more search results doesn't cancel it
+            state.recent_loader.load(clone!(state => async move {
+                state.get_recent().await;
+            }));
+        }
     }
 
     async fn search_async_web(self: &Rc<Self>) {
