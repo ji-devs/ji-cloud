@@ -141,6 +141,8 @@ progress { margin-top: 30vh; }
 }
 
 .sheet { display: grid; gap: 16px; width: min(760px, 100% - 24px); margin: auto; padding: clamp(16px, 4vw, 32px); border-radius: 24px; background: #fff; box-shadow: 0 6px 18px #1b225026; }
+/* Kept in sight, because the button that failed can be far up the page */
+.sheet .error { position: sticky; bottom: 8px; z-index: 1; padding: 8px 12px; border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .16); }
 .sheet .error:empty, .sheet .tip:empty { display: none; }
 .sheet h1 { color: var(--heading); }
 .sheet .text-button { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
