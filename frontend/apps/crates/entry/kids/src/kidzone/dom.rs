@@ -62,10 +62,34 @@ pub(super) fn icon(name: &str) -> Dom {
     })
 }
 
-pub(super) fn wordmark() -> Dom {
-    html!("span", {
-        .class("wordmark")
-        .text("KidZone")
+/// The Jigzi logo
+pub(super) fn logo() -> Dom {
+    html!("img", {
+        .class("logo")
+        .attr("alt", "Jigzi")
+        .attr("src", &utils::path::ui("core/page-header/logo.svg"))
+    })
+}
+
+/// The bar along the top of KidZone: whose it is, the class, and then `rest`.
+pub(super) fn top_bar(class_name: Option<&str>, rest: Vec<Dom>) -> Dom {
+    html!("header", {
+        .class("bar")
+        .child(html!("div", {
+            .class("wide")
+            .class("top")
+            .child(logo())
+            .child(html!("span", {
+                .class("wordmark")
+                .text("KidZone")
+            }))
+            .children(class_name.map(|name| html!("span", {
+                .class("class-name")
+                .attr("dir", "auto")
+                .text(name)
+            })))
+            .children(rest)
+        }))
     })
 }
 
@@ -88,11 +112,7 @@ impl KidZone {
         let state = self;
         html!("main", {
             .class("start")
-            .child(html!("img", {
-                .class("logo")
-                .attr("alt", "Jigzi")
-                .attr("src", &art::image_url(include_bytes!("./art/logo.png"), "image/png"))
-            }))
+            .child(logo())
             .child(said(heading(|dom| dom.text("Type in the code your teacher gave you")), clone!(state => move || {
                 state.with_error("Type in the code your teacher gave you. Or scan your card.")
             })))
@@ -119,29 +139,20 @@ impl KidZone {
         let state = self;
         html!("main", {
             .class("zone")
+            .child(top_bar(Some(&door.class.name), vec![html!("button", {
+                .class("pill")
+                .attr("type", "button")
+                .child(icon("fa-solid fa-angle-left"))
+                .text("Different code")
+                .event(clone!(state => move |_: events::Click| {
+                    state.show(Screen::Code);
+                }))
+            })]))
             .child(html!("div", {
                 .class("wide")
                 .child(html!("div", {
-                    .class("top")
-                    .child(wordmark())
-                    .child(html!("button", {
-                        .class("pill")
-                        .attr("type", "button")
-                        .child(icon("fa-solid fa-angle-left"))
-                        .text("Different code")
-                        .event(clone!(state => move |_: events::Click| {
-                            state.show(Screen::Code);
-                        }))
-                    }))
-                }))
-                .child(html!("div", {
                     .class("welcome")
-                    .child(heading(|dom| dom
-                        .text("Welcome to ")
-                        .child(html!("bdi", {
-                            .text(&door.class.name)
-                        }))
-                    ))
+                    .child(heading(|dom| dom.text("Welcome!")))
                     .child(said(html!("p", {
                         .text("Find your name")
                     }), || "Find your name and tap it.".to_owned()))
@@ -219,6 +230,7 @@ impl KidZone {
             .unwrap_or_default();
         html!("main", {
             .class("zone")
+            .child(top_bar(Some(&door.class.name), vec![]))
             .child(html!("div", {
                 .class("panel")
                 .child(portrait(index, student))

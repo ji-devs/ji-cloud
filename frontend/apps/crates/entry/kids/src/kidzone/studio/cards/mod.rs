@@ -17,7 +17,7 @@ use shared::domain::module::{
 };
 use std::rc::Rc;
 
-use super::{editor::Editor, Studio};
+use super::{editor::Editor, voice::Voice, Studio};
 
 /// The same number as the server needs before a JIG can be shown to a teacher
 const MIN_ROWS: usize = 2;
@@ -62,10 +62,21 @@ impl Sides {
 
 /// Keeps both a word and a picture for each box, so that nothing is lost when a student tries
 /// another kind of card.
-#[derive(Default)]
 struct Row {
     pub words: [Mutable<String>; 2],
     pub pictures: [Mutable<Option<Image>>; 2],
+    /// What's heard when the card is played. Every card can do without.
+    pub voices: [Rc<Voice>; 2],
+}
+
+impl Default for Row {
+    fn default() -> Self {
+        Self {
+            words: Default::default(),
+            pictures: Default::default(),
+            voices: [(); 2].map(|()| Rc::new(Voice::optional(None))),
+        }
+    }
 }
 
 impl Row {
@@ -92,7 +103,7 @@ impl Row {
 
     fn card(&self, side: usize, sides: Sides) -> Card {
         Card {
-            audio: None,
+            audio: self.voices[side].audio.get_cloned(),
             card_content: if sides.is_picture(side) {
                 CardContent::Image(self.pictures[side].get_cloned())
             } else {
@@ -104,6 +115,7 @@ impl Row {
     fn read(pair: &CardPair) -> Self {
         let row = Self::default();
         for (side, card) in [&pair.0, &pair.1].into_iter().enumerate() {
+            row.voices[side].audio.set(card.audio.clone());
             match &card.card_content {
                 CardContent::Text(word) => row.words[side].set(word.clone()),
                 CardContent::Image(image) => row.pictures[side].set(image.clone()),
@@ -150,13 +162,8 @@ impl Cards {
         }
     }
 
-    pub fn new(young: bool) -> Self {
-        let sides = if young {
-            Sides::Words
-        } else {
-            Sides::WordPicture
-        };
-        Self::with(sides, Vec::new())
+    pub fn new() -> Self {
+        Self::with(Sides::WordPicture, Vec::new())
     }
 
     pub fn open(body: &ModuleBody) -> Option<Self> {

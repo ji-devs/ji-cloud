@@ -15,11 +15,10 @@ use crate::{
         StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
         StudentMePath, StudentMeResponse, StudentPictureQuery, StudentPicturesPath,
         StudentPicturesResponse, StudentRecordingsPath, StudentSignInPath, StudentSignInRequest,
-        StudentSignOutPath, StudentWebPictureRequest, StudentWebPicturesPath,
+        StudentSignOutPath,
     },
     domain::{
         module::body::{Audio, Image},
-        search::WebImageSearchResponse,
         CreateResponse,
     },
     error::EmptyError,
@@ -113,14 +112,6 @@ endpoint!(
 endpoint!(
     /// Look for pictures in Jigzi's library.
     LibraryPictures, Get, StudentLibraryPicturesPath, StudentPictureQuery => StudentPicturesResponse
-);
-endpoint!(
-    /// Look for pictures on the web. Only finds ones that are safe for children.
-    WebPictures, Get, StudentWebPicturesPath, StudentPictureQuery => WebImageSearchResponse
-);
-endpoint!(
-    /// Copy a picture from the web search into Jigzi.
-    AddWebPicture, Post, StudentWebPicturesPath, StudentWebPictureRequest => Image
 );
 endpoint!(
     /// Open a family link. For anyone who has it.

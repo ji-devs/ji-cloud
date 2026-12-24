@@ -5,6 +5,7 @@ use std::{cell::Cell, rc::Rc};
 use components::{
     audio::input::{AudioInput, AudioInputCallbacks, AudioInputMode, AudioInputOptions},
     confirm::Confirm,
+    hebrew_buttons::{HebrewButtons, Kind},
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
     player_popup::{PlayerPopup, PreviewPopupCallbacks},
 };
@@ -529,9 +530,9 @@ impl KidZones {
                 }))
                 .text(".")
             }))
+            .child(HebrewButtons::for_field(Kind::Reveal, "textarea").render(None))
             .child(html!("label", {
                 .class("field")
-                .style("margin-top", "16px")
                 .text("Instructions")
                 .child(html!("textarea" => HtmlTextAreaElement, {
                     .with_node!(area => {
@@ -546,7 +547,6 @@ impl KidZones {
                     })
                 }))
             }))
-            .child(components::kidzone::hebrew_keys::render("textarea"))
             .child(html!("div", {
                 .class("say")
                 .attr("role", "group")

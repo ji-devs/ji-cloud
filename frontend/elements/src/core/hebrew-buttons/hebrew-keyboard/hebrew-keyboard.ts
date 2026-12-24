@@ -37,6 +37,12 @@ export class _ extends LitElement {
                     filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.16));
                     cursor: grab;
                 }
+                @media (max-width: 560px) {
+                    /* the keys have fixed sizes, so shrink them all to fit a phone */
+                    :host {
+                        zoom: 0.62;
+                    }
+                }
                 .main {
                     padding: 12px;
                     display: inline-grid;
@@ -177,8 +183,13 @@ export class _ extends LitElement {
     private onClick = (char: string) => {
         const input = this.deepActiveElementOrWysiwyg() as any;
         if ("setRangeText" in input) {
+            // the browser only applies maxlength to real typing
+            const { value, selectionStart, selectionEnd, maxLength } = input;
+            const length =
+                value.length - (selectionEnd - selectionStart) + char.length;
+            const fits = maxLength < 0 || length <= maxLength;
             input.setRangeText(
-                char,
+                fits ? char : "",
                 input.selectionStart,
                 input.selectionEnd,
                 "end"

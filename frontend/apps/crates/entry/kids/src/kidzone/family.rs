@@ -14,7 +14,7 @@ use web_sys::ShadowRoot;
 use super::{
     aloud::listen,
     api::{self, Refusal},
-    dom::icon,
+    dom::{icon, logo},
 };
 
 #[derive(Clone)]
@@ -85,6 +85,7 @@ impl FamilyPage {
         html!("main", {
             .class("start")
             .class("family")
+            .child(logo())
             .apply(|dom| match view {
                 View::Loading => dom.child(html!("progress", {
                     .attr("aria-label", "Loading")

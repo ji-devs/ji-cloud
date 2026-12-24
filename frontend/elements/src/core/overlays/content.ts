@@ -127,6 +127,10 @@ export class _ extends LitElement {
     @property({ type: Number })
     marginY: number = 0;
 
+    // The element whose size counts, if it isn't this one
+    @property()
+    measure: HTMLElement | undefined;
+
     @property({ type: Boolean, reflect: true })
     styled: boolean = false;
 
@@ -147,6 +151,7 @@ export class _ extends LitElement {
             this.state = createState({
                 target: new Tracker(this.target),
                 content: new Tracker(this),
+                measured: new Tracker(this.measure || this),
                 container: new Tracker(this.container),
                 targetAnchor: this.targetAnchor,
                 contentAnchor: this.contentAnchor,
@@ -261,6 +266,7 @@ interface State {
 interface StateOpts {
     target: Tracker;
     content: Tracker;
+    measured: Tracker;
     container: Tracker;
     contentAnchor: ContentAnchor;
     targetAnchor: Anchor;
@@ -274,7 +280,7 @@ function createState(opts: StateOpts): State {
 
     let lastAnchor: string = "";
 
-    const { target, dispatcher, container, content, strategy } = opts;
+    const { target, dispatcher, container, content, measured, strategy } = opts;
 
     const _recalc = (
         contentAnchor: ContentAnchor,
@@ -293,7 +299,7 @@ function createState(opts: StateOpts): State {
         );
 
         const targetRect = target.domRect;
-        const contentRect = content.domRect;
+        const contentRect = measured.domRect;
 
         /// Horizontal axis
         /// Margin only pushes from opposite sides
@@ -446,7 +452,7 @@ function createState(opts: StateOpts): State {
     const observer = new ResizeObserver(recalc);
 
     target.observe(observer);
-    content.observe(observer);
+    measured.observe(observer);
     container.observe(observer);
 
     //very inefficient, but ResizeObserver doesn't take this into account

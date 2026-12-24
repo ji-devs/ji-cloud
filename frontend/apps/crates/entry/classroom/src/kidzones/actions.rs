@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use components::confirm::Confirm;
+use components::{confirm::Confirm, kidzone::cards};
 use dominator::clone;
 use futures_signals::signal::Mutable;
 use gloo_timers::future::TimeoutFuture;
@@ -15,9 +15,9 @@ use utils::{
     clipboard, paywall,
     routes::{ClassroomRoute, Route},
 };
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{prelude::Closure, JsCast};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlElement;
+use web_sys::{Document, Element, Event, HtmlElement};
 
 use super::{
     api::{self, Refusal},
@@ -132,6 +132,28 @@ impl KidZones {
     pub(super) fn copy_code(self: &Rc<Self>, code: &str) {
         clipboard::write_text(code);
         self.say(format!("Class code {code} copied."));
+    }
+
+    /// Makes the "Copy link" buttons in the preview of the cards work.
+    pub(super) fn copy_links(self: &Rc<Self>, preview: &Document) {
+        let state = Rc::clone(self);
+        let on_click = Closure::<dyn FnMut(Event)>::new(move |e: Event| {
+            // Not `dyn_into`: the preview's elements belong to another window, so it would fail
+            let button = e
+                .target()
+                .map(|target| target.unchecked_into::<Element>())
+                .filter(|target| target.has_attribute(cards::COPY_LINK));
+            let Some(button) = button else {
+                return;
+            };
+            clipboard::write_text(&button.get_attribute(cards::COPY_LINK).unwrap_or_default());
+            state.say(format!(
+                "Link for {} copied.",
+                button.get_attribute(cards::COPY_NAME).unwrap_or_default()
+            ));
+        });
+        let _ = preview
+            .add_event_listener_with_callback("click", on_click.into_js_value().unchecked_ref());
     }
 
     pub(super) fn start_create(self: &Rc<Self>) {

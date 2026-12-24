@@ -52,6 +52,11 @@ export class _ extends LitElement {
     @property({ type: Number })
     marginY: number = 0;
 
+    // Open where the whole content is on the screen, if it fits. Its own size isn't known otherwise,
+    // because of the styles above.
+    @property({ type: Boolean })
+    keepInside: boolean = false;
+
     render() {
         const {
             container,
@@ -74,6 +79,9 @@ export class _ extends LitElement {
                 .targetAnchor=${targetAnchor}
                 .marginX=${marginX}
                 .marginY=${marginY}
+                .measure=${this.keepInside
+                    ? this.firstElementChild
+                    : undefined}
             >
                 <drag-container
                     .disableChildPointer=${this.disableChildPointer}

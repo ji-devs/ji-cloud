@@ -4,7 +4,7 @@
 @media print { :root { --u: calc(210mm / 1190); } }
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #dfe6ee; color: #25272c; font-family: Poppins, Rubik, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { background: #dfe6ee; color: #25272c; font-family: Poppins, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 section { position: relative; width: calc(var(--u) * 1190); height: calc(var(--u) * 1683); overflow: hidden; background: #fff; break-after: page; }
 section:last-child { break-after: auto; }
 @media screen { section + section { margin-top: 16px; } }
@@ -29,3 +29,7 @@ li { display: flex; align-items: center; gap: calc(var(--u) * 14); height: calc(
 li::before { content: counter(step); flex: none; width: calc(var(--u) * 30); height: calc(var(--u) * 30); border-radius: 50%; background: #5b6e78; color: #fff; font-weight: 700; font-size: calc(var(--u) * 19); display: grid; place-items: center; }
 .or { width: calc(var(--u) * 170); margin: calc(var(--u) * 8) 0; border-radius: 99px; background: #e6ecf1; text-align: center; font-weight: 500; }
 .logo { position: absolute; right: 0; bottom: 0; width: calc(var(--u) * 187); }
+button { position: absolute; right: 0; top: calc(var(--u) * 142); padding: 0 calc(var(--u) * 28); height: max(24px, calc(var(--u) * 62)); border: max(1px, calc(var(--u) * 2)) solid #2a66dd; border-radius: 99px; background: #fff; color: #2a66dd; font: 600 max(11px, calc(var(--u) * 22))/1 Poppins, Arial, sans-serif; cursor: pointer; }
+button:hover { background: #f3f8fe; }
+button:focus-visible { outline: 3px solid #0d4fd6; outline-offset: 2px; }
+@media print { button { display: none; } }

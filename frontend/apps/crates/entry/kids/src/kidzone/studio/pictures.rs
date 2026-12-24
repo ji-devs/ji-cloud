@@ -1,13 +1,13 @@
-//! Finding a picture: in Jigzi's library, on the web or on the student's own device.
+//! Finding a picture: in Jigzi's library or on the student's own device.
 
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use dominator::{clone, events, html, with_node, Dom, DomBuilder};
-use futures_signals::signal::{Mutable, SignalExt};
-use shared::{
-    domain::{module::body::Image, search::WebImageSearchItem},
-    media::PngImageFile,
+use futures_signals::{
+    signal::{Mutable, SignalExt},
+    signal_vec::{MutableVec, SignalVecExt},
 };
+use shared::{domain::module::body::Image, media::PngImageFile};
 use utils::{events::Cancel, path::module_image_url};
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
@@ -25,25 +25,16 @@ const MAX_SIDE: f64 = 1440.0;
 const FAILED: &str = "That didn’t work. Check the internet and try again.";
 const NOT_A_PICTURE: &str = "That one can’t be used. Try another picture.";
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Place {
-    Jigzi,
-    Web,
-}
-
-#[derive(Clone)]
-enum Found {
-    Jigzi(Image),
-    Web(WebImageSearchItem),
-}
-
 pub struct Picker {
     /// What to do with the picture that's chosen
     choose: Box<dyn Fn(Image)>,
-    place: Mutable<Place>,
     words: Mutable<String>,
     /// `None` while looking, `Some(None)` if that failed
-    found: Mutable<Option<Option<Vec<Found>>>>,
+    found: Mutable<Option<Option<Rc<MutableVec<Image>>>>>,
+    /// The words that `found` is for: the box may say something else by now
+    searched: RefCell<String>,
+    /// The next page, if there is one
+    next_page: Mutable<Option<u32>>,
     /// Bringing a picture in
     busy: Mutable<bool>,
     error: Mutable<Option<&'static str>>,
@@ -54,9 +45,10 @@ impl Picker {
     pub fn open(studio: &Studio, words: &str, choose: impl Fn(Image) + 'static) {
         let picker = Rc::new(Self {
             choose: Box::new(choose),
-            place: Mutable::new(Place::Jigzi),
             words: Mutable::new(words.to_owned()),
             found: Default::default(),
+            searched: Default::default(),
+            next_page: Default::default(),
             busy: Default::default(),
             error: Default::default(),
         });
@@ -66,38 +58,57 @@ impl Picker {
 
     fn search(self: &Rc<Self>) {
         let state = Rc::clone(self);
-        let (place, words) = (self.place.get(), self.words.get_cloned());
+        let words = self.words.get_cloned();
         self.found.set(None);
+        self.next_page.set(None);
         self.error.set(None);
         spawn_local(async move {
-            let found = match place {
-                Place::Jigzi => api::library_pictures(words.clone())
-                    .await
-                    .map(|found| found.into_iter().map(Found::Jigzi).collect()),
-                // The web has too much of everything to show without knowing what for
-                Place::Web if words.trim().is_empty() => Ok(Vec::new()),
-                Place::Web => api::web_pictures(words.clone())
-                    .await
-                    .map(|found| found.into_iter().map(Found::Web).collect()),
-            };
+            let found = api::library_pictures(words.clone(), 0).await;
             // An answer to an earlier question
-            if place != state.place.get() || words != *state.words.lock_ref() {
+            if words != *state.words.lock_ref() {
                 return;
             }
-            if found.is_err() {
-                state.error.set(Some(FAILED));
-            }
-            state.found.set(Some(found.ok()));
+            state.searched.replace(words);
+            state.found.set(Some(match found {
+                Ok(found) => {
+                    state.next_page.set((found.pages > 1).then_some(1));
+                    Some(Rc::new(MutableVec::new_with_values(found.pictures)))
+                }
+                Err(_) => {
+                    state.error.set(Some(FAILED));
+                    None
+                }
+            }));
         });
     }
 
-    fn take(self: &Rc<Self>, studio: &Rc<Studio>, found: Found) {
-        match found {
-            Found::Jigzi(image) => self.finish(studio, image),
-            Found::Web(item) => self.bring_in(studio, async move {
-                api::add_web_picture(item.url).await.map_err(|_| FAILED)
-            }),
-        }
+    /// Adds the next page of Jigzi's pictures to the ones that are there.
+    fn show_more(self: &Rc<Self>, found: &Rc<MutableVec<Image>>) {
+        let Some(page) = self.next_page.replace(None) else {
+            return;
+        };
+        self.error.set(None);
+        let (state, found) = (Rc::clone(self), Rc::clone(found));
+        let words = self.searched.borrow().clone();
+        spawn_local(async move {
+            let more = api::library_pictures(words, page).await;
+            // Something else was looked for meanwhile
+            if !matches!(&*state.found.lock_ref(), Some(Some(now)) if Rc::ptr_eq(now, &found)) {
+                return;
+            }
+            match more {
+                Ok(more) => {
+                    found.lock_mut().extend(more.pictures);
+                    state
+                        .next_page
+                        .set((page + 1 < more.pages).then_some(page + 1));
+                }
+                Err(_) => {
+                    state.error.set(Some(FAILED));
+                    state.next_page.set(Some(page));
+                }
+            }
+        });
     }
 
     fn bring_in(
@@ -166,8 +177,6 @@ impl Picker {
             }))
             .child(html!("div", {
                 .class("choices")
-                .child(state.render_place(Place::Jigzi, "Jigzi pictures"))
-                .child(state.render_place(Place::Web, "From the web"))
                 .child(state.render_own(studio))
             }))
             .child(html!("p", {
@@ -181,17 +190,25 @@ impl Picker {
                     None => html!("progress", {
                         .attr("aria-label", "Looking for pictures")
                     }),
-                    Some(Some(found)) if found.is_empty() => html!("p", {
-                        .text(match state.place.get() {
-                            Place::Web if state.words.lock_ref().trim().is_empty() => "Type what you’re looking for.",
-                            _ => "No pictures here. Try another word.",
-                        })
+                    Some(Some(found)) if found.lock_ref().is_empty() => html!("p", {
+                        .text("No pictures here. Try another word.")
                     }),
                     Some(Some(found)) => html!("div", {
-                        .class("found")
-                        .children(found.into_iter().enumerate().map(|(i, found)| {
-                            state.render_found(&studio, found, i + 1)
+                        .class("results")
+                        .child(html!("div", {
+                            .class("found")
+                            .children_signal_vec(found.signal_vec_cloned().enumerate().map(clone!(state, studio => move |(i, found)| {
+                                state.render_found(&studio, found, i.get().unwrap_or_default() + 1)
+                            })))
                         }))
+                        .child_signal(state.next_page.signal().map(clone!(state => move |next| {
+                            next.map(|_| html!("button", {
+                                .class("text-button")
+                                .attr("type", "button")
+                                .text("More pictures")
+                                .event(clone!(state, found => move |_: events::Click| state.show_more(&found)))
+                            }))
+                        })))
                     }),
                 })
             })))
@@ -200,22 +217,6 @@ impl Picker {
                 .attr("type", "button")
                 .text("Close")
                 .event(clone!(studio => move |_: events::Click| studio.window.set(None)))
-            }))
-        })
-    }
-
-    fn render_place(self: &Rc<Self>, place: Place, label: &str) -> Dom {
-        let state = self;
-        html!("button", {
-            .class("choice")
-            .attr("type", "button")
-            .attr_signal("aria-pressed", state.place.signal().map(move |now| {
-                Some(if now == place { "true" } else { "false" })
-            }))
-            .text(label)
-            .event(clone!(state => move |_: events::Click| {
-                state.place.set(place);
-                state.search();
             }))
         })
     }
@@ -252,14 +253,9 @@ impl Picker {
         })
     }
 
-    fn render_found(self: &Rc<Self>, studio: &Rc<Studio>, found: Found, number: usize) -> Dom {
+    fn render_found(self: &Rc<Self>, studio: &Rc<Studio>, image: Image, number: usize) -> Dom {
         let state = self;
-        let address = match &found {
-            Found::Jigzi(image) => {
-                module_image_url(image.lib, image.kind, PngImageFile::Thumbnail, image.id)
-            }
-            Found::Web(item) => item.thumbnail_url.to_string(),
-        };
+        let address = module_image_url(image.lib, image.kind, PngImageFile::Thumbnail, image.id);
         html!("button", {
             .attr("type", "button")
             .attr("aria-label", &format!("Picture {number}"))
@@ -270,7 +266,7 @@ impl Picker {
                 .attr("src", &address)
             }))
             .event(clone!(state, studio => move |_: events::Click| {
-                state.take(&studio, found.clone());
+                state.finish(&studio, image.clone());
             }))
         })
     }

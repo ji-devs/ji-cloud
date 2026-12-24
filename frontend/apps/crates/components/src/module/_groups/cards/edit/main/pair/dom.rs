@@ -22,7 +22,8 @@ pub fn render<RawData: RawDataExt, E: ExtraExt>(state: Rc<MainPair<RawData, E>>)
                     kind: Kind::Full,
                     on_open_toggle: Box::new(clone!(state => move |is_open| {
                         state.hebrew_buttons_open.set_neq(is_open);
-                    }))
+                    })),
+                    ..Default::default()
                 }).render(Some("hebrew-buttons"))
             })
         })))

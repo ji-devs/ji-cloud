@@ -1,4 +1,4 @@
-//! Pictures and recordings for the JIGs that students make: their own, Jigzi's library and the web.
+//! Pictures and recordings for the JIGs that students make: their own and Jigzi's library.
 
 use actix_web::{
     web::{Data, Json, Payload, Query, ServiceConfig},
@@ -6,17 +6,15 @@ use actix_web::{
 };
 use futures::TryStreamExt;
 use image::io::Reader;
-use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::student, ApiEndpoint, PathParts},
     domain::{
         audio::AudioId,
         image::{ImageFileKind, ImageId, ImageSize},
         module::body::{Audio, Image},
-        search::{ImageType, WebImageSearchResponse},
         student::StudentPicturesResponse,
     },
-    media::{FileKind, MediaLibrary, PngImageFile},
+    media::{FileKind, MediaLibrary},
 };
 use sqlx::PgPool;
 use std::io::Cursor;
@@ -25,7 +23,7 @@ use crate::{
     db::{self, student_media},
     error::{StudentJig as Error, Upload},
     extractor::TokenStudent,
-    image_ops::{generate_images, MediaKind},
+    image_ops::generate_images,
     service::{s3, ServiceData},
 };
 
@@ -36,8 +34,6 @@ const MAX_RECORDING_BYTES: usize = 3 * 1024 * 1024;
 /// A small file can unpack into an enormous picture
 const MAX_PICTURE_PIXELS: u64 = 16_000_000;
 const PICTURES_PER_PAGE: u32 = 40;
-/// The only site that web search finds pictures on
-const WEB_PICTURE_HOST: &str = "pixabay.com";
 
 /// Makes the three sizes. Writing the picture anew also leaves out anything hidden in the file,
 /// such as where a photo was taken.
@@ -130,11 +126,12 @@ async fn library(
     _student: TokenStudent,
     query: Query<<student::LibraryPictures as ApiEndpoint>::Req>,
 ) -> Result<Json<StudentPicturesResponse>, Error> {
-    let (ids, _, _) = algolia
+    let (ids, pages, _) = algolia
         .search_image(
             &query.q,
-            Some(ImageSize::Sticker),
+            // Every kind, as in the teachers' picture search
             None,
+            Some(query.page),
             None,
             Some(true),
             &[],
@@ -155,47 +152,7 @@ async fn library(
         })
         .try_collect()
         .await?;
-    Ok(Json(StudentPicturesResponse { pictures }))
-}
-
-async fn web(
-    settings: Data<RuntimeSettings>,
-    _student: TokenStudent,
-    query: Query<<student::WebPictures as ApiEndpoint>::Req>,
-) -> Result<Json<WebImageSearchResponse>, Error> {
-    Ok(Json(match &settings.pixabay_search_key {
-        Some(key) => crate::image_search::get_images(&query.q, Some(ImageType::All), key).await?,
-        None => WebImageSearchResponse { images: Vec::new() },
-    }))
-}
-
-/// The server fetches this address, so it mustn't be one that a visitor makes up.
-fn is_from_search(url: &url::Url) -> bool {
-    url.scheme() == "https"
-        && url.host_str().is_some_and(|host| {
-            host == WEB_PICTURE_HOST || host.ends_with(&format!(".{WEB_PICTURE_HOST}"))
-        })
-}
-
-/// Copies a picture from the web search into Jigzi, so that it goes on working.
-async fn add_web(
-    db: Data<PgPool>,
-    s3: ServiceData<s3::Client>,
-    _student: TokenStudent,
-    req: Json<<student::AddWebPicture as ApiEndpoint>::Req>,
-) -> Result<Json<Image>, Error> {
-    if !is_from_search(&req.url) {
-        return Err(Error::BadRequest("Not a picture from the search".into()));
-    }
-    let (id, kind, _) = db::media::create(&db, &s3, &req.url.to_string()).await?;
-    Ok(Json(Image {
-        id: ImageId(id),
-        lib: MediaLibrary::Web,
-        kind: match kind {
-            MediaKind::GifAnimation => ImageFileKind::Gif,
-            _ => ImageFileKind::Png,
-        },
-    }))
+    Ok(Json(StudentPicturesResponse { pictures, pages }))
 }
 
 pub fn configure(cfg: &mut ServiceConfig) {
@@ -212,20 +169,12 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <student::LibraryPictures as ApiEndpoint>::Path::PATH,
         student::LibraryPictures::METHOD.route().to(library),
-    )
-    .route(
-        <student::WebPictures as ApiEndpoint>::Path::PATH,
-        student::WebPictures::METHOD.route().to(web),
-    )
-    .route(
-        <student::AddWebPicture as ApiEndpoint>::Path::PATH,
-        student::AddWebPicture::METHOD.route().to(add_web),
     );
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{is_from_search, is_mp3};
+    use super::is_mp3;
 
     #[test]
     fn recordings_are_mp3() {
@@ -233,21 +182,6 @@ mod tests {
         assert!(is_mp3(&[0xFF, 0xFB, 0x90]));
         for other in [&b""[..], &[0xFF], &[0xFF, 0xD8, 0xFF], b"<html>", b"OggS"] {
             assert!(!is_mp3(other), "{other:?}");
-        }
-    }
-
-    #[test]
-    fn only_fetches_from_the_search_site() {
-        for (url, ok) in [
-            ("https://pixabay.com/get/a.jpg", true),
-            ("https://cdn.pixabay.com/photo/a.jpg", true),
-            ("http://pixabay.com/get/a.jpg", false),
-            ("https://notpixabay.com/a.jpg", false),
-            ("https://pixabay.com.example.org/a.jpg", false),
-            ("https://pixabay.com@169.254.169.254/a.jpg", false),
-            ("https://localhost/a.jpg", false),
-        ] {
-            assert_eq!(is_from_search(&url.parse().unwrap()), ok, "{url}");
         }
     }
 }

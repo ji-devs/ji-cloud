@@ -13,7 +13,7 @@
     min-height: 70vh;
     background: #fff;
     color: var(--text);
-    font: 16px/1.5 Poppins, Rubik, sans-serif;
+    font: 16px/1.5 Poppins, Arial, sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
@@ -108,9 +108,7 @@ dialog h3 { margin: 20px 0 4px; color: var(--heading); }
 .note, .hint { margin: 6px 8px; font-size: 15px; color: var(--dim); }
 .error { margin: 12px 8px 0; color: var(--red); font-weight: 500; }
 
-.hebrew-toggle { display: block; margin: 10px 0 6px auto; padding: 0 10px; border: 1.5px solid var(--action); border-radius: 8px; color: var(--action); font-size: 14px; }
-.keys { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.keys button { width: 44px; border-radius: 8px; background: var(--pale); font: 500 20px Rubik, sans-serif; }
+hebrew-buttons { display: flex; justify-content: flex-end; margin: 10px 8px 0; }
 
 fieldset { margin: 18px 0 0; padding: 0; border: 0; }
 legend { padding: 0 0 8px; color: var(--action); font-weight: 500; }
@@ -131,17 +129,20 @@ dialog dd { overflow-wrap: anywhere; }
 
 .sheet { display: block; width: 100%; height: 54dvh; margin-top: 12px; border: 0; border-radius: 12px; background: #dfe6ee; }
 
-.roster li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.roster li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto auto; align-items: center; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .roster img { width: 44px; }
+.roster .text-button { min-width: 36px; }
 .roster input { width: 100%; min-height: 44px; padding: 4px 6px; border: 1.5px solid var(--line); border-radius: 8px; }
 .roster span { padding-inline-start: 8px; color: var(--dim); }
 .add { margin-top: 16px; padding-top: 8px; border-top: 1.5px solid var(--line); }
 
-.slide { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; justify-items: center; gap: 8px; min-height: 260px; padding: 16px 8px; border-radius: 16px; background: #cfe0ff; }
+.slide { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; justify-items: center; gap: 8px; height: calc(min(36dvh, 260px) + 32px); padding: 16px 8px; border-radius: 16px; background: #cfe0ff; }
 .slide img { max-width: 100%; height: min(36dvh, 260px); object-fit: contain; border-radius: 12px; }
 .sample-card { width: 100%; aspect-ratio: 1190 / 334; border: 0; border-radius: 12px; pointer-events: none; }
 .turn { font-size: 26px; color: var(--ink); }
 .tour { text-align: center; }
+.words { display: grid; }
+.words > div { grid-area: 1 / 1; }
 .tour h3 { font-size: 26px; font-weight: 800; }
 .tour p { margin: 10px 0; }
 
@@ -151,7 +152,7 @@ dialog dd { overflow-wrap: anywhere; }
     dialog { padding: 22px 18px; }
     .codes { gap: 10px; }
     dialog dl div { grid-template-columns: 1fr; gap: 0; }
-    .roster li { grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .roster li { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
     .roster li > button:first-of-type { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
