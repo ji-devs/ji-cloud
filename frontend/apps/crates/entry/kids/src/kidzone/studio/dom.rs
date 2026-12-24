@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use components::kidzone::{
-    hebrew_keys,
-    student_jig::{activity_picture, render_player},
+use components::{
+    hebrew_buttons::{HebrewButtons, Kind},
+    kidzone::student_jig::{activity_picture, render_player},
 };
 use dominator::{clone, events, html, with_node, Dom, DomBuilder, EventOptions};
 use futures_signals::{
@@ -21,11 +21,16 @@ use web_sys::{HtmlDialogElement, HtmlElement, HtmlInputElement, HtmlTextAreaElem
 use super::{Step, Studio, Window};
 use crate::kidzone::{
     aloud::said,
-    dom::{heading, icon},
+    dom::{heading, icon, top_bar},
 };
 
 /// The box that the Hebrew keyboard types into
-pub(super) const TYPING: &str = ".typing";
+const TYPING: &str = ".typing";
+
+/// Opens the Hebrew keyboard. Without Sefaria and Dicta, which are other sites.
+pub(super) fn hebrew_button() -> Dom {
+    HebrewButtons::for_field(Kind::KeyboardOnly, TYPING).render(None)
+}
 
 impl Studio {
     pub(in crate::kidzone) fn render(self: &Rc<Self>) -> Dom {
@@ -39,10 +44,8 @@ impl Studio {
                     e.prevent_default();
                 }
             }))
-            .child(html!("header", {
-                .class("wide")
-                .class("top")
-                .child(html!("button", {
+            .child(top_bar(None, vec![
+                html!("button", {
                     .class("pill")
                     .attr("type", "button")
                     .prop_signal("disabled", state.is_busy())
@@ -52,15 +55,15 @@ impl Studio {
                         _ => "Back",
                     }))
                     .event(clone!(state => move |_: events::Click| state.back()))
-                }))
-                .child(html!("ol", {
+                }),
+                html!("ol", {
                     .class("steps")
                     .attr("aria-label", "Steps")
                     .child(state.render_step(Step::Choose, 1, "Choose"))
                     .child(state.render_step(Step::Make, 2, "Make"))
                     .child(state.render_step(Step::Say, 3, "Say it"))
-                }))
-            }))
+                }),
+            ]))
             .child_signal(state.step.signal().map(clone!(state => move |step| {
                 Some(match step {
                     Step::Choose => state.render_choose(),
@@ -226,7 +229,7 @@ impl Studio {
                         .apply(remember_typing)
                     }))
                 }))
-                .child(hebrew_keys::render(TYPING))
+                .child(hebrew_button())
             )
             .child(state.render_error())
             .child(html!("div", {

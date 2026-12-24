@@ -36,7 +36,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
     global (admin-curated, tagged, searchable through Algolia), user (one user's own files) and web (imported by URL).
 
 !!! note "Thumbnails share the bucket"
-    [module](../product/glossary.md#module) screenshots land in `screenshot/{asset}/{module}/full.jpg` and `thumb.jpg`.
+    [module](../product/glossary.md#module) screenshots land in `screenshot/{asset}/{module}/full.jpg` and `thumb.jpg`. Anyone can open them, so JIGs that students make never get one. Their cards show the activity itself, opened with the viewer's pass and `screenshot=true` (`first_screen` in `frontend/apps/crates/components/src/kidzone/student_jig.rs`).
 
 ## Images made with AI
 

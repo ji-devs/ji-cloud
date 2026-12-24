@@ -7,7 +7,7 @@ use components::{
     confirm::Confirm,
     kidzone::{
         cards,
-        student_jig::{activity_picture, feedback_contents, render_player, sticker_picture},
+        student_jig::{feedback_contents, first_screen, render_player, sticker_picture},
     },
 };
 use dominator::{clone, events, html, with_node, Dom};
@@ -418,7 +418,9 @@ impl KidZones {
                 .attr("type", "button")
                 .attr("aria-label", &format!("Play {} by {student}", creation.title))
                 .prop_signal("disabled", state.busy.signal())
-                .child(activity_picture(creation.kind))
+                .apply(|dom| first_screen(dom, creation_id, creation.kind, async move {
+                    api::play_creation(id, creation_id).await.ok().map(|play| play.url)
+                }))
                 .child(icon("fa-solid fa-play"))
                 .event(clone!(state, creation => move |_: events::Click| {
                     state.watch(id, &creation, false);

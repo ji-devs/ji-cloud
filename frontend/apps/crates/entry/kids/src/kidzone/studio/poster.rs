@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use components::kidzone::hebrew_keys;
 use dominator::{clone, events, html, with_node, Dom};
 use futures_signals::{
     map_ref,
@@ -21,7 +20,7 @@ use shared::domain::module::{
 use web_sys::HtmlInputElement;
 
 use super::{
-    dom::{remember_typing, TYPING},
+    dom::{hebrew_button, remember_typing},
     editor::Editor,
     scene::{self, AREA_LIMITS},
     voice::Voice,
@@ -149,7 +148,7 @@ impl Editor for Poster {
                         .apply(remember_typing)
                     }))
                 }))
-                .child(hebrew_keys::render(TYPING)))
+                .child(hebrew_button()))
             .child(html!("div", {
                 .class("field")
                 .text("What does your poster say?")

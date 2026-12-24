@@ -681,7 +681,6 @@ dependencies = [
  "serde_json",
  "shared",
  "tracing-common",
- "url",
  "utils",
  "uuid",
  "wasm-bindgen",

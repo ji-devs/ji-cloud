@@ -35,9 +35,8 @@ pub trait Editor {
 
 /// To make a new activity.
 pub fn new(kind: ModuleKind, age: ClassAgeRange) -> Option<Rc<dyn Editor>> {
-    let young = age == ClassAgeRange::UpToSix;
     Some(match kind {
-        kind if cards::is_card_activity(kind) => Rc::new(Cards::new(young)),
+        kind if cards::is_card_activity(kind) => Rc::new(Cards::new()),
         ModuleKind::Poster => Rc::new(Poster::default()),
         ModuleKind::TappingBoard => Rc::new(Places::new(Asks::Nothing)),
         ModuleKind::FindAnswer => Rc::new(Places::new(Asks::Questions)),

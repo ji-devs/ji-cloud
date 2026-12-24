@@ -40,10 +40,20 @@ pub fn get() -> Option<String> {
     PASS.with(|pass| pass.get().cloned())
 }
 
+/// The pass in a player's address from the API.
+pub fn from_address(address: &str) -> Option<&str> {
+    address.split_once(PREFIX).map(|(_, pass)| pass)
+}
+
 /// Hands this page's pass on to a page it embeds, which is then for a student too.
 pub fn add_to(url: &web_sys::Url) {
     if let Some(pass) = get() {
-        url.search_params().set("is_student", "true");
-        url.set_hash(&format!("{PREFIX}{pass}"));
+        add_pass_to(url, &pass);
     }
+}
+
+/// Hands a pass on to a page this one embeds.
+pub fn add_pass_to(url: &web_sys::Url, pass: &str) {
+    url.search_params().set("is_student", "true");
+    url.set_hash(&format!("{PREFIX}{pass}"));
 }

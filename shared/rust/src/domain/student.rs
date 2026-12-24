@@ -446,6 +446,9 @@ pub struct StudentJigListResponse {
 pub struct StudentPictureQuery {
     /// The words the student typed
     pub q: String,
+    /// Which page of Jigzi's pictures, from 0. The web has only one.
+    #[serde(default)]
+    pub page: u32,
 }
 
 /// Pictures that can go straight into a JIG.
@@ -454,14 +457,9 @@ pub struct StudentPictureQuery {
 pub struct StudentPicturesResponse {
     /// The pictures
     pub pictures: Vec<Image>,
-}
-
-/// Copies a picture from the web search into Jigzi.
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct StudentWebPictureRequest {
-    /// The picture's address, as the search gave it
-    pub url: url::Url,
+    /// How many pages there are
+    #[serde(default)]
+    pub pages: u32,
 }
 
 /// Create or save a student's JIG. Saving makes it a draft again.
@@ -496,7 +494,6 @@ pub fn validate_jig_title(title: &str) -> Option<String> {
 make_path_parts!(FamilyLinkPath => "/v1/family");
 make_path_parts!(StudentPicturesPath => "/v1/kids/pictures");
 make_path_parts!(StudentLibraryPicturesPath => "/v1/kids/pictures/library");
-make_path_parts!(StudentWebPicturesPath => "/v1/kids/pictures/web");
 make_path_parts!(StudentRecordingsPath => "/v1/kids/recordings");
 make_path_parts!(StudentJigsPath => "/v1/kids/jigs");
 make_path_parts!(StudentJigPath => "/v1/kids/jigs/{}" => JigId);

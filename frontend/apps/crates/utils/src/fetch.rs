@@ -193,6 +193,31 @@ pub trait ApiEndpointExt {
         }
     }
 
+    /**** WITH A STUDENT JIG'S PASS ****/
+    // for a page that holds a pass without having been opened with it: see `jig_pass`
+    async fn api_with_jig_pass(
+        pass: &str,
+        path: Self::Path,
+        data: Option<Self::Req>,
+    ) -> ApiResult<Self::Res, Self::Err> {
+        let (url, data) = api_get_query(&path.get_filled(), Self::EXT_METHOD, data);
+        let headers = [(JIG_PASS_HEADER, pass)];
+
+        let Ok(res) =
+            fetch_with_headers_and_data(&url, Self::EXT_METHOD.as_str(), false, &headers, data)
+                .await
+        else {
+            return Err(FetchError::Connection);
+        };
+
+        if res.ok() {
+            Self::res_to_json(res).await
+        } else {
+            let res: Result<ApiError<Self::Err>, _> = Self::res_to_json(res).await;
+            error_response_to_err(res)
+        }
+    }
+
     /**** WITH BEARER TOKEN ****/
     async fn api_with_token(
         token: &str,

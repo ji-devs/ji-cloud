@@ -8,16 +8,14 @@ use shared::{
         class::{GivenJigId, StudentId},
         jig::{codes::instance::PlayerSessionInstanceResponse, JigId},
         module::body::{Audio, Image},
-        search::WebImageSearchItem,
         student::{
             CardSignInPath, CardSignInRequest, EntryCodePath, EntryCodeRequest, EntryCodeResponse,
             FamilyJig, FamilyLinkPath, FamilyLinkRequest, FamilyToken, StudentGivenJig,
             StudentGivenPath, StudentGivenPlayPath, StudentJig, StudentJigListResponse,
             StudentJigPath, StudentJigPlay, StudentJigPlayPath, StudentJigSaveRequest,
             StudentJigSubmitPath, StudentJigsPath, StudentLibraryPicturesPath, StudentMe,
-            StudentMePath, StudentPictureQuery, StudentPicturesPath, StudentRecordingsPath,
-            StudentSignInPath, StudentSignInRequest, StudentSignOutPath, StudentWebPictureRequest,
-            StudentWebPicturesPath,
+            StudentMePath, StudentPictureQuery, StudentPicturesPath, StudentPicturesResponse,
+            StudentRecordingsPath, StudentSignInPath, StudentSignInRequest, StudentSignOutPath,
         },
     },
 };
@@ -128,24 +126,13 @@ pub async fn play_jig(id: JigId) -> Result<StudentJigPlay> {
     call!(student::PlayJig, StudentJigPlayPath(id), None)
 }
 
-pub async fn library_pictures(q: String) -> Result<Vec<Image>> {
-    let query = StudentPictureQuery { q };
+pub async fn library_pictures(q: String, page: u32) -> Result<StudentPicturesResponse> {
+    let query = StudentPictureQuery { q, page };
     call!(
         student::LibraryPictures,
         StudentLibraryPicturesPath(),
         Some(query)
     )
-    .map(|res| res.pictures)
-}
-
-pub async fn web_pictures(q: String) -> Result<Vec<WebImageSearchItem>> {
-    let query = StudentPictureQuery { q };
-    call!(student::WebPictures, StudentWebPicturesPath(), Some(query)).map(|res| res.images)
-}
-
-pub async fn add_web_picture(url: url::Url) -> Result<Image> {
-    let req = StudentWebPictureRequest { url };
-    call!(student::AddWebPicture, StudentWebPicturesPath(), Some(req))
 }
 
 pub async fn upload_picture(picture: &Blob) -> Result<Image> {

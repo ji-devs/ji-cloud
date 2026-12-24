@@ -5,7 +5,9 @@ use std::{cell::RefCell, rc::Rc};
 use components::{
     kidzone::{
         art, cards,
-        student_jig::{activity_picture, feedback_contents, feedback_words, render_player},
+        student_jig::{
+            activity_picture, feedback_contents, feedback_words, first_screen, render_player,
+        },
     },
     module::_common::thumbnail::{ModuleThumbnail, ThumbnailFallback},
 };
@@ -32,7 +34,7 @@ use super::{
     actions::CODE_DIGITS,
     aloud::{listen, said, speaker},
     api::{self, Refusal},
-    dom::{icon, wordmark},
+    dom::{icon, top_bar},
     state::{KidZone, Screen},
     studio::Studio,
 };
@@ -207,16 +209,7 @@ impl KidZone {
         let me = &home.me;
         html!("main", {
             .class("zone")
-            .child(html!("header", {
-                .class("wide")
-                .class("top")
-                .child(wordmark())
-                .child(html!("span", {
-                    .class("class-name")
-                    .attr("dir", "auto")
-                    .text(&me.class_name)
-                }))
-                .child(html!("div", {
+            .child(top_bar(Some(&me.class_name), vec![html!("div", {
                     .class("hi")
                     .child(html!("img", {
                         .attr("alt", "")
@@ -235,8 +228,7 @@ impl KidZone {
                             state.sign_out();
                         }))
                     }))
-                }))
-            }))
+                })]))
             .child(html!("section", {
                 .class("wide")
                 .attr("aria-labelledby", "from-teacher")
@@ -363,11 +355,17 @@ impl KidZone {
             StudentJigState::Approved => "✓ Approved",
         };
         html!("li", {
-            // No screenshot, as other JIGs have: this one is private
             .child(html!("div", {
                 .class("picture")
                 .class("activity")
-                .child(activity_picture(jig.kind))
+                // One that isn't finished has nothing to show, or not enough to open
+                .apply(|dom| if jig.complete {
+                    first_screen(dom, id, jig.kind, async move {
+                        api::play_jig(id).await.ok().map(|play| play.url)
+                    })
+                } else {
+                    dom.child(activity_picture(jig.kind))
+                })
             }))
             .child(html!("h3", {
                 .attr("dir", "auto")

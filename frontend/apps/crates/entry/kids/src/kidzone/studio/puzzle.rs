@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use components::kidzone::hebrew_keys;
 use dominator::{clone, events, html, with_node, Dom};
 use futures_signals::{
     signal::{LocalBoxSignal, Mutable, SignalExt},
@@ -30,7 +29,7 @@ use word_puzzles_common::{
 };
 
 use super::{
-    dom::{focus_new, pressed, remember_typing, TYPING},
+    dom::{focus_new, hebrew_button, pressed, remember_typing},
     editor::Editor,
     Studio,
 };
@@ -363,7 +362,7 @@ impl Editor for Puzzle {
                     }))
                 }))
             })))
-            .child(hebrew_keys::render(TYPING))
+            .child(hebrew_button())
             .child_signal(state.made.signal_ref(|made| {
                 match (&made.word_search, &made.crossword) {
                     (Some(layout), _) => Some(render_word_search(made, layout)),

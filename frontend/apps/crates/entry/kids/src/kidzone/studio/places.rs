@@ -3,7 +3,6 @@
 
 use std::rc::Rc;
 
-use components::kidzone::hebrew_keys;
 use dominator::{clone, events, html, with_node, Dom};
 use futures_signals::{
     map_ref,
@@ -22,7 +21,7 @@ use shared::domain::module::{
 use web_sys::{HtmlElement, HtmlInputElement};
 
 use super::{
-    dom::{focus_new, pressed, remember_typing, TYPING},
+    dom::{focus_new, hebrew_button, pressed, remember_typing},
     editor::Editor,
     scene::{self, Point, AREA_LIMITS},
     voice::Voice,
@@ -368,7 +367,7 @@ impl Editor for Places {
                     }))
                 }))
             })))
-            .apply_if(!studio.young, |dom| dom.child(hebrew_keys::render(TYPING)))
+            .apply_if(!studio.young, |dom| dom.child(hebrew_button()))
         })
     }
 

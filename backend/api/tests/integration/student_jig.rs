@@ -679,10 +679,8 @@ async fn picture_routes_need_a_student(
 ) -> anyhow::Result<()> {
     let (api, _, _) = setup(pool_opts, conn_opts).await?;
     for (method, path) in [
-        (M::GET, "/v1/kids/pictures/web?q=cat"),
         (M::GET, "/v1/kids/pictures/library?q=cat"),
         (M::POST, "/v1/kids/pictures"),
-        (M::POST, "/v1/kids/pictures/web"),
         (M::POST, "/v1/kids/recordings"),
     ] {
         for who in [None, Some(RIVKA)] {
