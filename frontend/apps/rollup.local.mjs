@@ -23,6 +23,27 @@ console.info(`*********************`);
 console.info(`** BUILDING ${APP_NAME} **`);
 console.info(`*********************`);
 
+// Students sign in with a cookie. Browsers don't keep one that another site sets, such as the sandbox
+// API for a page on localhost, so the student pages reach the API through this server instead.
+const API_PROXY = "/local-api";
+const env = getEnv();
+const apiUrl = env.LOCAL_API_URL || "http://localhost:8080";
+if (APP_NAME === "kids") {
+    env.LOCAL_API_URL = API_PROXY;
+}
+
+/** Makes the API's cookies belong to localhost */
+function localCookies(headers) {
+    const cookies = headers["set-cookie"];
+    if (!cookies) {
+        return headers;
+    }
+    return {
+        ...headers,
+        "set-cookie": [cookies].flat().map((cookie) => cookie.replace(/;\s*(Domain=[^;]*|Secure)/gi, "")),
+    };
+}
+
 const watchPatterns = [
     `./crates/entry/**/_common/**`,
     `./crates/utils/**`,
@@ -78,7 +99,7 @@ export default [
                 transformMixedEsModules: true,
             }),
 
-            injectProcessEnv(getEnv()),
+            injectProcessEnv(env),
 
             // serve({
             //     contentBase: `dist/`,
@@ -106,6 +127,11 @@ export default [
                 port: APP_PORT,
                 // enable next line to serve on the network
                 host: '0.0.0.0',
+                proxy: [{
+                    from: API_PROXY,
+                    to: apiUrl,
+                    opts: { replyOptions: { rewriteHeaders: localCookies } },
+                }],
                 extend: fp(async (server) => {
                     server.setNotFoundHandler((req, res) => {
                         const app = get_app_name(req.url);
