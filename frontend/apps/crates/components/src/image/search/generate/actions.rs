@@ -35,15 +35,30 @@ const STR_IMAGE_ADDED: &str = "Image added, and saved in My recent";
 const STR_IMAGE_SAVED: &str = "Saved in My recent. Drag it to where you want it.";
 
 impl ImageGenerate {
-    /// Opens the description, filled in from what was searched for (unless it already was, so
-    /// changes to it are kept).
+    /// Opens the last pictures made, if none was used. Otherwise, or after a new search, opens
+    /// the description, filled in from what was searched for (unless it already was, so changes
+    /// to it are kept).
     pub(super) fn open(&self, query: &str) {
         let query = query.trim();
         if !query.is_empty() && *self.prompt_query.borrow() != query {
             *self.prompt_query.borrow_mut() = query.to_string();
             self.prompt.set(query.to_string());
+            self.made.set(None);
         }
-        self.show(GenerateStep::Describe);
+        self.show(match self.made.lock_ref().is_some() {
+            true => GenerateStep::Results,
+            false => GenerateStep::Describe,
+        });
+    }
+
+    /// From the description back to the last pictures made, if any, and otherwise to the search.
+    pub(super) fn back(&self) {
+        let to_results =
+            self.step.get() == GenerateStep::Describe && self.made.lock_ref().is_some();
+        self.show(match to_results {
+            true => GenerateStep::Results,
+            false => GenerateStep::Closed,
+        });
     }
 
     /// Goes to a step, dropping whatever was loading.
@@ -62,15 +77,21 @@ impl ImageGenerate {
             shape: state.shape.get(),
             transparent: state.transparent.get(),
         };
+        let summary = format!(
+            "“{}” · {} · {}",
+            req.prompt.trim(),
+            req.style.label(),
+            req.shape.label()
+        );
         state.show(GenerateStep::Drawing);
-        state.made.set(None);
-        state.picked.set_neq(0);
 
         state.loader.load(clone!(state => async move {
             let (res, status) = Generate::api_with_auth_status(ImageGenerationPath(), Some(req)).await;
             side_effect_status_code(status).await;
             match res {
                 Ok(made) => {
+                    state.picked.set_neq(0);
+                    state.summary.set(summary);
                     state.made.set(Some(Rc::new(made)));
                     state.step.set(GenerateStep::Results);
                 }
@@ -105,6 +126,7 @@ impl ImageGenerate {
             state.saving.set(false);
             match res {
                 Ok(res) => {
+                    state.made.set(None);
                     state.step.set(GenerateStep::Closed);
                     toasts::success(match (state.background, search.callbacks.on_select.is_some()) {
                         (true, _) => STR_BACKGROUND_APPLIED,

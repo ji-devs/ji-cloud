@@ -35,7 +35,10 @@ pub struct ImageGenerate {
     pub(super) style: Mutable<ImageGenerationStyle>,
     pub(super) shape: Mutable<ImageGenerationShape>,
     pub(super) transparent: Mutable<bool>,
+    /// The last pictures made, kept until one is used or others are made
     pub(super) made: Mutable<Option<Rc<ImageGenerateResponse>>>,
+    /// What the pictures were asked to be
+    pub(super) summary: Mutable<String>,
     pub(super) picked: Mutable<usize>,
     /// The picked image is being saved
     pub(super) saving: Mutable<bool>,
@@ -58,6 +61,7 @@ impl ImageGenerate {
             // a background fills the screen; an image is usually a sticker
             transparent: Mutable::new(!background),
             made: Mutable::new(None),
+            summary: Mutable::new(String::new()),
             picked: Mutable::new(0),
             saving: Mutable::new(false),
             error: Mutable::new(None),

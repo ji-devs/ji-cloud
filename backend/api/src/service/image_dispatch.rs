@@ -30,11 +30,15 @@
 //! Pictures never pass through this API on the way to a service: each takes a URL it fetches
 //! itself (Gemini fetches at most [`gemini::MAX_URL_BYTES`]).
 
-use futures::future::{join_all, select, Either};
+use futures::stream::{FuturesUnordered, StreamExt};
 use ji_core::settings::RuntimeSettings;
 use serde_json::{json, Value};
 use shared::domain::image::generate::ImageGenerationModel;
-use std::{fmt::Write as _, time::Duration};
+use std::{
+    fmt::Write as _,
+    sync::atomic::{AtomicI64, Ordering},
+    time::Duration,
+};
 
 use crate::service::{
     gemini::{self, Gemini, GeminiApi, GeminiEdit, GeminiOutput, ImageSize},
@@ -233,7 +237,11 @@ pub struct MadeImage {
 }
 
 /// How long a call for one of several pictures may take before it's started again
-const SLOW_CALL: Duration = Duration::from_secs(12);
+const SLOW_CALL: Duration = Duration::from_secs(8);
+/// How many times a call for one of several pictures may be started
+const MAX_ATTEMPTS: u8 = 3;
+/// How long to wait for all of several pictures, once there's at least one
+const PATIENCE: Duration = Duration::from_secs(30);
 /// The wait before trying a failed call again
 const RETRY_PAUSE: Duration = Duration::from_millis(1200);
 
@@ -430,7 +438,8 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
 
     /// Create `n` brand-new pictures from `prompt` to choose from (Recraft), in the shape nearest
     /// `width` × `height`, as the service drew them. `transparent` removes their backgrounds.
-    /// They're made side by side, each step as in [`make_hosted`]; one that fails is left out.
+    /// They're made side by side, each step as in [`make_hosted`]; one that fails, or isn't ready
+    /// within [`PATIENCE`], is left out.
     ///
     /// # Errors
     ///
@@ -455,28 +464,34 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
             aspect_ratio: nearest_aspect_ratio(width, height, CREATE_ASPECT_RATIOS).to_owned(),
             model,
         };
-        let made = join_all((0..n).map(|_| async {
-            let (drawn, cost) = make_hosted(recraft, &op, None).await;
-            match drawn {
-                Ok(url) if transparent => {
-                    let (cut_out, more) =
-                        make_hosted(recraft, &RecraftOp::RemoveBackground, Some(&url)).await;
-                    (cut_out, cost + more)
+        let spent = AtomicI64::new(0);
+        let mut drawing: FuturesUnordered<_> = (0..n)
+            .map(|_| async {
+                let url = make_hosted(recraft, &op, None, &spent).await?;
+                if transparent {
+                    make_hosted(recraft, &RecraftOp::RemoveBackground, Some(&url), &spent).await
+                } else {
+                    Ok(url)
                 }
-                drawn => (drawn, cost),
-            }
-        }))
-        .await;
+            })
+            .collect();
 
-        let cost_micro_usd = made.iter().map(|(_, cost)| cost).sum();
         let mut urls = Vec::new();
         let mut error = String::new();
-        for (result, _) in made {
-            match result {
-                Ok(url) => urls.push(url),
-                Err(err) => error = err,
+        let patience = tokio::time::sleep(PATIENCE);
+        tokio::pin!(patience);
+        loop {
+            tokio::select! {
+                made = drawing.next() => match made {
+                    Some(Ok(url)) => urls.push(url),
+                    Some(Err(err)) => error = err,
+                    None => break,
+                },
+                () = &mut patience, if !urls.is_empty() => break,
             }
         }
+        drop(drawing);
+        let cost_micro_usd = spent.into_inner();
         if urls.is_empty() {
             return Err(ImageFailure {
                 error,
@@ -543,54 +558,52 @@ async fn fit(made: MadeImage, width: u32, height: u32) -> Result<MadeImage, Imag
     }
 }
 
-/// Run a Recraft operation for its result's URL, starting it once more if it fails or is slow:
-/// most calls take a few seconds, but now and then one hangs for a minute and a half. Whichever
-/// finishes first counts. Also returns the cost, which includes a call that was given up on.
+/// Run a Recraft operation for its result's URL, starting it again if it fails or is slow, up to
+/// [`MAX_ATTEMPTS`]: most calls take a few seconds, but many hang for a minute and a half.
+/// Whichever finishes first counts. Adds what each call costs to `spent`, at its listed price
+/// until it's known, so that calls that are given up on are counted.
 async fn make_hosted<R: RecraftApi>(
     recraft: &R,
     op: &RecraftOp,
     image_url: Option<&str>,
-) -> (Result<String, String>, i64) {
-    let attempt = || {
-        Box::pin(async move {
-            match recraft.run(op, image_url, true).await {
-                Ok(out) => {
-                    let cost = out.cost_micro_usd(op);
-                    match out.results.into_iter().next() {
-                        Some(RecraftResult::Url(url)) => (Ok(url), cost),
-                        _ => (Err("Recraft sent no picture.".to_owned()), cost),
-                    }
-                }
-                Err(err) => {
-                    let cost = if err.may_have_charged() {
-                        op.price_micro_usd()
-                    } else {
-                        0
-                    };
-                    (Err(err.describe()), cost)
+    spent: &AtomicI64,
+) -> Result<String, String> {
+    let attempt = || async move {
+        let listed = op.price_micro_usd();
+        spent.fetch_add(listed, Ordering::Relaxed);
+        let (result, cost) = match recraft.run(op, image_url, true).await {
+            Ok(out) => {
+                let cost = out.cost_micro_usd(op);
+                match out.results.into_iter().next() {
+                    Some(RecraftResult::Url(url)) => (Ok(url), cost),
+                    _ => (Err("Recraft sent no picture.".to_owned()), cost),
                 }
             }
-        })
+            Err(err) if err.may_have_charged() => (Err(err.describe()), listed),
+            Err(err) => (Err(err.describe()), 0),
+        };
+        spent.fetch_add(cost - listed, Ordering::Relaxed);
+        result
     };
 
-    let mut first = attempt();
-    let (one, other) = match tokio::time::timeout(SLOW_CALL, &mut first).await {
-        Ok((Ok(url), cost)) => return (Ok(url), cost),
-        Ok(failed) => {
-            // it may have been over the limit of calls a second
-            tokio::time::sleep(RETRY_PAUSE).await;
-            (failed, attempt())
+    let mut running = FuturesUnordered::new();
+    running.push(attempt());
+    let mut started = 1;
+    loop {
+        tokio::select! {
+            Some(result) = running.next() => match result {
+                Err(_) if started < MAX_ATTEMPTS => {
+                    // it may have been over the limit of calls a second
+                    tokio::time::sleep(RETRY_PAUSE).await;
+                }
+                Err(_) if !running.is_empty() => continue,
+                result => return result,
+            },
+            () = tokio::time::sleep(SLOW_CALL), if started < MAX_ATTEMPTS => {}
         }
-        Err(_) => match select(first, attempt()).await {
-            Either::Left(done) | Either::Right(done) => done,
-        },
-    };
-    let (result, cost) = one;
-    if result.is_ok() {
-        return (result, cost + op.price_micro_usd());
+        running.push(attempt());
+        started += 1;
     }
-    let (result, more) = other.await;
-    (result, cost + more)
 }
 
 /// A last call's result as a picture: a hosted URL where a picture was expected is no picture.
@@ -1123,13 +1136,21 @@ mod tests {
         assert_eq!(made.urls.len(), 4);
         assert_eq!(made.cost_micro_usd, price(true));
         // backgrounds can't be removed: no pictures, but the drawing is paid for
-        *recraft.remove_background_failures.lock().unwrap() = 8;
+        *recraft.remove_background_failures.lock().unwrap() = 12;
         assert_eq!(make(true).await.unwrap_err().cost_micro_usd, 28_000);
         // one hangs: another is started in its place, and both are counted
         *recraft.hanging.lock().unwrap() = 1;
         let made = make(false).await.unwrap();
         assert_eq!(made.urls.len(), 4);
         assert_eq!(made.cost_micro_usd, 5 * 7_000);
+        // everything hangs: the first one ready is offered, and all the calls are counted
+        *recraft.hanging.lock().unwrap() = 100;
+        let started = tokio::time::Instant::now();
+        let made = make(false).await.unwrap();
+        assert_eq!(made.urls.len(), 1);
+        assert_eq!(started.elapsed().as_secs(), 95);
+        assert_eq!(made.cost_micro_usd, 12 * 7_000);
+        *recraft.hanging.lock().unwrap() = 0;
         // no key: no cost
         let failure = services(&gemini, None)
             .create_options("x".into(), 0, 0, ImageGenerationModel::Standard, 4, false)

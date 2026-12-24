@@ -31,8 +31,8 @@ const STR_TRANSPARENT_HINT: { [key in imageMode]: string } = {
     background: "Off: a full scene fills the screen",
 };
 const STR_DRAWING: { [key in imageMode]: string } = {
-    image: "Drawing 4 images…",
-    background: "Drawing 4 backgrounds…",
+    image: "Drawing 4 images. This usually takes 10 to 30 seconds…",
+    background: "Drawing 4 backgrounds. This usually takes 10 to 30 seconds…",
 };
 
 // "Generate with AI" in the image picker: describe a picture, then pick one of the results
@@ -171,6 +171,12 @@ export class _ extends LitElement {
     @property()
     step: GenerateStep = "describe";
 
+    firstUpdated() {
+        if (this.step === "describe") {
+            this.querySelector("textarea")?.focus();
+        }
+    }
+
     private renderDescribe() {
         return html`
             <section>
@@ -225,10 +231,10 @@ export class _ extends LitElement {
                 <h2>${STR_TITLE[this.mode]}</h2>
                 <span class="badge">${STR_AI}</span>
             </header>
+            <slot name="error"></slot>
             ${this.step === "describe"
                 ? this.renderDescribe()
                 : this.renderResults()}
-            <slot name="error"></slot>
             <div class="actions">
                 <slot name="main-action"></slot>
                 <slot name="actions"></slot>

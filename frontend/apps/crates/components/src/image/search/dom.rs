@@ -90,6 +90,9 @@ impl ImageSearch {
                     .child(action.unwrap_ji())
                 }))
             })
+            .prop_signal("generated", state.search_mode.signal_ref(|search_mode| {
+                matches!(search_mode, SearchMode::Generated(_))
+            }))
             .prop_signal("noGenerated", state.no_generated_signal())
             .apply_if(state.generate.is_some(), |dom| {
                 dom.children(state.generate.iter().map(|generate| generate.render_card(state)))
@@ -146,15 +149,19 @@ impl ImageSearch {
         })
     }
 
-    /// Whether "Generated" is chosen, has loaded, and has nothing to show for no search
-    fn no_generated_signal(&self) -> impl Signal<Item = bool> {
+    /// Which message to show in place of the user's generated images, if there are none to show
+    fn no_generated_signal(&self) -> impl Signal<Item = &'static str> {
         map_ref! {
             let empty = self.search_mode.signal_ref(|search_mode| {
                 matches!(search_mode, SearchMode::Generated(images) if images.lock_ref().is_empty())
             }),
             let loading = self.loader.is_loading(),
-            let query = self.query.signal_ref(|query| query.trim().is_empty()) => {
-                *empty && !*loading && *query
+            let query = self.query.signal_ref(|query| !query.trim().is_empty()) => {
+                match (*empty && !*loading, *query) {
+                    (false, _) => "",
+                    (true, false) => "none",
+                    (true, true) => "not-found",
+                }
             }
         }
     }

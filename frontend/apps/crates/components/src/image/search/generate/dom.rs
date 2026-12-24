@@ -6,7 +6,8 @@ use futures_signals::{
     signal::{Signal, SignalExt},
 };
 use shared::domain::image::generate::{
-    ImageGenerationShape, ImageGenerationStyle, GENERATE_OPTION_COUNT, MAX_GENERATE_PROMPT_CHARS,
+    ImageGenerateResponse, ImageGenerationShape, ImageGenerationStyle, GENERATE_OPTION_COUNT,
+    MAX_GENERATE_PROMPT_CHARS,
 };
 use utils::prelude::*;
 use web_sys::HtmlTextAreaElement;
@@ -15,6 +16,8 @@ use super::state::{GenerateStep, ImageGenerate};
 use crate::image::search::ImageSearch;
 
 const STR_BACK: &str = "Back";
+const STR_TRANSPARENT: &str = "Transparent background";
+const STR_TOO_LONG: &str = "That's the longest a description can be: 1,000 characters.";
 const STR_GENERATE_IMAGES: &str = "Generate 4 images";
 const STR_GENERATE_BACKGROUNDS: &str = "Generate 4 backgrounds";
 const STR_USE_IMAGE: &str = "Use this image";
@@ -54,9 +57,10 @@ impl ImageGenerate {
                 .prop("slot", "back")
                 .prop("icon", "fa-regular fa-chevron-left")
                 .prop("title", STR_BACK)
+                .prop("label", STR_BACK)
                 .style("padding", "12px")
                 .event(clone!(state => move |_: events::Click| {
-                    state.show(GenerateStep::Closed);
+                    state.back();
                 }))
             }))
             .child(state.render_prompt())
@@ -64,6 +68,7 @@ impl ImageGenerate {
             .children(state.render_shapes())
             .child(html!("input-switch", {
                 .prop("slot", "transparent")
+                .prop("label", STR_TRANSPARENT)
                 .prop("enabled", state.transparent.get())
                 .event(clone!(state => move |evt: events::CustomToggle| {
                     state.transparent.set_neq(evt.value());
@@ -71,9 +76,12 @@ impl ImageGenerate {
             }))
             .child(html!("bdi", {
                 .prop("slot", "summary")
-                .text_signal(state.summary_signal())
+                .text_signal(state.shown_signal().map(clone!(state => move |made| match made {
+                    Some(_) => state.summary.get_cloned(),
+                    None => state.prompt.lock_ref().trim().to_string(),
+                })))
             }))
-            .children_signal_vec(state.made.signal_cloned().map(clone!(state => move |made| {
+            .children_signal_vec(state.shown_signal().map(clone!(state => move |made| {
                 match made {
                     None => (0..GENERATE_OPTION_COUNT)
                         .map(|_| html!("image-generate-option", {
@@ -92,6 +100,9 @@ impl ImageGenerate {
             .child_signal(state.error.signal().map(|error| {
                 error.map(|error| html!("p", {
                     .prop("slot", "error")
+                    .after_inserted(|elem: web_sys::HtmlElement| {
+                        elem.scroll_into_view_with_bool(false);
+                    })
                     .attr("role", "alert")
                     .text(error)
                 }))
@@ -116,7 +127,10 @@ impl ImageGenerate {
             .prop_signal("value", state.prompt.signal_cloned())
             .with_node!(textarea => {
                 .event(clone!(state => move |_: events::Input| {
-                    state.prompt.set_neq(textarea.value());
+                    let prompt = textarea.value();
+                    let too_long = prompt.encode_utf16().count() >= MAX_GENERATE_PROMPT_CHARS;
+                    state.error.set_neq(too_long.then_some(STR_TOO_LONG));
+                    state.prompt.set_neq(prompt);
                 }))
             })
         })
@@ -164,13 +178,12 @@ impl ImageGenerate {
             .collect()
     }
 
-    /// What was asked for, e.g. “a happy whale” · Cartoon · Square
-    fn summary_signal(&self) -> impl Signal<Item = String> {
+    /// The pictures to show: none while others are drawn
+    fn shown_signal(&self) -> impl Signal<Item = Option<Rc<ImageGenerateResponse>>> {
         map_ref! {
-            let prompt = self.prompt.signal_cloned(),
-            let style = self.style.signal(),
-            let shape = self.shape.signal() => {
-                format!("“{}” · {} · {}", prompt.trim(), style.label(), shape.label())
+            let made = self.made.signal_cloned(),
+            let drawing = self.step.signal_ref(|step| *step == GenerateStep::Drawing).dedupe() => {
+                made.clone().filter(|_| !*drawing)
             }
         }
     }

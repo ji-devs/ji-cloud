@@ -111,6 +111,12 @@ export class _ extends LitElement {
                     font-weight: 600;
                 }
 
+                .inner:focus-visible {
+                    outline: solid 2px var(--dark-blue-3);
+                    outline-offset: 2px;
+                    border-radius: 20px;
+                }
+
                 /* button.inner {
                     display: flex;
                     flex-direction: row;

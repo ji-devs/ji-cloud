@@ -14,7 +14,8 @@ const STR_MY_RECENT = "My recent";
 const STR_SEE_MORE = "See more";
 const STR_SEE_LESS = "See less";
 const STR_ALL_IMAGES = "All images";
-const STR_NO_GENERATED = "Images you make with AI show up here.";
+const STR_NO_GENERATED = "Images you make with AI and use show up here.";
+const STR_NO_GENERATED_FOUND = "None of your AI images match that search.";
 
 @customElement("image-select")
 export class _ extends LitElement {
@@ -215,9 +216,13 @@ export class _ extends LitElement {
     @property({ type: Boolean, reflect: true })
     loading: boolean = false;
 
-    // there are no generated images to show
+    // the images are the ones the user generated
     @property({ type: Boolean })
-    noGenerated: boolean = false;
+    generated: boolean = false;
+
+    // there are no generated images to show, at all or for the search
+    @property()
+    noGenerated: "" | "none" | "not-found" = "";
 
     @property({ type: Boolean, reflect: true })
     private moreShown: boolean = false;
@@ -300,7 +305,9 @@ export class _ extends LitElement {
                     <div class="images-section main">
                         <h4>${STR_ALL_IMAGES}</h4>
                         ${ this.noGenerated
-                            ? html`<p class="empty">${STR_NO_GENERATED}</p>`
+                            ? html`<p class="empty">${this.noGenerated === "none"
+                                  ? STR_NO_GENERATED
+                                  : STR_NO_GENERATED_FOUND}</p>`
                             : nothing }
                         <div id="main-images-wrapper" class="images-wrapper">
                             <slot
@@ -308,11 +315,13 @@ export class _ extends LitElement {
                                 @slotchange=${this.onNewImage}
                             ></slot>
                         </div>
-                        <div class="algolia">
-                            <a href="https://www.algolia.com/" target="_blank">
-                                <img-ui path="search-by-algolia.png"></img-ui>
-                            </a>
-                        </div>
+                        ${ this.generated ? nothing : html`
+                            <div class="algolia">
+                                <a href="https://www.algolia.com/" target="_blank">
+                                    <img-ui path="search-by-algolia.png"></img-ui>
+                                </a>
+                            </div>
+                        ` }
                     </div>
                 </section>
             </div>
