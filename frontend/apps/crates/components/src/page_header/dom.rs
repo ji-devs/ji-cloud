@@ -218,8 +218,10 @@ fn render_logged_in(state: Rc<PageHeader>, user: &UserProfile) -> Vec<Dom> {
                 .prop("slot", "user-links")
                 .prop("href", Route::Classroom(ClassroomRoute::Home).to_string())
                 .prop("target", "_top")
-                .child(html!("img-ui", {
-                    .prop("path", "core/page-header/nav-icon-classes.svg")
+                .child(html!("fa-icon", {
+                    .prop("icon", "fa-light fa-chalkboard-user")
+                    // It's wider than it is tall, and the menu's icon column is 18px
+                    .style("font-size", "14px")
                 }))
                 .text(STR_CLASSMATE)
             }))
