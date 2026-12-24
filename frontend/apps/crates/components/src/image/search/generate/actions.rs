@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use dominator::clone;
+use futures_signals::signal_vec::MutableVec;
 use shared::{
     api::endpoints::image::generate::{Generate, Use},
     domain::{
@@ -18,7 +19,10 @@ use shared::{
 use utils::{prelude::*, toasts};
 
 use super::state::{GenerateStep, ImageGenerate};
-use crate::image::search::ImageSearch;
+use crate::image::search::{
+    state::{PremiumableImage, SearchMode},
+    ImageSearch,
+};
 
 const STR_UNSUITABLE: &str =
     "We can't make that one for a classroom. Try describing something else.";
@@ -108,12 +112,20 @@ impl ImageGenerate {
                         // the card games take images only by dragging
                         (false, false) => STR_IMAGE_SAVED,
                     });
-                    // last: selecting may close the picker, and this with it
-                    search.set_selected(Image {
+                    let image = Image {
                         id: res.id,
                         lib: MediaLibrary::User,
                         kind: ImageFileKind::Png,
-                    });
+                    };
+                    if let SearchMode::Generated(images) = search.search_mode.get_cloned() {
+                        let mut images = images.lock_ref().to_vec();
+                        images.insert(0, PremiumableImage::from_image_free(image.clone()));
+                        search.search_mode.set(SearchMode::Generated(Rc::new(
+                            MutableVec::new_with_values(images),
+                        )));
+                    }
+                    // last: selecting may close the picker, and this with it
+                    search.set_selected(image);
                 }
                 Err(_) => state.error.set(Some(STR_USE_FAILED)),
             }
