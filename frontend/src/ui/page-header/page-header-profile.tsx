@@ -4,6 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { AnchoredOverlay } from "../anchored-overlay/anchored-overlay";
+import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./page-header-profile.module.css";
 
@@ -27,14 +28,10 @@ export interface PageHeaderProfileProps {
 
 export function PageHeaderProfile(props: PageHeaderProfileProps): JSX.Element {
   const [open, setOpen] = createSignal(false);
+  onEscape(() => open(), () => setOpen(false));
   const root = hostAttrs("PageHeaderProfile", styles["host"], () => props.host);
   return (
-    <span
-      {...root}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setOpen(false);
-      }}
-    >
+    <span {...root}>
       <div class={styles["wrapper"]}>
         {props.help}
         <AnchoredOverlay
@@ -47,7 +44,20 @@ export function PageHeaderProfile(props: PageHeaderProfileProps): JSX.Element {
           anchorClass={styles["anchor"]}
           overlayClass={styles["overlayBox"]}
           anchor={
-            <div class={styles["main"]} data-slot="anchor" data-open={open() ? "" : undefined} onClick={() => setOpen((value) => !value)}>
+            <div
+              class={styles["main"]}
+              data-slot="anchor"
+              data-open={open() ? "" : undefined}
+              role="button"
+              tabindex="0"
+              aria-expanded={open() ? "true" : "false"}
+              onClick={() => setOpen((value) => !value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                setOpen((value) => !value);
+              }}
+            >
               {props.profileImage}
               <span class={styles["name"]}>
                 {[STR_SHALOM, " "]}

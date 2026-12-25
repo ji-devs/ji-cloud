@@ -6,6 +6,7 @@ import { routedEffect, routedMemo } from "../../lib/routed";
 import { AnchoredOverlay } from "../anchored-overlay/anchored-overlay";
 import { ButtonIcon } from "../button-icon/button-icon";
 import { elementProperty } from "../element-property";
+import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
 import { onToggleClick } from "../toggle-click";
 import styles from "./menu-kebab.module.css";
@@ -55,6 +56,8 @@ export function MenuKebab(props: MenuKebabProps): JSX.Element {
     if (open) props.onOpen?.();
     else props.onClose?.();
   };
+
+  onEscape(() => visible.get(), () => toggle(false));
 
   return (
     <span {...root}>

@@ -23,10 +23,11 @@
 .topSection .widthHolder {
     grid-row: 1;
     grid-column: 1;
-    display: grid;
-    grid-template-columns: auto auto;
+    display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     padding: 60px 40px 20px 40px;
     width: 100%;
     box-sizing: border-box;
@@ -53,7 +54,8 @@
 }
 
 .bottomSection .widthHolder {
-    padding: 40px;
+    /* 40px, and less on a phone, so that the filters fit. */
+    padding: 40px clamp(16px, 5vw, 40px);
     display: grid;
     row-gap: 48px;
 }

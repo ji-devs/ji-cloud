@@ -59,6 +59,23 @@ it("closes when its button is pressed while open", () => {
   expect(isOpen()).toBe(true);
 });
 
+it("closes with Escape wherever the focus is, and takes the key only while it is open", () => {
+  const onClose = vi.fn();
+  const behind = vi.fn();
+  window.addEventListener("keydown", behind);
+  mount(() => <MenuKebab testId="kebab" onClose={onClose} />);
+  const escape = (): void => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    flush();
+  };
+  press('[data-testid="kebab"]');
+  escape();
+  expect([isOpen(), onClose.mock.calls.length, behind.mock.calls.length]).toEqual([false, 1, 0]);
+  escape();
+  expect([onClose.mock.calls.length, behind.mock.calls.length]).toEqual([1, 1]);
+  window.removeEventListener("keydown", behind);
+});
+
 it("does not close for a line in its custom container", () => {
   const outside = document.createElement("div");
   const onClose = vi.fn();
