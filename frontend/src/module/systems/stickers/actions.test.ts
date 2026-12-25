@@ -43,11 +43,13 @@ describe("order", () => {
 });
 
 describe("delete", () => {
-  it("keeps the selected index, so the next sticker is selected", () => {
+  it("ends the selection of a deleted sticker, and keeps that of another", () => {
     const { stickers, calls } = board("abc");
     selectIndex(stickers, 1);
-    deleteIndex(stickers, 1);
-    expect([order(stickers), stickers.selectedIndex.get(), calls]).toEqual(["ac", 1, ["save 2", "remove 1"]]);
+    deleteIndex(stickers, 0);
+    expect([order(stickers), stickers.selectedIndex.get(), calls]).toEqual(["bc", 0, ["save 2", "remove 0"]]);
+    deleteIndex(stickers, 0);
+    expect([order(stickers), stickers.selectedIndex.get()]).toEqual(["c", null]);
   });
   it("crashes on an index that is not there", () => {
     expect(() => deleteIndex(board("a").stickers, 1)).toThrow("removal index (is 1) should be < len (is 1)");

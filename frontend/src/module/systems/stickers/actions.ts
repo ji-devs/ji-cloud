@@ -63,13 +63,12 @@ export function moveToFront<T>(stickers: Stickers<T>, index: number): void {
   moveTo(stickers, index, stickers.list.get().length - 1);
 }
 
-/**
- * Legacy behavior: the selected index stays, so a delete from a menu selects the sticker that takes the place
- * (frontend/apps/crates/components/src/stickers/actions.rs:102, PB-Q-shared-board-511). The Delete key clears it first.
- */
+/** The selection stays on its sticker; it ends with the sticker that is deleted. */
 export function deleteIndex<T>(stickers: Stickers<T>, index: number): void {
   const list = stickers.list.get();
   if (index < 0 || index >= list.length) panic(`removal index (is ${index}) should be < len (is ${list.length})`);
+  const selected = stickers.selectedIndex.get();
+  if (selected !== null && selected >= index) stickers.selectedIndex.set(selected === index ? null : selected - 1);
   stickers.list.set(list.filter((_item, at) => at !== index));
   callChange(stickers);
   callIndexChange(stickers, { kind: "RemoveAt", index });

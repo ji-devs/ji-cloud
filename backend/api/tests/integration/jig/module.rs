@@ -297,3 +297,38 @@ async fn drag_up_down_modules(port: u16) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+/// The editor saves a module and the settings of its JIG at the same moment.
+#[test_service(
+    setup = "setup_service",
+    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+)]
+async fn update_at_the_same_time_as_its_jig(port: u16) -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+    let jig_id = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
+
+    for round in 0..40 {
+        let save_module = client
+            .patch(&format!(
+                "http://0.0.0.0:{}/v1/module/draft/a6b24a06-1dd7-11ec-8426-635a3a7ea572",
+                port
+            ))
+            .json(&json!({ "jigId": jig_id, "is_complete": round % 2 == 0 }))
+            .login()
+            .send();
+        let save_jig = client
+            .patch(&format!("http://0.0.0.0:{}/v1/jig/{jig_id}", port))
+            .json(&json!({ "displayName": format!("name {round}"), "description": format!("text {round}") }))
+            .login()
+            .send();
+
+        let (module, jig) = futures::try_join!(save_module, save_jig)?;
+        assert_eq!(
+            (module.status(), jig.status()),
+            (StatusCode::NO_CONTENT, StatusCode::NO_CONTENT),
+            "round {round}"
+        );
+    }
+
+    Ok(())
+}

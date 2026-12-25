@@ -157,7 +157,7 @@ test("the lines of the menu act on the text's own place and close the menu", () 
   expect(stickers.selectedIndex.get()).toBe(3);
   act("delete");
   expect(order()).toEqual(["a", "b", "c"]);
-  expect(stickers.selectedIndex.get()).toBe(3);
+  expect(stickers.selectedIndex.get()).toBeNull();
   expect(onChange).toHaveBeenCalledTimes(6);
   selectIndex(stickers, 0);
   flush();

@@ -4,7 +4,7 @@
 
 ## Fix first
 
-- [ ] **PB-Q-embed-23** Just after a link was added its video or page is selected on the board. The Delete key then removes it, wherever the cursor is, also in the link field. (On a Mac Cmd+Backspace does the same, by the source.) **Effect:** A teacher who presses Delete to correct the link they just gave loses the whole video or page.
+- [x] **PB-Q-embed-23** Just after a link was added its video or page is selected on the board. The Delete key then removes it, wherever the cursor is, also in the link field. (On a Mac Cmd+Backspace does the same, by the source.) **Effect:** A teacher who presses Delete to correct the link they just gave loses the whole video or page.
 
 ## Other GitHub issues: bugs and tasks
 

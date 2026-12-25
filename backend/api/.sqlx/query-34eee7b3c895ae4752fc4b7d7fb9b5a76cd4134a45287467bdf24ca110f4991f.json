@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect draft_id from course where id = $1\n",
+  "query": "\nselect draft_id from course where course.id = $1 for no key update\n",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "b1513ce8a836f80987c480701be8ab9dbc124d8a4556503a4ad2dc77b1ae50d2"
+  "hash": "34eee7b3c895ae4752fc4b7d7fb9b5a76cd4134a45287467bdf24ca110f4991f"
 }
