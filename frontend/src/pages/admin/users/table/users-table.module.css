@@ -10,6 +10,9 @@
 .link:hover {
   text-decoration: underline;
 }
+.back {
+  padding: 12px 10px;
+}
 .emailForm {
   display: flex;
   gap: 3px;
