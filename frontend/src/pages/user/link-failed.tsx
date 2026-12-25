@@ -4,6 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { ButtonRect } from "../../ui/button-rect/button-rect";
 import { AuthPage } from "./auth-page";
+import { loginRoute } from "../../lib/return-page";
 import { routeToString } from "../../lib/routes";
 import styles from "./link-failed.module.css";
 
@@ -14,7 +15,7 @@ export function LinkFailed(props: { readonly title: string; readonly message: st
     <AuthPage img="entry/user/side/main.webp">
       <h1 class={styles["title"]}>{props.title}</h1>
       <p class={styles["message"]}>{props.message}</p>
-      <ButtonRect color="red" size="regular" href={routeToString({ User: { Login: { redirect: "", basic_tried_oauth: false } } })}>
+      <ButtonRect color="red" size="regular" href={routeToString(loginRoute())}>
         {STR_LOGIN}
       </ButtonRect>
     </AuthPage>

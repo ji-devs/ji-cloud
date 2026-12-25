@@ -5,7 +5,7 @@ import type { JSX } from "@solidjs/web";
 import type { RoutePlanType } from "../../../contract/index";
 import { getUser } from "../../../lib/auth";
 import { onCapture } from "../../../lib/listen";
-import { NO_AUTH_ROUTE, redirect } from "../../../lib/routes";
+import { redirectToNoAuth } from "../../../lib/return-page";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputLocation } from "../../../ui/input-location/input-location";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
@@ -35,7 +35,7 @@ export interface SchoolStartPageProps {
 export function SchoolStartPage(props: SchoolStartPageProps): JSX.Element {
   const user = getUser();
   if (user === null) {
-    redirect(NO_AUTH_ROUTE);
+    redirectToNoAuth(401);
     return null;
   }
   return <SchoolStart state={createSchoolStartState(user, props.planType, props.promo)} />;
