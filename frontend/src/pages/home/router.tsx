@@ -19,9 +19,7 @@ import { Pricing } from "./pricing/pricing";
 
 export function HomeRouter(): JSX.Element {
   const url = routerUrlSignal();
-  // Boxed: every URL change mounts a new page. A search does not change this URL (lib/routes pushState, PB-Q-home-05).
-  // Legacy behavior: a malformed search in the URL is a crash
-  // (frontend/apps/crates/utils/src/routes.rs:470, PB-Q-home-38).
+  // Boxed: every URL change mounts a new page, also Back to the address of a search or a tab.
   const page = routedMemo<{ readonly route: HomeRoute } | undefined>(() => {
     const route = routeFromUrl(url());
     return typeof route === "object" && "Home" in route ? { route: route.Home } : undefined;

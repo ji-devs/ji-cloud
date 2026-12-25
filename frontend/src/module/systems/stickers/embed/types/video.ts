@@ -50,11 +50,10 @@ export function fullVideoEmbed(partial: PartialVideoEmbed): Result<VideoEmbed, s
   return url === null ? { ok: false, error: "" } : { ok: true, value: { ...partial, url: createMutable(url) } };
 }
 
-/**
- * Legacy behavior: the options are taken over before a missing link is noticed
- * (frontend/apps/crates/components/src/stickers/embed/types/youtube.rs:62-72, PB-Q-embed-05).
- */
+/** An error, and no change, without a link. */
 export function updateVideoFromPartial(video: VideoEmbed, partial: PartialVideoEmbed): Result<void, string> {
+  const url = partial.url.get();
+  if (url === null) return { ok: false, error: "" };
   video.clip.setNeq(partial.clip.get());
   video.startAt.setNeq(partial.startAt.get());
   video.endAt.setNeq(partial.endAt.get());
@@ -62,8 +61,6 @@ export function updateVideoFromPartial(video: VideoEmbed, partial: PartialVideoE
   video.muted.setNeq(partial.muted.get());
   video.autoplay.setNeq(partial.autoplay.get());
   video.doneAction.setNeq(partial.doneAction.get());
-  const url = partial.url.get();
-  if (url === null) return { ok: false, error: "" };
   video.url.setNeq(url);
   return { ok: true, value: undefined };
 }

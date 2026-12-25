@@ -19,6 +19,9 @@ function channel(hex: string, from: number): number {
   return expectOkJi(ok ? { ok: true, value: parseInt(text, 16) } : { ok: false, error: "invalid digit found in string" }, STR_INVALID_COLOR);
 }
 
+/** Whether hexToRgba8 takes it: a saved text can hold any string. */
+export const isHexColor = (text: string): boolean => /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text);
+
 /** hex_to_rgba8: "#RRGGBB" or "#RRGGBBAA"; the first character is not looked at. */
 export function hexToRgba8(hex: string): Rgba8 {
   return { r: channel(hex, 1), g: channel(hex, 3), b: channel(hex, 5), a: hex.length > 7 ? channel(hex, 7) : 0xff };

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HomePricingRoute } from "../../../contract/index";
 import { byText, click, component, get, mount, unmountAll } from "../../../ui/overlay/testing";
 import { Pricing } from "./pricing";
+import { createPricingState } from "./state";
 
 const mock = vi.hoisted(() => ({ crash: vi.fn(), toast: vi.fn() }));
 vi.mock("../../../ui/toasts/toasts", async (original) => ({ ...(await original<object>()), error: mock.toast }));
@@ -35,6 +36,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   unmountAll();
+  // The choices outlive the page.
+  const state = createPricingState("Individual");
+  state.interval.set("annually");
+  state.schoolLevel.set(1);
   window.history.replaceState(null, "", "/");
 });
 
@@ -51,8 +56,7 @@ it("shows the prices of the file's discounts by the year and by the month", asyn
   await open();
   expect(fetched.mock.calls[0]?.[0]).toMatch(/\/pricing\.json\?\d+$/);
   expect(cellOf("basic-action")).toBe("Basic$180.00Annually$15.00 / monthStart 7-day trial");
-  // No badge on Pro without a discount on Basic (PB-Q-home-27).
-  expect(cellOf("pro-action")).toBe("Pro$300.00$240.00Annually$20.00 / monthStart 7-day trial");
+  expect(cellOf("pro-action")).toBe("Pro-20%$300.00$240.00Annually$20.00 / monthStart 7-day trial");
   expect(hrefOf("basic-action")).toBe("/user/subscribe-1/individual-basic-annually");
   expect(hrefOf("pro-action")).toBe("/user/subscribe-1/individual-pro-annually?promo=SPRING");
   expect(textOf(get('[data-slot="talk"]', HTMLElement))).toBe("Sign up now!Hello");
@@ -73,23 +77,26 @@ it("shortens the buttons on a narrow window", async () => {
   expect(textOf(get('[data-slot="basic-action"]', HTMLElement))).toBe("Start trial");
 });
 
-it("a school pays by its number of teachers; its tab starts over, the interval stays (PB-Q-home-29)", async () => {
+it("a school pays by its number of teachers; both choices stay when the tabs change", async () => {
   await open("Schools");
   const price = (): string => textOf(get('[data-slot="price"]', HTMLElement));
   expect(price()).toBe("$1,500.00");
-  expect(document.querySelector("input:checked")).toBeNull();
+  expect([...document.querySelectorAll<HTMLInputElement>("input[type=radio]")].map((level) => level.checked)).toEqual([false, true, false, false, false]);
   click(get("label:last-of-type input", HTMLInputElement));
   expect(price()).toBe("$3,000.00");
   expect(get('[data-slot="indicator"]', HTMLElement).style.transform).toBe("translateX(400%)");
   click(byText("Monthly"));
   expect(price()).toBe("$300.00");
   expect(hrefOf("start-button")).toBe("/user/school-start/school-unlimited-monthly");
+  const entries = window.history.length;
+  click(byText("School"));
+  expect(window.history.length).toBe(entries);
   click(byText("Individual"));
   expect(window.location.pathname).toBe("/home/pricing");
   expect(byText("Individual").dataset["active"]).toBe("");
   click(byText("School"));
   expect(window.location.pathname).toBe("/home/pricing/school");
-  expect(price()).toBe("$150.00");
+  expect(price()).toBe("$300.00");
 });
 
 it.each([

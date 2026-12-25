@@ -29,10 +29,10 @@ export interface PricingProps {
 
 export function Pricing(props: PricingProps): JSX.Element {
   const state = createPricingState(props.route);
+  let questions: Element | undefined;
   loadConfig(state);
   routedOnCleanup(() => state.loader.cancel());
-  // Boxed: a click on a tab makes the prices anew, so the number of teachers starts over, while the interval stays
-  // (pricing/dom.rs, PB-Q-home-29).
+  // Boxed: a click on the other tab makes the prices anew; the number of teachers and the interval stay.
   const tab = routedMemo(() => ({ route: state.route.signal() }));
   return (
     <div>
@@ -54,13 +54,14 @@ export function Pricing(props: PricingProps): JSX.Element {
           </>
         )}
       </Show>
-      <PricingFaq host={{ id: "faq" }} />
-      {/* Legacy behavior: the link puts #faq in the URL (pricing/dom.rs:89, PB-Q-home-31). */}
+      <PricingFaq host={{ id: "faq", ref: (element) => { questions = element; } }} />
       <ButtonRect
         kind="outline"
         color="blue"
-        href="#faq"
-        host={{ style: { position: "fixed", right: "16px", "background-color": "#ffffff", "z-index": "10000", bottom: "16px" } }}
+        host={{
+          onClick: () => questions?.scrollIntoView({ behavior: "smooth" }),
+          style: { position: "fixed", right: "16px", "background-color": "#ffffff", "z-index": "10000", bottom: "16px" },
+        }}
       >
         {STR_QUESTIONS}
       </ButtonRect>

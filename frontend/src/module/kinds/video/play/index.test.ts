@@ -1,8 +1,6 @@
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { VideoContent } from "../../../../contract/index";
 import { defaultDesignBaseContent } from "../../../../lib/module-body/design";
-import type { Base } from "../../../groups/design/play/kind/base/state";
-import { newEmbed } from "../../../systems/stickers/embed/types/types";
 import { rawDataRows, receives } from "../../../shell/play/raw-data-rows/testing";
 
 vi.mock("../../../../lib/audio/mixer");
@@ -54,12 +52,4 @@ it("reads what an editor's preview sends", async () => {
 it.each(rawDataRows("video").map((row) => [row.variant, row] as const))("the recorded message [%s] is answered as recorded", async (_variant, { message, accepted }) => {
   const { videoPlay } = await import("./index");
   expect(receives(videoPlay.decodeRaw, message)).toBe(accepted);
-});
-
-it("refuses a board with an embed that cannot be shown before anything is made", async () => {
-  const { videoPlay } = await import("./index");
-  const check = (url: string) => () => videoPlay.checkRender?.({ stickers: [{ Embed: newEmbed({ Vimeo: { url, captions: false, muted: false, autoplay: false, start_at: null, end_at: null, done_action: null } }) }] } as Partial<Base> as Base);
-  expect(check("no link")).toThrow();
-  expect(check("123456789")).not.toThrow();
-  expect(videoPlay.checkRender).toBeDefined();
 });

@@ -54,8 +54,8 @@ export function StickerTextRaw(props: StickerTextRawProps): JSX.Element {
           top: px(place().y),
         }}
       >
-        <StickerHidden hidden={props.text.hidden} effects={base()?.effects}>
-          <StickerAnimation animation={props.text.hover_animation} effects={base()?.effects}>
+        <StickerHidden hidden={props.text.hidden}>
+          <StickerAnimation animation={props.text.hover_animation}>
             <WysiwygOutputRenderer
               valueAsString={props.text.value}
               themeId={props.themeId}

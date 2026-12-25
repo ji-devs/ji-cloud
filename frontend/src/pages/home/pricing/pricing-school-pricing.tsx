@@ -43,8 +43,7 @@ export function PricingSchoolPricing(props: PricingSchoolPricingProps): JSX.Elem
                 <label class={styles["option"]}>
                   <span class={styles["labelTop"]}>{STR_UP_TO}</span>{" "}
                   <span class={[styles["count"], { [styles["selected"] ?? ""]: at() === props.selectedIndex }]}>{teachers}</span>{" "}
-                  {/* Legacy behavior: none is checked at first, although one is highlighted (school-pricing.ts:186-206, PB-Q-home-32). */}
-                  <input class={styles["input"]} name="count" type="radio" form="" data-shadow onChange={() => props.onSelect(at())} />
+                  <input class={styles["input"]} name="count" type="radio" form="" data-shadow checked={at() === props.selectedIndex} onChange={() => props.onSelect(at())} />
                 </label>
               )}
             </For>

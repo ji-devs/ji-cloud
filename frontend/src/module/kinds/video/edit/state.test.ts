@@ -40,14 +40,14 @@ it("makes the module of the nil id itself, without a sticker, and saves nothing"
   expect(requests.filter((request) => request.method !== "GET")).toEqual([]);
 });
 
-it("opens the settings only with an embed, and the preview always", async () => {
+it("opens the settings and the preview only with an embed", async () => {
   const { base } = await openFixture();
   const steps = () => (["One", "Two", "Three", "Four"] as const).filter((to) => base.allowedStepChange("Two", to));
-  expect(steps()).toEqual(["One", "Two", "Four"]);
+  expect(steps()).toEqual(["One", "Two"]);
   addEmbed(base.stickers, { Quizlet: { url: "1" } });
   expect(steps()).toEqual(["One", "Two", "Three", "Four"]);
   deleteIndex(base.stickers, 0);
-  expect(steps()).toEqual(["One", "Two", "Four"]);
+  expect(steps()).toEqual(["One", "Two"]);
 });
 
 it("runs what the open step does with Continue in the second and third step only", async () => {

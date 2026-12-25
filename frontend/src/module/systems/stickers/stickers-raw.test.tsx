@@ -63,19 +63,16 @@ it("waits hidden for a click, and stays put without an effect", async () => {
   expect(test("board.stickerHover").dataset["effect"]).toBeUndefined();
 });
 
-it("without effects a saved hide, show or hover does nothing, for a picture and a text", async () => {
+it("a saved hide, show or hover effect wraps a picture and a text", async () => {
   const effects = { hidden: { UntilClick: "Appear" }, hover_animation: "Buzz" } as const;
   const words = text("a");
   if (!("Text" in words)) throw new Error("no text");
   const both = [{ Sprite: sprite(effects) }, { Text: { ...words.Text, ...effects } }];
   const wrappers = (): number => document.querySelectorAll('[data-testid="board.stickerHide"], [data-testid="board.stickerHover"]').length;
-  for (const [option, count] of [[false, 0], [undefined, 4], [true, 4]] as const) {
-    mount(() => both.map((sticker) => <StickerRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} sticker={sticker} opts={{ effects: option }} />));
-    await loaded();
-    expect(document.querySelector('[data-testid="board.stickerText"]')).not.toBeNull();
-    expect(wrappers()).toBe(count);
-    unmountAll();
-  }
+  mount(() => both.map((sticker) => <StickerRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} sticker={sticker} />));
+  await loaded();
+  expect(document.querySelector('[data-testid="board.stickerText"]')).not.toBeNull();
+  expect(wrappers()).toBe(4);
 });
 
 it("follows the caller's transform, size and mixin", async () => {

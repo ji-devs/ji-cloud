@@ -1,4 +1,4 @@
-// A saved sticker that cannot be shown: one crash of the view that draws it, and only the backgrounds stay.
+// A saved embed that cannot be shown leaves its place empty, and the game goes on.
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DragDropContent, Item } from "../../../../../contract/index";
@@ -32,7 +32,6 @@ afterEach(() => {
 
 const bad = (kind: Item["kind"]): Item => ({ sticker: { Embed: { host: { Edpuzzle: { url: "x" } }, transform: identityTransform() } }, kind });
 const INTERACTIVE = { Interactive: { audio: null, target_transform: null } };
-const CRASH = "PanicError: not yet implemented";
 
 function open(hint: "Highlight" | "None", items: Item[]): Base {
   const content: Partial<DragDropContent> = { items, play_settings: { hint, time_limit: null } };
@@ -52,26 +51,18 @@ it("shows the items and the areas when every sticker can be shown", () => {
   expect(reported).toEqual([]);
 });
 
-it.each([
-  ["one that stands still", [item("a", "Static"), bad("Static"), item("b", "Interactive")]],
-  ["one that can be dragged", [item("a", "Interactive"), bad(INTERACTIVE)]],
-  ["two of them", [bad("Static"), item("a", "Interactive"), bad(INTERACTIVE)]],
-])("the play with a bad sticker, %s, is one crash and leaves the backgrounds alone", (_name, items) => {
-  open("None", items);
-  expect(onPage()).toEqual([1, 0, 0, 1]);
-  expect(reported).toEqual([CRASH]);
+it("a broken embed that stands still or can be dragged takes nothing else away", () => {
+  open("None", [item("a", "Static"), bad("Static"), bad(INTERACTIVE), item("b", "Interactive")]);
+  expect(onPage()).toEqual([1, 4, 1, 2]);
+  expect(reported).toEqual([]);
   expect(portingDefects()).toBe(0);
 });
 
-it("the hints with two bad stickers are one crash without a highlight, and the play after them is one more", () => {
-  open("Highlight", [item("a", "Static"), bad("Static"), bad(INTERACTIVE)]);
-  vi.advanceTimersByTime(499);
+it("the hints with a broken embed show the areas, and the play follows", () => {
+  open("Highlight", [item("a", "Static"), bad("Static")]);
+  expect(document.querySelectorAll('[data-testid="board.sticker"]')).toHaveLength(2);
+  vi.advanceTimersByTime(500);
   flush();
-  expect(onPage()).toEqual([1, 0, 0, 1]);
-  expect(reported).toEqual([CRASH]);
-  vi.advanceTimersByTime(1);
-  flush();
-  expect(onPage()).toEqual([1, 0, 0, 1]);
-  expect(reported).toHaveLength(2);
-  expect(portingDefects()).toBe(0);
+  expect(document.querySelectorAll('[data-testid="board.sticker"]')).toHaveLength(2);
+  expect(reported).toEqual([]);
 });

@@ -6,8 +6,8 @@
 // Not here: ControlsChange::Direction and enum Direction (wysiwyg_types.rs:13-24,113), which nothing sends or reads
 // (PB-Q-text-22). The stored value's shape is the contract's (contract/wire/wysiwyg.ts).
 // Cases: types.test.ts.
-import type { Result, WysiwygAlign, WysiwygElementType } from "../../../contract/index";
-import { panic } from "../../../lib/crash";
+import type { WysiwygAlign, WysiwygElementType } from "../../../contract/index";
+import { hexToRgba8, isHexColor, rgba8ToHex } from "../../../lib/colors";
 
 /** config.rs:1 */
 export const DEFAULT_FONT_FAMILY = "Roboto Slab - Regular";
@@ -35,9 +35,7 @@ export interface ControlsState {
   readonly underline: boolean;
 }
 
-// Legacy behavior: components/src/text_editor/wysiwyg_types.rs:86-99 (PB-Q-text-32): shown until the first editor reports, and the
-// last editor's values stay after it closes.
-/** ControlsState::new */
+/** ControlsState::new. The toolbar shows none of it while no text is edited. */
 export const INITIAL_CONTROLS: ControlsState = {
   font: DEFAULT_FONT_FAMILY,
   element: DEFAULT_ELEMENT,
@@ -84,7 +82,7 @@ export const DEFAULT_CONTROLLER_STATE: ControllerState = {
   underline: false,
 };
 
-/** controlNameList (wysiwyg-types.ts:74). Its order decides what an element change resets (PB-Q-text-02). */
+/** controlNameList (wysiwyg-types.ts:74). */
 export const CONTROL_NAMES: readonly ControlName[] = [
   "font",
   "element",
@@ -112,42 +110,41 @@ export function fontToCss(font: string): string {
   return `"${font.split(", ").join('", "')}"`;
 }
 
-// Legacy behavior: components/src/text_editor/font_css_converter.rs:21-27 (PB-Q-text-06): the first and last character
-// go, whatever they are. A theme's own list has single quotes and no space ('A','B'), so it stays one odd name that no
-// option of the font menu has.
-/** font_from_css: `"A", "B"` -> `A, B`. */
+/** font_from_css: `"A", "B"`, or the theme's `'A','B'`, -> `A, B`. */
 export function fontFromCss(css: string): string {
-  // Two str::split_at calls: a text of fewer than two bytes, or a first or last character of more than one byte, panics.
-  if (css.length === 0) return panic("attempt to subtract with overflow");
-  if (css.length === 1 || css.charCodeAt(0) > 0x7f || css.charCodeAt(css.length - 1) > 0x7f) {
-    return panic("failed to slice string");
-  }
-  return css.slice(1, -1).split('", "').join(", ");
+  return css.split(",").map((family) => family.trim().replace(/^["']|["']$/g, "")).join(", ");
 }
 
-const isInteger = (value: unknown, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max;
-const isElementType = (value: unknown): value is WysiwygElementType => ELEMENT_TYPES.some((type) => type === value);
+/** Whether two values of a control look the same, however they are written. */
+export function isSameControl(key: ControlName, a: unknown, b: unknown): boolean {
+  if (typeof a === "string" && typeof b === "string") {
+    if (key === "font") return fontFromCss(a) === fontFromCss(b);
+    if (isHexColor(a) && isHexColor(b)) return rgba8ToHex(hexToRgba8(a)) === rgba8ToHex(hexToRgba8(b));
+  }
+  return a === b;
+}
+
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+export const isElementType = (value: unknown): value is WysiwygElementType => ELEMENT_TYPES.some((type) => type === value);
 const isAlign = (value: unknown): value is WysiwygAlign => ALIGNS.some((align) => align === value);
-const isColor = (value: unknown): value is string | null => value === null || typeof value === "string";
+const toColor = (value: unknown): string | null => (typeof value === "string" && isHexColor(value) ? value : null);
 
 /** The editor's report of the controls at the selection, as it leaves the editor (the detail of wysiwyg-controls-change). */
 export type ControlsReport = Readonly<Record<ControlName, unknown>>;
 
-// Legacy behavior: components/src/text_editor/wysiwyg_types.rs:54,157-161 (PB-Q-text-28): the report goes through serde into u8 and u16, so a
-// saved size above 255 or with a fraction does not decode, and the caller's unwrap is a crash.
-/** WysiwygControlsChange::value, before its unwrap. The font is still the CSS list. */
-export function decodeControls(report: ControlsReport): Result<ControlsState, string> {
+/** What the toolbar shows of a report. A saved text can hold anything: what is no value of its control shows as the default. */
+export function decodeControls(report: ControlsReport): ControlsState {
   const { font, element, weight, align, fontSize, color, highlightColor, boxColor, italic, underline } = report;
-  const invalid = (field: ControlName): Result<ControlsState, string> => ({ ok: false, error: `invalid value for ${field}` });
-  if (typeof font !== "string") return invalid("font");
-  if (!isElementType(element)) return invalid("element");
-  if (!isInteger(weight, 0xffff)) return invalid("weight");
-  if (!isAlign(align)) return invalid("align");
-  if (!isInteger(fontSize, 0xff)) return invalid("fontSize");
-  if (!isColor(color)) return invalid("color");
-  if (!isColor(highlightColor)) return invalid("highlightColor");
-  if (!isColor(boxColor)) return invalid("boxColor");
-  if (typeof italic !== "boolean") return invalid("italic");
-  if (typeof underline !== "boolean") return invalid("underline");
-  return { ok: true, value: { font, element, weight, align, fontSize, color, highlightColor, boxColor, italic, underline } };
+  return {
+    font: typeof font === "string" ? fontFromCss(font) : INITIAL_CONTROLS.font,
+    element: isElementType(element) ? element : INITIAL_CONTROLS.element,
+    weight: isNumber(weight) ? weight : INITIAL_CONTROLS.weight,
+    align: isAlign(align) ? align : INITIAL_CONTROLS.align,
+    fontSize: isNumber(fontSize) ? fontSize : INITIAL_CONTROLS.fontSize,
+    color: toColor(color),
+    highlightColor: toColor(highlightColor),
+    boxColor: toColor(boxColor),
+    italic: italic === true,
+    underline: underline === true,
+  };
 }

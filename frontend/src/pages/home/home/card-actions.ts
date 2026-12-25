@@ -1,12 +1,13 @@
 // What a card does besides opening its asset (frontend/apps/crates/entry/home/src/home/dom/flippable_asset_card.rs).
 //
 // Consumers: flippable-asset-card. Cases: flippable-asset-card.test.tsx.
-import type { Asset, AssetId, AssetType, ResourceId, Route } from "../../../contract/index";
+import type { Asset, AssetId, AssetType, EmptyError, FetchError, ResourceId, Result, Route } from "../../../contract/index";
 import { event as trackEvent } from "../../../lib/analytics";
 import { api } from "../../../lib/api";
 import { assetIdUuid } from "../../../lib/asset-id";
-import { handleCrash, panic, unwrapOkJi } from "../../../lib/crash";
+import { handleCrash, panic } from "../../../lib/crash";
 import type { Mutable } from "../../../lib/mutable";
+import { toastOnErr } from "../../../ui/toasts/toasts";
 import { assetDisplayName, assetId, assetType } from "../../../ui/asset-card/asset-fields";
 
 const TODO_MESSAGE = "not yet implemented";
@@ -33,34 +34,24 @@ export function editRoute(id: AssetId): Route {
   return panic(TODO_MESSAGE);
 }
 
-/**
- * on_like_click. Legacy behavior: the heart changes before the answer, and an error is a crash that leaves it so
- * (frontend/apps/crates/entry/home/src/home/dom/flippable_asset_card.rs:300-306, PB-Q-home-15).
- */
-export function toggleLike(id: AssetId, liked: Mutable<boolean>): void {
-  const isLiked = liked.update((current) => !current);
-  void sendLike(id, isLiked).then(undefined, handleCrash);
+/** The heart changes at once, and back when the server refuses. A signed-out visitor is only led to the login. */
+export function toggleLike(id: AssetId, liked: Mutable<boolean>, isSignedIn: boolean): void {
+  const isLiked = !liked.get();
+  if (isSignedIn) liked.set(isLiked);
+  const send = async (): Promise<void> => {
+    if (!toastOnErr(await sendLike(id, isLiked)).ok && isSignedIn) liked.set(!isLiked);
+  };
+  void send().then(undefined, handleCrash);
 }
 
-async function sendLike(id: AssetId, isLiked: boolean): Promise<void> {
-  if ("jigId" in id) {
-    const path = { jig_id: id.jigId };
-    unwrapOkJi(await (isLiked ? api.withAuth("jig.Like", path) : api.withAuth("jig.Unlike", path)));
-  } else if ("playlistId" in id) {
-    const path = { playlist_id: id.playlistId };
-    unwrapOkJi(await (isLiked ? api.withAuth("playlist.Like", path) : api.withAuth("playlist.Unlike", path)));
-  } else if ("resourceId" in id) {
-    const path = { resource_id: id.resourceId };
-    unwrapOkJi(await (isLiked ? api.withAuth("resource.Like", path) : api.withAuth("resource.Unlike", path)));
-  } else {
-    panic(TODO_MESSAGE);
-  }
+function sendLike(id: AssetId, isLiked: boolean): Promise<Result<null, FetchError<EmptyError>>> {
+  if ("jigId" in id) return api.withAuth(isLiked ? "jig.Like" : "jig.Unlike", { jig_id: id.jigId });
+  if ("playlistId" in id) return api.withAuth(isLiked ? "playlist.Like" : "playlist.Unlike", { playlist_id: id.playlistId });
+  if ("resourceId" in id) return api.withAuth(isLiked ? "resource.Like" : "resource.Unlike", { resource_id: id.resourceId });
+  return panic(TODO_MESSAGE);
 }
 
-/**
- * Counts a view of a resource. Legacy behavior: signed in too, it is counted as nobody's
- * (frontend/apps/crates/entry/home/src/home/dom/flippable_asset_card.rs:247, PB-Q-home-39).
- */
+/** Counts a view of a resource; the server keeps no account of who it was. */
 export function countView(id: ResourceId): void {
   void api.noAuth("resource.View", { resource_id: id }).then(undefined, handleCrash);
 }

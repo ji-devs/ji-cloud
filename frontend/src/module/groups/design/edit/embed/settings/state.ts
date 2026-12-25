@@ -8,10 +8,10 @@ import type { Sticker, Stickers } from "../../../../../systems/stickers/state";
 
 export interface EmbedSettingsState<T = Sticker> {
   readonly stickers: Stickers<T>;
-  readonly embed: Pick<Mutable<EmbedSticker | null>, "get">;
+  readonly embed: Pick<Mutable<EmbedSticker | null>, "get" | "signal">;
 }
 
 /** EmbedSettings::new. */
-export function createEmbedSettings<T>(stickers: Stickers<T>, embed: Pick<Mutable<EmbedSticker | null>, "get">): EmbedSettingsState<T> {
+export function createEmbedSettings<T>(stickers: Stickers<T>, embed: EmbedSettingsState["embed"]): EmbedSettingsState<T> {
   return { stickers, embed };
 }

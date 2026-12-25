@@ -9,6 +9,7 @@ const mock = vi.hoisted(() => ({
   fake: { calls: [], answers: {} } as { calls: unknown[][]; answers: Record<string, unknown> },
   track: vi.fn(),
   crash: vi.fn(),
+  toast: vi.fn((answer: unknown) => answer),
   share: (_active: boolean): void => undefined,
 }));
 const fake: FakeApi = mock.fake;
@@ -16,6 +17,7 @@ vi.mock("../../../lib/api", () => {
   const send = (key: string, ...rest: unknown[]): Promise<unknown> => answerOf(mock.fake)(key, ...rest);
   return { api: { withAuth: send, noAuth: send } };
 });
+vi.mock("../../../ui/toasts/toasts", () => ({ toastOnErr: mock.toast }));
 vi.mock("../../../lib/analytics", () => ({ event: mock.track }));
 vi.mock("../../../lib/crash", async (original) => ({ ...(await original<object>()), handleCrash: mock.crash }));
 vi.mock("../../../lib/metadata", () => ({
@@ -44,8 +46,8 @@ const titled = (title: string): HTMLElement => get(`[title="${title}"]`, HTMLEle
 const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
 const withData = (data: Partial<JigResponse["jigData"]>): JigResponse => makeJig(undefined, { jigData: { ...makeJig().jigData, ...data } });
 
-it("likes at once and takes it back, and an error is a crash (PB-Q-home-15)", async () => {
-  show({ jig: makeJig() });
+it("likes at once and takes it back, also when the server refuses", async () => {
+  show({ jig: makeJig() }, "u1");
   const icon = (): string | undefined => get('[title="Like"] [data-icon]', HTMLElement).dataset["icon"];
   expect(icon()).toBe("fa-regular fa-heart");
   click(titled("Like"));
@@ -60,19 +62,27 @@ it("likes at once and takes it back, and an error is a crash (PB-Q-home-15)", as
   click(titled("Like"));
   expect(icon()).toBe("fa-solid fa-heart");
   await settle();
-  expect(mock.crash).toHaveBeenCalledTimes(1);
+  expect(icon()).toBe("fa-regular fa-heart");
+  expect(mock.toast).toHaveBeenLastCalledWith({ ok: false, error: { kind: "Connection" } });
+  expect(mock.crash).not.toHaveBeenCalled();
 });
 
-it("the author edits instead of liking, as does nobody where there is no author (PB-Q-home-18)", () => {
+it("a visitor's heart stays as it is, while the request leads to the login", () => {
+  show({ jig: makeJig() });
+  click(titled("Like"));
+  expect(get('[title="Like"] [data-icon]', HTMLElement).dataset["icon"]).toBe("fa-regular fa-heart");
+  expect(fake.calls.map(([key]) => key)).toEqual(["jig.Like"]);
+});
+
+it("the author edits instead of liking; without an author there is no link to one", () => {
   show({ playlist: makePlaylist() }, AUTHOR_ID);
   expect(document.querySelector('[title="Like"]')).toBeNull();
   expect(titled("Edit").getAttribute("href")).toMatch(/^\/asset\/edit\/playlist\/00000000-0000-4000-8000-0000000000b1/);
   expect(get('[data-slot="left-side"]', HTMLElement).getAttribute("href")).toContain(AUTHOR_ID);
   unmountAll();
   show({ jig: makeJig(undefined, { authorId: null, authorName: null }) });
-  expect(titled("Edit").getAttribute("href")).toMatch(/^\/asset\/edit\/jig\//);
-  // PB-Q-home-17
-  expect(get('[data-slot="left-side"]', HTMLElement).getAttribute("href")).toBe("");
+  expect([document.querySelector('[title="Edit"]'), document.querySelector('[data-slot="left-side"]')]).toEqual([null, null]);
+  expect(titled("Like")).toBeInstanceOf(HTMLElement);
 });
 
 it("plays a JIG and reports it", () => {
@@ -126,7 +136,7 @@ it("reports every click on Share, also while the popup is open", () => {
   expect(mock.track.mock.calls).toEqual([shared, shared]);
 });
 
-it("shows the text a search matched; its link does not close the description", () => {
+it("shows the text a search matched; the description closes by its title and arrow only", () => {
   show({ jig: makeJig(undefined, { snippet: "a <mark>b</mark> &lt;i&gt;", matchedActivity: { moduleId: "00000000-0000-4000-8000-0000000000f1", position: 2, kind: "Cover", moreCount: 0 } }) });
   const snippet = get('[data-slot="snippet"]', HTMLElement);
   expect(get("mark", HTMLElement).textContent).toBe("b");
@@ -137,6 +147,8 @@ it("shows the text a search matched; its link does not close the description", (
   link.addEventListener("click", (event) => event.preventDefault());
   const description = get('[data-component="HomeSearchResultDetails"][data-open]', HTMLElement);
   click(link);
+  expect(description.dataset["open"]).toBe("");
+  click(get("p", HTMLElement, description));
   expect(description.dataset["open"]).toBe("");
   click(get("h4", HTMLElement, description));
   expect(description.dataset["open"]).toBeUndefined();

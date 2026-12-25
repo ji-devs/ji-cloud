@@ -4,7 +4,7 @@
 // Checked by: module-body.test.ts against contract/generated/fixtures/module-body.json.
 import { bodyToBodyByKind, videoBody, type VideoContent, type VideoMode, type VideoModuleData, type VideoStep } from "../../contract/index";
 import { contentBodyExt, modeExt, stepExt, type BodyExt, type ModeExt, type StepExt } from "./body";
-import { defaultDesignBaseContent } from "./design";
+import { defaultDesignBaseContent, hasEmbed } from "./design";
 
 /** `impl ModeExt for Mode` */
 export const VIDEO_MODES: ModeExt<VideoMode> = modeExt<VideoMode>("Introduction", {
@@ -34,4 +34,5 @@ export const videoBodyExt: BodyExt<VideoModuleData, VideoMode, VideoStep> = cont
   }),
   mode: (content) => content.mode,
   themed: (content) => content.base,
+  isContentComplete: ({ base }) => hasEmbed(base.stickers),
 });
