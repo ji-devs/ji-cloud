@@ -735,7 +735,7 @@ export const queryFields: { readonly [K in EndpointKey]?: readonly QueryField[] 
   "image.ai_edit.ListSessions": [["sourceImageId",null]],
   "image.generate.ListGenerated": [["q",null]],
   "image.recent.List": [["limit",null]],
-  "image.user.Create": [["size",null]],
+  "image.user.Create": [["size",null],["background",null]],
   "image.user.List": [["kind",null]],
   "jig.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["resourceTypes",null],["orderBy",null]],
   "jig.ListLiked": [["page",null],["pageLimit",null]],

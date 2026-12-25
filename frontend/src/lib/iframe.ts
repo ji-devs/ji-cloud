@@ -161,11 +161,30 @@ export function assessReviewDealFromUrl(): AssessReviewDeal | undefined {
   return assessReviewDealFromParams(getParam(ASSESS_REVIEW_DEAL_PARAM), getParam(ASSESS_REVIEW_SEED_PARAM));
 }
 
+/** Pauses a video with the JIG player, and lets it go on if it was playing, while the calling component lives. */
+export function followPlayerPause(playback: VideoPlaybackReporter, video: { pause(): void; play(): void }): void {
+  let isHeld = false;
+  onWindowCapture("message", (event) => {
+    const message = readIframeMessage("module-player-action", event);
+    if (message === "Pause" && playback.isPlaying) {
+      isHeld = true;
+      video.pause();
+    } else if (message === "Play" && isHeld) {
+      isHeld = false;
+      video.play();
+    }
+  });
+}
+
 /** VideoPlaybackReporter (iframe.rs:298-326): tells the JIG player when one video starts and stops. */
 export class VideoPlaybackReporter {
   private readonly session: string | null = getParam(VIDEO_PLAYBACK_SESSION_PARAM);
   private readonly video: string = random.idString();
   private playing = false;
+
+  get isPlaying(): boolean {
+    return this.playing;
+  }
 
   /** Reports a change only, and only in a frame whose URL names a session. */
   setPlaying(playing: boolean): void {

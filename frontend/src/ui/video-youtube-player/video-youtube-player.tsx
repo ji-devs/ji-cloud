@@ -15,6 +15,8 @@ export type YoutubeStateName = "unstarted" | "ended" | "playing" | "paused" | "b
 export interface VideoYoutubePlayerHandle {
   /** Does nothing before the player exists; a TypeError while it exists but is not ready. */
   play(): void;
+  /** As play. */
+  pause(): void;
   /** A crash before the player exists; a TypeError until it is ready. */
   playerState(): YoutubeStateName | undefined;
 }
@@ -70,7 +72,7 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
   let gone = false;
 
   const play = () => player?.playVideo();
-  props.handle?.({ play, playerState: () => stateName(unwrapJi(player).getPlayerState()) });
+  props.handle?.({ play, pause: () => player?.pauseVideo(), playerState: () => stateName(unwrapJi(player).getPlayerState()) });
 
   const dispatch = (name: YoutubeStateName | undefined) => {
     if (gone) {

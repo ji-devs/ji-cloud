@@ -29,7 +29,7 @@ describe("the API environment", () => {
     expect(env.authOverride).toBeUndefined();
     saveCsrfToken("t");
     expect(env.loadCsrf()).toBe("t");
-    env.redirectToNoAuth();
+    env.redirectToNoAuth(401);
     // External contract: the old build loads /user/no-auth on a 401 (routes.rs:1020, fetch.rs:507).
     expect(navigate).toHaveBeenCalledWith("/user/no-auth");
   });

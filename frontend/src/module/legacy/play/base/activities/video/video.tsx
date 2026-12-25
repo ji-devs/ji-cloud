@@ -4,13 +4,14 @@
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
+import { followPlayerPause } from "../../../../../../lib/iframe";
 import { routedEffect, routedOnCleanup } from "../../../../../../lib/routed";
 import { resizeInfo } from "../../../../../../lib/stage";
 import { VideoYoutubePlayer } from "../../../../../../ui/video-youtube-player/video-youtube-player";
 import { YOUTUBE_URL } from "../../../../../systems/stickers/embed/types/youtube";
 import { activityMediaUrl } from "../../state";
 import styles from "../../styles.module.css";
-import { becomeReady, checkEnd, directApi, end, shouldPlay, youtubeApi } from "./actions";
+import { becomeReady, checkEnd, directApi, end, shouldPlay } from "./actions";
 import { DIRECT_SIZE, videoStyle, YOUTUBE_SIZE, type Video } from "./state";
 
 interface VideoViewProps {
@@ -28,6 +29,7 @@ export function VideoView(props: VideoViewProps): JSX.Element {
       if (isPlay) state.api?.play();
     },
   );
+  followPlayerPause(state.playback, { pause: () => state.api?.pause(), play: () => state.api?.play() });
   routedOnCleanup(() => state.playback.setPlaying(false));
   return (
     <div class={styles["fullStage"]} data-testid="legacy.video">
@@ -80,7 +82,7 @@ function Youtube(props: VideoViewProps & { readonly url: string }): JSX.Element 
       onYoutubePlaying={() => state.playback.setPlaying(true)}
       onYoutubePaused={() => state.playback.setPlaying(false)}
       onYoutubeEnded={() => end(state)}
-      handle={({ play }) => (state.api = youtubeApi(play))}
+      handle={({ play, pause }) => (state.api = { play, pause })}
       host={{
         "data-testid": "legacy.film",
         get style() {

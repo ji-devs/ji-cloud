@@ -16,6 +16,12 @@ make_path_parts!(UserImageCreatePath => "/v1/user/me/image");
 pub struct UserImageCreateRequest {
     /// The size of the image. Most relevant for uploading user profile images
     pub size: ImageSize,
+
+    /// Whether it is for a whole board, which needs the size `Canvas`. Sent along with the size `Sticker`,
+    /// as an API from before this field stretches a `Canvas` image to the shape of the board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub background: Option<bool>,
 }
 
 make_path_parts!(UserImageListPath => "/v1/user/me/image");
