@@ -11,7 +11,6 @@ import type {
   PointsEarned,
   StableModuleId,
 } from "../contract/index";
-import { f32Text } from "./f32-text";
 
 /** JigPlaySession::default(); seed and deal are absent until a deal is made. */
 export function newJigPlaySession(): JigPlaySession {
@@ -33,7 +32,7 @@ export function jigPlaySessionModuleStableId(module: JigPlaySessionModule): Stab
   return module.WordPuzzles.stable_module_id;
 }
 
-const U16_MAX = 0xffff;
+const STR_NOTHING_TO_EARN = "—";
 
 const pointsOfTries = (failedTries: number): number => (failedTries === 0 ? 1 : failedTries === 1 ? 0.5 : 0);
 
@@ -41,7 +40,7 @@ function triesPoints(items: readonly { readonly failed_tries: number }[]): Point
   return { available: items.length, earned: items.reduce((sum, item) => sum + pointsOfTries(item.failed_tries), 0) };
 }
 
-const scorePoints = (score: number | null): number => Math.fround((score ?? 0) / 100);
+const scorePoints = (score: number | null): number => (score ?? 0) / 100;
 
 /** JigPlaySessionModule::get_points_earned. */
 export function modulePoints(module: JigPlaySessionModule): PointsEarned {
@@ -50,9 +49,8 @@ export function modulePoints(module: JigPlaySessionModule): PointsEarned {
   if ("DragDrop" in module) return triesPoints(Object.values(module.DragDrop.items));
   if ("FindAnswer" in module) return triesPoints(module.FindAnswer.items);
   if ("Tracing" in module) {
-    // A sum of f32 starts at -0, which an empty list shows (core's float_sum_product).
     const { items } = module.Tracing;
-    return { available: items.length, earned: items.reduce((sum, item) => Math.fround(sum + scorePoints(item.best_score)), -0) };
+    return { available: items.length, earned: items.reduce((sum, item) => sum + scorePoints(item.best_score), 0) };
   }
   return { available: 1, earned: scorePoints(module.WordPuzzles.best_score) };
 }
@@ -62,27 +60,23 @@ export function sessionPoints(session: JigPlaySession): PointsEarned {
   const total: PointsEarned = { available: 0, earned: 0 };
   for (const module of session.modules) {
     const points = modulePoints(module);
-    total.available = Math.fround(total.available + points.available);
-    total.earned = Math.fround(total.earned + points.earned);
+    total.available = total.available + points.available;
+    total.earned = total.earned + points.earned;
   }
   return total;
 }
 
-/**
- * PointsEarned's Display.
- * Legacy behavior: the sum is an f32, so 55 and 60 of 100 show "1.1500001|2" (shared/rust/src/domain/jig/codes.rs:237,
- * PB-Q-classroom-35).
- */
+/** With at most two decimals. */
+const pointText = (points: number): string => String(Math.round(points * 100) / 100);
+
+/** "earned|available", and nothing when nothing could be earned. */
 export function pointsText(points: PointsEarned): string {
-  return `${f32Text(points.earned)}|${f32Text(points.available)}`;
+  return points.available === 0 ? "" : `${pointText(points.earned)}|${pointText(points.available)}`;
 }
 
-/**
- * PointsEarned::percent with its sign.
- * Legacy behavior: cut, not rounded, and 0 when nothing could be earned (shared/rust/src/domain/jig/codes.rs:244-247,
- * PB-Q-classroom-17).
- */
+/** The rounded percent with its sign, and "—" when nothing could be earned. */
 export function percentText(points: PointsEarned): string {
-  const percent = Math.fround(Math.fround(points.earned / points.available) * 100);
-  return `${Number.isNaN(percent) ? 0 : Math.min(Math.max(Math.trunc(percent), 0), U16_MAX)}%`;
+  if (points.available === 0) return STR_NOTHING_TO_EARN;
+  // Through a rounded number first: 0.575 * 100 is a little less than 57.5.
+  return `${Math.round(Number(((points.earned / points.available) * 100).toFixed(6)))}%`;
 }

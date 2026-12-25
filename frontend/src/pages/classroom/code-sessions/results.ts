@@ -2,24 +2,23 @@
 // (frontend/apps/crates/entry/classroom/src/codes/jig_code_sessions/modules/*.rs and dom.rs render_session).
 //
 // Consumers: session-details. Cases: results.test.ts.
-// Legacy behavior: "Tries" is one more than the failed tries (modules/card_quiz.rs:51, PB-Q-classroom-28), except in
-// Tracing, which shows the finished tries (modules/tracing.rs:37, PB-Q-classroom-36).
-// Legacy behavior: the cards of a Matching round and the items of Drag & Drop have no fixed order in the old page (a
-// hash map; modules/matching.rs:19, modules/drag_drop.rs:14, PB-Q-classroom-16). Here they are in ascending order.
+// "Tries" is one more than the failed tries: something answered correctly at once took one. Tracing counts how often an
+// item was finished instead, and says so.
 import {
   extractWysiwygText,
+  type Body,
   type CardContent,
   type CardPair,
   type DragDropContent,
   type Image,
   type JigPlaySessionModule,
   type ModuleResponse,
-  type Result,
   type TracingContent,
 } from "../../../contract/index";
-import { rethrowIfCrash, unwrapOkJi, unwrapSome } from "../../../lib/crash";
+import { rethrowIfCrash } from "../../../lib/crash";
 
 const STR_TRIES = "Tries ";
+const STR_TIMES_FINISHED = "Times finished ";
 const STR_BEST = "Best ";
 const STR_WORDS = "Words ";
 const STR_HINTS = "Hints ";
@@ -67,80 +66,80 @@ function pairAnswer(pairs: readonly CardPair[], index: number): Answer {
   return pair === undefined ? UNKNOWN : cardAnswer(pair[0].card_content);
 }
 
-/** Legacy behavior: a text that is no rich text is a crash (modules/drag_drop.rs:57-67, PB-Q-classroom-27). */
+/** A text whose saved form cannot be read is as unknown as a sticker that is gone. */
 function stickerText(value: string): string {
-  let text: Result<string, unknown>;
   try {
-    text = { ok: true, value: extractWysiwygText(value) };
+    return extractWysiwygText(value);
   } catch (error) {
     rethrowIfCrash(error);
-    text = { ok: false, error };
+    return STR_UNKNOWN;
   }
-  return unwrapOkJi(text);
 }
 
-function itemAnswer(content: DragDropContent, index: number): Answer {
-  const sticker = content.items[index]?.sticker;
+function itemAnswer(content: DragDropContent | undefined, index: number): Answer {
+  const sticker = content?.items[index]?.sticker;
   if (sticker === undefined) return UNKNOWN;
   if ("Sprite" in sticker) return { kind: "image", image: sticker.Sprite.image };
   return { kind: "text", text: "Text" in sticker ? stickerText(sticker.Text.value) : STR_EMBED };
 }
 
-const labelOf = (content: TracingContent, itemId: string): string => content.items.find(({ id }) => id === itemId)?.label ?? STR_UNKNOWN;
+const labelOf = (content: TracingContent | undefined, itemId: string): string => content?.items.find(({ id }) => id === itemId)?.label ?? STR_UNKNOWN;
 
 /**
- * The results of a session in a module; none when the module is of another kind than the session.
- * Legacy behavior: a published module without content is a crash, except in Tracing and Word Puzzles
- * (dom.rs:418-434, PB-Q-classroom-20).
+ * The results of a session in a module; none when the module is of another kind than the session. What is only in the
+ * activity itself, such as its cards, is "?" when it could not be loaded or has no content.
  */
-export function sessionResults(module: ModuleResponse, session: JigPlaySessionModule): readonly ResultBlock[] {
-  const { body } = module.module;
-  if ("matching" in body && "Matching" in session) {
-    const { pairs } = unwrapSome(body.matching.content).base;
+export function sessionResults(module: ModuleResponse | undefined, session: JigPlaySessionModule): readonly ResultBlock[] {
+  const body: Body | object = module?.module.body ?? {};
+  const isOther = (kind: string): boolean => module !== undefined && !(kind in body);
+  if ("Matching" in session) {
+    if (isOther("matching")) return [];
+    const pairs = "matching" in body ? body.matching.content?.base.pairs : undefined;
     return session.Matching.rounds.map((round, at) => ({
       round: at + 1,
-      items: Object.entries(round).map(([card, { failed_tries }]) => ({ answer: pairAnswer(pairs, Number(card)), figures: [tries(failed_tries)] })),
+      items: Object.entries(round).map(([card, { failed_tries }]) => ({ answer: pairAnswer(pairs ?? [], Number(card)), figures: [tries(failed_tries)] })),
     }));
   }
-  if ("cardQuiz" in body && "CardQuiz" in session) {
-    const { pairs } = unwrapSome(body.cardQuiz.content).base;
+  if ("CardQuiz" in session) {
+    if (isOther("cardQuiz")) return [];
+    const pairs = "cardQuiz" in body ? body.cardQuiz.content?.base.pairs : undefined;
     return session.CardQuiz.rounds.map(({ card_index, failed_tries }, at) => ({
       round: at + 1,
-      items: [{ answer: pairAnswer(pairs, card_index), figures: [tries(failed_tries)] }],
+      items: [{ answer: pairAnswer(pairs ?? [], card_index), figures: [tries(failed_tries)] }],
     }));
   }
-  if ("dragDrop" in body && "DragDrop" in session) {
-    const content = unwrapSome(body.dragDrop.content);
+  if ("DragDrop" in session) {
+    if (isOther("dragDrop")) return [];
+    const content = "dragDrop" in body ? (body.dragDrop.content ?? undefined) : undefined;
     return Object.entries(session.DragDrop.items).map(([index, { failed_tries }]) => ({
       items: [{ answer: itemAnswer(content, Number(index)), figures: [tries(failed_tries)] }],
     }));
   }
-  if ("findAnswer" in body && "FindAnswer" in session) {
-    const { questions } = unwrapSome(body.findAnswer.content);
+  if ("FindAnswer" in session) {
+    if (isOther("findAnswer")) return [];
+    const questions = "findAnswer" in body ? body.findAnswer.content?.questions : undefined;
     return session.FindAnswer.items.map(({ failed_tries }, at) => ({
-      items: [{ answer: { kind: "text", text: questions[at]?.question_text ?? STR_UNKNOWN }, figures: [tries(failed_tries)] }],
+      items: [{ answer: { kind: "text", text: questions?.[at]?.question_text ?? STR_UNKNOWN }, figures: [tries(failed_tries)] }],
     }));
   }
-  if ("tracing" in body && "Tracing" in session) {
-    const { content } = body.tracing;
-    if (content === null) return [];
+  if ("Tracing" in session) {
+    if (isOther("tracing")) return [];
+    const content = "tracing" in body ? (body.tracing.content ?? undefined) : undefined;
     return session.Tracing.items.map((item) => ({
       items: [
         {
           answer: { kind: "label", text: labelOf(content, item.item_id) },
-          figures: [best(item.best_score), { label: STR_TRIES, value: String(item.tries) }],
+          figures: [best(item.best_score), { label: STR_TIMES_FINISHED, value: String(item.tries) }],
         },
       ],
     }));
   }
-  if ("wordPuzzles" in body && "WordPuzzles" in session) {
-    const { best_score, best_words_found, words_total, hints_used_on_best } = session.WordPuzzles;
-    const figures = [
-      best(best_score),
-      { label: STR_WORDS, value: `${best_words_found} / ${words_total}` },
-      { label: STR_HINTS, value: String(hints_used_on_best) },
-    ];
-    return [{ items: [{ figures }] }];
-  }
-  return [];
+  if (isOther("wordPuzzles")) return [];
+  const { best_score, best_words_found, words_total, hints_used_on_best } = session.WordPuzzles;
+  const figures = [
+    best(best_score),
+    { label: STR_WORDS, value: `${best_words_found} / ${words_total}` },
+    { label: STR_HINTS, value: String(hints_used_on_best) },
+  ];
+  return [{ items: [{ figures }] }];
 }

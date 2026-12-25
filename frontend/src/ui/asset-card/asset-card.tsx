@@ -178,7 +178,6 @@ function MiddleIndicator(props: { asset: Asset; jigBadge: string | undefined }):
 
 function Ages(props: { asset: Asset; empty: boolean }): JSX.Element {
   const [ages, setAges] = createSignal<readonly AgeRangeMeta[] | undefined>(undefined);
-  // Legacy behavior: a failed metadata request crashes the page (utils/src/metadata.rs:105-121, PB-Q-classroom-29).
   routedOnSettled(() => {
     void getAgeRanges().then((ranges) => setAges(ranges));
   });

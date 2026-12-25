@@ -37,12 +37,15 @@
   grid-template-columns: 1fr auto;
   align-content: start;
 }
-.header,
 .code {
   display: contents;
 }
 .cell {
   padding: 3px;
+}
+.noName {
+  color: var(--dark-gray-3);
+  font-style: italic;
 }
 .code:hover .cell {
   background-color: #fae8c9b1;

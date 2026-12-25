@@ -5,9 +5,8 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { JigCodeSessionResponse, JigId, JigPlaySessionModule, LiteModule, ModuleResponse } from "../../../contract/index";
-import { unwrapSome } from "../../../lib/crash";
 import { hourMinute, yearMonthDay } from "../../../lib/date-formatters";
-import { jigPlaySessionModuleStableId, modulePoints, percentText, pointsText, sessionPoints } from "../../../lib/jig-codes";
+import { jigPlaySessionModuleStableId, modulePoints, newJigPlaySession, percentText, pointsText, sessionPoints } from "../../../lib/jig-codes";
 import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { createMutable } from "../../../lib/mutable";
 import { emitted, routedMemo } from "../../../lib/routed";
@@ -27,7 +26,8 @@ const STR_VISITED = "Visited";
 
 /** One activity of a session. */
 interface SessionCell {
-  readonly module: ModuleResponse;
+  /** Absent when it could not be loaded. */
+  readonly module: ModuleResponse | undefined;
   /** Absent when the student did not finish the activity. */
   readonly played: { readonly record: JigPlaySessionModule; readonly points: string } | undefined;
   readonly isVisited: boolean;
@@ -58,14 +58,10 @@ function isLater(time: string, other: string): boolean {
   return fraction(time) > fraction(other);
 }
 
-/**
- * What the table shows.
- * Legacy behavior: a session without its record is a crash (dom.rs:321, PB-Q-classroom-13), and so is an activity whose
- * published module was not found (dom.rs:363, PB-Q-classroom-20).
- */
+/** What the table shows. A play without a record keeps its row, with empty cells. */
 export function tableData({ jig, modules }: JigWithModules, sessions: readonly JigCodeSessionResponse[]): TableData {
   const rows = sessions.map((session): SessionRow => {
-    const info = unwrapSome(session.info);
+    const info = session.info ?? newJigPlaySession();
     const total = sessionPoints(info);
     const records = new Map(info.modules.map((module) => [jigPlaySessionModuleStableId(module), module]));
     const { finished_at: finishedAt } = session;
@@ -74,7 +70,7 @@ export function tableData({ jig, modules }: JigWithModules, sessions: readonly J
       startedAt: session.started_at,
       finishedAt,
       cells: jig.jigData.modules.map(({ stable_id: id }) => {
-        const module = unwrapSome(modules.get(id));
+        const module = modules.get(id);
         const record = records.get(id);
         return { module, played: record === undefined ? undefined : { record, points: pointsText(modulePoints(record)) }, isVisited: info.visited.includes(id) };
       }),
@@ -86,15 +82,8 @@ export function tableData({ jig, modules }: JigWithModules, sessions: readonly J
   return { jigId: jig.id, modules: jig.jigData.modules, rows };
 }
 
-/** A whole number, as the i32 that web_sys takes and gives. */
-const whole = (value: number): number => Math.trunc(value);
-
-/**
- * Dragging anywhere in the table scrolls it sideways and the page up and down.
- * Legacy behavior: the drag goes on outside the table, and no text of it can be selected (dom.rs:229-247,
- * PB-Q-classroom-22).
- */
-function createDragScroll(): (table: HTMLElement) => void {
+/** Dragging the head of the table with the mouse scrolls it sideways. The text of the rows can be selected. */
+function createDragScroll(): { table: (element: HTMLElement) => void; handle: (element: HTMLElement) => void } {
   let table: HTMLElement | undefined;
   let isDragging = false;
   const stop = (): void => {
@@ -103,29 +92,25 @@ function createDragScroll(): (table: HTMLElement) => void {
   onWindowCapture("pointerup", stop);
   onWindowCapture("pointercancel", stop);
   onWindowCapture("pointermove", (event) => {
-    if (!isDragging || table === undefined) return;
-    const page = document.documentElement;
-    table.scrollLeft = whole(table.scrollLeft) - whole(event.movementX);
-    page.scrollTop = whole(page.scrollTop) - whole(event.movementY);
+    if (isDragging && table !== undefined) table.scrollLeft -= event.movementX;
   });
-  const start = onCapture("pointerdown", () => {
-    isDragging = true;
-  });
-  return (element) => {
-    table = element;
-    start(element);
+  return {
+    table: (element) => {
+      table = element;
+    },
+    // A finger scrolls the table by itself.
+    handle: onCapture("pointerdown", (event) => {
+      isDragging = event.pointerType !== "touch";
+    }),
   };
 }
 
-/**
- * Legacy behavior: without activities the column rule is not valid, and the cells stand below each other
- * (styles.css:65, PB-Q-classroom-25).
- */
 export function SessionsTable(props: { data: TableData }): JSX.Element {
   const { jigId, modules, rows } = props.data;
+  const drag = createDragScroll();
   return (
-    <div class={styles["table"]} data-slot="table" ref={createDragScroll()} style={{ "--module-count": String(modules.length) }}>
-      <div class={styles["header"]} data-slot="table-header">
+    <div class={styles["table"]} data-slot="table" ref={drag.table} style={modules.length === 0 ? {} : { "--module-columns": `repeat(${modules.length}, 1fr)` }}>
+      <div class={styles["header"]} data-slot="table-header" ref={drag.handle}>
         <div class={styles["cell"]} />
         <div class={styles["cell"]}>{STR_STUDENT_NAME}</div>
         <div class={styles["cell"]}>{STR_STARTED}</div>
@@ -133,7 +118,7 @@ export function SessionsTable(props: { data: TableData }): JSX.Element {
         <For each={modules}>{(module) => <div class={styles["cell"]}>{moduleKindName(module.kind)}</div>}</For>
         <div class={styles["cell"]}>{STR_TOTAL}</div>
       </div>
-      <div class={styles["thumbnails"]} data-slot="thumbnails">
+      <div class={styles["thumbnails"]} data-slot="thumbnails" ref={drag.handle}>
         <div class={styles["cell"]} />
         <div class={[styles["cell"], styles["divided"]]} />
         <div class={[styles["cell"], styles["divided"]]} />

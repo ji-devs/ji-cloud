@@ -1,8 +1,15 @@
 // The clipboard (frontend/apps/crates/utils/src/clipboard.rs).
 //
-// Owns: writeText. Consumers: share asset, student codes, circles. Cases: clipboard.test.ts.
+// Owns: writeText. Consumers: share asset, student codes, circles, KidZones. Cases: clipboard.test.ts.
+import { rethrowIfCrash } from "./crash";
 
-/** write_text: nothing waits for the answer; a refused write stays an unhandled rejection. */
-export function writeText(value: string): void {
-  void navigator.clipboard.writeText(value);
+/** Whether the browser let the text be copied. */
+export async function writeText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch (error) {
+    rethrowIfCrash(error);
+    return false;
+  }
 }

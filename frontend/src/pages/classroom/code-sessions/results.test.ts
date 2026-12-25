@@ -4,7 +4,6 @@ import {
   dragDropBody,
   findAnswerBody,
   matchingBody,
-  PanicError,
   wordPuzzlesBody,
   type Body,
   type CardContent,
@@ -28,6 +27,7 @@ const image: Image = { id: "00000000-0000-4000-8000-0000000000c1", lib: "User", 
 const pair = (card_content: CardContent): CardPair => [{ audio: null, card_content }, { audio: null, card_content: { Text: "back" } }];
 const base = { ...newCardsBaseContent(), pairs: [pair({ Text: "dog" }), pair({ Image: image }), pair({ Image: null })] };
 const results = (body: Body, session: JigPlaySessionModule): readonly ResultBlock[] => sessionResults(makeModuleResponse(0, body), session);
+const finished = (value: string): object => ({ label: "Times finished ", value });
 const tries = (value: string): object => ({ label: "Tries ", value });
 
 it("shows the front of each card of a Matching round, and ? for a card that is gone", () => {
@@ -47,7 +47,7 @@ it("shows the card of each Multiple Choice round", () => {
   ]);
 });
 
-it("shows the text of a Drag & Drop sticker, without its rich text, and crashes for a text that has none (PB-Q-classroom-27)", () => {
+it("shows the text of a Drag & Drop sticker, without its rich text, and ? for a text that cannot be read", () => {
   const value = JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: "one " }, { text: "two" }] }, { children: [{ text: "three" }] }] });
   const bodyOf = (text: string): Body =>
     dragDropBody({ content: { ...defaultDragDropContent(), backgrounds: defaultBackgrounds(), items: [{ kind: "Static", sticker: { Text: { ...defaultText(), value: text } } }] } });
@@ -56,7 +56,7 @@ it("shows the text of a Drag & Drop sticker, without its rich text, and crashes 
     { items: [{ answer: { kind: "text", text: "one two three" }, figures: [tries("1")] }] },
     { items: [{ answer: { kind: "text", text: "?" }, figures: [tries("2")] }] },
   ]);
-  expect(() => results(bodyOf("plain"), session)).toThrow();
+  expect(results(bodyOf("plain"), session)[0]?.items[0]?.answer).toEqual({ kind: "text", text: "?" });
 });
 
 it("shows the questions of Answer This by their place", () => {
@@ -77,17 +77,17 @@ it("shows the questions of Answer This by their place", () => {
   ]);
 });
 
-it("shows the best score and the finished tries of Tracing by the item's id (PB-Q-classroom-36)", () => {
+it("shows the best score and the how often each item of Tracing was finished, by the item's id", () => {
   const items = [{ id: "b", label: "ב" }, { id: "a", label: "א" }] as TracingContent["items"];
   const body: Body = { tracing: { content: { items } as TracingContent } };
   const session: JigPlaySessionModule = {
     Tracing: { stable_module_id, items: [{ item_id: "a", best_score: 80, tries: 2 }, { item_id: "gone", best_score: null, tries: 0 }] },
   };
   expect(results(body, session)).toEqual([
-    { items: [{ answer: { kind: "label", text: "א" }, figures: [{ label: "Best ", value: "80%" }, tries("2")] }] },
-    { items: [{ answer: { kind: "label", text: "?" }, figures: [{ label: "Best ", value: "—" }, tries("0")] }] },
+    { items: [{ answer: { kind: "label", text: "א" }, figures: [{ label: "Best ", value: "80%" }, finished("2")] }] },
+    { items: [{ answer: { kind: "label", text: "?" }, figures: [{ label: "Best ", value: "—" }, finished("0")] }] },
   ]);
-  expect(results({ tracing: { content: null } }, session)).toEqual([]);
+  expect(results({ tracing: { content: null } }, session).flatMap(({ items: shown }) => shown.map(({ answer }) => answer))).toEqual([{ kind: "label", text: "?" }, { kind: "label", text: "?" }]);
 });
 
 it("shows the best attempt of Word Puzzles, also when the activity has no content", () => {
@@ -97,8 +97,11 @@ it("shows the best attempt of Word Puzzles, also when the activity has no conten
   ]);
 });
 
-it("shows nothing for a session of another kind, and crashes without content (PB-Q-classroom-20)", () => {
+it("shows nothing for a session of another kind, and ? without content or without the activity", () => {
   const session: JigPlaySessionModule = { CardQuiz: { stable_module_id, rounds: [] } };
   expect(results(matchingBody({ content: null }), session)).toEqual([]);
-  expect(() => results(cardQuizBody({ content: null }), session)).toThrow(PanicError);
+  const played: JigPlaySessionModule = { CardQuiz: { stable_module_id, rounds: [{ card_index: 0, failed_tries: 0 }] } };
+  const unknown = [{ round: 1, items: [{ answer: { kind: "text", text: "?" }, figures: [tries("1")] }] }];
+  expect(results(cardQuizBody({ content: null }), played)).toEqual(unknown);
+  expect(sessionResults(undefined, played)).toEqual(unknown);
 });

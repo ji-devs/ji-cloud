@@ -73,7 +73,8 @@ export function loaderOf(fake: FakeClient): object {
     if (value === undefined) return Promise.resolve(FAILED);
     return Promise.resolve(typeof value === "function" ? (value as (path: unknown) => unknown)(rest[0]) : { ok: true, value });
   };
-  const load = (task: (run: <T>(wait: T) => T, client: object) => Promise<void>): void => void task((wait) => wait, { withAuth, noAuth: withAuth }).then(undefined, handleCrash);
+  const withAuthStatus = async (key: string, ...rest: unknown[]): Promise<object> => ({ result: await withAuth(key, ...rest), status: 0 });
+  const load = (task: (run: <T>(wait: T) => T, client: object) => Promise<void>): void => void task((wait) => wait, { withAuth, withAuthStatus, noAuth: withAuth }).then(undefined, handleCrash);
   return { createAsyncLoader: () => ({ load, cancel: vi.fn(), isLoading: () => false }) };
 }
 
