@@ -1789,7 +1789,7 @@
                 "fontColor": 2
             },
             "p1": {
-                "fontFamily": 10,
+                "fontFamily": 0,
                 "fontSize": 45,
                 "fontColor": 2
             },
