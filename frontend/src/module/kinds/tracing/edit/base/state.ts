@@ -15,7 +15,7 @@ import { assetTheme } from "../../../../shell/edit/entry/choose/state";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
-import { addText, setCurrentTextValue, stopCurrentTextEditing } from "../../../../systems/stickers/actions";
+import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Sticker, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor } from "../../../../systems/text/state";
 import { tracingBody, type ItemSource, type RawData, type Step, type TraceItem, type TracingContent, type TracingPlaySettings } from "../../body";
@@ -173,7 +173,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
     onChange: (value) => setCurrentTextValue(stickers, value),
-    onBlur: () => stopCurrentTextEditing(stickers),
+    onBlur: () => leaveCurrentText(stickers),
   });
   const backgrounds = createBackgrounds(content.base.backgrounds, themeId.signal, {
     onChange: (changed) => modifyContent(history, ({ base: design }) => void (design.backgrounds = changed)),

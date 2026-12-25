@@ -11,7 +11,7 @@ import type { StickerIndexChange } from "./callbacks";
 import { newEmbed } from "./embed/types/types";
 import { newSprite } from "./sprite/ext";
 import { callChange, createSticker, getCurrentAsText, getItem, getStickerRaw, type Stickers } from "./state";
-import { setTextValue } from "./text/state";
+import { isInvisibleText, setTextValue } from "./text/state";
 
 function withTransform(raw: GroupsDesignSticker, change: (transform: Transform) => Transform): GroupsDesignSticker {
   if ("Sprite" in raw) return { Sprite: { ...raw.Sprite, transform: change(raw.Sprite.transform) } };
@@ -87,12 +87,9 @@ export function addEmbed<T>(stickers: Stickers<T>, host: EmbedHost): void {
   addSticker(stickers, stickers.as.newFromSticker(createSticker(stickers, { Embed: newEmbed(host) })));
 }
 
-/**
- * On top and selected.
- * Legacy behavior: a text being edited is not told to stop, and onIndexChange is not called
- * (frontend/apps/crates/components/src/stickers/actions.rs:151-158, PB-Q-text-26).
- */
+/** On top and selected. */
 export function addSticker<T>(stickers: Stickers<T>, item: T): void {
+  stopCurrentTextEditing(stickers);
   const list = [...stickers.list.get(), item];
   stickers.list.set(list);
   stickers.selectedIndex.setNeq(list.length - 1);
@@ -117,6 +114,18 @@ export function setCurrentTextValue<T>(stickers: Stickers<T>, value: string): vo
 
 export function stopCurrentTextEditing<T>(stickers: Stickers<T>): void {
   getCurrentAsText(stickers)?.isEditing.setNeq(false);
+}
+
+/**
+ * The author left the text that is being edited. One without letters and without a box colour would stay as something
+ * nobody can see, so it is deleted; not when the whole window lost the focus, since the author may come back to type.
+ */
+export function leaveCurrentText<T>(stickers: Stickers<T>): void {
+  const text = getCurrentAsText(stickers);
+  const index = stickers.selectedIndex.get();
+  if (text === null || index === null || !text.isEditing.get()) return;
+  text.isEditing.setNeq(false);
+  if (document.hasFocus() && text.canDelete.get() && isInvisibleText(text.value.get())) deleteIndex(stickers, index);
 }
 
 /** Stickers::call_index_change. */

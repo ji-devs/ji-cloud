@@ -167,6 +167,12 @@ describe("the menu", () => {
     expect([saved().hidden, isTicked("Exit left"), isTicked("Disappear")]).toEqual([{ OnClick: "FadeInLeft" }, true, false]);
     click(get('[data-testid="board.menuBack"]', HTMLElement));
     choose("Show on click");
+    // Showing on a click has no effect already: the hiding on a click stays.
+    expect(isTicked("No effect")).toBe(true);
+    choose("No effect");
+    expect(saved().hidden).toEqual({ OnClick: "FadeInLeft" });
+    click(get('[data-testid="board.menuBack"]', HTMLElement));
+    choose("Hide on click");
     choose("No effect");
     expect(saved().hidden).toBeNull();
     expect(calls).toHaveLength(4);

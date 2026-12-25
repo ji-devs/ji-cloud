@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Image } from "../../../contract/index";
 import { EMPTY_RESIZE_INFO, setResizeInfo } from "../../../lib/stage";
-import { addEmbed, addSprite, addText, deleteIndex, duplicate, moveBackward, moveForward, moveToBack, moveToFront, selectIndex, setCurrentTextValue } from "./actions";
+import { addEmbed, addSprite, addText, deleteIndex, duplicate, leaveCurrentText, moveBackward, moveForward, moveToBack, moveToFront, selectIndex, setCurrentTextValue } from "./actions";
 import { createStickers, getAsText, getCurrentAsText, stickersToRaw, stickerToRaw, type Sticker, type Stickers } from "./state";
 import { at, createBoard, setStage, sprite, text } from "./testing";
 import { createTextEditor } from "../text/state";
+import type { Text } from "./text/state";
 
 const image = (letter: string): Image => ({ id: letter.repeat(8), lib: "Global", kind: "png" });
 const board = (letters: string) => createBoard([...letters].map((letter) => ({ Sprite: sprite({ image: image(letter) }) })));
@@ -93,17 +94,40 @@ describe("add and duplicate", () => {
   });
 });
 
-it("stops editing a text when something else is selected, but not when something is added", () => {
+it("stops editing a text when something else is selected or added", () => {
   const { stickers } = createBoard([text("one"), { Sprite: sprite() }]);
   const edited = getAsText(stickers, 0);
   selectIndex(stickers, 0);
   edited?.isEditing.set(true);
   addSprite(stickers, image("a"));
-  expect(edited?.isEditing.get()).toBe(true);
+  expect(edited?.isEditing.get()).toBe(false);
   selectIndex(stickers, 0);
   edited?.isEditing.set(true);
   selectIndex(stickers, 1);
   expect(edited?.isEditing.get()).toBe(false);
+});
+
+it("leaving a text without letters deletes it, unless it has a box colour, may not be deleted, or the window lost the focus", () => {
+  const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  const leave = (value: string, prepare: (edited: Text) => void = () => undefined): number => {
+    const { stickers } = createBoard([text("one"), { Sprite: sprite() }]);
+    selectIndex(stickers, 0);
+    const edited = getAsText(stickers, 0);
+    if (edited === null) throw new Error("no text");
+    edited.isEditing.set(true);
+    edited.value.set(value);
+    prepare(edited);
+    leaveCurrentText(stickers);
+    expect(edited.isEditing.get()).toBe(false);
+    return stickers.list.get().length;
+  };
+  const stored = (letters: string, more = {}): string => JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: letters }] }], ...more });
+  expect([leave(""), leave(stored("")), leave(stored(" \n"))]).toEqual([1, 1, 1]);
+  expect([leave(stored("a")), leave(stored("", { boxColor: "#FF0000FF" })), leave("{")]).toEqual([2, 2, 2]);
+  expect(leave("", (edited) => edited.canDelete.set(false))).toBe(2);
+  hasFocus.mockReturnValue(false);
+  expect(leave("")).toBe(2);
+  hasFocus.mockRestore();
 });
 
 it("changes the selected text only, and saves", () => {
