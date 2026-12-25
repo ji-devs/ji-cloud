@@ -14,3 +14,16 @@
 .save {
   margin: 0 auto 30px auto;
 }
+/* On a phone each switch goes under its field. */
+@media (max-width: 767px) {
+  .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    justify-items: stretch;
+    gap: 12px;
+    padding: 20px;
+  }
+  .fieldGrid > .icon {
+    display: none;
+  }
+}

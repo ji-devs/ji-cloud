@@ -99,10 +99,14 @@ it("shows only the lines a member has", async () => {
 
 it("turns Follow and Following with the answer", async () => {
   await open(MIRA);
+  const followers = (): string | undefined => [...document.querySelectorAll("h4, h3, h2")].map(textOf).find((title) => title.startsWith("Followers"));
+  const before = followers();
   click(button("Follow"));
   await settle();
+  expect([before, followers()]).toEqual([undefined, "Followers (1)"]);
   click(button("Following"));
   await settle();
+  expect(followers()).toBeUndefined();
   expect(textOf(button("Follow"))).toBe("Follow");
   expect(fake.calls.slice(-2)).toEqual([["user.public_user.Follow", { user_id: MIRA }], ["user.public_user.Unfollow", { user_id: MIRA }]]);
 });

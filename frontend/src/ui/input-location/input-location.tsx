@@ -125,6 +125,8 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
   const select = async (prediction: Prediction): Promise<void> => {
     value.set(prediction.description);
     closeList();
+    // Until the place is there, and if it never comes, this is what stands in the field.
+    props.onInput?.({ value: prediction.description });
     props.onGoogleLocation?.({ rawJson: await placeOf(prediction) });
   };
 

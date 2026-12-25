@@ -52,3 +52,17 @@ export function createListing<T extends { readonly id: string }>(pageLimit: numb
     loadMore: () => loader.load(acting(loadNext)),
   };
 }
+
+/** Puts an item first, once. */
+export function addToListing<T extends { readonly id: string }>(listing: Listing<T>, item: T): void {
+  takeFromListing(listing, item.id);
+  listing.shown.update((shown) => (shown === null ? null : { ...shown, items: [item, ...shown.items], count: shown.count + 1 }));
+}
+
+/** Whether the item was shown. */
+export function takeFromListing<T extends { readonly id: string }>({ shown }: Listing<T>, id: string): boolean {
+  const listed = shown.get();
+  if (listed === null || !listed.items.some((item) => item.id === id)) return false;
+  shown.set({ ...listed, items: listed.items.filter((item) => item.id !== id), count: Math.max(0, listed.count - 1) });
+  return true;
+}

@@ -5,6 +5,7 @@ import type { PatchProfileRequest, PublicUser, UserProfile } from "../../../cont
 import { unwrapJi } from "../../../lib/crash";
 import { countryFromGoogleLocation } from "../../../lib/location";
 import { getUser, setUser } from "../../../lib/user";
+import { addToListing, takeFromListing } from "../listing";
 import { acting, loading, orFail } from "../request-failed";
 import type { MemberDetailsState } from "./state";
 
@@ -21,6 +22,9 @@ export function setFollowing(state: MemberDetailsState, follow: boolean): void {
   state.followLoader.load(acting(async (run, client) => {
     orFail(await run(client.withAuth(follow ? "user.public_user.Follow" : "user.public_user.Unfollow", { user_id: state.memberId })));
     state.isFollowing.set(follow);
+    const me = profileToPublicUser(unwrapJi(getUser()));
+    if (follow) addToListing(state.followers, me);
+    else takeFromListing(state.followers, me.id);
   }));
 }
 

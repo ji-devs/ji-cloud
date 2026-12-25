@@ -1,12 +1,13 @@
 // The requests of a circle's page (frontend/apps/crates/entry/community/src/circle_details/actions.rs).
 //
 // Consumers: circle-details. Cases: circle-details.test.tsx.
-import type { Circle, CircleUpdateRequest, PublicUser, UserId } from "../../../contract/index";
+import type { Circle, CircleUpdateRequest, PublicUser } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { LoaderTask } from "../../../lib/async-loader";
 import { unwrapJi } from "../../../lib/crash";
 import { goTo } from "../../../lib/routes";
 import { confirm } from "../../../ui/confirm/confirm";
+import { addToListing, takeFromListing } from "../listing";
 import { acting, loading, orFail, sayFailed } from "../request-failed";
 import type { CircleDetailsState } from "./state";
 
@@ -35,7 +36,7 @@ export function joinCircle(state: CircleDetailsState): void {
     state.community.user.set({ ...user, circles: [...(user.circles ?? []), state.circleId] });
     state.joined.set(true);
     const member = await run(client.withAuth("user.public_user.Get", { user_id: user.id }));
-    if (member.ok) addMember(state, member.value);
+    if (member.ok) addToListing(state.members, member.value);
   });
 }
 
@@ -46,21 +47,8 @@ export function leaveCircle(state: CircleDetailsState): void {
     // A circle joined from its card isn't in the profile yet.
     state.community.user.set({ ...user, circles: (user.circles ?? []).filter((id) => id !== state.circleId) });
     state.joined.set(false);
-    takeMember(state, user.id);
+    takeFromListing(state.members, user.id);
   });
-}
-
-function addMember(state: CircleDetailsState, member: PublicUser): void {
-  takeMember(state, member.id);
-  state.members.shown.update((shown) => (shown === null ? null : { ...shown, items: [member, ...shown.items], count: shown.count + 1 }));
-}
-
-/** Whether they were there. */
-function takeMember(state: CircleDetailsState, memberId: UserId): boolean {
-  const shown = state.members.shown.get();
-  if (shown === null || !shown.items.some(({ id }) => id === memberId)) return false;
-  state.members.shown.set({ ...shown, items: shown.items.filter(({ id }) => id !== memberId), count: Math.max(0, shown.count - 1) });
-  return true;
 }
 
 /** Sends only what was changed. The popup stays open until it is saved. */
@@ -106,6 +94,6 @@ export async function removeMember(state: CircleDetailsState, member: PublicUser
     sayFailed();
     return;
   }
-  if (!takeMember(state, member.id)) return;
+  if (!takeFromListing(state.members, member.id)) return;
   state.circle.update((circle) => (circle === null ? null : { ...circle, memberCount: Math.max(0, circle.memberCount - 1) }));
 }
