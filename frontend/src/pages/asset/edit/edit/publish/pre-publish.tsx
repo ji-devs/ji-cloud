@@ -7,10 +7,9 @@ import { Show } from "solid-js";
 import type { Asset } from "../../../../../contract/index";
 import { event as analyticsEvent } from "../../../../../lib/analytics";
 import { asJig, editableAssetId, type EditableCourse } from "../../../../../lib/editable-asset/index";
-import { isDebugLog, REMOTE_TARGET } from "../../../../../lib/env";
 import { onCapture } from "../../../../../lib/listen";
 import { createMutable } from "../../../../../lib/mutable";
-import { routedOnCleanup, routedOnSettled } from "../../../../../lib/routed";
+import { routedEffect, routedOnCleanup } from "../../../../../lib/routed";
 import { ButtonRect } from "../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { HebrewButtons } from "../../../../../ui/hebrew-buttons/hebrew-buttons";
@@ -42,7 +41,7 @@ const STR_DESCRIPTION_LABEL = "Description";
 const STR_DESCRIPTION_PLACEHOLDER_1 = "What's this ";
 const STR_DESCRIPTION_PLACEHOLDER_2 = " about?";
 const STR_DURATION_LABEL = "Course duration";
-const STR_PUBLIC_POPUP_TITLE = "Sharing is Caring!";
+const STR_PUBLIC_HINT = "It won’t show up in search, but anyone with the link can open it.";
 const STR_MISSING_INFO = "Please fill in the missing information.";
 // Read in Mixpanel.
 const EVENT_PUBLISH = "Jig Edit Publish";
@@ -58,11 +57,15 @@ export function PrePublish(props: PrePublishProps): JSX.Element {
   const form = createMutable<PublishForm | null>(null);
   // The load belongs to the page: leaving it drops the requests.
   const loader = editor.deps.createLoader();
-  routedOnSettled(() =>
-    loader.load(async (run, client) => {
-      const data = await loadPublishData(editor, run, client);
-      form.set(createPublishForm(editor, data, onPublished));
-    }),
+  routedEffect(
+    () => editor.isLoaded.signal(),
+    (isLoaded) => {
+      if (!isLoaded) return;
+      loader.load(async (run, client) => {
+        const data = await loadPublishData(editor, run, client);
+        form.set(createPublishForm(editor, data, onPublished));
+      });
+    },
   );
   routedOnCleanup(() => loader.cancel());
   return (
@@ -83,7 +86,6 @@ interface FormProps {
 function Form(props: FormProps): JSX.Element {
   const { form } = props;
   const { asset } = form;
-  routedOnCleanup(() => form.isShown.set(false));
   return (
     <EditPublish
       assetDisplayName={form.assetName}
@@ -111,7 +113,7 @@ function Form(props: FormProps): JSX.Element {
       }
       duration={
         <Show when={asset.kind === "course" ? asset : undefined} keyed>
-          {(course) => <DurationField course={course} />}
+          {(course) => <DurationField form={form} course={course} />}
         </Show>
       }
       categoriesSelect={
@@ -134,25 +136,22 @@ function Form(props: FormProps): JSX.Element {
 function PublicSwitch(props: FormProps): JSX.Element {
   const { form } = props;
   const { privacyLevel } = form.asset;
-  // Legacy behavior: "not public" is unlisted, never private (frontend/apps/crates/entry/asset/edit/src/edit/publish/
-  // pre_publish/dom/mod.rs:120-130, PB-Q-asset-edit-35).
+  // "Not public" is unlisted: the API has no private assets, and pupils open them by their link.
   const toggle = (isPublic: boolean): void => {
     privacyLevel.set(isPublic ? "public" : "unlisted");
-    form.showPublicPopup.set(!isPublic);
     saveDraft(form);
   };
   // for="": the switch was no control the label could activate, so only the switch itself toggles.
   return (
-    <label for="" data-slot="public">
-      <InputSwitch enabled={privacyLevel.signal() === "public"} onToggle={({ value }) => toggle(value)} testId="publish.public" />
-      {`${STR_PUBLIC_LABEL_1}${form.assetName}${STR_PUBLIC_LABEL_2}`}
-      {/* Legacy behavior: the question whether to keep the asset private is an element that does not exist, so nothing of
-          it shows but its title on an empty box, and it never closes itself (frontend/apps/crates/entry/asset/edit/src/edit/
-          publish/pre_publish/dom/mod.rs:138-163, PB-AUD-001). */}
-      <Show when={form.showPublicPopup.signal()}>
-        <span title={STR_PUBLIC_POPUP_TITLE} aria-label={STR_PUBLIC_POPUP_TITLE} data-testid="publish.publicPopup" />
+    <>
+      <label for="" data-slot="public">
+        <InputSwitch enabled={privacyLevel.signal() === "public"} onToggle={({ value }) => toggle(value)} testId="publish.public" />
+        {`${STR_PUBLIC_LABEL_1}${form.assetName}${STR_PUBLIC_LABEL_2}`}
+      </label>
+      <Show when={privacyLevel.signal() !== "public"}>
+        <p data-slot="public-hint" data-testid="publish.publicHint" role="status">{STR_PUBLIC_HINT}</p>
       </Show>
-    </label>
+    </>
   );
 }
 
@@ -236,25 +235,14 @@ function DescriptionField(props: FormProps): JSX.Element {
   );
 }
 
-/** evt.value() as u32. A part of a minute is an uncaught error and changes nothing, as in the embed clip (PB-Q-embed-28). */
-function toU32(value: number): number {
-  if (!Number.isSafeInteger(value)) throw new Error("called `Result::unwrap_throw()` on an `Err` value");
-  return value >>> 0;
-}
+/** Hours of any course; the API takes no more than 32 bits. */
+const MAX_DURATION_MINUTES = 60_000;
 
-/**
- * Legacy behavior: the duration is never saved, and never shown again
- * (frontend/apps/crates/utils/src/editable_asset/editable_course.rs:137-149, PB-Q-asset-edit-06).
- */
-function DurationField(props: { /** Read once. */ readonly course: EditableCourse }): JSX.Element {
-  const { duration } = props.course;
+function DurationField(props: FormProps & { /** Read once. */ readonly course: EditableCourse }): JSX.Element {
+  const { form, course: { duration } } = props;
   const type = (value: number | null): void => {
-    const minutes = value === null ? null : toU32(value);
-    if (isDebugLog(REMOTE_TARGET)) {
-      console.info("Here2");
-      console.info(minutes === null ? "None" : `Some(${minutes})`);
-    }
-    duration.set(minutes);
+    duration.set(value === null ? null : Math.min(Math.max(Math.round(value), 0), MAX_DURATION_MINUTES));
+    saveDraft(form);
   };
   return (
     <InputWrapper label={STR_DURATION_LABEL} host={{ "data-slot": "duration" }}>
@@ -266,16 +254,13 @@ function DurationField(props: { /** Read once. */ readonly course: EditableCours
 function PublishButton(props: FormProps): JSX.Element {
   const { form } = props;
   let root: HTMLElement | undefined;
-  // Legacy behavior: read once, so the button does not follow a change of the modules or the cover
-  // (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/mod.rs:311, PB-Q-asset-edit-04).
-  const disabled = !isReadyToPublish(form);
   const click = (): void => {
     analyticsEvent(EVENT_PUBLISH);
     publish(form);
   };
   return (
     <div data-slot="publish" ref={(element) => { root = element; }}>
-      <ButtonRect disabled={disabled} testId="publish.submit" host={{ ref: onCapture("click", click) }}>
+      <ButtonRect disabled={!isReadyToPublish(form)} testId="publish.submit" host={{ ref: onCapture("click", click) }}>
         {STR_PUBLISH + form.assetName}
         <FaIcon icon="fa-light fa-rocket-launch" host={{ style: { color: "var(--main-yellow)" } }} />
       </ButtonRect>

@@ -33,9 +33,6 @@ export interface PublishForm extends PublishData {
   readonly loader: AsyncLoader;
   readonly submissionTried: Mutable<boolean>;
   readonly showMissingInfo: Mutable<boolean>;
-  readonly showPublicPopup: Mutable<boolean>;
-  /** False once the user has left the form, which a running publication survives. */
-  readonly isShown: Mutable<boolean>;
   /**
    * An Assess & Review JIG, whose fields the AI build has filled in.
    * Legacy behavior: decided once, so its marks stay after the user has changed the texts
@@ -59,8 +56,6 @@ export function createPublishForm(editor: AssetEditState, data: PublishData, onP
     loader: editor.deps.createLoader(),
     submissionTried: createMutable(false),
     showMissingInfo: createMutable(false),
-    showPublicPopup: createMutable(false),
-    isShown: createMutable(true),
     isAssessReview: isAssessReview(asset),
     onPublished,
   };

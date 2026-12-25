@@ -57,8 +57,10 @@ function kindOf(asset: Asset): Kind {
 export function editorWithAsset(asset: Asset, deps?: EditDeps): AssetEditState {
   const kind = kindOf(asset);
   const route: Readonly<Record<Kind, AssetEditRoute>> = { jig: { Jig: [JIG, "Publish"] }, playlist: { Playlist: [JIG, "Publish"] }, resource: { Resource: [JIG, "Landing"] }, course: { Course: [JIG, "Publish"] } };
-  const editor = editorOf(ID[kind], route[kind], [], deps);
+  const spots = "jig" in asset ? asset.jig.jigData.modules.map((module) => ({ module })) : [];
+  const editor = editorOf(ID[kind], route[kind], spots, deps);
   fillFromAsset(editor.asset, asset);
+  editor.isLoaded.set(true);
   return editor;
 }
 

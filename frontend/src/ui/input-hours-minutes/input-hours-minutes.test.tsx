@@ -1,14 +1,10 @@
 import { flush } from "solid-js";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { createMutable } from "../../lib/mutable";
 import { get, mount, unmountAll } from "../overlay/testing";
 import { InputHoursMinutes } from "./input-hours-minutes";
 
-beforeEach(() => vi.spyOn(console, "log").mockImplementation(() => undefined));
-afterEach(() => {
-  unmountAll();
-  vi.restoreAllMocks();
-});
+afterEach(unmountAll);
 
 const field = (name: "hours" | "minutes"): HTMLInputElement => get(`input[data-field="${name}"]`, HTMLInputElement);
 function type(name: "hours" | "minutes", value: string): void {
@@ -17,19 +13,22 @@ function type(name: "hours" | "minutes", value: string): void {
   flush();
 }
 
-it("reports a duration once both parts are there, with 24 minutes in an hour (PB-T108-hours-of-24-minutes)", () => {
-  const onInputNumber = vi.fn();
-  mount(() => <InputHoursMinutes value={null} onInputNumber={onInputNumber} />);
-  type("hours", "2");
+it("reports the minutes of both fields, and nothing when both are empty", () => {
+  const value = createMutable<number | null>(null);
+  const reported: (number | null)[] = [];
+  mount(() => <InputHoursMinutes value={value.signal()} onInputNumber={(detail) => { reported.push(detail.value); value.set(detail.value); }} />);
+  type("hours", "1");
   type("minutes", "30");
   type("hours", "");
-  expect(onInputNumber.mock.calls).toEqual([[{ value: null }], [{ value: 78 }], [{ value: null }]]);
+  expect(field("minutes").value).toBe("30");
+  type("minutes", "");
+  expect(reported).toEqual([60, 90, 30, null]);
 });
 
-it("shows a value the same way", () => {
-  const value = createMutable<number | null>(78);
+it("shows a value as hours and minutes", () => {
+  const value = createMutable<number | null>(126);
   mount(() => <InputHoursMinutes value={value.signal()} />);
-  expect([field("hours").value, field("minutes").value]).toEqual(["3", "06"]);
+  expect([field("hours").value, field("minutes").value]).toEqual(["2", "06"]);
   value.set(null);
   flush();
   expect([field("hours").value, field("minutes").value]).toEqual(["", ""]);

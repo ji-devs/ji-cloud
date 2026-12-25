@@ -189,12 +189,14 @@ describe("the other types", () => {
     expect(resource.deepClone().views.get()).toBe(7);
   });
 
-  it("course: the duration is neither filled nor sent (PB-Q-asset-edit-06)", () => {
+  it("course: the duration is filled and sent, 0 for none", () => {
     const course = EditableCourse.fromId(ID);
     course.fill(COURSE);
-    expect(course.duration.get()).toBeNull();
+    expect(course.duration.get()).toBe(90);
     expect(EditableCourse.fromResponse(COURSE).deepClone().duration.get()).toBe(90);
-    expect(JSON.stringify(course.toUpdateRequest())).toBe('{"displayName":"Name","description":"Description","language":"he","privacyLevel":"private","categories":["c1"]}');
+    expect(JSON.stringify(course.toUpdateRequest())).toBe('{"displayName":"Name","description":"Description","duration":90,"language":"he","privacyLevel":"private","categories":["c1"]}');
+    course.duration.set(null);
+    expect(course.toUpdateRequest().duration).toBe(0);
   });
 });
 
@@ -235,7 +237,7 @@ describe("EditableAsset", () => {
     expect(document.body.innerHTML).toBe(PANIC_MESSAGE_HTML);
   });
 
-  it("a course has no age ranges or affiliations: asking crashes (PB-Q-asset-edit-01)", () => {
+  it("a course has no age ranges or affiliations: asking crashes", () => {
     const course = EditableCourse.fromId(ID);
     expect(() => editableAssetAgeRanges(course)).toThrow(new PanicError("not implemented: unsupported age_range kind!"));
     expect(() => editableAssetAffiliations(course)).toThrow(new PanicError("not implemented: unsupported affiliation kind!"));

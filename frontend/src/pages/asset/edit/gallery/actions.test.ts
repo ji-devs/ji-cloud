@@ -3,9 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createClient, fixtures, PanicError, type Asset, type AssetType } from "../../../../contract/index";
 import type { LoaderTask } from "../../../../lib/async-loader";
 import { createApiEnv } from "../../../../lib/api";
+import { createCourse } from "../../../../lib/asset";
 import { createClicked, deleteAsset, loadAssetsRegular, searchChanged } from "./actions";
 import { createGalleryState, type GalleryState } from "./state";
 import { assetId } from "../../../../ui/asset-card/asset-fields";
+
+vi.mock(import("../../../../lib/asset"), { spy: true });
 
 let sent: string[] = [];
 let task: Promise<void> = Promise.resolve();
@@ -57,6 +60,8 @@ it("reads the user again and then crashes when a delete fails; the card stays", 
   expect(state.assets.get()).toEqual([asset]);
 });
 
-it("crashes on New Course", () => {
-  expect(() => createClicked(gallery("course"))).toThrow(PanicError);
+it("makes a course with New Course", () => {
+  vi.mocked(createCourse).mockReturnValue(undefined);
+  createClicked(gallery("course"));
+  expect(createCourse).toHaveBeenCalledTimes(1);
 });

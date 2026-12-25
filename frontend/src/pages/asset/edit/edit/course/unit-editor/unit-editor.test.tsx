@@ -183,14 +183,13 @@ it("reads links", () => {
   expect(readLink("example.org")).toBe("https://example.org/");
   expect(readLink("http://example.org/a b")).toBe("http://example.org/a%20b");
   expect(readLink("https://")).toBeUndefined();
-  // PB-T108-unit-link-empty-crash
-  expect(() => readLink("")).toThrow();
-  expect(() => readLink("two words")).toThrow();
+  expect(readLink("")).toBeUndefined();
+  expect(readLink("two words")).toBeUndefined();
   // As Chromium reads them (jsdom refuses them itself).
   vi.stubGlobal("URL", class { static canParse = () => true; protocol = "https:"; hostname = "my%20page"; href = "https://my%20page/"; });
   try {
     expect(readLink("https://my page")).toBeUndefined();
-    expect(() => readLink("my page")).toThrow();
+    expect(readLink("my page")).toBeUndefined();
   } finally {
     vi.unstubAllGlobals();
   }

@@ -2,11 +2,13 @@
 // Consumer: pre-publish.tsx. Cases: publish.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
+import type { AgeRangeId } from "../../../../../contract/index";
 import { unwrapJi } from "../../../../../lib/crash";
 import { editableAssetAgeRanges } from "../../../../../lib/editable-asset/index";
 import { emitted, routedMemo } from "../../../../../lib/routed";
 import { InputSelect } from "../../../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../../../ui/input-select-option/input-select-option";
+import { saveDraft } from "./actions";
 import { prefilledTag, STR_TAG_FROM_BRIEF, type PublishForm } from "./state";
 import { toggled } from "./toggled";
 
@@ -20,6 +22,10 @@ export function AgeSelect(props: { /** Read once. */ readonly form: PublishForm 
   const value = routedMemo(() =>
     [...ageRanges.signal()].map((id) => unwrapJi(form.ages.find((age) => age.id === id)).display_name).join(", "),
   );
+  const toggle = (id: AgeRangeId): void => {
+    ageRanges.update((ages) => toggled(ages, id));
+    saveDraft(form);
+  };
   return (
     <InputSelect
       label={STR_AGE_LABEL}
@@ -32,9 +38,7 @@ export function AgeSelect(props: { /** Read once. */ readonly form: PublishForm 
     >
       <For each={form.ages}>
         {(age) => (
-          // Legacy behavior: a choice is not saved until something else saves the draft
-          // (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/age.rs:51-58, PB-Q-asset-edit-05).
-          <InputSelectOption selected={ageRanges.signal().has(age.id)} onSelected={() => { ageRanges.update((ages) => toggled(ages, age.id)); }}>
+          <InputSelectOption selected={ageRanges.signal().has(age.id)} onSelected={() => toggle(age.id)}>
             {age.display_name}
           </InputSelectOption>
         )}

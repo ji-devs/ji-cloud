@@ -20,9 +20,6 @@ export function AddLink(props: { /** Read once. */ readonly state: AddResourceSt
   const { state } = props;
   const url = createMutable<string | undefined>(undefined);
   const type = createMutable<ResourceType | undefined>(undefined);
-  // Legacy behavior: a text without a scheme that still is no address, such as an emptied field, crashes the page
-  // (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/add_additional_resource/add_link/dom.rs:59-66,
-  // 134-139, PB-T108-publish-link-empty-crash).
   const read = (textarea: HTMLTextAreaElement): void => {
     const text = textarea.value.trim();
     const link = readLink(text);
