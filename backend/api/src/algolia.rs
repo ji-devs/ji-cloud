@@ -1954,6 +1954,29 @@ const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
     "translated_name",
 ];
 
+/// The JIGs that a search puts before others that match its words as well.
+#[derive(Default)]
+pub struct JigsToPutFirst {
+    /// The JIGs with exactly the name searched for.
+    pub same_name: Vec<JigId>,
+    /// The person who searches; their own JIGs come next.
+    pub searcher: Option<UserId>,
+}
+
+impl JigsToPutFirst {
+    fn optional_filters(&self) -> Vec<String> {
+        let same_name = self
+            .same_name
+            .iter()
+            .map(|id| format!("objectID:{}<score=2>", id.0));
+        let own = self
+            .searcher
+            .iter()
+            .map(|id| format!("author_id:{}<score=1>", id.0));
+        same_name.chain(own).collect()
+    }
+}
+
 /// Result of [`Client::search_jig`].
 pub struct JigSearchResults {
     pub ids: Vec<JigId>,
@@ -2184,6 +2207,7 @@ impl Client {
         page_limit: u32,
         blocked: Option<bool>,
         is_rated: Option<bool>,
+        first: JigsToPutFirst,
     ) -> anyhow::Result<Option<JigSearchResults>> {
         let mut and_filters = algolia::filter::AndFilter { filters: vec![] };
 
@@ -2288,6 +2312,7 @@ impl Client {
             page,
             hits_per_page: Some(page_limit),
             filters: Some(filters).filter(|f| !f.is_empty()),
+            optional_filters: first.optional_filters(),
             get_ranking_info: false,
             query_languages,
             // Activity text is searched and snippeted, never retrieved.
@@ -3016,5 +3041,25 @@ impl Client {
 
     pub fn search_key(&self) -> &str {
         &self.search_key
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_names_come_before_own_jigs() {
+        let first = JigsToPutFirst {
+            same_name: vec![JigId(Uuid::nil())],
+            searcher: Some(UserId(Uuid::nil())),
+        };
+        assert_eq!(
+            first.optional_filters(),
+            [
+                "objectID:00000000-0000-0000-0000-000000000000<score=2>",
+                "author_id:00000000-0000-0000-0000-000000000000<score=1>",
+            ]
+        );
     }
 }

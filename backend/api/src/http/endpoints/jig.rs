@@ -26,6 +26,7 @@ use tracing::instrument;
 use uuid::Uuid;
 
 use crate::{
+    algolia::JigsToPutFirst,
     db::{self, jig::CreateJigError},
     error,
     extractor::{get_user_id, OptionalJigPass, ScopeAdmin, TokenUser, TokenUserWithScope},
@@ -341,6 +342,16 @@ async fn search(
     )
     .await?;
 
+    // Without words there is nothing to be closer to, and the list keeps its order.
+    let first = if query.q.trim().is_empty() {
+        JigsToPutFirst::default()
+    } else {
+        JigsToPutFirst {
+            same_name: db::jig::ids_with_name(&db, &query.q).await.into_anyhow()?,
+            searcher: user_id,
+        }
+    };
+
     let results = algolia
         .search_jig(
             &query.q,
@@ -358,6 +369,7 @@ async fn search(
             page_limit,
             blocked,
             query.is_rated,
+            first,
         )
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;

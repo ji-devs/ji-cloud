@@ -250,6 +250,7 @@ async fn live_jig_index_settings_records_and_search() {
                     20,
                     None,
                     None,
+                    Default::default(),
                 )
                 .await
                 .unwrap()

@@ -36,6 +36,9 @@ pub(crate) struct SearchParams {
     pub hits_per_page: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filters: Option<String>,
+    /// Filters that leave nothing out: a record that matches one comes before those that don't.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub optional_filters: Vec<String>,
     pub get_ranking_info: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub query_languages: Vec<&'static str>,
@@ -202,6 +205,7 @@ mod tests {
             page: Some(2),
             hits_per_page: Some(20),
             filters: Some("blocked:false".to_owned()),
+            optional_filters: vec!["author_id:a<score=1>".to_owned()],
             get_ranking_info: false,
             query_languages: vec!["he"],
             attributes_to_retrieve: vec!["content_modules"],
@@ -219,6 +223,7 @@ mod tests {
                 "page": 2,
                 "hitsPerPage": 20,
                 "filters": "blocked:false",
+                "optionalFilters": ["author_id:a<score=1>"],
                 "getRankingInfo": false,
                 "queryLanguages": ["he"],
                 "attributesToRetrieve": ["content_modules"],
