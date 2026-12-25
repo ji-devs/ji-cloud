@@ -598,9 +598,11 @@ select jig.id,
               from resource_type
                         inner join jig_data_additional_resource on resource_type.id = jig_data_additional_resource.resource_type_id
              where jig_data_additional_resource.jig_data_id = jig_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from jig_data_age_range
-              where jig_data_id = jig_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from jig_data_age_range where jig_data_id = jig_data.id)
+                 or not exists (select 1 from jig_data_age_range where jig_data_id = jig_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join jig_data_age_range on age_range.id = jig_data_age_range.age_range_id
@@ -824,9 +826,11 @@ select resource.id,
               from resource_type
                         inner join resource_data_resource on resource_type.id = resource_data_resource.resource_type_id
              where resource_data_resource.resource_data_id = resource_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from resource_data_age_range
-              where resource_data_id = resource_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from resource_data_age_range where resource_data_id = resource_data.id)
+                 or not exists (select 1 from resource_data_age_range where resource_data_id = resource_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join resource_data_age_range on age_range.id = resource_data_age_range.age_range_id
@@ -1149,9 +1153,11 @@ select playlist.id,
               from resource_type
                         inner join playlist_data_resource on resource_type.id = playlist_data_resource.resource_type_id
              where playlist_data_resource.playlist_data_id = playlist_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from playlist_data_age_range
-              where playlist_data_id = playlist_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from playlist_data_age_range where playlist_data_id = playlist_data.id)
+                 or not exists (select 1 from playlist_data_age_range where playlist_data_id = playlist_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join playlist_data_age_range on age_range.id = playlist_data_age_range.age_range_id
