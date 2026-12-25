@@ -13,7 +13,14 @@ ok()   { echo "  ok    $*"; }
 warn() { echo "  WARN  $*"; }
 fail() { echo "  FAIL  $*"; problems=$((problems + 1)); }
 
-env_val() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'"; }
+# In a Claude Code cloud session the values are environment variables, without a file.
+cloud=false
+[ "${CLAUDE_CODE_REMOTE:-}" = true ] && [ ! -f "$ENV_FILE" ] && cloud=true
+
+env_val() {
+    if $cloud; then printenv "$1"; return; fi
+    grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'"
+}
 
 echo "== tools"
 for t in node npm task; do
@@ -35,10 +42,10 @@ case "$(uname -r)" in
 esac
 
 echo "== .env ($ENV_FILE)"
-if [ ! -f "$ENV_FILE" ]; then
+if ! $cloud && [ ! -f "$ENV_FILE" ]; then
     fail ".env missing - get the team .env from a teammate (or start from .env.sample)"
 else
-    ok ".env exists"
+    if $cloud; then ok "using the cloud environment's variables"; else ok ".env exists"; fi
     api="$(env_val LOCAL_API_URL)"
     if [ -n "$api" ]; then ok "LOCAL_API_URL=$api"; else warn "LOCAL_API_URL unset - frontend will call http://localhost:8080 (needs local backend)"; fi
 

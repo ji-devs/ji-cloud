@@ -14,6 +14,9 @@ Never deploy by hand with the `task deploy:sandbox-*` tasks. If they want the
 live site, explain that it's updated by merging `sandbox` into `master` on
 GitHub, which is a separate decision.
 
+In a cloud session, `gh pr` doesn't work: use the built-in GitHub tools or `gh api`
+(the commands are in `.claude/hooks/cloud-session-start.sh`).
+
 Handle routine problems yourself. Stop and ask only when it needs a decision
 from them, for example:
 

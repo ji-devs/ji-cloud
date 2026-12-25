@@ -85,6 +85,8 @@ tasks:
         echo "== .env"
         if [ -f .env ]; then
           echo "  ok       .env exists"
+        elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+          echo "  ok       no .env: a cloud session has the environment's variables"
         else
           echo "  MISSING  .env: copy .env.sample to .env and fill in the secrets (ask a teammate)"
           missing=$((missing + 1))
