@@ -30,6 +30,7 @@ import type { AssessReviewPlay } from "./assess-review";
 import type { JigPlayerEnv, Loader } from "./env";
 import { readOr } from "./storage-value";
 import type { Timer } from "./timer";
+import { createVisitPoints, type VisitPoints } from "./visit-points";
 
 /** The help a module gives: its instructions, or feedback on what was done. It has a text, a sound or both. */
 export interface PlayModuleAssist {
@@ -86,6 +87,8 @@ export interface JigPlayerState {
   readonly moduleAssistVisible: Mutable<boolean>;
   readonly isFullScreen: Mutable<boolean>;
   session: JigPlaySession;
+  /** The points of the visits to each activity. */
+  readonly visits: VisitPoints;
   readonly loginPopupShown: Mutable<boolean>;
   readonly draftOrLive: DraftOrLive;
   readonly playToken: string | null;
@@ -153,6 +156,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     moduleAssistVisible: createMutable(false),
     isFullScreen: createMutable(false),
     session: newJigPlaySession(),
+    visits: createVisitPoints(),
     loginPopupShown: createMutable(false),
     draftOrLive: options.draft_or_live === "Draft" ? "draft" : "live",
     playToken: options.play_token,

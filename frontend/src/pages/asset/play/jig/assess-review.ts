@@ -60,8 +60,6 @@ export function moduleDeal(play: AssessReviewPlay | undefined, stableModuleId: S
 /**
  * The points available: 2 for every question dealt to a scored activity. A Word Puzzles activity that has reported
  * counts its own words instead, because crossword words without a place are not scored.
- * Legacy behavior: the first report of a Word Puzzles module decides, while the points of every visit are added
- * (frontend/apps/crates/entry/asset/play/src/jig/assess_review.rs:155-164, PB-Q-asset-play-52).
  */
 export function availablePoints(play: AssessReviewPlay, session: JigPlaySession): number {
   let available = 0;
@@ -73,11 +71,12 @@ export function availablePoints(play: AssessReviewPlay, session: JigPlaySession)
   return available;
 }
 
+/** The most words of any visit, as the points are those of the best one. */
 function reportedWords(session: JigPlaySession, stableModuleId: StableModuleId): number | undefined {
-  for (const module of session.modules) {
-    if ("WordPuzzles" in module && module.WordPuzzles.stable_module_id === stableModuleId) return module.WordPuzzles.words_total;
-  }
-  return undefined;
+  const totals = session.modules.flatMap((module) =>
+    "WordPuzzles" in module && module.WordPuzzles.stable_module_id === stableModuleId ? [module.WordPuzzles.words_total] : [],
+  );
+  return totals.length === 0 ? undefined : Math.max(...totals);
 }
 
 /** The questions this play missed, with their answers; those the bank no longer has are left out. */

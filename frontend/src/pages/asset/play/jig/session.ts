@@ -29,6 +29,29 @@ function objectOf<V>(map: ReadonlyMap<number, V>): { [key: number]: V } {
   return Object.fromEntries(map);
 }
 
+/** As many as the report's number can hold. */
+const MAX_TRIES = 0xffff;
+
+interface TracingItem {
+  readonly item_id: string;
+  readonly best_score: number | null;
+  readonly tries: number;
+}
+
+/** What the reports of an earlier visit and of this one say of an item together: its best score, and all its tries. */
+function joinItem(item: TracingItem, earlier: TracingItem | undefined): TracingItem {
+  if (earlier === undefined) return item;
+  const scores = [item.best_score, earlier.best_score].filter((score) => score !== null);
+  return { ...item, best_score: scores.length === 0 ? null : Math.max(...scores), tries: Math.min(item.tries + earlier.tries, MAX_TRIES) };
+}
+
+/** A Tracing report together with `earlier`, the report of the visits before this one. */
+export function joinTracing(report: JigPlaySessionModule, earlier: JigPlaySessionModule | undefined): JigPlaySessionModule {
+  if (!("Tracing" in report) || earlier === undefined || !("Tracing" in earlier)) return report;
+  const { items } = earlier.Tracing;
+  return { Tracing: { ...report.Tracing, items: report.Tracing.items.map((item) => joinItem(item, items.find(({ item_id }) => item_id === item.item_id))) } };
+}
+
 /**
  * Tracing reports after every try, so its latest report replaces the earlier ones; any other report is added.
  * Legacy behavior: a Tracing report also removes another kind's report with the same module id
