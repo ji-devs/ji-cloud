@@ -14,13 +14,15 @@ export type ActiveSettingsPopup = { readonly kind: "Main" } | { readonly kind: "
 
 export interface JigSettings {
   readonly jig: EditableJig;
+  /** Whether the JIG has arrived: a change saves all settings, so before that it would save the default ones. */
+  readonly isLoaded: Mutable<boolean>;
   /** Each value is a new object: setting the page that is open builds it again. */
   readonly activePopup: Mutable<ActiveSettingsPopup | null>;
   readonly loader: AsyncLoader;
 }
 
-export function createJigSettings(jig: EditableJig, loader: AsyncLoader): JigSettings {
-  return { jig, activePopup: createMutable<ActiveSettingsPopup | null>(null), loader };
+export function createJigSettings(jig: EditableJig, isLoaded: Mutable<boolean>, loader: AsyncLoader): JigSettings {
+  return { jig, isLoaded, activePopup: createMutable<ActiveSettingsPopup | null>(null), loader };
 }
 
 /** get_jig_update_req */
@@ -55,7 +57,8 @@ export function toggleFeedback<T>(settings: JigSettings, list: Mutable<ReadonlyS
   updateJigSettings(settings);
 }
 
-/** The gear button. */
+/** The gear button; it does nothing until the JIG has arrived. */
 export function toggleSettingsPopup(settings: JigSettings): void {
+  if (!settings.isLoaded.get()) return;
   settings.activePopup.update((popup) => (popup === null ? { kind: "Main" } : null));
 }

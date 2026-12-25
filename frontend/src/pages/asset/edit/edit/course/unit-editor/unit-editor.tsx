@@ -63,15 +63,12 @@ export function UnitEditor(props: UnitEditorProps): JSX.Element {
             host={{ "data-slot": "name" }}
             hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}
           >
-            {/* Legacy behavior: a text counts once the field is left, so until then the button stays as it was
-                (frontend/apps/crates/entry/asset/edit/src/edit/course/unit_editor/dom.rs:153-156, 178-181,
-                PB-Q-asset-edit-31). */}
             <input
               dir="auto"
               data-testid="unitEditor.name"
               placeholder={STR_NAME_PLACEHOLDER}
               value={state.displayName.signal()}
-              ref={(input) => onCapture("change", () => state.displayName.set(input.value))(input)}
+              ref={(input) => onCapture("input", () => state.displayName.set(input.value))(input)}
             />
           </InputWrapper>
         }
@@ -86,7 +83,7 @@ export function UnitEditor(props: UnitEditorProps): JSX.Element {
               data-testid="unitEditor.description"
               placeholder={STR_DESCRIPTION_PLACEHOLDER}
               defaultValue={state.description.signal()}
-              ref={(textarea) => onCapture("change", () => state.description.set(textarea.value))(textarea)}
+              ref={(textarea) => onCapture("input", () => state.description.set(textarea.value))(textarea)}
             />
           </InputWrapper>
         }

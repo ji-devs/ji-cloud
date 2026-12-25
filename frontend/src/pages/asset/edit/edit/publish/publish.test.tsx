@@ -6,9 +6,12 @@ import { api } from "../../../../../lib/api";
 import { initUser, setUser } from "../../../../../lib/auth";
 import { resetPortingDefects } from "../../../../../lib/crash";
 import { byText, get, unmountAll } from "../../../../../ui/overlay/testing";
+import { toastOnErr } from "../../../../../ui/toasts/toasts";
 import { navigateToPublish } from "../actions";
-import { courseResponse, crashingDeps, JIG, jigResponse, module, playlistResponse, resourceResponse, settle, stubServer, type Server } from "../testing";
+import { courseResponse, JIG, jigResponse, module, playlistResponse, resourceResponse, settle, stubServer, type Server } from "../testing";
 import { AFFILIATION, AGES, byTestId, CHANUKAH, choose, click, editorWithAsset, has, HOLIDAYS, openPublish, publishServer, textsOf, type } from "./testing";
+
+vi.mock(import("../../../../../ui/toasts/toasts"), { spy: true });
 
 const LOAD = ["GET /v1/category", "GET /v1/metadata"];
 const PATCH = `PATCH /v1/jig/${JIG}`;
@@ -128,7 +131,7 @@ describe("publishing", () => {
     expect(server.sent.slice(2)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT]);
   });
 
-  it("a refusal by the server gets the same dialog, after the draft is saved (PB-Q-asset-edit-40)", async () => {
+  it("a refusal by the server gets the same dialog, after the draft is saved", async () => {
     const server = await open(jig());
     server.on(PUBLISH, { status: 402, body: {} });
     await choose("age", "Ages 5-6");
@@ -204,14 +207,17 @@ describe("publishing", () => {
     expect(server.sent).toEqual([...LOAD, `PATCH /v1/course/${JIG}`]);
   });
 
-  it("a refused save crashes", async () => {
+  it("a refused save is told, and nothing is published", async () => {
     const asset = jig();
     const server = publishServer(asset);
     server.on(PATCH, { status: 500 });
-    const { deps, lastTask } = crashingDeps();
-    await openPublish(editorWithAsset(asset, deps));
+    await openPublish(editorWithAsset(asset));
     await type("name", "A");
-    await expect(lastTask()).rejects.toThrow();
+    expect(toastOnErr).toHaveBeenLastCalledWith(expect.objectContaining({ ok: false }));
+    await choose("age", "Ages 5-6");
+    await click(submit());
+    expect(server.sent).not.toContain(PUBLISH);
+    expect(has('[data-component="EditPublish"]')).toBe(true);
   });
 });
 
@@ -244,6 +250,19 @@ describe("the fields", () => {
     await choose("language", "Hebrew");
     expect(server.sent.slice(2)).toEqual([PATCH, PATCH, PATCH, PATCH]);
     expect(server.bodies.slice(2)).toMatchObject([{ displayName: "A" }, { displayName: "AB" }, { displayName: "AB", description: "D" }, { language: "he", description: "D" }]);
+  });
+
+  it("what is typed during a save is saved once after it", async () => {
+    const server = await open(jig());
+    const answer = server.hold(PATCH, { status: 204 });
+    await type("name", "A");
+    await type("name", "AB");
+    await type("name", "ABC");
+    expect(server.sent.slice(2)).toEqual([PATCH]);
+    answer();
+    await settle();
+    expect(server.aborted).toEqual([]);
+    expect(server.bodies.slice(2)).toMatchObject([{ displayName: "A" }, { displayName: "ABC" }]);
   });
 
   it("each age range is saved as it is chosen", async () => {
@@ -284,15 +303,18 @@ describe("the ways out", () => {
     expect(location.pathname).toBe("/asset/edit/resource-gallery");
   });
 
-  it("the pen opens the cover and leaves the address (PB-Q-asset-edit-14)", async () => {
+  it("the pen opens the cover, also in the address; without a cover it goes to the landing page", async () => {
     const asset = jig();
     publishServer(asset);
     const editor = editorWithAsset(asset);
     await openPublish(editor);
-    const address = location.pathname;
     await click(get('[data-slot="edit-cover"]', HTMLElement));
     expect(editor.route.get()).toEqual({ Jig: [JIG, { Module: module(1, "Cover").id }] });
-    expect(location.pathname).toBe(address);
+    expect(location.pathname).toBe(`/asset/edit/jig/${JIG}/${module(1, "Cover").id}`);
+    unmountAll();
+    await open({ jig: jigResponse([module(2, "Memory")]) });
+    await click(get('[data-slot="edit-cover"]', HTMLElement));
+    expect(location.pathname).toBe(`/asset/edit/jig/${JIG}`);
   });
 
   it("a publication ends after its form is gone", async () => {

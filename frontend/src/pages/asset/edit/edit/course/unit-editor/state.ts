@@ -8,11 +8,11 @@
 // (PB-Q-asset-edit-32, PB-Q-asset-edit-33).
 import type { Client, CourseUnit, CourseUnitId, CourseUnitValue, YoutubeEmbed } from "../../../../../../contract/index";
 import type { AsyncLoader, Run } from "../../../../../../lib/async-loader";
-import { panic, unwrapJi } from "../../../../../../lib/crash";
-import { isDebugLog, REMOTE_TARGET } from "../../../../../../lib/env";
+import { unwrapJi } from "../../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import { routedEffect } from "../../../../../../lib/routed";
-import { setRouteCourse } from "../../actions";
+import { toastOnErr } from "../../../../../../ui/toasts/toasts";
+import { goToRoute, setRouteCourse } from "../../actions";
 import { createItemSpot, type AssetEditState } from "../../state";
 
 /** The content of a unit that is one uploaded file. */
@@ -80,11 +80,6 @@ export function createUnitEditor(editor: AssetEditState, unitId: CourseUnitId | 
   return state;
 }
 
-/** log::error!: only the local and sandbox builds have a logger. */
-function logError(message: string): void {
-  if (isDebugLog(REMOTE_TARGET)) console.error(message);
-}
-
 /** The unit as the form has it now. */
 function unitFromForm(state: UnitEditorState, id: CourseUnitId): CourseUnit {
   return {
@@ -95,29 +90,21 @@ function unitFromForm(state: UnitEditorState, id: CourseUnitId): CourseUnit {
   };
 }
 
-/** Vec::remove and Vec::insert at the place of a unit in the sidebar, which has the cover first. */
-function replaceSpot(editor: AssetEditState, unitIndex: number, unit: CourseUnit): void {
-  editor.spots.update((spots) => {
-    const at = unitIndex + 1;
-    if (at >= spots.length) return panic(`removal index (is ${at}) should be < len (is ${spots.length})`);
-    return spots.with(at, createItemSpot({ unit }));
-  });
+/** A new row for the changed unit in the sidebar. */
+function replaceSpot(editor: AssetEditState, unit: CourseUnit): void {
+  editor.spots.update((spots) => spots.map((spot) => (spot.item !== null && "unit" in spot.item && spot.item.unit.id === unit.id ? createItemSpot({ unit }) : spot)));
 }
 
-/** create_async: the id of the new unit; undefined, and a line in the log, for a failure. */
+/** create_async: the id of the new unit; undefined for a failure, which has been told. */
 async function requestCreate(state: UnitEditorState, run: Run, client: Client): Promise<CourseUnitId | undefined> {
   const { editor } = state;
   const { id: _id, ...body } = unitFromForm(state, "");
-  const answer = await run(client.withAuth("course.unit.Create", { course_id: editor.courseId }, body));
-  // Legacy behavior: a failed save shows nothing (frontend/apps/crates/entry/asset/edit/src/edit/course/unit_editor/
-  // actions.rs:99-102, 143-145, PB-T108-course-unit-save-silent).
-  if (!answer.ok) {
-    logError("create_async(): create failed");
-    return undefined;
-  }
+  const answer = toastOnErr(await run(client.withAuth("course.unit.Create", { course_id: editor.courseId }, body)));
+  if (!answer.ok) return undefined;
   const { id } = answer.value;
-  // A new unit is the last one until it gets its place. The answer is ignored.
-  await run(client.withAuth("course.unit.Update", { course_id: editor.courseId, course_unit_id: id }, { index: editor.targetIndex.get() }));
+  // A new unit is the last one until it gets its place.
+  const index = editor.targetIndex.get();
+  if (index !== null) toastOnErr(await run(client.withAuth("course.unit.Update", { course_id: editor.courseId, course_unit_id: id }, { index })));
   return id;
 }
 
@@ -126,21 +113,14 @@ function createUnit(state: UnitEditorState): void {
   state.loader.load(async (run, client) => {
     const id = await requestCreate(state, run, client);
     if (id === undefined) return;
-    // The form of the new unit is created after what follows here, so it finds the unit.
-    setRouteCourse(editor, { Unit: id });
-    const at = editor.targetIndex.get();
-    // Legacy behavior: a unit made without an empty row to put it in gets no row, and the form then is empty and offers
-    // to update it (frontend/apps/crates/entry/asset/edit/src/edit/course/unit_editor/actions.rs:110-140,
-    // PB-Q-asset-edit-16).
-    // Legacy behavior: the place stays set, so the next unit made without an empty row replaces the row of this one
-    // (frontend/apps/crates/entry/asset/edit/src/edit/course/unit_editor/actions.rs:115-131, PB-Q-asset-edit-17).
-    if (at === null) return;
     const unit = unitFromForm(state, id);
-    const units = [...editor.course.units.get()];
-    if (at > units.length) return panic(`insertion index (is ${at}) should be <= len (is ${units.length})`);
-    units.splice(at, 0, unit);
-    editor.course.units.set(units);
-    replaceSpot(editor, at, unit);
+    // Without a place of its own it is the last one.
+    const at = editor.targetIndex.get() ?? editor.course.units.get().length;
+    editor.targetIndex.set(null);
+    editor.course.units.update((units) => units.toSpliced(at, 0, unit));
+    // It takes the place of the empty row. The cover is first.
+    editor.spots.update((spots) => spots.filter(({ item }) => item !== null).toSpliced(at + 1, 0, createItemSpot({ unit })));
+    goToRoute(editor, { Course: [editor.courseId, { Unit: id }] });
   });
 }
 
@@ -148,14 +128,14 @@ function updateUnit(state: UnitEditorState, unitId: CourseUnitId): void {
   const { editor } = state;
   state.loader.load(async (run, client) => {
     const { id: _id, ...body } = unitFromForm(state, unitId);
-    const answer = await run(client.withAuth("course.unit.Update", { course_id: editor.courseId, course_unit_id: unitId }, { ...body, index: null }));
-    if (!answer.ok) return logError("update_async(): update failed");
+    const answer = toastOnErr(await run(client.withAuth("course.unit.Update", { course_id: editor.courseId, course_unit_id: unitId }, { ...body, index: null })));
+    if (!answer.ok) return;
     const units = editor.course.units.get();
     const at = units.findIndex(({ id }) => id === unitId);
     if (at !== -1) {
       const unit = unitFromForm(state, unitId);
       editor.course.units.set(units.with(at, unit));
-      replaceSpot(editor, at, unit);
+      replaceSpot(editor, unit);
     }
     setRouteCourse(editor, { Unit: unitId });
   });

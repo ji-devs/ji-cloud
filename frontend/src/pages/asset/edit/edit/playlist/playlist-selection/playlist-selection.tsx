@@ -38,10 +38,7 @@ export function PlaylistSelection(props: { editor: AssetEditState }): JSX.Elemen
       <h3 class={styles["subtitle"]}>{STR_SUBTITLE}</h3>
       <AssetSearchBar selected={state.selected} onSearch={search} />
       <RatedToggle selected={state.selected} onSearch={search} slot="rated" />
-      {/* Legacy behavior: isRated keeps its default, so a search without results suggests to select "All" also when
-          that is selected (entry/asset/edit/src/edit/playlist/playlist_selection/dom.rs:50-53,
-          PB-T108-playlist-suggests-all). */}
-      <HomeSearchResults jigCount={state.totalJigCount.signal()} query={state.activeQuery.signal()} host={{ "data-slot": "results" }}>
+      <HomeSearchResults isRated={state.selected.ratedOnly.signal()} jigCount={state.totalJigCount.signal()} query={state.activeQuery.signal()} host={{ "data-slot": "results" }}>
         <HomeSearchResultsSection
           kind="jig"
           dense

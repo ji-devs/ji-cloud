@@ -63,7 +63,7 @@ export function CategoriesInput(props: CategoriesInputProps): JSX.Element {
     <>
       <input ref={attach} placeholder={props.placeholder} data-testid={props.testId} />
       <OverlayHandle>
-        <OverlayContent target={() => input} targetAnchor="bm" contentAnchor="tm" styled>
+        <OverlayContent target={() => input?.closest<HTMLElement>('[data-component="InputWrapper"]') ?? input} targetAnchor="bm" contentAnchor="tm" styled>
           <Show when={opened.signal()} keyed>
             {(_opened) => (
               <div

@@ -7,8 +7,8 @@ import { decodeCopyModule, encodeCopyModule, STORAGE_KEY_COPY_MODULE, StorageVal
 import { panic, rethrowIfCrash, unwrapJi, unwrapOkJi } from "../../../../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../../../../lib/env";
 import { getLocalStorage } from "../../../../../../lib/storage";
-import { createSpot } from "../../state";
 import type { Sidebar } from "../state";
+import { populateAddedModule } from "./actions";
 import { cloneModule } from "./module-cloner";
 
 export function copyModule(sidebar: Sidebar, moduleId: ModuleId): void {
@@ -40,12 +40,7 @@ export function pasteModule(sidebar: Sidebar): void {
     return;
   }
   sidebar.loader.load(async (run, client) => {
-    const module = await cloneModule(run, client, moduleId, sidebar.editor.jigId);
-    // Legacy behavior: the copy goes before the last module, not after it, although the server adds it at the end
-    // (copy_paste_module.rs:51, PB-Q-asset-edit-07). With fewer than two spots the subtraction overflows.
-    const spots = sidebar.editor.spots.get();
-    const at = spots.length - 2;
-    if (at < 0) panic("insertion index is out of bounds");
-    sidebar.editor.spots.set([...spots.slice(0, at), createSpot(module), ...spots.slice(at)]);
+    // The server puts it at the end too.
+    populateAddedModule(sidebar, await cloneModule(run, client, moduleId, sidebar.editor.jigId));
   });
 }

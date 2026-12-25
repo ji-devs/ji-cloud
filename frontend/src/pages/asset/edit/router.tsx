@@ -59,8 +59,7 @@ function viewOf(route: Route): View {
 
 export function AssetEditRouter(): JSX.Element {
   const url = routerUrlSignal();
-  // Legacy behavior: every URL change mounts the page again, also from one page of an editor to the next
-  // (router.rs:23-66, PB-Q-asset-edit-15).
+  // Every URL change mounts the page again. The steps inside an editor only push their address, which is none.
   const view = routedMemo(() => viewOf(routeFromUrl(url())));
   return (
     <main>

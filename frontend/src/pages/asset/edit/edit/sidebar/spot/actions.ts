@@ -1,7 +1,7 @@
 // What a row of the sidebar does (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/spot/{actions,jig/actions}.rs).
 //
 // Owns: opening, adding, moving and deleting items, and filling an empty spot from the picker. All requests go
-// through the sidebar's one loader, so an action aborts the one before it, also half way. What only a playlist or a
+// through the sidebar's queue, one action after the other. What only a playlist or a
 // course does is in playlist-actions.ts and course-actions.ts.
 // Consumers: sidebar-spot.tsx, ../sidebar.tsx (reorder), the menus in ../jig, ../playlist and ../course.
 // Cases: spot.test.ts, asset-spots.test.ts.
@@ -10,9 +10,9 @@ import type { Run } from "../../../../../../lib/async-loader";
 import { panic, unwrapJi, unwrapOkJi } from "../../../../../../lib/crash";
 import { newBody } from "../../../../../../lib/module-body/index";
 import { moduleKindFromStr } from "../../../../../../lib/module-kind";
-import { notice } from "../../../../../../ui/toasts/toasts";
-import { goToRouteJig, pushRouteJig, setRouteCourse, setRouteJig, setRoutePlaylist } from "../../actions";
-import { createSpot, type SidebarSpot } from "../../state";
+import { notice, toastOnErr } from "../../../../../../ui/toasts/toasts";
+import { goToRoute, goToRouteJig, pushRouteJig, setRouteJig } from "../../actions";
+import { courseEditRoute, createSpot, landingRoute, routeModuleId, type AssetEditState, type SidebarSpot, type SpotItem } from "../../state";
 import { setHighlight } from "../actions";
 import type { Sidebar } from "../state";
 import { updateModule } from "../jig/actions";
@@ -35,23 +35,30 @@ export function edit(state: SpotState): void {
   pushRouteJig(editor, { Module: module.id });
 }
 
-/**
- * The click on the row.
- * Legacy behavior: only a module and a unit change the URL; after any other row it keeps the page it had
- * (entry/asset/edit/src/edit/sidebar/spot/dom.rs:99-135, PB-Q-asset-edit-14).
- */
+/** The click on the row: opens what it holds, or for an empty row the page that fills it. */
 export function onSpotClick(state: SpotState): void {
   const { item } = state.spot;
   const { editor } = state.sidebar;
   switch (editor.asset.kind) {
     case "playlist":
-      return setRoutePlaylist(editor, item !== null && "cover" in item ? { Cover: item.cover.id } : "Landing");
+      return goToRoute(editor, { Playlist: [editor.playlistId, item !== null && "cover" in item ? { Cover: item.cover.id } : "Landing"] });
     case "course":
-      if (item === null) return setRouteCourse(editor, { Unit: null });
-      return "cover" in item ? setRouteCourse(editor, { Cover: item.cover.id }) : editUnit(state);
+      if (item === null) return newUnit(editor, itemsBefore(editor.spots.get(), state.index) - 1);
+      return "cover" in item ? goToRoute(editor, { Course: [editor.courseId, { Cover: item.cover.id }] }) : editUnit(state);
     default:
-      return item === null ? setRouteJig(editor, "Landing") : edit(state);
+      return item === null ? goToRouteJig(editor, "Landing") : edit(state);
   }
+}
+
+/** How many items are before a place in the list: the place itself, but for the empty spots, which the server does not know. */
+function itemsBefore(spots: readonly SidebarSpot[], index: number): number {
+  return spots.slice(0, index).filter(({ item }) => item !== null).length;
+}
+
+/** Opens the form of a new unit, which takes the place `index` among the units. */
+function newUnit(editor: AssetEditState, index: number): void {
+  editor.targetIndex.set(index);
+  goToRoute(editor, { Course: [editor.courseId, { Unit: null }] });
 }
 
 /** Vec::remove / insert on the list, which panic outside it. */
@@ -63,16 +70,23 @@ function spliced(spots: readonly SidebarSpot[], at: number, remove: number, ...i
 /** add_empty_module_after */
 export function addEmptyModuleAfter(state: SpotState): void {
   const { editor } = state.sidebar;
-  editor.spots.set(spliced(editor.spots.get(), state.index + 1, 0, createSpot(null)));
+  const add = (spots: readonly SidebarSpot[]): number => {
+    const at = spots.indexOf(state.spot) + 1;
+    editor.spots.set(spliced(spots, at, 0, createSpot(null)));
+    return at;
+  };
   switch (editor.asset.kind) {
-    case "course":
-      // The cover is no unit, so the new unit's place among the units is the index of the row before it.
-      editor.targetIndex.set(state.index);
-      return setRouteCourse(editor, { Unit: null });
+    case "course": {
+      // One empty row at a time: the form fills one unit. The cover is no unit.
+      const at = add(editor.spots.get().filter(({ item }) => item !== null));
+      return newUnit(editor, at - 1);
+    }
     case "playlist":
+      add(editor.spots.get());
       return;
     default:
-      return setRouteJig(editor, "Landing");
+      add(editor.spots.get());
+      return goToRouteJig(editor, "Landing");
   }
 }
 
@@ -93,26 +107,38 @@ export function moveTo(state: SpotState, target: number): void {
     if (index === -1) return;
     const end = movableEnd(spots);
     if (index === 0 || index >= end || target === 0 || target >= end || index === target) return;
-    editor.spots.set(spliced(spliced(spots, index, 1), target, 0, spot));
+    const moved = spliced(spliced(spots, index, 1), target, 0, spot);
+    editor.spots.set(moved);
     const { item } = spot;
+    const place = itemsBefore(moved, target);
     if (item === null) return;
     if (editor.asset.kind === "playlist") await savePlaylist(editor, run, client);
-    else if ("module" in item) await run(updateModule(client, item.module.id, { jigId: editor.jigId, body: null, index: target, isComplete: null }));
-    else if (editor.asset.kind === "course") await updateUnitIndex(editor, item, target - 1, run, client);
+    else if ("module" in item) await run(updateModule(client, item.module.id, { jigId: editor.jigId, body: null, index: place, isComplete: null }));
+    else if (editor.asset.kind === "course") await updateUnitIndex(editor, item, place - 1, run, client);
   });
 }
 
-/** delete: the row goes first; a failed request crashes the page, except a playlist's, whose answer is ignored. */
+/** Whether the page shows what the spot holds, or for an empty one of a course the form that would fill it. */
+function isOpen({ route }: AssetEditState, item: SpotItem | null): boolean {
+  const page = courseEditRoute(route.get());
+  if (typeof page === "object" && "Unit" in page) return page.Unit === (item !== null && "unit" in item ? item.unit.id : null);
+  return item !== null && "module" in item && routeModuleId(route.get()) === item.module.id;
+}
+
+/** delete: the row goes once the server has deleted the item. If it was open, the editor's first page takes its place. */
 export function deleteSpot(state: SpotState): void {
-  const { sidebar, spot, index } = state;
+  const { sidebar, spot } = state;
   const { editor } = sidebar;
   sidebar.loader.load(async (run, client) => {
-    editor.spots.set(spliced(editor.spots.get(), index, 1));
     const { item } = spot;
+    if (item !== null && "module" in item) {
+      if (!toastOnErr(await run(client.withAuth("module.Delete", { module_id: item.module.id }, { jigId: editor.jigId }))).ok) return;
+    } else if (item !== null && editor.asset.kind === "course") {
+      if (!(await deleteUnit(editor, item, run, client))) return;
+    }
+    editor.spots.update((spots) => spots.filter((other) => other !== spot));
     if (editor.asset.kind === "playlist") await savePlaylist(editor, run, client);
-    else if (item === null) return;
-    else if ("module" in item) unwrapOkJi(await run(client.withAuth("module.Delete", { module_id: item.module.id }, { jigId: editor.jigId })));
-    else if (editor.asset.kind === "course") await deleteUnit(editor, item, run, client);
+    if (isOpen(editor, item)) goToRoute(editor, landingRoute(editor));
   });
 }
 
@@ -124,10 +150,11 @@ async function createModuleForSpot(state: SpotState, kind: ModuleKind, run: Run,
   }
   const { sidebar, index } = state;
   setHighlight(sidebar, null);
-  const { jigId } = sidebar.editor;
+  const { jigId, spots } = sidebar.editor;
+  const place = itemsBefore(spots.get(), index);
   const module = unwrapOkJi(await run(client.withAuth("module.Create", {}, { jigId, body: newBody(kind) })));
-  if (index > MAX_INDEX) unwrapJi(null);
-  unwrapOkJi(await run(updateModule(client, module.id, { jigId, body: null, index, isComplete: null })));
+  if (place > MAX_INDEX) unwrapJi(null);
+  unwrapOkJi(await run(updateModule(client, module.id, { jigId, body: null, index: place, isComplete: null })));
   sidebar.collapsed.set(true);
   goToRouteJig(sidebar.editor, { Module: module.id });
   return module;

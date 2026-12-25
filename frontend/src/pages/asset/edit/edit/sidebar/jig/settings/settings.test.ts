@@ -1,6 +1,7 @@
 // The JIG settings popup: every change sends all settings at once, and one sound of a list plays at a time.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { audioPathBackground } from "../../../../../../../lib/audio/index";
+import { createMutable } from "../../../../../../../lib/mutable";
 import { editorWith, JIG, settle, stubServer, type Server } from "../../../testing";
 import { createAudioPreview } from "./audio-preview";
 import { createJigSettings, onBackgroundAudioChange, toggleFeedback, toggleSettingsPopup, updateJigSettings, type JigSettings } from "./state";
@@ -13,9 +14,9 @@ afterEach(settle);
 
 const PATH = `PATCH /v1/jig/${JIG}`;
 
-function open(): JigSettings {
+function open(isLoaded = true): JigSettings {
   const { jig, deps } = editorWith([]);
-  return createJigSettings(jig, deps.createLoader());
+  return createJigSettings(jig, createMutable(isLoaded), deps.createLoader());
 }
 
 describe("saving", () => {
@@ -71,6 +72,12 @@ it("the gear opens the main page and closes whatever is open", () => {
   toggleSettingsPopup(settings);
   expect(settings.activePopup.get()).toEqual({ kind: "Main" });
   settings.activePopup.set({ kind: "Background" });
+  toggleSettingsPopup(settings);
+  expect(settings.activePopup.get()).toBeNull();
+});
+
+it("the gear does nothing before the JIG has arrived, when its settings are still the default ones", () => {
+  const settings = open(false);
   toggleSettingsPopup(settings);
   expect(settings.activePopup.get()).toBeNull();
 });

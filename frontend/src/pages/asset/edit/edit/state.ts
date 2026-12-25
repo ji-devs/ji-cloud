@@ -159,6 +159,20 @@ export function courseEditRoute(route: AssetEditRoute): CourseEditRoute | undefi
   return "Course" in route ? route.Course[1] : undefined;
 }
 
+/** The editor's first page. */
+export function landingRoute({ asset }: AssetEditState): AssetEditRoute {
+  switch (asset.kind) {
+    case "jig":
+      return { Jig: [asset.id, "Landing"] };
+    case "playlist":
+      return { Playlist: [asset.id, "Landing"] };
+    case "resource":
+      return { Resource: [asset.id, "Landing"] };
+    case "course":
+      return { Course: [asset.id, "Landing"] };
+  }
+}
+
 /** The module a route shows in the editor frame. */
 export function routeModuleId(route: AssetEditRoute): string | undefined {
   const page = jigEditRoute(route);

@@ -222,7 +222,7 @@ it("the add button of a mouse click leaves the picker open: the row it belongs t
   await settle();
   expect(testId("spot")).toHaveLength(4);
   expect(testId("moduleOption")).toHaveLength(13);
-  expect(window.location.pathname).toBe("/start");
+  expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
 });
 
 it("a click on the menu or the drag handle of a row does not open the row", async () => {

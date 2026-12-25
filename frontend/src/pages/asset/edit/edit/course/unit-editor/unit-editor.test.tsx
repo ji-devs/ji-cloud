@@ -58,7 +58,7 @@ const field = (name: string): HTMLInputElement | HTMLTextAreaElement => {
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element;
   throw new Error(`${name} is no field`);
 };
-async function type(name: string, value: string, event: "input" | "change" = "change"): Promise<void> {
+async function type(name: string, value: string, event: "input" | "change" = "input"): Promise<void> {
   const element = field(name);
   element.value = value;
   element.dispatchEvent(new Event(event, { bubbles: true }));
@@ -86,10 +86,10 @@ it("a unit is made from the add button's empty row: created, placed, shown in th
   expect(saveButton().disabled).toBe(true);
   await type("name", "New unit");
   await type("description", "About it");
-  await type("video", "no address", "input");
+  await type("video", "no address");
   expect(one('[data-slot="body-input"] [data-component="InputWrapper"]').dataset["error"]).toBe("");
   expect(saveButton().disabled).toBe(true);
-  await type("video", VIDEO, "input");
+  await type("video", VIDEO);
   expect(field("video").value).toBe(VIDEO);
   expect(saveButton().disabled).toBe(false);
   server.on(CREATE, { status: 201, body: { id: uuid(23) } });
@@ -106,19 +106,19 @@ it("a unit is made from the add button's empty row: created, placed, shown in th
   expect(saveButton().textContent).toBe(" Update unit ");
 });
 
-it("a unit made on the landing page gets no row, and the form is empty (PB-Q-asset-edit-16)", async () => {
+it("a unit made on the landing page is the last one, and stays in the form", async () => {
   await open([unit(21)]);
   await type("name", "New unit");
   await type("description", "About it");
   await click('input[value="input-link"]');
-  await type("link", " example.org/x ");
+  await type("link", " example.org/x ", "change");
   expect(field("link").value).toBe("https://example.org/x");
   server.on(CREATE, { status: 201, body: { id: uuid(23) } });
-  server.on(update(23), { status: 204 });
   await click('[data-testid="unitEditor.save"]');
-  expect(server.bodies.slice(-2)).toEqual([{ displayName: "New unit", description: "About it", link: "https://example.org/x" }, { index: null }]);
-  expect(rowNames()).toHaveLength(2);
-  expect(field("name").value).toBe("");
+  expect(server.bodies.at(-1)).toEqual({ displayName: "New unit", description: "About it", link: "https://example.org/x" });
+  expect(rowNames()).toHaveLength(3);
+  expect(rowNames().at(-1)).toContain("New unit");
+  expect(field("name").value).toBe("New unit");
   expect(saveButton().textContent).toBe(" Update unit ");
 });
 
@@ -136,7 +136,7 @@ it("a unit opened by its URL fills the form once the course is there, and an upd
   expect(field("name").value).toBe("Renamed");
 });
 
-it("a failed save shows nothing (PB-T108-course-unit-save-silent)", async () => {
+it("a failed save keeps the form and the old row", async () => {
   await open([unit(21)], { Unit: uuid(21) });
   await type("name", "Renamed");
   await click('[data-testid="unitEditor.save"]');

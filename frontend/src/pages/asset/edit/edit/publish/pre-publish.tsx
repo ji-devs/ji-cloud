@@ -21,7 +21,7 @@ import { ModuleThumbnail } from "../../../../../ui/module-thumbnail/module-thumb
 import { OverlayTooltipError } from "../../../../../ui/overlay-tooltip-error/overlay-tooltip-error";
 import { WindowLoaderBlock } from "../../../../../ui/window-loader-block/window-loader-block";
 import type { AssetEditState } from "../state";
-import { isReadyToPublish, loadPublishData, navigateToCover, publish, publishLater, saveDraft } from "./actions";
+import { isReadyToPublish, loadPublishData, navigateToCover, publish, publishLater } from "./actions";
 import { AgeSelect } from "./age-select";
 import { CategoriesSelect, CategoryPills } from "./categories-select";
 import { EditPublish } from "./edit-publish";
@@ -91,8 +91,6 @@ function Form(props: FormProps): JSX.Element {
       assetDisplayName={form.assetName}
       savedAsDraft={form.isAssessReview}
       resourceOnTop={asset.kind === "resource"}
-      // Legacy behavior: a JIG's cover is its first module, whatever its kind (frontend/apps/crates/utils/src/
-      // editable_asset/editable_jig.rs:68, PB-Q-asset-edit-44).
       img={<ModuleThumbnail assetId={editableAssetId(asset)} module={asset.cover.get()} fallback="Asset" draftOrLive="draft" live host={{ "data-slot": "img" }} />}
       editCover={<FaIcon icon="fa-thin fa-pen" host={{ "data-slot": "edit-cover", ref: onCapture("click", () => navigateToCover(form)) }} />}
       publicSwitches={
@@ -139,11 +137,11 @@ function PublicSwitch(props: FormProps): JSX.Element {
   // "Not public" is unlisted: the API has no private assets, and pupils open them by their link.
   const toggle = (isPublic: boolean): void => {
     privacyLevel.set(isPublic ? "public" : "unlisted");
-    saveDraft(form);
+    form.saveDraft();
   };
   // for="": the switch was no control the label could activate, so only the switch itself toggles.
   return (
-    <>
+    <div data-slot="public-box">
       <label for="" data-slot="public">
         <InputSwitch enabled={privacyLevel.signal() === "public"} onToggle={({ value }) => toggle(value)} testId="publish.public" />
         {`${STR_PUBLIC_LABEL_1}${form.assetName}${STR_PUBLIC_LABEL_2}`}
@@ -151,7 +149,7 @@ function PublicSwitch(props: FormProps): JSX.Element {
       <Show when={privacyLevel.signal() !== "public"}>
         <p data-slot="public-hint" data-testid="publish.publicHint" role="status">{STR_PUBLIC_HINT}</p>
       </Show>
-    </>
+    </div>
   );
 }
 
@@ -164,7 +162,7 @@ function JigSwitches(props: FormProps): JSX.Element {
         direction={direction.signal()}
         onDirection={(detail) => {
           direction.set(detail.direction);
-          saveDraft(form);
+          form.saveDraft();
         }}
         host={{ "data-slot": "public" }}
       />
@@ -173,7 +171,7 @@ function JigSwitches(props: FormProps): JSX.Element {
           enabled={scoring.signal()}
           onToggle={({ value }) => {
             scoring.set(value);
-            saveDraft(form);
+            form.saveDraft();
           }}
           testId="publish.scoring"
         />
@@ -186,10 +184,9 @@ function JigSwitches(props: FormProps): JSX.Element {
 function NameField(props: FormProps): JSX.Element {
   const { form } = props;
   const { displayName } = form.asset;
-  // The whole draft is saved at every key (PB-Q-asset-edit-13).
   const type = (value: string): void => {
     displayName.set(value);
-    saveDraft(form);
+    form.saveDraft();
   };
   return (
     <InputWrapper
@@ -215,7 +212,7 @@ function DescriptionField(props: FormProps): JSX.Element {
   const { description } = form.asset;
   const type = (value: string): void => {
     description.set(value);
-    saveDraft(form);
+    form.saveDraft();
   };
   return (
     <InputWrapper
@@ -242,7 +239,7 @@ function DurationField(props: FormProps & { /** Read once. */ readonly course: E
   const { form, course: { duration } } = props;
   const type = (value: number | null): void => {
     duration.set(value === null ? null : Math.min(Math.max(Math.round(value), 0), MAX_DURATION_MINUTES));
-    saveDraft(form);
+    form.saveDraft();
   };
   return (
     <InputWrapper label={STR_DURATION_LABEL} host={{ "data-slot": "duration" }}>

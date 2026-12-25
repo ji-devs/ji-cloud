@@ -8,7 +8,7 @@ import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab
 import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
 import { pushRoute, setRoutePlaylist } from "../../actions";
 import { moveIndex } from "../spot/actions";
-import type { SpotState } from "../spot/state";
+import { canMoveUp, hasItemAfter, type SpotState } from "../spot/state";
 
 export interface PlaylistMenuProps {
   /** Read once. */
@@ -21,7 +21,7 @@ export function PlaylistMenu(props: PlaylistMenuProps): JSX.Element {
   const { editor, collapsed } = state.sidebar;
   let kebab: MenuKebabHandle | undefined;
   const editCover = (cover: LiteModule): void => {
-    // The menu stays open.
+    kebab?.setVisible(false);
     setRoutePlaylist(editor, { Cover: cover.id });
     collapsed.set(true);
     pushRoute({ Playlist: [editor.playlistId, { Cover: cover.id }] });
@@ -45,10 +45,10 @@ export function PlaylistMenu(props: PlaylistMenuProps): JSX.Element {
           keyed
           fallback={
             <>
-              {/* Legacy behavior: both lines are there at the ends of the list too, and do nothing
-                  (entry/asset/edit/src/edit/sidebar/playlist/menu/dom.rs:47-55, PB-Q-asset-edit-41). */}
-              <Show when={item !== null}>
+              <Show when={canMoveUp(state)}>
                 <MenuLine icon="move-up" host={{ ref: onCapture("click", () => move("Up")) }} />
+              </Show>
+              <Show when={item !== null && hasItemAfter(state)}>
                 <MenuLine icon="move-down" host={{ ref: onCapture("click", () => move("Down")) }} />
               </Show>
               <MenuLine icon="delete" host={{ ref: onCapture("click", askToDelete) }} />

@@ -103,7 +103,7 @@ beforeEach(() => {
 });
 
 describe("EditableJig", () => {
-  it("takes the first module as the cover, whatever its kind (PB-Q-asset-edit-44)", () => {
+  it("takes the first module as the cover, whatever its kind", () => {
     expect(EditableJig.fromResponse(JIG).cover.get()).toEqual(MODULE);
   });
 

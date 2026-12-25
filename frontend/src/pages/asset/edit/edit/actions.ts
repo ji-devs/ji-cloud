@@ -27,6 +27,8 @@ import { createItemSpot, createSpot, type AssetEditState } from "./state";
 
 // ---------- load ----------
 
+const HTTP_NOT_FOUND = 404;
+
 /** load_jig */
 export function loadJig(client: Client, jigId: JigId): Promise<ApiResult<JigResponse, EmptyError>> {
   return client.withAuth("jig.GetDraft", { jig_id: jigId });
@@ -44,14 +46,16 @@ export function getJigSpots(state: AssetEditState, jig: JigResponse): void {
   state.spots.set(spots);
 }
 
-/** get_playlist_spots: the cover, the live JIGs, one request after the other, and an empty spot after them. */
+/** get_playlist_spots: the cover, the live JIGs, and an empty spot after them. */
 async function getPlaylistSpots(state: AssetEditState, playlist: PlaylistResponse): Promise<void> {
-  const spots = [createItemSpot({ cover: unwrapJi(playlist.playlistData.cover) })];
-  for (const jigId of playlist.playlistData.items) {
-    // Legacy behavior: a JIG that is not published, or is gone, crashes the editor of every playlist that has it
-    // (entry/asset/edit/src/edit/actions/playlist_actions.rs:39-44, PB-Q-asset-edit-23).
-    spots.push(createItemSpot({ jig: unwrapOkJi(await state.deps.client.withAuth("jig.GetLive", { jig_id: jigId })) }));
-  }
+  const { client } = state.deps;
+  const answers = await Promise.all(playlist.playlistData.items.map((jigId) => client.withAuthStatus("jig.GetLive", { jig_id: jigId })));
+  const jigs = answers.flatMap(({ result, status }) => {
+    // A JIG that is gone is left out. Any other failure crashes the page: the next save would lose the JIG.
+    if (status === HTTP_NOT_FOUND) return [];
+    return [createItemSpot({ jig: unwrapOkJi(result) })];
+  });
+  const spots = [createItemSpot({ cover: unwrapJi(playlist.playlistData.cover) }), ...jigs];
   spots.push(createSpot(null));
   state.spots.update((current) => [...current, ...spots]);
 }
@@ -168,7 +172,7 @@ export function onAssetEditorMessage(state: AssetEditState, message: ModuleToAss
       navigateToPublish(state);
       break;
     case "OpenQuestionBank":
-      if (state.asset.kind === "jig") goToRouteJig(state, "QuestionBank");
+      if (state.asset.kind === "jig" && state.asset.assessReview.get() !== null) goToRouteJig(state, "QuestionBank");
       break;
   }
 }

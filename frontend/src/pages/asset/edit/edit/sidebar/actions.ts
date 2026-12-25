@@ -2,11 +2,10 @@
 //
 // Owns: going to the publish page or pointing out what keeps the asset from it, renaming the asset, and collapsing with
 // the route. Consumers: sidebar.tsx, header/header.tsx, spot/. Cases: actions.test.ts, assets.test.ts.
-import type { AssetEditRoute, Client } from "../../../../../contract/index";
-import { panic } from "../../../../../lib/crash";
+import type { AssetEditRoute } from "../../../../../contract/index";
 import { navigateToPublish as navigateEditorToPublish } from "../actions";
-import { courseEditRoute, jigEditRoute, playlistEditRoute, type AssetEditState } from "../state";
-import { canPublish, type ModuleHighlight, type Sidebar } from "./state";
+import { courseEditRoute, jigEditRoute, playlistEditRoute } from "../state";
+import { canPublish, hasContent, type ModuleHighlight, type Sidebar } from "./state";
 
 /** navigate_to_publish */
 export function navigateToPublish(sidebar: Sidebar): void {
@@ -31,7 +30,7 @@ export function setHighlight(sidebar: Sidebar, highlight: ModuleHighlight | null
 export function highlightProblems(sidebar: Sidebar): void {
   sidebar.collapsed.setNeq(false);
   const spots = sidebar.editor.spots.get();
-  if (!spots.some((spot) => spot.item !== null)) {
+  if (!hasContent(spots)) {
     setHighlight(sidebar, { kind: "Publish" });
     return;
   }
@@ -45,29 +44,10 @@ export function onPublishClick(sidebar: Sidebar): void {
   else highlightProblems(sidebar);
 }
 
-/** update_display_name of the asset's type: the answer is ignored. */
-async function saveDisplayName({ asset }: AssetEditState, client: Client, displayName: string): Promise<void> {
-  switch (asset.kind) {
-    case "jig":
-      await client.withAuth("jig.UpdateDraftData", { jig_id: asset.id }, { displayName });
-      break;
-    case "playlist":
-      await client.withAuth("playlist.UpdateDraftData", { playlist_id: asset.id }, { displayName });
-      break;
-    case "resource":
-      return panic("not implemented");
-    case "course":
-      await client.withAuth("course.UpdateDraftData", { course_id: asset.id }, { displayName });
-      break;
-  }
-}
-
-/** update_display_name: one request per input event; the next one aborts it. */
+/** update_display_name */
 export function updateDisplayName(sidebar: Sidebar, value: string): void {
-  sidebar.loader.load(async (run, client) => {
-    sidebar.editor.asset.displayName.set(value);
-    await run(saveDisplayName(sidebar.editor, client, value));
-  });
+  sidebar.editor.asset.displayName.set(value);
+  sidebar.saveDisplayName();
 }
 
 /** Whether the sidebar is open beside the page: the picker's, the AI Creator's, and a course's unit editor. It is collapsed on every other page. */

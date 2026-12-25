@@ -1,14 +1,15 @@
 // The menu of a course's sidebar row (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/course/menu/{dom,state}.rs).
 // Consumer: ../spot/sidebar-spot.tsx. Cases: asset-spots.test.ts.
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import type { CourseUnit, LiteModule } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
 import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab/menu-kebab";
 import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
 import { pushRoute, setRouteCourse } from "../../actions";
-import { moveIndex } from "../spot/actions";
+import { deleteSpot, moveIndex } from "../spot/actions";
 import { editUnit } from "../spot/course-actions";
-import type { SpotState } from "../spot/state";
+import { canMoveUp, hasItemAfter, type SpotState } from "../spot/state";
 import { duplicateUnit } from "./actions";
 
 export interface CourseMenuProps {
@@ -23,7 +24,7 @@ export function CourseMenu(props: CourseMenuProps): JSX.Element {
   let kebab: MenuKebabHandle | undefined;
   const closeMenu = (): void => kebab?.setVisible(false);
   const editCover = (cover: LiteModule): void => {
-    // The menu stays open.
+    closeMenu();
     setRouteCourse(editor, { Cover: cover.id });
     collapsed.set(true);
     pushRoute({ Course: [editor.courseId, { Cover: cover.id }] });
@@ -34,13 +35,21 @@ export function CourseMenu(props: CourseMenuProps): JSX.Element {
   };
   const unitLines = (unit: CourseUnit): JSX.Element => (
     <>
-      {/* Legacy behavior: this line leaves the menu open (entry/asset/edit/src/edit/sidebar/course/menu/dom.rs:97-106,
-          PB-Q-asset-edit-18). */}
-      <MenuLine icon="edit" host={{ ref: onCapture("click", () => editUnit(state)) }} />
-      {/* Legacy behavior: both lines are there at the ends of the list too, and do nothing (menu/dom.rs:54-60,
-          PB-Q-asset-edit-41). */}
-      <MenuLine icon="move-up" host={{ ref: onCapture("click", () => move("Up")) }} />
-      <MenuLine icon="move-down" host={{ ref: onCapture("click", () => move("Down")) }} />
+      <MenuLine
+        icon="edit"
+        host={{
+          ref: onCapture("click", () => {
+            closeMenu();
+            editUnit(state);
+          }),
+        }}
+      />
+      <Show when={canMoveUp(state)}>
+        <MenuLine icon="move-up" host={{ ref: onCapture("click", () => move("Up")) }} />
+      </Show>
+      <Show when={hasItemAfter(state)}>
+        <MenuLine icon="move-down" host={{ ref: onCapture("click", () => move("Down")) }} />
+      </Show>
       <MenuLine
         icon="duplicate"
         host={{
@@ -61,10 +70,13 @@ export function CourseMenu(props: CourseMenuProps): JSX.Element {
       />
     </>
   );
+  // An empty row holds nothing, so there is nothing to ask.
+  const removeRow = (): void => {
+    closeMenu();
+    deleteSpot(state);
+  };
   const lines = (): JSX.Element => {
-    // Legacy behavior: the menu of an empty row is empty, so the row stays until the page is loaded again
-    // (entry/asset/edit/src/edit/sidebar/course/menu/dom.rs:66-68, PB-Q-asset-edit-17).
-    if (item === null) return null;
+    if (item === null) return <MenuLine icon="delete" host={{ ref: onCapture("click", removeRow) }} />;
     if ("cover" in item) {
       const { cover } = item;
       return <MenuLine icon="edit" host={{ ref: onCapture("click", () => editCover(cover)) }} />;

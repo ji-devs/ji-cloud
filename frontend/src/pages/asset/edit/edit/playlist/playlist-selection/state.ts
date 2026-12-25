@@ -4,10 +4,10 @@
 // Consumer: playlist-selection.tsx. Cases: playlist-selection.test.tsx.
 import type { JigResponse } from "../../../../../../contract/index";
 import type { AsyncLoader } from "../../../../../../lib/async-loader";
-import { panic } from "../../../../../../lib/crash";
 import { Drag } from "../../../../../../lib/drag";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import { createSearchSelected, jigSearchQuery, type SearchSelected } from "../../../../../../ui/asset-search-bar/search-selected";
+import { toastOnErr } from "../../../../../../ui/toasts/toasts";
 import { jigToDropData } from "../../sidebar/spot/playlist-actions";
 import type { AssetEditState } from "../../state";
 
@@ -44,10 +44,8 @@ export function searchMore(state: PlaylistSelectionState): void {
   state.loader.load(async (run, client) => {
     const query = jigSearchQuery(state.selected, state.nextPage.get());
     state.activeQuery.set(state.selected.query.get());
-    const answer = await run(client.noAuth("jig.Search", {}, query));
-    // Legacy behavior: a failed search crashes the page
-    // (frontend/apps/crates/entry/asset/edit/src/edit/playlist/playlist_selection/actions.rs:29, PB-Q-asset-edit-46).
-    if (!answer.ok) return panic("not yet implemented");
+    const answer = toastOnErr(await run(client.noAuth("jig.Search", {}, query)));
+    if (!answer.ok) return;
     state.results.update((results) => [...results, ...answer.value.jigs]);
     state.totalJigCount.set(answer.value.totalJigCount);
     state.nextPage.update((page) => page + 1);
