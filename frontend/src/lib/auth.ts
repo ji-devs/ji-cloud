@@ -12,7 +12,7 @@ import { createSignal, type Accessor } from "solid-js";
 import type { Client, PlanTier, PlanType, Route, SchoolId, SubscriptionStatus, UserId, UserProfile } from "../contract/index";
 import { api } from "./api";
 import { rethrowIfCrash, unwrapJi } from "./crash";
-import { takeReturnPage } from "./return-page";
+import { setSignedIn, takeReturnPage } from "./return-page";
 import { routeToString } from "./routes";
 import { deleteCsrfToken, saveCsrfToken } from "./storage";
 
@@ -78,6 +78,7 @@ export async function refreshUser(env: Pick<AuthEnv, "client">): Promise<void> {
 
 function writeUser(user: UserProfile | null): void {
   currentUser = user;
+  setSignedIn(user !== null);
   setUserSignal(user);
 }
 

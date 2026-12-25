@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { STORAGE_KEY_RETURN_PAGE } from "../contract/index";
-import { loginRoute, redirectToNoAuth, rememberedPage, rememberPage, takeReturnPage } from "./return-page";
+import { forgetPage, loginRoute, redirectToNoAuth, rememberedPage, rememberPage, setSignedIn, takeReturnPage } from "./return-page";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -44,9 +44,15 @@ it("a page that needs a login is kept; one that is not allowed is not", () => {
   window.history.replaceState(null, "", "/asset/edit/jig-gallery?x=1");
   const navigate = vi.fn();
   rememberPage("/a");
+  setSignedIn(true);
   redirectToNoAuth(403, navigate);
   expect(rememberedPage()).toBeUndefined();
   redirectToNoAuth(401, navigate);
   expect(rememberedPage()).toBe("/asset/edit/jig-gallery?x=1");
-  expect(navigate.mock.calls).toEqual([["/user/no-auth"], ["/user/no-auth"]]);
+  // The galleries answer 403 to a visitor who is not signed in.
+  forgetPage();
+  setSignedIn(false);
+  redirectToNoAuth(403, navigate);
+  expect(rememberedPage()).toBe("/asset/edit/jig-gallery?x=1");
+  expect(navigate.mock.calls).toEqual([["/user/no-auth"], ["/user/no-auth"], ["/user/no-auth"]]);
 });

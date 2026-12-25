@@ -68,9 +68,19 @@ export function loginRoute(basicTriedOauth = false): Route {
   return { User: { Login: { redirect: rememberedPage() ?? "", basic_tried_oauth: basicTriedOauth } } };
 }
 
-/** The page asks to log in. One that the user is not allowed to see (403) is not worth coming back to. */
+/** Told by lib/auth, which imports this file. */
+let isSignedIn = false;
+
+export function setSignedIn(signedIn: boolean): void {
+  isSignedIn = signedIn;
+}
+
+/**
+ * The page asks to log in. One that a signed-in user is not allowed to see (403) is not worth coming back to. Some
+ * requests, such as those of the galleries, answer 403 to a visitor who is not signed in too.
+ */
 export function redirectToNoAuth(status: number, navigate?: (href: string) => void): void {
-  if (status === 401) rememberPage();
+  if (status === 401 || !isSignedIn) rememberPage();
   else forgetPage();
   redirect(NO_AUTH_ROUTE, navigate);
 }
