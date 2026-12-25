@@ -4,6 +4,12 @@
   grid-gap: 18px;
   padding: 10px;
 }
+@media (max-width: 1300px) {
+  .controls {
+    /* Below the "Admin" tab, which hangs from the header over the end of this line. */
+    padding-top: 44px;
+  }
+}
 .filterControls {
   display: flex;
   grid-gap: 18px;
