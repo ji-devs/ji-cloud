@@ -38,8 +38,6 @@ export interface AudioInputState {
   readonly recorder: AudioRecorder;
   /** Aborts the last upload. */
   aborter: AbortController;
-  /** An upload runs and holds `aborter`: another one cannot start (actions.ts, fileChange). */
-  isAborterHeld: boolean;
 }
 
 /**
@@ -62,7 +60,6 @@ export function createAudioInput(options: AudioInputOptions): AudioInputState {
     addMethod: createMutable<AudioInputAddMethod>(lastChosen),
     recorder: createAudioRecorder(),
     aborter: new AbortController(),
-    isAborterHeld: false,
   };
 }
 

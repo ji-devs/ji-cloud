@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { success } from "../../../../ui/toasts/toasts";
-import { attach, release, setSelected } from "../actions";
+import { release, setSelected } from "../actions";
 import { createImageSearch, dropImageSearch, generatedMode, type ImageSearchOptions, type ImageSearchState } from "../state";
 import { generate, goBack, openGenerate, showStep, usePicked } from "./actions";
 import type { ImageGenerateState } from "./state";
@@ -59,7 +59,6 @@ afterEach(() => {
 /** An image search on the page, with its generate state; the request for the styles is forgotten. */
 async function started(options: Partial<ImageSearchOptions> = {}, onSelect: (() => void) | undefined = vi.fn()): Promise<{ search: ImageSearchState; state: ImageGenerateState }> {
   const search = createImageSearch(options, { onSelect });
-  attach(search);
   await settle();
   await call(0).answer(200, { image_styles: [] });
   calls = [];
@@ -193,7 +192,6 @@ it.each([
   ["a background", { kind: "Background" }, true, "Background applied"],
 ] as const)("says what became of %s", async (_, options, selects, text) => {
   const search = createImageSearch(options, selects ? { onSelect: vi.fn() } : {});
-  attach(search);
   const state = search.generate;
   if (state === null) throw new Error("no generate state");
   state.made.set(MADE);
@@ -213,7 +211,7 @@ it("puts a used picture first in the generated list that is shown", async () => 
   expect(search.searchMode.get().images.get()).toEqual([{ ...older, id: uuid(8) }, older]);
 });
 
-it("a picture saved after the view is gone is still selected, but the recent list is not written", async () => {
+it("a picture saved after the view is gone is still selected", async () => {
   const onSelect = vi.fn();
   const { search, state } = await withPictures({}, onSelect);
   usePicked(state, search);
@@ -222,11 +220,11 @@ it("a picture saved after the view is gone is still selected, but the recent lis
   expect(call(0).signal.aborted).toBe(false);
   await call(0).answer(201, { id: uuid(8) });
   expect(onSelect).toHaveBeenCalledOnce();
-  expect(names()).toEqual([USE]);
+  expect(names()).toEqual([USE, RECENT]);
   dropImageSearch(search);
 });
 
-it("Back while a picture is saved drops the save, and the end of the view then drops a recent-list write", async () => {
+it("Back while a picture is saved drops the save, not the recent-list write of another one", async () => {
   const onSelect = vi.fn();
   const { search, state } = await withPictures({}, onSelect);
   usePicked(state, search);
@@ -237,6 +235,6 @@ it("Back while a picture is saved drops the save, and the end of the view then d
   await settle();
   expect(names()).toEqual([USE, RECENT]);
   release(search);
-  expect(call(1).signal.aborted).toBe(true);
+  expect(call(1).signal.aborted).toBe(false);
   dropImageSearch(search);
 });

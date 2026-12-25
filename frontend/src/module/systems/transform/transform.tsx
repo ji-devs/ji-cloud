@@ -56,7 +56,7 @@ export function Transform(props: TransformProps): JSX.Element {
   routedOnSettled(() => {
     live.box = box ?? null;
     // The box takes the focus, so that leaving it is noticed.
-    const timer = setTimeout(() => box?.element.focus(), 0);
+    const timer = setTimeout(() => box?.element.focus({ preventScroll: true }), 0);
     return () => clearTimeout(timer);
   });
   routedOnCleanup(() => {
