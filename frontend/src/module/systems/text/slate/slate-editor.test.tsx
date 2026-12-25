@@ -14,6 +14,8 @@ import { fontFromCss, fontToCss, type ControlsChange, type ControlsReport } from
 import type { EditorBackbone } from "./editor-backbone";
 import { SlateEditor } from "./slate-editor";
 
+const noticeMock = vi.hoisted(() => vi.fn());
+vi.mock("../../../../ui/toasts/toasts", () => ({ notice: noticeMock }));
 const made = vi.hoisted(() => ({ backbones: [] as unknown[] }));
 vi.mock("./editor-backbone", async (original) => {
   const real = await original<typeof import("./editor-backbone")>();
@@ -75,7 +77,7 @@ const settle = async (): Promise<void> => {
   flush();
 };
 
-async function open(initial: string | null): Promise<Mounted> {
+async function open(initial: string | null, lockedNotice?: string): Promise<Mounted> {
   const theme = createMutable<ThemeId>("Blank");
   const changes: string[] = [];
   const reports: ControlsReport[] = [];
@@ -86,6 +88,7 @@ async function open(initial: string | null): Promise<Mounted> {
     <SlateEditor
       themeId={theme.signal()}
       elementDefault="H1"
+      lockedNotice={lockedNotice}
       onMount={(api) => {
         handle = api;
         if (initial === null) api.clearValue();
@@ -419,4 +422,27 @@ test("MC-text-050 controls with no selection are those of the first letters", as
   const { fontSize } = themeConfig("Blank").textEditor.p2;
   // Every key of the report (wysiwyg-base.ts:274-302), so that one left out or added shows.
   expect(editor.reports.at(-1)).toEqual({ element: "P2", font: "'Alef-Regular'", color: "#272727", weight: 700, align: "Right", fontSize, italic: true, underline: false, highlightColor: null, boxColor: null });
+});
+
+test("a locked text is styled as a whole, keeps its letters and says why once", async () => {
+  const { handle, backbone, changes } = await open(value("Shalom"), "Write it elsewhere");
+  handle.setControlValue({ key: "italic", value: true });
+  await settle();
+  expect(changes.at(-1)).toContain('"text":"Shalom","element":"H1","italic":true');
+  // At a caret too.
+  Transforms.collapse(backbone.editor);
+  handle.setControlValue({ key: "underline", value: true });
+  await settle();
+  const styled = changes.at(-1);
+  expect(styled).toContain('"text":"Shalom","element":"H1","italic":true,"underline":true');
+  const typed = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "x" });
+  editable().dispatchEvent(typed);
+  expect(typed.defaultPrevented).toBe(true);
+  backbone.editor.insertText("x");
+  backbone.editor.deleteBackward("character");
+  keyboardTargetOf(editable())?.setTextAtSelection("x");
+  keyboardTargetOf(editable())?.triggerBackspace();
+  await settle();
+  expect(changes.at(-1)).toBe(styled);
+  expect(noticeMock.mock.calls).toEqual([["Write it elsewhere"]]);
 });

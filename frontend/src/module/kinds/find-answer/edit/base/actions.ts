@@ -38,13 +38,13 @@ export function moveQuestionTo({ questions, history, currentQuestion }: Base, fr
   currentQuestion.setNeq(null);
 }
 
-const STR_LOCKED = "Your questions will show here. You can style this box now, and write the questions in step 3.";
+const STR_LOCKED = "Your questions will show here. Style this box in step 2, and write the questions in step 3.";
 
 /** The text sticker that shows the questions is outlined, stays, and is only styled: what is written in it is never shown. */
-export function markQuestionSticker(text: TextSticker, isQuestion: boolean): void {
+export function markQuestionSticker({ step }: Pick<Base, "step">, text: TextSticker, isQuestion: boolean): void {
   text.canDelete.setNeq(!isQuestion);
   text.highlight.setNeq(isQuestion);
-  text.locked.setNeq(isQuestion ? STR_LOCKED : null);
+  text.locked.set(isQuestion ? { notice: STR_LOCKED, canStyle: () => step.get() === "Two" } : null);
 }
 
 /** Shows the sticker's own text again. */
@@ -73,7 +73,7 @@ export function deleteQuestion(base: Base, index: number): void {
     currentQuestion.set(null);
     showOwnText(base);
   } else if (open !== null && open > index) currentQuestion.set(open - 1);
-  if (questions.get().length === 0 && "Text" in field) markQuestionSticker(unwrapJi(getAsText(stickers, field.Text)), false);
+  if (questions.get().length === 0 && "Text" in field) markQuestionSticker(base, unwrapJi(getAsText(stickers, field.Text)), false);
   modifyContent(history, (content) => {
     content.questions.splice(index, 1);
     content.question_field = questionField.get();

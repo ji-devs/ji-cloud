@@ -38,6 +38,7 @@ export interface StickerTextProps<T> {
 /** What a click on a text, and the start of editing, load into the editor. */
 function loadIntoEditor(text: Text): void {
   const value = text.value.get();
+  text.editor.lockedNotice.current = text.locked.get()?.notice ?? null;
   setTextEditorValue(text.editor, value === "" ? null : value);
 }
 

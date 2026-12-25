@@ -30,8 +30,8 @@ export function Main(props: MainProps): JSX.Element {
     () => questionField.signal(),
     (field) => {
       const text = "Text" in field ? unwrapJi(getAsText(stickers, field.Text)) : null;
-      if (marked !== null && marked !== text) markQuestionSticker(marked, false);
-      if (text !== null && marked !== text) markQuestionSticker(text, true);
+      if (marked !== null && marked !== text) markQuestionSticker(base, marked, false);
+      if (text !== null && marked !== text) markQuestionSticker(base, text, true);
       marked = text;
     },
   );
@@ -51,7 +51,7 @@ export function Main(props: MainProps): JSX.Element {
       if (base.step.get() !== "Three" || questions.get().length > 0 || selected === null) return;
       const field = questionField.get();
       if (!("Text" in field) || field.Text !== selected) return;
-      markQuestionSticker(unwrapJi(getAsText(stickers, selected)), true);
+      markQuestionSticker(base, unwrapJi(getAsText(stickers, selected)), true);
       addQuestion(base, null);
       currentQuestion.set(0);
     },

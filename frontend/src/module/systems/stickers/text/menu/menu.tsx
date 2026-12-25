@@ -123,10 +123,8 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
           <Show when={text.locked.signal() === null}>
             {line("edit", (at) => getAsText(stickers, at)?.isEditing.setNeq(true))}
             {line("duplicate", (at) => duplicate(stickers, at))}
-          </Show>
-          {line("move-to-front", (at) => moveToFront(stickers, at))}
-          {line("move-forward", (at) => moveForward(stickers, at))}
-          <Show when={text.locked.signal() === null}>
+            {line("move-to-front", (at) => moveToFront(stickers, at))}
+            {line("move-forward", (at) => moveForward(stickers, at))}
             {line("move-backward", (at) => moveBackward(stickers, at))}
             {line("move-to-back", (at) => moveToBack(stickers, at))}
           </Show>

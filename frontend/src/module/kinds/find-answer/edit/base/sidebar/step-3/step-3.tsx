@@ -117,7 +117,7 @@ function addFirstQuestion(base: Base): void {
     questionField.set({ Text: stickers.list.get().length - 1 });
   }
   const field = questionField.get();
-  if ("Text" in field) markQuestionSticker(unwrapJi(getAsText(stickers, field.Text)), true);
+  if ("Text" in field) markQuestionSticker(base, unwrapJi(getAsText(stickers, field.Text)), true);
   addQuestion(base, null);
   currentQuestion.set(0);
 }
