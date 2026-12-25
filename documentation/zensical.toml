@@ -12,6 +12,7 @@ nav = [
   { "Getting started" = [
     { "Frontend setup" = "getting-started/frontend.md" },
     { "Running apps" = "getting-started/dev-commands.md" },
+    { "Claude Code in the cloud" = "getting-started/cloud.md" },
     { "Backend setup" = "getting-started/backend.md" },
     { ".env and secrets" = "getting-started/env.md" },
     { "Database" = "getting-started/database.md" },
