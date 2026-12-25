@@ -59,9 +59,8 @@ export async function search(
   assetType: AssetType,
   q: string,
   page: number,
-  isPublished: boolean | undefined,
 ): Promise<AssetPage | undefined> {
-  const query = { q, ...publishedFilter(isPublished), authorId: "me", page } as const;
+  const query = { q, authorId: "me", page } as const;
   switch (assetType) {
     case "jig": {
       const answer = await step(client.withAuth("jig.Search", {}, query));

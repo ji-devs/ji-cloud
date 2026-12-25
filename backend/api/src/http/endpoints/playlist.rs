@@ -193,6 +193,7 @@ async fn browse(
         db.as_ref(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         privacy_level.to_owned(),
         query.page.unwrap_or(0) as i32,
         page_limit,
@@ -205,6 +206,7 @@ async fn browse(
         privacy_level.to_owned(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         resource_types.to_owned(),
     );
 

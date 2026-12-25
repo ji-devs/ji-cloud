@@ -3,7 +3,7 @@ import type { Asset, AssetId, AssetType } from "../../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 
-/** The publish filter; the select that changes it is hidden. */
+/** The publish filter. */
 export type VisibleAssets = "All" | "Published" | "Draft";
 export const VISIBLE_ASSETS: readonly VisibleAssets[] = ["All", "Published", "Draft"];
 

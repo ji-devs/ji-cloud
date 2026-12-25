@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate course_data\nset updated_at = now()\nfrom course\nwhere course.id = $1 and course_data.id = course.live_id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fa319d0362bf1642dbd533444d6aaf080dda5c77a44dbaa86a3ac4b02edadc60"
+}

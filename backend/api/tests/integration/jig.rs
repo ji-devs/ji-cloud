@@ -6,7 +6,7 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::{
     fixture::Fixture,
-    helpers::{setup_service, LoginExt},
+    helpers::{initialize_server_and_get_db, setup_service, LoginExt},
 };
 
 mod additional_resource;
@@ -287,6 +287,61 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
             ".**.feedbackNegative" => "[audio]"
         }
     );
+
+    Ok(())
+}
+
+/// `isPublished` chooses between the drafts of published and of unpublished JIGs.
+#[sqlx::test]
+async fn browse_is_published(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User, Fixture::Jig],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+
+    // The JIGs of the fixture are all published.
+    sqlx::query("update jig set published_at = null where id = $1")
+        .bind(uuid::Uuid::parse_str(
+            "0cc084bc-7c83-11eb-9f77-e3218dffb008",
+        )?)
+        .execute(&db)
+        .await?;
+
+    let mut totals = Vec::new();
+
+    for filter in ["", "&isPublished=true", "&isPublished=false"] {
+        let body: serde_json::Value = client
+            .get(&format!(
+                "http://0.0.0.0:{}/v1/jig/browse?draftOrLive=draft{}",
+                port, filter
+            ))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        let jigs = body["jigs"].as_array().unwrap();
+        if !filter.is_empty() {
+            let is_published = filter.ends_with("true");
+            assert!(jigs
+                .iter()
+                .all(|jig| jig["publishedAt"].is_null() != is_published));
+        }
+        totals.push(body["totalJigCount"].as_u64().unwrap());
+    }
+
+    assert!(totals[1] > 0);
+    assert_eq!(totals, [totals[1] + 1, totals[1], 1]);
 
     Ok(())
 }

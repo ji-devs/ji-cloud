@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate playlist_data\nset updated_at = now()\nfrom playlist\nwhere playlist.id = $1 and playlist_data.id = playlist.live_id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "25cc6b5c7c0cdbd0cc20512224047443897a14a62c3298735a1ef45f4675d825"
+}

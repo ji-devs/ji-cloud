@@ -462,6 +462,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     page: i32,
     page_limit: u32,
@@ -482,6 +483,7 @@ with cte as (
           left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
     where (author_id = $1 or $1 is null)
         and (cd.draft_or_live = $2 or $2 is null)
+        and ((published_at is not null) = $8 or $8 is null)
         and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
         and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
     group by coalesce(updated_at, created_at)
@@ -562,8 +564,9 @@ limit $6
     &resource_types[..],
     page,
     page_limit as i32,
-    user_id.map(|x| x.0)
-)
+    user_id.map(|x| x.0),
+        is_published,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query playlist_data"))
     .await?;
@@ -845,6 +848,7 @@ pub async fn filtered_count(
     privacy_level: Vec<PrivacyLevel>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -859,6 +863,7 @@ pub async fn filtered_count(
                   left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
+                and ((published_at is not null) = $5 or $5 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -868,7 +873,8 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -883,6 +889,7 @@ pub async fn filtered_count(
                   left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
+                and ((published_at is not null) = $5 or $5 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -892,7 +899,8 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -1429,7 +1437,7 @@ where playlist_id = $1
 update playlist_data
 set updated_at = now()
 from playlist
-where playlist.live_id = $1
+where playlist.id = $1 and playlist_data.id = playlist.live_id
             "#,
             playlist_id.0,
         )
