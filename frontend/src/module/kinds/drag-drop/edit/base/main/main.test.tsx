@@ -153,7 +153,11 @@ it("places an item with the primary pointer, and saves the target when it is let
   measure(copy);
   vi.mocked(getHitIndex).mockReturnValue(undefined);
   pointer("pointerdown", 0, 0, copy);
-  pointer("pointercancel", 0, 0);
+  pointer("pointerup", 0, 0);
+  expect([stickers().length, saves.length]).toEqual([5, 1]);
+  pointer("pointerdown", 0, 0, copy);
+  pointer("pointermove", 200, 0);
+  pointer("pointercancel", 200, 0);
   expect(stickers()).toHaveLength(4);
   expect(at(saves, 1)).not.toHaveProperty("item_targets");
 });

@@ -8,6 +8,8 @@ import type { TransformState } from "../transform/state";
 
 export interface StickerMenuLineProps {
   icon: MenuLineIcon;
+  /** Replaces the icon's label. */
+  label?: string | undefined;
   /** Whose menu it is; undefined for a line that opens another page of the menu. */
   transform?: TransformState | undefined;
   isShown?: boolean | undefined;
@@ -22,6 +24,7 @@ export function StickerMenuLine(props: StickerMenuLineProps): JSX.Element {
   return (
     <MenuLine
       icon={props.icon}
+      customLabel={props.label}
       host={{
         "data-testid": "board.menuLine",
         "data-icon": props.icon,
