@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect draft_id from resource where resource.id = $1\n",
+  "query": "\nselect draft_id from resource where resource.id = $1 for no key update\n",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "a95c82700ac3e26541f6804f22e6181a393178945fec8c8b4825f771bf0500d4"
+  "hash": "547118dc0b0c42c9c33d2df201526d1a5e7d6e481455e72fdb0b9c99c4353622"
 }

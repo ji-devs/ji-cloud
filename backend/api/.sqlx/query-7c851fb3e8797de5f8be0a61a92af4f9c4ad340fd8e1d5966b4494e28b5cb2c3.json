@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect draft_id from jig where jig.id = $1\n",
+  "query": "\nselect draft_id from course where id = $1 for no key update\n",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "jig",
+            "table": "course",
             "name": "draft_id"
           }
         }
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "ba7c4c90935d487d2217c74eacc4362e96f8dc07c9f45e3741b4a46b3cf06155"
+  "hash": "7c851fb3e8797de5f8be0a61a92af4f9c4ad340fd8e1d5966b4494e28b5cb2c3"
 }

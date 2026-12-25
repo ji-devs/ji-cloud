@@ -135,12 +135,11 @@ export function closeMenu(state: TransformState): void {
 
 /**
  * A key went down anywhere in the window. An arrow moves by one px, with Shift by ten; nothing is reported yet.
- * Legacy behavior: the focus is not looked at, so arrows typed into a text field move the selected thing too
- * (frontend/apps/crates/components/src/transform/dom.rs:88-111, PB-Q-shared-board-512).
+ * An arrow for a field moves only the cursor there.
  */
-export function onTransformKeyDown(state: TransformState, event: KeyEvent): void {
+export function onTransformKeyDown(state: TransformState, event: KeyEvent, isInField = false): void {
   if (event.alt) state.live.altPressed = true;
-  if (!isMoveKey(event.key)) return;
+  if (isInField || !isMoveKey(event.key)) return;
   const [x, y] = translationFromKey(event.key);
   const times = event.shift ? MOVE_MULTIPLIER : 1;
   state.transform.update((transform) => addTranslation2d(transform, x * times, y * times));
@@ -151,9 +150,9 @@ export function onTransformKeyDown(state: TransformState, event: KeyEvent): void
  * Legacy behavior: the keyup of Alt itself comes without the flag, so Alt stays "pressed" until another key is released
  * while it is held (frontend/apps/crates/components/src/transform/dom.rs:115-117, PB-T107-alt-release).
  */
-export function onTransformKeyUp(state: TransformState, event: KeyEvent): void {
+export function onTransformKeyUp(state: TransformState, event: KeyEvent, isInField = false): void {
   if (event.alt) state.live.altPressed = false;
-  if (isMoveKey(event.key)) state.callbacks.onActionFinished?.(state.transform.get());
+  if (!isInField && isMoveKey(event.key)) state.callbacks.onActionFinished?.(state.transform.get());
 }
 
 export function focusWithin(element: Element | null | undefined): boolean {

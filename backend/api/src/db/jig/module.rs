@@ -67,7 +67,7 @@ pub async fn create(
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
-select draft_id from jig where jig.id = $1
+select draft_id from jig where jig.id = $1 for no key update
 "#,
         parent.0,
     )
@@ -274,7 +274,7 @@ pub async fn update(
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
-select draft_id from jig where jig.id = $1
+select draft_id from jig where jig.id = $1 for no key update
 "#,
         parent_id.0,
     )
@@ -393,7 +393,7 @@ pub async fn delete(pool: &PgPool, parent: JigId, id: ModuleId) -> anyhow::Resul
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
-select draft_id from jig where jig.id = $1
+select draft_id from jig where jig.id = $1 for no key update
 "#,
         parent.0,
     )

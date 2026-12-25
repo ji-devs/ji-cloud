@@ -1,6 +1,6 @@
 // Keyboard events as the editors and players read and forward them (frontend/apps/crates/utils/src/keyboard.rs).
 //
-// Owns: KeyEvent from a DOM event, the delete and move tests, the nudge of an arrow key. The wire shape of KeyEvent
+// Owns: KeyEvent from a DOM event, the delete and move tests, whether a field has the key, the nudge of an arrow key. The wire shape of KeyEvent
 // (sent to the JIG player) is the contract's. Consumers: the module shells (forwarded keys, undo), stickers, traces.
 // Cases: keyboard.test.ts.
 import type { Key, KeyEvent } from "../contract/index";
@@ -45,6 +45,12 @@ export function keyEventFromDom(event: Pick<KeyboardEvent, "shiftKey" | "altKey"
 /** KeyEvent::is_delete_key: Delete, or on macOS Ctrl+Backspace. */
 export function isDeleteKey(event: KeyEvent): boolean {
   return (event.is_osx && event.ctrl_cmd && event.key === "Backspace") || event.key === "Delete";
+}
+
+/** Whether the key goes to a field or an editable text, which then keeps it: it isn't meant for the board. */
+export function isForField(event: Event): boolean {
+  const [target] = event.composedPath();
+  return target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
 }
 
 /** Key::is_move_key. */
