@@ -21,20 +21,6 @@ it("starts analytics first, then waits for the user", async () => {
   expect(ready).toHaveBeenCalledTimes(1);
 });
 
-it("shows a spinner while the user is slow to come, and takes it away also after a failure", async () => {
-  vi.useFakeTimers();
-  let refuse: (error: Error) => void = () => undefined;
-  vi.mocked(initUser).mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
-  const done = init().then(undefined, () => undefined);
-  expect(document.getElementById("init-waiting")).toBeNull();
-  vi.advanceTimersByTime(1000);
-  expect(document.getElementById("init-waiting")).not.toBeNull();
-  refuse(new Error("x"));
-  await done;
-  expect(document.getElementById("init-waiting")).toBeNull();
-  vi.useRealTimers();
-});
-
 it("gives analytics the Mixpanel library before it starts", async () => {
   vi.mocked(setAnalyticsProvider).mockClear();
   vi.mocked(initAnalytics).mockClear();

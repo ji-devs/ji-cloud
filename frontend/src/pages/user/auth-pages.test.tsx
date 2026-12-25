@@ -547,6 +547,20 @@ it("says why the last step failed, and stays there; a second click sends nothing
   expect(step()).toBe("Sign Up - Step 3");
 });
 
+it("asks again with a common time zone when the API refuses the browser's", async () => {
+  await toStep3();
+  const zones: unknown[] = [];
+  answerWith(CREATE_PATH, () => {
+    zones.push(JSON.parse(sent.at(-1)?.body ?? "{}").timezone);
+    return zones.at(-1) === "UTC" ? new Response('{"csrf":"NEW"}', { status: 201 }) : new Response("{}", { status: 400 });
+  });
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ ...new Intl.DateTimeFormat().resolvedOptions(), timeZone: "Mars/Base" });
+  press("register.submit");
+  await settle();
+  expect(zones).toEqual(["Mars/Base", "UTC"]);
+  expect(here()).toBe("/user/welcome");
+});
+
 it("can end without the lists of the last step", async () => {
   answers.delete("/v1/metadata");
   const lists = answers;
@@ -584,6 +598,8 @@ it("goes back through the steps with what was filled in, and forward again", asy
   await travel(-1);
   answer(lookup("annlee2"), 404, {});
   type("register.username", "annlee2");
+  await travel(1);
+  expect(step()).toBe("Sign Up - Step 1");
   press("register.next");
   await settle();
   press("register.oneMoreStep");

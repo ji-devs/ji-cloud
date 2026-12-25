@@ -43,6 +43,6 @@ export async function finalize(run: Run, client: Pick<Client, "noAuthWithCredent
   }
   const { csrf, oauth_profile: profile, needs_email_verification: needsVerification } = result.value.register;
   saveCsrfToken(csrf);
-  if (needsVerification === true) goToUrl(routeToString({ User: { SendEmailConfirmation: profile?.email ?? "" } }));
+  if (needsVerification === true) goToUrl(routeToString(profile == null ? loginRoute() : { User: { SendEmailConfirmation: profile.email } }));
   else goToUrl(routeToString({ User: { ContinueRegistration: profile == null ? null : oAuthUserProfileToRoute(profile) } }));
 }

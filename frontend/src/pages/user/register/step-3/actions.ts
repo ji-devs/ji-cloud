@@ -13,6 +13,8 @@ const STR_NOT_AUTHORIZED = "Please log in again to finish signing up.";
 const STR_USER_EXISTS = "This username has just been taken. Please go back to step 1 and choose another.";
 const STR_NOT_SAVED = "We couldn’t finish signing you up. Please try again in a moment.";
 
+const DEFAULT_TIMEZONE = "UTC";
+
 export interface Interests {
   readonly ages: ReadonlySet<AgeRangeId>;
   readonly affiliations: ReadonlySet<AffiliationId>;
@@ -56,7 +58,7 @@ export function createProfileRequest(step1: Step1Data, step2: Step2Data, interes
 /** The API refuses a name that it does not know, such as the one of a browser that cannot tell. */
 function browserTimezone(): string {
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  return timeZone === "Etc/Unknown" ? "UTC" : timeZone;
+  return !timeZone || timeZone === "Etc/Unknown" ? DEFAULT_TIMEZONE : timeZone;
 }
 
 function errorMessage(status: number): string {
@@ -71,7 +73,10 @@ function errorMessage(status: number): string {
 }
 
 export async function createProfile(run: Run, client: Pick<Client, "withAuthStatus">, request: CreateProfileRequest): Promise<void> {
-  const { result, status } = await run(client.withAuthStatus("user.profile.Create", {}, request));
+  const first = await run(client.withAuthStatus("user.profile.Create", {}, request));
+  // The browser can know a newer time zone than the API.
+  const isRefused = first.status === 400 && request.timezone !== DEFAULT_TIMEZONE;
+  const { result, status } = isRefused ? await run(client.withAuthStatus("user.profile.Create", {}, { ...request, timezone: DEFAULT_TIMEZONE })) : first;
   if (result.ok) {
     saveCsrfToken(result.value.csrf);
     const page = takeReturnPage();

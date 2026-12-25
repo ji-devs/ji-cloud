@@ -8,7 +8,6 @@
 import mixpanel from "mixpanel-browser";
 import { init as initAnalytics, setAnalyticsProvider } from "./analytics";
 import { getJigPass, takeJigPass } from "./jig-pass";
-import { mediaUi } from "./path";
 import { init as initUser } from "./user";
 
 /**
@@ -28,18 +27,6 @@ export function isStudentsPage(): boolean {
   return getJigPass() !== undefined || window.location.pathname.startsWith("/kids");
 }
 
-const WAITING_ID = "init-waiting";
-/** A quick answer, the usual one, shows nothing in between. */
-const WAITING_AFTER_MS = 600;
-
-/** The spinner of the pages, on a page that is still empty. */
-function showWaiting(): void {
-  const waiting = document.createElement("div");
-  waiting.id = WAITING_ID;
-  waiting.style.cssText = `position:fixed;inset:0;background:url("${mediaUi("core/loaders/loader.svg")}") center no-repeat`;
-  document.body.append(waiting);
-}
-
 export async function init(): Promise<void> {
   switchAutoDirectionOn();
   takeJigPass();
@@ -47,12 +34,6 @@ export async function init(): Promise<void> {
     setAnalyticsProvider(mixpanel);
     initAnalytics();
   }
-  // Nothing renders until the profile request has settled.
-  const waiting = setTimeout(showWaiting, WAITING_AFTER_MS);
-  try {
-    await initUser();
-  } finally {
-    clearTimeout(waiting);
-    document.getElementById(WAITING_ID)?.remove();
-  }
+  // Nothing renders until the profile request has settled; the empty #root shows a spinner (ui/styles/tokens.css).
+  await initUser();
 }

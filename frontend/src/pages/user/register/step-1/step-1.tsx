@@ -26,12 +26,14 @@ const STR_NEXT = "Next";
 export interface RegisterStep1Props {
   /** Read once. */
   readonly oauthProfile: RouteOAuthUserProfile | null;
+  /** A name was changed. */
+  readonly onEdit: () => void;
   readonly onNext: (data: Step1Data) => void;
 }
 
 export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
   const root = hostAttrs("RegisterStep1", styles["host"], () => undefined);
-  const { oauthProfile, onNext } = props;
+  const { oauthProfile, onEdit, onNext } = props;
   const state = createStep1State(oauthProfile);
   const nameInput = (name: NameField, label: string, wide: boolean): JSX.Element => {
     const field = state.names[name];
@@ -42,7 +44,10 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
           data-testid={`register.${name}`}
           ref={(element) => {
             element.value = field.value.get();
-            onCapture("input", () => setField(field, trim(element.value)))(element);
+            onCapture("input", () => {
+              setField(field, trim(element.value));
+              onEdit();
+            })(element);
           }}
         />
       </InputWrapper>

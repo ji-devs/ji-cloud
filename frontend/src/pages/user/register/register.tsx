@@ -37,6 +37,8 @@ function stepOfHistory(state: unknown): StepNumber {
 export function RegisterStepsPage(props: { /** Read once. */ readonly oauthProfile: RouteOAuthUserProfile | null }): JSX.Element {
   const { oauthProfile } = props;
   const step = createMutable<StepNumber>(1);
+  // The names were edited after they were checked: only Next leads on from there.
+  let isEdited = false;
   const step1 = createMutable<Step1Data | null>(null);
   const step2 = createMutable<Step2Data | null>(null);
   const goOn = (next: StepNumber): void => {
@@ -44,7 +46,7 @@ export function RegisterStepsPage(props: { /** Read once. */ readonly oauthProfi
     step.set(next);
   };
   onWindow("popstate", ({ state }) => {
-    const wanted = stepOfHistory(state);
+    const wanted = isEdited ? 1 : stepOfHistory(state);
     // After a reload the history can hold steps that this page has not reached.
     step.set(wanted === 3 && step2.get() !== null ? 3 : wanted >= 2 && step1.get() !== null ? 2 : 1);
   });
@@ -54,7 +56,11 @@ export function RegisterStepsPage(props: { /** Read once. */ readonly oauthProfi
       <span style={shown(1)}>
         <RegisterStep1
           oauthProfile={oauthProfile}
+          onEdit={() => {
+            isEdited = true;
+          }}
           onNext={(data) => {
+            isEdited = false;
             step1.set(data);
             goOn(2);
           }}
