@@ -22,7 +22,7 @@ let sent: ReturnType<typeof stubApi>;
 function stubStripe() {
   const element = { mount: vi.fn() };
   const elements = { create: vi.fn(() => element) };
-  const js = { elements: vi.fn(() => elements), confirmSetup: vi.fn(() => Promise.resolve({ error: { message: "declined" } })) } satisfies StripeJs;
+  const js = { elements: vi.fn(() => elements), confirmSetup: vi.fn(() => Promise.resolve({ error: { type: "card_error", message: "declined" } })) } satisfies StripeJs;
   mocks.loads.mockResolvedValue(js);
   return { js, elements, element };
 }
@@ -69,19 +69,18 @@ it("asks for a setup intent, puts Stripe's form in the page and confirms with th
   expect(js.confirmSetup.mock.calls).toEqual([
     [{ elements, confirmParams: { return_url: expect.stringMatching(/^http.*\/user\/subscribe-2\/individual-basic-annually\?promo=SPRING$/) as string } }],
   ]);
-  // The answer, an error here, is dropped.
-  expect([mocks.toasts, requests(sent), hasCrashed()]).toEqual([[], [INTENT], false]);
+  expect([mocks.toasts, requests(sent), hasCrashed()]).toEqual([["error: declined"], [INTENT], false]);
 });
 
-it("takes the promo code as typed, and white space for none", async () => {
+it("sends the promo code without the white space around it, and white space for none", async () => {
   const { js } = stubStripe();
   await open();
   for (const [typed, query] of [
-    ["A&B ", "?promo=A&B "],
+    ["A&B #1 ", "?promo=A%26B%20%231"],
     ["  ", ""],
     // Rust's White_Space: U+0085 is, U+FEFF is not.
     ["\u0085", ""],
-    ["\ufeff", "?promo=\ufeff"],
+    ["\ufeff", "?promo=%EF%BB%BF"],
   ] as const) {
     promoInput().value = typed;
     promoInput().dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
@@ -102,18 +101,28 @@ it("a refused setup intent shows its error and neither form nor buttons", async 
   expect(mocks.loads).not.toHaveBeenCalled();
 });
 
-it("a click before Stripe is there cancels its set-up and crashes, with nothing sent (PB-Q-user-account-44)", async () => {
+it("the trial cannot be started before Stripe's form is there", async () => {
   mocks.loads.mockReturnValue(new Promise(() => undefined));
+  await open();
+  expect(byText("Start free trial").closest("button")?.disabled).toBe(true);
+  click(byText("Start free trial"));
+  await settle();
+  expect([hasCrashed(), requests(sent)]).toEqual([false, [INTENT]]);
+});
+
+it("says so when Stripe.js cannot be loaded", async () => {
+  mocks.loads.mockRejectedValue(new Error("Failed to load Stripe.js"));
+  await open();
+  expect([hasCrashed(), mocks.toasts]).toEqual([false, ["error: The payment form could not be loaded. Turn off any ad blocker for this page, then reload it."]]);
+});
+
+it("leaves a mistake in a field to Stripe's form", async () => {
+  const { js } = stubStripe();
+  js.confirmSetup.mockResolvedValue({ error: { type: "validation_error", message: "incomplete" } });
   await open();
   click(byText("Start free trial"));
   await settle();
-  expect([hasCrashed(), requests(sent)]).toEqual([true, [INTENT]]);
-});
-
-it("Stripe.js that cannot be loaded is a crash", async () => {
-  mocks.loads.mockRejectedValue(new Error("Failed to load Stripe.js"));
-  await open();
-  expect(hasCrashed()).toBe(true);
+  expect(mocks.toasts).toEqual([]);
 });
 
 it("asks a returning subscriber first; cancel does nothing", async () => {

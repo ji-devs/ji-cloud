@@ -118,7 +118,7 @@ function Actions(props: { readonly state: Subscribe1State; readonly isReturning:
           {STR_ADD_LATER}
         </ButtonRect>
       </Show>
-      <ButtonRect kind="filled" color="red" size="large" host={{ ref: onCapture("click", () => void start()) }}>
+      <ButtonRect kind="filled" color="red" size="large" disabled={state.stripe.signal() === null} host={{ ref: onCapture("click", () => void start()) }}>
         {isReturning ? STR_START_SUBSCRIPTION : STR_START_TRIAL}
       </ButtonRect>
     </div>

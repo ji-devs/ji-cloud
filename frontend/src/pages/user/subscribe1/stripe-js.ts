@@ -16,7 +16,7 @@ export interface StripeElements {
 
 export interface StripeJs {
   elements(options: { readonly clientSecret: string; readonly appearance: { readonly theme: "flat" } }): StripeElements;
-  confirmSetup(options: { readonly elements: StripeElements; readonly confirmParams: { readonly return_url: string } }): Promise<unknown>;
+  confirmSetup(options: { readonly elements: StripeElements; readonly confirmParams: { readonly return_url: string } }): Promise<{ readonly error?: { readonly type?: string; readonly message?: string } }>;
   _registerWrapper?(wrapper: { readonly name: string; readonly version: string; readonly startTime: number }): void;
 }
 
