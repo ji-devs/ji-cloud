@@ -116,12 +116,12 @@ it("moves the sticker itself with any pointer in Select, and saves it at the end
   expect(at(saves, 0).item_targets).toEqual([target(0, 0)]);
 });
 
-it("saves once more for a press on an item that can be dragged already", () => {
+it("saves nothing for a press on an item that can be dragged already", () => {
   const { base, show, saves } = open();
   show({ kind: "Select", state: createMainSelect(base) });
   pointer("pointerdown", 0, 0, clickArea());
   pointer("pointerup", 0, 0);
-  expect(saves.map(({ items }) => items)).toEqual([CONTENT.items]);
+  expect(saves).toEqual([]);
 });
 
 it("draws every item faintly and again in Place, then the copies that are placed", () => {
@@ -153,7 +153,11 @@ it("places an item with the primary pointer, and saves the target when it is let
   measure(copy);
   vi.mocked(getHitIndex).mockReturnValue(undefined);
   pointer("pointerdown", 0, 0, copy);
-  pointer("pointercancel", 0, 0);
+  pointer("pointerup", 0, 0);
+  expect([stickers().length, saves.length]).toEqual([5, 1]);
+  pointer("pointerdown", 0, 0, copy);
+  pointer("pointermove", 200, 0);
+  pointer("pointercancel", 200, 0);
   expect(stickers()).toHaveLength(4);
   expect(at(saves, 1)).not.toHaveProperty("item_targets");
 });

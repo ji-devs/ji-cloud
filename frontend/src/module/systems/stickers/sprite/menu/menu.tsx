@@ -14,13 +14,14 @@ import { callChange, type Stickers } from "../../state";
 import { StickerMenuLine } from "../../sticker-menu-line";
 import { StickerMenuOption } from "../../sticker-menu-option";
 import { isSameHidden } from "../../text/state";
-import { removeWhite, toggleFlipHorizontal, toggleFlipVertical } from "../actions";
+import { toggleFlipHorizontal, toggleFlipVertical, toggleRemoveWhite } from "../actions";
 import type { SpriteSticker } from "../state";
 
 const STR_BACK = "Back";
 const STR_HIDE_ON_CLICK = "Hide on click";
 const STR_SHOW_ON_CLICK = "Show on click";
 const STR_HOVER_EFFECT = "Hover effect";
+const STR_BRING_BACK_WHITE = "Bring back white";
 const STR_NO_EFFECT = "No effect";
 
 const HOVER_OPTIONS: readonly { readonly label: string; readonly value: HoverAnimation | null }[] = [
@@ -67,7 +68,6 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
     const at = index();
     if (at !== null) act(stickers, at);
   };
-  /** Legacy behavior: it saves also when nothing changed (PB-C10-remove-white-resave, menu/dom.rs:106-112). */
   const onPicture = (act: (sprite: SpriteSticker) => void) => (): void => {
     act(sprite);
     callChange(stickers);
@@ -112,7 +112,12 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
           <StickerMenuLine icon="move-forward" transform={sprite.transform} onChoose={onPlace(moveForward)} />
           <StickerMenuLine icon="move-backward" transform={sprite.transform} onChoose={onPlace(moveBackward)} />
           <StickerMenuLine icon="move-to-back" transform={sprite.transform} onChoose={onPlace(moveToBack)} />
-          <StickerMenuLine icon="remove-white" transform={sprite.transform} onChoose={onPicture(removeWhite)} />
+          <StickerMenuLine
+            icon="remove-white"
+            label={sprite.effects.signal().includes("remove_white") ? STR_BRING_BACK_WHITE : undefined}
+            transform={sprite.transform}
+            onChoose={onPicture(toggleRemoveWhite)}
+          />
           <StickerMenuLine icon="flip-horizontal" transform={sprite.transform} onChoose={onPicture(toggleFlipHorizontal)} />
           <StickerMenuLine icon="flip-vertical" transform={sprite.transform} onChoose={onPicture(toggleFlipVertical)} />
           <StickerMenuLine icon="animations" isShown={animations} onChoose={() => phase.set("animations")} />

@@ -40,6 +40,7 @@ function mount(kind: SettingsButtonKind, start = 3, extra: { active?: boolean; i
   flush();
   const click = (element: Element | null = host()): void => {
     element?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true }));
+    element?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true }));
     element?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
     flush();
   };
@@ -60,16 +61,17 @@ it("a click calls back and opens the bubble; the field gets the focus in a later
 });
 
 it.each([
-  ["7", 7],
-  ["", 0],
-  ["-1", 0],
-  ["1.5", 0],
-  [" 4", 0],
-  ["+4", 4],
-  ["4294967295", 4294967295],
-  ["4294967296", 0],
-  ["3", 3],
-])("the field commits %j as %i when the bubble closes, not before", (text, value) => {
+  ["7", [7]],
+  [" 4", [4]],
+  ["4294967295", [4294967295]],
+  ["", []],
+  ["0", []],
+  ["-1", []],
+  ["1.5", []],
+  ["abc", []],
+  ["4294967296", []],
+  ["3", []],
+])("the field with %j reports %j when the bubble closes, not before: no number, or the same one, changes nothing", (text, reported) => {
   const { click, changes } = mount("time-limit");
   click();
   const field = input();
@@ -79,7 +81,7 @@ it.each([
   expect(changes).toEqual([]);
   click(document.querySelector("p"));
   expect(input()).toBeNull();
-  expect(changes).toEqual([value]);
+  expect(changes).toEqual(reported);
 });
 
 it("Enter closes the bubble; a click inside it neither closes it nor calls back", () => {
@@ -94,7 +96,7 @@ it("Enter closes the bubble; a click inside it neither closes it nor calls back"
   window.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
   flush();
   expect(input()).toBeNull();
-  expect(changes).toEqual([3]);
+  expect(changes).toEqual([]);
 });
 
 it("a select offers 1 to its maximum and commits on change", () => {

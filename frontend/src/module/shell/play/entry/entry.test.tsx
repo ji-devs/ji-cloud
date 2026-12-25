@@ -134,14 +134,12 @@ it("shows no module and posts nothing before the stage has a size", () => {
   expect(sent).toEqual([{}, NO_ASSIST]);
 });
 
-it("without a JIG player it posts no ready message and no Start and stays in PreStart", () => {
+it("without a JIG player it posts no ready message and no Start, and plays", () => {
   const base = mount({}, { jigPlayer: false });
   playButton()?.click();
   flush();
   expect(sent).toEqual([NO_ASSIST]);
-  expect(base.playPhase.get()).toBe("PreStart");
-  receive({ data: { ModuleAssistDone: "Instructions" } });
-  expect(base.playPhase.get()).toBe("PreStart");
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("ModuleAssistDone starts the play once; later it is the kind's; navigation is the kind's", () => {
@@ -210,18 +208,18 @@ it.each([true, false])("the page has the 4:3 stage of old games only when the ki
   expect(document.querySelector('[data-testid="player.modulePage"]')?.hasAttribute("data-legacy")).toBe(isLegacy);
 });
 
-it("the play button's icons are swapped while the pointer is on it", () => {
+it("the play button has another icon while the pointer is on it", () => {
   mount();
   const shown = (): (string | undefined)[] =>
     [...document.querySelectorAll<HTMLElement>('[data-testid="player.start"] [data-component="ImgUi"]')].filter((icon) => !icon.className.includes("hidden")).map((icon) => icon.dataset["path"]);
   const button = document.querySelector('[data-testid="player.start"]');
-  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play.svg"]);
   button?.dispatchEvent(new MouseEvent("mouseenter"));
   flush();
-  expect(shown()).toEqual(["module/_common/play/play.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
   button?.dispatchEvent(new MouseEvent("mouseleave"));
   flush();
-  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play.svg"]);
 });
 
 it("forwards arrow keys only", () => {
@@ -243,7 +241,7 @@ it("forwards an arrow key and starts on a click also when an inner element stops
   button?.addEventListener("click", (event) => event.stopPropagation());
   button?.click();
   flush();
-  expect(base.playPhase.get()).toBe("PreStart");
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("while loading it shows an empty block; waiting for preview data it posts ready and reads the data", () => {

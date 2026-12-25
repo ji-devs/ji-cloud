@@ -82,12 +82,11 @@ it("ends after the last area has spoken", () => {
   expect(base.playPhase.get()).toEqual({ Ending: "Next" });
 });
 
-it("says the last tapped area again after a resize, also when it had ended", () => {
+it("is silent when the size of the page changes", () => {
   open();
   tap(0);
   endAudio();
   setResizeInfo({ ...getResizeInfo(), width: 800 });
   flush();
-  expect(mock.playOnEnded).toHaveBeenCalledTimes(2);
-  expect(bubbles()).toEqual(["Cat"]);
+  expect(mock.playOnEnded).toHaveBeenCalledTimes(1);
 });

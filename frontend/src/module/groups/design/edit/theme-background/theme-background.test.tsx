@@ -164,7 +164,7 @@ it("puts a chosen colour or image on layer 1 and a chosen overlay on layer 2, ea
   expect(saved()?.backgrounds.layer_1).toEqual({ Image: IMAGE });
 });
 
-it("removes the overlay with the trash button, which saves also when there is none", () => {
+it("removes the overlay with the trash button, which saves nothing when there is none", () => {
   const { base, saves, saved, dialog } = mount();
   setLayer(base.getBackgrounds(), "One", { Color: RED });
   setLayer(base.getBackgrounds(), "Two", { Image: IMAGE });
@@ -177,7 +177,7 @@ it("removes the overlay with the trash button, which saves also when there is no
   click(find("design.removeOverlay"));
   expect(saved()?.backgrounds).toEqual({ layer_1: { Color: RED }, layer_2: null });
   click(find("design.removeOverlay"));
-  expect(saves).toHaveLength(4);
+  expect(saves).toHaveLength(3);
 });
 
 it("opens and closes the colour picker with the button, and closes it with its own", () => {

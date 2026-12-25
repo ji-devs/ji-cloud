@@ -51,8 +51,10 @@ export function changeTrace(state: TracesEditState, index: number, raw: Trace): 
   state.callbacks.onChange?.(index, raw);
 }
 
-/** select_index */
+/** select_index: closes the menu of the trace that was selected before. */
 export function selectTrace(state: TracesEditState, index: number): void {
+  const before = state.selectedIndex.get();
+  if (before !== null && before !== index) getTrace(state, before)?.selectBox.menuPos.setNeq(null);
   state.selectedIndex.setNeq(index);
 }
 

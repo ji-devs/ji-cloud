@@ -87,6 +87,11 @@
   }
 }
 
+/* Below the X. */
+.host[data-size="large"] .closeButton ~ .body {
+  margin-top: 26px;
+}
+
 .host[data-color="dark-blue"] .body {
   color: #f78c83;
 }

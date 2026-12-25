@@ -11,7 +11,7 @@ import { createSettingsButton, createSettingsValue, customKind } from "../../../
 import { Settings } from "../../../../../shell/edit/settings/settings";
 import { moduleSettingsLine, moduleSettingsLineWithLabel, type ModuleSettings } from "../../../../../shell/edit/settings/state";
 import type { Base } from "../state";
-import { setDefaultPairs, setHasTimeLimit, setPairsToDisplay, setTimeLimit, toggleUseDefaultPairs } from "./actions";
+import { setDefaultPairs, setHasTimeLimit, setPairsToDisplay, setTimeLimit, showAll, showSome } from "./actions";
 
 const STR_VIEW_ALL_PAIRS = "Should student view all pairs?";
 const STR_SHOW_MAX = "show max";
@@ -36,7 +36,7 @@ export function SidebarSettings(props: SidebarSettingsProps): JSX.Element {
           : createSettingsButton({
               kind: pairCount > MAX_LIST_WORDS ? customKind("cards-show-all", STR_SHOW_MAX) : "cards-show-all",
               active: () => showAllPairs.signal(),
-              onClick: () => toggleUseDefaultPairs(base),
+              onClick: () => showAll(base),
             }),
         createSettingsButton({
           kind: "cards-show-some",
@@ -47,12 +47,7 @@ export function SidebarSettings(props: SidebarSettingsProps): JSX.Element {
               if (setPairsToDisplay(base, value)) tooltip.set(STR_TOO_MANY_PAIRS);
             },
           }),
-          // Legacy behavior: settings/sidebar/dom.rs:54-59 (PB-Q-memory-34): the click shows the number without saving it.
-          onClick: () => {
-            if (!showAllPairs.get()) return;
-            showAllPairs.set(false);
-            setDefaultPairs(base);
-          },
+          onClick: () => showSome(base),
           tooltip,
         }),
       ]),

@@ -78,7 +78,7 @@ it("with neither ends while it is created, and shows no tooltip", () => {
   expect(document.querySelector("[data-testid='traces.bubble']")).toBeNull();
 });
 
-it("stops its audio when it goes, and plays it again when it is shown again (PB-Q-tapping-board-03)", () => {
+it("stops its audio when it goes, and plays it again when it is shown again", () => {
   const state = createTraceBubbleState(BOUNDS, AUDIO, null);
   const { dispose } = mount(() => <TraceBubble state={state} />);
   dispose();
@@ -87,24 +87,15 @@ it("stops its audio when it goes, and plays it again when it is shown again (PB-
   expect(mock.playOnEnded).toHaveBeenCalledTimes(2);
 });
 
-it("cuts the new sound when a rebuild replaces it, and then never ends by its audio", () => {
-  const drops: string[] = [];
-  const handle = (name: string) => ({ drop: () => drops.push(name) });
-  mock.playOnEnded.mockReturnValueOnce(handle("first")).mockReturnValueOnce(handle("second"));
+it("plays on through a resize", () => {
   const onEnded = vi.fn();
-  const state = createTraceBubbleState(BOUNDS, AUDIO, "text", onEnded);
-  const stage = createMutable({});
-  mount(() => (
-    <Show when={stage.signal()} keyed>
-      {(_stage) => <TraceBubble state={state} />}
-    </Show>
-  ));
-  stage.set({});
+  mount(() => <TraceBubble state={createTraceBubbleState(BOUNDS, AUDIO, "text", onEnded)} />);
+  setResizeInfo({ ...DESKTOP, width: 800 });
   flush();
-  expect(mock.playOnEnded).toHaveBeenCalledTimes(2);
-  expect(drops).toEqual(["first", "second"]);
-  advance(7000);
-  expect(onEnded).not.toHaveBeenCalled();
+  expect(tooltip().textContent).toContain("text");
+  expect([mock.playOnEnded.mock.calls.length, mock.drop.mock.calls.length]).toEqual([1, 0]);
+  endAudio();
+  expect(onEnded).toHaveBeenCalledTimes(1);
 });
 
 it.each<[EndPolicy, number]>([

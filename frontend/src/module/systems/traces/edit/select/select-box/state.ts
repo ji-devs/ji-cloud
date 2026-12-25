@@ -8,8 +8,6 @@ import type { Pair } from "../../../../../../lib/stage";
 
 export interface SelectBoxState {
   /** Where the menu opens, viewport px. */
-  // Legacy behavior: components/src/traces/edit/select/select_box/state.rs:30 (PB-T107-trace-menu-stays-open): it stays
-  // set while another trace is selected, so the menu comes back with the selection.
   readonly menuPos: Mutable<Readonly<Pair> | null>;
   readonly drag: Mutable<Drag<undefined> | null>;
   /** The transform being dragged; the trace gets it when the drag ends. */

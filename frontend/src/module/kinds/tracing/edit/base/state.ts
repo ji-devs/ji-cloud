@@ -211,9 +211,6 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
 
     allowedStepChange: () => true,
     canContinueNext: () => canContinue(step.signal(), items.signal()),
-    // Legacy behavior: edit/src/base/state.rs:311-322 (PB-Q-tracing-01): Continue follows the step that it opens itself, so one click
-    // on it can go on twice.
-    continuesAgain: () => canContinue(step.get(), items.get()),
     continueNext: () => (step.get() === "Three" ? base.continueNextFn.run() : false),
     getAssetId: () => assetId,
     getModuleId: () => moduleId,

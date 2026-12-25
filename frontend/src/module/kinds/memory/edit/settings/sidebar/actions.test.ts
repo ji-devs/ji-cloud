@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createTestBase, textPair } from "../../../../../groups/cards/edit/testing";
 import { createMemoryExtra } from "../state";
-import { setDefaultPairs, setHasTimeLimit, setPairsToDisplay, setTimeLimit, toggleUseDefaultPairs } from "./actions";
+import { setDefaultPairs, setHasTimeLimit, setPairsToDisplay, setTimeLimit, showAll, showSome } from "./actions";
 
 function setup(count: number, assessReview = false) {
   const pairs = Array.from({ length: count }, (_, at) => textPair(`l${at}`, `r${at}`));
@@ -37,9 +37,11 @@ it("switches between all pairs and a number", () => {
   setDefaultPairs(base);
   expect(settings.pairsToDisplay.get()).toBe(5);
   expect(saved()).toEqual([]);
-  toggleUseDefaultPairs(base);
+  showAll(base);
+  showSome(base);
   setPairsToDisplay(base, 3);
-  toggleUseDefaultPairs(base);
+  showSome(base);
+  showAll(base);
   expect(saved().map((value) => value?.pairs_to_display)).toEqual([5, 3, null]);
   expect(settings.pairsToDisplay.get()).toBe(5);
 });

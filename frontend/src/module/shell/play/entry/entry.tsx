@@ -196,9 +196,12 @@ function PhaseLayer(props: PhaseLayerProps): JSX.Element {
   routedEffect(
     () => base.playPhase.signal(),
     (phase) => {
-      // Legacy behavior: components/src/module/_common/play/entry/dom.rs:220-240 (PB-Q-base-21, PB-Q-memory-18,
-      // PB-Q-shared-board-102): without a JIG player the module stays in PreStart unless the kind moves on itself.
-      if (phase !== "PreStart" || !jigPlayer) return;
+      if (phase !== "PreStart") return;
+      if (!jigPlayer) {
+        // Nobody shows its instructions, so the play begins at once.
+        setPlayPhase(base.playPhase, "Playing");
+        return;
+      }
       unwrapOkJi(postToJigPlayer({ Start: [moduleConfigMessage(base.getModuleConfig?.() ?? DEFAULT_MODULE_CONFIG), base.stableModuleId] }));
       if (moduleAssist !== null && moduleAssistHasContent(moduleAssist)) postToJigPlayer(moduleAssistMessage(moduleAssist, "Instructions"));
       else setPlayPhase(base.playPhase, "Playing");

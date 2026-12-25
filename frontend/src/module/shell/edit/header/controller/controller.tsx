@@ -1,9 +1,8 @@
 // Undo, redo and Preview at the top right of a module editor, and the undo and redo keys.
 //
 // Owns: components/src/module/_common/edit/header/controller/dom.rs and elements/src/module/_common/edit/widgets/header-controller.ts.
-// The keys work in the whole window while the controller is on the page.
-// Legacy behavior: components/src/module/_common/edit/header/controller/dom.rs:42-61 (PB-Q-shared-board-106, PB-Q-base-05):
-// Control or Command counts on every platform; redo is Control+Shift+Z on macOS and Control+Y elsewhere; the keys also work while the focus is in a text field, where the browser undoes its own text too.
+// The keys work in the whole window while the controller is on the page, but not in a text field, where the browser undoes
+// the typing. Control or Command counts on every platform, and so do both ways to redo.
 // Consumers: entry/base/regular.tsx. Cases: controller.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
@@ -19,6 +18,13 @@ const STR_PREVIEW = "Preview";
 
 const ICONS = "module/_common/edit/header";
 
+const TEXTLESS_INPUTS: ReadonlySet<string> = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]);
+
+function isTextField(target: EventTarget | undefined): boolean {
+  if (target instanceof HTMLInputElement) return !TEXTLESS_INPUTS.has(target.type);
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
+}
+
 export interface ControllerProps<T> {
   /** Read once. */
   readonly history: HistoryState<T>;
@@ -30,11 +36,11 @@ export function Controller<T>(props: ControllerProps<T>): JSX.Element {
   const history = untrack(() => props.history);
 
   onWindowCapture("keydown", (event) => {
-    const { key, ctrl_cmd: ctrl, shift, is_osx: isOsx } = keyEventFromDom(event);
-    if (typeof key === "string" || !ctrl) return;
+    const { key, ctrl_cmd: ctrl, shift } = keyEventFromDom(event);
+    if (typeof key === "string" || !ctrl || isTextField(event.composedPath()[0])) return;
     const letter = key.Other.toUpperCase();
     if (!shift && letter === "Z") history.undo();
-    else if (isOsx ? shift && letter === "Z" : letter === "Y") history.redo();
+    else if (letter === "Z" || letter === "Y") history.redo();
   });
 
   const root = hostAttrs("ModuleHeaderController", styles["host"], () => props.host);

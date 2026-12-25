@@ -19,8 +19,9 @@ import { createDragItem, getTargetTransform, type DragItem, type MainDrag } from
 
 export function startDrag(item: DragItem, x: number, y: number): void {
   const target = getTargetTransform(item);
-  if (target.get() === null) target.set(stickerTransformState(item.item.sticker).transform.get());
-  item.drag = new Drag(x, y, 0, 0, true, null);
+  const start = target.get() ?? stickerTransformState(item.item.sticker).transform.get();
+  target.set(start);
+  item.drag = new Drag(x, y, 0, 0, true, start);
 }
 
 export function tryMoveDrag(item: DragItem, x: number, y: number): void {
@@ -30,15 +31,19 @@ export function tryMoveDrag(item: DragItem, x: number, y: number): void {
   getTargetTransform(item).update((t) => (t === null ? null : addTranslation2d(t, -diffX, -diffY)));
 }
 
-/** `at` is the item's place in its own list. */
+/** `at` is the item's place in its own list. A press without a move changes nothing. */
 export function tryEndDrag(state: MainDrag, item: DragItem, at: number, size: Pair | null): void {
   const { base } = state;
   const transform = getTargetTransform(item).get();
   if (transform === null || item.drag === undefined) return;
+  const start = item.drag.data;
   item.drag = undefined;
-  // Legacy behavior: edit/src/base/main/drag/actions.rs:52-55 (PB-Q-drag-drop-18): an item that was not measured yet stays where
-  // it was dropped, and nothing is saved.
-  if (size === null) return;
+  if (transform === start) return;
+  // An item that was not measured yet cannot be placed.
+  if (size === null) {
+    getTargetTransform(item).set(start);
+    return;
+  }
 
   const hit = getHitIndex(
     { sticker: stickerToRaw(item.item.sticker), size, transformOverride: transform, boundsKind: "auto" },
@@ -57,7 +62,6 @@ export function tryEndDrag(state: MainDrag, item: DragItem, at: number, size: Pa
     place(state, item, hit, snapToTrace(state, hit, transform));
   }
 
-  // Legacy behavior: drag/actions.rs:195-223 (PB-Q-drag-drop-17): saved after every press, also when nothing changed.
   updateTargets(
     base,
     state.placedItems.get().flatMap((placed) => {

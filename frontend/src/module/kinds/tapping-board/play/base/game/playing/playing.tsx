@@ -4,7 +4,6 @@
 // Consumers: ../../base.tsx. Cases: playing.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
-import { resizeInfo } from "../../../../../../../lib/stage";
 import { OverlayContainer } from "../../../../../../../ui/overlay-container/overlay-container";
 import { TraceBubble } from "../../../../../../systems/traces/bubble/bubble";
 import { TracesShow } from "../../../../../../systems/traces/show/show";
@@ -24,19 +23,13 @@ export function Playing(props: { readonly game: Game }): JSX.Element {
     <span>
       <TracesShow state={shown} />
       <OverlayContainer>
-        {/* Legacy behavior: playing/dom.rs:29-46 (PB-Q-tapping-board-03): a resize makes the bubble of the last tapped area anew,
-            so its audio plays again, also after it has ended. */}
-        <Show when={resizeInfo()} keyed>
-          {(_info) => (
-            <For each={state.traces}>
-              {(trace) => (
-                <Show when={shownBubble(trace)} keyed>
-                  {(bubble) => <TraceBubble state={bubble} />}
-                </Show>
-              )}
-            </For>
+        <For each={state.traces}>
+          {(trace) => (
+            <Show when={shownBubble(trace)} keyed>
+              {(bubble) => <TraceBubble state={bubble} />}
+            </Show>
           )}
-        </Show>
+        </For>
       </OverlayContainer>
     </span>
   );

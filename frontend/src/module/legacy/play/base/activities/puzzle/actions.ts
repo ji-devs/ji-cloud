@@ -66,9 +66,12 @@ export function draw(game: PuzzleGame, info: ResizeInfo): void {
   sizeCanvas(ctx, info);
   const drawPicture = (): void => ctx.drawImage(picture, 0, 0, info.width, info.height);
   drawPicture();
-  // The holes. Only path commands paint here: the other shapes are added to the current path, which nothing fills.
+  // The holes.
   ctx.fillStyle = "black";
-  for (const { raw } of game.freeItems) drawSingleShape(ctx, info, raw.hotspot.shape);
+  for (const { raw } of game.freeItems) {
+    ctx.beginPath();
+    if (!drawSingleShape(ctx, info, raw.hotspot.shape)) ctx.fill();
+  }
   for (const item of drawnItems(game)) {
     moveTo(ctx, item, info);
     clipSingleShape(ctx, info, item.raw.hotspot.shape);
@@ -84,6 +87,7 @@ function drawClickDetection({ clickCtx: ctx, freeItems }: PuzzleGame, info: Resi
   freeItems.forEach((item, at) => {
     moveTo(ctx, item, info);
     ctx.fillStyle = `#${at.toString(16).padStart(6, "0")}`;
+    ctx.beginPath();
     if (!drawSingleShape(ctx, info, item.raw.hotspot.shape)) ctx.fill();
     ctx.restore();
   });

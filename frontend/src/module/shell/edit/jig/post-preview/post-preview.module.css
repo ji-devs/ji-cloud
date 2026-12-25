@@ -102,9 +102,10 @@
   font-weight: 500;
 }
 
-/* Legacy behavior: elements/src/module/_common/edit/post-preview/post-preview.ts:124-138 (PB-T070-shell-post-preview-css): an unclosed rule made the columns of the print, publish
-   and continue buttons invalid, so those buttons stand in their order. */
 @layer slotted {
+  .actions [data-slot="action-continue"] {
+    order: 1;
+  }
   .bottomSection .actions .middlePlane > [data-slot="module-1"] {
     grid-column: 1;
   }

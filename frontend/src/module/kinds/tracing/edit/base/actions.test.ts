@@ -137,12 +137,15 @@ it("saves the sound of the current item, and each setting", () => {
 
 it("Continue waits on the Content step for complete items, and Try it yourself opens the last step", () => {
   const { base, step } = createTestBase({ items: [] });
-  expect(base.continuesAgain?.()).toBe(false);
+  step.set("Two");
+  flush();
+  expect(base.canContinueNext()).toBe(false);
   selectGlyph(base, "A");
-  expect(base.continuesAgain?.()).toBe(true);
+  flush();
+  expect(base.canContinueNext()).toBe(true);
   base.items.set([item("A", { strokes: [] })]);
   flush();
-  expect([base.continuesAgain?.(), base.canContinueNext()]).toEqual([false, false]);
+  expect(base.canContinueNext()).toBe(false);
   goToPreview(base);
   flush();
   expect([step.get(), base.canContinueNext(), base.continueNext()]).toEqual(["Four", true, false]);

@@ -13,7 +13,7 @@ What concerns Memory, Matching, Flashcards and Card Quiz (called Multiple choice
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#2434](https://github.com/ji-devs/ji-cloud/issues/2434)** Card games: opens on Preview after the list was cleared. **Value: 3**<br>Related: [PB-Q-memory-02](memory.md) in Memory, [PB-Q-card-quiz-02](card-quiz.md) in Card Quiz, [PB-Q-flashcards-02](flashcards.md) in Flashcards, [PB-Q-matching-02](matching.md) in Matching
+- [x] **[#2434](https://github.com/ji-devs/ji-cloud/issues/2434)** Card games: opens on Preview after the list was cleared. **Value: 3**<br>Related: [PB-Q-memory-02](memory.md) in Memory, [PB-Q-card-quiz-02](card-quiz.md) in Card Quiz, [PB-Q-flashcards-02](flashcards.md) in Flashcards, [PB-Q-matching-02](matching.md) in Matching
 - [ ] **[#3170](https://github.com/ji-devs/ji-cloud/issues/3170)** Card games: Hebrew keyboard opens partly off the screen. **Value: 3**<br>Related: [PB-T070-ui-content-anchor-rt](shared-page-parts.md) in Shared page parts
 - [ ] **[#1835](https://github.com/ji-devs/ji-cloud/issues/1835)** Card games: example words in the list don't match the type of game. **Value: 2**
 - [ ] **[#3303](https://github.com/ji-devs/ji-cloud/issues/3303)** Printing Matching, Multiple choice and Memory cards: the middle shows two dotted lines instead of one. **Value: 2**

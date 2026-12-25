@@ -76,6 +76,18 @@ it("saveCurrentModify saves without an entry, and the next push starts from the 
   expect(history.getCurrent()).toEqual({ n: 0, list: [] });
 });
 
+it("changeCurrent saves nothing until the next push, and undo and redo keep what they are told to", () => {
+  const saves: Raw[] = [];
+  const history = createHistoryState<Raw>({ n: 0, list: [] }, (raw) => saves.push(raw), () => undefined, (current, moved) => void (moved.n = current.n));
+  history.changeCurrent((raw) => void (raw.n = 7));
+  expect([saves, history.getCurrent().n]).toEqual([[], 7]);
+  history.pushModify((raw) => void raw.list.push(1));
+  history.changeCurrent((raw) => void (raw.n = 8));
+  history.undo();
+  history.redo();
+  expect(saves).toEqual([{ n: 7, list: [1] }, { n: 8, list: [] }, { n: 8, list: [1] }]);
+});
+
 it("hands out copies", () => {
   const { history, setTo } = setup();
   history.getCurrent().list.push(9);

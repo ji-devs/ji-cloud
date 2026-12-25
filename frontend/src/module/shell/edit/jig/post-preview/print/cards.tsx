@@ -25,38 +25,16 @@ export interface PrintedCards {
   readonly cards: readonly (readonly PrintSide[])[];
 }
 
-/** get_attributes_for_card_elements. */
-function sideAttributes(content: CardContent, postfix: string): string {
-  if ("Text" in content) return `card${postfix}='${content.Text}' kind${postfix}='text'`;
-  const url = content.Image === null ? "" : moduleImageUrl(content.Image.lib, content.Image.kind, "Resized", content.Image.id);
-  return `card${postfix}='${url}' kind${postfix}='image'`;
+function printSide(content: CardContent): PrintSide {
+  if ("Text" in content) return { card: content.Text, kind: "text" };
+  const { Image: image } = content;
+  return { card: image === null ? "" : moduleImageUrl(image.lib, image.kind, "Resized", image.id), kind: "image" };
 }
 
-const CARD_TAG = "print-card";
-
-/**
- * The cards as they are printed.
- * Legacy behavior: components/src/module/_common/edit/jig/post_preview/print/cards.rs:116 (PB-T105-print-apostrophe): the text of a card
- * goes unescaped into a single-quoted HTML attribute, so it ends at its first apostrophe, and character references in it
- * are decoded. The same markup is read here with the HTML parser, in a template, where nothing loads or runs.
- * Accepted deviation: elements and attributes that a card's text injects are dropped and nothing of them runs. The old
- * frame parsed them into the printed page.
- */
-export function printedCards(pairs: readonly CardPair[], layout: PrintedCards["layout"], fonts: string): PrintedCards {
-  const open = `<${CARD_TAG} fonts="${fonts}"`;
-  const markup =
-    layout === "single"
-      ? pairs.flatMap((pair) => pair.map(({ card_content }) => `${open} ${sideAttributes(card_content, "")}></${CARD_TAG}>`))
-      : pairs.map(([first, second]) => `${open} ${sideAttributes(first.card_content, "A")} ${sideAttributes(second.card_content, "B")}></${CARD_TAG}>`);
-  const template = document.createElement("template");
-  template.innerHTML = markup.join("");
-  const side = (card: Element, postfix: string): PrintSide => ({
-    card: card.getAttribute(`card${postfix}`) ?? "",
-    // The elements show anything but "text" as a picture; without the attribute it is "text".
-    kind: (card.getAttribute(`kind${postfix}`) ?? "text") === "text" ? "text" : "image",
-  });
-  const cards = [...template.content.querySelectorAll(CARD_TAG)].map((card) => (layout === "single" ? [side(card, "")] : [side(card, "a"), side(card, "b")]));
-  return { layout, cards };
+/** The cards as they are printed. */
+export function printedCards(pairs: readonly CardPair[], layout: PrintedCards["layout"]): PrintedCards {
+  const sides = pairs.map((pair) => pair.map(({ card_content }) => printSide(card_content)));
+  return { layout, cards: layout === "double" ? sides : sides.flatMap((pair) => pair.map((side) => [side])) };
 }
 
 function frameFonts(view: PrintWindow): FontLoader {
@@ -103,7 +81,7 @@ export function fillWithCards(page: Document, { layout, cards }: PrintedCards, f
 /** Prints the cards in the first font list of the theme's cards. */
 export function printCards(pairs: readonly CardPair[], layout: PrintedCards["layout"], theme: ThemeId): void {
   const fonts = cardsPrintFontFamily(theme);
-  const printed = printedCards(pairs, layout, fonts);
+  const printed = printedCards(pairs, layout);
   void printInFrame((view) => {
     const remove = fillWithCards(view.document, printed, fonts);
     const loader = frameFonts(view);
