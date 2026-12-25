@@ -192,7 +192,7 @@ it("opens the menu in the overlay, makes it again at each click, and closes it f
   click(get('[data-testid="transform.menuButton"]', HTMLElement));
   expect(menu).toHaveBeenCalledTimes(2);
   expect(state.live.overlayDragElement).toBe(component("OverlayDrag"));
-  // Beside the 32 px button: the menu's corner is on the right corner of a 1 px target there.
+  // Beside the 32 px button.
   state.menuPos.set([100, 40]);
   flush();
   expect([component("OverlayContent").style.left, component("OverlayContent").style.top]).toEqual(["133px", "40px"]);

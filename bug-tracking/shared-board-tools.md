@@ -7,7 +7,7 @@
 - [ ] **[#4100](https://github.com/ji-devs/ji-cloud/issues/4100)** iPad: the background image is shown larger, so items and areas are in the wrong place. **Value: 5** *(needs an iPad or iPhone to check)*
 - [ ] **[#1756](https://github.com/ji-devs/ji-cloud/issues/1756)** Uploaded backgrounds lose quality. **Value: 4**<br>Related: PB-Q-shared-board-531
 - [ ] **[#2549](https://github.com/ji-devs/ji-cloud/issues/2549)** Audio tab: choosing "Upload a file" deletes the recording without asking. **Value: 4**<br>Related: PB-Q-shared-board-109, PB-Q-shared-board-110
-- [ ] **[#2918](https://github.com/ji-devs/ji-cloud/issues/2918)** Three-dots menu of a text or picture opens outside the screen. **Value: 4**
+- [x] **[#2918](https://github.com/ji-devs/ji-cloud/issues/2918)** Three-dots menu of a text or picture opens outside the screen. **Value: 4**
 - [ ] **[#3422](https://github.com/ji-devs/ji-cloud/issues/3422)** Web images: no message when an image cannot be added, the panel stays stuck. **Value: 4**
 - [ ] **[#4045](https://github.com/ji-devs/ji-cloud/issues/4045)** Listen & Learn and Drag & Drop editors: a traced area shifts after drawing it. **Value: 4** *(not confirmed on the current site, so try it first)*
 
