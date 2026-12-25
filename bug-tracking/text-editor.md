@@ -9,7 +9,7 @@
 - [ ] **[#2750](https://github.com/ji-devs/ji-cloud/issues/2750)** Sefaria and Dicta windows are cut off on smaller screens. **Value: 4**
 - [ ] **[#2848](https://github.com/ji-devs/ji-cloud/issues/2848)** Hebrew keyboard: keys do nothing until the text is clicked again. **Value: 4**<br>Related: PB-Q-text-18, PB-C3-text-hebrew-keys-dead-until-click
 - [ ] **[#3237](https://github.com/ji-devs/ji-cloud/issues/3237)** Firefox: the text box frame doesn't fit the text, and English text is reversed. **Value: 4** *(needs Firefox to check)*
-- [ ] **[#3491](https://github.com/ji-devs/ji-cloud/issues/3491)** Text color picker is squeezed to a strip at the bottom of smaller screens. **Value: 4**
+- [x] **[#3491](https://github.com/ji-devs/ji-cloud/issues/3491)** Text color picker is squeezed to a strip at the bottom of smaller screens. **Value: 4**
 - [ ] **[#3507](https://github.com/ji-devs/ji-cloud/issues/3507)** Long texts wrap at the edge of the canvas and don't match their frame. **Value: 4**
 
 ## Other GitHub issues: bugs and tasks
