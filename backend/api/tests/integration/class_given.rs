@@ -189,6 +189,11 @@ async fn a_finished_play_counts_for_the_signed_in_student(
     assert_eq!(api.from_teacher(&daniel).await?[0]["played"], false);
 
     let sessions = format!("/v1/jig/codes/{:06}/sessions", given.code.unwrap().0);
+    // Another teacher's code is not found
+    assert_eq!(
+        api.status(M::GET, &sessions, MOSHE, json!(null)).await?,
+        StatusCode::NOT_FOUND
+    );
     let sessions: Value = api
         .send(M::GET, &sessions, RIVKA, json!(null))
         .await?

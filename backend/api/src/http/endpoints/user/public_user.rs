@@ -168,6 +168,7 @@ pub async fn browse_user_jigs(
         &db,
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         privacy_level.to_owned(),
         Some(false),
         query.page.unwrap_or(0) as i32,
@@ -183,6 +184,7 @@ pub async fn browse_user_jigs(
         Some(false),
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         resource_types.to_owned(),
     );
 
@@ -258,6 +260,7 @@ pub async fn browse_user_playlists(
         &db,
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         privacy_level.to_owned(),
         query.page.unwrap_or(0) as i32,
         page_limit,
@@ -270,6 +273,7 @@ pub async fn browse_user_playlists(
         privacy_level.to_owned(),
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         resource_types.to_owned(),
     );
 

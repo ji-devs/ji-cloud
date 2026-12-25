@@ -81,10 +81,10 @@ export function Gallery(props: { /** Read once. */ readonly assetType: AssetType
           <InputSearch
             placeholder={STR_SEARCH}
             onSearch={({ query }) => searchChanged(state, query)}
-            host={{ "data-slot": "search-input", style: { "grid-column": "3" } }}
+            host={{ "data-slot": "search-input" }}
           />
         }
-        filters={<HiddenFilter state={state} />}
+        filters={<PublishedFilter state={state} />}
         recentItems={<For each={state.assets.signal()}>{(asset) => <GalleryCard state={state} asset={asset} />}</For>}
         loadMore={
           <Show when={hasMore(state)}>
@@ -135,12 +135,12 @@ function DeleteQuestion(props: { state: GalleryState; id: AssetId }): JSX.Elemen
   );
 }
 
-/** The publish filter, which is never visible (gallery/dom.rs:163). */
-function HiddenFilter(props: { state: GalleryState }): JSX.Element {
+/** Everything, only what is published, or only drafts. */
+function PublishedFilter(props: { state: GalleryState }): JSX.Element {
   return (
     <InputSelect
       value={STR_VISIBLE_ASSETS[props.state.visibleAssets.signal()]}
-      host={{ "data-slot": "filters", style: { display: "none" } }}
+      host={{ "data-slot": "filters" }}
     >
       <For each={VISIBLE_ASSETS}>
         {(option) => (
