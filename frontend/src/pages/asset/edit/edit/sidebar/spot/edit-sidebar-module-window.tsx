@@ -11,6 +11,7 @@ import styles from "./edit-sidebar-module-window.module.css";
 import type { WindowState } from "./state";
 
 const STR_EMPTY = "Drag\nactivity\nhere";
+const STR_EMPTY_PLAYLIST = "Drag\ncontent\nhere";
 const STR_EMPTY_COVER = "Drag\ncover\nhere";
 
 export interface EditSidebarModuleWindowProps {
@@ -21,6 +22,8 @@ export interface EditSidebarModuleWindowProps {
   /** Marked as the place for a drag that is elsewhere on the panel. */
   readonly isDropTarget?: boolean | undefined;
   readonly coverOnly?: boolean | undefined;
+  /** Its empty spots take JIGs, not activities. */
+  readonly isPlaylist?: boolean | undefined;
   readonly incomplete?: boolean | undefined;
   /** Its root carries data-slot="thumbnail". */
   readonly thumbnail?: JSX.Element;
@@ -56,7 +59,7 @@ export function EditSidebarModuleWindow(props: EditSidebarModuleWindowProps): JS
       <div class={[styles["wrapper"], dragOver() || props.isDropTarget === true ? styles["dragOver"] : undefined]}>
         <Switch>
           <Match when={state() === "empty"}>
-            <p class={styles["dragHereText"]}>{props.coverOnly === true ? STR_EMPTY_COVER : STR_EMPTY}</p>
+            <p class={styles["dragHereText"]}>{props.coverOnly === true ? STR_EMPTY_COVER : props.isPlaylist === true ? STR_EMPTY_PLAYLIST : STR_EMPTY}</p>
           </Match>
           <Match when={state() === "active"}>
             <ImgUi path={iconPath()} fallbackPath={moduleIconFallback(iconPath())} host={{ class: styles["img"] }} />

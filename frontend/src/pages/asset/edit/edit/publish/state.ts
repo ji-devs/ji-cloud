@@ -10,11 +10,12 @@ import { toastOnErr } from "../../../../../ui/toasts/toasts";
 import { createLatestSaver, createQueue, type Queue } from "../requests";
 import type { AssetEditState } from "../state";
 
-const STR_ASSET_TYPE: Readonly<Record<EditableAsset["kind"], string>> = {
+/** Inside a sentence. */
+export const STR_ASSET_TYPE: Readonly<Record<EditableAsset["kind"], string>> = {
   jig: "JIG",
-  resource: "Resource",
-  playlist: "Playlist",
-  course: "Course",
+  resource: "resource",
+  playlist: "playlist",
+  course: "course",
 };
 
 /** The answers of the two requests the form waits for. */
@@ -29,14 +30,15 @@ export interface PublishData {
 export interface PublishForm extends PublishData {
   readonly editor: AssetEditState;
   readonly asset: EditableAsset;
-  /** "JIG", "Resource", "Playlist", "Course". */
+  /** "JIG", "resource", "playlist", "course". */
   readonly assetName: string;
   /** The saves of the draft and the publication, one after the other. */
   readonly loader: Queue;
   /** Saves the draft as it is now. */
   readonly saveDraft: () => void;
   readonly submissionTried: Mutable<boolean>;
-  readonly showMissingInfo: Mutable<boolean>;
+  /** The message at the button. */
+  readonly missingInfo: Mutable<string | null>;
   /**
    * An Assess & Review JIG, whose fields the AI build has filled in.
    * Legacy behavior: decided once, so its marks stay after the user has changed the texts
@@ -78,7 +80,7 @@ export function createPublishForm(editor: AssetEditState, data: PublishData, onP
     loader,
     saveDraft: createLatestSaver(loader, async (run, client) => void (await saveNow(asset, run, client))),
     submissionTried: createMutable(false),
-    showMissingInfo: createMutable(false),
+    missingInfo: createMutable<string | null>(null),
     isAssessReview: isAssessReview(asset),
     onPublished,
   };

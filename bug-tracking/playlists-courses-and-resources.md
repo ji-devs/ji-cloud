@@ -6,17 +6,17 @@ Creating, showing and sharing playlists, courses and resources. Known bugs of th
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3875](https://github.com/ji-devs/ji-cloud/issues/3875)** Resources - should not be allowed to publish if there is no resource added. **Value: 3**
-- [ ] **[#3953](https://github.com/ji-devs/ji-cloud/issues/3953)** Video in ProDev course player - cut off - need to resize. **Value: 3**
+- [x] **[#3875](https://github.com/ji-devs/ji-cloud/issues/3875)** Resources - should not be allowed to publish if there is no resource added. **Value: 3**
+- [x] **[#3953](https://github.com/ji-devs/ji-cloud/issues/3953)** Video in ProDev course player - cut off - need to resize. **Value: 3**
 - [ ] **[#3997](https://github.com/ji-devs/ji-cloud/issues/3997)** ProDev courses: the editor gets slow in Chrome with 12 or more units. **Value: 3** *(not confirmed on the current site, so try it first)*
-- [ ] **[#4140](https://github.com/ji-devs/ji-cloud/issues/4140)** Resources: opening or previewing the cover gives an "Oops" error. **Value: 3** *(not confirmed on the current site, so try it first)*
-- [ ] **[#2288](https://github.com/ji-devs/ji-cloud/issues/2288)** Resources: the cover of an older resource cannot be opened. **Value: 2**
-- [ ] **[#3568](https://github.com/ji-devs/ji-cloud/issues/3568)** Playlist editor: replace the last JIG wording and pictures in the side panel. **Value: 2**
-- [ ] **[#3607](https://github.com/ji-devs/ji-cloud/issues/3607)** Can't save resource as unlisted. **Value: 2**
-- [ ] **[#3891](https://github.com/ji-devs/ji-cloud/issues/3891)** Playlist change - Please check texts on sandbox. **Value: 2**
-- [ ] **[#3892](https://github.com/ji-devs/ji-cloud/issues/3892)** Playlist editor: menu buttons show through the "delete" question. **Value: 2**
-- [ ] **[#3983](https://github.com/ji-devs/ji-cloud/issues/3983)** Course: The duration does not appear on the cards. **Value: 2**<br>Related: [PB-Q-asset-edit-06](jig-editor.md) in JIG editor
-- [ ] **[#3998](https://github.com/ji-devs/ji-cloud/issues/3998)** Pro-dev courses - when editing, make the UPDATE UNIT button active if all fields filled. **Value: 2**<br>Related: [PB-Q-asset-edit-31](jig-editor.md) in JIG editor
+- [x] **[#4140](https://github.com/ji-devs/ji-cloud/issues/4140)** Resources: opening or previewing the cover gives an "Oops" error. **Value: 3** *(not confirmed on the current site, so try it first)*
+- [x] **[#2288](https://github.com/ji-devs/ji-cloud/issues/2288)** Resources: the cover of an older resource cannot be opened. **Value: 2**
+- [x] **[#3568](https://github.com/ji-devs/ji-cloud/issues/3568)** Playlist editor: replace the last JIG wording and pictures in the side panel. **Value: 2**
+- [x] **[#3607](https://github.com/ji-devs/ji-cloud/issues/3607)** Can't save resource as unlisted. **Value: 2** **Note:** Unlisted was saved well already; the card now says "Unlisted" instead of "Private".
+- [x] **[#3891](https://github.com/ji-devs/ji-cloud/issues/3891)** Playlist change - Please check texts on sandbox. **Value: 2**
+- [x] **[#3892](https://github.com/ji-devs/ji-cloud/issues/3892)** Playlist editor: menu buttons show through the "delete" question. **Value: 2**
+- [x] **[#3983](https://github.com/ji-devs/ji-cloud/issues/3983)** Course: The duration does not appear on the cards. **Value: 2**<br>Related: [PB-Q-asset-edit-06](jig-editor.md) in JIG editor
+- [x] **[#3998](https://github.com/ji-devs/ji-cloud/issues/3998)** Pro-dev courses - when editing, make the UPDATE UNIT button active if all fields filled. **Value: 2**<br>Related: [PB-Q-asset-edit-31](jig-editor.md) in JIG editor
 
 ## Feature requests
 

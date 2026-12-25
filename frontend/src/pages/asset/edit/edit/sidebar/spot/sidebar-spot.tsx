@@ -8,6 +8,7 @@ import type { Reorder } from "../../../../../../lib/reorder";
 import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../../../lib/routed";
 import { ButtonIcon } from "../../../../../../ui/button-icon/button-icon";
 import { ModalConfirm } from "../../../../../../ui/modal-confirm/modal-confirm";
+import { OverlayHandle } from "../../../../../../ui/overlay/overlay-handle";
 import { ReorderGrip } from "../../../../../../ui/reorder-grip/reorder-grip";
 import { SidebarModule } from "../../../../../../ui/sidebar-module/sidebar-module";
 import { setHighlight } from "../actions";
@@ -84,19 +85,22 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
   return (
     <span data-slot={index === 0 ? "cover-module" : "modules"}>
       <Show when={confirmDelete.signal()}>
-        <ModalConfirm
-          dangerous
-          title={STR_DELETE_TITLE}
-          content={STR_DELETE_CONTENT}
-          cancelText={STR_DELETE_CANCEL}
-          confirmText={STR_DELETE_CONFIRM}
-          confirmIcon="core/menus/delete-white.svg"
-          onCancel={() => confirmDelete.setNeq(false)}
-          onConfirm={() => {
-            confirmDelete.setNeq(false);
-            deleteSpot(state);
-          }}
-        />
+        {/* Not here in the sidebar, where parts of the page beside it would lie over it. */}
+        <OverlayHandle>
+          <ModalConfirm
+            dangerous
+            title={STR_DELETE_TITLE}
+            content={STR_DELETE_CONTENT}
+            cancelText={STR_DELETE_CANCEL}
+            confirmText={STR_DELETE_CONFIRM}
+            confirmIcon="core/menus/delete-white.svg"
+            onCancel={() => confirmDelete.setNeq(false)}
+            onConfirm={() => {
+              confirmDelete.setNeq(false);
+              deleteSpot(state);
+            }}
+          />
+        </OverlayHandle>
       </Show>
       <SidebarModule
         host={{
@@ -131,6 +135,7 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
               incomplete={spot.isIncomplete.signal() && sidebar.highlight.signal() !== null}
               activeModuleKind={kind}
               coverOnly={index === 0}
+              isPlaylist={asset.kind === "playlist"}
               isDropTarget={sidebar.dropTarget.signal() === spot}
               onDrop={(data) => assignToEmptySpot(state, data)}
               thumbnail={

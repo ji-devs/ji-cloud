@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Asset } from "../../../../../contract/index";
 import { event as analyticsEvent } from "../../../../../lib/analytics";
-import { asJig, editableAssetId, type EditableCourse } from "../../../../../lib/editable-asset/index";
+import { asJig, editableAssetId, type EditableAsset, type EditableCourse } from "../../../../../lib/editable-asset/index";
 import { onCapture } from "../../../../../lib/listen";
 import { createMutable } from "../../../../../lib/mutable";
 import { routedEffect, routedOnCleanup } from "../../../../../lib/routed";
@@ -34,15 +34,23 @@ const STR_PUBLISH_LATER = "Publish later";
 const STR_PUBLIC_LABEL_1 = "My ";
 const STR_PUBLIC_LABEL_2 = " is public";
 const STR_SCORING = "Scoring & Assessment";
-const STR_NAME_LABEL = "’s name";
-const STR_NAME_PLACEHOLDER_1 = "Type your ";
-const STR_NAME_PLACEHOLDER_2 = "’s name here";
+const STR_NAME_LABEL: Readonly<Record<EditableAsset["kind"], string>> = {
+  jig: "JIG’s name",
+  resource: "Resource name",
+  playlist: "Playlist name",
+  course: "Course name",
+};
+const STR_NAME_PLACEHOLDER: Readonly<Record<EditableAsset["kind"], string>> = {
+  jig: "Type your JIG’s name here",
+  resource: "Type your resource name here",
+  playlist: "Type your playlist name here",
+  course: "Type your course name here",
+};
 const STR_DESCRIPTION_LABEL = "Description";
 const STR_DESCRIPTION_PLACEHOLDER_1 = "What's this ";
 const STR_DESCRIPTION_PLACEHOLDER_2 = " about?";
 const STR_DURATION_LABEL = "Course duration";
 const STR_PUBLIC_HINT = "It won’t show up in search, but anyone with the link can open it.";
-const STR_MISSING_INFO = "Please fill in the missing information.";
 // Read in Mixpanel.
 const EVENT_PUBLISH = "Jig Edit Publish";
 
@@ -190,7 +198,7 @@ function NameField(props: FormProps): JSX.Element {
   };
   return (
     <InputWrapper
-      label={form.assetName + STR_NAME_LABEL}
+      label={STR_NAME_LABEL[form.asset.kind]}
       tag={prefilledTag(form, STR_TAG_FROM_BRIEF)}
       error={form.submissionTried.signal() && displayName.signal() === ""}
       hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}
@@ -199,7 +207,7 @@ function NameField(props: FormProps): JSX.Element {
       <input
         dir="auto"
         data-testid="publish.name"
-        placeholder={STR_NAME_PLACEHOLDER_1 + form.assetName + STR_NAME_PLACEHOLDER_2}
+        placeholder={STR_NAME_PLACEHOLDER[form.asset.kind]}
         value={displayName.signal()}
         ref={(input) => onCapture("input", () => type(input.value))(input)}
       />
@@ -262,9 +270,9 @@ function PublishButton(props: FormProps): JSX.Element {
         <FaIcon icon="fa-light fa-rocket-launch" host={{ style: { color: "var(--main-yellow)" } }} />
       </ButtonRect>
       {/* Beside the button and not in the page's overlay container. */}
-      <Show when={form.showMissingInfo.signal()}>
-        <OverlayTooltipError target={() => root} targetAnchor="tm" contentAnchor="bm" strategy="track" onClose={() => form.showMissingInfo.set(false)}>
-          <span data-testid="publish.error">{STR_MISSING_INFO}</span>
+      <Show when={form.missingInfo.signal()}>
+        <OverlayTooltipError target={() => root} targetAnchor="tm" contentAnchor="bm" strategy="track" onClose={() => form.missingInfo.set(null)}>
+          <span data-testid="publish.error">{form.missingInfo.signal()}</span>
         </OverlayTooltipError>
       </Show>
     </div>

@@ -57,6 +57,15 @@ describe("loading", () => {
     expect(editor.course.units.get()).toHaveLength(2);
   });
 
+  it("an older asset without a cover gets one, and is asked for again", async () => {
+    const resource = resourceResponse();
+    server.on(DRAFT.resource, { body: { ...resource, resourceData: { ...resource.resourceData, cover: null } } });
+    server.on("POST /v1/module/draft", { body: { id: uuid(9) } });
+    await loadData(editorOf(RESOURCE.id, RESOURCE.route, []));
+    expect(server.sent).toEqual([DRAFT.resource, "POST /v1/module/draft", DRAFT.resource]);
+    expect(server.bodies.at(-1)).toMatchObject({ resourceId: JIG });
+  });
+
   it("a resource has no spots", async () => {
     server.on(DRAFT.resource, { body: resourceResponse() });
     const editor = editorOf(RESOURCE.id, RESOURCE.route, []);

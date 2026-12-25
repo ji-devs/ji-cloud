@@ -34,8 +34,9 @@
 .playerWindow > .videoWrapper {
   position: relative;
   overflow: hidden;
-  width: 100%;
-  padding-bottom: 56.25%; /* 16:9 */
+  /* As large as fits, also on a wide and low window. Where no container has a size, 100cqh is the window's height. */
+  width: min(100%, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
 }
 .video {
   position: absolute;

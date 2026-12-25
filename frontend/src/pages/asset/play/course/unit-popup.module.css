@@ -16,7 +16,7 @@
   height: 100dvh;
   width: 100dvw;
   display: grid;
-  grid-template-rows: 1fr 80px 40px;
+  grid-template-rows: minmax(0, 1fr) 80px 40px;
   background-color: var(--light-blue-1);
 }
 .close {
@@ -40,6 +40,10 @@
   border-radius: 16px;
   overflow: hidden;
   object-fit: contain;
+}
+/* The unit fits into the height that is left, so it is no taller than its frame. */
+.unitPlay > div {
+  container-type: size;
 }
 .middleSection {
   display: grid;
