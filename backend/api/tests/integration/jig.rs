@@ -6,7 +6,7 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::{
     fixture::Fixture,
-    helpers::{setup_service, LoginExt},
+    helpers::{initialize_server_and_get_db, setup_service, LoginExt},
 };
 
 mod additional_resource;
@@ -292,12 +292,30 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
 }
 
 /// `isPublished` chooses between the drafts of published and of unpublished JIGs.
-#[test_service(
-    setup = "setup_service",
-    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
-)]
-async fn browse_is_published(port: u16) -> anyhow::Result<()> {
+#[sqlx::test]
+async fn browse_is_published(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User, Fixture::Jig],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
     let client = reqwest::Client::new();
+
+    // The JIGs of the fixture are all published.
+    sqlx::query("update jig set published_at = null where id = $1")
+        .bind(uuid::Uuid::parse_str(
+            "0cc084bc-7c83-11eb-9f77-e3218dffb008",
+        )?)
+        .execute(&db)
+        .await?;
+
     let mut totals = Vec::new();
 
     for filter in ["", "&isPublished=true", "&isPublished=false"] {
@@ -322,9 +340,8 @@ async fn browse_is_published(port: u16) -> anyhow::Result<()> {
         totals.push(body["totalJigCount"].as_u64().unwrap());
     }
 
-    // All JIGs of the fixture are published.
-    assert!(totals[0] > 0);
-    assert_eq!(totals, [totals[0], totals[0], 0]);
+    assert!(totals[1] > 0);
+    assert_eq!(totals, [totals[1] + 1, totals[1], 1]);
 
     Ok(())
 }
