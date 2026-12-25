@@ -44,6 +44,7 @@ export type ModulePlayPhase = "Preload" | "Init" | "PreStart" | "Playing" | { re
 
 /** The JIG player asks what to do next, so the module does not go on by itself any more. */
 export const TIME_UP: ModulePlayPhase = { Ending: null };
+export const isTimeUp = (phase: Mutable<ModulePlayPhase>): boolean => samePhase(phase.get(), TIME_UP);
 
 function samePhase(a: ModulePlayPhase, b: ModulePlayPhase): boolean {
   if (typeof a === "string" || typeof b === "string") return a === b;
@@ -52,8 +53,7 @@ function samePhase(a: ModulePlayPhase, b: ModulePlayPhase): boolean {
 
 /** An equal phase changes nothing, and neither does anything after the time was up. */
 export function setPlayPhase(phase: Mutable<ModulePlayPhase>, value: ModulePlayPhase): void {
-  const now = phase.get();
-  if (samePhase(now, TIME_UP) || samePhase(now, value)) return;
+  if (isTimeUp(phase) || samePhase(phase.get(), value)) return;
   phase.set(value);
 }
 

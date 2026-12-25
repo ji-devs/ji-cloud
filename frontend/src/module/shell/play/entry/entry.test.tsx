@@ -186,6 +186,7 @@ it("the end of the time ends the play, and nothing moves on by itself after it",
   sent = [];
   receive({ data: "TimerDone" });
   setPlayPhase(base.playPhase, { Ending: "Next" });
+  base.feedback.set({ text: "Bravo", audio: null });
   flush();
   expect([base.playPhase.get(), sent]).toEqual([{ Ending: null }, []]);
 });

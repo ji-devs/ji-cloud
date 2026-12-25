@@ -26,7 +26,7 @@ import styles from "./entry.module.css";
 import { LoadingBlock } from "./loading/loading";
 import { ModulePlayButton } from "./module-play-button";
 import { ModulePreload } from "./module-preload";
-import { DEFAULT_MODULE_CONFIG, setPlayPhase, startPlayback, TIME_UP, type GenericState, type ModuleEnding, type PlayBase, type PlayKind, type Ready } from "./state";
+import { DEFAULT_MODULE_CONFIG, isTimeUp, setPlayPhase, startPlayback, TIME_UP, type GenericState, type ModuleEnding, type PlayBase, type PlayKind, type Ready } from "./state";
 
 const LOG_OTHER_MESSAGE = "hmmm got other iframe message...";
 
@@ -166,7 +166,8 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
   routedEffect(
     () => base.feedback?.signal() ?? null,
     (feedback) => {
-      if (feedback === null) return;
+      // After the time ran out, the JIG player's own window is all there is to answer.
+      if (feedback === null || isTimeUp(base.playPhase)) return;
       if (jigPlayer) postToJigPlayer(moduleAssistMessage(feedback, "Feedback"));
       // Nobody shows it, so it is over at once.
       else base.handleModuleAssistEnded?.("Feedback");
