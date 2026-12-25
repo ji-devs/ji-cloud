@@ -40,7 +40,7 @@ export function createTab<RawData extends CardsRawData, Extra>(base: CardsBase<R
   }
 }
 
-/** Legacy behavior: step_3/state.rs:92-137 (PB-Q-memory-12): one undo step for all that was typed until the field is left. */
+/** Every key is saved; what was typed until the field is left is one undo step, as on a card. */
 function saveAssist<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>, kind: "instructions" | "feedback") {
   return (assist: ModuleAssist, alsoHistory: boolean): void => {
     const modify = (raw: RawData): void => {

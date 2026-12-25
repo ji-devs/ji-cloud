@@ -25,12 +25,14 @@ import { clampedQuestionsPerPlay, clampPerPlay as clampActivityPerPlay } from ".
 import { panic, unwrapJi } from "../../../../lib/crash";
 import { postToAssetEditor } from "../../../../lib/iframe";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { MIN_LIST_WORDS } from "../../../../lib/module-body/cards";
+import { trim } from "../../../../lib/trim";
 import type { ListError } from "../../../../ui/lists/list-error-tooltip";
 import type { BaseExt, BaseInitFromRawArgs, ContinueNextFn } from "../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../shell/edit/history/state";
 import { logInfo } from "../../../shell/edit/log";
 import type { Side } from "../lookup";
-import { addPair } from "./actions";
+import { startWithPair } from "./actions";
 import type { DebugSettings } from "./debug";
 
 /** RawDataExt: the saved data of a card kind. */
@@ -161,8 +163,7 @@ export function createCardsBase<RawData extends CardsRawData, Extra>(
   };
 
   // Images mode gives the teacher no list to start from, so it starts with one pair to drop images on.
-  // Legacy behavior: state.rs:197-201 (PB-Q-memory-06, PB-Q-memory-07): that pair is an undo step of its own and is saved.
-  if (base.mode === "Images" && pairs.get().length === 0) addPair(base);
+  if (args.source !== "History" && base.mode === "Images" && pairs.get().length === 0) startWithPair(base);
   return base;
 }
 
@@ -199,26 +200,21 @@ export function questionTexts(pairs: readonly Pair[]): string[] {
   return pairs.flatMap(([left]) => (left.content.kind === "Text" ? [left.content.text.get()] : []));
 }
 
-/**
- * is_valid: at least two pairs have content on both cards.
- * Legacy behavior: state.rs:287-294 (PB-Q-memory-01): pairs beside them may be unfinished, and a text of spaces counts.
- */
+/** At least two pairs, and content on every card: what the server calls a finished module. */
 export function isValid(pairs: readonly Pair[]): boolean {
-  return pairs.filter(([left, right]) => hasData(left, "get") && hasData(right, "get")).length >= 2;
+  return pairs.length >= MIN_LIST_WORDS && emptyCards(pairs, "get") === 0;
 }
 
-/** is_valid_signal: tracks the pairs and every card's content. */
+/** The same; tracks the pairs and every card's content. */
 export function isValidSignal<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): boolean {
-  let valid = 0;
-  for (const [left, right] of base.pairs.signal()) {
-    const leftValid = hasData(left, "signal");
-    if (hasData(right, "signal") && leftValid) valid += 1;
-  }
-  return valid >= 2;
+  const pairs = base.pairs.signal();
+  const empty = emptyCards(pairs, "signal");
+  return pairs.length >= MIN_LIST_WORDS && empty === 0;
 }
 
-function hasData({ content }: Card, read: "get" | "signal"): boolean {
-  return content.kind === "Text" ? content.text[read]() !== "" : content.image[read]() !== null;
+/** How many cards have no content; a text of spaces is none. With "signal" it tracks every card. */
+export function emptyCards(pairs: readonly Pair[], read: "get" | "signal"): number {
+  return pairs.flat().filter(({ content }) => (content.kind === "Text" ? trim(content.text[read]()) === "" : content.image[read]() === null)).length;
 }
 
 /** Reactive: is_empty_signal. */

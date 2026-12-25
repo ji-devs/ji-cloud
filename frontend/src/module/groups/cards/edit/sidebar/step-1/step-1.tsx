@@ -19,11 +19,16 @@ import { SidebarEmpty } from "../../../../../shell/edit/components/sidebar-empty
 import { ImageSearch } from "../../../../../systems/image-search/image-search";
 import { dropImageSearch } from "../../../../../systems/image-search/state";
 import { clearAll } from "../../actions";
-import { isEmptySignal, isValidSignal, setContinueNext, type CardsRawData } from "../../state";
+import { emptyCards, isEmptySignal, isValidSignal, setContinueNext, type CardsBase, type CardsRawData } from "../../state";
 import { STR_CREATE_NEW_LIST } from "../../strings";
+import { MIN_LIST_WORDS } from "../../../../../../lib/module-body/cards";
+import styles from "./step-1.module.css";
 import { AudioTab } from "./audio-tab";
 import { canContinue, nextKind, type Step1State, type Step1Tab } from "./state";
 
+const STR_ONE_EMPTY = "1 card is still empty. Fill it in or delete its pair to continue.";
+const STR_EMPTY = "cards are still empty. Fill them in or delete their pairs to continue.";
+const STR_TOO_FEW = "Add at least 2 pairs to continue.";
 const STR_NONEMPTY_LIST_LABEL = "Edit your words on the cards";
 
 export interface Step1Props<RawData extends CardsRawData, Extra> {
@@ -78,6 +83,9 @@ export function Step1<RawData extends CardsRawData, Extra>(props: Step1Props<Raw
           <Show when={tabs.find((tab) => tab.kind === tabKind.signal())} keyed>
             {(tab) => <TabBody state={state} tab={tab} isEmpty={isEmpty} />}
           </Show>
+          <Show when={!isEmpty}>
+            <Unfinished base={base} />
+          </Show>
         </ModuleSidebarBody>
       }
     />
@@ -89,6 +97,16 @@ export function Step1<RawData extends CardsRawData, Extra>(props: Step1Props<Raw
       <Show when={emitted(isEmpty) === false}>{view(false)}</Show>
     </>
   );
+}
+
+/** Why Continue is off. */
+function Unfinished<RawData extends CardsRawData, Extra>(props: { readonly base: CardsBase<RawData, Extra> }): JSX.Element {
+  const count = (): number => emptyCards(props.base.pairs.signal(), "signal");
+  const text = (): string | undefined => {
+    if (count() > 0) return count() === 1 ? STR_ONE_EMPTY : `${count()} ${STR_EMPTY}`;
+    return props.base.pairs.signal().length < MIN_LIST_WORDS ? STR_TOO_FEW : undefined;
+  };
+  return <Show when={text()}>{(line) => <p class={styles["unfinished"]} role="status">{line()}</p>}</Show>;
 }
 
 function TabBody<RawData extends CardsRawData, Extra>(props: Step1Props<RawData, Extra> & { tab: Step1Tab; isEmpty: boolean }): JSX.Element {

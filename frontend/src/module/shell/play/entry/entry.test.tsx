@@ -73,15 +73,14 @@ function receive(data: unknown): void {
 
 const playButton = (): HTMLElement | null => document.querySelector('[data-component="ModulePlayButton"]');
 const START = { Start: [{ navigation_handler: "Player", timer: undefined }, STABLE] };
-const NO_ASSIST = { ModuleAssist: undefined };
 
-it("posts ready, then no feedback, and Start with the instructions after the click", () => {
+it("posts ready, and Start with the instructions after the click", () => {
   const base = mount({ assist: TEXT, config: { navigation_handler: "Player", timer: 3 } });
-  expect(sent).toEqual([{}, NO_ASSIST]);
+  expect(sent).toEqual([{}]);
   playButton()?.click();
   flush();
   expect(base.log).toEqual(['play in "PreStart"']);
-  expect(sent.slice(2)).toEqual([
+  expect(sent.slice(1)).toEqual([
     { Start: [{ navigation_handler: "Player", timer: 3 }, STABLE] },
     { ModuleAssist: [{ text: "Find the pairs", audio: undefined, always_show: false }, "Instructions"] },
   ]);
@@ -92,7 +91,7 @@ it("posts ready, then no feedback, and Start with the instructions after the cli
 it("starts by itself with unlocked audio, in the same message order", () => {
   vi.mocked(audioMixer.contextAvailable).mockReturnValue(true);
   const base = mount();
-  expect(sent).toEqual([{}, NO_ASSIST, START]);
+  expect(sent).toEqual([{}, START]);
   // No instructions: the play begins at once.
   expect(base.playPhase.get()).toBe("Playing");
 });
@@ -131,14 +130,14 @@ it("shows no module and posts nothing before the stage has a size", () => {
   flush();
   flush();
   expect(document.querySelector("[data-slot=main]")).not.toBeNull();
-  expect(sent).toEqual([{}, NO_ASSIST]);
+  expect(sent).toEqual([{}]);
 });
 
 it("without a JIG player it posts no ready message and no Start, and plays", () => {
   const base = mount({}, { jigPlayer: false });
   playButton()?.click();
   flush();
-  expect(sent).toEqual([NO_ASSIST]);
+  expect(sent).toEqual([]);
   expect(base.playPhase.get()).toBe("Playing");
 });
 
@@ -151,7 +150,7 @@ it("ModuleAssistDone starts the play once; later it is the kind's; navigation is
   receive({ data: { ModuleAssistDone: "Feedback" } });
   receive({ data: "Next" });
   receive({ data: "Previous" });
-  for (const ignored of ["Play", "Pause", "TimerDone"]) receive({ data: ignored });
+  for (const ignored of ["Play", "Pause"]) receive({ data: ignored });
   expect(base.log).toEqual(["assist ended Feedback", 'navigate "Next"', 'navigate "Previous"']);
   receive({ other: true });
   expect(console.info).toHaveBeenLastCalledWith("hmmm got other iframe message...");
@@ -168,7 +167,7 @@ it("each ending posts Next only when it is Next, and nothing follows its 3000 ms
   vi.useFakeTimers();
   const base = mount({}, { skipPlay: true });
   sent = [];
-  for (const kind of ["Positive", "Negative", null] as const) {
+  for (const kind of ["Positive", "Negative"] as const) {
     setPlayPhase(base.playPhase, { Ending: kind });
     flush();
   }
@@ -182,16 +181,33 @@ it("each ending posts Next only when it is Next, and nothing follows its 3000 ms
   expect(sent).toEqual(["Next"]);
 });
 
+it("the end of the time ends the play, and nothing moves on by itself after it", () => {
+  const base = mount({}, { skipPlay: true });
+  sent = [];
+  receive({ data: "TimerDone" });
+  setPlayPhase(base.playPhase, { Ending: "Next" });
+  flush();
+  expect([base.playPhase.get(), sent]).toEqual([{ Ending: null }, []]);
+});
+
+it("without a JIG player the feedback is over at once", () => {
+  const base = mount({}, { jigPlayer: false, skipPlay: true });
+  base.log.length = 0;
+  base.feedback.set({ text: "Bravo", audio: null });
+  flush();
+  expect([base.log, sent]).toEqual([["assist ended Feedback"], []]);
+});
+
 it("a screenshot page shows the module alone and never starts", () => {
   setUrl("?screenshot=true");
   vi.mocked(audioMixer.contextAvailable).mockReturnValue(true);
   const base = mount();
   expect(document.querySelector("article")).not.toBeNull();
   expect(playButton()).toBeNull();
-  expect(sent).toEqual([{}, NO_ASSIST]);
+  expect(sent).toEqual([{}]);
   setPlayPhase(base.playPhase, { Ending: "Next" });
   flush();
-  expect(sent).toHaveLength(2);
+  expect(sent).toHaveLength(1);
 });
 
 it("a preload shows its veil until the kind moves to Init", () => {

@@ -268,6 +268,7 @@ export function navigateFromKeyboardEvent(state: JigPlayerState, event: KeyEvent
 
 export function navigateToIndex(state: JigPlayerState, index: number): void {
   state.activeModule.set(index);
+  setModuleAssist(state, undefined);
   clearTimer(state);
   state.done.set(false);
   // The new module has not been paused.
@@ -297,7 +298,6 @@ export function replayJig(state: JigPlayerState): void {
   state.session = newJigPlaySession();
   dealAssessReview(state);
   state.navigationHandler.set(null);
-  setModuleAssist(state, undefined);
   const jig = state.jig.get();
   navigateToIndex(state, jig === null ? 0 : playedIndex(state, jig, 0));
 }

@@ -3,8 +3,8 @@
 //
 // Owns: components/src/module/_groups/cards/edit/actions.rs. The order state first, history second is kept: the history
 // saves at once.
-// Legacy behavior: actions.rs:9-66 (PB-Q-memory-33): the question ids of an Assess & Review activity are not changed with
-// the pairs; its Content step is locked, so only an audio change gets here.
+// Question ids go with the pairs of an Assess & Review activity, whose Content step is locked. An activity that has some
+// without being one loses them with the first change of its list, as they would name the wrong pairs.
 // Consumers: groups/cards/edit/{main,sidebar}.
 // Cases: state.test.tsx.
 import type { Background, CardPair, ThemeId } from "../../../../contract/index";
@@ -15,12 +15,19 @@ function pairToRaw([left, right]: Pair): CardPair {
   return [cardToRaw(left), cardToRaw(right)];
 }
 
+/** Saves a changed list of pairs. */
+function setPairs(raw: CardsRawData, pairs: readonly Pair[]): void {
+  const content = getContent(raw);
+  if (content === undefined) return;
+  content.pairs = pairs.map(pairToRaw);
+  delete content.question_ids;
+}
+
 export function clearAll<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): void {
   base.selectedPair.set(null);
   base.pairs.set([]);
   base.history.pushModify((raw) => {
-    const content = getContent(raw);
-    if (content !== undefined) content.pairs = [];
+    setPairs(raw, []);
   });
 }
 
@@ -44,8 +51,7 @@ function replacePairs<RawData extends CardsRawData, Extra>(base: CardsBase<RawDa
   base.selectedPair.set(null);
   base.pairs.set(pairs);
   base.history.pushModify((raw) => {
-    const content = getContent(raw);
-    if (content !== undefined) content.pairs = pairs.map(pairToRaw);
+    setPairs(raw, pairs);
   });
 }
 
@@ -63,14 +69,25 @@ export function replacePair<RawData extends CardsRawData, Extra>(base: CardsBase
   });
 }
 
-export function addPair<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): void {
-  const pair: Pair = [
-    base.mode === "Images" ? newImageCard(null) : newTextCard(""),
-    base.mode === "Images" || base.mode === "WordsAndImages" ? newImageCard(null) : newTextCard(""),
+function emptyPair<RawData extends CardsRawData, Extra>({ mode }: CardsBase<RawData, Extra>): Pair {
+  return [
+    mode === "Images" ? newImageCard(null) : newTextCard(""),
+    mode === "Images" || mode === "WordsAndImages" ? newImageCard(null) : newTextCard(""),
   ];
-  base.pairs.update((pairs) => [...pairs, pair]);
+}
+
+export function addPair<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): void {
+  base.pairs.update((pairs) => [...pairs, emptyPair(base)]);
   base.history.pushModify((raw) => {
-    getContent(raw)?.pairs.push(pairToRaw(pair));
+    setPairs(raw, base.pairs.get());
+  });
+}
+
+/** The pair a new activity has from the start: no undo step. */
+export function startWithPair<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): void {
+  base.pairs.set([emptyPair(base)]);
+  base.history.saveCurrentModify((raw) => {
+    setPairs(raw, base.pairs.get());
   });
 }
 
@@ -80,10 +97,7 @@ export function deletePair<RawData extends CardsRawData, Extra>(base: CardsBase<
   base.selectedPair.set(null);
   base.pairs.update((pairs) => pairs.toSpliced(at, 1));
   base.history.pushModify((raw) => {
-    const content = getContent(raw);
-    if (content === undefined) return;
-    index(content.pairs, at);
-    content.pairs.splice(at, 1);
+    setPairs(raw, base.pairs.get());
   });
 }
 

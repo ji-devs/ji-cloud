@@ -23,6 +23,8 @@ export interface Step2State<RawData extends CardsRawData, Extra> {
 }
 
 export function createStep2<RawData extends CardsRawData, Extra>({ base, tabKind }: SidebarState<RawData, Extra>): Step2State<RawData, Extra> {
+  // Nothing has to be chosen here.
+  base.canContinue.setNeq(true);
   const themeSelector = createThemeSelector(base.themeId.signal, {
     onChange: (themeId) => {
       setTheme(base, themeId);

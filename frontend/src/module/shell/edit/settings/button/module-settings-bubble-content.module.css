@@ -2,15 +2,23 @@
 
 @layer host {
   .host {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto auto;
     align-items: center;
+    justify-content: center;
+    row-gap: 4px;
   }
+}
+
+/* Its own row: at the panel's edge there is no room for the whole sentence in one. */
+.prefix {
+  grid-column: 1 / -1;
+  text-align: center;
 }
 
 @layer slotted {
   .host > :not(.word) {
-    margin-left: 8px;
-    margin-right: 8px;
+    margin-right: 6px;
   }
   .host > input:not(.word) {
     width: 2em;

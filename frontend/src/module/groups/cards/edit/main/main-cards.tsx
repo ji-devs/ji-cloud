@@ -28,8 +28,9 @@ export function MainCards<RawData extends CardsRawData, Extra>(props: MainCardsP
     <span {...root} data-testid="cards.pairList">
       <section class={styles["pairs"]}>
         <For each={base.pairs.signal()}>{(pair, row) => <Pair base={base} step={step} pair={pair} row={row()} />}</For>
-        <Show when={base.step.signal() === "One" && !isEmptySignal(base)}>
-          <AddPair host={{ "data-testid": "cards.addPair", ref: onCapture("click", () => addPair(base)) }} />
+        {/* Images mode has no word list that could make the first pair. */}
+        <Show when={base.step.signal() === "One" && (base.mode === "Images" || !isEmptySignal(base))}>
+          <AddPair themeId={base.themeId.signal()} host={{ "data-testid": "cards.addPair", ref: onCapture("click", () => addPair(base)) }} />
         </Show>
       </section>
     </span>

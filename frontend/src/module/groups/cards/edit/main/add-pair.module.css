@@ -4,7 +4,6 @@
   .host {
     --card-size: 130px;
     --border-size: 1px;
-    --theme-border-color-light: var(--theme-blank-cards-border-color-light-hsl);
 
     justify-self: left;
   }
