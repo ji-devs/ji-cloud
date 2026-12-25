@@ -17,7 +17,7 @@
 - [ ] **[#1539](https://github.com/ji-devs/ji-cloud/issues/1539)** Player: let each activity show its own ending screen. **Value: 1**
 - [ ] **[#3101](https://github.com/ji-devs/ji-cloud/issues/3101)** Code clean-up: rename the "Instructions" component, which is also used for feedback. **Value: 1**
 - [ ] **[#3253](https://github.com/ji-devs/ji-cloud/issues/3253)** Activity editor: add the yellow arrow to the "Continue" button. **Value: 1**
-- [ ] **[#3602](https://github.com/ji-devs/ji-cloud/issues/3602)** Player: the X of the instructions and feedback popup is too close to the text. **Value: 1**
+- [x] **[#3602](https://github.com/ji-devs/ji-cloud/issues/3602)** Player: the X of the instructions and feedback popup is too close to the text. **Value: 1**
 
 ## Other known bugs
 
