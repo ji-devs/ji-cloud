@@ -116,8 +116,6 @@ export function Studio(): JSX.Element {
   );
 }
 
-// Legacy behavior: a playlist or a resource that this check allows is then checked again against the limit for JIGs
-// (entry/asset/edit/src/studio/dom.rs:67-79,97-109, PB-Q-asset-edit-29).
 function create(card: Card): void {
   if (card.canCreate(withUser(card.count) ?? 0)) card.create(dialogLimit);
   else dialogLimit(card.limit);

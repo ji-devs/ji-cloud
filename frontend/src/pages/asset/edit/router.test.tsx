@@ -148,19 +148,18 @@ const JIGS = "/asset/edit/jig-gallery";
 const BROWSE = "GET /v1/jig/browse";
 const PROFILE = "GET /v1/user/me/profile";
 
-it("asks for the user's drafts and the metadata, and pages with See more", async () => {
+it("asks for the user's drafts, and pages with See more", async () => {
   replies[BROWSE] = [browsed([jig(0), jig(1)], 3), browsed([jig(2)], 3)];
   await open(JIGS);
-  expect(sent).toHaveLength(2);
+  expect(sent).toHaveLength(1);
   const query = new URLSearchParams(sent[0]?.split("?")[1]);
   expect(Object.fromEntries(query)).toEqual({ authorId: "me", page: "0", draftOrLive: "draft" });
-  expect(sent[1]).toBe("GET /v1/metadata");
   expect(shown()).toEqual([0, 1]);
   expect(cards()[0]?.getAttribute("href")).toBe(`/asset/edit/jig/${ids[0]}`);
   button("See more").click();
   await settle();
-  expect(sent[2]).toContain("page=1");
-  expect(sent[3]).toBe("GET /v1/metadata");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toContain("page=1");
   expect(shown()).toEqual([0, 1, 2]);
   expect(document.body.textContent).not.toContain("See more");
   expect(page.events).toEqual(["Asset Gallery Load"]);
@@ -188,7 +187,8 @@ it("builds every card again when a page is added, so missing thumbnails are aske
   expect(old.some((card) => card.isConnected)).toBe(false);
   expect(await failThumbnails()).toBe(3);
   old = cards();
-  await search("");
+  button("See more").click();
+  await settle();
   expect(shown()).toEqual([0, 1, 2, 3]);
   expect(old.some((card) => card.isConnected)).toBe(false);
   expect(await failThumbnails()).toBe(4);
@@ -210,16 +210,20 @@ it.each([["sandbox build", "sandbox", 1], ["release build", "release", 0]] as co
   expect(info).toHaveBeenCalledTimes(logs);
 });
 
-it("replaces the list with a search; an emptied field appends the next page to the results", async () => {
-  replies[BROWSE] = [browsed([jig(0), jig(1)], 3), browsed([jig(2)], 3)];
-  replies["GET /v1/jig"] = [browsed([jig(3)], 1)];
+it("replaces the list with a search, whose See more keeps the words; an emptied field shows all again", async () => {
+  replies[BROWSE] = [browsed([jig(0), jig(1)], 2), browsed([jig(0), jig(1)], 2)];
+  replies["GET /v1/jig"] = [browsed([jig(3)], 2), browsed([jig(2)], 2)];
   await open(JIGS);
   await search("noah");
   expect(sent.at(-1)).toMatch(/^GET \/v1\/jig\?q=noah&/);
   expect(shown()).toEqual([3]);
-  await search("");
-  expect(sent.at(-1)).toContain("page=1");
+  button("See more").click();
+  await settle();
+  expect(sent.at(-1)).toMatch(/^GET \/v1\/jig\?q=noah&.*page=1/);
   expect(shown()).toEqual([3, 2]);
+  await search("");
+  expect(sent.at(-1)).toContain("GET /v1/jig/browse?authorId=me&page=0");
+  expect(shown()).toEqual([0, 1]);
 });
 
 it("puts a duplicate first and reads the user again", async () => {
@@ -238,7 +242,7 @@ it("shows the paywall for a 402 of the clone, and still reads the user again", a
   replies[`POST /v1/jig/${ids[0]}/clone`] = [[402, {}]];
   await open(JIGS);
   await menu("Duplicate");
-  expect(page.limits).toEqual(["Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs."]);
+  expect(page.limits).toEqual(["Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs."]);
   expect(shown()).toEqual([0]);
   expect(sent.at(-1)).toBe(PROFILE);
 });
@@ -270,8 +274,8 @@ it("deletes after the question and only then takes the card away", async () => {
   expect(document.querySelector('[data-testid="gallery.confirmDialog"]')).toBeNull();
   await settle();
   expect(shown()).toEqual([1]);
-  // The card's listener sees the clicks in its menu first: twice the kebab button and twice the line.
-  expect(page.events).toEqual(["Asset Gallery Load", ...Array.from({ length: 4 }, () => "Asset Gallery Edit")]);
+  // The clicks in its menu open nothing.
+  expect(page.events).toEqual(["Asset Gallery Load"]);
 });
 
 it("plays the draft", async () => {
@@ -334,22 +338,16 @@ describe("a failed request of the gallery in trap mode", () => {
   });
 
   const UNWRAP_JI = "PanicError: `unwrap_ji` failed";
-  const TODO = "PanicError: not yet implemented";
-  const REPANIC = "PanicError: RefCell already borrowed";
 
-  it("a search: the cards stay, one uncaught error; the next search panics the dead task once and shows its result", async () => {
+  it("a search: the cards stay, and the next search shows its result", async () => {
     replies[BROWSE] = [browsed([jig(0), jig(1)], 5)];
     replies["GET /v1/jig"] = [[500, {}], [200, { jigs: [jig(2)], pages: 1, totalJigCount: 1 }]];
     await open(JIGS);
     await search("noah");
-    expect(reported).toHaveLength(1);
-    expect(reported[0]).toContain(UNWRAP_JI);
     expect(shown()).toEqual([0, 1]);
-    // The loader never settles, so "See more" stays disabled until another task takes its place.
-    expect(button("See more")).toHaveProperty("disabled", true);
-    // Known difference, accepted by the owner: the old release build holds this search back.
+    expect(button("See more")).toHaveProperty("disabled", false);
     await search("moses");
-    expect(reported.slice(1)).toEqual([REPANIC]);
+    expect(reported).toEqual([]);
     expect(shown()).toEqual([2]);
   });
 
@@ -360,7 +358,7 @@ describe("a failed request of the gallery in trap mode", () => {
     button("Yes, delete").click();
     flush();
     await settle();
-    expect(reported).toEqual([TODO]);
+    expect(reported).toEqual([]);
     expect(sent.slice(-2)).toEqual([`DELETE /v1/jig/${ids[0]}`, PROFILE]);
     expect(document.querySelector('[data-testid="gallery.confirmDialog"]')).toBeNull();
     expect(shown()).toEqual([0, 1]);

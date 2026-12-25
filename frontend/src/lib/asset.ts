@@ -24,7 +24,7 @@ import { handleCrash, panic, unwrapOkJi } from "./crash";
 import { DEFAULT_TEXT_DIRECTION } from "./direction";
 import { newBody } from "./module-body/index";
 import { audioLibUrl, imageLibUrl, pdfLibUrl } from "./path";
-import { canCreateJig } from "./paywall";
+import { canCreateJig, canCreatePlaylist, canCreateResource } from "./paywall";
 import { goToUrl, routeToString } from "./routes";
 import { sideEffectStatusCode } from "./side-effect-status-code";
 import { refresh, withUser } from "./user";
@@ -219,13 +219,14 @@ const STR_LIMIT_COURSE = `
 /** paywall::dialog_limit, which is ui: the caller passes ui/paywall-dialog's dialogLimit. */
 export type DialogLimit = (message: string) => void;
 
-/** The free-plan limit check; false after the dialog was shown. */
-// Legacy behavior: resources, playlists and courses are held to the JIG limit too, also for plans that may create
-// them freely (frontend/apps/crates/utils/src/asset.rs:379-453, PB-Q-asset-edit-29).
-function checkLimit(count: (user: UserProfile) => number, dialogLimit: DialogLimit, message: string): boolean {
-  if (canCreateJig(withUser(count) ?? 0)) return true;
-  dialogLimit(message);
-  return false;
+/** The plan's limit; false after the dialog was shown. */
+function checkLimit(canCreate: boolean, dialogLimit: DialogLimit, message: string): boolean {
+  if (!canCreate) dialogLimit(message);
+  return canCreate;
+}
+
+function countOf(count: (user: UserProfile) => number): number {
+  return withUser(count) ?? 0;
 }
 
 /** spawn_local: a crash of the task takes its usual outcome. */
@@ -243,7 +244,7 @@ export const NEW_JIG: JigCreateRequest = {
 
 /** create_jig: creates an empty JIG and opens its editor. */
 export function createJig(dialogLimit: DialogLimit): void {
-  if (!checkLimit((user) => user.total_jig_count, dialogLimit, STR_LIMIT_JIG)) return;
+  if (!checkLimit(canCreateJig(countOf((user) => user.total_jig_count)), dialogLimit, STR_LIMIT_JIG)) return;
   spawn(async () => {
     const { result, status } = await api.withAuthStatus("jig.Create", {}, NEW_JIG);
     if (status === 402) {
@@ -259,7 +260,7 @@ export function createJig(dialogLimit: DialogLimit): void {
 
 /** create_resource: creates an empty resource with its cover and opens its editor. */
 export function createResource(dialogLimit: DialogLimit): void {
-  if (!checkLimit((user) => user.resource_count, dialogLimit, STR_LIMIT_RESOURCE)) return;
+  if (!checkLimit(canCreateResource(countOf((user) => user.resource_count)), dialogLimit, STR_LIMIT_RESOURCE)) return;
   spawn(async () => {
     const { id } = unwrapOkJi(await api.withAuth("resource.Create", {}, { displayName: "", description: "", language: "" }));
     await addCover({ resourceId: id });
@@ -269,7 +270,7 @@ export function createResource(dialogLimit: DialogLimit): void {
 
 /** create_playlist: creates an empty playlist with its cover and opens its editor. */
 export function createPlaylist(dialogLimit: DialogLimit): void {
-  if (!checkLimit((user) => user.playlist_count, dialogLimit, STR_LIMIT_PLAYLIST)) return;
+  if (!checkLimit(canCreatePlaylist(), dialogLimit, STR_LIMIT_PLAYLIST)) return;
   spawn(async () => {
     const { id } = unwrapOkJi(await api.withAuth("playlist.Create", {}, { displayName: "", description: "", language: "" }));
     await addCover({ playlistId: id });
@@ -279,7 +280,7 @@ export function createPlaylist(dialogLimit: DialogLimit): void {
 
 /** create_course: creates an empty, public course with its cover and opens its editor. */
 export function createCourse(dialogLimit: DialogLimit): void {
-  if (!checkLimit((user) => user.course_count, dialogLimit, STR_LIMIT_COURSE)) return;
+  if (!checkLimit(canCreateJig(countOf((user) => user.course_count)), dialogLimit, STR_LIMIT_COURSE)) return;
   spawn(async () => {
     const { id } = unwrapOkJi(await api.withAuth("course.Create", {}, { displayName: "", description: "", language: "" }));
     unwrapOkJi(await api.withAuth("course.UpdateDraftData", { course_id: id }, { privacyLevel: "public" }));

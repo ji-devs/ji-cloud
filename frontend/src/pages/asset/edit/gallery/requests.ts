@@ -13,8 +13,7 @@ export interface AssetPage {
   readonly total: number;
 }
 
-// jig_actions.rs:66-69: the wording and layout differ from STR_JIG_LIMIT of actions.ts.
-const STR_CLONE_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.";
+const STR_CLONE_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs.";
 
 function publishedFilter(isPublished: boolean | undefined): { isPublished?: boolean } {
   return isPublished === undefined ? {} : { isPublished };
@@ -59,25 +58,26 @@ export async function search(
   client: Client,
   assetType: AssetType,
   q: string,
+  page: number,
   isPublished: boolean | undefined,
-): Promise<readonly Asset[] | undefined> {
-  const query = { q, ...publishedFilter(isPublished), authorId: "me" } as const;
+): Promise<AssetPage | undefined> {
+  const query = { q, ...publishedFilter(isPublished), authorId: "me", page } as const;
   switch (assetType) {
     case "jig": {
       const answer = await step(client.withAuth("jig.Search", {}, query));
-      return answer.ok ? answer.value.jigs.map((jig) => ({ jig })) : undefined;
+      return answer.ok ? { assets: answer.value.jigs.map((jig) => ({ jig })), total: answer.value.totalJigCount } : undefined;
     }
     case "resource": {
       const answer = await step(client.withAuth("resource.Search", {}, query));
-      return answer.ok ? answer.value.resources.map((resource) => ({ resource })) : undefined;
+      return answer.ok ? { assets: answer.value.resources.map((resource) => ({ resource })), total: answer.value.totalResourceCount } : undefined;
     }
     case "playlist": {
       const answer = await step(client.withAuth("playlist.Search", {}, query));
-      return answer.ok ? answer.value.playlists.map((playlist) => ({ playlist })) : undefined;
+      return answer.ok ? { assets: answer.value.playlists.map((playlist) => ({ playlist })), total: answer.value.totalPlaylistCount } : undefined;
     }
     case "course": {
       const answer = await step(client.withAuth("course.Search", {}, query));
-      return answer.ok ? answer.value.courses.map((course) => ({ course })) : undefined;
+      return answer.ok ? { assets: answer.value.courses.map((course) => ({ course })), total: answer.value.totalCourseCount } : undefined;
     }
   }
 }

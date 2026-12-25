@@ -11,9 +11,11 @@ export interface GalleryState {
   readonly assetType: AssetType;
   readonly loader: AsyncLoader;
   readonly assets: Mutable<readonly Asset[]>;
+  /** The words of the search; "" shows all assets. */
+  readonly query: Mutable<string>;
   /** How many assets the pages hold in all; null until the first page is in. */
   readonly totalAssetCount: Mutable<number | null>;
-  /** The page the next browse asks for. */
+  /** The page "See more" asks for. */
   readonly nextPage: Mutable<number>;
   readonly visibleAssets: Mutable<VisibleAssets>;
   /** The asset the delete question is about. */
@@ -27,6 +29,7 @@ export function createGalleryState(assetType: AssetType): GalleryState {
     assetType,
     loader: createAsyncLoader(),
     assets: createMutable<readonly Asset[]>([]),
+    query: createMutable(""),
     totalAssetCount: createMutable<number | null>(null),
     nextPage: createMutable(0),
     visibleAssets: createMutable<VisibleAssets>("All"),
@@ -35,7 +38,7 @@ export function createGalleryState(assetType: AssetType): GalleryState {
   };
 }
 
-/** Whether "See more" shows: a search replaces the assets but not the count. */
+/** Whether "See more" shows. */
 export function hasMore(state: Pick<GalleryState, "assets" | "totalAssetCount">): boolean {
   const total = state.totalAssetCount.signal();
   return total !== null && state.assets.signal().length < total;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixtures, type UserProfile } from "../contract/index";
+import { fixtures, type PlanTier, type UserProfile } from "../contract/index";
 import { api } from "./api";
 import {
   audioDisplayNameBackground,
@@ -28,7 +28,7 @@ vi.mock("./api", () => ({ api: { withAuth: vi.fn(), withAuthStatus: vi.fn() } })
 const signedIn = vi.hoisted((): { user: UserProfile | null } => ({ user: null }));
 vi.mock("./user", () => ({
   refresh: vi.fn(() => Promise.resolve()),
-  getPlanTier: () => "Free",
+  getPlanTier: () => signedIn.user?.account_summary?.plan_tier ?? "Free",
   withUser: <T>(read: (user: UserProfile) => T) => (signedIn.user === null ? undefined : read(signedIn.user)),
 }));
 
@@ -110,7 +110,10 @@ describe("player options and links", () => {
 });
 
 describe("creating", () => {
-  const user = (counts: Partial<UserProfile>): UserProfile => ({ ...fixtures.r2UserProfileListsFull, total_jig_count: 0, resource_count: 0, playlist_count: 0, course_count: 0, ...counts });
+  const plan = (tier: PlanTier): Partial<UserProfile> => ({
+    account_summary: { account_id: null, school_id: null, school_name: null, plan_type: null, plan_tier: tier, overridden: false, subscription_status: null, is_admin: false, overdue: false, verified: true },
+  });
+  const user = (counts: Partial<UserProfile>): UserProfile => ({ ...fixtures.r2UserProfileListsFull, ...plan("Basic"), total_jig_count: 0, resource_count: 0, playlist_count: 0, course_count: 0, ...counts });
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
   const created = { ok: true, value: { id: ID } } as const;
 
@@ -125,15 +128,24 @@ describe("creating", () => {
   it.each([
     ["createJig", createJig, { total_jig_count: 3 }, "Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs."],
     ["createResource", createResource, { resource_count: 3 }, "Looking to add your own resources? Upgrade now for UNLIMITED access to Jigzi Studio."],
-    ["createPlaylist", createPlaylist, { playlist_count: 3 }, "Looking to create a playlist? Upgrade now for UNLIMITED access to Jigzi Studio."],
+    ["createPlaylist", createPlaylist, { playlist_count: 0 }, "Looking to create a playlist? Upgrade now for UNLIMITED access to Jigzi Studio."],
     ["createCourse", createCourse, { course_count: 3 }, "Looking to create a course? Upgrade now for UNLIMITED access to Jigzi Studio."],
-  ])("%s: the fourth one on the free plan asks for an upgrade instead (PB-Q-asset-edit-29)", (_name, create, counts, message) => {
-    signedIn.user = user(counts);
+  ])("%s: more than the free plan has asks for an upgrade instead", (_name, create, counts, message) => {
+    signedIn.user = user({ ...plan("Free"), ...counts });
     const dialogLimit = vi.fn<(message: string) => void>();
     create(dialogLimit);
     expect(dialogLimit.mock.calls.map(([text]) => text.replace(/\s+/g, " ").trim())).toEqual([message]);
     expect(api.withAuth).not.toHaveBeenCalled();
     expect(api.withAuthStatus).not.toHaveBeenCalled();
+  });
+
+  it("the Basic plan may make any number of playlists", async () => {
+    signedIn.user = user({ playlist_count: 20 });
+    const dialogLimit = vi.fn();
+    createPlaylist(dialogLimit);
+    await settle();
+    expect(dialogLimit).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe(`/asset/edit/playlist/${ID}`);
   });
 
   it("a JIG: the default request, a user refresh, the editor", async () => {
