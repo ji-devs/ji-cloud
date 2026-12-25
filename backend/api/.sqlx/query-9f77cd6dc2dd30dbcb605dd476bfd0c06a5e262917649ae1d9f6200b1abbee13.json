@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate resource_data\nset updated_at = now()\nfrom resource\nwhere resource.id = $1 and resource_data.id = resource.live_id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f77cd6dc2dd30dbcb605dd476bfd0c06a5e262917649ae1d9f6200b1abbee13"
+}

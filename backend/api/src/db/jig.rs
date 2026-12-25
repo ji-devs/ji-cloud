@@ -696,6 +696,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     blocked: Option<bool>,
     page: i32,
@@ -721,6 +722,7 @@ with cte as (
         and (author_id = $1 or $1 is null)
         and (jd.draft_or_live = $2 or $2 is null)
         and (blocked = $3 or $3 is null)
+        and ((published_at is not null) = $10 or $10 is null)
         and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
         and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
     group by updated_at, created_at, jig.published_at, admin.jig_id
@@ -837,8 +839,9 @@ limit $8
     order_by.map(|it| it as i32),
     page,
     page_limit as i32,
-    user_id.map(|x| x.0)
-)
+    user_id.map(|x| x.0),
+        is_published,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query jig_data"))
     .await?;
@@ -1302,6 +1305,7 @@ pub async fn filtered_count(
     blocked: Option<bool>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -1319,6 +1323,7 @@ pub async fn filtered_count(
                 and (jd.draft_or_live = $1 or $1 is null)
                 and (author_id = $2 or $2 is null)
                 and (blocked = $3 or $3 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
                 and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
@@ -1330,7 +1335,8 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig_data"))
@@ -1349,6 +1355,7 @@ pub async fn filtered_count(
                 and (jd.draft_or_live = $1 or $1 is null)
               and (author_id = $2 or $2 is null)
               and (blocked = $3 or $3 is null)
+              and ((published_at is not null) = $6 or $6 is null)
               and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
               and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
@@ -1360,7 +1367,8 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig"))
@@ -1884,7 +1892,7 @@ where jig_id = $1 and not exists (select 1 from jig where id = $1 and gated)
 update jig_data
 set updated_at = now()
 from jig
-where jig.live_id = $1
+where jig.id = $1 and jig_data.id = jig.live_id
             "#,
             jig_id.0,
         )
