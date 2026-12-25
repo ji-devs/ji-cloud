@@ -4,7 +4,7 @@
 // Consumers: the views of pages/classroom/kidzones. Cases: actions.test.ts.
 import type { Class, ClassAgeRange, ClassId, ClassSummary, ClassUpdateRequest, Client, ModuleKind, Student } from "../../../contract/index";
 import { classCodeText, COPY_LINK, COPY_NAME } from "../../../ui/kidzone/cards";
-import { validateClassName, validateStudentName } from "../../../lib/classmate";
+import { validateClassName, validateStudentName, defaultModules } from "../../../lib/classmate";
 import { createMutable } from "../../../lib/mutable";
 import { canCreateClasses } from "../../../lib/paywall";
 import { redirectToNoAuth } from "../../../lib/return-page";
@@ -15,7 +15,7 @@ import { refreshCreations } from "./creation-actions";
 import { refreshGiven } from "./give-actions";
 import { parseNames } from "./names";
 import { createCreateForm, manageDialog, type CreateForm, type KidZonesDialog, type KidZonesState, type Manage } from "./state";
-import { CLOSE_FOCUS_MS, closeDialog, confirmThen, copy, openDialog, queueRequest, refused, runRequest, say, sayOnNextPage, spawn, type LastStep } from "./window";
+import { CLOSE_FOCUS_MS, closeDialog, confirmThen, copy, keepFocus, openDialog, queueRequest, refused, runRequest, say, sayOnNextPage, spawn, type LastStep } from "./window";
 
 // Two lines: the dialog makes a paragraph of each.
 const STR_PLAN = `KidZones are part of our Pro and school plans.
@@ -51,7 +51,7 @@ export function refresh(state: KidZonesState, isFirst: boolean): void {
       state.class.set({ kind: "Refused", refusal: answer.error });
       return;
     }
-    state.class.set({ kind: "Ready", value: answer.value });
+    keepFocus(() => state.class.set({ kind: "Ready", value: answer.value }));
     // A student who was removed has nothing left to show.
     if (!answer.value.students.some(({ id }) => id === state.onlyStudent.get())) state.onlyStudent.setNeq(undefined);
     const draw = async (list: Promise<LastStep>): Promise<void> => (await list)();
@@ -69,6 +69,10 @@ export function copyCode(state: KidZonesState, classroom: ClassSummary): void {
  * only.
  */
 export function copyLinks(state: KidZonesState, preview: Document): void {
+  // The page does not hear a key that is pressed in the preview.
+  preview.addEventListener("keydown", ({ key }) => {
+    if (key === "Escape") closeDialog(state);
+  });
   preview.addEventListener("click", ({ target }) => {
     // Not instanceof: the preview's elements belong to another window, so it would fail.
     const button = [...preview.querySelectorAll(`[${COPY_LINK}]`)].find((element) => element === target);
@@ -139,7 +143,7 @@ export function archiveClass(state: KidZonesState, classroom: ClassSummary): voi
     cancelText: STR_CANCEL,
   };
   confirmThen(question, () =>
-    runRequest(state, async (client) => {
+    queueRequest(state, async (client) => {
       const answer = await api.archiveClass(client, id);
       if (!answer.ok) return refused(state, answer.error);
       return () => {
@@ -161,7 +165,7 @@ export function deleteClass(state: KidZonesState, classroom: ClassSummary): void
     cancelText: STR_CANCEL,
   };
   confirmThen(question, () =>
-    runRequest(state, async (client) => {
+    queueRequest(state, async (client) => {
       const answer = await api.deleteClass(client, id);
       if (!answer.ok) return refused(state, answer.error);
       return () => {
@@ -185,7 +189,8 @@ async function reload(state: KidZonesState, client: Client, manage: Manage, next
   const answer = await api.getClass(client, manage.class.get().id);
   if (!answer.ok) return refused(state, answer.error);
   return () => {
-    manage.class.set(answer.value);
+    // What was changed meanwhile is not saved yet: it stays as it is shown, and the last change loads the class again.
+    if (state.waiting.length === 0) manage.class.set(answer.value);
     refresh(state, false);
     next();
   };
@@ -220,7 +225,10 @@ export function renameClass(state: KidZonesState, manage: Manage, typed: string)
 }
 
 export function setAge(state: KidZonesState, manage: Manage, ageRange: ClassAgeRange): void {
-  if (ageRange !== manage.class.get().ageRange) update(state, manage, { ageRange });
+  if (ageRange === manage.class.get().ageRange) return;
+  // Another age resets the activities. They show at once, so that one that is changed next starts from them.
+  manage.class.update((classroom) => ({ ...classroom, ageRange, modules: [...defaultModules(ageRange)] }));
+  update(state, manage, { ageRange });
 }
 
 export function setModules(state: KidZonesState, manage: Manage, modules: readonly ModuleKind[]): void {
@@ -288,7 +296,7 @@ export function newPassword(state: KidZonesState, manage: Manage, student: Stude
 
 /** Loads the class again only when the change was made. */
 function changeStudent(state: KidZonesState, manage: Manage, done: string, request: (client: Client, id: ClassId) => Promise<api.Answer<unknown>>): void {
-  runRequest(state, async (client) => {
+  queueRequest(state, async (client) => {
     const answer = await request(client, manage.class.get().id);
     if (!answer.ok) return refused(state, answer.error);
     return reload(state, client, manage, () => say(state, done));

@@ -59,9 +59,21 @@ export function closeDialog(state: KidZonesState): void {
   state.opener = undefined;
   setTimeout(() => {
     // The page may have been drawn again behind the window: the same button is another element now.
-    const button = opener.isConnected ? opener : [...document.querySelectorAll("button")].find((other) => nameOf(other) === nameOf(opener));
-    button?.focus();
+    sameButton(opener)?.focus();
   }, CLOSE_FOCUS_MS);
+}
+
+function sameButton(element: HTMLElement): HTMLElement | undefined {
+  return element.isConnected ? element : [...document.querySelectorAll("button")].find((other) => nameOf(other) === nameOf(element));
+}
+
+/** For what draws a page again: the same button has the focus after it. */
+export function keepFocus(draw: () => void): void {
+  const element = focused();
+  draw();
+  setTimeout(() => {
+    if (element !== undefined && !element.isConnected && (focused()?.tagName ?? "BODY") === "BODY") sameButton(element)?.focus();
+  });
 }
 
 const nameOf = (element: HTMLElement): string => element.getAttribute("aria-label") ?? element.textContent;

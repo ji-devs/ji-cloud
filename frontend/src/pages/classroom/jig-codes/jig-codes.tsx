@@ -157,10 +157,10 @@ function CodeName(props: { state: JigCodesState; code: JigCodeResponse }): JSX.E
       <div class={styles["actions"]} data-slot="actions">
         <Show
           when={isEditing.signal()}
-          fallback={<FaButton icon="fa-regular fa-pen-to-square" host={{ title: STR_EDIT, ref: onCapture("click", edit) }} />}
+          fallback={<FaButton icon="fa-regular fa-pen-to-square" label={STR_EDIT} host={{ title: STR_EDIT, ref: onCapture("click", edit) }} />}
         >
-          <FaButton icon="fa-regular fa-floppy-disk" host={{ title: STR_SAVE, ref: onCapture("click", save) }} />
-          <FaButton icon="fa-regular fa-xmark" host={{ title: STR_CANCEL, ref: onCapture("click", cancel) }} />
+          <FaButton icon="fa-regular fa-floppy-disk" label={STR_SAVE} host={{ title: STR_SAVE, ref: onCapture("click", save) }} />
+          <FaButton icon="fa-regular fa-xmark" label={STR_CANCEL} host={{ title: STR_CANCEL, ref: onCapture("click", cancel) }} />
         </Show>
       </div>
     </div>

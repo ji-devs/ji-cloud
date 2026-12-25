@@ -64,11 +64,11 @@ export function CodeSessions(props: CodeSessionsProps): JSX.Element {
           <Show when={emitted(table)} keyed fallback={<progress />}>
             {(data) => <SessionsTable data={data} />}
           </Show>
+          <Show when={emitted(questions)} keyed>
+            {(rows) => <QuestionsTable rows={rows} />}
+          </Show>
         </Match>
       </Switch>
-      <Show when={emitted(questions)} keyed>
-        {(rows) => <QuestionsTable rows={rows} />}
-      </Show>
       <Show when={state.isPreviewOpen.signal()}>
         <PlayerPopup assetId={{ jigId: state.jigId }} onClose={() => state.isPreviewOpen.set(false)} />
       </Show>
