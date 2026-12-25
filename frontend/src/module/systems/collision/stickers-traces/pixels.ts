@@ -8,10 +8,8 @@
 //
 // Legacy behavior: pixels.rs:126-243 (PB-Q-drag-drop-05): one covered pixel is enough for a hit.
 // Legacy behavior: pixels.rs:141-148 (PB-Q-drag-drop-06): transparent margins of an image count.
-// Legacy behavior: pixels.rs:96-124,197-216 (PB-Q-drag-drop-07): the canvas has the stage's px, so a small stage counts
-// coarser, and a blended edge pixel can stand for an index that no trace has.
 import type { GroupsDesignSticker, Trace, Transform } from "../../../../contract/index";
-import { panic, rethrowIfCrash, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { panic, unwrapJi } from "../../../../lib/crash";
 import { bottom, drawOobb, left, oobbToAabb, oobbTransformPx } from "../../../../lib/math/bounds";
 import { stickerTransform } from "../../../../lib/module-body/design";
 import { getResizeInfo, type Pair, type ResizeInfo } from "../../../../lib/stage";
@@ -36,9 +34,14 @@ function createStageCanvas(info: ResizeInfo): { readonly canvas: HTMLCanvasEleme
   return { canvas, ctx: unwrapJi(canvas.getContext("2d")) };
 }
 
+/** The index and its square, so that a blend of two colours at the edge of a trace is never the colour of a third. */
+function channels(index: number): readonly [red: number, green: number, blue: number] {
+  return [index & 0xff, (index * index) & 0xff, (index * index) >> 8];
+}
+
 /** The fill colour that stands for a trace. */
 export function indexToColor(index: number): string {
-  return `#${(index & 0xffffff).toString(16).padStart(6, "0")}`;
+  return `#${channels(index).map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /**
@@ -52,7 +55,9 @@ export function mostFrequentIndex(data: ArrayLike<number>, width: number, height
     for (let y = 0; y < height; y++) {
       const offset = (y * width + x) * 4;
       if (at(offset + 3) === 0) continue;
-      const index = (at(offset) << 16) | (at(offset + 1) << 8) | at(offset + 2);
+      const index = at(offset);
+      const [, green, blue] = channels(index);
+      if (at(offset + 1) !== green || at(offset + 2) !== blue) continue;
       hits.set(index, (hits.get(index) ?? 0) + 1);
     }
   }
@@ -62,16 +67,6 @@ export function mostFrequentIndex(data: ArrayLike<number>, width: number, height
     if (count > bestHits) [best, bestHits] = [index, count];
   }
   return best;
-}
-
-function readPixels(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): Uint8ClampedArray {
-  try {
-    return ctx.getImageData(x, y, width, height).data;
-  } catch (error) {
-    // An empty box: getImageData refuses a side of 0 (pixels.rs:189-192).
-    rethrowIfCrash(error);
-    return unwrapOkJi<Uint8ClampedArray, unknown>({ ok: false, error });
-  }
 }
 
 /** get_hit_index: the index of the trace the sticker covers most, undefined when it covers none. */
@@ -96,19 +91,7 @@ export function getHitIndex(source: StickerHitSource, traces: readonly Trace[]):
   ctx.restore();
 
   // bottom() is the upper edge here: the box's y points up (PB-Q-shared-board-519).
-  const data = readPixels(ctx, left(aabb), bottom(aabb), aabb.width, aabb.height);
-  return mostFrequentIndex(data, Math.trunc(aabb.width), Math.trunc(aabb.height));
-}
-
-/** debug_render_hit_trace: leaves a canvas with the trace in red on the page (PB-Q-drag-drop-24). Debug builds only. */
-export function debugRenderHitTrace(index: number, traces: readonly Trace[]): void {
-  const info = getResizeInfo();
-  const { canvas, ctx } = createStageCanvas(info);
-  const trace = traces[index];
-  if (trace !== undefined) drawTrace(ctx, info, trace, "red");
-  canvas.style.setProperty("position", "fixed");
-  canvas.style.setProperty("pointer-events", "none");
-  canvas.style.setProperty("left", `${info.x + info.contentX}px`);
-  canvas.style.setProperty("top", `${info.y + info.contentY}px`);
-  document.body.appendChild(canvas);
+  // getImageData refuses a side of 0.
+  const [width, height] = [Math.max(1, Math.trunc(aabb.width)), Math.max(1, Math.trunc(aabb.height))];
+  return mostFrequentIndex(ctx.getImageData(left(aabb), bottom(aabb), width, height).data, width, height);
 }

@@ -45,13 +45,13 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
  * Legacy behavior: with an effect it goes through a canvas and stands still on its first frame
  * (frontend/apps/crates/components/src/stickers/sprite/actions.rs:35, PB-Q-shared-board-509).
  */
-export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[]): Promise<RenderedSprite> {
+export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[], onLoadFailed?: () => void): Promise<RenderedSprite> {
   if (image.kind === "gif" && effects.length === 0) {
     const src = moduleImageUrl(image.lib, image.kind, "Resized", image.id);
     const { naturalWidth, naturalHeight } = unwrapJi(await loadImage(src));
     return { src, size: [naturalWidth, naturalHeight] };
   }
-  const effect = await createImageEffect(image);
+  const effect = await createImageEffect(image, { onLoadFailed });
   for (const kind of effects) {
     switch (kind) {
       case "remove_white":

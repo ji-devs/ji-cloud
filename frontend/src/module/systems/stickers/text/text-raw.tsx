@@ -15,7 +15,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { resizeInfo, type Pair } from "../../../../lib/stage";
 import { WysiwygOutputRenderer, type WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
 import { px } from "../../transform/state";
-import { effectiveTransform, type BaseRawRenderOptions } from "../render-options";
+import { effectiveTransform, stickerLevel, type BaseRawRenderOptions } from "../render-options";
 import { StickerAnimation } from "../sticker-animation";
 import { StickerHidden } from "../sticker-hidden";
 import { MeasuredText } from "./measured-text";
@@ -49,6 +49,7 @@ export function StickerTextRaw(props: StickerTextRawProps): JSX.Element {
         style={{
           "user-select": "none",
           position: "absolute",
+          "z-index": stickerLevel(base()),
           transform: rotationMatrixString(props.text.transform),
           left: px(place().x),
           top: px(place().y),

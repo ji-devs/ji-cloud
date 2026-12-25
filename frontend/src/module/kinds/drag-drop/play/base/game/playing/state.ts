@@ -7,7 +7,6 @@ import type { Drag } from "../../../../../../../lib/drag";
 import { stickerTransform } from "../../../../../../../lib/module-body/design";
 import { isInteractive } from "../../../../../../../lib/module-body/drag-drop";
 import { createMutable, type Mutable } from "../../../../../../../lib/mutable";
-import type { AudioSlot } from "../../../../../../shell/play/audio-slot";
 import type { StickerHitSource } from "../../../../../../systems/collision/stickers-traces/pixels";
 import type { Game } from "../state";
 
@@ -22,11 +21,17 @@ export interface InteractiveItem {
   readonly sticker: GroupsDesignSticker;
   readonly completed: Mutable<boolean>;
   readonly audio: Audio | null;
-  readonly targetTransform: Transform;
+  /** Where an older body has it placed; null for none. */
+  readonly targetTransform: Transform | null;
   readonly currTransform: Mutable<Transform>;
   /** In design pixels; null until the sticker is measured. */
   readonly size: Mutable<[number, number] | null>;
-  readonly audioSlot: AudioSlot;
+  /** Its picture cannot be loaded: the game goes on without it. */
+  readonly loadFailed: Mutable<boolean>;
+  /** Follows the pointer, over the other items. */
+  readonly dragging: Mutable<boolean>;
+  /** Stops the way to its place, or back. */
+  stopGlide: (() => void) | undefined;
   drag: Drag<null> | undefined;
   /** Whether this drag went past the threshold. */
   dragMoved: boolean;
@@ -39,22 +44,24 @@ export function createPlayState(game: Game): PlayState {
   return {
     game,
     items: game.base.items.map(({ sticker, kind }) =>
-      isInteractive(kind) ? { kind: "Interactive", item: createInteractiveItem(sticker, kind.Interactive, game.interactiveAudio) } : { kind: "Static", sticker },
+      isInteractive(kind) ? { kind: "Interactive", item: createInteractiveItem(sticker, kind.Interactive) } : { kind: "Static", sticker },
     ),
   };
 }
 
 /** InteractiveItem::new. */
-export function createInteractiveItem(sticker: GroupsDesignSticker, data: Interactive, audioSlot: AudioSlot): InteractiveItem {
+export function createInteractiveItem(sticker: GroupsDesignSticker, data: Interactive): InteractiveItem {
   const transform = stickerTransform(sticker);
   return {
     sticker,
     completed: createMutable(false),
     audio: data.audio,
-    targetTransform: data.target_transform ?? transform,
+    targetTransform: data.target_transform,
     currTransform: createMutable(transform),
     size: createMutable<[number, number] | null>(null),
-    audioSlot,
+    loadFailed: createMutable(false),
+    dragging: createMutable(false),
+    stopGlide: undefined,
     drag: undefined,
     dragMoved: false,
     dragMovementPx: [0, 0],
@@ -65,15 +72,15 @@ export function interactiveItems(state: PlayState): InteractiveItem[] {
   return state.items.flatMap((item) => (item.kind === "Interactive" ? [item.item] : []));
 }
 
-/** all_interactive_items_have_sizes: reactive; true when there are none. */
+/** all_interactive_items_have_sizes: reactive; true when there are none. One that cannot be loaded is not waited for. */
 export function allInteractiveItemsHaveSizes(state: PlayState): boolean {
   // Every size is read, so each of them wakes the reader.
-  return interactiveItems(state).filter((item) => item.size.signal() === null).length === 0;
+  return interactiveItems(state).filter((item) => [item.size.signal(), item.loadFailed.signal()].every((value) => value === null || value === false)).length === 0;
 }
 
 /** get_hit_source: undefined until the item is measured. */
-export function getHitSource(item: InteractiveItem, at: "Current" | "Target"): StickerHitSource | undefined {
+export function getHitSource(item: InteractiveItem, transform: Transform): StickerHitSource | undefined {
   const size = item.size.get();
   if (size === null) return undefined;
-  return { sticker: item.sticker, size, transformOverride: at === "Current" ? item.currTransform.get() : item.targetTransform, boundsKind: "auto" };
+  return { sticker: item.sticker, size, transformOverride: transform, boundsKind: "auto" };
 }

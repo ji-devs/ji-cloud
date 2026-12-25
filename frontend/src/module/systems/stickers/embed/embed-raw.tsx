@@ -18,7 +18,7 @@ import { resizeInfo, type Pair } from "../../../../lib/stage";
 import { VideoYoutubePlayer, type VideoYoutubePlayerHandle } from "../../../../ui/video-youtube-player/video-youtube-player";
 import { VideoYoutubeThumbnail } from "../../../../ui/video-youtube-thumbnail/video-youtube-thumbnail";
 import { px } from "../../transform/state";
-import { effectiveTransform, type BaseRawRenderOptions } from "../render-options";
+import { effectiveTransform, stickerLevel, type BaseRawRenderOptions } from "../render-options";
 import { YOUTUBE_EMBED_HEIGHT, YOUTUBE_EMBED_WIDTH } from "./config";
 import { HOST_NAMES } from "./frame-url";
 import { shownHost, type ShownHost } from "./shown-host";
@@ -61,6 +61,7 @@ export function StickerEmbedRaw(props: StickerEmbedRawProps): JSX.Element {
           data-sticker="embed"
           style={{
             position: "absolute",
+            "z-index": stickerLevel(base),
             transform: rotationMatrixString(transform()),
             left: px(box().x),
             top: px(box().y),

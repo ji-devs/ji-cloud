@@ -13,15 +13,19 @@ import { Playing } from "./playing";
 vi.mock(import("../../../../../../../lib/audio"), { spy: true });
 vi.mock(import("../../../../../../../lib/stage"), { spy: true });
 vi.mock("../../../../../../systems/stickers/stickers-raw", () => import("../../../../testing"));
-vi.mock("../../../../../../systems/collision/stickers-traces/pixels", () => ({ getHitIndex: vi.fn(), debugRenderHitTrace: vi.fn() }));
+vi.mock("../../../../../../systems/collision/stickers-traces/pixels", () => ({ getHitIndex: vi.fn() }));
 
 beforeEach(() => {
   document.elementFromPoint = () => null;
   vi.mocked(getResizeInfo).mockReturnValue({ ...getResizeInfo(), width: 1000, height: 1000 });
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   vi.mocked(audioMixer.playOneshot).mockImplementation(() => undefined);
   vi.mocked(getHitIndex).mockReset();
 });
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
 
 function open(): Base {
   const base = game({
@@ -43,10 +47,8 @@ it("shows the items that can be dragged only when all of them are measured", () 
   expect(shown()).toEqual(["none", "", "none"]);
   measure(sticker(0));
   expect(shown()).toEqual(["none", "", "none"]);
-  expect(getHitIndex).not.toHaveBeenCalled();
   measure(sticker(2));
   expect(shown()).toEqual(["block", "", "block"]);
-  expect(getHitIndex).toHaveBeenCalledTimes(2);
 });
 
 it("draws only the thumbnail of a YouTube embed", () => {
@@ -54,7 +56,7 @@ it("draws only the thumbnail of a YouTube embed", () => {
   expect(stickers().map(({ dataset }) => dataset["embedtags"])).toEqual(["thumbnail", "thumbnail", "thumbnail"]);
 });
 
-it("moves an item with the primary pointer only, and keeps the order of the items", async () => {
+it("moves an item with the primary pointer only, which lies over the others meanwhile", async () => {
   const base = open();
   measure(sticker(0));
   measure(sticker(2));
@@ -66,14 +68,14 @@ it("moves an item with the primary pointer only, and keeps the order of the item
   pointer("pointermove", 100, 0);
   expect(sticker(0).dataset["at"]).toBe("0.1 0");
   expect(stickers().map(({ textContent }) => textContent)).toEqual(["a", "b", "c"]);
-  expect(sticker(0).style.zIndex).toBe("");
+  expect(stickers().map(({ dataset }) => dataset["raised"])).toEqual(["true", undefined, "false"]);
   pointer("pointerup", 100, 0, window, false);
   await settle();
   expect(base.playReport.items.get(0)?.failed_tries).toBe(0);
   pointer("pointercancel", 100, 0);
   await settle();
   expect(base.playReport.items.get(0)?.failed_tries).toBe(1);
-  expect(sticker(0).dataset["at"]).toBe("0 0");
+  expect([sticker(0).dataset["at"], sticker(0).dataset["raised"]]).toEqual(["0 0", "false"]);
 });
 
 it("no longer looks like a button when it is placed", async () => {

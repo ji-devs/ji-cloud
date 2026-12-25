@@ -2,9 +2,6 @@
 //
 // Owns: entry/module/drag-drop/play/src/base/game/playing/dom.rs.
 // Consumers: ../../base.tsx. Cases: playing.test.tsx.
-//
-// Legacy behavior: playing/dom.rs:40-99 (PB-Q-drag-drop-09): the items keep the order of the module, so a dragged one goes
-// under the items after it.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Switch, untrack } from "solid-js";
 import { onCapture, onWindowCapture } from "../../../../../../../lib/listen";
@@ -24,8 +21,7 @@ export function Playing(props: { readonly game: Game }): JSX.Element {
   const state = createPlayState(untrack(() => props.game));
   const { base } = state.game;
 
-  // Legacy behavior: playing/dom.rs:24-31,60-64 (PB-Q-drag-drop-04): the items stay hidden until every one is measured, so
-  // one picture that cannot load keeps them all hidden.
+  // The items appear together, once every one is measured or cannot be loaded.
   const targetsReady = createMutable(false);
   const haveSizes = routedMemo(() => allInteractiveItemsHaveSizes(state));
   routedEffect(
@@ -79,7 +75,7 @@ function DraggableItem(props: DraggableItemProps): JSX.Element {
       return { ...stickerButtonStyle(!item.completed.signal()), display: targetsReady.signal() ? "block" : "none" };
     },
     ref: onCapture("pointerdown", (event) => {
-      if (event.isPrimary) startDrag(item, event.clientX, event.clientY);
+      if (event.isPrimary) startDrag(state.game, item, event.clientX, event.clientY);
     }),
   };
   return (
@@ -87,7 +83,7 @@ function DraggableItem(props: DraggableItemProps): JSX.Element {
       sticker={item.sticker}
       themeId={state.game.base.themeId}
       embedTags={PLAYER_EMBED_TAGS}
-      opts={{ size: item.size, transformOverride: item.currTransform.signal, mixin }}
+      opts={{ size: item.size, transformOverride: item.currTransform.signal, mixin, raised: item.dragging.signal, onLoadFailed: () => item.loadFailed.setNeq(true) }}
     />
   );
 }

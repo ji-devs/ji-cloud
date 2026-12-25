@@ -52,7 +52,7 @@ describe("image effects", () => {
     const ctx = { drawImage: vi.fn(), getImageData: vi.fn(() => pixels), clearRect: vi.fn(), putImageData: vi.fn() };
     const canvas = document.createElement("canvas");
     vi.spyOn(canvas, "getContext").mockReturnValue(ctx as never);
-    const effect = await createImageEffect({ id: ID, lib: "Global", kind: "png" } as never, canvas);
+    const effect = await createImageEffect({ id: ID, lib: "Global", kind: "png" } as never, { canvas });
     expect(images[0]?.src).toBe(`http://localhost:9000/test-bucket/media/global/${ID}/resized.png`);
     expect(images[0]?.crossOrigin).toBe("anonymous");
     expect([effect.width, effect.height, canvas.width, canvas.height]).toEqual([2, 1, 2, 1]);

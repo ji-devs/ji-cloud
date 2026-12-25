@@ -2,6 +2,7 @@
 //
 // Owns: entry/module/drag-drop/play/src/base/game/state.rs.
 // Consumers: ../base.tsx, hints, playing. Cases: hints/hints.test.tsx.
+import type { PlayOutcome } from "../../../../../../lib/audio";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import { createAudioSlot, type AudioSlot } from "../../../../../shell/play/audio-slot";
 import type { Phase } from "../../../../../groups/design/play/kind/base/game/hints/state";
@@ -10,8 +11,10 @@ import type { Base } from "../state";
 export interface Game {
   readonly base: Base;
   readonly phase: Mutable<Phase>;
-  /** The one item audio that plays: pressing another item stops it (PB-Q-drag-drop-25). */
+  /** The one sound that plays: pressing another item stops it. */
   readonly interactiveAudio: AudioSlot;
+  /** Settles when the audio of the item that was pressed last is over. */
+  itemAudioEnded: Promise<PlayOutcome>;
 }
 
 /** Game::new. */
@@ -20,5 +23,6 @@ export function createGame(base: Base): Game {
     base,
     phase: createMutable<Phase>(base.settings.hint === "Highlight" ? "ShowHints" : "Playing"),
     interactiveAudio: createAudioSlot(),
+    itemAudioEnded: Promise.resolve<PlayOutcome>("ended"),
   };
 }

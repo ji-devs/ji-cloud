@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { flush } from "solid-js";
 import type { DragDropContent } from "../../../../../../../contract/index";
 import { audioMixer } from "../../../../../../../lib/audio";
 import { postToJigPlayer } from "../../../../../../../lib/iframe";
 import { getTranslation2d } from "../../../../../../../lib/math/transform";
 import { getResizeInfo } from "../../../../../../../lib/stage";
 import { error as toastError } from "../../../../../../../ui/toasts/toasts";
-import { debugRenderHitTrace, getHitIndex } from "../../../../../../systems/collision/stickers-traces/pixels";
+import { getHitIndex } from "../../../../../../systems/collision/stickers-traces/pixels";
 import { AUDIO, game, item, placedAt, target } from "../../testing";
 import { createGame } from "../state";
 import { calculatePointCount, evaluate, setTargets, startDrag, tryEndDrag, tryMoveDrag } from "./actions";
@@ -15,31 +16,43 @@ vi.mock(import("../../../../../../../lib/audio"), { spy: true });
 vi.mock(import("../../../../../../../lib/iframe"), { spy: true });
 vi.mock(import("../../../../../../../lib/stage"), { spy: true });
 vi.mock("../../../../../../../ui/toasts/toasts");
-vi.mock("../../../../../../systems/collision/stickers-traces/pixels", () => ({ getHitIndex: vi.fn(), debugRenderHitTrace: vi.fn() }));
+vi.mock("../../../../../../systems/collision/stickers-traces/pixels", () => ({ getHitIndex: vi.fn() }));
 
 let sounds: string[] = [];
-let endSound: (() => void) | undefined;
+/** Every sound ends at once, unless it is held. */
+let holds = false;
+let endSounds: (() => void)[] = [];
 const drop = vi.fn();
 const name = (url: string): string => /(\w+)\.mp3/.exec(url)?.[1] ?? url;
 
 beforeEach(() => {
   sounds = [];
-  endSound = undefined;
+  holds = false;
+  endSounds = [];
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   document.elementFromPoint = () => null;
-  vi.mocked(audioMixer.play).mockImplementation(({ url }) => {
-    sounds.push(url.includes(AUDIO.id) ? "item" : name(url));
-    return { id: url, play: vi.fn(), pause: vi.fn(), drop };
+  vi.mocked(audioMixer.getRandomPositive).mockReturnValue("correct");
+  vi.mocked(audioMixer.playUntilEnded).mockImplementation(({ url }) => {
+    sounds.push(url.includes(AUDIO.id) ? "item" : url.includes("positive") ? "positive" : name(url));
+    let end: (outcome: "ended" | "dropped") => void = () => undefined;
+    const ended = new Promise<"ended" | "dropped">((resolve) => {
+      end = resolve;
+    });
+    if (holds) endSounds.push(() => end("ended"));
+    else end("ended");
+    return { handle: { id: url, play: vi.fn(), pause: vi.fn(), drop: () => (drop(), end("dropped")) }, ended };
   });
   vi.mocked(audioMixer.playOneshot).mockImplementation(({ url }) => void sounds.push(name(url)));
-  vi.mocked(audioMixer.playOneshotOnEnded).mockImplementation((_path, onEnded) => {
-    sounds.push("positive");
-    endSound = onEnded;
-  });
   vi.mocked(postToJigPlayer).mockReturnValue({ ok: true, value: undefined });
   vi.mocked(getResizeInfo).mockReturnValue({ ...getResizeInfo(), width: 1600, height: 900 });
   vi.mocked(getHitIndex).mockReturnValue(undefined);
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+const settle = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
 
 function play(content: Partial<DragDropContent>): PlayState {
   const state = createPlayState(createGame(game(content)));
@@ -54,12 +67,12 @@ function itemAt(state: PlayState, at: number): InteractiveItem {
 const place = (interactive: InteractiveItem) => getTranslation2d(interactive.currTransform.get());
 async function dropOn(state: PlayState, at: number, trace: number | undefined): Promise<void> {
   const interactive = itemAt(state, at);
-  startDrag(interactive, 100, 100);
+  startDrag(state.game, interactive, 100, 100);
   tryMoveDrag(interactive, 180, 100);
   vi.mocked(getHitIndex).mockReturnValue(trace);
   expect(tryEndDrag(interactive)).toBe(true);
   evaluate(state, at, interactive);
-  await Promise.resolve();
+  await settle();
 }
 const sent = (): unknown[] => vi.mocked(postToJigPlayer).mock.calls.map(([message]) => message);
 
@@ -68,7 +81,7 @@ const TWO = { items: [item("a", "Interactive", -0.2, 0.1), item("b", "Interactiv
 it("follows the pointer only from 20 px on, and then makes up for the whole way", () => {
   const state = play(TWO);
   const dragged = itemAt(state, 0);
-  startDrag(dragged, 800, 450);
+  startDrag(state.game, dragged, 800, 450);
   tryMoveDrag(dragged, 812, 450);
   expect(place(dragged)).toEqual([-0.2, 0.1]);
   tryMoveDrag(dragged, 819, 450);
@@ -81,8 +94,9 @@ it("follows the pointer only from 20 px on, and then makes up for the whole way"
 });
 
 it("counts the way in both directions together, exactly 20 px being enough", () => {
-  const dragged = itemAt(play(TWO), 0);
-  startDrag(dragged, 0, 0);
+  const state = play(TWO);
+  const dragged = itemAt(state, 0);
+  startDrag(state.game, dragged, 0, 0);
   tryMoveDrag(dragged, 12, 15);
   expect(dragged.dragMoved).toBe(false);
   tryMoveDrag(dragged, 12, 16);
@@ -92,13 +106,13 @@ it("counts the way in both directions together, exactly 20 px being enough", () 
 it("plays the item's audio for a press without a drag, which is no try, and stops the one before", () => {
   const withAudio = { Interactive: { audio: AUDIO, target_transform: null } };
   const state = play({ items: [item("a", withAudio), item("b", withAudio)], item_targets: [target(0, 0)] });
-  startDrag(itemAt(state, 0), 0, 0);
+  startDrag(state.game, itemAt(state, 0), 0, 0);
   tryMoveDrag(itemAt(state, 0), 15, 0);
   expect(tryEndDrag(itemAt(state, 0))).toBe(false);
   expect(tryEndDrag(itemAt(state, 0))).toBe(false);
   expect(sounds).toEqual(["item"]);
   expect(drop).not.toHaveBeenCalled();
-  startDrag(itemAt(state, 1), 0, 0);
+  startDrag(state.game, itemAt(state, 1), 0, 0);
   expect(drop).toHaveBeenCalledTimes(1);
   expect(sent()).toEqual([]);
 });
@@ -107,7 +121,7 @@ it("starts each drag with a new threshold", async () => {
   const state = play(TWO);
   await dropOn(state, 0, undefined);
   const dragged = itemAt(state, 0);
-  startDrag(dragged, 0, 0);
+  startDrag(state.game, dragged, 0, 0);
   tryMoveDrag(dragged, 19, 0);
   expect(place(dragged)).toEqual([-0.2, 0.1]);
 });
@@ -116,7 +130,7 @@ it.each([
   ["no area", undefined],
   ["another item's area", 1],
   ["an index that no area has", 77],
-])("sends an item dropped on %s back at once", async (_name, trace) => {
+])("sends an item dropped on %s back", async (_name, trace) => {
   const state = play(TWO);
   await dropOn(state, 0, trace);
   expect(place(itemAt(state, 0))).toEqual([-0.2, 0.1]);
@@ -126,21 +140,10 @@ it.each([
   expect(state.game.base.playReport.items.get(0)).toEqual({ failed_tries: 1 });
 });
 
-it("leaves the area that was hit in red on the page in a local build, also when the item does not belong there", async () => {
-  const state = play(TWO);
-  const traces = state.game.base.targetAreas.map(({ trace }) => trace);
-  await dropOn(state, 0, undefined);
-  expect(debugRenderHitTrace).not.toHaveBeenCalled();
-  await dropOn(state, 0, 1);
-  await dropOn(state, 0, 0);
-  expect(vi.mocked(debugRenderHitTrace).mock.calls).toEqual([[1, traces], [0, traces]]);
-  expect(sounds).toEqual(["wrong", "wrong", "correct"]);
-});
-
 it("decides after the event, by the box of the item where it was dropped", async () => {
   const state = play(TWO);
   const dragged = itemAt(state, 0);
-  startDrag(dragged, 0, 0);
+  startDrag(state.game, dragged, 0, 0);
   tryMoveDrag(dragged, 160, 0);
   tryEndDrag(dragged);
   evaluate(state, 0, dragged);
@@ -161,84 +164,146 @@ it("puts an item on the teacher's place when the area is for it alone, without i
   expect(itemAt(state, 0).completed.get()).toBe(true);
   expect(sounds).toEqual(["correct"]);
   expect(sent()).toEqual([{ AddPoints: 2 }]);
-  startDrag(itemAt(state, 0), 0, 0);
+  startDrag(state.game, itemAt(state, 0), 0, 0);
   tryMoveDrag(itemAt(state, 0), 200, 0);
   expect(place(itemAt(state, 0))).toEqual([0.4, 0.3]);
 });
 
-it("leaves an item where it was dropped when the area is for several", async () => {
+it("leaves an item where it was dropped when the area is for several, but not over its edge", async () => {
   const state = play({ ...TWO, item_targets: [target(0, 0), target(1, 0)] });
   await dropOn(state, 0, 0);
   expect(place(itemAt(state, 0))[0]).toBeCloseTo(-0.2 + 80 / 1600);
   expect(place(itemAt(state, 0))[1]).toBeCloseTo(0.1);
+  vi.mocked(getHitIndex).mockReturnValueOnce(0).mockReturnValueOnce(undefined);
+  evaluate(state, 1, itemAt(state, 1));
+  await settle();
+  expect(place(itemAt(state, 1))).toEqual([0.4, 0.3]);
 });
 
-it("gives a point less for each failed try, and then still sends 0", async () => {
-  expect([0, 1, 2, 5].map(calculatePointCount)).toEqual([2, 1, 0, 0]);
+it("puts a letter on the teacher's place also when others fit there", async () => {
+  const state = play({ ...TWO, mode: "WordBuilder", item_targets: [target(0, 0), target(1, 0)] });
+  await dropOn(state, 0, 0);
+  expect(place(itemAt(state, 0))).toEqual([0.4, 0.3]);
+});
+
+it("glides back, unless it is pressed again", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.useFakeTimers();
   const state = play(TWO);
+  const dragged = itemAt(state, 0);
+  const dropAway = async (): Promise<void> => {
+    startDrag(state.game, dragged, 0, 0);
+    tryMoveDrag(dragged, 800, 0);
+    tryEndDrag(dragged);
+    evaluate(state, 0, dragged);
+    await Promise.resolve();
+  };
+  await dropAway();
+  vi.advanceTimersByTime(100);
+  const [x = 0] = place(dragged);
+  expect(x > -0.2 && x < 0.3).toBe(true);
+  vi.advanceTimersByTime(300);
+  expect(place(dragged)).toEqual([-0.2, 0.1]);
+  await dropAway();
+  vi.advanceTimersByTime(100);
+  const held = place(dragged);
+  startDrag(state.game, dragged, 0, 0);
+  vi.advanceTimersByTime(300);
+  expect(place(dragged)).toEqual(held);
+});
+
+it("gives a point less for each failed try, and then none", async () => {
+  expect([0, 1, 2, 5].map(calculatePointCount)).toEqual([2, 1, 0, 0]);
+  const state = play({ ...TWO, items: [...TWO.items, item("c", "Interactive")], item_targets: [...TWO.item_targets, target(2, 2)] });
+  await dropOn(state, 1, undefined);
+  await dropOn(state, 1, 1);
   for (const trace of [undefined, 1, 2, 0]) await dropOn(state, 0, trace);
-  expect(sent()).toEqual([{ AddPoints: 0 }]);
+  expect(sent()).toEqual([{ AddPoints: 1 }]);
   expect(state.game.base.playReport.items.get(0)).toEqual({ failed_tries: 3 });
 });
 
 const REPORT = { AddCodeSessionInfo: { DragDrop: expect.objectContaining({ items: expect.any(Map) }) } };
+const WITH_AUDIO = { Interactive: { audio: AUDIO, target_transform: null } };
 
-it("ends with the JIG's sound instead of the drop's, then the report, then the feedback", async () => {
+it("lets the item's audio end before the sound of a right drop, and stops it at a wrong one", async () => {
+  holds = true;
+  const state = play({ items: [item("a", WITH_AUDIO), item("b", WITH_AUDIO)], item_targets: [target(0, 0), target(1, 1)] });
+  await dropOn(state, 0, undefined);
+  expect([sounds, drop.mock.calls.length]).toEqual([["item", "wrong"], 1]);
+  await dropOn(state, 0, 0);
+  expect(sounds.slice(2)).toEqual(["item"]);
+  endSounds.at(-1)?.();
+  await settle();
+  expect(sounds.slice(2)).toEqual(["item", "correct"]);
+});
+
+it("ends with every sound to its end, and then the feedback; the report goes at once", async () => {
   const feedback = { text: "Bravo", audio: null };
-  const state = play({ ...TWO, feedback });
+  const state = play({ ...TWO, items: [item("a", WITH_AUDIO), item("b", "Interactive")], feedback });
   const { base } = state.game;
   await dropOn(state, 1, undefined);
   await dropOn(state, 1, 1);
+  holds = true;
   await dropOn(state, 0, 0);
-  expect(sounds).toEqual(["wrong", "correct", "positive"]);
-  expect(sent()).toEqual([{ AddPoints: 1 }, { AddPoints: 2 }]);
-  expect(base.feedback.get()).toBeNull();
-  endSound?.();
-  expect(sent()[2]).toEqual(REPORT);
+  expect(sent()).toEqual([{ AddPoints: 1 }, { AddPoints: 2 }, REPORT]);
+  for (const now of [["item"], ["item", "correct"], ["item", "correct", "positive"]]) {
+    expect([sounds.slice(2), base.feedback.get()]).toEqual([now, null]);
+    endSounds.shift()?.();
+    await settle();
+  }
   expect(toastError).not.toHaveBeenCalled();
   expect(base.playReport.items).toEqual(new Map([[0, { failed_tries: 0 }], [1, { failed_tries: 1 }]]));
   expect(base.feedback.get()).toEqual(feedback);
   expect(base.playPhase.get()).toBe("Playing");
 });
 
-it("without feedback moves on at once, also when the report could not be sent; an item without a target does not count", async () => {
+it("without feedback waits a second, also when the report could not be sent; an item without a target does not count", async () => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "info").mockImplementation(() => undefined);
   const state = play({ ...TWO, item_targets: [target(0, 0)] });
+  setTargets(state);
   await dropOn(state, 1, 0);
   expect(sounds).toEqual(["wrong"]);
-  await dropOn(state, 0, 0);
   vi.mocked(postToJigPlayer).mockReturnValue({ ok: false, error: "no player" } as never);
-  endSound?.();
+  vi.mocked(getHitIndex).mockReturnValue(0);
+  vi.useFakeTimers();
+  evaluate(state, 0, itemAt(state, 0));
+  await vi.advanceTimersByTimeAsync(999);
   expect(toastError).toHaveBeenCalledExactlyOnceWith("Error saving progress");
+  expect(state.game.base.playPhase.get()).toBe("Playing");
+  await vi.advanceTimersByTimeAsync(1);
   expect(state.game.base.playPhase.get()).toEqual({ Ending: "Next" });
-  expect(state.game.base.feedback.get()).toBeNull();
+  expect([state.game.base.feedback.get(), [...state.game.base.playReport.items.keys()]]).toEqual([null, [0]]);
 });
 
-it("is wrong everywhere for a module that only has the older target_transform", async () => {
+it("finds the areas of an older module by where its items were placed", async () => {
   const kind = { Interactive: { audio: null, target_transform: placedAt(0.4, 0.3) } };
-  const state = play({ items: [item("a", kind)] });
-  await dropOn(state, 0, 0);
-  expect(sounds).toEqual(["wrong"]);
-});
-
-it("can never be finished when an item's area was deleted", async () => {
-  const state = play({ ...TWO, item_targets: [target(0, 9), target(1, 1)] });
-  await dropOn(state, 1, 1);
-  await dropOn(state, 0, 0);
-  expect(sounds).toEqual(["correct", "wrong"]);
-});
-
-it("looks up each item's older target, or its own place, once all are measured", () => {
-  const kind = { Interactive: { audio: null, target_transform: placedAt(0.4, 0.3) } };
-  const state = play({ items: [item("s", "Static"), item("a", kind), item("b", "Interactive", 0.1, 0.2)] });
+  const state = play({ items: [item("s", "Static"), item("a", kind), item("b", "Interactive")] });
+  vi.mocked(getHitIndex).mockReturnValue(2);
   setTargets(state);
-  expect(vi.mocked(getHitIndex).mock.calls.map(([source]) => source.transformOverride)).toEqual([placedAt(0.4, 0.3), placedAt(0.1, 0.2)]);
+  expect(vi.mocked(getHitIndex).mock.calls.map(([source]) => source.transformOverride)).toEqual([placedAt(0.4, 0.3)]);
+  expect(state.game.base.itemTargets).toEqual([target(1, 2)]);
+  await dropOn(state, 1, 2);
+  expect(sounds).toEqual(["correct", "positive"]);
 });
 
-it("waits for the size of every item that can be dragged, and for none when there is none", () => {
+it("ends without an item whose area was deleted, or whose picture cannot be loaded", async () => {
+  const deleted = play({ ...TWO, item_targets: [target(0, 9), target(1, 1)] });
+  await dropOn(deleted, 1, 1);
+  const broken = play(TWO);
+  itemAt(broken, 0).loadFailed.set(true);
+  await dropOn(broken, 1, 1);
+  expect(sounds).toEqual(["correct", "positive", "correct", "positive"]);
+});
+
+
+it("waits for the size of every item that can be dragged and loaded, and for none when there is none", () => {
   const state = createPlayState(createGame(game(TWO)));
   expect(allInteractiveItemsHaveSizes(state)).toBe(false);
   itemAt(state, 0).size.set([1, 1]);
+  expect(allInteractiveItemsHaveSizes(state)).toBe(false);
+  itemAt(state, 1).loadFailed.set(true);
+  flush();
+  expect(allInteractiveItemsHaveSizes(state)).toBe(true);
   expect(allInteractiveItemsHaveSizes(createPlayState(createGame(game({ items: [item("s", "Static")] }))))).toBe(true);
 });
