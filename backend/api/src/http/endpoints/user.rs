@@ -120,6 +120,9 @@ async fn send_welcome_jigzi_email(
     Ok(())
 }
 
+/// What an email calls somebody who has not finished signing up, and so has no name yet.
+const NAMELESS: &str = "there";
+
 #[instrument(skip(txn, email_address, mail))]
 async fn send_password_email(
     txn: &mut PgConnection,
@@ -140,9 +143,10 @@ async fn send_password_email(
         .await
         .into_anyhow()?;
 
-        let first_name = db::user::get_given_name(&mut *txn, user_id)
+        let first_name = db::user::find_given_name(&mut *txn, user_id)
             .await
-            .into_anyhow()?;
+            .into_anyhow()?
+            .unwrap_or_else(|| NAMELESS.to_owned());
 
         let template = mail
             .password_reset_template()
@@ -211,6 +215,18 @@ async fn hash_password(pass: String) -> anyhow::Result<String> {
     Ok(pass_hash)
 }
 
+/// Whether an email can be sent there at all: something before the `@`, and a site with a dot after it.
+fn is_email_address(email: &str) -> bool {
+    let Some((name, site)) = email.split_once('@') else {
+        return false;
+    };
+    !name.is_empty()
+        && !email.chars().any(char::is_whitespace)
+        && !site.contains('@')
+        && site.contains('.')
+        && site.split('.').all(|part| !part.is_empty())
+}
+
 /// Create a user
 #[instrument(skip_all)]
 async fn create_user(
@@ -225,9 +241,12 @@ async fn create_user(
         return Err(anyhow::anyhow!("properly handle empty password error").into());
     }
 
-    let mut txn = db.begin().await.into_anyhow()?;
-
     let email = req.email.to_lowercase();
+    if !is_email_address(&email) {
+        return Err(error::Register::InvalidEmail);
+    }
+
+    let mut txn = db.begin().await.into_anyhow()?;
 
     // FIXME simplify these queries
     let exists_basic = sqlx::query!(
@@ -1428,4 +1447,28 @@ pub fn configure(cfg: &mut ServiceConfig) {
         <Unfollow as ApiEndpoint>::Path::PATH,
         Unfollow::METHOD.route().to(public_user::unfollow),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_email_address;
+
+    #[test]
+    fn email_addresses() {
+        for email in ["a@b.co", "a.b+c@mail.site.co.il", "a/b@example.com"] {
+            assert!(is_email_address(email), "{email}");
+        }
+        for email in [
+            "",
+            "@",
+            "name@",
+            "@site.org",
+            "name@site",
+            "name@site..org",
+            "a b@c.org",
+            "a@b@c.org",
+        ] {
+            assert!(!is_email_address(email), "{email}");
+        }
+    }
 }
