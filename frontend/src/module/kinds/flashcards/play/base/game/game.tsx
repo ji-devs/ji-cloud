@@ -27,7 +27,7 @@ export function GameView(props: GameViewProps): JSX.Element {
     game.audio.set(undefined);
   });
   // The face-up card's audio, for every new pair and whenever the play phase is set, also to the same value.
-  // Legacy behavior: entry/module/flashcards/play/src/base/game/dom.rs:20-30 (PB-Q-flashcards-32): only while playing, so
+  // Only while playing, so
   // never in the preview of the editor.
   routedEffect(
     (): { readonly audio: Audio | null } => {

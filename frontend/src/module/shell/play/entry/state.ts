@@ -29,7 +29,7 @@ import type {
 import { assetIdType } from "../../../../lib/asset-id";
 import { createAsyncLoader } from "../../../../lib/async-loader";
 import { audioMixer } from "../../../../lib/audio";
-import { panic, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { panic, unwrapOkJi } from "../../../../lib/crash";
 import { shouldGetIframeData } from "../../../../lib/iframe";
 import type { BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
@@ -194,12 +194,7 @@ function standInJig(): JigResponse {
  */
 function draftOrLiveFromUrl(): DraftOrLive {
   const param = getParam("draft_or_live");
-  let draftOrLive: DraftOrLive = "live";
-  if (param === "draft" || param === "live") draftOrLive = param;
-  // Legacy behavior: components/src/module/_common/play/entry/state.rs:88 (PB-C10-draft-or-live-typo-panic): any other
-  // value crashes instead of playing the live module.
-  else if (param !== null) unwrapOkJi({ ok: false, error: `Can't create DraftFroLive from "${param}"` });
-  return isParamBool("draft") ? "draft" : draftOrLive;
+  return param === "draft" || isParamBool("draft") ? "draft" : "live";
 }
 
 /** Without authentication, as every player request. A failed request is undefined. */
@@ -270,16 +265,19 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
     });
   };
 
+  const stableIdOf = (asset: Asset): StableModuleId => {
+    const module = findLiteModule(asset, moduleId);
+    if (module !== undefined) assertSameModule(module, moduleId);
+    // The stand-in JIG has no modules.
+    return module?.stable_id ?? (skipLoadJig ? moduleId : panic("module not found in its jig"));
+  };
+
   const waitForRaw = (asset: Asset): void => {
     phase.set({
       kind: "WaitingIframeRaw",
       onRaw: (raw) => {
         loader.load(async (run) => {
-          // Legacy behavior: components/src/module/_common/play/entry/state.rs:263 (PB-Q-base-42): a module that is not
-          // in its asset crashes here with unwrap_ji, and also for the stand-in JIG.
-          const module = unwrapJi(findLiteModule(asset, moduleId));
-          assertSameModule(module, moduleId);
-          const base = await run(init(asset, module.stable_id, raw, "IframeData"));
+          const base = await run(init(asset, stableIdOf(asset), raw, "IframeData"));
           phase.set({ kind: "Ready", ready: { base, jigPlayer: false, fontFamilies: fontsOf(raw) } });
           startPlayback(base);
         });
@@ -304,11 +302,7 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
       raw = unwrapOkJi(kind.body.tryFromBody(resp.value.module.body));
     }
 
-    const module = findLiteModule(asset, moduleId);
-    if (module !== undefined) assertSameModule(module, moduleId);
-    // The stand-in JIG has no modules.
-    const stableModuleId = module?.stable_id ?? (skipLoadJig ? moduleId : panic("module not found in its jig"));
-    const base = await run(init(asset, stableModuleId, raw, direct !== undefined ? "ForceRaw" : "Load"));
+    const base = await run(init(asset, stableIdOf(asset), raw, direct !== undefined ? "ForceRaw" : "Load"));
     phase.set({ kind: "Ready", ready: { base, jigPlayer: direct === undefined, fontFamilies: fontsOf(raw) } });
   });
 

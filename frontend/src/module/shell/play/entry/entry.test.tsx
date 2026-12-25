@@ -134,14 +134,12 @@ it("shows no module and posts nothing before the stage has a size", () => {
   expect(sent).toEqual([{}, NO_ASSIST]);
 });
 
-it("without a JIG player it posts no ready message and no Start and stays in PreStart", () => {
+it("without a JIG player it posts no ready message and no Start, and plays", () => {
   const base = mount({}, { jigPlayer: false });
   playButton()?.click();
   flush();
   expect(sent).toEqual([NO_ASSIST]);
-  expect(base.playPhase.get()).toBe("PreStart");
-  receive({ data: { ModuleAssistDone: "Instructions" } });
-  expect(base.playPhase.get()).toBe("PreStart");
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("ModuleAssistDone starts the play once; later it is the kind's; navigation is the kind's", () => {
@@ -243,7 +241,7 @@ it("forwards an arrow key and starts on a click also when an inner element stops
   button?.addEventListener("click", (event) => event.stopPropagation());
   button?.click();
   flush();
-  expect(base.playPhase.get()).toBe("PreStart");
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("while loading it shows an empty block; waiting for preview data it posts ready and reads the data", () => {
