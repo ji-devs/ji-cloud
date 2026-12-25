@@ -55,7 +55,7 @@ it("turns a trace both ways", () => {
 
 it("draws nothing for a trace without a box", () => {
   const { ctx, calls } = recorder();
-  drawTrace(ctx, DESKTOP, trace({ Path: [[0.1, 0.1]] }), "red");
+  drawTrace(ctx, DESKTOP, trace({ Path: [] }), "red");
   expect(calls).toEqual([]);
 });
 

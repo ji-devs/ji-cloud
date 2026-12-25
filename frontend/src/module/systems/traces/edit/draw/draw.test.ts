@@ -46,10 +46,15 @@ it.each(STAGES)("keeps a drawing relative to its box on a %s", (_name, info) => 
 
 it("cancels a drawing narrower or lower than 0.02 of the stage", () => {
   const cancelled = (width: number, height: number): boolean => {
-    const { onFinished } = draw([[0.2, 0.2], [0.2, 0.2], [0.2 + width, 0.2 + height]]);
+    const { onFinished } = draw([[0.2, 0.2], [0.2 + width, 0.2], [0.2 + width, 0.2 + height]]);
     return onFinished.mock.calls.length === 1 && onFinished.mock.lastCall?.[0] === null;
   };
   expect([cancelled(0.01, 0.3), cancelled(0.019, 0.3), cancelled(0.3, 0.019), cancelled(0, 0), cancelled(0.021, 0.021)]).toEqual([true, true, true, true, false]);
+});
+
+it("cancels a drawing that is one straight line, there and back", () => {
+  const { onFinished } = draw([[0.2, 0.2], [0.3, 0.3], [0.5, 0.501], [0.25, 0.25]]);
+  expect(onFinished.mock.calls).toEqual([[null]]);
 });
 
 it("does nothing when a pointer that did not draw goes up or moves", () => {

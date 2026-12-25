@@ -180,14 +180,14 @@ it("says the question once when the activity starts, through the player when the
   expect(mock.post.mock.calls).toEqual([[{ ModuleAssist: [{ text: undefined, audio: AUDIO, always_show: false }, "InActivity"] }]]);
 });
 
-it("says a found answer's label again after a resize while it shows, not after it ended", () => {
+it("keeps a found answer's label after a resize, without its sound again", () => {
   open({ questions: [question({ traces: [ellipse({ text: "Cat", audio: AUDIO }), ellipse()] })] });
   clickOn(shapes()[0]);
   endSound();
   expect([bubbles(), heard()]).toEqual([["Cat"], ["good", AUDIO.id]]);
   setResizeInfo({ ...getResizeInfo(), width: 800 });
   flush();
-  expect([bubbles(), heard()]).toEqual([["Cat"], ["good", AUDIO.id, AUDIO.id]]);
+  expect([bubbles(), heard()]).toEqual([["Cat"], ["good", AUDIO.id]]);
 });
 
 it("ends the bubble of an answer with its audio", () => {
