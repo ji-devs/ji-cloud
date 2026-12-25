@@ -49,10 +49,9 @@ export function PlanActions(props: PlanActionsProps): JSX.Element {
   };
   const activePlan = (): PlanType | null => (isActive ? planType() : null);
   // Without a plan type it shows too (plan_info.rs:324-328).
-  // Legacy behavior: a paused annual plan or trial has no button to resume it (plan_info.rs:320-331, PB-Q-user-account-57).
   const canPause = (): boolean => {
     const now = planType();
-    return !plan.isTrial && (isActive || isPaused) && (now === null || planOf(now).interval === "Monthly");
+    return isActive && !plan.isTrial && (now === null || planOf(now).interval === "Monthly");
   };
   return (
     <>
@@ -62,7 +61,7 @@ export function PlanActions(props: PlanActionsProps): JSX.Element {
       <Show when={activePlan()} keyed>
         {(now) => <Upgrade state={state} plan={plan} planType={now} />}
       </Show>
-      <Show when={canPause()}>
+      <Show when={isPaused || canPause()}>
         <ActionButton text={isPaused ? STR_RESUME : STR_PAUSE} onClick={() => void togglePaused(state, isPaused)} />
       </Show>
     </>

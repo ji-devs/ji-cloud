@@ -88,9 +88,9 @@ export function switchToBasicAuth(state: SettingsState): void {
   });
 }
 
-/** Asked for once a plan shows, and again with every new plan until there is a link. */
+/** Asked for once a plan shows, and again with every new plan until there is a link. Only a customer of Stripe has one. */
 export function loadPortalLink(state: SettingsState): void {
-  if (state.portalLink.get() !== null) return;
+  if (state.portalLink.get() !== null || state.planInfo.get()?.isStripeCustomer !== true) return;
   load(state, async (run, client) => {
     const link = toastOnBillingErr(await run(client.withAuth("billing.CreateCustomerPortalLink", {})));
     if (link.ok) state.portalLink.set(link.value);
@@ -111,14 +111,12 @@ export function changeTo(state: SettingsState, planType: PlanType): void {
   });
 }
 
-/**
- * Legacy behavior: the plan shows the new status at once and keeps it, with the notice, also when the request fails
- * (settings/actions.rs:147-180, PB-Q-user-account-21).
- */
 export function setPaused(state: SettingsState, paused: boolean): void {
   load(state, async (run, client) => {
+    const answer = toastOnBillingErr(await run(client.withAuth("billing.UpdateSubscriptionPaused", {}, { paused })));
+    if (!answer.ok) return;
+    // One step with the notice: the new plan can ask for the portal link, which cancels this task.
     state.planInfo.update((plan) => (plan === null ? null : { ...plan, status: paused ? "Paused" : "Active" }));
-    toastOnBillingErr(await run(client.withAuth("billing.UpdateSubscriptionPaused", {}, { paused })));
     notice(paused ? STR_PAUSED : STR_RESUMED);
   });
 }

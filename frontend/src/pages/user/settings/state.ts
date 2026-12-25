@@ -29,6 +29,8 @@ export interface PlanInfo {
   readonly price: number;
   readonly coupon: AppliedCoupon | null;
   readonly currentPeriodEnd: string;
+  /** Plans that nobody pays for have no customer at Stripe. */
+  readonly isStripeCustomer: boolean;
 }
 
 /** Null without a subscription, or for a member who may not see the school's account (the TryFrom of actions.rs). */
@@ -44,6 +46,7 @@ export function planInfoOf(account: Account | null, owner: PlanInfo["owner"]): P
     price: subscription.price,
     coupon: subscription.applied_coupon,
     currentPeriodEnd: subscription.current_period_end,
+    isStripeCustomer: account?.stripe_customer_id !== undefined,
   };
 }
 

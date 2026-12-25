@@ -310,20 +310,21 @@ it("a refused change shows its error and reads nothing again", async () => {
 });
 
 it.each([
-  [[204] as const, ["notice: Subscription paused"]],
-  [[501, { Service: { DisabledService: "Stripe" } }] as const, ["error: Error: Stripe", "notice: Subscription paused"]],
-])("pausing answered %o marks the plan paused either way (PB-Q-user-account-21)", async (answer, toasts) => {
+  [[204] as const, ["notice: Subscription paused"], "Expired on", "Resume subscription"],
+  [[501, { Service: { DisabledService: "Stripe" } }] as const, ["error: Error: Stripe"], "Renews on", "Pause subscription"],
+])("pausing answered %o", async (answer, toasts, label, button) => {
   answers[PAUSE] = answer;
   await open(subscriber());
   clickButton("Pause subscription");
   clickButton("Pause");
   await settle();
   expect(sent.at(-1)).toMatchObject({ request: PAUSE, body: '{"paused":true}' });
-  expect([mocks.toasts, slot("plan-renewal-label"), buttons()]).toEqual([toasts, "Expired on", ["Resume subscription"]]);
-  expect(document.querySelector('[data-testid="settings.pausedPill"]')?.textContent.trim()).toBe("Paused");
+  expect([mocks.toasts, slot("plan-renewal-label")]).toEqual([toasts, label]);
+  expect(buttons()).toContain(button);
+  expect(document.querySelector('[data-testid="settings.pausedPill"]') !== null).toBe(answer[0] === 204);
 });
 
-it("without a portal link, pausing asks for it again, which cancels the pause's own answer (PB-Q-user-account-23)", async () => {
+it("without a portal link, a pause still says that it worked", async () => {
   answers[PORTAL] = [501, { Service: { DisabledService: "Stripe" } }];
   answers[PAUSE] = [204];
   await open(subscriber());
@@ -331,7 +332,23 @@ it("without a portal link, pausing asks for it again, which cancels the pause's 
   clickButton("Pause");
   await settle();
   expect(requests(sent).slice(4)).toEqual([PAUSE, PORTAL]);
-  expect(mocks.toasts).toEqual(["error: Error: Stripe", "error: Error: Stripe"]);
+  expect(mocks.toasts).toEqual(["error: Error: Stripe", "notice: Subscription paused", "error: Error: Stripe"]);
+});
+
+it.each([
+  ["an annual plan", { is_trial: false }, "individual-basic-annually"],
+  ["a trial", { is_trial: true }, "individual-basic-monthly"],
+] as const)("%s that is paused can be resumed", async (_what, subscription, plan_type) => {
+  answers[ACCOUNT] = [200, { account: makeAccount({ status: "Paused", ...subscription }) }];
+  await open({ account_summary: makeSummary({ plan_type }) });
+  expect(buttons()).toEqual(["Resume subscription"]);
+});
+
+it("a plan without a customer at Stripe does not ask for the portal link", async () => {
+  const { stripe_customer_id: _customer, ...account } = makeAccount({});
+  answers[ACCOUNT] = [200, { account }];
+  await open(subscriber());
+  expect(requests(sent)).toEqual([PROFILE, METADATA, ACCOUNT]);
 });
 
 it("offers a school's admin the larger plans; a no clears the choice", async () => {
