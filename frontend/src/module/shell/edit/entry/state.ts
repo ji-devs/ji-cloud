@@ -96,6 +96,7 @@ async function loadDraftAsset(client: Client, assetId: AssetId): Promise<Asset |
   return resp.ok ? { course: resp.value } : undefined;
 }
 
+/** A new cover, resource cover or tracing activity: their kinds have no mode that the author chooses first. */
 function isContentMissing<RawData, Mode, Step>(body: BodyExt<RawData, Mode, Step>, raw: RawData): boolean {
   return !body.isLegacy && !body.requiresChooseMode(raw) && body.getTheme(raw) === undefined;
 }
@@ -137,7 +138,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       raw = unwrapOkJi(body.tryFromBody(resp.value.module.body));
       source = "Load";
     }
-    // A cover has no mode to choose, so a new one starts here, and there is nothing before it to go back to with Undo.
+    // Without a mode to choose a new activity starts here, and there is nothing before it to go back to with Undo.
     const isNew = isContentMissing(body, raw);
     if (isNew) raw = body.newWithModeAndTheme(body.modes.default, assetTheme(asset));
 
@@ -148,7 +149,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       keepSteps(body),
     );
     state.history = history;
-    // Saved at once: what the author sees is the cover, also when nothing is changed.
+    // Saved at once: what the author sees is what the JIG has, also when nothing is changed.
     if (isNew) history.saveCurrentModify(() => undefined);
 
     if (body.requiresChooseMode(raw)) {
