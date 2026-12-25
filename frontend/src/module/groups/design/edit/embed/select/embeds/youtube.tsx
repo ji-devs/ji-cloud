@@ -19,7 +19,7 @@ export interface YoutubeOptionsProps<T> {
   youtube: PartialVideoEmbed;
 }
 
-/** While the link is wrong the checkbox is gone, but the times of a clip stay. */
+/** Only with a good link: without one there is no video to clip. */
 export function YoutubeOptions<T>(props: YoutubeOptionsProps<T>): JSX.Element {
   const { state, youtube } = untrack(() => ({ ...props }));
   const time = (label: string, testId: string, at: Mutable<number | null>): JSX.Element => (
@@ -28,14 +28,14 @@ export function YoutubeOptions<T>(props: YoutubeOptionsProps<T>): JSX.Element {
     </InputWrapper>
   );
   return (
-    <div>
-      <Show when={youtube.url.signal() !== null}>
+    <Show when={youtube.url.signal() !== null}>
+      <div>
         <InputCheckbox label="Clip video" checked={youtube.clip.signal()} onToggle={({ value }) => setClip(state, youtube, value)} host={{ "data-testid": "embedSelect.clip" }} />
-      </Show>
-      <Show when={youtube.clip.signal()}>
-        {time("Start time", "embedSelect.start", youtube.startAt)}
-        {time("End time", "embedSelect.end", youtube.endAt)}
-      </Show>
-    </div>
+        <Show when={youtube.clip.signal()}>
+          {time("Start time", "embedSelect.start", youtube.startAt)}
+          {time("End time", "embedSelect.end", youtube.endAt)}
+        </Show>
+      </div>
+    </Show>
   );
 }

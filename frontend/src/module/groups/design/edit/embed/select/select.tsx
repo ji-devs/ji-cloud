@@ -6,17 +6,17 @@ import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
 import { createMutable } from "../../../../../../lib/mutable";
-import { emitted, routedMemo } from "../../../../../../lib/routed";
+import { emitted, routedEffect, routedMemo } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../../ui/fa-icon/fa-icon";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import { InputWrapper } from "../../../../../../ui/input-wrapper/input-wrapper";
 import type { PartialEmbedHost } from "../../../../../systems/stickers/embed/types/types";
-import { deleteEmbed, hostType, toggleHost } from "./actions";
+import { chooseHost, deleteEmbed, followEmbed, goBack } from "./actions";
 import { LinkInput } from "./embeds/link-input";
 import { YoutubeOptions } from "./embeds/youtube";
 import styles from "./select.module.css";
-import { HOST_DISPLAY_NAMES, HOST_IMAGE_NAMES, type EmbedHostType, type EmbedSelectState } from "./state";
+import { HOST_DISPLAY_NAMES, HOST_IMAGE_NAMES, hostType, type EmbedHostType, type EmbedSelectState } from "./state";
 
 const STR_SELECT_TITLE = "Click to embed:";
 const STR_DELETE = "Delete";
@@ -34,8 +34,13 @@ export function EmbedSelect<T>(props: EmbedSelectProps<T>): JSX.Element {
   const state = untrack(() => props.state);
   const shown = routedMemo<Shown>(() => {
     const host = state.host.signal();
-    return host === null ? { host } : { host, type: hostType(host) };
+    const type = host === null ? undefined : hostType(host);
+    return host === null || type === undefined ? { host: null } : { host, type };
   });
+  routedEffect(
+    () => state.embed.signal(),
+    (embed, previous) => followEmbed(state, embed, previous ?? null),
+  );
   return (
     <div>
       <div class={styles["main"]}>
@@ -67,10 +72,7 @@ function Options<T>(props: EmbedSelectProps<T>): JSX.Element {
 }
 
 function Option<T>(props: { readonly state: EmbedSelectState<T>; readonly type: EmbedHostType }): JSX.Element {
-  const isSelected = routedMemo(() => {
-    const host = props.state.host.signal();
-    return host !== null && hostType(host) === props.type;
-  });
+  const isSelected = routedMemo(() => props.state.embed.signal()?.host.signal().kind === props.type);
   const image = (): string => HOST_IMAGE_NAMES[props.type];
   return (
     <label class={styles["option"]} data-testid="embedSelect.option" data-host={image()}>
@@ -92,25 +94,20 @@ function Option<T>(props: { readonly state: EmbedSelectState<T>; readonly type: 
         type="radio"
         name="radio"
         checked={emitted(isSelected) === true}
-        ref={onCapture("click", () => toggleHost(props.state, props.type))}
+        ref={onCapture("click", () => chooseHost(props.state, props.type))}
         data-testid="embedSelect.radio"
       />
     </label>
   );
 }
 
-/**
- * render_host.
- * Legacy behavior: Back deletes the embed, as Delete does
- * (frontend/apps/crates/components/src/module/_groups/design/edit/embed/select/dom.rs:124-135, PB-Q-embed-03).
- */
+/** render_host. */
 function Host<T>(props: { readonly state: EmbedSelectState<T>; readonly host: PartialEmbedHost; readonly type: EmbedHostType }): JSX.Element {
   const { state, host, type } = untrack(() => ({ ...props }));
   const error = createMutable(false);
-  const deleteOnClick = onCapture("click", () => deleteEmbed(state));
   return (
     <div class={styles["host"]}>
-      <ButtonRect kind="text" color="blue" testId="embedSelect.back" host={{ ref: deleteOnClick }}>
+      <ButtonRect kind="text" color="blue" testId="embedSelect.back" host={{ ref: onCapture("click", () => goBack(state)) }}>
         <FaIcon icon="fa-light fa-chevron-left" />
         {STR_BACK}
       </ButtonRect>
@@ -121,7 +118,7 @@ function Host<T>(props: { readonly state: EmbedSelectState<T>; readonly host: Pa
         <LinkInput state={state} host={host} error={error} />
       </InputWrapper>
       <Gap size={24} />
-      <ButtonRect kind="text" color="blue" testId="embedSelect.delete" host={{ ref: deleteOnClick }}>
+      <ButtonRect kind="text" color="blue" testId="embedSelect.delete" host={{ ref: onCapture("click", () => deleteEmbed(state)) }}>
         <FaIcon icon="fa-light fa-trash-can" />
         {STR_DELETE}
       </ButtonRect>

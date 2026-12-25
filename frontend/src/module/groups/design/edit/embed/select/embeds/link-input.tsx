@@ -16,7 +16,7 @@ export interface LinkInputProps<T> {
   /** Everything here is read once. */
   state: EmbedSelectState<T>;
   host: PartialEmbedHost;
-  /** Whether the text is no link of the host. */
+  /** Whether the text is no link of the host. The last good link stays on the board meanwhile. */
   error: Mutable<boolean>;
 }
 
