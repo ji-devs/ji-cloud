@@ -127,6 +127,11 @@ it("leaving a text without letters deletes it, unless it has a box colour, may n
   expect(leave("", (edited) => edited.canDelete.set(false))).toBe(2);
   hasFocus.mockReturnValue(false);
   expect(leave("")).toBe(2);
+  hasFocus.mockReturnValue(true);
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  frame.focus();
+  expect(leave("")).toBe(2);
+  frame.remove();
   hasFocus.mockRestore();
 });
 

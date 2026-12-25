@@ -118,14 +118,16 @@ export function stopCurrentTextEditing<T>(stickers: Stickers<T>): void {
 
 /**
  * The author left the text that is being edited. One without letters and without a box colour would stay as something
- * nobody can see, so it is deleted; not when the whole window lost the focus, since the author may come back to type.
+ * nobody can see, so it is deleted; not when the focus went to another window or into a frame (Sefaria, Dicta), since
+ * the author may come back to type or paste.
  */
 export function leaveCurrentText<T>(stickers: Stickers<T>): void {
   const text = getCurrentAsText(stickers);
   const index = stickers.selectedIndex.get();
   if (text === null || index === null || !text.isEditing.get()) return;
   text.isEditing.setNeq(false);
-  if (document.hasFocus() && text.canDelete.get() && isInvisibleText(text.value.get())) deleteIndex(stickers, index);
+  const isStillHere = document.hasFocus() && !(document.activeElement instanceof HTMLIFrameElement);
+  if (isStillHere && text.canDelete.get() && isInvisibleText(text.value.get())) deleteIndex(stickers, index);
 }
 
 /** Stickers::call_index_change. */
