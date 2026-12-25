@@ -21,6 +21,7 @@ import styles from "./editable-profile-image.module.css";
 
 const STR_HEADING = "Profile picture";
 const STR_SAVE = "Save";
+const STR_UPLOADING = "Uploading…";
 const STR_FAILED = "We couldn’t upload this picture. Please try again in a moment.";
 const STR_DELETE = "Delete";
 
@@ -108,7 +109,7 @@ function EditPopup(props: EditPopupProps): JSX.Element {
               )}
             </Show>
             <ButtonRect disabled={props.isSaving} host={{ ref: onCapture("click", () => props.onSave()) }}>
-              {STR_SAVE}
+              {props.isSaving && props.image.signal() instanceof File ? STR_UPLOADING : STR_SAVE}
             </ButtonRect>
           </div>
         }

@@ -5,10 +5,10 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { UserAccountSummary } from "../../../contract/index";
 import { getUser } from "../../../lib/auth";
-import { unwrapJi, unwrapSome } from "../../../lib/crash";
 import { codeToDisplayName, EMAIL_LANGUAGES } from "../../../lib/languages";
 import { onCapture } from "../../../lib/listen";
 import { createMutable, type Mutable } from "../../../lib/mutable";
+import { redirectToNoAuth } from "../../../lib/return-page";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../lib/routed";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { EditableProfileImage } from "../../../ui/editable-profile-image/editable-profile-image";
@@ -17,6 +17,7 @@ import { InputSelect } from "../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { PageHeader } from "../../../ui/page-header/page-header";
+import { PageFailed } from "../../../ui/page-message/page-message";
 import { PillClose } from "../../../ui/pill-close/pill-close";
 import { isIndividualPlan } from "../plans";
 import { loadInitialData, loadPortalLink, saveProfile, sendResetPassword } from "./actions";
@@ -37,20 +38,39 @@ const STR_SCHOOL_PLAN = "School plan";
 const LOCK_ICON = "entry/user/profile/lock-blue.svg";
 const PENCIL_ICON = "core/inputs/pencil-blue-darker.svg";
 
-/**
- * Legacy behavior: signed out, the page asks for its data and crashes; the requests then lead to the sign-in page
- * (settings/dom/mod.rs:52-55, PB-Q-user-account-02).
- */
+/** A name is saved once the typing pauses, or when its field is left. */
+const TYPING_PAUSE_MS = 800;
+
+/** Signed out, nothing but the way to the sign-in page. */
 export function SettingsPage(): JSX.Element {
+  if (getUser() === null) {
+    redirectToNoAuth(401);
+    return null;
+  }
+  return <SettingsOfUser />;
+}
+
+function SettingsOfUser(): JSX.Element {
   const state = createSettingsState();
   loadInitialData(state);
   routedOnCleanup(() => {
-    if (state.endsWithPage.get()) state.loader.cancel();
+    state.loader.cancel();
+    state.portalLoader.cancel();
   });
-  const account = routedMemo(() => ({ summary: unwrapSome(getUser()).account_summary ?? null }));
+  const account = routedMemo(() => ({ summary: getUser()?.account_summary ?? null }));
   return (
-    <Show when={emitted(account)} keyed>
-      {({ summary }) => <Settings state={state} account={summary} />}
+    <Show
+      when={state.profileStatus.signal() !== "failed"}
+      fallback={
+        <>
+          <PageHeader />
+          <PageFailed onRetry={() => loadInitialData(state)} />
+        </>
+      }
+    >
+      <Show when={emitted(account)} keyed>
+        {({ summary }) => <Settings state={state} account={summary} />}
+      </Show>
     </Show>
   );
 }
@@ -70,13 +90,7 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
       },
     );
   }
-  // Legacy behavior: a plan without a subscription leaves the section without a title (settings/dom/mod.rs:317-324,
-  // PB-Q-user-account-14).
-  const planSectionTitle = (): string => {
-    const plan = state.planInfo.signal();
-    if (plan === null) return "";
-    return plan.owner === "individual" ? STR_MY_PLAN : STR_SCHOOL_PLAN;
-  };
+  const planSectionTitle = planType === null || isIndividualPlan(planType) ? STR_MY_PLAN : STR_SCHOOL_PLAN;
   return (
     <>
       <UserProfile
@@ -84,7 +98,7 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
         emailAddress={user.email.signal()}
         isOauth={user.isOauth.signal()}
         showPlan={planType !== null}
-        planSectionTitle={planSectionTitle()}
+        planSectionTitle={planSectionTitle}
         pageHeader={<PageHeader host={{ "data-slot": "page-header" }} />}
         profileImage={
           <EditableProfileImage
@@ -117,7 +131,7 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
         familyName={<NameInput state={state} slot="family-name" name={user.familyName} testId="settings.familyName" />}
         username={<Username username={user.username} />}
         preferredLanguage={
-          <InputSelect value={codeToDisplayName(user.languageEmails.signal())} host={{ "data-slot": "preferred-language", "data-testid": "settings.language" }}>
+          <InputSelect value={user.languageEmails.signal() === "" ? "" : codeToDisplayName(user.languageEmails.signal())} host={{ "data-slot": "preferred-language", "data-testid": "settings.language" }}>
             <For each={EMAIL_LANGUAGES}>
               {(language) => (
                 <InputSelectOption
@@ -152,30 +166,41 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
   );
 }
 
-/** Legacy behavior: every letter saves the whole profile (settings/dom/mod.rs:113-116, PB-Q-user-account-04). */
 function NameInput(props: { readonly state: SettingsState; readonly slot: string; readonly name: Mutable<string>; readonly testId: string }): JSX.Element {
   const { state, name } = props;
-  const change = (value: string): void => {
-    name.set(value);
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  const save = (): void => {
+    if (typing === undefined) return;
+    clearTimeout(typing);
+    typing = undefined;
     saveProfile(state);
   };
+  const change = (value: string): void => {
+    name.set(value);
+    clearTimeout(typing);
+    typing = setTimeout(save, TYPING_PAUSE_MS);
+  };
+  routedOnCleanup(save);
   return (
     <InputWrapper icon={<ImgUi path={PENCIL_ICON} host={{ "data-slot": "icon" }} />} host={{ "data-slot": props.slot }}>
-      <input value={name.signal()} data-testid={props.testId} ref={(element) => onCapture("input", () => change(element.value))(element)} />
+      <input
+        value={name.signal()}
+        disabled={state.profileStatus.signal() !== "ready"}
+        data-testid={props.testId}
+        ref={[(element: HTMLInputElement) => onCapture("input", () => change(element.value))(element), onCapture("change", save)]}
+      />
     </InputWrapper>
   );
 }
 
-/** Legacy behavior: any key in the field marks it as an error for good (settings/dom/mod.rs:150-153, PB-Q-user-account-11). */
+/** It cannot be changed. */
 function Username(props: { readonly username: Mutable<string> }): JSX.Element {
-  const hasError = createMutable(false);
   return (
     <InputWrapper
-      error={hasError.signal()}
       icon={<ImgUi path={LOCK_ICON} host={{ "data-slot": "icon", style: { width: "14px" } }} />}
       host={{ "data-slot": "username" }}
     >
-      <input value={props.username.signal()} readonly data-testid="settings.username" ref={onCapture("keydown", () => hasError.setNeq(true))} />
+      <input value={props.username.signal()} readonly data-testid="settings.username" />
     </InputWrapper>
   );
 }
@@ -197,13 +222,13 @@ function Pills(props: { readonly state: SettingsState; readonly kind: ActivePopu
   );
 }
 
-/** Legacy behavior: an id the metadata does not have is a crash (settings/dom/mod.rs:197, PB-Q-user-account-17). */
+/** Nothing for one that the lists do not have (any more). */
 function Pill(props: { readonly state: SettingsState; readonly kind: ActivePopup; readonly id: string }): JSX.Element {
   const label = routedMemo(() => {
     const metadata = props.state.metadata.signal();
-    return metadata === null ? "" : unwrapJi(optionsOf(metadata, props.kind).find(({ id }) => id === props.id)).name;
+    return optionsOf(metadata, props.kind).find(({ id }) => id === props.id)?.name;
   });
-  return <PillClose label={emitted(label)} />;
+  return <Show when={emitted(label)}>{(name) => <PillClose label={name()} />}</Show>;
 }
 
 /** Built anew with each status. */
@@ -222,7 +247,7 @@ function ResetPassword(props: { readonly state: SettingsState }): JSX.Element {
               kind="outline"
               color="blue"
               size="regular"
-              disabled={status === "loading"}
+              disabled={status === "loading" || state.profileStatus.signal() !== "ready"}
               host={{ "data-slot": "relevant-subjects-edit", ref: onCapture("click", () => sendResetPassword(state)) }}
             >
               {STR_RESET}

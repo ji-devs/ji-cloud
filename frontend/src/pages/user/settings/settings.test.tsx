@@ -7,7 +7,8 @@ import { OverlayContainer } from "../../../ui/overlay-container/overlay-containe
 import { hasCrashed, makeAccount, makeProfile, makeSummary, requests, respond, SCHOOL, settle, signIn, stubApi, uuid, type Answers } from "../testing";
 import { SettingsPage } from "./settings";
 
-const mocks = vi.hoisted(() => ({ toasts: new Array<string>() }));
+const mocks = vi.hoisted(() => ({ toasts: new Array<string>(), redirects: new Array<number>() }));
+vi.mock("../../../lib/return-page", async (original) => ({ ...(await original<object>()), redirectToNoAuth: (status: number) => mocks.redirects.push(status) }));
 vi.mock("../../../ui/toasts/toasts", async (original) => (await import("../testing")).recordToasts(await original(), mocks.toasts));
 
 const PROFILE = "GET /v1/user/me/profile";
@@ -45,6 +46,7 @@ beforeEach(() => {
   stubBrowser();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   mocks.toasts.length = 0;
+  mocks.redirects.length = 0;
   const root = document.createElement("div");
   root.id = "root";
   document.body.appendChild(root);
@@ -89,6 +91,7 @@ const type = (testId: string, value: string): void => {
   input(testId).dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
   flush();
 };
+const leave = (testId: string): void => void input(testId).dispatchEvent(new Event("change", { bubbles: true }));
 const slot = (name: string): string => document.querySelector(`[data-slot="${name}"]`)?.textContent.trim() ?? "none";
 const buttons = (): string[] => [...document.querySelectorAll('[data-slot="change-to-annual"] [data-component="ButtonRect"]')].map((button) => button.textContent.trim());
 const patches = (): unknown[] => sent.filter(({ request }) => request === PATCH).map(({ body }) => JSON.parse(body) as unknown);
@@ -122,11 +125,16 @@ it("marks the link of the section the scroll has reached", async () => {
   expect([scroll(0), scroll(399), scroll(400)]).toEqual([["#basic-info"], ["#basic-info"], ["#jigzi-filters"]]);
 });
 
-it("every letter of a name saves the whole profile, in the API's order (PB-Q-user-account-04)", async () => {
+it("a name is saved when its field is left or the typing pauses: the whole profile, in the API's order", async () => {
   await open({ organization: "Oak", location: "Here", age_ranges: [AGE_5] });
+  type("settings.givenName", "U");
   type("settings.givenName", "Um");
   await settle();
+  expect(patches()).toEqual([]);
+  leave("settings.givenName");
+  await settle();
   type("settings.familyName", "Two");
+  await vi.waitFor(() => expect(patches()).toHaveLength(2), 3000);
   await settle();
   expect(sent.filter(({ request }) => request === PATCH).map(({ body }) => body)).toEqual([
     `{"given_name":"Um","family_name":"One","profile_image":null,"language_app":"en","language_emails":"en","organization":"Oak","persona":[],"subjects":[],"age_ranges":["${AGE_5}"],"affiliations":[],"location":"Here"}`,
@@ -136,33 +144,52 @@ it("every letter of a name saves the whole profile, in the API's order (PB-Q-use
   expect(getUser()).toMatchObject({ given_name: "Um", family_name: "Two" });
 });
 
-it("a failed save is a crash (PB-Q-user-account-05)", async () => {
+it("a failed save says so", async () => {
   await open();
   answers[PATCH] = [500, {}];
   type("settings.givenName", "Um");
+  leave("settings.givenName");
   await settle();
-  expect(hasCrashed()).toBe(true);
+  expect([hasCrashed(), mocks.toasts]).toEqual([false, ["error: We couldn’t save your changes. Please check your connection and try again."]]);
 });
 
-it("an id the metadata does not have is a crash; without metadata the pill is empty (PB-Q-user-account-16, -17)", async () => {
+it("nothing can be saved before the profile is there, and a failed one can be asked for again", async () => {
+  answers[PROFILE] = [500, {}];
+  await open();
+  expect(document.querySelector("h1")?.textContent).toBe("We couldn’t load this page");
+  let answerProfile: (response: Response) => void = () => undefined;
+  answers[PROFILE] = () => new Promise((resolve) => (answerProfile = resolve));
+  clickButton("Try again");
+  await settle();
+  expect(input("settings.givenName").disabled).toBe(true);
+  edit("affiliations-edit");
+  click(document.querySelector<HTMLElement>('[data-component="InputCheckbox"] input') ?? document.body);
+  await settle();
+  expect([patches(), mocks.toasts]).toEqual([[], ["error: Your profile is still loading. Please try again in a moment."]]);
+  answerProfile(respond([200, makeProfile()]));
+  await settle();
+  expect([input("settings.givenName").value, input("settings.givenName").disabled]).toEqual(["Uma", false]);
+});
+
+it("an id the metadata does not have shows nothing; without metadata a message says so", async () => {
   answers[METADATA] = [500, {}];
   await open({ age_ranges: [uuid(99)] });
-  expect([hasCrashed(), slot("age-groups"), mocks.toasts]).toEqual([false, "", []]);
+  expect([slot("age-groups"), mocks.toasts]).toEqual(["", ["error: The lists of ages, subjects and affiliations could not be loaded. Please reload the page."]]);
   unmountAll();
   answers[METADATA] = [200, METADATA_BODY];
-  await open({ age_ranges: [uuid(99)] });
-  expect(hasCrashed()).toBe(true);
+  delete answers[PROFILE];
+  await open({ age_ranges: [uuid(99), AGE_5] });
+  expect([hasCrashed(), slot("age-groups")]).toEqual([false, "Ages 5-6"]);
 });
 
-it("signed out, the page crashes after asking (PB-Q-user-account-02)", async () => {
-  answers[PROFILE] = [401, {}];
+it("signed out, it asks for nothing and leads to the login", async () => {
   await signIn(null);
   mount(() => <SettingsPage />);
-  flush();
-  expect(hasCrashed()).toBe(true);
+  await settle();
+  expect([hasCrashed(), requests(sent), mocks.redirects]).toEqual([false, [], [401]]);
 });
 
-it("the options popup saves on each toggle and on its X, not on Done or a click beside it (PB-Q-user-account-27)", async () => {
+it("the options popup saves on each toggle, and closes on Done, the X, Escape and a click beside it", async () => {
   await open({ age_ranges: [AGE_5] });
   edit("age-groups-edit");
   expect(component("UserProfileOptionsPopup").textContent).toContain("Which age group are you interested in?");
@@ -181,10 +208,13 @@ it("the options popup saves on each toggle and on its X, not on Done or a click 
   mouseDown(document.body);
   await settle();
   expect([document.querySelector('[data-component="UserProfileOptionsPopup"]'), patches().length]).toEqual([null, 2]);
-  edit("relevant-subjects-edit");
-  click(input("settings.closeOptions"));
-  await settle();
-  expect([document.querySelector('[data-component="UserProfileOptionsPopup"]'), patches().length]).toEqual([null, 3]);
+  const close = [() => click(input("settings.closeOptions")), () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))];
+  for (const closeIt of close) {
+    edit("relevant-subjects-edit");
+    closeIt();
+    await settle();
+    expect([document.querySelector('[data-component="UserProfileOptionsPopup"]'), patches().length]).toEqual([null, 2]);
+  }
 });
 
 it("choosing a language saves it", async () => {
@@ -216,16 +246,16 @@ it("sends the reset email, says so for five seconds and offers it again", async 
   expect(slot("reset-password")).toBe("Reset");
 });
 
-it("a failed reset is a crash (PB-Q-user-account-06)", async () => {
+it("a failed reset says so and can be tried again", async () => {
   answers[RESET] = [500, {}];
   await open();
   clickButton("Reset");
   await settle();
-  expect(hasCrashed()).toBe(true);
+  expect([hasCrashed(), mocks.toasts, slot("reset-password")]).toEqual([false, ["error: We couldn’t send the email. Please try again."], "Reset"]);
 });
 
-it("switches a Google user to a password after a question, and tells of the email at once (PB-Q-user-account-09)", async () => {
-  answers[BASIC_AUTH] = () => new Promise(() => undefined);
+it("switches a Google user to a password after a question, and tells of the email once it was sent", async () => {
+  answers[BASIC_AUTH] = [500, {}];
   await open({ is_oauth: true });
   clickButton("Switch to Email/Password Login");
   clickButton("Cancel");
@@ -235,21 +265,23 @@ it("switches a Google user to a password after a question, and tells of the emai
   clickButton("Enable");
   await settle();
   expect(requests(sent)).toContain(BASIC_AUTH);
+  expect(document.body.textContent).not.toContain("We have sent you a reset password email.");
+  expect(mocks.toasts).toEqual(["error: We couldn’t enable password login. Please try again."]);
+  answers[BASIC_AUTH] = [204];
+  clickButton("Switch to Email/Password Login");
+  clickButton("Enable");
+  await settle();
   expect(document.body.textContent).toContain("We have sent you a reset password email.");
   clickButton("OK");
-  expect(`${location.pathname}${location.search}`).toBe("/user/login");
+  expect(`${location.pathname}${location.search}`).toBe("/user/settings");
 });
 
-it("a click on the email says how to change it; a key in the username marks it (PB-Q-user-account-11)", async () => {
+it("a click on the email says how to change it", async () => {
   await open();
   click(input("settings.email"));
   expect(document.querySelector('a[href="mailto:info@jewishinteractive.org"]')?.textContent).toBe("contact us");
   clickButton("OK");
   expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
-  const before = document.querySelector('[data-slot="username"]')?.outerHTML;
-  input("settings.username").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
-  flush();
-  expect(document.querySelector('[data-slot="username"]')?.outerHTML).not.toBe(before);
 });
 
 it("shows a Basic monthly plan with its portal link and buttons", async () => {
@@ -263,7 +295,7 @@ it("shows a Basic monthly plan with its portal link and buttons", async () => {
     "Individual - Basic monthly",
     "$17.99 per month",
     "Renews on",
-    "Mar  5, 2026",
+    "Mar 5, 2026",
     "UnionPay••••4242",
   ]);
   expect(document.querySelector('[data-section="plan"] h2')?.textContent).toBe("My current plan");
@@ -271,14 +303,14 @@ it("shows a Basic monthly plan with its portal link and buttons", async () => {
   expect(buttons()).toEqual(["Switch to Annual Billing", "Switch to Pro Monthly", "Pause subscription"]);
 });
 
-it("the portal link's request cancels a slower profile and metadata (PB-Q-user-account-03)", async () => {
+it("a profile that comes after the plan still fills the page", async () => {
   let answerProfile: (response: Response) => void = () => undefined;
   answers[PROFILE] = () => new Promise((resolve) => (answerProfile = resolve));
   await open(subscriber());
-  expect(sent.find(({ request }) => request === PROFILE)?.signal.aborted).toBe(true);
+  expect(requests(sent)).toContain(PORTAL);
   answerProfile(respond([200, makeProfile()]));
   await settle();
-  expect(input("settings.givenName").value).toBe("");
+  expect(input("settings.givenName").value).toBe("Uma");
 });
 
 it("switches to annual billing after a yes: the plan is read again, the toast and the user follow", async () => {
@@ -377,11 +409,11 @@ it("a teacher of a school sees the plan's name alone", async () => {
   expect(slot("plan-type")).toContain("School - Up to 15 teachers - Monthly");
   expect(document.querySelector('[data-testid="settings.pausedPill"]')).not.toBeNull();
   expect([slot("plan-price"), requests(sent).includes(PORTAL)]).toEqual(["none", false]);
-  expect(document.querySelector('[data-section="plan"] h2')?.textContent).toBe("");
+  expect(document.querySelector('[data-section="plan"] h2')?.textContent).toBe("School plan");
 });
 
-it("a failed account request is a toast and a crash (PB-Q-user-account-15)", async () => {
+it("a failed account request is a toast", async () => {
   answers[ACCOUNT] = [500, "InternalServerError"];
   await open(subscriber());
-  expect([mocks.toasts, hasCrashed()]).toEqual([["error: Error: Internal server error"], true]);
+  expect([mocks.toasts, hasCrashed()]).toEqual([["error: Error: Internal server error"], false]);
 });

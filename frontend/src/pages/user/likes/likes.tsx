@@ -70,8 +70,7 @@ interface LikedCardProps {
 }
 
 /**
- * Opens the player, or a resource's first file in a new tab.
- * Legacy behavior: a resource without a file does nothing (liked_section/dom.rs:26-33, PB-Q-user-account-32).
+ * Opens the player, or a resource's first file in a new tab. A resource without a file is no link.
  */
 function LikedCard(props: LikedCardProps): JSX.Element {
   const { state, section, asset } = props;
@@ -79,7 +78,7 @@ function LikedCard(props: LikedCardProps): JSX.Element {
   const file = "resource" in asset ? asset.resource.resourceData.additionalResources[0] : undefined;
   const link: JSX.AnchorHTMLAttributes<HTMLAnchorElement> =
     file === undefined
-      ? { style: { cursor: "pointer" } }
+      ? { style: { cursor: "resource" in asset ? "default" : "pointer" } }
       : { style: { cursor: "pointer", "text-decoration": "none" }, target: "_blank", href: getLink(file) };
   return (
     <a
@@ -89,12 +88,9 @@ function LikedCard(props: LikedCardProps): JSX.Element {
         if (!("resourceId" in id)) state.playAsset.set(id);
       }}
     >
-      {/* Legacy behavior: this bundle does not define the element of the ages, so the card has an empty box in their place
-          (frontend/elements/src/_bundles/user/imports.ts, PB-Q-user-account-likes-ages). */}
       <AssetCard
         asset={asset}
         dense={false}
-        emptyAges
         menu={
           <MenuKebab host={{ "data-slot": "menu" }}>
             <MenuLine icon="unlike" host={{ ref: onCapture("click", () => unlike(section, asset)) }} />

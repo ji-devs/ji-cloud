@@ -74,17 +74,17 @@ export interface SettingsState {
   readonly user: SettingsUser;
   readonly activePopup: Mutable<ActivePopup | null>;
   readonly resetPasswordStatus: Mutable<ResetPasswordStatus>;
-  /**
-   * Legacy behavior: one loader for every request of the page but the password reset, so each cancels the one before:
-   * an edit cancels the save before it, and the portal link the page's first load (settings/state.rs:25,
-   * PB-Q-user-account-03, -23).
-   */
+  /** Whether the profile is there. Nothing can be changed before: a save sends all of it. */
+  readonly profileStatus: Mutable<"loading" | "ready" | "failed">;
+  /** What the page asks for when it opens. */
   readonly loader: AsyncLoader;
+  /** The newest save holds every change, so it takes the place of the one before. */
+  readonly saveLoader: AsyncLoader;
+  readonly planLoader: AsyncLoader;
+  readonly portalLoader: AsyncLoader;
   readonly metadata: Mutable<MetadataResponse | null>;
   readonly planInfo: Mutable<PlanInfo | null>;
   readonly portalLink: Mutable<string | null>;
-  /** The running task holds no part of the page, so it ends with it. */
-  readonly endsWithPage: Mutable<boolean>;
 }
 
 export function createSettingsState(): SettingsState {
@@ -107,11 +107,14 @@ export function createSettingsState(): SettingsState {
     },
     activePopup: createMutable<ActivePopup | null>(null),
     resetPasswordStatus: createMutable<ResetPasswordStatus>("ready"),
+    profileStatus: createMutable<"loading" | "ready" | "failed">("loading"),
     loader: createAsyncLoader(),
+    saveLoader: createAsyncLoader(),
+    planLoader: createAsyncLoader(),
+    portalLoader: createAsyncLoader(),
     metadata: createMutable<MetadataResponse | null>(null),
     planInfo: createMutable<PlanInfo | null>(null),
     portalLink: createMutable<string | null>(null),
-    endsWithPage: createMutable(false),
   };
 }
 

@@ -18,6 +18,7 @@
   width: inherit;
   border-radius: 50%;
   overflow: hidden;
+  object-fit: cover;
   display: inline-grid;
   place-content: center;
   color: var(--dark-gray-6);

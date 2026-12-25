@@ -20,16 +20,16 @@ const coupon = (percent?: number, to?: string): PlanInfo["coupon"] => ({
   ...(to === undefined ? {} : { coupon_to: to }),
 });
 
-it("writes the date in UTC with a padded day", () => {
-  expect(planDate("2026-03-05T23:30:00Z")).toBe("Mar  5, 2026");
-  expect(planDate("2026-12-31T23:30:00Z")).toBe("Dec 31, 2026");
+it("writes the date of the visitor's time zone", () => {
+  expect(planDate("2026-03-05T12:00:00")).toBe("Mar 5, 2026");
+  expect(planDate("2026-12-31T23:30:00")).toBe("Dec 31, 2026");
 });
 
-it("cuts a discount to whole cents and says what it is", () => {
+it("rounds a discount to whole cents and says what it is", () => {
   expect(priceString(PLAN, "Monthly")).toBe("$17.99 per month");
-  expect(priceString({ ...PLAN, coupon: coupon(0.2, "2026-05-09T00:00:00Z") }, "Annually")).toBe("$14.39 per year (20% off with SPRING until May  9, 2026)");
-  expect(priceString({ ...PLAN, coupon: coupon(0.07) }, "Monthly")).toBe("$16.73 per month (7.000000000000001% off with SPRING)");
-  expect(priceString({ ...PLAN, coupon: coupon() }, "Monthly")).toBe("$17.99 per month (0% off with SPRING)");
+  expect(priceString({ ...PLAN, coupon: coupon(0.2, "2026-05-09T12:00:00Z") }, "Annually")).toBe("$14.39 per year (20% off with SPRING until May 9, 2026)");
+  expect(priceString({ ...PLAN, coupon: coupon(0.07) }, "Monthly")).toBe("$16.73 per month (7% off with SPRING)");
+  expect(priceString({ ...PLAN, coupon: coupon() }, "Monthly")).toBe("$17.99 per month (with SPRING)");
 });
 
 it("gives the next price in dollars with the coupon off", () => {

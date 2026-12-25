@@ -5,7 +5,6 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Mutable } from "../../../lib/mutable";
-import { goToUrl, routeToString } from "../../../lib/routes";
 import { ModalConfirm } from "../../../ui/modal-confirm/modal-confirm";
 import { OverlayHandle } from "../../../ui/overlay/overlay-handle";
 import { switchToBasicAuth } from "./actions";
@@ -56,10 +55,8 @@ export function SettingsModals(props: SettingsModalsProps): JSX.Element {
               }
               onCancel={close}
               onConfirm={() => {
-                switchToBasicAuth(state);
-                // Legacy behavior: the note says so before the request is answered (settings/dom/mod.rs:377-379,
-                // PB-Q-user-account-09).
-                modal.set("passwordEnabled");
+                close();
+                switchToBasicAuth(state, () => modal.set("passwordEnabled"));
               }}
             />
           </Show>
@@ -75,10 +72,7 @@ export function SettingsModals(props: SettingsModalsProps): JSX.Element {
                 </div>
               }
               onCancel={close}
-              onConfirm={() => {
-                close();
-                goToUrl(routeToString({ User: { Login: { redirect: "", basic_tried_oauth: false } } }));
-              }}
+              onConfirm={close}
             />
           </Show>
           <Show when={shown === "changeEmail"}>

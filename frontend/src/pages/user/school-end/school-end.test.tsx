@@ -52,7 +52,7 @@ it("uploads the logo and saves the four fields, then welcomes the user", async (
   mocks.upload.mockResolvedValue({ ok: true, value: uuid(60) });
   mount(() => <SchoolEndPage />);
   await settle();
-  type("schoolEnd.website", "not a url");
+  type("schoolEnd.website", "www.oak.example");
   type("schoolEnd.description", "We learn");
   const logo = new File(["x"], "logo.png", { type: "image/png" });
   pick(logo);
@@ -63,7 +63,7 @@ it("uploads the logo and saves the four fields, then welcomes the user", async (
   expect(mocks.upload.mock.calls[0]?.slice(0, 3)).toEqual(["UserProfile", logo, null]);
   expect(sent.map(({ request, body }) => [request, body])).toEqual([
     [READ, ""],
-    [UPDATE, `{"description":"We learn","website":"not a url","organization_type":"Synagogue","profile_image":"${uuid(60)}"}`],
+    [UPDATE, `{"description":"We learn","website":"https://www.oak.example","organization_type":"Synagogue","profile_image":"${uuid(60)}"}`],
   ]);
   expect(url()).toBe("/user/welcome");
 });
@@ -115,6 +115,10 @@ it("a failed save stays on the page and can be tried again", async () => {
   await settle();
   expect([hasCrashed(), url()]).toEqual([false, "/user/school-end"]);
   expect(mocks.toasts).toHaveLength(1);
+  type("schoolEnd.website", "not a url");
+  click(byText("Done"));
+  await settle();
+  expect(mocks.toasts[1]).toContain("Please check the address of the website");
   expect(byText("Done").closest("button")?.disabled).toBe(false);
 });
 

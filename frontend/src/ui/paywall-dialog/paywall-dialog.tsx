@@ -51,20 +51,15 @@ function showDialog(msg: string, img: string, actions: Actions): void {
     dispose?.();
     container.remove();
   };
-  // Legacy behavior: utils/src/paywall/dialog.rs:56-108 (PB-Q-user-account-52): Escape does nothing, and the play and
-  // premium dialogs have no button that closes them, only the layer beside them.
   dispose = render(() => <PaywallDialog msg={msg} img={img} actions={actions} onClose={close} />, container);
 }
 
-/**
- * str::lines, each trimmed. Legacy behavior: utils/src/paywall/dialog.rs:82-88 (PB-Q-user-account-51,
- * PB-Q-asset-edit-45): the callers' indented texts begin and end with a line break, which gives an empty paragraph
- * before and after the text.
- */
+/** The lines without their indent; the callers' texts begin and end with an empty one. */
 export function messageLines(msg: string): string[] {
-  const lines = msg.split("\n");
-  if (lines.at(-1) === "") lines.pop();
-  return lines.map((line) => line.trim());
+  return msg
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 }
 
 function PaywallDialog(props: { msg: string; img: string; actions: Actions; onClose: () => void }): JSX.Element {

@@ -67,7 +67,6 @@ function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
               </For>
             </InputSelect>
             <InputWrapper label={STR_WEBSITE}>
-              {/* Legacy behavior: nothing checks that it is a URL (school_end/dom.rs:62, PB-Q-user-account-40). */}
               <input
                 type="url"
                 placeholder={STR_WEBSITE_PLACEHOLDER}

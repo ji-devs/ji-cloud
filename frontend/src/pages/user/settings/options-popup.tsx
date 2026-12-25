@@ -27,11 +27,7 @@ export interface OptionsPopupProps {
   readonly kind: ActivePopup;
 }
 
-/**
- * Every toggle saves.
- * Legacy behavior: the X saves once more, which Done and a click beside the popup do not (options_popup.rs:46-61,
- * PB-Q-user-account-27).
- */
+/** Every toggle saves. */
 export function OptionsPopup(props: OptionsPopupProps): JSX.Element {
   const { state, kind } = props;
   const chosen = state.user[kind];
@@ -51,10 +47,7 @@ export function OptionsPopup(props: OptionsPopupProps): JSX.Element {
           testId="settings.closeOptions"
           host={{
             class: styles["close"],
-            ref: onCapture("click", () => {
-              close();
-              saveProfile(state);
-            }),
+            ref: onCapture("click", close),
           }}
         />
         <h2 class={styles["header"]}>{TEXTS[kind].header}</h2>

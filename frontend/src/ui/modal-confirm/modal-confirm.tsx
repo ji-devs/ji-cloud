@@ -4,6 +4,7 @@
 // user settings, the admin pages. Cases: modal-confirm.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { onWindow } from "../../lib/listen";
 import { ButtonIcon } from "../button-icon/button-icon";
 import { ButtonRect } from "../button-rect/button-rect";
 import { hostAttrs, type HostProps } from "../host";
@@ -30,7 +31,7 @@ export interface ModalConfirmProps {
   confirmIcon?: string | undefined;
   /** Red title and buttons. */
   dangerous?: boolean | undefined;
-  /** The cancel button, the X, and any click on the layer. */
+  /** The cancel button, the X, Escape, and any click on the layer. */
   onCancel?: (() => void) | undefined;
   onConfirm?: (() => void) | undefined;
   /** data-testid of the confirm button. */
@@ -44,6 +45,9 @@ export function ModalConfirm(props: ModalConfirmProps): JSX.Element {
   const hasContentNodes = () => content.toArray().some((node) => node != null && typeof node !== "boolean");
   const dangerous = () => props.dangerous === true;
   const host = hostAttrs("ModalConfirm", styles["host"], () => props.host);
+  onWindow("keydown", (event) => {
+    if (event.key === "Escape") cancel();
+  });
   return (
     <span {...host}>
       <div class={styles["overlay"]} onClick={cancel} />

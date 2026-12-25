@@ -4,7 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { downloadUrl } from "../../lib/download-url";
-import { onCapture, onWindow } from "../../lib/listen";
+import { onCapture } from "../../lib/listen";
 import { routedOnCleanup } from "../../lib/routed";
 import { routeToString } from "../../lib/routes";
 import { FaButton } from "../fa-button/fa-button";
@@ -39,9 +39,6 @@ export function QrDialog(props: QrDialogProps): JSX.Element {
   }));
   routedOnCleanup(() => URL.revokeObjectURL(url));
   const close = (): void => props.onClose();
-  onWindow("keydown", (event) => {
-    if (event.key === "Escape") close();
-  });
   return (
     <ModalDialog
       onCancel={close}

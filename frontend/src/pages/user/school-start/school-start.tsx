@@ -23,10 +23,7 @@ const STR_LOCATION = "Location";
 const STR_CONTINUE = "Continue";
 
 export interface SchoolStartPageProps {
-  /**
-   * Both read once. Legacy behavior: an individual plan is taken too (school_start/state.rs:20-37,
-   * PB-Q-user-account-36).
-   */
+  /** Both read once. */
   readonly planType: RoutePlanType;
   readonly promo: string | null;
 }
@@ -43,11 +40,11 @@ export function SchoolStartPage(props: SchoolStartPageProps): JSX.Element {
 
 function SchoolStart(props: { readonly state: SchoolStartState }): JSX.Element {
   const { state } = props;
-  // Legacy behavior: a place chosen from Google's list is stored as text, one that came back as an object shows an empty
-  // field and is sent all the same (school_start/dom.rs:51-56, PB-Q-user-account-35).
+  // It is saved as text, and by older pages as an object.
   const shownLocation = (): string => {
     const location = state.location.signal()?.value;
-    return typeof location === "string" ? location : "";
+    if (location == null) return "";
+    return typeof location === "string" ? location : JSON.stringify(location);
   };
   return (
     <div data-component="SchoolStart">
@@ -71,7 +68,7 @@ function SchoolStart(props: { readonly state: SchoolStartState }): JSX.Element {
               <InputLocation locationAsString={shownLocation()} testId="schoolStart.location" onGoogleLocation={({ rawJson }) => state.location.set({ value: rawJson })} />
             </InputWrapper>
           </div>
-          <ButtonRect host={{ class: styles["continue"], ref: onCapture("click", () => save(state)) }}>{STR_CONTINUE}</ButtonRect>
+          <ButtonRect disabled={state.name.signal().trim() === "" || state.loader.isLoading()} host={{ class: styles["continue"], ref: onCapture("click", () => save(state)) }}>{STR_CONTINUE}</ButtonRect>
         </main>
       </AuthPage>
     </div>

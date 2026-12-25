@@ -72,11 +72,13 @@ it("shows playlists, JIGs and resources, asked for all at once", async () => {
   expect(["playlist", "jig", "resource"].map((kind) => [cards(kind).length, count(kind)])).toEqual([[0, "0"], [2, "3"], [2, "2"]]);
 });
 
-it("the cards name no ages (PB-Q-user-account-likes-ages)", async () => {
+it("the cards name their ages", async () => {
+  const { jigData } = fixtures.jigResponse;
+  const jigs = [70, 71].map((at) => ({ ...JIG(at), jigData: { ...jigData, ageRanges: [] } }));
+  answers[list("jig")] = [200, { jigs, totalJigCount: 2 }];
   await open();
   const ages = cards("jig").map((card) => card.querySelector('[data-slot="ages"]')?.textContent.trim());
-  expect(ages).toEqual(["", ""]);
-  expect(document.body.textContent).not.toContain("All Ages");
+  expect(ages).toEqual(["All Ages", "All Ages"]);
 });
 
 it("See more adds the next page and goes when all are there", async () => {
@@ -98,7 +100,7 @@ it("a failed page is a toast and is asked for again", async () => {
   expect([mocks.toasts.length, likes().slice(3)]).toEqual([2, [list("jig", 1), list("jig", 1)]]);
 });
 
-it("a JIG opens in the player, a resource its file, one without a file nothing (PB-Q-user-account-32)", async () => {
+it("a JIG opens in the player, a resource its file, one without a file nothing", async () => {
   await open();
   click(cards("jig")[0] ?? document.body);
   expect(component("PlayerPopup").textContent).toBe(JSON.stringify({ jigId: uuid(70) }));
@@ -124,25 +126,29 @@ it("unliking takes the card away once it is answered, without opening the player
   expect([cards("jig").length, count("jig"), document.querySelector('[data-component="PlayerPopup"]')]).toEqual([1, "2", null]);
 });
 
-it("unliking takes every card of the asset away, when a shifted page brought it twice", async () => {
+it("after unliking, the next page is the one with the first asset that is not there yet; none comes twice", async () => {
   answers[list("jig", 1)] = [200, { jigs: [JIG(71)], totalJigCount: 4 }];
   answers[`DELETE /v1/jig/${uuid(71)}/unlike`] = [204];
   await open();
   click(byText("See more"));
   await settle();
-  expect(cards("jig")).toHaveLength(3);
-  const last = cards("jig")[2];
+  expect(cards("jig")).toHaveLength(2);
+  const last = cards("jig")[1];
   click(last?.querySelector<HTMLElement>('[data-component="MenuKebab"] button') ?? document.body);
   click(last?.querySelector<HTMLElement>('[data-component="MenuLine"]') ?? document.body);
   await settle();
   // The total counts one like less.
   expect([cards("jig").length, count("jig")]).toEqual([1, "3"]);
+  answers[list("jig")] = [200, { jigs: [JIG(70), JIG(72)], totalJigCount: 3 }];
+  click(byText("See more"));
+  await settle();
+  expect([likes().at(-1), cards("jig").length]).toEqual([list("jig"), 2]);
 });
 
-it("a failed unlike is a crash (PB-Q-user-account-29)", async () => {
+it("a failed unlike is a toast, and the card stays", async () => {
   await open();
   click(section("resource").querySelector<HTMLElement>('[data-component="MenuKebab"] button') ?? document.body);
   click(section("resource").querySelector<HTMLElement>('[data-component="MenuLine"]') ?? document.body);
   await settle();
-  expect(hasCrashed()).toBe(true);
+  expect([hasCrashed(), mocks.toasts.length, cards("resource").length]).toEqual([false, 1, 2]);
 });

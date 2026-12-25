@@ -1031,7 +1031,7 @@ async fn switch_to_basic_auth(
         r#"delete from "user_auth_google" where user_id = $1"#,
         &uuid,
     )
-    .execute(db.as_ref())
+    .execute(&mut *txn)
     .await?;
 
     sqlx::query!(
