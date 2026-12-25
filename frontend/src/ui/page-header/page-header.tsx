@@ -164,6 +164,12 @@ export function PageHeader(props: PageHeaderProps): JSX.Element {
   );
 }
 
+/** The address can have changed since the header came, and the login leads back to it. */
+function updateLoginLink(event: Event): void {
+  const link = event.target instanceof Element ? event.target.closest("a") : null;
+  if (link !== null) link.href = loginHref(createBrowserAuthEnv());
+}
+
 function LoggedOut(): JSX.Element {
   return (
     <>
@@ -187,7 +193,7 @@ function LoggedOut(): JSX.Element {
         href={loginHref(createBrowserAuthEnv())}
         host={{
           "data-slot": "user",
-          ref: onCapture("click", () => analyticsEvent("Header Login Click")),
+          ref: [onCapture("click", () => analyticsEvent("Header Login Click")), onCapture("mousedown", updateLoginLink), onCapture("click", updateLoginLink)],
         }}
       >
         {STR_LOGIN}

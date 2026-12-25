@@ -9,6 +9,8 @@ export function onToggleClick(isOpen: () => boolean, toggle: (open: boolean) => 
   // Undefined without a mousedown: a click by keyboard or script.
   let wasOpen: boolean | undefined;
   const mouseDown = onCapture("mousedown", () => { wasOpen = isOpen(); });
+  // A press that was dragged away from it ends without a click.
+  const leave = onCapture("mouseleave", () => { wasOpen = undefined; });
   const click = onCapture("click", () => {
     const open = wasOpen ?? isOpen();
     wasOpen = undefined;
@@ -16,6 +18,7 @@ export function onToggleClick(isOpen: () => boolean, toggle: (open: boolean) => 
   });
   return (element) => {
     mouseDown(element);
+    leave(element);
     click(element);
   };
 }

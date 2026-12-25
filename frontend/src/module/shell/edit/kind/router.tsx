@@ -10,6 +10,7 @@ import { routeAssetIdToAssetId } from "../../../../lib/asset-id";
 import { createMutable } from "../../../../lib/mutable";
 import { routedEffect } from "../../../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../../../lib/routes";
+import { PageNotFound } from "../../../../ui/page-message/page-message";
 import { PageBody } from "../entry/entry";
 import type { GenericState } from "../entry/state";
 import type { BaseExt } from "../entry/strategy";
@@ -23,7 +24,6 @@ export interface EditRouterProps<RawData, Mode, Step, Base extends BaseExt<Step>
 export function EditRouter<RawData, Mode, Step, Base extends BaseExt<Step>>(props: EditRouterProps<RawData, Mode, Step, Base>): JSX.Element {
   const url = routerUrlSignal();
   const app = createMutable<GenericState<RawData, Mode, Step, Base> | undefined>(undefined);
-  // In an effect and not in the page's body, because a malformed URL crashes both steps.
   routedEffect(
     () => routeFromUrl(url()),
     (route) => {
@@ -33,7 +33,7 @@ export function EditRouter<RawData, Mode, Step, Base extends BaseExt<Step>>(prop
     },
   );
   return (
-    <Show when={app.signal()} keyed>
+    <Show when={app.signal()} keyed fallback={<Show when={routeFromUrl(url()) === "NotFound"}><PageNotFound /></Show>}>
       {(state) => <PageBody state={state} />}
     </Show>
   );
