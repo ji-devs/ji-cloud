@@ -29,7 +29,7 @@ describe("loading", () => {
     expect(editor.jig.displayName.get()).toBe("Aleph Bet");
   });
 
-  it("puts an empty cover first when the first module is not one (PB-Q-asset-edit-08)", async () => {
+  it("puts an empty cover first when the first module is not one", async () => {
     server.on(DRAFT, { body: jigResponse([module(2, "Memory")]) });
     const editor = editorWith([]);
     await loadData(editor);
@@ -74,6 +74,10 @@ describe("routes", () => {
     onAssetEditorMessage(editor, "Publish");
     expect(jigEditRoute(editor.route.get())).toBe("Publish");
     expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/publish`);
+    // A JIG that is not Assess & Review has none.
+    onAssetEditorMessage(editor, "OpenQuestionBank");
+    expect(jigEditRoute(editor.route.get())).toBe("Publish");
+    editor.jig.assessReview.set({ reshuffle_every_play: true, topic: "Colors" });
     onAssetEditorMessage(editor, "OpenQuestionBank");
     expect(jigEditRoute(editor.route.get())).toBe("QuestionBank");
   });

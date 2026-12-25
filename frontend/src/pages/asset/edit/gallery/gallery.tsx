@@ -25,7 +25,7 @@ import { ModalConfirm } from "../../../../ui/modal-confirm/modal-confirm";
 import { PageFooter } from "../../../../ui/page-footer/page-footer";
 import { PageHeader } from "../../../../ui/page-header/page-header";
 import { PlayerPopup } from "../../../../ui/player-popup/player-popup";
-import { createClicked, deleteAsset, duplicateClicked, loadAssetsRegular, loadData, loadMore, searchChanged } from "./actions";
+import { createClicked, deleteAsset, duplicateClicked, loadFirstPage, loadMore, searchChanged } from "./actions";
 import { AssetGallery } from "./asset-gallery";
 import { AssetGalleryCreate } from "./asset-gallery-create";
 import { createGalleryState, hasMore, VISIBLE_ASSETS, type GalleryState, type VisibleAssets } from "./state";
@@ -50,7 +50,7 @@ const STR_LOAD_MORE = "See more";
 export function Gallery(props: { /** Read once. */ readonly assetType: AssetType }): JSX.Element {
   const state = createGalleryState(props.assetType);
   analyticsEvent("Asset Gallery Load");
-  loadData(state);
+  loadFirstPage(state);
   const playing = routedMemo(() => {
     const id = state.playAsset.signal();
     return id === null ? undefined : { id, options: defaultPlayerOptionsFromId(id, "Draft") };
@@ -149,7 +149,7 @@ function HiddenFilter(props: { state: GalleryState }): JSX.Element {
             onSelected={({ selected }) => {
               if (!selected) return;
               props.state.visibleAssets.set(option);
-              loadAssetsRegular(props.state);
+              loadFirstPage(props.state);
             }}
           >
             {STR_VISIBLE_ASSETS[option]}
@@ -162,14 +162,18 @@ function HiddenFilter(props: { state: GalleryState }): JSX.Element {
 
 function GalleryCard(props: { state: GalleryState; asset: Asset }): JSX.Element {
   const id = (): AssetId => assetId(props.asset);
-  // The listener is in the capture phase, so a click in the card's menu counts as an edit too (gallery/dom.rs:178-182).
+  // The listener is in the capture phase, so it also sees the clicks in the card's menu, which open nothing.
+  const cardClicked = ({ target }: Event): void => {
+    if (target instanceof Element && target.closest('[data-slot="menu"]') !== null) return;
+    analyticsEvent("Asset Gallery Edit", { "Asset ID": assetIdUuid(id()) });
+  };
   return (
     <a
       data-slot="recent-items"
       data-testid="gallery.card"
       data-asset-id={assetIdUuid(id())}
       href={editUrl(id())}
-      ref={onCapture("click", () => analyticsEvent("Asset Gallery Edit", { "Asset ID": assetIdUuid(id()) }))}
+      ref={onCapture("click", cardClicked)}
     >
       <AssetCard asset={props.asset} bottomIndicator="Status" dense menu={<CardMenu state={props.state} asset={props.asset} />} />
     </a>

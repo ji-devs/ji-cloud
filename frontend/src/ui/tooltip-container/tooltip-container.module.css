@@ -32,7 +32,11 @@
     align-items: flex-end;
   }
 
+  .host {
+    --tooltip-border-width: 3px;
+  }
   .host[data-color="blue"] {
+    --tooltip-border-width: 1px;
     --tooltip-bg-color: var(--dark-blue-5);
     --tooltip-border-color: var(--light-blue-3);
   }
@@ -56,7 +60,7 @@
 
 .main {
   background-color: var(--tooltip-bg-color);
-  border: solid 3px var(--tooltip-border-color);
+  border: solid var(--tooltip-border-width) var(--tooltip-border-color);
 }
 .tri {
   fill: var(--tooltip-bg-color);
@@ -86,13 +90,13 @@
 }
 
 .triPath {
-  stroke-width: 3;
+  stroke-width: var(--tooltip-border-width);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .triRepaintPath {
-  stroke-width: 3;
+  stroke-width: var(--tooltip-border-width);
   stroke-linejoin: round;
   stroke-linecap: round;
 }

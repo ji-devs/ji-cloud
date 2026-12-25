@@ -11,7 +11,6 @@ import { CategoriesInput } from "../../../../../ui/categories-input/categories-i
 import { InputWrapper } from "../../../../../ui/input-wrapper/input-wrapper";
 import { PillClose } from "../../../../../ui/pill-close/pill-close";
 import { PillCloseDelete } from "../../../../../ui/pill-close-delete/pill-close-delete";
-import { saveDraft } from "./actions";
 import type { PublishForm } from "./state";
 import { toggled } from "./toggled";
 
@@ -36,7 +35,7 @@ export function CategoriesSelect(props: CategoriesProps): JSX.Element {
   const { categories } = form.asset;
   const toggle = (id: CategoryId): void => {
     categories.update((selected) => toggled(selected, id));
-    saveDraft(form);
+    form.saveDraft();
   };
   const value = routedMemo(() => summary(form, categories.signal()));
   return (
@@ -67,7 +66,7 @@ function CategoryPill(props: CategoriesProps & { readonly id: CategoryId }): JSX
   const label = routedMemo(() => unwrapJi(form.categoryLabels.get(id)));
   const remove = (): void => {
     form.asset.categories.update((selected) => new Set([...selected].filter((item) => item !== id)));
-    saveDraft(form);
+    form.saveDraft();
   };
   return (
     <PillClose

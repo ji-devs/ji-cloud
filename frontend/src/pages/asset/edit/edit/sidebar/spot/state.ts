@@ -61,22 +61,29 @@ export function unitName({ sidebar, spot: { item } }: SpotState): string {
   return "unit" in item ? item.unit.displayName : "";
 }
 
+/** Whether a row that can move is not the first after the cover. */
+export function canMoveUp({ index, spot }: SpotState): boolean {
+  return index > 1 && spot.item !== null;
+}
+
+/** Whether a row of a playlist or a course has another item after it. */
+export function hasItemAfter({ sidebar, index }: SpotState): boolean {
+  return sidebar.editor.spots.get().slice(index + 1).some(({ item }) => item !== null);
+}
+
 /** is_last_module, which tells whether the row of a JIG can move down. */
 export function canMoveDown({ index, totalLen, spot }: SpotState): boolean {
   return index < totalLen - 2 && spot.module !== null;
 }
 
-/**
- * is_selected_signal. A row of a playlist never is.
- * Legacy behavior: the page of a new unit selects the course's cover
- * (entry/asset/edit/src/edit/sidebar/spot/state.rs:121-126, PB-Q-asset-edit-42).
- */
+/** is_selected_signal. A row of a playlist never is; the page of a new unit selects a course's empty row. */
 export function isSelected({ sidebar, spot: { item } }: SpotState, route: AssetEditRoute): boolean {
-  if (item === null) return false;
-  if ("module" in item) return routeModuleId(route) === item.module.id;
+  if (item !== null && "module" in item) return routeModuleId(route) === item.module.id;
   if (sidebar.editor.asset.kind !== "course") return false;
   const page = courseEditRoute(route);
-  return typeof page === "object" && "Unit" in page && page.Unit === ("unit" in item ? item.unit.id : null);
+  if (typeof page !== "object") return false;
+  if (item !== null && "cover" in item) return "Cover" in page;
+  return "Unit" in page && page.Unit === (item !== null && "unit" in item ? item.unit.id : null);
 }
 
 export type WindowState = "empty" | "active" | "thumbnail" | "unit";

@@ -1,19 +1,25 @@
-// The gallery's failures that crash its task. The rest of the gallery is covered in ../router.test.tsx.
+// The gallery's failures, which are told in a toast. The rest of the gallery is covered in ../router.test.tsx.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createClient, fixtures, PanicError, type Asset, type AssetType } from "../../../../contract/index";
+import { createClient, fixtures, type Asset, type AssetType } from "../../../../contract/index";
 import type { LoaderTask } from "../../../../lib/async-loader";
 import { createApiEnv } from "../../../../lib/api";
 import { createCourse } from "../../../../lib/asset";
-import { createClicked, deleteAsset, loadAssetsRegular, searchChanged } from "./actions";
+import { canCreateJig } from "../../../../lib/paywall";
+import { createClicked, deleteAsset, duplicateClicked, loadFirstPage, loadMore, searchChanged } from "./actions";
+import { signIn } from "../ai-creator/testing";
 import { createGalleryState, type GalleryState } from "./state";
+import { error } from "../../../../ui/toasts/toasts";
 import { assetId } from "../../../../ui/asset-card/asset-fields";
 
 vi.mock(import("../../../../lib/asset"), { spy: true });
+vi.mock(import("../../../../lib/paywall"), { spy: true });
+vi.mock(import("../../../../ui/toasts/toasts"), { spy: true });
 
 let sent: string[] = [];
 let task: Promise<void> = Promise.resolve();
 
-beforeEach(() => {
+beforeEach(async () => {
+  await signIn();
   sent = [];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -36,28 +42,40 @@ function gallery(assetType: AssetType): GalleryState {
   return { ...createGalleryState(assetType), loader: { load, cancel: () => undefined, isLoading: () => false } };
 }
 
-it.each(["jig", "resource", "playlist", "course"] as const)("crashes when a page of type %s cannot be loaded", async (assetType) => {
+it.each(["jig", "resource", "playlist", "course"] as const)("tells when a page of type %s cannot be loaded", async (assetType) => {
   const state = gallery(assetType);
-  loadAssetsRegular(state);
-  await expect(task).rejects.toBeInstanceOf(PanicError);
+  loadFirstPage(state);
+  await task;
+  expect(error).toHaveBeenCalledWith("We couldn’t load your content. Please check your connection and try again.");
   expect(sent).toEqual([`GET /v1/${assetType}/browse`]);
   expect(state.nextPage.get()).toBe(0);
 });
 
-it("crashes when a search fails", async () => {
-  searchChanged(gallery("jig"), "noah");
-  await expect(task).rejects.toBeInstanceOf(Error);
-  expect(sent).toEqual(["GET /v1/jig"]);
+it("tells when a search fails; See more then asks for the first page of the words", async () => {
+  const state = gallery("jig");
+  searchChanged(state, "noah");
+  await task;
+  expect(error).toHaveBeenCalledTimes(1);
+  loadMore(state);
+  await task;
+  expect(sent).toEqual(["GET /v1/jig", "GET /v1/jig"]);
 });
 
-it("reads the user again and then crashes when a delete fails; the card stays", async () => {
+it("reads the user again and tells when a delete fails; the card stays", async () => {
   const state = gallery("jig");
   const asset: Asset = { jig: fixtures.jigResponse };
   state.assets.set([asset]);
   deleteAsset(state, assetId(asset));
-  await expect(task).rejects.toBeInstanceOf(PanicError);
+  await task;
+  expect(error).toHaveBeenCalledWith("That couldn’t be deleted. Please check your connection and try again.");
   expect(sent).toEqual([`DELETE /v1/jig/${fixtures.jigResponse.id}`, "GET /v1/user/me/profile"]);
   expect(state.assets.get()).toEqual([asset]);
+});
+
+it("does not copy a course beyond the plan's limit", () => {
+  vi.mocked(canCreateJig).mockReturnValueOnce(false);
+  duplicateClicked(gallery("course"), { courseId: fixtures.jigResponse.id });
+  expect(sent).toEqual([]);
 });
 
 it("makes a course with New Course", () => {

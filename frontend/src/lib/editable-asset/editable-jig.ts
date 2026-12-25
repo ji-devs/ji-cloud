@@ -60,8 +60,7 @@ interface JigValues {
 function valuesOf(jig: JigResponse): JigValues {
   const { jigData: data, adminData: admin } = jig;
   return {
-    // Legacy behavior: the first module is the cover, whatever its kind
-    // (frontend/apps/crates/utils/src/editable_asset/editable_jig.rs:68, PB-Q-asset-edit-44).
+    // The first module is the picture of a JIG, whatever its kind, like on its card
     cover: data.modules[0] ?? null,
     modules: data.modules,
     publishedAt: jig.publishedAt,

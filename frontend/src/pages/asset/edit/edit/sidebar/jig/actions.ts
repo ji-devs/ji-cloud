@@ -18,8 +18,8 @@ import { panic, unwrapOkJi } from "../../../../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../../../../lib/env";
 import type { EditableJig } from "../../../../../../lib/editable-asset/index";
 import { convertToBody } from "../../../../../../lib/module-body/index";
-import { goToRouteJig, setRouteJig } from "../../actions";
-import { createSpot, type SidebarSpot } from "../../state";
+import { goToRoute, goToRouteJig } from "../../actions";
+import { createSpot, landingRoute, type SidebarSpot } from "../../state";
 import type { Sidebar } from "../state";
 import { cloneModule } from "./module-cloner";
 
@@ -28,15 +28,13 @@ export function updateModule(client: Client, moduleId: ModuleId, request: Module
 }
 
 /** populate_added_module: puts the module before the last spot, which is taken to be the empty one, and opens it. */
-function populateAddedModule(sidebar: Sidebar, module: LiteModule): void {
+export function populateAddedModule(sidebar: Sidebar, module: LiteModule): void {
   const { spots } = sidebar.editor;
   const current = spots.get();
   const at = current.length - 1;
   if (at < 0) panic("insertion index is out of bounds");
   spots.set([...current.slice(0, at), createSpot(module), ...current.slice(at)]);
-  // Legacy behavior: the URL keeps the page it had (entry/asset/edit/src/edit/sidebar/jig/actions.rs:176-179,
-  // PB-Q-asset-edit-14).
-  setRouteJig(sidebar.editor, { Module: module.id });
+  goToRouteJig(sidebar.editor, { Module: module.id });
 }
 
 export function duplicateModule(sidebar: Sidebar, moduleId: ModuleId): void {
@@ -79,28 +77,19 @@ export function getPlayerOptions(jig: EditableJig): JigPlayerOptions {
   };
 }
 
-/**
- * The id of a spot's module.
- * Legacy behavior: a JIG of a playlist and a unit of a course crash the page, which happens when a module other than the
- * cover reports itself there (entry/asset/edit/src/edit/sidebar/jig/actions.rs:104-111, PB-Q-asset-edit-20).
- */
+/** The id of a spot's module; a JIG of a playlist and a unit of a course have none. */
 function spotModuleId({ item }: SidebarSpot): ModuleId | undefined {
   if (item === null) return undefined;
   if ("module" in item) return item.module.id;
-  if ("cover" in item) return item.cover.id;
-  return panic(`internal error: entered unreachable code: Only ${"jig" in item ? "modules" : "Units"} should be here`);
+  return "cover" in item ? item.cover.id : undefined;
 }
 
-/**
- * on_iframe_message.
- * Legacy behavior: "Next" and "AppendModule" crash the page in the editor of a playlist or course
- * (entry/asset/edit/src/edit/sidebar/jig/actions.rs:94-96, 124-131, PB-Q-asset-edit-21).
- */
+/** on_iframe_message. The only module of a playlist or a course is its cover, which appends nothing. */
 export function onJigEditorMessage(sidebar: Sidebar, message: ModuleToJigEditorMessage): void {
   if (message === "Next") {
-    goToRouteJig(sidebar.editor, "Landing");
+    goToRoute(sidebar.editor, landingRoute(sidebar.editor));
   } else if ("AppendModule" in message) {
-    populateAddedModule(sidebar, message.AppendModule);
+    if (sidebar.editor.asset.kind === "jig") populateAddedModule(sidebar, message.AppendModule);
   } else {
     const [moduleId, isComplete] = message.Complete;
     const spot = sidebar.editor.spots.get().find((candidate) => spotModuleId(candidate) === moduleId);

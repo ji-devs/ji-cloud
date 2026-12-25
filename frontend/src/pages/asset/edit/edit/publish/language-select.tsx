@@ -5,7 +5,6 @@ import { For } from "solid-js";
 import { JIG_LANGUAGES } from "../../../../../lib/languages";
 import { InputSelect } from "../../../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../../../ui/input-select-option/input-select-option";
-import { saveDraft } from "./actions";
 import { prefilledTag, STR_TAG_FROM_BRIEF, type PublishForm } from "./state";
 
 const STR_LANGUAGE_LABEL = "Language of instruction";
@@ -30,7 +29,7 @@ export function LanguageSelect(props: { /** Read once. */ readonly form: Publish
             onSelected={({ selected }) => {
               if (!selected) return;
               language.set(code);
-              saveDraft(form);
+              form.saveDraft();
             }}
           >
             {displayName}

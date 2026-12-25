@@ -25,8 +25,8 @@ const STR_DELETE_TITLE = "Warning";
 const STR_DELETE_CONTENT = "Are you sure you want to delete this activity?";
 const STR_DELETE_CONFIRM = "Yes, delete";
 const STR_DELETE_CANCEL = "Don't delete";
-// Legacy behavior: a playlist is called a JIG too (entry/asset/edit/src/edit/sidebar/spot/dom.rs:327, PB-Q-asset-edit-11).
-const STR_NEEDS_ATTENTION = "This part of your JIG needs attention. Add content or delete.";
+const STR_NEEDS_ATTENTION_1 = "This part of your ";
+const STR_NEEDS_ATTENTION_2 = " needs attention. Add content or delete.";
 
 export interface SidebarSpotProps {
   /** Read once: a changed row is a new state. */
@@ -150,7 +150,7 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
             />
             <ProblemTooltip
               shown={emitted(highlighted) === true}
-              text={STR_NEEDS_ATTENTION}
+              text={STR_NEEDS_ATTENTION_1 + (asset.kind === "jig" ? "JIG" : asset.kind) + STR_NEEDS_ATTENTION_2}
               target={() => windowElement}
               marginX={75}
               onClose={() => setHighlight(sidebar, null)}

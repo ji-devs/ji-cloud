@@ -37,9 +37,11 @@ function field(state: UnitEditorState, loader: AsyncLoader, value: UnitValue): J
   if (value.kind === "link") return <AddLink state={state} loader={loader} link={value.link} />;
   if (value.kind === "video") return <AddVideo state={state} video={value.video} />;
   if (value.file === null) return <AddFile state={state} loader={loader} />;
+  const href = getLink(value.file);
   return (
     <UnitEditValueFile
-      label={fileName(getLink(value.file))}
+      label={fileName(href)}
+      href={href}
       deleteButton={
         <FaButton
           icon="fa-light fa-trash-can"

@@ -8,10 +8,11 @@ import { Show } from "solid-js";
 import type { AssetEditRoute, RouteAssetId } from "../../../../contract/index";
 import { routeAssetIdToAssetId } from "../../../../lib/asset-id";
 import { useIframeListener } from "../../../../lib/iframe";
+import { onWindow } from "../../../../lib/listen";
 import { emitted, routedMemo, routedOnSettled } from "../../../../lib/routed";
 import { ModalVideo } from "../../../../ui/modal-video/modal-video";
 import { OverlayHandle } from "../../../../ui/overlay/overlay-handle";
-import { closeOnboardingForGood, loadData, onAssetEditorMessage } from "./actions";
+import { closeOnboardingForGood, loadData, onAssetEditorMessage, onBrowserStep } from "./actions";
 import { EditMain } from "./edit-main";
 import { EditPage } from "./edit-page";
 import { PreviewPopup } from "./preview-popup";
@@ -21,7 +22,7 @@ import { createAssetEditState, jigEditRoute } from "./state";
 const STR_YT_VIDEO_ID = "x4FYtTpQAt0";
 
 export interface AssetEditProps {
-  /** Read once: a new URL mounts a new editor (entry/asset/edit/src/router.rs:33). */
+  /** Read once: another asset mounts a new editor. */
   readonly assetId: RouteAssetId;
   /** The route the page opens on; read once. */
   readonly route: AssetEditRoute;
@@ -32,6 +33,7 @@ export function AssetEdit(props: AssetEditProps): JSX.Element {
   // A load that fails is a crash of the page, which the page's backstop shows.
   routedOnSettled(() => void loadData(editor));
   useIframeListener("asset-editor", () => editor.moduleFrame, (message) => onAssetEditorMessage(editor, message));
+  onWindow("popstate", () => onBrowserStep(editor));
   const showsOnboarding = (): AssetEditRoute | undefined => {
     const route = editor.route.signal();
     const page = jigEditRoute(route);

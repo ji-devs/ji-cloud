@@ -11,7 +11,7 @@ import { createSpot, routeModuleId, type SidebarSpot } from "../../state";
 import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, dropOnPanel, moveIndex, moveTo, onSpotClick } from "./actions";
 import { createSpotState, movableIndex, rebuildRows, windowState, type SpotState } from "./state";
 
-vi.mock("../../../../../../ui/toasts/toasts", () => ({ notice: vi.fn() }));
+vi.mock("../../../../../../ui/toasts/toasts", () => ({ notice: vi.fn(), toastOnErr: vi.fn((answer: unknown) => answer) }));
 
 let server: Server;
 beforeEach(() => {
@@ -62,6 +62,21 @@ describe("a drop from the picker", () => {
     expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${CREATED.id}`);
     expect(spotIds(editor)).toEqual([COVER.id, A.id, CREATED.id, null]);
     expect(editor.spots.get()[2]?.isIncomplete.get()).toBe(true);
+  });
+
+  it("two quick drops on one spot fill it once, and a deleted row above moves the place", async () => {
+    server.on(CREATE, { body: CREATED });
+    server.on("PATCH", { status: 204 });
+    server.on("DELETE", { status: 204 });
+    const sidebar = sidebarOf(COVER, A, null);
+    const empty = rowAt(sidebar, 2);
+    deleteSpot(rowAt(sidebar, 1));
+    assignToEmptySpot(empty, "flashcards");
+    assignToEmptySpot(empty, "memory");
+    await settle();
+    expect(server.sent).toEqual([`DELETE /v1/module/draft/${A.id}`, CREATE, patch(CREATED)]);
+    expect(server.bodies.at(-1)).toMatchObject({ index: 1 });
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, CREATED.id, null]);
   });
 
   it("a spot between modules is filled without another empty one", async () => {
@@ -174,51 +189,56 @@ describe("moving", () => {
 });
 
 describe("deleting", () => {
-  it("takes the row away before the request", async () => {
+  it("takes the row away after the request; the first page takes the place of an open one", async () => {
     const release = server.hold("DELETE", { status: 204 });
-    const sidebar = sidebarOf(COVER, A, null);
+    const sidebar = createSidebar(editorWith([COVER, A, null], { Module: A.id }));
     deleteSpot(rowAt(sidebar, 1));
     await settle();
-    expect(spotIds(sidebar.editor)).toEqual([COVER.id, null]);
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, A.id, null]);
     expect(server.sent).toEqual([`DELETE /v1/module/draft/${A.id}`]);
     expect(server.bodies).toEqual([{ jigId: JIG }]);
     release();
+    await settle();
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, null]);
+    expect(isLandingRoute(sidebar.editor.route.get())).toBe(true);
   });
 
-  it("an empty spot has no request; a refused one crashes the page (PB-Q-asset-edit-43)", async () => {
-    const { deps, lastTask } = crashingDeps();
-    const sidebar = createSidebar(editorWith([COVER, null, A, null], "Landing", deps));
+  it("an empty spot has no request; a refused one leaves the row", async () => {
+    const sidebar = sidebarOf(COVER, null, A, null);
     deleteSpot(rowAt(sidebar, 1));
-    await lastTask();
+    await settle();
     expect(server.sent).toEqual([]);
     deleteSpot(rowAt(sidebar, 1));
-    await expect(lastTask()).rejects.toThrow();
-    expect(spotIds(sidebar.editor)).toEqual([COVER.id, null]);
+    await settle();
+    expect(server.sent).toHaveLength(1);
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, A.id, null]);
   });
 });
 
-it("an action gives up the request of the one before", async () => {
-  server.hold(patch(A), { status: 204 });
+it("an action waits for the one before", async () => {
+  const release = server.hold(patch(A), { status: 204 });
   server.on("DELETE", { status: 204 });
   const sidebar = sidebarOf(COVER, A, B, null);
   moveTo(rowAt(sidebar, 1), 2);
   await settle();
   deleteSpot(rowAt(sidebar, 1));
   await settle();
-  expect(server.aborted).toEqual([patch(A)]);
+  expect(server.sent).toEqual([patch(A)]);
+  release();
+  await settle();
+  expect(server.sent).toEqual([patch(A), `DELETE /v1/module/draft/${B.id}`]);
   expect(spotIds(sidebar.editor)).toEqual([COVER.id, A.id, null]);
 });
 
 describe("clicks", () => {
-  it("a module opens with its URL; an empty spot shows the picker and leaves the URL (PB-Q-asset-edit-14)", () => {
+  it("a module opens with its URL; an empty spot shows the picker", () => {
     const sidebar = sidebarOf(COVER, null);
     onSpotClick(rowAt(sidebar, 0));
     expect(sidebar.collapsed.get()).toBe(true);
-    const url = `/asset/edit/jig/${JIG}/${COVER.id}`;
-    expect(window.location.pathname).toBe(url);
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${COVER.id}`);
     onSpotClick(rowAt(sidebar, 1));
     expect(isLandingRoute(sidebar.editor.route.get())).toBe(true);
-    expect(window.location.pathname).toBe(url);
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
   });
 
   it("the add button puts an empty spot after the row and shows the picker", () => {

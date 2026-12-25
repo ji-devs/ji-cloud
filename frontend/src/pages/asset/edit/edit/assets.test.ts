@@ -24,14 +24,14 @@ const RESOURCE = { id: { resourceId: JIG }, route: { Resource: [JIG, "Landing"] 
 const DRAFT = { playlist: `GET /v1/playlist/${JIG}/draft`, course: `GET /v1/course/${JIG}/draft`, resource: `GET /v1/resource/${JIG}/draft` };
 
 describe("loading", () => {
-  it("a playlist asks for its JIGs one after the other, and shows them between the cover and an empty spot", async () => {
+  it("a playlist asks for its JIGs, and shows them in order between the cover and an empty spot", async () => {
     server.on(DRAFT.playlist, { body: playlistResponse([uuid(11), uuid(12)]) });
     const release = server.hold(`GET /v1/jig/${uuid(11)}/live`, { body: playlistJig(11) });
     server.on(`GET /v1/jig/${uuid(12)}/live`, { body: playlistJig(12) });
     const editor = editorOf(PLAYLIST.id, PLAYLIST.route, []);
     const loading = loadData(editor);
     await settle();
-    expect(server.sent).toEqual([DRAFT.playlist, `GET /v1/jig/${uuid(11)}/live`]);
+    expect(server.sent).toEqual([DRAFT.playlist, `GET /v1/jig/${uuid(11)}/live`, `GET /v1/jig/${uuid(12)}/live`]);
     expect(editor.spots.get()).toEqual([]);
     release();
     await loading;
@@ -39,9 +39,13 @@ describe("loading", () => {
     expect(editor.asset.displayName.get()).toBe("Aleph Bet");
   });
 
-  it("a JIG whose live copy cannot be read crashes the playlist's editor (PB-Q-asset-edit-23)", async () => {
+  it("leaves out a JIG that is gone, but shows no list that lost one to another failure", async () => {
     server.on(DRAFT.playlist, { body: playlistResponse([uuid(11)]) });
     server.on(`GET /v1/jig/${uuid(11)}/live`, { status: 404 });
+    const editor = editorOf(PLAYLIST.id, PLAYLIST.route, []);
+    await loadData(editor);
+    expect(editor.spots.get().map(({ item }) => item)).toEqual([{ cover: module(1, "ResourceCover") }, null]);
+    server.on(`GET /v1/jig/${uuid(11)}/live`, { status: 500 });
     await expect(loadData(editorOf(PLAYLIST.id, PLAYLIST.route, []))).rejects.toThrow();
   });
 
@@ -105,7 +109,8 @@ describe("the name", () => {
   });
 });
 
-it("Next of a module frame crashes the editor of a playlist or a course (PB-Q-asset-edit-21)", () => {
-  const sidebar = createSidebar(editorOf(PLAYLIST.id, PLAYLIST.route, []));
-  expect(() => onJigEditorMessage(sidebar, "Next")).toThrow();
+it("Next of a module frame goes to the first page, also in the editor of a playlist", () => {
+  const sidebar = createSidebar(editorOf(PLAYLIST.id, { Playlist: [JIG, { Cover: uuid(1) }] }, []));
+  onJigEditorMessage(sidebar, "Next");
+  expect(sidebar.editor.route.get()).toEqual({ Playlist: [JIG, "Landing"] });
 });

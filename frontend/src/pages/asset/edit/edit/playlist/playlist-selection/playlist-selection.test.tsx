@@ -4,9 +4,11 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { JigResponse } from "../../../../../../contract/index";
 import { resetPortingDefects } from "../../../../../../lib/crash";
+import { toastOnErr } from "../../../../../../ui/toasts/toasts";
 import { AssetEdit } from "../../asset-edit";
 import { JIG, playlistJig, playlistResponse, settle, stubServer, uuid, type Server } from "../../testing";
 
+vi.mock(import("../../../../../../ui/toasts/toasts"), { spy: true });
 vi.mock("../../../../../../lib/metadata", () => ({
   getAgeRanges: () => Promise.resolve([{ id: "age-1", display_name: "K-2" }, { id: "age-2", display_name: "3-5" }]),
   getResourceTypes: () => Promise.resolve([]),
@@ -104,15 +106,15 @@ it("a search with words, ages, a language and Top rated starts from the first pa
   await click(button("Top rated"));
   expect(searches()).toEqual(["?page=0", "?q=aleph&page=0&language=he&ageRanges=age-2", "?q=aleph&page=0&language=he&ageRanges=age-2&isRated=true"]);
   expect(results()).toEqual([]);
-  // The suggestion does not look at the switch (PB-T108-playlist-suggests-all).
-  await click(button("All"));
   expect(one('[data-component="HomeSearchResults"] h1').textContent).toContain('matches for "aleph".Try selecting All instead of Top Rated');
 });
 
-it("a failed search crashes the page (PB-Q-asset-edit-46)", async () => {
+it("a failed search is told, and the page stays", async () => {
   server.on(SEARCH, { status: 500 });
   await open();
-  expect(document.body.innerHTML).toContain("panic-message");
+  expect(toastOnErr).toHaveBeenLastCalledWith(expect.objectContaining({ ok: false }));
+  expect(document.body.innerHTML).not.toContain("panic-message");
+  expect(one("h1").textContent).toBe("New Playlist");
 });
 
 it("a result is dragged to the empty spot of the sidebar", async () => {

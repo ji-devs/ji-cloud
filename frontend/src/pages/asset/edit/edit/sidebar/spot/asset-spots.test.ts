@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssetEditRoute } from "../../../../../../contract/index";
 import { PanicError, resetPortingDefects } from "../../../../../../lib/crash";
 import type { SpotItem } from "../../state";
-import { crashingDeps, editorOf, JIG, module, playlistJig, settle, stubServer, unit, uuid, type Server } from "../../testing";
+import { editorOf, JIG, module, playlistJig, settle, stubServer, unit, uuid, type Server } from "../../testing";
 import { duplicateUnit } from "../course/actions";
 import { createSidebar, type Sidebar } from "../state";
 import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, moveIndex, onSpotClick } from "./actions";
@@ -65,7 +65,7 @@ describe("a playlist", () => {
     for (const kind of ["resource", "course", "playlist"]) expect(() => spotFromAssetJson(JSON.stringify({ [kind]: {} }))).toThrow(PanicError);
   });
 
-  it("moving a JIG saves the new order; the ends do nothing (PB-Q-asset-edit-41)", async () => {
+  it("moving a JIG saves the new order; the ends do nothing", async () => {
     server.on(PATCH_PLAYLIST, { status: 500 });
     const sidebar = playlist(COVER, J1, J2, null);
     moveIndex(rowAt(sidebar, 1), "Up");
@@ -90,13 +90,13 @@ describe("a playlist", () => {
     expect(server.bodies).toEqual([{ items: [uuid(12)] }, { items: [uuid(12)] }]);
   });
 
-  it("a click opens the cover's editor or the picker, without a new URL (PB-Q-asset-edit-14)", () => {
+  it("a click opens the cover's editor or the picker, with its URL", () => {
     const sidebar = playlist(COVER, J1, null);
     onSpotClick(rowAt(sidebar, 0));
     expect(route(sidebar)).toEqual({ Playlist: [JIG, { Cover: uuid(1) }] });
     onSpotClick(rowAt(sidebar, 1));
     expect(route(sidebar)).toEqual({ Playlist: [JIG, "Landing"] });
-    expect(window.location.pathname).toBe("/start");
+    expect(window.location.pathname).toBe(`/asset/edit/playlist/${JIG}`);
   });
 
   it("the add button puts an empty spot after a row and keeps the page", () => {
@@ -127,13 +127,14 @@ describe("a course", () => {
     expect(route(sidebar)).toEqual({ Course: [JIG, { Unit: null }] });
   });
 
-  it("a click opens a unit with its URL, the cover and an empty row without", () => {
+  it("a click opens the cover, a unit, or for an empty row the form of a new unit, each with its URL", () => {
     const sidebar = course(COVER, U1, null);
     onSpotClick(rowAt(sidebar, 0));
     expect(route(sidebar)).toEqual({ Course: [JIG, { Cover: uuid(1) }] });
     onSpotClick(rowAt(sidebar, 2));
     expect(route(sidebar)).toEqual({ Course: [JIG, { Unit: null }] });
-    expect(window.location.pathname).toBe("/start");
+    expect(window.location.pathname).toBe(`/asset/edit/course/${JIG}/unit`);
+    expect(sidebar.editor.targetIndex.get()).toBe(1);
     onSpotClick(rowAt(sidebar, 1));
     expect(route(sidebar)).toEqual({ Course: [JIG, { Unit: uuid(21) }] });
     expect(window.location.pathname).toBe(`/asset/edit/course/${JIG}/unit/${uuid(21)}`);
@@ -149,21 +150,20 @@ describe("a course", () => {
     expect(server.bodies).toEqual([{ index: 1 }]);
   });
 
-  it("deleting a unit removes its row first; a failure crashes the page", async () => {
+  it("deleting a unit removes its row and its record; after a failure both stay", async () => {
     server.on(`DELETE ${unitPath(21)}/draft`, { status: 204 });
     const sidebar = course(COVER, U1, U2);
     deleteSpot(rowAt(sidebar, 1));
     await settle();
     expect(items(sidebar)).toEqual([COVER, U2]);
     expect(server.sent).toEqual([`DELETE ${unitPath(21)}/draft`]);
-    const { deps, lastTask } = crashingDeps();
-    const failing = createSidebar(editorOf({ courseId: JIG }, { Course: [JIG, "Landing"] }, [COVER, U2], deps));
-    deleteSpot(rowAt(failing, 1));
-    await expect(lastTask()).rejects.toThrow();
-    expect(items(failing)).toEqual([COVER]);
+    server.on(`DELETE ${unitPath(22)}/draft`, { status: 500 });
+    deleteSpot(rowAt(sidebar, 1));
+    await settle();
+    expect(items(sidebar)).toEqual([COVER, U2]);
   });
 
-  it("duplicating a unit adds the copy after all others and opens it, without a new URL", async () => {
+  it("duplicating a unit adds the copy after all others and opens it", async () => {
     server.on(`POST /v1/course/${JIG}/unit`, { status: 201, body: { id: uuid(23) } });
     const sidebar = course(COVER, U1, U2);
     duplicateUnit(sidebar, unit(21));
@@ -171,14 +171,14 @@ describe("a course", () => {
     expect(server.bodies).toEqual([{ displayName: "Unit 21", description: "About 21", link: "https://example.org/21" }]);
     expect(items(sidebar)).toEqual([COVER, U1, U2, { unit: { ...unit(21), id: uuid(23) } }]);
     expect(route(sidebar)).toEqual({ Course: [JIG, { Unit: uuid(23) }] });
-    expect(window.location.pathname).toBe("/start");
+    expect(window.location.pathname).toBe(`/asset/edit/course/${JIG}/unit/${uuid(23)}`);
   });
 
-  it("the open unit is the selected row, and a new unit's page selects the cover (PB-Q-asset-edit-42)", () => {
+  it("the open unit is the selected row, and a new unit's page selects the empty one", () => {
     const sidebar = course(COVER, U1, null);
     const rows = [0, 1, 2].map((index) => rowAt(sidebar, index));
     expect(rows.map((row) => isSelected(row, { Course: [JIG, { Unit: uuid(21) }] }))).toEqual([false, true, false]);
-    expect(rows.map((row) => isSelected(row, { Course: [JIG, { Unit: null }] }))).toEqual([true, false, false]);
+    expect(rows.map((row) => isSelected(row, { Course: [JIG, { Unit: null }] }))).toEqual([false, false, true]);
     expect(rows.map((row) => windowState(row, { Course: [JIG, "Landing"] }))).toEqual(["thumbnail", "unit", "unit"]);
     expect(rows.map(unitName)).toEqual(["Cover", "Unit 21", ""]);
   });

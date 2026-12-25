@@ -25,14 +25,15 @@ const CREATED = module(9, "Memory");
 const CREATE = "POST /v1/module/draft";
 
 describe("publishing", () => {
-  it("needs a module, and no incomplete one; the cover counts (PB-Q-asset-edit-19)", () => {
+  it("needs a module, and no incomplete one; the cover alone is no content", () => {
     expect(canPublish(createSidebar(editorWith([null, null])))).toBe(false);
-    expect(canPublish(createSidebar(editorWith([COVER, null])))).toBe(true);
+    expect(canPublish(createSidebar(editorWith([COVER, null])))).toBe(false);
+    expect(canPublish(createSidebar(editorWith([COVER, MEMORY, null])))).toBe(true);
     expect(canPublish(createSidebar(editorWith([COVER, POSTER, null])))).toBe(false);
   });
 
   it("goes to the page with the sidebar collapsed", () => {
-    const editor = editorWith([COVER, null]);
+    const editor = editorWith([COVER, MEMORY, null]);
     const sidebar = createSidebar(editor);
     onPublishClick(sidebar);
     expect(sidebar.collapsed.get()).toBe(true);
@@ -64,28 +65,26 @@ describe("publishing", () => {
   });
 });
 
-it("the name is sent on every input, without a delay, and the next one gives up the last", async () => {
+it("the name is sent at once, and what is typed meanwhile when that save is over", async () => {
   const path = `PATCH /v1/jig/${JIG}`;
   const release = server.hold(path, { status: 204 });
   const editor = editorWith([]);
   const sidebar = createSidebar(editor);
   updateDisplayName(sidebar, "A");
-  // Replaced in the same turn: never sent.
-  updateDisplayName(sidebar, "Al");
   await settle();
+  updateDisplayName(sidebar, "Al");
   updateDisplayName(sidebar, "Ale");
   await settle();
-  expect(server.sent).toEqual([path, path]);
-  expect(server.bodies).toEqual([{ displayName: "Al" }, { displayName: "Ale" }]);
-  expect(server.aborted).toEqual([path]);
-  expect(editor.jig.displayName.get()).toBe("Ale");
+  expect(server.bodies).toEqual([{ displayName: "A" }]);
   release();
   await settle();
-  expect(sidebar.loader.isLoading()).toBe(false);
+  expect(server.bodies).toEqual([{ displayName: "A" }, { displayName: "Ale" }]);
+  expect(server.aborted).toEqual([]);
+  expect(editor.jig.displayName.get()).toBe("Ale");
 });
 
 describe("copies", () => {
-  it("duplicate: reads, creates, inserts before the last spot and opens it, with the URL as it was", async () => {
+  it("duplicate: reads, creates, inserts before the last spot and opens it", async () => {
     server.on(`GET /v1/jig/module/draft/${MEMORY.id}`, { body: moduleDraft(2) });
     server.on(CREATE, { body: CREATED });
     const editor = editorWith([COVER, MEMORY, POSTER, null]);
@@ -95,10 +94,10 @@ describe("copies", () => {
     expect(server.bodies[1]).toEqual({ jigId: JIG, body: MEMORY_BODY });
     expect(spotIds(editor)).toEqual([COVER.id, MEMORY.id, POSTER.id, CREATED.id, null]);
     expect(routeModuleId(editor.route.get())).toBe(CREATED.id);
-    expect(window.location.pathname).toBe("/start");
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${CREATED.id}`);
   });
 
-  it("paste: before the last module, and the page stays (PB-Q-asset-edit-07)", async () => {
+  it("paste: after the last module, and opens it", async () => {
     server.on("GET /v1/jig/module/draft/", { body: moduleDraft(2) });
     server.on(CREATE, { body: CREATED });
     const editor = editorWith([COVER, POSTER, null]);
@@ -111,8 +110,8 @@ describe("copies", () => {
     pasteModule(sidebar);
     await settle();
     expect(server.sent).toEqual([`GET /v1/jig/module/draft/${MEMORY.id}`, CREATE]);
-    expect(spotIds(editor)).toEqual([COVER.id, CREATED.id, POSTER.id, null]);
-    expect(isLandingRoute(editor.route.get())).toBe(true);
+    expect(spotIds(editor)).toEqual([COVER.id, POSTER.id, CREATED.id, null]);
+    expect(routeModuleId(editor.route.get())).toBe(CREATED.id);
   });
 
   it("a stored copy of another shape crashes (PB-T032-002)", () => {
@@ -167,7 +166,7 @@ describe("messages of the module editors", () => {
     onJigEditorMessage(sidebar, { AppendModule: CREATED });
     expect(spotIds(editor)).toEqual([COVER.id, CREATED.id, null]);
     expect(routeModuleId(editor.route.get())).toBe(CREATED.id);
-    expect(window.location.pathname).toBe("/start");
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${CREATED.id}`);
     onJigEditorMessage(sidebar, "Next");
     expect(isLandingRoute(editor.route.get())).toBe(true);
     expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);

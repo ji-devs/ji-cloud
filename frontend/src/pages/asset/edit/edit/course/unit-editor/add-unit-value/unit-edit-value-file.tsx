@@ -6,6 +6,8 @@ import styles from "./unit-edit-value-file.module.css";
 
 export interface UnitEditValueFileProps {
   readonly label: string;
+  /** The address of the file. */
+  readonly href: string;
   /** Its root carries `data-slot="delete"`. */
   readonly deleteButton: JSX.Element;
 }
@@ -16,9 +18,7 @@ export function UnitEditValueFile(props: UnitEditValueFileProps): JSX.Element {
     <span {...root}>
       <div class={styles["label"]} title={props.label}>
         <FaIcon icon="fa-light fa-check" host={{ class: styles["icon"] }} />{" "}
-        {/* Legacy behavior: the link to the file has no address (elements/src/entry/asset/edit/pages/unit-value.ts:54,
-            PB-T108-unit-file-link-dead). */}
-        <a target="_blank">{props.label}</a>
+        <a href={props.href} target="_blank" rel="noopener">{props.label}</a>
       </div>
       {props.deleteButton}
     </span>

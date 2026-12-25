@@ -1,6 +1,6 @@
 // What the publish form does (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/actions/*.rs).
 //
-// Owns: loading the form, saving the draft, publishing, and the ways out of the form. Consumers: pre-publish.tsx and the
+// Owns: loading the form, publishing, and the ways out of the form. Consumers: pre-publish.tsx and the
 // form's fields. Cases: publish.test.tsx.
 import type { Asset, Category, CategoryId, Client, MetadataResponse } from "../../../../../contract/index";
 import type { Run } from "../../../../../lib/async-loader";
@@ -11,9 +11,9 @@ import { canPublishJig } from "../../../../../lib/paywall";
 import { goToUrl, routeToString } from "../../../../../lib/routes";
 import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
 import { dialogLimit } from "../../../../../ui/paywall-dialog/paywall-dialog";
-import { setRouteCourse, setRouteJig, setRoutePlaylist, setRouteResource } from "../actions";
-import type { AssetEditState } from "../state";
-import { type PublishData, type PublishForm } from "./state";
+import { goToRoute, setRouteResource } from "../actions";
+import { landingRoute, type AssetEditState } from "../state";
+import { saveNow, type PublishData, type PublishForm } from "./state";
 
 const STR_JIG_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.";
 
@@ -54,30 +54,6 @@ export async function loadPublishData({ asset }: AssetEditState, run: Run, clien
   return { categories, categoryLabels, ages: meta.age_ranges, resourceTypes: meta.resource_types };
 }
 
-// ---------- save ----------
-
-/** save_async: the whole draft. A refused save crashes the page. */
-async function saveNow({ asset }: PublishForm, run: Run, client: Client): Promise<void> {
-  switch (asset.kind) {
-    case "jig":
-      unwrapOkJi(await run(client.withAuth("jig.UpdateDraftData", { jig_id: asset.id }, asset.toUpdateRequest())));
-      break;
-    case "resource":
-      unwrapOkJi(await run(client.withAuth("resource.UpdateDraftData", { resource_id: asset.id }, asset.toUpdateRequest())));
-      break;
-    case "playlist":
-      unwrapOkJi(await run(client.withAuth("playlist.UpdateDraftData", { playlist_id: asset.id }, asset.toUpdateRequest())));
-      break;
-    case "course":
-      unwrapOkJi(await run(client.withAuth("course.UpdateDraftData", { course_id: asset.id }, asset.toUpdateRequest())));
-      break;
-  }
-}
-
-export function saveDraft(form: PublishForm): void {
-  form.loader.load((run, client) => saveNow(form, run, client));
-}
-
 // ---------- publish ----------
 
 /** form_invalid: a course has no age ranges to choose. */
@@ -95,8 +71,7 @@ export function isReadyToPublish({ asset, editor }: PublishForm): boolean {
 async function publishJig(jigId: string, run: Run, client: Client): Promise<Asset | undefined> {
   const { result, status } = await run(client.withAuthStatus("jig.Publish", { jig_id: jigId }));
   if (status === 402) {
-    // Legacy behavior: the draft is saved by now (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/
-    // actions/mod.rs:157-164, PB-Q-asset-edit-40).
+    // The draft is saved by now, like after every change in the form.
     dialogLimit(STR_JIG_LIMIT);
     return undefined;
   }
@@ -135,7 +110,7 @@ export function publish(form: PublishForm): void {
       dialogLimit(STR_JIG_LIMIT);
       return;
     }
-    await saveNow(form, run, client);
+    if (!(await saveNow(asset, run, client))) return;
     const published = await publishAsset(asset, run, client);
     if (published === undefined) return;
     fillFromAsset(asset, published);
@@ -146,37 +121,24 @@ export function publish(form: PublishForm): void {
 
 // ---------- the ways out ----------
 
-/** navigate_to_cover: the page changes, the URL does not (PB-Q-asset-edit-14). */
+/** navigate_to_cover. A JIG without a cover shows its first activity as its picture; the pen then goes to where a cover can be added. */
 export function navigateToCover({ editor, asset }: PublishForm): void {
   const cover = asset.cover.get();
   switch (asset.kind) {
     case "jig":
-      return setRouteJig(editor, cover === null ? "Landing" : { Module: cover.id });
+      return goToRoute(editor, { Jig: [asset.id, cover?.kind !== "Cover" ? "Landing" : { Module: cover.id }] });
     case "resource":
-      return setRouteResource(editor, { Cover: unwrapJi(cover).id });
+      return goToRoute(editor, { Resource: [asset.id, { Cover: unwrapJi(cover).id }] });
     case "playlist":
-      return setRoutePlaylist(editor, { Cover: unwrapJi(cover).id });
+      return goToRoute(editor, { Playlist: [asset.id, { Cover: unwrapJi(cover).id }] });
     case "course":
-      return setRouteCourse(editor, { Cover: unwrapJi(cover).id });
+      return goToRoute(editor, { Course: [asset.id, { Cover: unwrapJi(cover).id }] });
   }
 }
 
-/** "Publish later". Legacy behavior: the URL's change then builds the whole editor again (PB-Q-asset-edit-15,
- * frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/mod.rs:274-301). */
+/** "Publish later": back to the editor's first page. A resource has none, only the list of resources. */
 export function publishLater({ editor, asset }: PublishForm): void {
-  switch (asset.kind) {
-    case "jig":
-      setRouteJig(editor, "Landing");
-      return goToUrl(routeToString({ Asset: { Edit: { Jig: [asset.id, "Landing"] } } }));
-    case "resource":
-      setRouteResource(editor, "Landing");
-      return goToUrl(routeToString({ Asset: "ResourceGallery" }));
-    case "playlist":
-      setRoutePlaylist(editor, "Landing");
-      // The page changes first, so the picker of this editor searches once before the next editor's does (PB-Q-asset-edit-15).
-      return queueMicrotask(() => goToUrl(routeToString({ Asset: { Edit: { Playlist: [asset.id, "Landing"] } } })));
-    case "course":
-      setRouteCourse(editor, "Landing");
-      return goToUrl(routeToString({ Asset: { Edit: { Course: [asset.id, "Landing"] } } }));
-  }
+  if (asset.kind !== "resource") return goToRoute(editor, landingRoute(editor));
+  setRouteResource(editor, "Landing");
+  goToUrl(routeToString({ Asset: "ResourceGallery" }));
 }

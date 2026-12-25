@@ -40,9 +40,18 @@
     margin-top: 24px;
     padding: 0 16px;
   }
-  .public > [data-slot="public-hint"] {
+  .public > [data-slot="public-box"] {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid var(--light-blue-4);
+    border-radius: 14px;
+  }
+  .public > [data-slot="public-box"] > [data-slot="public"] {
+    display: flex;
+    column-gap: 18px;
+  }
+  .public [data-slot="public-hint"] {
     margin: 8px 0 0;
-    padding: 0 16px;
     font-size: 14px;
     color: var(--dark-gray-5);
   }

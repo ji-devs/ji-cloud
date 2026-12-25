@@ -11,7 +11,8 @@ import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { FaButton } from "../../../../../../ui/fa-button/fa-button";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import { InputWrapper } from "../../../../../../ui/input-wrapper/input-wrapper";
-import { setRouteJig } from "../../actions";
+import { goToRoute } from "../../actions";
+import { landingRoute } from "../../state";
 import { isPickerRoute, updateDisplayName } from "../actions";
 import { getPlayerOptions } from "../jig/actions";
 import { JigSettings } from "../jig/settings/jig-settings";
@@ -90,10 +91,7 @@ export function Header(props: HeaderProps): JSX.Element {
             icon="fa-light fa-grid"
             host={{
               "data-slot": "modules",
-              ref: onCapture("click", () => {
-                setRouteJig(editor, "Landing");
-                goToUrl(routeToString({ Asset: { Edit: { Jig: [editor.jigId, "Landing"] } } }));
-              }),
+              ref: onCapture("click", () => goToRoute(editor, landingRoute(editor))),
             }}
           />
         </Show>

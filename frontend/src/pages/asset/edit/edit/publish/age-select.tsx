@@ -8,7 +8,6 @@ import { editableAssetAgeRanges } from "../../../../../lib/editable-asset/index"
 import { emitted, routedMemo } from "../../../../../lib/routed";
 import { InputSelect } from "../../../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../../../ui/input-select-option/input-select-option";
-import { saveDraft } from "./actions";
 import { prefilledTag, STR_TAG_FROM_BRIEF, type PublishForm } from "./state";
 import { toggled } from "./toggled";
 
@@ -24,7 +23,7 @@ export function AgeSelect(props: { /** Read once. */ readonly form: PublishForm 
   );
   const toggle = (id: AgeRangeId): void => {
     ageRanges.update((ages) => toggled(ages, id));
-    saveDraft(form);
+    form.saveDraft();
   };
   return (
     <InputSelect

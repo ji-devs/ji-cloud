@@ -29,6 +29,7 @@
     font-size: 16px;
     height: 28px;
     width: 28px;
+    flex: none;
     background-color: var(--main-blue);
     border-radius: 50%;
     display: inline-grid;

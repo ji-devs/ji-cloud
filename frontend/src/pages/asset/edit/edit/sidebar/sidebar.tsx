@@ -26,9 +26,7 @@ import { SidebarSpot } from "./spot/sidebar-spot";
 import { createSpotState, emptySpotFor, rebuildRows, type SpotState } from "./spot/state";
 import { createSidebar } from "./state";
 
-// Legacy behavior: a playlist and a course are called a JIG too (entry/asset/edit/src/edit/sidebar/dom.rs:138,
-// PB-Q-asset-edit-11). Neither can be without content: its cover counts.
-const STR_NO_CONTENT = "Your JIG has no content.";
+const STR_NO_CONTENT = { jig: "Your JIG has no content.", playlist: "Your playlist has no content.", course: "Your course has no content.", resource: "" };
 
 export interface SidebarProps {
   /** Read once. */
@@ -120,7 +118,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           />
           <ProblemTooltip
             shown={highlight.signal()?.kind === "Publish"}
-            text={STR_NO_CONTENT}
+            text={STR_NO_CONTENT[asset.kind]}
             target={() => publishElement}
             onClose={() => setHighlight(sidebar, null)}
           />
