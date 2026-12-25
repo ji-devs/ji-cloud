@@ -16,7 +16,7 @@ export function ImageSearchPublishFilter(props: ImageSearchPublishFilterProps): 
   const root = hostAttrs("ImageSearchPublishFilter", styles["host"], () => props.host);
   return (
     <span {...root} data-mode={props.mode}>
-      {STR_LABELS[props.mode]}
+      <button data-shadow type="button" class={styles["button"]}>{STR_LABELS[props.mode]}</button>
     </span>
   );
 }

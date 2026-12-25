@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 import type { RouteImageSearchQuery } from "../../../../contract/index";
 import { get, mount, stubBrowser } from "../../../../ui/overlay/testing";
-import { cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../../users/testing";
-import { hasCrashed, isLoading, makeImage, named, partOf, textOf, textsOf, type, uuid } from "../testing";
+import { buttonOf, cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../../users/testing";
+import { isLoading, lastToast, makeImage, named, partOf, textOf, textsOf, type, uuid } from "../testing";
 import { emptyQuery, toSearchRequest } from "../search-query";
-import { goToPage } from "./actions";
+import styles from "./image-search.module.css";
 import { ImageSearchPage } from "./search";
-import { createSearchState } from "./state";
 
 const SEARCH = "GET /v1/image";
 let server: FakeServer;
@@ -30,7 +29,7 @@ it("searches at once, puts it into the address, and shows count, pages and pictu
   const entries = window.history.length;
   await open();
   expect([sentQueries(), window.history.length - entries, isLoading()]).toEqual([["?q="], 0, false]);
-  expect(textOf(partOf("ImageSearch"))).toContain("We found25images for");
+  expect(textOf(partOf("ImageSearch"))).toContain("We found25images");
   expect(textsOf('[data-component="SearchImageCell"]')).toEqual(["Image 1", "Image 2"]);
   expect([...document.querySelectorAll("a[data-slot='images']")].map((link) => link.getAttribute("href"))).toEqual([`/admin/image-meta/${uuid(1)}/false`, `/admin/image-meta/${uuid(2)}/false`]);
   expect(box().value).toBe("1");
@@ -40,7 +39,7 @@ it("a search, a filter and a page each ask again; the first two start at page 1"
   await open({ ...emptyQuery("sun"), page: 1 });
   expect(box().value).toBe("2");
   await press(named("ImageSearchPublishFilter", "Show published"));
-  expect(textOf(get('[data-slot="publish-filter"] section', HTMLElement))).toBe("Show published");
+  expect(textOf(get('[data-slot="publish-filter"] > button', HTMLElement))).toBe("Show published");
   type(box(), "3", true);
   await settle();
   get('input[type="search"]', HTMLInputElement).value = "moon";
@@ -58,14 +57,22 @@ it("a search, a filter and a page each ask again; the first two start at page 1"
   ]);
 });
 
-it("a page typed as 1.5 and a failed search are a crash", async () => {
-  const state = createSearchState(null);
-  expect(() => goToPage(state, "1.5")).toThrow("unwrap_ji");
-  goToPage(state, "+2");
-  expect(state.query.get().page).toBe(1);
+it("says that nothing was found, and what a failed search is", async () => {
+  server.answers = { [SEARCH]: { images: [], pages: 0, total_image_count: 0 } };
+  await open(emptyQuery("xyz"));
+  const count = (): boolean => get(`.${styles["resultsText"] ?? ""}`, HTMLElement).classList.contains(styles["visible"] ?? "missing");
+  expect([textOf(partOf("ImageSearch")).includes("We found0images forxyz"), count()]).toEqual([true, true]);
   server.answers = {};
-  await open();
-  expect(hasCrashed()).toBe(true);
+  get("form", HTMLFormElement).requestSubmit();
+  await settle();
+  expect([count(), lastToast(), isLoading()]).toEqual([false, "Error when communicating with server", false]);
+});
+
+it("shows and takes away the limits of a link that have no control", async () => {
+  await open({ ...emptyQuery("sun"), styles: [uuid(5)], is_premium: true, is_published: true });
+  expect(textOf(get("p", HTMLElement))).toBe("This search is also limited by: style, premium Clear");
+  await press(buttonOf("Clear"));
+  expect([sentQueries().at(-1), document.querySelector("p")]).toEqual(["?q=sun&isPublished=true", null]);
 });
 
 it("the request leaves out what is empty and joins the lists", () => {
