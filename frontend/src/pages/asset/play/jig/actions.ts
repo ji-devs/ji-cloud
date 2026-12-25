@@ -319,14 +319,20 @@ export function offerAssist(state: JigPlayerState): void {
   else showAssist(state, true);
 }
 
-/** Shows or hides the assist; the player is paused while it is shown, and the module is told when it is hidden. */
+/**
+ * Shows or hides the assist; the player is paused while it is shown, and the module is told when it is hidden. A
+ * player that was paused with the pause button stays paused after it.
+ */
 export function showAssist(state: JigPlayerState, visible: boolean): void {
   const assist = state.moduleAssist.get();
   if (assist === null) return;
-  // The instructions button can show an assist that still waited.
-  state.assistWaits = false;
+  if (visible && state.assistWaits) {
+    // The instructions button, before the module began: the player goes on, which shows them.
+    setPaused(state, false);
+    return;
+  }
   state.moduleAssistVisible.setNeq(visible);
-  setPaused(state, visible);
+  if (visible || !state.isStopped) setPaused(state, visible);
   if (visible) {
     playAssistAudio(state);
     return;

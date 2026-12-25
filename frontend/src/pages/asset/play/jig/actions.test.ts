@@ -325,6 +325,20 @@ describe("the assist", () => {
     expect(sent.filter((message) => typeof message === "object")).toEqual([{ ModuleAssistDone: "Instructions" }]);
   });
 
+  it("opened while the player was paused with the pause button, it leaves the pause", () => {
+    const state = loadedPlayer(harness, makeJig(["Memory"]));
+    const sent = withFrame(state);
+    setModuleAssist(state, [assist({ audio: AUDIO }), "Instructions"]);
+    togglePaused(state);
+    showAssist(state, true);
+    harness.end(0);
+    expect(state.moduleAssistVisible.get()).toBe(false);
+    expect(state.paused.get()).toBe(true);
+    expect(sent).toEqual(["Pause", { ModuleAssistDone: "Instructions" }]);
+    togglePaused(state);
+    expect([state.paused.get(), sent.at(-1)]).toEqual([false, "Play"]);
+  });
+
   it("hides with the end of its sound when it has no text", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     const sent = withFrame(state);
