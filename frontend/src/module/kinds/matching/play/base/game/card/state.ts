@@ -22,8 +22,9 @@ interface CardOfPair {
 export type TopPhase = { readonly kind: "Empty"; readonly dragOver: Mutable<boolean> } | { readonly kind: "Landed" };
 
 export interface CardTop extends CardOfPair {
-  /** The card that belongs under it. */
-  readonly other: CardsCard;
+  /** The card that belongs under it, and its pair: that of another place after an exchange with a card that is as right. */
+  other: CardsCard;
+  otherPairId: number;
   readonly phase: Mutable<TopPhase>;
   /** The element of the empty place. */
   elem: HTMLElement | undefined;
@@ -53,6 +54,7 @@ export function createCardTop(game: Game, pair: CardPairId): CardTop {
   return {
     ...cardOfPair(game, pair, side),
     other: cardOfPair(game, pair, negateSide(side)).card,
+    otherPairId: pair.id,
     phase: createMutable<TopPhase>({ kind: "Empty", dragOver: createMutable(false) }),
     elem: undefined,
   };

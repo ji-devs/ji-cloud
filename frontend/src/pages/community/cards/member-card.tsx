@@ -5,7 +5,6 @@ import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import type { PublicUser, Route, UserBadge, UserId } from "../../../contract/index";
 import { api } from "../../../lib/api";
-import { unwrapOkJi } from "../../../lib/crash";
 import { codeToDisplayName } from "../../../lib/languages";
 import { createMutable } from "../../../lib/mutable";
 import { goTo, routeToString } from "../../../lib/routes";
@@ -13,6 +12,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ImgUi } from "../../../ui/img-ui/img-ui";
 import { ProfileImage, type ProfileImageProps } from "../../../ui/profile-image/profile-image";
+import { sayFailed } from "../request-failed";
 import styles from "./member-card.module.css";
 
 const STR_ADMIN = "Admin";
@@ -36,12 +36,11 @@ export function badgeImage(badge: UserBadge | null): ProfileImageProps["badge"] 
   return badge === "jiTeam" ? "ji-team" : undefined;
 }
 
-/**
- * Legacy behavior: the label has changed before the request, and stays changed after an error
- * (frontend/apps/crates/entry/community/src/member_card/dom.rs:163-181, PB-Q-community-11).
- */
-async function sendFollow(memberId: UserId, follow: boolean): Promise<void> {
-  unwrapOkJi(await api.withAuth(follow ? "user.public_user.Follow" : "user.public_user.Unfollow", { user_id: memberId }));
+/** Whether it worked. The label changes before the answer, and back after an error. */
+async function sendFollow(memberId: UserId, follow: boolean): Promise<boolean> {
+  const { ok } = await api.withAuth(follow ? "user.public_user.Follow" : "user.public_user.Unfollow", { user_id: memberId });
+  if (!ok) sayFailed();
+  return ok;
 }
 
 /** A click on a control in the card's link does only what the control does. */
@@ -61,7 +60,9 @@ export function MemberCard(props: MemberCardProps): JSX.Element {
   const setFollowing = (event: Event, follow: boolean): void => {
     keepFromLink(event);
     following.set(follow);
-    void sendFollow(member.id, follow);
+    void sendFollow(member.id, follow).then((isDone) => {
+      if (!isDone) following.set(!follow);
+    });
   };
   return (
     <div data-component="MemberCard">

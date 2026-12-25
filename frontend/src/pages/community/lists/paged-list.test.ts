@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { orFail, pageFailure } from "../request-failed";
 import { settle } from "../testing";
 import { parsePage } from "./community-pagination";
 import { createPagedList, pageCount } from "./paged-list";
@@ -32,4 +33,21 @@ it.each([
   list.load();
   await settle();
   expect(browse.mock.lastCall?.[0]).toEqual({ page: 4294967295, pageLimit: 20 });
+});
+
+it("goes back to the page shown last when another one fails; without one the page has failed", async () => {
+  let isFailing = false;
+  const browse = vi.fn(({ page }: { page: number }) => Promise.resolve(orFail(isFailing ? { ok: false, error: null } : { ok: true, value: { items: [page], total: 41 } })));
+  const list = createPagedList<number>({ clearsWhileLoading: true, browse });
+  list.load();
+  await settle();
+  isFailing = true;
+  list.activePage.set(2);
+  list.load();
+  await settle();
+  expect([list.items.get(), list.activePage.get(), pageFailure.get()]).toEqual([[0], 1, false]);
+  createPagedList<number>({ clearsWhileLoading: true, browse }).load();
+  await settle();
+  expect(pageFailure.get()).toBe(true);
+  pageFailure.set(false);
 });

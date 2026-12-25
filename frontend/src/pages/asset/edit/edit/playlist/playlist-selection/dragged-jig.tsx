@@ -23,7 +23,9 @@ export function DraggedJig(props: DraggedJigProps): JSX.Element {
     if (event.isPrimary) drop(state, drag, event.clientX, event.clientY);
   });
   onWindowCapture("pointercancel", (event) => {
-    if (event.isPrimary) state.drag.set(null);
+    if (!event.isPrimary) return;
+    drag.cancel();
+    state.drag.set(null);
   });
   return (
     <div data-slot="dragging" style={{ transform: drag.transformSignal() }}>

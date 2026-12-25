@@ -23,7 +23,8 @@ const STR_IMAGE_HINT = "For best results, use a square image. Max 5 MB.";
 const STR_CREATE = "Create";
 
 export interface CommunityCreateCircleProps {
-  onCreate: (circle: Circle) => void;
+  /** Undefined for a circle that was made but couldn't be loaded. */
+  onCreate: (circle: Circle | undefined) => void;
   onClose: () => void;
 }
 

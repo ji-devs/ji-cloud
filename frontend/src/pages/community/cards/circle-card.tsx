@@ -5,13 +5,13 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Circle, CircleId, Route } from "../../../contract/index";
 import { api } from "../../../lib/api";
-import { unwrapOkJi } from "../../../lib/crash";
 import { createMutable } from "../../../lib/mutable";
 import { goTo, routeToString } from "../../../lib/routes";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ImgJi } from "../../../ui/img-ji/img-ji";
 import { ImgUi } from "../../../ui/img-ui/img-ui";
+import { sayFailed } from "../request-failed";
 import styles from "./circle-card.module.css";
 
 const STR_MEMBER = "Member";
@@ -22,9 +22,11 @@ export interface CircleCardProps {
   circle: Circle;
 }
 
-/** Legacy behavior: as with MemberCard, nothing takes the new label back (circle_card/dom.rs:57-89, PB-Q-community-11). */
-async function sendJoin(circleId: CircleId, join: boolean): Promise<void> {
-  unwrapOkJi(await api.withAuth(join ? "circle.JoinCircle" : "circle.LeaveCircle", { circle_id: circleId }));
+/** Whether it worked. The label changes before the answer, and back after an error. */
+async function sendJoin(circleId: CircleId, join: boolean): Promise<boolean> {
+  const { ok } = await api.withAuth(join ? "circle.JoinCircle" : "circle.LeaveCircle", { circle_id: circleId });
+  if (!ok) sayFailed();
+  return ok;
 }
 
 export function CircleCard(props: CircleCardProps): JSX.Element {
@@ -35,7 +37,9 @@ export function CircleCard(props: CircleCardProps): JSX.Element {
     event.preventDefault();
     event.stopPropagation();
     joined.set(join);
-    void sendJoin(circle.id, join);
+    void sendJoin(circle.id, join).then((isDone) => {
+      if (!isDone) joined.set(!join);
+    });
   };
   return (
     <div data-component="CircleCard">

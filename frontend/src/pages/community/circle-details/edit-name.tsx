@@ -18,6 +18,8 @@ export interface EditCircleProps {
   /** The circle as the popup opens; read once. */
   circle: Circle;
   onSave: (circle: Circle) => void;
+  /** Turns off Save while a request runs. */
+  isSaving: boolean;
   onClose: () => void;
 }
 
@@ -41,7 +43,7 @@ export function EditName(props: EditCircleProps): JSX.Element {
                 ref={(element) => onCapture("input", () => displayName.set(element.value))(element)}
               />
             </InputWrapper>
-            <ButtonRect host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, displayName: displayName.get() })) }}>{STR_SAVE}</ButtonRect>
+            <ButtonRect disabled={props.isSaving} host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, displayName: displayName.get() })) }}>{STR_SAVE}</ButtonRect>
           </div>
         </div>
       }

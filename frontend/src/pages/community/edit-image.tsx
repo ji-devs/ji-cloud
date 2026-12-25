@@ -6,13 +6,13 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { ImageId } from "../../contract/index";
 import { createAsyncLoader } from "../../lib/async-loader";
-import { unwrapOkJi } from "../../lib/crash";
 import { uploadUserImage } from "../../lib/image-upload";
 import { onCapture } from "../../lib/listen";
 import { createMutable } from "../../lib/mutable";
 import { ButtonRect } from "../../ui/button-rect/button-rect";
 import { FileInput } from "../../ui/file-input/file-input";
 import { ProfileImage } from "../../ui/profile-image/profile-image";
+import { acting, orFail } from "./request-failed";
 import styles from "./edit-image.module.css";
 import { EditPopup } from "./edit-popup";
 
@@ -38,10 +38,10 @@ export function EditImage(props: EditImageProps): JSX.Element {
   const isCircle = props.of === "circle";
   const save = (): void => {
     // Not cancelled when the popup closes: the task holds the state.
-    loader.load(async (run, client) => {
+    loader.load(acting(async (run, client) => {
       const chosen = image.get();
-      props.onSave(chosen instanceof File ? unwrapOkJi(await run(uploadUserImage("UserProfile", chosen, null, client))) : chosen);
-    });
+      props.onSave(chosen instanceof File ? orFail(await run(uploadUserImage("UserProfile", chosen, null, client))) : chosen);
+    }));
   };
   return (
     <EditPopup

@@ -20,6 +20,8 @@ export interface EditProfileProps {
   /** The profile as the popup opens; read once. */
   user: UserProfile;
   onSave: (user: UserProfile) => void;
+  /** Turns off Save while a request runs. */
+  isSaving: boolean;
   onClose: () => void;
 }
 
@@ -40,7 +42,7 @@ export function EditBio(props: EditProfileProps): JSX.Element {
               <textarea placeholder={STR_BIO_PLACEHOLDER} value={bio.signal()} ref={(element) => onCapture("input", () => bio.set(element.value))(element)} />
             </InputWrapper>
             <CommunityPrivatePublicSwitch isPublic={bioPublic.signal()} onToggle={({ value }) => bioPublic.setNeq(value)} host={{ class: styles["centered"] }} />
-            <ButtonRect host={{ class: styles["centered"], ref: onCapture("click", save) }}>{STR_SAVE}</ButtonRect>
+            <ButtonRect disabled={props.isSaving} host={{ class: styles["centered"], ref: onCapture("click", save) }}>{STR_SAVE}</ButtonRect>
           </div>
         </div>
       }

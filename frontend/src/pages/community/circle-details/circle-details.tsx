@@ -147,7 +147,7 @@ function Membership(props: { state: CircleDetailsState }): JSX.Element {
 function Member(props: { state: CircleDetailsState; member: PublicUser; circle: Circle; isAdmin: boolean; currentUserId: UserId | null }): JSX.Element {
   const { member, state } = props;
   const madeCircle = props.circle.createdBy === member.id;
-  const remove = (): void => void removeMember(state, member.id);
+  const remove = (): void => void removeMember(state, member);
   return (
     <MemberCard
       member={member}
@@ -173,8 +173,8 @@ function EditCircle(props: { state: CircleDetailsState; popup: ActivePopup }): J
   return (
     <Show when={emitted(opened)} keyed>
       {(circle) => {
-        if (popup === "About") return <EditAbout circle={circle} onSave={save} onClose={close} />;
-        if (popup === "Name") return <EditName circle={circle} onSave={save} onClose={close} />;
+        if (popup === "About") return <EditAbout circle={circle} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
+        if (popup === "Name") return <EditName circle={circle} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
         return (
           <EditImage
             of="circle"

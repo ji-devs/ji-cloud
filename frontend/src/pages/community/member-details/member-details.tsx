@@ -279,8 +279,8 @@ function EditProfile(props: { state: MemberDetailsState; popup: ActivePopup }): 
   return (
     <Show when={emitted(user)} keyed>
       {(profile) => {
-        if (popup === "About") return <EditAbout user={profile} onSave={save} onClose={close} />;
-        if (popup === "Bio") return <EditBio user={profile} onSave={save} onClose={close} />;
+        if (popup === "About") return <EditAbout user={profile} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
+        if (popup === "Bio") return <EditBio user={profile} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
         return <EditImage of="member" imageId={profile.profile_image} onSave={(imageId) => save({ ...profile, profile_image: imageId })} onClose={close} />;
       }}
     </Show>

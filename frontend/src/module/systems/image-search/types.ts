@@ -75,7 +75,10 @@ export async function webToImage(url: string, client: Pick<Client, "withAuth"> =
   return { ok: true, value: { id: answer.value.id, lib: "Web", kind: mediaKindToFileKind(answer.value.kind) } };
 }
 
+/** What a web image that could not be copied says. */
+export const STR_WEB_IMAGE_FAILED = "We couldn’t add this image. It may be too large, or its website doesn’t allow it. Please try another one.";
+
 /** ImageDataTransfer::to_image: the image itself, or the web image once the API has copied it. */
-export async function imageDataTransferToImage(data: ImageDataTransfer): Promise<Image> {
-  return "Image" in data ? data.Image : unwrapOkJi(await webToImage(data.Web));
+export async function imageDataTransferToImage(data: ImageDataTransfer): Promise<Result<Image, null>> {
+  return "Image" in data ? { ok: true, value: data.Image } : webToImage(data.Web);
 }
