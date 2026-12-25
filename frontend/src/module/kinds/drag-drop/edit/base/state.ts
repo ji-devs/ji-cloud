@@ -31,7 +31,7 @@ import { createTracesEditState, type TracesEditState } from "../../../../systems
 import { dragDropBody, type Mode, type RawData, type Step } from "../../body";
 import { DEFAULT_TIME_LIMIT } from "../../config";
 import { settings as debugSettings } from "../debug";
-import { onTraceAdded, onTraceChanged, onTraceDeleted } from "./actions";
+import { onItemsChange, onTraceAdded, onTraceChanged, onTraceDeleted } from "./actions";
 
 export interface Base extends BaseExt<Step>, DesignExt {
   readonly history: HistoryState<RawData>;
@@ -150,10 +150,18 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
 
   const stickers: Stickers<Item> = createStickers<Item>(
     textEditor,
-    { onChange: (items) => modifyContent(history, (raw) => void (raw.items = items.map(itemToRaw))) },
+    {
+      onChange: (items) => {
+        const before = savedItems;
+        savedItems = items;
+        onItemsChange(base, before, items);
+      },
+    },
     ITEM_AS_STICKER,
   );
   replaceAll(stickers, content.items.map((item) => createItem(stickers, item)));
+  /** The items as they were last saved: the targets name them by their place in this list. */
+  let savedItems = stickers.list.get();
 
   // A target of a sticker that is gone is not shown; it stays in the module until the next change of a target.
   const stickerTargets = (content.item_targets ?? []).flatMap(({ sticker_idx, trace_idx, transform }): StickerTarget[] => {

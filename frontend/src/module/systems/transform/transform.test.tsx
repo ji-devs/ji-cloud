@@ -128,7 +128,7 @@ it("has eight handles, four or none", () => {
   expect(test("transform.rotate")).toBeDefined();
 });
 
-it("reports a double click and nudges by keyboard whatever has the focus", () => {
+it("reports a double click and nudges by keyboard", () => {
   const { state, dispose } = show();
   test("transform.rect").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   expect(onDoubleClick).toHaveBeenCalledTimes(1);
@@ -141,6 +141,15 @@ it("reports a double click and nudges by keyboard whatever has the focus", () =>
   const before = state.transform.get();
   press("keydown", "ArrowRight");
   expect(state.transform.get()).toBe(before);
+});
+
+it("leaves the arrows that are typed in a field to it", () => {
+  const { state } = show();
+  const before = state.transform.get();
+  const field = document.body.appendChild(document.createElement("input"));
+  for (const type of ["keydown", "keyup"]) field.dispatchEvent(new KeyboardEvent(type, { key: "ArrowRight", bubbles: true }));
+  expect(state.transform.get()).toBe(before);
+  expect(onActionFinished).not.toHaveBeenCalled();
 });
 
 it("shows the menu button a second after the start and after each drag began, above the highest dot", () => {

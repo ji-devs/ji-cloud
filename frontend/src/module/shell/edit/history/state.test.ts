@@ -65,13 +65,15 @@ it("maybePushModify without a value neither pushes nor saves", () => {
   expect(can()).toEqual([false, false]);
 });
 
-it("saveCurrentModify saves without an entry, and the next push starts from the old value", () => {
+it("saveCurrentModify saves without an entry, and the next push starts from the saved value", () => {
   const { log, history, can } = setup();
   history.saveCurrentModify((raw) => void (raw.n = 7));
   expect(log).toEqual(["save 7"]);
   expect(can()).toEqual([false, false]);
   history.pushModify((raw) => void raw.list.push(1));
-  expect(history.getCurrent()).toEqual({ n: 0, list: [1] });
+  expect(history.getCurrent()).toEqual({ n: 7, list: [1] });
+  history.undo();
+  expect(history.getCurrent()).toEqual({ n: 0, list: [] });
 });
 
 it("hands out copies", () => {

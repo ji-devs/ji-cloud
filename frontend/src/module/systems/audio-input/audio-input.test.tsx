@@ -4,8 +4,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { Audio } from "../../../contract/index";
 import { uploadAudio } from "../../../lib/audio-upload";
 import { createMutable } from "../../../lib/mutable";
+import { stubBrowser } from "../../../ui/overlay/testing";
 import { AudioInput } from "./audio-input";
-import { createAudioInput, type AudioInputOptions } from "./state";
+import { chooseMethod, createAudioInput, type AudioInputOptions } from "./state";
 
 vi.mock("../../../lib/audio-upload");
 const recorder = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), close: vi.fn() }));
@@ -17,6 +18,8 @@ const onDelete = vi.fn();
 
 let dispose: (() => void) | undefined;
 afterEach(() => {
+  // The choice outlives an input.
+  chooseMethod(createAudioInput({}), "Record");
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = "";
@@ -28,6 +31,8 @@ function mount(initial: Audio | null, options: AudioInputOptions = {}) {
   const ext = createMutable<Audio | null>(initial);
   const state = createAudioInput({ extAudio: ext.signal, onAdd, onDelete, ...options });
   const container = document.body.appendChild(document.createElement("div"));
+  container.id = "root";
+  stubBrowser();
   dispose = render(() => <AudioInput state={state} />, container);
   flush();
   return { state, ext };
@@ -41,6 +46,10 @@ const mode = (): string | undefined => one('[data-component="AudioInput"]').data
 const action = (): string => one('[data-slot="main-action"] button').textContent ?? "";
 const press = (selector: string): void => {
   one(selector).click();
+  flush();
+};
+const settle = async (): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve));
   flush();
 };
 const isDeleteShown = (): boolean => one('[data-slot="delete"]').style.display !== "none";
@@ -65,16 +74,44 @@ it("follows the caller's audio, and plays and stops it", () => {
   expect(onDelete).not.toHaveBeenCalled();
 });
 
-it("choosing the other method deletes the audio; Add sound goes back to Record", () => {
+it("asks before the other method replaces the audio, and Add audio opens the file chooser", async () => {
   mount(audio);
+  const dialogButton = (text: string): HTMLElement => {
+    const found = [...one("dialog").querySelectorAll("button")].find((button) => button.textContent === text);
+    if (found === undefined) throw new Error(text);
+    return found;
+  };
+  const isChecked = (value: string): boolean => one(`input[value="${value}"]`).matches(":checked");
   press('input[value="upload"]');
+  expect(one("dialog").textContent).toContain("Uploading a file replaces the audio you have now.");
+  dialogButton("Cancel").click();
+  await settle();
+  expect(onDelete).not.toHaveBeenCalled();
+  expect([mode(), isChecked("record"), document.querySelector("dialog")]).toEqual(["success", true, null]);
+  press('input[value="upload"]');
+  dialogButton("Continue").click();
+  await settle();
   expect(onDelete).toHaveBeenCalledTimes(1);
-  expect([mode(), action()]).toEqual(["default", "Add sound"]);
+  expect([mode(), action(), isChecked("upload")]).toEqual(["default", "Add audio", true]);
   expect(one('[data-component="FileInput"]').dataset["slot"]).toBe("main-content");
+  const opened = vi.fn((event: Event) => event.preventDefault());
+  one('input[type="file"]').addEventListener("click", opened);
   press('[data-slot="main-action"] button');
+  expect(opened).toHaveBeenCalledTimes(1);
+  expect(action()).toBe("Add audio");
+  // An editor that makes a new input for the removed audio keeps the choice.
+  dispose?.();
+  mount(null);
+  expect([action(), isChecked("upload")]).toEqual(["Add audio", true]);
+  press('input[value="record"]');
+});
+
+it("changes the method at once when there is no audio to lose", () => {
+  mount(null);
+  press('input[value="upload"]');
+  expect([action(), document.querySelector("dialog")]).toEqual(["Add audio", null]);
+  press('input[value="record"]');
   expect(action()).toBe("Record");
-  const record = one('input[value="record"]');
-  expect(record instanceof HTMLInputElement && record.checked).toBe(true);
 });
 
 it("deletes with one call", () => {
@@ -103,7 +140,7 @@ it("shows the upload's progress and cancels it", async () => {
   press('[data-slot="main-action"] button');
   await vi.advanceTimersByTimeAsync(0);
   flush();
-  expect([mode(), action()]).toEqual(["default", "Add sound"]);
+  expect([mode(), action()]).toEqual(["default", "Add audio"]);
   expect(onAdd).not.toHaveBeenCalled();
 });
 
@@ -118,7 +155,7 @@ it("the buttons and the add method act also when something inside them stops the
   expect(onDelete).toHaveBeenCalledTimes(1);
   stopInside('input[value="upload"]', "change");
   press('input[value="upload"]');
-  expect(action()).toBe("Add sound");
+  expect(action()).toBe("Add audio");
 });
 
 const NO_MICROPHONE = "Couldn't use the microphone. Check that your browser allows it for this site.";

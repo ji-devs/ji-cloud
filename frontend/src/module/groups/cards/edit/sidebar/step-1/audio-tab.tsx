@@ -23,8 +23,6 @@ export interface AudioTabProps<RawData extends CardsRawData, Extra> {
 
 export function AudioTab<RawData extends CardsRawData, Extra>(props: AudioTabProps<RawData, Extra>): JSX.Element {
   const { base } = props;
-  // Legacy behavior: step_1/dom.rs:111 (PB-Q-memory-05): the selection stays when a pair is deleted, so deleting the last
-  // pair while it is selected is a crash on this tab.
   const audioOf = ({ index, side }: Selection, pairs: readonly Pair[]): Audio | null => selectedAudio(unwrapJi(pairs[index]), side);
   // A new object for every change of the pairs or the selection: each makes a new audio input, which stops one that
   // plays, records or uploads (step_1/dom.rs:145-219).
@@ -46,17 +44,20 @@ export function AudioTab<RawData extends CardsRawData, Extra>(props: AudioTabPro
       }
     >
       {({ selection: { index, side } }) => {
-        // The open input reads the pair for itself, so that crash happens twice: here and in `selected`
-        // (step_1/dom.rs:149-151).
         const audio = routedMemo(() => {
           const selection = base.selectedPair.signal();
           const pairs = base.pairs.signal();
           return selection === null ? null : audioOf(selection, pairs);
         });
         const setAudio = (next: Audio | null): void => replacePair(base, index, (pair) => withAudio(pair, side, next));
+        // Done with this card: the next click then selects the other one alone, not both.
+        const addAudio = (added: Audio): void => {
+          setAudio(added);
+          base.selectedPair.set(null);
+        };
         return (
           <AudioInput
-            state={createAudioInput({ extAudio: () => emitted(audio), onAdd: (added) => setAudio(added), onDelete: () => setAudio(null) })}
+            state={createAudioInput({ extAudio: () => emitted(audio), onAdd: addAudio, onDelete: () => setAudio(null) })}
           />
         );
       }}

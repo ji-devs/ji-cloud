@@ -101,24 +101,19 @@ it("keeps a copy that moves inside its area, and saves its new place", () => {
   expect(last()?.item_targets?.[0]?.transform.translation[0]).toBeCloseTo(0.4);
 });
 
-it("forgets the moves of a copy that was placed since the tab opened, and the next drop saves the old place", () => {
-  const { base, state, last } = open();
-  drop(state, at(state.items, 0), 0);
+it.each([
+  ["was placed since the tab opened", {}],
+  ["the module came with", { item_targets: [target(0, 0, 0.3, 0.3)] }],
+])("remembers where a copy that %s was moved to, also for the next drop", (_name, content) => {
+  const { base, state, last } = open(content);
+  if (state.placedItems.get().length === 0) drop(state, at(state.items, 0), 0);
   drop(state, at(state.placedItems.get(), 0), 2);
+  const moved = last()?.item_targets;
   expect(targets(last())).toEqual([[0, 2]]);
   const again = createMainDrag(base);
-  expect(placed(again)).toEqual([[0, 0]]);
+  expect(placed(again)).toEqual([[0, 2]]);
   drop(again, at(again.items, 1), undefined);
-  expect(targets(last())).toEqual([[0, 0]]);
-  expect(last()?.item_targets?.[0]?.transform.translation[0]).toBeCloseTo(-0.2);
-});
-
-it("remembers the place, but not the area, of a copy that the module came with", () => {
-  const { base, state } = open({ item_targets: [target(0, 0, 0.3, 0.3)] });
-  drop(state, at(state.placedItems.get(), 0), 2);
-  const again = at(createMainDrag(base).placedItems.get(), 0);
-  expect(again.traceIdx.get()).toBe(0);
-  expect(getTranslation2d(getTargetTransform(again).get() ?? placedAt(9, 9))[0]).toBeCloseTo(0.4);
+  expect(last()?.item_targets).toEqual(moved);
 });
 
 it("saves nothing, and leaves the item there, when it was not measured", () => {

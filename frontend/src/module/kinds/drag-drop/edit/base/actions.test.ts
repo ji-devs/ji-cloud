@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { deleteIndex, moveForward } from "../../../../systems/stickers/actions";
 import { addTrace, changeTrace, deleteTrace } from "../../../../systems/traces/edit/actions";
 import { AUDIO, item, target, TRACE } from "../../play/base/testing";
 import { setDragItemAudio, setDragItemDeselected, setDragItemSelected, updateTargets } from "./actions";
@@ -14,12 +15,13 @@ it("lets an item be dragged when it is chosen, and saves that once", () => {
   expect(base.dragItemSelectedIndex.get()).toBe(1);
 });
 
-it("drops the audio of an item that is no longer dragged, and keeps its targets", () => {
+it("drops the audio and the targets of an item that is no longer dragged", () => {
   const { base, last, saves } = createTestBase({ items: [item("a", { Interactive: { audio: AUDIO, target_transform: null } })], item_targets: [target(0, 0)] });
   setDragItemSelected(base, 0);
   setDragItemDeselected(base, 0);
-  expect(last()).toMatchObject({ items: [{ kind: "Static" }], item_targets: [target(0, 0)] });
-  expect([base.dragItemSelectedIndex.get(), base.stickerTargets.get().length]).toEqual([null, 1]);
+  expect(last()).toMatchObject({ items: [{ kind: "Static" }] });
+  expect(last()).not.toHaveProperty("item_targets");
+  expect([base.dragItemSelectedIndex.get(), base.stickerTargets.get().length]).toEqual([null, 0]);
   setDragItemDeselected(base, 0);
   expect(saves).toHaveLength(1);
 });
@@ -40,8 +42,8 @@ it("leaves an empty list of targets out of the module", () => {
   expect(last()).not.toHaveProperty("item_targets");
 });
 
-it("follows the traces with its areas, and does not count the targets anew", () => {
-  const { base, last, saves } = createTestBase({ target_areas: [{ trace: TRACE }, { trace: { ...TRACE, kind: "Correct" } }], item_targets: [target(0, 1)] });
+it("follows the traces with its areas, and the targets keep their own", () => {
+  const { base, last, saves } = createTestBase({ items: [item("a", "Interactive"), item("b", "Interactive")], target_areas: [{ trace: TRACE }, { trace: { ...TRACE, kind: "Correct" } }], item_targets: [target(0, 1), target(1, 0)] });
   const areas = () => base.targetAreas.get().map(({ trace }) => trace);
   const round = { ...TRACE, shape: { Ellipse: [0.1, 0.1] as [number, number] } };
   addTrace(base.traces, round);
@@ -52,6 +54,26 @@ it("follows the traces with its areas, and does not count the targets anew", () 
   deleteTrace(base.traces, 0);
   expect(last()?.target_areas).toEqual([{ trace: { ...TRACE, kind: "Correct" } }, { trace: round }]);
   expect(areas()).toEqual(last()?.target_areas.map(({ trace }) => trace));
-  expect(last()?.item_targets).toEqual([target(0, 1)]);
+  expect(last()?.item_targets).toEqual([target(0, 0)]);
+  expect(base.stickerTargets.get().map(({ traceIdx }) => traceIdx)).toEqual([0]);
   expect(saves).toHaveLength(3);
+});
+
+it("follows the items with the targets when one is deleted or moved, as one step", () => {
+  const { base, history, last } = createTestBase({
+    items: [item("a", "Interactive"), item("b", "Interactive"), item("c", "Interactive")],
+    item_targets: [target(0, 0), target(1, 1), target(2, 2)],
+  });
+  const indexes = () => last()?.item_targets?.map(({ sticker_idx, trace_idx }) => [sticker_idx, trace_idx]);
+  moveForward(base.stickers, 0);
+  expect(indexes()).toEqual([[1, 0], [0, 1], [2, 2]]);
+  deleteIndex(base.stickers, 0);
+  expect(indexes()).toEqual([[0, 0], [1, 2]]);
+  expect(base.stickerTargets.get().map(({ stickerIdx, traceIdx }) => [stickerIdx, traceIdx])).toEqual(indexes());
+  const deleted = history.getCurrent();
+  history.undo();
+  expect(history.getCurrent().content?.items).toHaveLength(3);
+  expect(history.getCurrent().content?.item_targets).toHaveLength(3);
+  history.redo();
+  expect(history.getCurrent()).toEqual(deleted);
 });

@@ -4,7 +4,7 @@
 
 ## Fix first
 
-- [ ] **PB-Q-poster-07** The Delete key removes the selected picture wherever the cursor is, also while the author types in a field of the sidebar. The Backspace key removes it only on a Mac together with Ctrl or Cmd. (Only read in the source: fields other than the image search.) **Effect:** An author who presses Delete to correct a word in the search field loses the selected picture instead.
+- [x] **PB-Q-poster-07** The Delete key removes the selected picture wherever the cursor is, also while the author types in a field of the sidebar. The Backspace key removes it only on a Mac together with Ctrl or Cmd. (Only read in the source: fields other than the image search.) **Effect:** An author who presses Delete to correct a word in the search field loses the selected picture instead.
 
 ## Other known bugs
 
