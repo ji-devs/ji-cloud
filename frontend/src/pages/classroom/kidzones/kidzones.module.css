@@ -746,7 +746,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(.host) *:not(:where(.host [data-component] *)) {
+  :where(.host) *:not(:where(.host [data-component] *)),
+  .modules input::after {
     transition: none !important;
   }
 }

@@ -9,7 +9,7 @@ import { jigCodeToString } from "../../../lib/routes";
 import { dialogLimit } from "../../../ui/paywall-dialog/paywall-dialog";
 import * as api from "./api";
 import { createPicker, LOADING, type KidZonesState, type Picker } from "./state";
-import { closeDialog, confirmThen, openDialog, refocus, refused, runRequest, say, spawn, type LastStep } from "./window";
+import { closeDialog, confirmThen, openDialog, queueRequest, refocus, refused, runRequest, say, spawn, type LastStep } from "./window";
 
 /** Loads the list; the step it returns draws it. */
 export async function refreshGiven(state: KidZonesState, client: Client, id: ClassId): Promise<LastStep> {
@@ -32,19 +32,18 @@ export function startGiving(state: KidZonesState, id: ClassId): void {
 
 /**
  * Looks again from the start, or with `isMore` adds the next page to what was found.
- * Legacy behavior: "See more" asks for the words in the box, also when they were not searched for yet
- * (frontend/apps/crates/entry/classroom/src/kidzones/give.rs:89-120, PB-Q-classroom-kidzones-14).
  */
 export function searchJigs(state: KidZonesState, picker: Picker, isMore: boolean): void {
   picker.latest += 1;
   const { latest } = picker;
   if (!isMore) {
     picker.nextPage = 0;
+    picker.searched = picker.query.get();
     picker.more.setNeq(false);
     picker.found.set(LOADING);
   }
   spawn(async (client) => {
-    const answer = await api.findJigs(client, picker.source.get(), picker.query.get(), picker.nextPage);
+    const answer = await api.findJigs(client, picker.source.get(), picker.searched, picker.nextPage);
     if (picker.latest !== latest) return;
     if (answer.ok) {
       const found = picker.found.get();
@@ -79,7 +78,7 @@ export function takeBack(state: KidZonesState, id: ClassId, given: GivenJig): vo
     cancelText: "Cancel",
   };
   confirmThen(question, () =>
-    runRequest(state, async (client) => {
+    queueRequest(state, async (client) => {
       const answer = await api.takeBackJig(client, id, given.id);
       if (!answer.ok) return refused(state, answer.error);
       const draw = await refreshGiven(state, client, id);

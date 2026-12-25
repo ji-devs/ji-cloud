@@ -3,14 +3,13 @@
 //
 // Consumers: state. Cases: csv.test.ts.
 import type { JigCodeSessionResponse, JigResponse, ModuleKind, StableModuleId } from "../../../contract/index";
-import { unwrapSome } from "../../../lib/crash";
 import { yearMonthDayHourMinute } from "../../../lib/date-formatters";
-import { jigPlaySessionModuleStableId, modulePoints, percentText, pointsText, sessionPoints } from "../../../lib/jig-codes";
+import { jigPlaySessionModuleStableId, modulePoints, newJigPlaySession, percentText, pointsText, sessionPoints } from "../../../lib/jig-codes";
 import { moduleKindAsStr } from "../../../lib/module-kind";
 import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../ui/module-kind/module-kind";
 
-/** Legacy behavior: the table says "Student Name" (actions.rs:124, PB-Q-classroom-15). */
-const STR_FIRST_COLUMNS = ["Student's Name", "Started", "Ended"] as const;
+const STR_VISITED = "Visited";
+const STR_FIRST_COLUMNS = ["Student Name", "Started", "Ended"] as const;
 const STR_LAST_COLUMNS = ["Total Percent", "Total Points"] as const;
 const STR_LEGACY = "Legacy";
 
@@ -25,15 +24,15 @@ function record(fields: readonly string[]): string {
 }
 
 function sessionRecord(jig: JigResponse, session: JigCodeSessionResponse): string {
-  // Legacy behavior: a session without its record is a crash (actions.rs:137-139, PB-Q-classroom-13).
-  const info = unwrapSome(session.info);
+  // A play without a record keeps its row, with empty cells.
+  const info = session.info ?? newJigPlaySession();
   const total = sessionPoints(info);
   const played = new Map<StableModuleId, string>(info.modules.map((module) => [jigPlaySessionModuleStableId(module), pointsText(modulePoints(module))]));
   return record([
     session.players_name ?? "",
     yearMonthDayHourMinute(session.started_at),
     session.finished_at === null ? "" : yearMonthDayHourMinute(session.finished_at),
-    ...jig.jigData.modules.map((module) => played.get(module.stable_id) ?? ""),
+    ...jig.jigData.modules.map((module) => played.get(module.stable_id) ?? (info.visited.includes(module.stable_id) ? STR_VISITED : "")),
     percentText(total),
     pointsText(total),
   ]);

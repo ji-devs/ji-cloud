@@ -101,7 +101,7 @@ it("counts a playlist's items as units and names a resource's type once the meta
   expect(slot(card, "middle-indicator")[0]?.textContent).toBe("Lesson plan");
 });
 
-it("shows the ages with their icon, or their empty place (PB-Q-classroom-38), once the metadata is in", async () => {
+it("shows the ages with their icon, or their empty place, once the metadata is in", async () => {
   for (const emptyAges of [false, true]) {
     const card = show({ jig: { ...JIG, jigData: { ...JIG.jigData, ageRanges: [] } } }, { emptyAges });
     expect(slot(card, "ages")).toHaveLength(0);

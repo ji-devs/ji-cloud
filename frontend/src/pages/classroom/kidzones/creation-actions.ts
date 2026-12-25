@@ -5,11 +5,10 @@
 // Cases: actions.test.ts.
 import type { ClassCreation, ClassId, Client, FeedbackId, JigId } from "../../../contract/index";
 import { firstName, validateFeedback } from "../../../lib/classmate";
-import { writeText } from "../../../lib/clipboard";
 import { familyUrl } from "../../../ui/kidzone/cards";
 import * as api from "./api";
 import { studentName, type FeedbackForm, type KidZonesState, type Watching } from "./state";
-import { closeDialog, confirmThen, refocus, runRequest, say, type LastStep } from "./window";
+import { closeDialog, confirmThen, copy, refocus, runRequest, say, type LastStep } from "./window";
 
 const STR_CANCEL = "Cancel";
 
@@ -133,11 +132,6 @@ export function deleteFeedback(state: KidZonesState, id: ClassId, creation: JigI
   confirmThen(question, () => changeCreation(state, id, (client) => api.deleteFeedback(client, id, creation, feedback), "Feedback deleted."));
 }
 
-/**
- * Legacy behavior: "copied" is said without waiting for the clipboard
- * (frontend/apps/crates/entry/classroom/src/kidzones/creations.rs:463-466, PB-Q-classroom-kidzones-17).
- */
 export function copyFamilyLink(state: KidZonesState, token: string): void {
-  writeText(familyUrl(token));
-  say(state, "Link copied. Anyone who has it can play this JIG.");
+  void copy(state, familyUrl(token), "Link copied. Anyone who has it can play this JIG.");
 }

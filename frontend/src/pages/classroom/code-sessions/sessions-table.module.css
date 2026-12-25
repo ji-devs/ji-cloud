@@ -3,22 +3,26 @@
   overflow-x: auto;
   scrollbar-width: thin;
   display: grid;
-  grid-template-columns: 40px auto auto auto repeat(var(--module-count), 1fr) auto;
+  grid-template-columns: 40px auto auto auto var(--module-columns,) auto;
   background-color: #ffffff;
   border-radius: 8px;
   --border: solid 1px #00000010;
   border: var(--border);
   color: #00000080;
-  user-select: none;
-  cursor: grab;
-}
-.table:active {
-  cursor: grabbing;
 }
 .header,
 .thumbnails,
 .session {
   display: contents;
+}
+.header,
+.thumbnails {
+  user-select: none;
+  cursor: grab;
+}
+.header:active,
+.thumbnails:active {
+  cursor: grabbing;
 }
 .cell {
   border-bottom: var(--border);

@@ -2,7 +2,10 @@
 //
 // Consumers: pages/classroom/router. Cases: router.test.tsx.
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import type { ClassroomCodesRoute } from "../../contract/index";
+import { onCapture } from "../../lib/listen";
+import { createMutable } from "../../lib/mutable";
 import { linkProps } from "../../lib/routes";
 import { CodeSessions } from "./code-sessions/code-sessions";
 import styles from "./codes.module.css";
@@ -24,14 +27,31 @@ function pageOf(route: ClassroomCodesRoute): JSX.Element {
 }
 
 export function Codes(props: CodesProps): JSX.Element {
+  const list = createMutable({});
+  // The title on the list itself loads the list again: its own link would only add the same address to the history.
+  const reload = onCapture(
+    "click",
+    (event) => {
+      if (props.route !== "Jigs" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      list.set({});
+    },
+    { passive: false },
+  );
+  const link = linkProps({ Classroom: { Codes: "Jigs" } });
   return (
     <div data-component="Codes">
       <h1 class={styles["title"]}>
-        <a class={styles["titleLink"]} {...linkProps({ Classroom: { Codes: "Jigs" } })}>
+        <a class={styles["titleLink"]} {...link} ref={[reload, link.ref]}>
           {STR_TITLE}
         </a>
       </h1>
-      <div class={styles["widthHolder"]}>{pageOf(props.route)}</div>
+      <div class={styles["widthHolder"]}>
+        <Show when={list.signal()} keyed>
+          {(_visit) => pageOf(props.route)}
+        </Show>
+      </div>
     </div>
   );
 }

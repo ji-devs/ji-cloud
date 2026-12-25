@@ -13,13 +13,15 @@ import { goTo, jigCodeToString, routeToString } from "../../../lib/routes";
 import { AssetCard } from "../../../ui/asset-card/asset-card";
 import { FaButton } from "../../../ui/fa-button/fa-button";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
+import { PageFailed } from "../../../ui/page-message/page-message";
 import styles from "./jig-codes.module.css";
-import { createJigCodesState, loadData, saveName } from "./state";
+import { createJigCodesState, loadData, saveName, type JigCodesState } from "./state";
 
 const STR_COLUMNS = ["Name", "Code", "Created", "Direction", "Scoring & Assessment"] as const;
 const STR_EDIT = "Edit";
 const STR_SAVE = "Save";
 const STR_CANCEL = "Cancel";
+const STR_NO_NAME = "No name";
 
 const DIRECTION = {
   ltr: { title: "Left to right", icon: "fa-light fa-right" },
@@ -36,35 +38,38 @@ export function JigCodes(props: JigCodesProps): JSX.Element {
   loadData(state);
   return (
     <div class={styles["host"]} data-component="JigCodes">
-      {/* Legacy behavior: this bundle does not define the element of the ages, so the card has an empty box in their place and
-          still asks for the metadata (elements/src/_bundles/classroom/imports.ts:1, PB-Q-classroom-38). */}
       <Show when={state.jig.signal()} keyed>
-        {(jig) => <AssetCard asset={{ jig }} emptyAges />}
+        {(jig) => <AssetCard asset={{ jig }} />}
       </Show>
       <div class={styles["codes"]} data-slot="codes">
         <div class={styles["header"]} data-slot="header">
           <For each={STR_COLUMNS}>{(label, at) => <span class={[styles["cell"], at() === 0 ? undefined : styles["divided"]]}>{label}</span>}</For>
         </div>
-        <For each={state.codes.signal()}>{(code) => <CodeRow jigId={state.jigId} code={code} />}</For>
+        <For each={state.codes.signal() ?? []}>{(code) => <CodeRow state={state} code={code} />}</For>
       </div>
+      <Show when={state.codes.signal() === null}>
+        <Show when={state.hasFailed.signal()} fallback={<progress />}>
+          <PageFailed onRetry={() => loadData(state)} />
+        </Show>
+      </Show>
     </div>
   );
 }
 
-// Legacy behavior: the whole row is a link, except while its name is edited (codes/jig_codes/dom.rs:71-83,
-// PB-Q-classroom-08), and no key saves or cancels (PB-Q-classroom-09).
-function CodeRow(props: { jigId: JigId; code: JigCodeResponse }): JSX.Element {
-  const { jigId, code } = props;
-  const route: Route = { Classroom: { Codes: { JigCodeSession: [jigId, code.index] } } };
+/** The row opens the reports of the code, except its first cell, where the name is edited. */
+function CodeRow(props: { state: JigCodesState; code: JigCodeResponse }): JSX.Element {
+  const { state, code } = props;
+  const route: Route = { Classroom: { Codes: { JigCodeSession: [state.jigId, code.index] } } };
   const direction = DIRECTION[code.settings.direction];
-  const editing = createMutable(false);
-  const open = (event: Event): void => {
+  const open = (event: MouseEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    if (!editing.get()) goTo(route);
+    state.saveEdited.get()?.();
+    goTo(route);
   };
   return (
-    <a class={styles["code"]} data-slot="code" href={routeToString(route)} onClick={open}>
-      <CodeName code={code} editing={editing} />
+    <a class={styles["code"]} data-slot="code" href={routeToString(route)} draggable={false} onClick={open}>
+      <CodeName state={state} code={code} />
       <span class={[styles["cell"], styles["divided"]]}>{jigCodeToString(code.index)}</span>
       <span class={[styles["cell"], styles["divided"], styles["createdAt"]]}>{yearMonthDay(code.created_at)}</span>
       <span class={[styles["cell"], styles["divided"]]} title={direction.title}>
@@ -79,53 +84,83 @@ function CodeRow(props: { jigId: JigId; code: JigCodeResponse }): JSX.Element {
   );
 }
 
-function CodeName(props: { code: JigCodeResponse; editing: ReturnType<typeof createMutable<boolean>> }): JSX.Element {
-  const { code, editing } = props;
+/** A click on the name or the pen edits it. Enter, the disk and a click on another row save it; Escape and the X do not. */
+function CodeName(props: { state: JigCodesState; code: JigCodeResponse }): JSX.Element {
+  const { state, code } = props;
   let savedName = code.name ?? "";
   const name = createMutable(savedName);
+  const isEditing = createMutable(false);
   let input: HTMLInputElement | undefined;
   routedEffect(
-    () => editing.signal(),
-    (isEditing) => {
-      if (isEditing) input?.focus();
+    () => isEditing.signal(),
+    (editing) => {
+      if (editing) input?.focus();
       else input?.blur();
     },
   );
-  // Legacy behavior: the new name stays when it could not be saved (codes/jig_codes/dom.rs:110-114, PB-Q-classroom-07).
+  const stop = (): void => {
+    isEditing.set(false);
+    state.saveEdited.set(null);
+  };
   const save = (): void => {
-    editing.set(false);
-    savedName = name.get();
-    saveName(code.index, savedName);
+    stop();
+    const newName = name.get().trim();
+    name.set(newName);
+    if (newName === savedName) return;
+    const oldName = savedName;
+    savedName = newName;
+    saveName(code.index, newName, () => {
+      // Another name may have been given in the meantime.
+      if (savedName !== newName) return;
+      savedName = oldName;
+      if (!isEditing.get()) name.set(oldName);
+    });
   };
   const cancel = (): void => {
-    editing.set(false);
+    stop();
     name.set(savedName);
   };
-  const keepInActions = (event: Event): void => {
+  const edit = (): void => {
+    if (isEditing.get()) return;
+    state.saveEdited.get()?.();
+    isEditing.set(true);
+    state.saveEdited.set(save);
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!isEditing.get()) {
+      if (event.key === "Enter" && event.target === input) edit();
+    } else if (event.key === "Escape") cancel();
+    else if (event.key === "Enter" && event.target === input && !event.isComposing) save();
+  };
+  // Not a click on the link that the row is.
+  const keepInCell = (event: Event): void => {
     event.stopPropagation();
     event.preventDefault();
   };
   return (
-    <div class={[styles["cell"], styles["name"]]}>
+    <div class={[styles["cell"], styles["name"]]} onClick={keepInCell} onKeyDown={onKeyDown}>
       <input
         data-shadow
         class={styles["nameInput"]}
+        aria-label={STR_COLUMNS[0]}
+        placeholder={STR_NO_NAME}
         ref={[
           (element: HTMLInputElement) => {
             input = element;
           },
           onCapture("input", () => name.set(input?.value ?? "")),
+          onCapture("click", edit),
         ]}
-        readonly={!editing.signal()}
+        readonly={!isEditing.signal()}
         value={name.signal()}
       />
-      <div class={styles["actions"]} data-slot="actions" onClick={keepInActions}>
+      <div class={styles["actions"]} data-slot="actions">
         <Show
-          when={editing.signal()}
-          fallback={<FaButton icon="fa-regular fa-pen-to-square" host={{ title: STR_EDIT, ref: onCapture("click", () => editing.set(true)) }} />}
+          when={isEditing.signal()}
+          fallback={<FaButton icon="fa-regular fa-pen-to-square" label={STR_EDIT} host={{ title: STR_EDIT, ref: onCapture("click", edit) }} />}
         >
-          <FaButton icon="fa-regular fa-floppy-disk" host={{ title: STR_SAVE, ref: onCapture("click", save) }} />
-          <FaButton icon="fa-regular fa-xmark" host={{ title: STR_CANCEL, ref: onCapture("click", cancel) }} />
+          <FaButton icon="fa-regular fa-floppy-disk" label={STR_SAVE} host={{ title: STR_SAVE, ref: onCapture("click", save) }} />
+          <FaButton icon="fa-regular fa-xmark" label={STR_CANCEL} host={{ title: STR_CANCEL, ref: onCapture("click", cancel) }} />
         </Show>
       </div>
     </div>

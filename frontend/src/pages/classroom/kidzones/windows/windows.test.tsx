@@ -7,7 +7,7 @@ import { KidZones } from "../kidzones";
 import { button, CLASS_ID, DAN, endpointsOf, JIG_ID, makeClass, makeCreation, makeGiven, makeJig, NOA, press, Refused, settle, textOf, type, type FakeApi } from "../testing";
 
 const fake = vi.hoisted((): FakeApi => ({ calls: [], answers: {} }));
-const mock = vi.hoisted(() => ({ confirm: vi.fn(), close: vi.fn(), writeText: vi.fn(), noMicrophone: false }));
+const mock = vi.hoisted(() => ({ confirm: vi.fn(), close: vi.fn(), writeText: vi.fn(() => Promise.resolve(true)), noMicrophone: false }));
 vi.mock("../../../../lib/async-loader", async () => (await import("../testing")).loaderOf(fake));
 vi.mock("../../../../lib/clipboard", () => ({ writeText: mock.writeText }));
 vi.mock("../../../../ui/confirm/confirm", () => ({ confirm: mock.confirm }));
@@ -163,7 +163,7 @@ describe("Manage", () => {
     await press("Manage KidZone");
   });
 
-  it("saves the name when the field is left, and draws the window again", async () => {
+  it("saves the name when the field is left, and keeps the field", async () => {
     const before = nameField();
     fake.answers["class.Get"] = makeClass({ name: "Class Bet", students: [] });
     leave(before);
@@ -172,7 +172,7 @@ describe("Manage", () => {
     leave(before);
     await settle();
     expect(fake.calls[0]).toEqual(["class.Update", { class_id: CLASS_ID }, { name: "Class Bet", ageRange: null, modules: null }]);
-    expect(nameField()).not.toBe(before);
+    expect(nameField()).toBe(before);
     expect([nameField().value, toast(), textOf("h1")]).toEqual(["Class Bet", "Saved.", "Class Bet"]);
     expect(button("Print student cards").disabled).toBe(true);
     // Both, while a window is open.
@@ -205,48 +205,17 @@ describe("Manage", () => {
     expect(fake.calls.find(([name]) => name === "class.AddStudents")?.[2]).toEqual({ names: ["x\ufffd"] });
   });
 
-  it("saves a name that is being typed when an earlier save draws the window again (PB-Q-classroom-kidzones-30)", async () => {
-    let answerAge: ((value: null) => void) | undefined;
-    fake.answers["class.Update"] = () =>
-      new Promise<null>((resolve) => {
-        answerAge = resolve;
-      });
-    fake.answers["class.UpdateStudent"] = null;
-    click(button("7 to 9"));
+  it("keeps a name that is being typed, its focus and its field while another change is saved", async () => {
     const field = get('dialog [aria-label="Student name"]', HTMLInputElement);
-    type(field, "Noa Examplezz");
-    // Chromium sends "change" for an edited field at the moment it is removed; jsdom does not.
-    const sendsChange = <T,>(remove: () => T): T => {
-      const was = field.isConnected;
-      const result = remove();
-      if (was && !field.isConnected) field.dispatchEvent(new Event("change", { bubbles: true }));
-      return result;
-    };
-    const { removeChild, replaceChild } = Node.prototype;
-    const { remove, replaceWith } = Element.prototype;
-    const spies = [
-      vi.spyOn(Node.prototype, "removeChild").mockImplementation(function (this: Node, child) {
-        return sendsChange(() => removeChild.call(this, child)) as typeof child;
-      }),
-      vi.spyOn(Node.prototype, "replaceChild").mockImplementation(function (this: Node, node, child) {
-        return sendsChange(() => replaceChild.call(this, node, child)) as typeof child;
-      }),
-      vi.spyOn(Element.prototype, "remove").mockImplementation(function (this: Element) {
-        sendsChange(() => remove.call(this));
-      }),
-      vi.spyOn(Element.prototype, "replaceWith").mockImplementation(function (this: Element, ...nodes) {
-        sendsChange(() => replaceWith.apply(this, nodes));
-      }),
-    ];
-    if (answerAge === undefined) throw new Error("the age was not sent");
-    answerAge(null);
+    fake.answers["class.Get"] = makeClass({ ageRange: "sevenToNine", students: [NOA, { ...DAN, name: "Dan New" }] });
+    click(button("7 to 9"));
+    field.focus();
+    type(field, "Noa Exa");
     await settle();
-    await settle();
-    for (const spy of spies) spy.mockRestore();
-    expect(field.isConnected).toBe(false);
-    expect(endpointsOf(fake).slice(0, 4)).toEqual(["class.Update", "class.Get", "class.Get", "class.UpdateStudent"]);
-    expect(fake.calls[3]).toEqual(["class.UpdateStudent", { class_id: CLASS_ID, student_id: NOA.id }, { name: "Noa Examplezz" }]);
-    expect(toast()).toBe("Saved.");
+    expect(endpointsOf(fake)).toEqual(["class.Update", "class.Get", "class.Get", "class.ListGiven", "class.ListCreations"]);
+    expect(button("7 to 9").getAttribute("aria-pressed")).toBe("true");
+    expect([document.activeElement === field, field.value]).toEqual([true, "Noa Exa"]);
+    expect([...document.querySelectorAll<HTMLInputElement>('dialog [aria-label="Student name"]')].map(({ value }) => value)).toEqual(["Noa Exa", "Dan New"]);
   });
 
   it("puts back an empty name, and the last activity", async () => {
@@ -267,16 +236,16 @@ describe("Manage", () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it("adds students, and goes on comparing with those of the start (PB-Q-classroom-kidzones-09)", async () => {
+  it("adds students, and compares with all who are there by then", async () => {
     const note = (): string => textOf('form [role="status"]');
     type(namesField(), "noa example");
     expect(note()).toBe("Two students are called noa example. Add something to tell them apart.");
     type(namesField(), "Gil Demo");
-    fake.answers["class.AddStudents"] = makeClass();
+    fake.answers["class.AddStudents"] = makeClass({ students: [NOA, DAN, { ...DAN, id: JIG_ID, name: "Gil Demo" }] });
     await submit();
     expect(namesField().value).toBe("");
     type(namesField(), "Gil Demo");
-    expect(note()).toBe("1 student");
+    expect(note()).toBe("Two students are called Gil Demo. Add something to tell them apart.");
   });
 });
 
@@ -326,6 +295,7 @@ it("copies a student's link from the preview, and says whose it is without showi
   preview.querySelector<HTMLElement>('button[aria-label="Copy link for Dan Sample"]')?.click();
   flush();
   expect(mock.writeText.mock.calls).toEqual([[`${window.location.origin}/kids#card=${DAN.cardToken}`]]);
+  await settle();
   expect(toast()).toBe("Link for Dan Sample copied.");
 });
 
@@ -355,7 +325,7 @@ it("finds a JIG and gives it", async () => {
   await press("All of Jigzi");
   await press("All of Jigzi");
   expect(endpointsOf(fake)).toEqual(["jig.Search", "jig.Browse", "jig.Search"]);
-  expect(textOf("dialog p[role=status]")).toBe("You haven’t published any JIGs yet. Look through all of Jigzi instead.");
+  expect(textOf("dialog p[role=status]")).toBe("There are no JIGs here yet.");
 });
 
 describe("instructions", () => {

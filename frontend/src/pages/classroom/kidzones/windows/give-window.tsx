@@ -24,6 +24,7 @@ const STR_SEARCH_LABEL = "Search JIGs";
 const STR_LOADING = "Loading";
 const STR_NO_MATCH = "No JIG matches your search.";
 const STR_NONE = "You haven’t published any JIGs yet. Look through all of Jigzi instead.";
+const STR_EMPTY = "There are no JIGs here yet.";
 const STR_MORE = "See more";
 const STR_DONE = "Done";
 const STR_BY = "by ";
@@ -112,11 +113,9 @@ function Found(props: GiveWindowProps & { found: Load<readonly JigResponse[]> })
     );
   }
   if (found.value.length === 0) {
-    // Legacy behavior: "your JIGs" also where all of Jigzi has none
-    // (frontend/apps/crates/entry/classroom/src/kidzones/give.rs:424-432, PB-Q-classroom-kidzones-16).
     return (
       <p class={styles["note"]} role="status">
-        {picker.query.get() === "" ? STR_NONE : STR_NO_MATCH}
+        {picker.searched !== "" ? STR_NO_MATCH : picker.source.get() === "Mine" ? STR_NONE : STR_EMPTY}
       </p>
     );
   }

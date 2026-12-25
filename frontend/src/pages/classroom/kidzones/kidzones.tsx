@@ -4,7 +4,7 @@
 // Consumers: pages/classroom/router. Cases: kidzones.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { emitted, routedMemo } from "../../../lib/routed";
+import { emitted, routedMemo, routedOnSettled } from "../../../lib/routed";
 import { StudentJigPlayer } from "../../../ui/kidzone/student-jig-player";
 import { PlayerPopup } from "../../../ui/player-popup/player-popup";
 import { refresh } from "./actions";
@@ -15,6 +15,7 @@ import { Home } from "./home";
 import styles from "./kidzones.module.css";
 import { Toast } from "./parts/toast";
 import { createKidZonesState, type KidZonesPage } from "./state";
+import { sayLastMessage } from "./window";
 import { WindowFrame } from "./windows/window-frame";
 
 export interface KidZonesProps {
@@ -26,9 +27,8 @@ export function KidZones(props: KidZonesProps): JSX.Element {
   const { page } = props;
   const state = createKidZonesState(page);
   refresh(state, true);
+  routedOnSettled(() => sayLastMessage(state));
   // Inside the window when one is open: nothing outside it can be used.
-  // Legacy behavior: Escape while a JIG plays in a window closes the window, and the player starts again on the page
-  // (frontend/apps/crates/entry/classroom/src/kidzones/dom.rs:44-52, PB-Q-classroom-kidzones-15).
   const playing = routedMemo(() => (state.dialog.signal() === undefined ? state.playing.signal() : undefined));
   return (
     <div class={styles["host"]} data-component="KidZones">

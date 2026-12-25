@@ -89,8 +89,6 @@ function CreationList(props: CreationsSectionProps & { creations: readonly Class
           // The numbers are for the chosen student too.
           const theirs = creations.filter((creation) => student === undefined || creation.studentId === student);
           const list = theirs.filter((creation) => FILTERS.some((choice) => choice.filter === filter && choice.fits(creation)));
-          // Legacy behavior: a student who was removed meanwhile has no name here
-          // (frontend/apps/crates/entry/classroom/src/kidzones/creations.rs:373-382, PB-Q-classroom-kidzones-10).
           const emptyText = student !== undefined && theirs.length === 0 ? `${firstName(studentName(state, student))} hasn’t shown you a JIG yet.` : STR_NOTHING_LEFT;
           return (
             <div>

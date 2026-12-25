@@ -7,7 +7,7 @@ import { For, Show } from "solid-js";
 import type { Class, Student } from "../../../../contract/index";
 import { MAX_STUDENT_NAME_CHARS } from "../../../../lib/classmate";
 import { onCapture } from "../../../../lib/listen";
-import { emitted, routedMemo } from "../../../../lib/routed";
+import { routedEffect } from "../../../../lib/routed";
 import { characterUrl } from "../../../../ui/kidzone/art";
 import { typedText } from "../../../../ui/kidzone/typed-text";
 import { addStudents, archiveClass, deleteClass, newPassword, removeStudent, renameClass, renameStudent, setAge, setModules } from "../actions";
@@ -40,30 +40,22 @@ interface ManageWindowProps {
 
 export function ManageWindow(props: ManageWindowProps): JSX.Element {
   const { state, manage } = props;
-  // Boxed: setting the same class again draws it again, which puts back what is saved.
-  // Legacy behavior: so every answer takes the focus and closes the Hebrew keys
-  // (frontend/apps/crates/entry/classroom/src/kidzones/dialogs.rs:340-342, PB-Q-classroom-kidzones-08).
-  const shown = routedMemo(() => ({ classroom: manage.class.signal() }));
   const submit = (event: Event): void => {
     event.preventDefault();
     addStudents(state, manage);
   };
   return (
     <div>
-      <Show when={emitted(shown)} keyed>
-        {({ classroom }) => <Saved state={state} manage={manage} classroom={classroom} />}
-      </Show>
+      <Saved state={state} manage={manage} />
       <form class={styles["add"]} ref={onCapture("submit", submit, { passive: false })}>
-        {/* Legacy behavior: compares with the students at the time the window opened
-            (frontend/apps/crates/entry/classroom/src/kidzones/dialogs.rs:349-353, PB-Q-classroom-kidzones-09). */}
-        <NamesField label={STR_MORE_STUDENTS} names={manage.add} existing={manage.class.get().students.map((student) => student.name)} />
+        <NamesField label={STR_MORE_STUDENTS} names={manage.add} existing={manage.class.signal().students.map((student) => student.name)} />
         <ErrorLine error={manage.error} />
         <div class={styles["actions"]}>
           <button class={styles["button"]} type="submit" disabled={state.busy.signal()}>
             {STR_ADD}
           </button>
-          <Show when={emitted(shown)} keyed>
-            {({ classroom }) => <CardsButton state={state} classroom={classroom} />}
+          <Show when={manage.class.signal()} keyed>
+            {(classroom) => <CardsButton state={state} classroom={classroom} />}
           </Show>
         </div>
       </form>
@@ -71,22 +63,26 @@ export function ManageWindow(props: ManageWindowProps): JSX.Element {
   );
 }
 
-function Saved(props: ManageWindowProps & { classroom: Class }): JSX.Element {
-  const { state, manage, classroom } = props;
+/** It is drawn once: a save changes only what is different, so the focus and what is being typed stay. */
+function Saved(props: ManageWindowProps): JSX.Element {
+  const { state, manage } = props;
+  const classroom = (): Class => manage.class.signal();
   return (
     <div>
-      <NameField name={classroom.name} onSaveName={(name) => renameClass(state, manage, name)} />
-      <AgeButtons age={classroom.ageRange} onChooseAge={(age) => setAge(state, manage, age)} />
-      <ModuleSwitches modules={classroom.modules} onChangeModules={(modules) => setModules(state, manage, modules)} />
+      <NameField name={classroom().name} onSaveName={(name) => renameClass(state, manage, name)} />
+      <AgeButtons age={classroom().ageRange} onChooseAge={(age) => setAge(state, manage, age)} />
+      <ModuleSwitches modules={classroom().modules} onChangeModules={(modules) => setModules(state, manage, modules)} />
       <h3>{STR_STUDENTS}</h3>
       <ul class={styles["roster"]}>
-        <For each={classroom.students}>{(student) => <RosterRow state={state} manage={manage} student={student} />}</For>
+        <For each={classroom().students} keyed={({ id }) => id}>
+          {(student) => <RosterRow state={state} manage={manage} student={student()} />}
+        </For>
       </ul>
       <div class={styles["actions"]}>
-        <button class={styles["textButton"]} type="button" ref={onCapture("click", () => archiveClass(state, classroom))}>
+        <button class={styles["textButton"]} type="button" ref={onCapture("click", () => archiveClass(state, manage.class.get()))}>
           {STR_ARCHIVE}
         </button>
-        <button class={[styles["textButton"], styles["danger"]]} type="button" ref={onCapture("click", () => deleteClass(state, classroom))}>
+        <button class={[styles["textButton"], styles["danger"]]} type="button" ref={onCapture("click", () => deleteClass(state, manage.class.get()))}>
           {STR_DELETE}
         </button>
       </div>
@@ -95,15 +91,22 @@ function Saved(props: ManageWindowProps & { classroom: Class }): JSX.Element {
 }
 
 function RosterRow(props: ManageWindowProps & { student: Student }): JSX.Element {
-  const { state, manage, student } = props;
+  const { state, manage } = props;
   let input: HTMLInputElement | undefined;
+  routedEffect(
+    // Boxed: a name that was refused comes back too.
+    () => ({ name: props.student.name, saved: manage.class.signal() }),
+    ({ name }) => {
+      if (input !== undefined && input !== document.activeElement) input.value = name;
+    },
+  );
   const printCard = (): void => {
     const classroom = manage.class.get();
-    openDialog(state, { kind: "Cards", class: { ...classroom, students: classroom.students.filter(({ id }) => id === student.id) } });
+    openDialog(state, { kind: "Cards", class: { ...classroom, students: classroom.students.filter(({ id }) => id === props.student.id) } });
   };
   return (
     <li>
-      <img alt="" src={characterUrl(student.character)} />
+      <img alt="" src={characterUrl(props.student.character)} />
       <div>
         <input
           dir="auto"
@@ -112,28 +115,27 @@ function RosterRow(props: ManageWindowProps & { student: Student }): JSX.Element
           ref={[
             (element: HTMLInputElement) => {
               input = element;
-              element.value = student.name;
             },
-            onCapture("change", () => renameStudent(state, manage, student, typedText(input))),
+            onCapture("change", () => renameStudent(state, manage, props.student, typedText(input))),
           ]}
         />
         <span>
           {STR_PASSWORD}
-          <b>{student.password}</b>
+          <b>{props.student.password}</b>
         </span>
       </div>
-      <button class={styles["textButton"]} type="button" aria-label={`New password for ${student.name}`} ref={onCapture("click", () => newPassword(state, manage, student))}>
+      <button class={styles["textButton"]} type="button" aria-label={`New password for ${props.student.name}`} ref={onCapture("click", () => newPassword(state, manage, props.student))}>
         {STR_NEW_PASSWORD}
       </button>
-      <button class={styles["textButton"]} type="button" title={STR_PRINT_CARD} aria-label={`Print the card for ${student.name}`} ref={onCapture("click", printCard)}>
+      <button class={styles["textButton"]} type="button" title={STR_PRINT_CARD} aria-label={`Print the card for ${props.student.name}`} ref={onCapture("click", printCard)}>
         <Icon name="fa-light fa-print" />
       </button>
       <button
         class={[styles["textButton"], styles["danger"]]}
         type="button"
         title={STR_REMOVE}
-        aria-label={`Remove ${student.name}`}
-        ref={onCapture("click", () => removeStudent(state, manage, student))}
+        aria-label={`Remove ${props.student.name}`}
+        ref={onCapture("click", () => removeStudent(state, manage, props.student))}
       >
         <Icon name="fa-light fa-trash-can" />
       </button>

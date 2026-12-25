@@ -44,19 +44,18 @@ it("gives one point for the first try, half for the second and none after it", (
   expect(shown({ DragDrop: { stable_module_id, items: { 2: { failed_tries: 1 }, 5: { failed_tries: 0 } } } })).toBe("1.5|2");
 });
 
-it("adds scores as 32-bit numbers (PB-Q-classroom-35)", () => {
-  expect(shown(tracing(55, 60))).toBe("1.1500001|2");
+it("shows points with at most two decimals", () => {
+  expect(shown(tracing(55, 60))).toBe("1.15|2");
   expect(shown(tracing(100, null))).toBe("1|2");
   expect(shown(tracing(53))).toBe("0.53|1");
-  // -0 is where a sum of f32 starts.
-  expect(shown(tracing())).toBe("-0|0");
+  expect(shown(tracing())).toBe("");
 });
 
-it("cuts the percent instead of rounding it, and shows 0% when there was nothing to earn (PB-Q-classroom-17)", () => {
-  expect(percentText({ available: 3, earned: 2 })).toBe("66%");
-  expect(percentText({ available: 0, earned: 0 })).toBe("0%");
+it("rounds the percent, and shows a dash when there was nothing to earn", () => {
+  expect(percentText({ available: 3, earned: 2 })).toBe("67%");
+  expect(percentText({ available: 0, earned: 0 })).toBe("—");
   expect(percentText({ available: 1, earned: 1 })).toBe("100%");
-  expect(percentText(sessionPoints({ visited: [], modules: [tracing(53)] }))).toBe("52%");
+  expect(percentText(sessionPoints({ visited: [], modules: [tracing(53)] }))).toBe("53%");
 });
 
 it("adds up the activities of a session", () => {
@@ -69,5 +68,5 @@ it("adds up the activities of a session", () => {
   };
   const total = sessionPoints(played);
   expect([pointsText(total), percentText(total)]).toEqual(["2.05|4", "51%"]);
-  expect(pointsText(sessionPoints({ visited: [], modules: [] }))).toBe("0|0");
+  expect(pointsText(sessionPoints({ visited: [], modules: [] }))).toBe("");
 });

@@ -4,10 +4,10 @@
 // Consumers: the views of pages/classroom/kidzones. Cases: actions.test.ts.
 import type { Class, ClassAgeRange, ClassId, ClassSummary, ClassUpdateRequest, Client, ModuleKind, Student } from "../../../contract/index";
 import { classCodeText, COPY_LINK, COPY_NAME } from "../../../ui/kidzone/cards";
-import { validateClassName, validateStudentName } from "../../../lib/classmate";
-import { writeText } from "../../../lib/clipboard";
+import { validateClassName, validateStudentName, defaultModules } from "../../../lib/classmate";
 import { createMutable } from "../../../lib/mutable";
 import { canCreateClasses } from "../../../lib/paywall";
+import { redirectToNoAuth } from "../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../lib/routes";
 import { dialogLimit } from "../../../ui/paywall-dialog/paywall-dialog";
 import * as api from "./api";
@@ -15,12 +15,21 @@ import { refreshCreations } from "./creation-actions";
 import { refreshGiven } from "./give-actions";
 import { parseNames } from "./names";
 import { createCreateForm, manageDialog, type CreateForm, type KidZonesDialog, type KidZonesState, type Manage } from "./state";
-import { closeDialog, confirmThen, openDialog, refused, runRequest, say, spawn, type LastStep } from "./window";
+import { CLOSE_FOCUS_MS, closeDialog, confirmThen, copy, keepFocus, openDialog, queueRequest, refused, runRequest, say, sayOnNextPage, spawn, type LastStep } from "./window";
 
 // Two lines: the dialog makes a paragraph of each.
 const STR_PLAN = `KidZones are part of our Pro and school plans.
 Upgrade now to give your students their own place to play and create.`;
 const STR_CANCEL = "Cancel";
+const STR_DELETED = "KidZone deleted.";
+const STR_NO_ACTIVITY = "Leave at least one activity on.";
+
+/** A page that cannot load for want of a login leads to it, like the rest of the site. */
+function isSignedOut(answer: api.Answer<unknown>): boolean {
+  const signedOut = !answer.ok && answer.error === "SignedOut";
+  if (signedOut) redirectToNoAuth(401);
+  return signedOut;
+}
 
 /** Loads what this page shows. `isFirst` also opens the introduction for a teacher with nothing yet. */
 export function refresh(state: KidZonesState, isFirst: boolean): void {
@@ -29,6 +38,7 @@ export function refresh(state: KidZonesState, isFirst: boolean): void {
   spawn(async (client) => {
     if (page === "List") {
       const answer = await api.listClasses(client);
+      if (isSignedOut(answer)) return;
       if (answer.ok && isFirst && answer.value.length === 0) openDialog(state, { kind: "Tour", slide: createMutable(0) });
       state.classes.set(answer.ok ? { kind: "Ready", value: answer.value } : { kind: "Refused", refusal: answer.error });
       // The buttons to choose between current and archived ones are gone with the last archived one.
@@ -36,24 +46,22 @@ export function refresh(state: KidZonesState, isFirst: boolean): void {
       return;
     }
     const answer = await api.getClass(client, page.classId);
+    if (isSignedOut(answer)) return;
     if (!answer.ok) {
       state.class.set({ kind: "Refused", refusal: answer.error });
       return;
     }
-    state.class.set({ kind: "Ready", value: answer.value });
+    keepFocus(() => state.class.set({ kind: "Ready", value: answer.value }));
+    // A student who was removed has nothing left to show.
+    if (!answer.value.students.some(({ id }) => id === state.onlyStudent.get())) state.onlyStudent.setNeq(undefined);
     const draw = async (list: Promise<LastStep>): Promise<void> => (await list)();
     await Promise.all([draw(refreshGiven(state, client, page.classId)), draw(refreshCreations(state, client, page.classId))]);
   });
 }
 
-/**
- * Legacy behavior: "copied" is said without waiting for the clipboard
- * (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:132-135, PB-Q-classroom-kidzones-17).
- */
 export function copyCode(state: KidZonesState, classroom: ClassSummary): void {
   const code = classCodeText(classroom.code);
-  writeText(code);
-  say(state, `Class code ${code} copied.`);
+  void copy(state, code, `Class code ${code} copied.`);
 }
 
 /**
@@ -61,39 +69,37 @@ export function copyCode(state: KidZonesState, classroom: ClassSummary): void {
  * only.
  */
 export function copyLinks(state: KidZonesState, preview: Document): void {
+  // The page does not hear a key that is pressed in the preview.
+  preview.addEventListener("keydown", ({ key }) => {
+    if (key === "Escape") closeDialog(state);
+  });
   preview.addEventListener("click", ({ target }) => {
     // Not instanceof: the preview's elements belong to another window, so it would fail.
     const button = [...preview.querySelectorAll(`[${COPY_LINK}]`)].find((element) => element === target);
     if (button === undefined) return;
-    writeText(button.getAttribute(COPY_LINK) ?? "");
-    say(state, `Link for ${button.getAttribute(COPY_NAME) ?? ""} copied.`);
+    void copy(state, button.getAttribute(COPY_LINK) ?? "", `Link for ${button.getAttribute(COPY_NAME) ?? ""} copied.`);
   });
 }
 
-/**
- * Legacy behavior: from the introduction, the plan message is shown while that window still makes everything behind it
- * inert, so it does not get the focus, which ends on the body
- * (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:159-169, PB-Q-classroom-kidzones-28).
- */
 export function startCreate(state: KidZonesState): void {
   if (!canCreateClasses()) {
-    dialogLimit(STR_PLAN);
+    const hasWindow = state.dialog.get() !== undefined;
     closeDialog(state);
+    // Once the window is gone and the focus is back: until then nothing else can take it.
+    if (hasWindow) setTimeout(() => dialogLimit(STR_PLAN), CLOSE_FOCUS_MS);
+    else dialogLimit(STR_PLAN);
     return;
   }
   openDialog(state, { kind: "Create", form: createCreateForm() });
 }
 
-/**
- * Legacy behavior: a class without any activity is sent, and refused as if the connection had failed
- * (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:192-206, PB-Q-classroom-kidzones-12).
- */
 export function createClass(state: KidZonesState, form: CreateForm): void {
   const students = parseNames(form.students.get(), []);
   const name = validateClassName(form.name.get());
   if (name === undefined) return form.error.set("Give your KidZone a name.");
   const ageRange = form.age.get();
   if (ageRange === undefined) return form.error.set("Choose how old the students are.");
+  if (form.modules.get().length === 0) return form.error.set(STR_NO_ACTIVITY);
   if (students.problem !== undefined) return form.error.set(students.problem);
   if (students.names.length === 0) return form.error.set("Add at least one student name.");
   form.error.set(undefined);
@@ -137,7 +143,7 @@ export function archiveClass(state: KidZonesState, classroom: ClassSummary): voi
     cancelText: STR_CANCEL,
   };
   confirmThen(question, () =>
-    runRequest(state, async (client) => {
+    queueRequest(state, async (client) => {
       const answer = await api.archiveClass(client, id);
       if (!answer.ok) return refused(state, answer.error);
       return () => {
@@ -159,16 +165,18 @@ export function deleteClass(state: KidZonesState, classroom: ClassSummary): void
     cancelText: STR_CANCEL,
   };
   confirmThen(question, () =>
-    runRequest(state, async (client) => {
+    queueRequest(state, async (client) => {
       const answer = await api.deleteClass(client, id);
       if (!answer.ok) return refused(state, answer.error);
       return () => {
         closeDialog(state);
-        // Legacy behavior: from the class page nobody sees it, because the list has a toast of its own
-        // (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:271-281, PB-Q-classroom-kidzones-11).
-        say(state, "KidZone deleted.");
-        if (typeof state.page === "string") refresh(state, false);
-        else goToUrl(routeToString({ Classroom: "Classes" }));
+        if (typeof state.page === "string") {
+          say(state, STR_DELETED);
+          refresh(state, false);
+        } else {
+          sayOnNextPage(STR_DELETED);
+          goToUrl(routeToString({ Classroom: "Classes" }));
+        }
       };
     }),
   );
@@ -181,25 +189,24 @@ async function reload(state: KidZonesState, client: Client, manage: Manage, next
   const answer = await api.getClass(client, manage.class.get().id);
   if (!answer.ok) return refused(state, answer.error);
   return () => {
-    manage.class.set(answer.value);
+    // What was changed meanwhile is not saved yet: it stays as it is shown, and the last change loads the class again.
+    if (state.waiting.length === 0) manage.class.set(answer.value);
     refresh(state, false);
     next();
   };
 }
 
-/** Draws the upper part of the window again, which puts back what is saved. */
+/** Shows again what is saved. */
 function putBack(manage: Manage): void {
   manage.class.set(manage.class.get());
 }
 
-/**
- * Sends a change, then loads the class also after a refusal, so the window shows what is really saved.
- * Legacy behavior: a name still being typed when the window is drawn again is saved as it stands, without the letters
- * that follow (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:119-130, 290-315, PB-Q-classroom-kidzones-30).
- */
+/** Sends a change, then loads the class also after a refusal, so the window shows what is really saved. */
 function change(state: KidZonesState, manage: Manage, request: (client: Client) => Promise<api.Answer<unknown>>): void {
-  runRequest(state, async (client) => {
+  queueRequest(state, async (client) => {
     const result = await request(client);
+    // The next change is not saved yet: showing the class now would take it back for a moment.
+    if (result.ok && state.waiting.length > 0) return () => undefined;
     return reload(state, client, manage, result.ok ? () => say(state, "Saved.") : refused(state, result.error));
   });
 }
@@ -218,13 +225,16 @@ export function renameClass(state: KidZonesState, manage: Manage, typed: string)
 }
 
 export function setAge(state: KidZonesState, manage: Manage, ageRange: ClassAgeRange): void {
-  if (ageRange !== manage.class.get().ageRange) update(state, manage, { ageRange });
+  if (ageRange === manage.class.get().ageRange) return;
+  // Another age resets the activities. They show at once, so that one that is changed next starts from them.
+  manage.class.update((classroom) => ({ ...classroom, ageRange, modules: [...defaultModules(ageRange)] }));
+  update(state, manage, { ageRange });
 }
 
 export function setModules(state: KidZonesState, manage: Manage, modules: readonly ModuleKind[]): void {
   if (modules.length === 0) {
     putBack(manage);
-    say(state, "Leave at least one activity on.");
+    say(state, STR_NO_ACTIVITY);
   } else update(state, manage, { modules: [...modules] });
 }
 
@@ -286,7 +296,7 @@ export function newPassword(state: KidZonesState, manage: Manage, student: Stude
 
 /** Loads the class again only when the change was made. */
 function changeStudent(state: KidZonesState, manage: Manage, done: string, request: (client: Client, id: ClassId) => Promise<api.Answer<unknown>>): void {
-  runRequest(state, async (client) => {
+  queueRequest(state, async (client) => {
     const answer = await request(client, manage.class.get().id);
     if (!answer.ok) return refused(state, answer.error);
     return reload(state, client, manage, () => say(state, done));

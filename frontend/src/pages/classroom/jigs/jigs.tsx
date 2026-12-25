@@ -7,13 +7,16 @@ import type { JigCodeResponse, JigId, JigWithCodes, Route } from "../../../contr
 import { jigCodeToString, linkProps } from "../../../lib/routes";
 import { AssetCard } from "../../../ui/asset-card/asset-card";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
+import { PageFailed } from "../../../ui/page-message/page-message";
 import styles from "./jigs.module.css";
 import { createJigsState, loadData } from "./state";
 
 const STR_CODES = "Codes";
 const STR_SEE_ALL = "See all";
 
-/** Legacy behavior: nothing tells that a JIG has more codes (codes/jigs/dom.rs:65, PB-Q-classroom-06). */
+const STR_NO_NAME = "No name";
+
+/** The card names this many; "See all" tells how many there are. */
 const MAX_CODES = 5;
 
 export function Jigs(): JSX.Element {
@@ -22,7 +25,7 @@ export function Jigs(): JSX.Element {
   return (
     <div data-component="Jigs">
       <div>
-        <Show when={state.jigs.signal()} keyed fallback={<progress />}>
+        <Show when={state.jigs.signal()} keyed fallback={<Show when={state.hasFailed.signal()} fallback={<progress />}><PageFailed onRetry={() => loadData(state)} /></Show>}>
           {(jigs) => (
             <div class={styles["jigs"]} data-slot="jigs">
               <For each={jigs}>{(jig) => <JigCard jig={jig} />}</For>
@@ -40,19 +43,15 @@ function JigCard(props: { jig: JigWithCodes }): JSX.Element {
   return (
     <div class={styles["jigCard"]} data-slot="jig-card">
       <a class={styles["link"]} {...linkProps(jigRoute)}>
-        {/* Legacy behavior: this bundle does not define the element of the ages, so the card has an empty box in their place and
-            still asks for the metadata (elements/src/_bundles/classroom/imports.ts:1, PB-Q-classroom-38). */}
-        <AssetCard asset={{ jig }} dense bottomIndicator="Author" borderless emptyAges />
+        <AssetCard asset={{ jig }} dense bottomIndicator="Author" borderless />
       </a>
       <section class={styles["codeSection"]}>
         <h4 class={styles["codesTitle"]}>{STR_CODES}</h4>
         <div class={styles["codes"]}>
-          {/* Legacy behavior: an empty header (codes/jigs/dom.rs:62-64, PB-Q-classroom-26). */}
-          <div class={styles["header"]} />
           <For each={codes.slice(0, MAX_CODES)}>{(code) => <CodeLink jigId={jig.id} code={code} />}</For>
         </div>
         <a class={styles["moreCodes"]} data-slot="more-codes" {...linkProps(jigRoute)}>
-          {STR_SEE_ALL}
+          {codes.length > MAX_CODES ? `${STR_SEE_ALL} (${codes.length})` : STR_SEE_ALL}
           <FaIcon icon="fa-solid fa-angles-right" />
         </a>
       </section>
@@ -62,9 +61,10 @@ function JigCard(props: { jig: JigWithCodes }): JSX.Element {
 
 function CodeLink(props: { jigId: JigId; code: JigCodeResponse }): JSX.Element {
   const { jigId, code } = props;
+  const hasName = (code.name ?? "").trim() !== "";
   return (
     <a class={[styles["link"], styles["code"]]} data-slot="code" {...linkProps({ Classroom: { Codes: { JigCodeSession: [jigId, code.index] } } })}>
-      <div class={styles["cell"]}>{code.name ?? ""}</div>
+      <div class={[styles["cell"], hasName ? undefined : styles["noName"]]}>{hasName ? code.name : STR_NO_NAME}</div>
       <div class={styles["cell"]}>{jigCodeToString(code.index)}</div>
     </a>
   );

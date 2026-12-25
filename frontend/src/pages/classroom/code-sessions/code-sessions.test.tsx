@@ -1,7 +1,5 @@
-import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { coverBody, findAnswerBody, wordPuzzlesBody, type QuestionBankResponse } from "../../../contract/index";
-import { PANIC_MESSAGE_HTML } from "../../../lib/crash";
 import { byText, click, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { CODE, FAILED, JIG_ID, makeCode, makeJig, makeModuleResponse, makeSession, moduleId, settle, stableId, textOf, type FakeClient } from "../testing";
 import { CodeSessions } from "./code-sessions";
@@ -10,7 +8,7 @@ const fake = vi.hoisted((): FakeClient => ({ calls: [], answers: {} }));
 const mock = vi.hoisted(() => ({ download: vi.fn(), write: vi.fn(), toast: vi.fn() }));
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(fake));
 vi.mock("../../../lib/download-url", () => ({ downloadUrl: mock.download }));
-vi.mock("../../../lib/clipboard", () => ({ writeText: mock.write }));
+vi.mock("../../../ui/toasts/copy", () => ({ copyWithToast: mock.write }));
 vi.mock("../../../ui/toasts/toasts", () => ({
   toastOnErr: (answer: { ok: boolean }) => {
     if (!answer.ok) mock.toast();
@@ -77,7 +75,7 @@ it("shows a visited activity as a check mark and a played one by its points", as
   expect([cells[1], ...cells.slice(4)]).toEqual(["Dana", "", "1.5|3", "0.55|1", "51%2.05|4"]);
   expect(slot("session")[0]?.children[4]?.getAttribute("title")).toBe("Visited");
   expect(slot("session")[0]?.children[5]?.hasAttribute("title")).toBe(false);
-  expect(get("[data-slot=table]", HTMLElement).style.getPropertyValue("--module-count")).toBe("3");
+  expect(get("[data-slot=table]", HTMLElement).style.getPropertyValue("--module-columns")).toBe("repeat(3, 1fr)");
 });
 
 it("opens and closes the results of a row, with a note when the JIG was published after the session", async () => {
@@ -97,12 +95,31 @@ it("opens and closes the results of a row, with a note when the JIG was publishe
   expect(slot("wrapper")).toHaveLength(0);
 });
 
-it("keeps the progress bar when a module cannot be loaded, with one toast (PB-Q-classroom-19)", async () => {
+it("shows the reports without the names of what could not be loaded, with one toast", async () => {
   fake.answers["module.GetLive"] = () => FAILED;
   await open();
-  expect(document.querySelector("progress")).not.toBeNull();
-  expect(textOf(document.querySelector("h3"))).toBe("");
+  expect(document.querySelector("progress")).toBeNull();
+  expect(textOf(document.querySelector("h3"))).toBe("My JIG");
   expect(mock.toast).toHaveBeenCalledTimes(1);
+  click(get("[data-slot=session]", HTMLElement).children[0] as HTMLElement);
+  expect(slot("wrapper").map(textOf)).toEqual(["?Tries 1", "?Tries 2", "?Tries 5", "Best 55%Words 4 / 6Hints 1"]);
+});
+
+it("says that the reports could not be loaded, and tries again", async () => {
+  delete fake.answers["jig.codes.JigCodeSessions"];
+  await open();
+  expect(document.querySelector("progress")).toBeNull();
+  fake.answers["jig.codes.JigCodeSessions"] = { sessions: [makeSession()] };
+  click(get("[role=alert] button", HTMLElement));
+  await settle();
+  expect(slot("session")).toHaveLength(1);
+});
+
+it("is no page when the code belongs to another JIG", async () => {
+  fake.answers["jig.codes.GetJigCode"] = makeCode({ jig_id: moduleId(9) });
+  await open();
+  expect(document.querySelector("[role=alert]")).not.toBeNull();
+  expect(slot("session")).toHaveLength(0);
 });
 
 it("shows the questions of an Assess & Review JIG only when it has a bank", async () => {
@@ -123,12 +140,12 @@ it("shows the questions of an Assess & Review JIG only when it has a bank", asyn
   expect(slot("question").map(cellsOf)).toEqual([["Q q1", "A q1", "1", "100%"], ["Q q2", "A q2", "0", "—"]]);
 });
 
-it("copies the code and the student's link of this environment (PB-Q-classroom-10)", async () => {
+it("copies the code and the student's link of this environment", async () => {
   await open();
   click(get("[data-slot=copy-code]", HTMLElement));
   click(get("[data-slot=copy-link]", HTMLElement));
-  expect(textOf(document.querySelector("header p"))).toBe("jigzi.org/kids/000123");
-  expect(mock.write.mock.calls).toEqual([["000123"], [expect.stringMatching(/^http:\/\/localhost:\d+\/kids\/000123$/)]]);
+  expect(textOf(document.querySelector("header p"))).toMatch(/^localhost:\d+\/kids\/000123$/);
+  expect(mock.write.mock.calls).toEqual([["000123", "Code copied"], [expect.stringMatching(/^http:\/\/localhost:\d+\/kids\/000123$/), "Link copied"]]);
 });
 
 it("saves the sessions as a CSV file", async () => {
@@ -136,12 +153,14 @@ it("saves the sessions as a CSV file", async () => {
   click(byText("Export CSV"));
   expect(mock.download).toHaveBeenCalledWith("Class-A_000123_My-JIG.csv", "blob:1");
   expect(blobs[0]?.type).toBe("text/csv");
-  expect(await blobs[0]?.text()).toMatch(/^Student's Name,.*\nDana,/);
+  expect(await blobs[0]?.text()).toMatch(/^Student Name,.*\nDana,/);
 });
 
-it("opens the preview and the QR code, which does nothing before the code has loaded (PB-Q-classroom-11)", async () => {
-  delete fake.answers["jig.codes.GetJigCode"];
+it("opens the preview and the QR code, and has the QR code and the export off until everything has loaded", async () => {
+  fake.answers["jig.codes.GetJigCode"] = () => new Promise(() => undefined);
   await open();
+  const isOff = (label: string): string | undefined => byText(label).closest<HTMLElement>("[data-disabled]")?.dataset["disabled"];
+  expect([isOff("Show QR code"), isOff("Export CSV")]).toEqual(["", ""]);
   click(byText("Show QR code"));
   expect(document.querySelector("dialog")).toBeNull();
   unmountAll();
@@ -157,27 +176,26 @@ it("opens the preview and the QR code, which does nothing before the code has lo
   expect(document.querySelector("b")).toBeNull();
 });
 
-it("scrolls the table and the page while the pointer is down, also outside the table (PB-Q-classroom-22)", async () => {
+it("scrolls the table sideways while the mouse pulls its head, and not from its rows", async () => {
   await open();
   const table = get("[data-slot=table]", HTMLElement);
-  const move = (movementX: number, movementY: number): void => {
-    window.dispatchEvent(Object.assign(new Event("pointermove"), { movementX, movementY }));
+  const move = (movementX: number): void => {
+    window.dispatchEvent(Object.assign(new Event("pointermove"), { movementX }));
   };
   table.scrollLeft = 50;
-  document.documentElement.scrollTop = 40;
-  move(5, 5);
+  get("[data-slot=session] div", HTMLElement).dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  move(5);
   expect(table.scrollLeft).toBe(50);
-  table.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  move(10, -3);
-  expect([table.scrollLeft, document.documentElement.scrollTop]).toEqual([40, 43]);
+  get("[data-slot=table-header] div", HTMLElement).dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  move(10);
+  expect(table.scrollLeft).toBe(40);
   window.dispatchEvent(new Event("pointerup"));
-  move(10, 10);
+  move(10);
   expect(table.scrollLeft).toBe(40);
 });
 
-it("crashes for a session without its record (PB-Q-classroom-13)", async () => {
-  fake.answers["jig.codes.JigCodeSessions"] = { sessions: [makeSession({ info: null })] };
+it("shows a play without a record with empty cells, beside the others", async () => {
+  fake.answers["jig.codes.JigCodeSessions"] = { sessions: [makeSession({ info: null }), makeSession()] };
   await open();
-  flush();
-  expect(document.body.innerHTML).toBe(PANIC_MESSAGE_HTML);
+  expect(slot("session").map((row) => cellsOf(row).slice(4))).toEqual([["", "", "", "—"], ["", "1.5|3", "0.55|1", "51%2.05|4"]]);
 });

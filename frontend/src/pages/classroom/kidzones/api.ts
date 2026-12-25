@@ -23,30 +23,31 @@ import type {
 } from "../../../contract/index";
 
 /**
- * Why ClassMate said no: it needs the Pro plan; no early access yet, or ClassMate is off on this server; deleted, or not
- * this teacher's; the class is archived; the student changed the JIG since the teacher played it; anything else,
+ * Why ClassMate said no: nobody is signed in any more; it needs the Pro plan; no early access yet, or ClassMate is off on this server; deleted, or not
+ * this teacher's; the class is archived; the student changed the JIG since the teacher played it; a JIG that is
+ * gone, or that the class has already; anything else,
  * including being offline.
  */
-export type Refusal = "Pro" | "NotAvailable" | "NotFound" | "Archived" | "Changed" | "Failed";
+export type Refusal = "SignedOut" | "Pro" | "NotAvailable" | "NotFound" | "Archived" | "Changed" | "JigNotFound" | "JigGiven" | "Failed";
 
 export type Answer<T> = Result<T, Refusal>;
 
 const STR_REFUSALS: Readonly<Record<Refusal, string>> = {
+  SignedOut: "You’re not logged in any more. Log in again in another tab, then try again here.",
   Pro: "KidZones are part of the Pro plan. Upgrade to add classes and students.",
   NotAvailable: "ClassMate is coming soon!",
   NotFound: "We couldn’t find that KidZone. It may have been deleted.",
   Archived: "This KidZone is archived, so it can’t be changed.",
   Changed: "That changed in the meantime. Try again.",
+  JigNotFound: "This JIG can’t be given. It may have been deleted.",
+  JigGiven: "The class has this JIG already.",
   Failed: "That didn’t work. Check your connection and try again.",
 };
 
-/**
- * Legacy behavior: 400, 401 and every other status is "check your connection"
- * (frontend/apps/crates/entry/classroom/src/kidzones/api.rs:46-56, PB-Q-classroom-kidzones-12, PB-Q-classroom-kidzones-13), and a
- * JIG that is not there is a KidZone that is not there (api.rs:63, PB-Q-classroom-kidzones-18).
- */
 export function refusalOf(status: number): Refusal {
   switch (status) {
+    case 401:
+      return "SignedOut";
     case 402:
       return "Pro";
     case 403:
@@ -122,8 +123,10 @@ export async function listGiven(client: Client, id: ClassId): Promise<Answer<rea
   return mapAnswer(await call(client.withAuthStatus("class.ListGiven", { class_id: id })), (res) => res.jigs);
 }
 
-export function giveJig(client: Client, id: ClassId, jigId: JigId): Promise<Answer<GivenJig>> {
-  return call(client.withAuthStatus("class.Give", { class_id: id }, { jigId }));
+export async function giveJig(client: Client, id: ClassId, jigId: JigId): Promise<Answer<GivenJig>> {
+  const { result, status } = await client.withAuthStatus("class.Give", { class_id: id }, { jigId });
+  if (result.ok) return result;
+  return { ok: false, error: status === 404 ? "JigNotFound" : status === 400 ? "JigGiven" : refusalOf(status) };
 }
 
 export function setInstructions(client: Client, id: ClassId, given: GivenJigId, instructions: string, audio: AudioId | null): Promise<Answer<null>> {

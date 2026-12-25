@@ -54,36 +54,81 @@ it("lists the codes of the JIG below its card", () => {
   expect(input().readOnly).toBe(true);
 });
 
-it("opens the sessions by a click on the row, except while the name is edited (PB-Q-classroom-08)", () => {
+const key = (name: string): void => {
+  input().dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+  flush();
+};
+
+it("opens the sessions by a click on the row, and edits by a click on the name", () => {
   rows()[0]?.click();
   expect(mock.goTo.mock.calls).toEqual([[SESSIONS]]);
-  expect(press("Edit")).toBe(false);
+  input().click();
+  flush();
   expect(input().readOnly).toBe(false);
   expect(document.activeElement).toBe(input());
-  rows()[0]?.click();
+  expect(press("Cancel")).toBe(false);
+  expect(input().readOnly).toBe(true);
+  expect(press("Edit")).toBe(false);
+  expect(input().readOnly).toBe(false);
   expect(mock.goTo).toHaveBeenCalledTimes(1);
+  type("Class B");
+  rows()[0]?.click();
+  expect(mock.goTo).toHaveBeenCalledTimes(2);
+  expect(updates()).toHaveLength(1);
 });
 
-it("saves the new name without following the row, and keeps it when the request fails (PB-Q-classroom-07)", async () => {
+it("saves the new name without following the row, and takes it back when the request fails", async () => {
   delete fake.answers["jig.codes.Update"];
   press("Edit");
   type("Class B");
   expect(press("Save")).toBe(false);
+  expect([input().value, input().readOnly]).toEqual(["Class B", true]);
   await settle();
   expect(updates()).toEqual([["jig.codes.Update", { jig_code: CODE }, { name: "Class B", settings: null }]]);
   expect(mock.toast).toHaveBeenCalledTimes(1);
   expect(mock.goTo).not.toHaveBeenCalled();
-  expect([input().value, input().readOnly]).toEqual(["Class B", true]);
+  expect([input().value, input().readOnly]).toEqual(["Class A", true]);
   expect(document.activeElement).not.toBe(input());
 });
 
-it("goes back to the last saved name on Cancel", () => {
-  press("Edit");
+it("saves with Enter, and goes back to the last saved name with Escape and Cancel", () => {
+  key("Enter");
   type("Class B");
-  press("Save");
-  press("Edit");
-  type("Class C");
-  press("Cancel");
-  expect([input().value, input().readOnly]).toEqual(["Class B", true]);
+  key("Enter");
   expect(updates()).toHaveLength(1);
+  for (const cancel of [() => press("Cancel"), () => key("Escape")]) {
+    press("Edit");
+    type("Class C");
+    cancel();
+    expect([input().value, input().readOnly]).toEqual(["Class B", true]);
+  }
+  press("Edit");
+  press("Save");
+  expect(updates()).toHaveLength(1);
+});
+
+it("edits one name at a time, and saves the first when another is edited", async () => {
+  unmountAll();
+  fake.answers["jig.codes.JigCodeList"] = { codes: [makeCode(), makeCode({ index: 124, name: "Class Z" })] };
+  mount(() => <JigCodes jigId={JIG_ID} />);
+  await settle();
+  const inputs = [...document.querySelectorAll("input")];
+  inputs[0]?.click();
+  flush();
+  type("Class B");
+  inputs[1]?.click();
+  flush();
+  expect(inputs.map(({ readOnly }) => readOnly)).toEqual([true, false]);
+  expect(updates()).toHaveLength(1);
+});
+
+it("says that the codes could not be loaded, unlike a JIG without codes", async () => {
+  const isFailed = (): boolean => document.querySelector("[role=alert]") !== null;
+  for (const [answer, failed] of [[undefined, true], [{ codes: [] }, false]] as const) {
+    unmountAll();
+    fake.answers["jig.codes.JigCodeList"] = answer;
+    mount(() => <JigCodes jigId={JIG_ID} />);
+    await settle();
+    expect([isFailed(), document.querySelector("progress")]).toEqual([failed, null]);
+  }
 });
