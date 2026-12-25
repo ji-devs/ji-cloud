@@ -8,7 +8,7 @@
 - [x] **PB-Q-user-auth-06** The Enter key does not send the login form; only a click on Continue does. (Registration and the page for a new password are built the same way; it was not tried there.) **Effect:** Enter does nothing after the password was typed.<br>Comments: [user-login.tsx:33](../frontend/src/pages/user/login/user-login.tsx#L33), [start.tsx:48](../frontend/src/pages/user/register/start/start.tsx#L48), [reset-password.tsx:30](../frontend/src/pages/user/reset-password/reset-password.tsx#L30)
 - [x] **PB-Q-user-auth-08** When the email for a new password cannot be sent (an error of the server), the page crashes. On the released site the window stays open without any message. In the local build the whole page is replaced by "Oops! There is a problem". A 401 leads to the page that asks for an account. **Effect:** One waits for an email that never comes.<br>Comments: [state.ts:21](../frontend/src/pages/user/login/send-reset-link/state.ts#L21)
 - [x] **PB-Q-user-auth-28** The link in the confirmation email leads to an empty page if it does not work (too old, used already, server or connection failed). After a 401 the login page comes without an explanation. **Effect:** An empty page; one does not know what to do.<br>Comments: [verify.tsx:3](../frontend/src/pages/user/email/verify/verify.tsx#L3)
-- [ ] **[#3775](https://github.com/ji-devs/ji-cloud/issues/3775)** After logging in or signing up, return to the page you were on. **Value: 4**<br>Related: PB-Q-user-auth-02
+- [x] **[#3775](https://github.com/ji-devs/ji-cloud/issues/3775)** After logging in or signing up, return to the page you were on. **Value: 4**<br>Related: PB-Q-user-auth-02
 
 ## Other GitHub issues: bugs and tasks
 
@@ -16,7 +16,7 @@
 
 ## Other known bugs
 
-- [ ] **PB-Q-user-auth-02** The page one wanted to go to (?redirect=) is only kept when signing in with a password. With Google it is forgotten, and one always lands on the home page. **Effect:** After signing in with Google one has to look for the wanted page again.<br>Code: [actions.ts:14](../frontend/src/pages/user/oauth/actions.ts#L14)
+- [x] **PB-Q-user-auth-02** The page one wanted to go to (?redirect=) is only kept when signing in with a password. With Google it is forgotten, and one always lands on the home page. **Effect:** After signing in with Google one has to look for the wanted page again.<br>Code: [actions.ts:14](../frontend/src/pages/user/oauth/actions.ts#L14)
 - [x] **PB-Q-user-auth-03** After a wrong password, "Invalid email or password combination" stays below the password while one types a new one. At the email it goes away. **Effect:** The error seems to be about the new password.<br>Comments: [actions.ts:21](../frontend/src/pages/user/login/actions.ts#L21)
 - [x] **PB-Q-user-auth-04** Signing in with an empty password is not stopped: it is sent to the server, which answers that the combination is wrong. **Effect:** "Invalid email or password combination" instead of a hint that the password is missing.<br>Comments: [actions.ts:12](../frontend/src/pages/user/login/actions.ts#L12)
 - [ ] **PB-Q-user-auth-05** Whether an email address is right is only checked by an @ and no space in it: a single @ is accepted and sent. **Effect:** A mistyped address is only noticed by the server.<br>Comments: [email-handler.ts:45](../frontend/src/pages/user/email-handler.ts#L45)

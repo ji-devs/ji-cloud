@@ -11,6 +11,7 @@ import { createAsyncLoader } from "../../lib/async-loader";
 import { createBrowserAuthEnv, logout, navigateToLogin } from "../../lib/auth";
 import { onCapture, onWindow } from "../../lib/listen";
 import { canCreateCodes } from "../../lib/paywall";
+import { rememberPage } from "../../lib/return-page";
 import { routedOnCleanup, routedOnSettled } from "../../lib/routed";
 import { routeToString } from "../../lib/routes";
 import { getLocalStorage } from "../../lib/storage";
@@ -175,7 +176,13 @@ function LoggedOut(): JSX.Element {
         kind="text"
         color="black"
         href={routeToString({ User: { Register: { login_before_register: false } } })}
-        host={{ "data-slot": "user", ref: onCapture("click", () => analyticsEvent("Header Signup Click")) }}
+        host={{
+          "data-slot": "user",
+          ref: onCapture("click", () => {
+            rememberPage();
+            analyticsEvent("Header Signup Click");
+          }),
+        }}
       >
         {STR_SIGN_UP}
       </ButtonRect>

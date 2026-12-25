@@ -1,6 +1,9 @@
 // The popup for a person without an account who has used up the free plays
 // (elements/src/entry/asset/play/jig/login-before-play.ts). Consumers: login-dialog.
 import type { JSX } from "@solidjs/web";
+import { onCapture } from "../../../../lib/listen";
+import { currentPage, rememberPage } from "../../../../lib/return-page";
+import { routeToString } from "../../../../lib/routes";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../ui/fa-icon/fa-icon";
 import { hostAttrs, type HostProps } from "../../../../ui/host";
@@ -36,10 +39,10 @@ export function HomeLoginBeforePlay(props: HomeLoginBeforePlayProps): JSX.Elemen
         <h1 class={styles["heading"]}>{STR_CREATE_ACCOUNT}</h1>
         <div class={styles["divider"]} />
         <div class={styles["actions"]}>
-          <ButtonRect href="/user/register">{STR_SIGNUP}</ButtonRect>
+          <ButtonRect href="/user/register" host={{ ref: onCapture("click", () => rememberPage()) }}>{STR_SIGNUP}</ButtonRect>
           <p>
             {STR_ALREADY_HAVE_ACCOUNT}{" "}
-            <ButtonRect kind="text" href="/user/login">
+            <ButtonRect kind="text" href={routeToString({ User: { Login: { redirect: currentPage(), basic_tried_oauth: false } } })}>
               {STR_LOGIN}
             </ButtonRect>
           </p>

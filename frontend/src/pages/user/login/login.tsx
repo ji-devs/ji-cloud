@@ -2,9 +2,10 @@
 // way to registration (frontend/apps/crates/entry/user/src/login/dom.rs).
 // Consumers: pages/user/router.tsx.
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { Show, untrack } from "solid-js";
 import type { LoginQuery } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
+import { rememberPage } from "../../../lib/return-page";
 import { routedOnCleanup } from "../../../lib/routed";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { ButtonRectIcon } from "../../../ui/button-rect-icon/button-rect-icon";
@@ -22,7 +23,17 @@ import { UserLogin } from "./user-login";
 const STR_GOOGLE_LABEL = "Log in with Google";
 const STR_BASIC_TRIED_OAUTH = "Looks like you didn't sign up with Google, try logging in with a password";
 
-export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: LoginQuery["basic_tried_oauth"] }): JSX.Element {
+export interface LoginPageProps {
+  /** Read once. */
+  readonly basicTriedOauth: LoginQuery["basic_tried_oauth"];
+  /** Where to go on to; absent when a page that needs a login sent the user here, which has been remembered. Read once. */
+  readonly redirect?: LoginQuery["redirect"] | undefined;
+}
+
+export function LoginPage(props: LoginPageProps): JSX.Element {
+  // Google's way and the registration end on another page, which does not have the address of this one.
+  const page = untrack(() => props.redirect);
+  if (page !== undefined) rememberPage(page);
   const state = createLoginState({ basic_tried_oauth: props.basicTriedOauth });
   // The email task holds the page's state and outlives it; Google's does not (login/actions.rs:9-47).
   routedOnCleanup(() => {

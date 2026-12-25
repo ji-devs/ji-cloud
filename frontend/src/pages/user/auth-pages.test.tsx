@@ -275,6 +275,29 @@ it("logs in with the code", async () => {
   expect(page.assigned).toEqual([window.location.origin]);
 });
 
+it("goes on to the page the login was opened for, also with Google and after signing up", async () => {
+  open("/user/login?redirect=%2Fasset%2Fplay%2Fjig%2Fa%3Fb%3D1");
+  await settle();
+  answer(OAUTH_PATH, 201, { login: { csrf: "OC" } });
+  open("/user/login-oauth?code=abc");
+  await settle();
+  expect(page.assigned).toEqual([`${window.location.origin}/asset/play/jig/a?b=1`]);
+
+  open("/user/login?redirect=%2Fhome%2Fsearch");
+  await settle();
+  await toStep2();
+  await pickPlace();
+  choose("register.language", "Hebrew");
+  choose("register.persona", "Tutor");
+  press("register.terms");
+  press("register.oneMoreStep");
+  await settle();
+  answer(CREATE_PATH, 201, { csrf: "NEW" });
+  press("register.submit");
+  await settle();
+  expect(here()).toBe("/home/search");
+});
+
 const PROFILE = { email: "g@x.io", name: null, profilePicture: "https://img.example/p.png", givenName: " Dana ", familyName: "Levi", locale: null };
 
 it("goes on to step 1 with Google's names, or to the email confirmation", async () => {

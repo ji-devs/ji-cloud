@@ -5,6 +5,7 @@ import type { Run } from "../../../../lib/async-loader";
 import { createBrowserAuthEnv } from "../../../../lib/auth";
 import { panic } from "../../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../../lib/env";
+import { takeReturnPage } from "../../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../../lib/routes";
 import { saveCsrfToken } from "../../../../lib/storage";
 import type { Step2Data } from "../state";
@@ -71,7 +72,7 @@ export async function createProfile(run: Run, client: Pick<Client, "withAuthStat
   const { result, status } = await run(client.withAuthStatus("user.profile.Create", {}, request));
   if (result.ok) {
     saveCsrfToken(result.value.csrf);
-    goToUrl(routeToString({ User: { Welcome: { subscribed: false } } }));
+    goToUrl(takeReturnPage() ?? routeToString({ User: { Welcome: { subscribed: false } } }));
     return;
   }
   const message = errorMessage(status);
