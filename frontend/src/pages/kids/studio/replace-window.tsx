@@ -24,7 +24,7 @@ export interface ReplaceWindowProps {
 export function ReplaceWindow(props: ReplaceWindowProps): JSX.Element {
   const { studio, kind } = props;
   const old = studio.kind.get();
-  const text = `If you make a ${displayName(kind)} JIG, your ${old === null ? "" : displayName(old)} is gone.`;
+  const text = `If you make a ${displayName(kind)} JIG, what you made for ${old === null ? "this one" : displayName(old)} is gone.`;
   let dialog: HTMLDialogElement | undefined;
   const close = (): void => studio.window.set(null);
   routedOnSettled(() => dialog?.showModal());

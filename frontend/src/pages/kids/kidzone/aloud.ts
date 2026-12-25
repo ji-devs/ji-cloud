@@ -10,7 +10,7 @@ import { trim } from "../../../lib/trim";
 /** null in a browser that cannot speak. */
 function speech(): SpeechSynthesis | null {
   try {
-    return (window as Partial<Window>).speechSynthesis ?? null;
+    return "speechSynthesis" in window ? (window.speechSynthesis ?? null) : null;
   } catch (error) {
     rethrowIfCrash(error);
     return null;
