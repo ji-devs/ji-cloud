@@ -6,7 +6,7 @@
 
 - [ ] **PB-C3-text-webkit-caret-at-start** WebKit: a Hebrew key or a font size choice leaves the caret at the start, so typed letters come out in reverse, and Erase and a second size choice do nothing. **Effect:** In Safari, letters typed on the Hebrew keyboard come out in reverse order, Erase does nothing, and after a size was chosen nothing is selected any more.<br>Code: [slate-editor.tsx:181](../frontend/src/module/systems/text/slate/slate-editor.tsx#L181)
 - [ ] **[#2913](https://github.com/ji-devs/ji-cloud/issues/2913)** iPad: can't select or type text in a text box on the canvas. **Value: 5** *(needs an iPad or iPhone to check)*
-- [ ] **[#2750](https://github.com/ji-devs/ji-cloud/issues/2750)** Sefaria and Dicta windows are cut off on smaller screens. **Value: 4**
+- [x] **[#2750](https://github.com/ji-devs/ji-cloud/issues/2750)** Sefaria and Dicta windows are cut off on smaller screens. **Value: 4**
 - [ ] **[#2848](https://github.com/ji-devs/ji-cloud/issues/2848)** Hebrew keyboard: keys do nothing until the text is clicked again. **Value: 4**<br>Related: PB-Q-text-18, PB-C3-text-hebrew-keys-dead-until-click
 - [ ] **[#3237](https://github.com/ji-devs/ji-cloud/issues/3237)** Firefox: the text box frame doesn't fit the text, and English text is reversed. **Value: 4** *(needs Firefox to check)*
 - [x] **[#3491](https://github.com/ji-devs/ji-cloud/issues/3491)** Text color picker is squeezed to a strip at the bottom of smaller screens. **Value: 4**
