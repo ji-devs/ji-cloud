@@ -80,11 +80,12 @@ export function Step1<RawData extends CardsRawData, Extra>(props: Step1Props<Raw
       }
       body={
         <ModuleSidebarBody>
+          {/* Above the tab, where it is seen without scrolling. A list that is not made yet says itself what to do. */}
+          <Show when={(!isEmpty || tabs[0]?.kind === "image") && !base.canContinue.signal()}>
+            <Unfinished base={base} />
+          </Show>
           <Show when={tabs.find((tab) => tab.kind === tabKind.signal())} keyed>
             {(tab) => <TabBody state={state} tab={tab} isEmpty={isEmpty} />}
-          </Show>
-          <Show when={!isEmpty}>
-            <Unfinished base={base} />
           </Show>
         </ModuleSidebarBody>
       }
