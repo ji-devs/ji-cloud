@@ -92,7 +92,8 @@ export function sendResetPassword(state: SettingsState): void {
 
 /** Ends the login by Google. The server sends the email to choose a password; onDone tells of it. */
 export function switchToBasicAuth(state: SettingsState, onDone: () => void): void {
-  state.saveLoader.load(async (run, client) => {
+  if (state.switchLoader.isLoading()) return;
+  state.switchLoader.load(async (run, client) => {
     const answer = await run(client.withAuth("user.SwitchToBasicAuth", {}));
     if (!answer.ok) {
       error(STR_NOT_SWITCHED);
