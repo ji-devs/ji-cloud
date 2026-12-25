@@ -67,6 +67,8 @@ export interface TurnOptions {
   readonly typed: boolean;
   /** Shows the text as a message of the teacher. */
   readonly show: boolean;
+  /** The message is there already. */
+  readonly isRetry?: boolean;
 }
 
 /** What an answer is compared with: the turn it belongs to. */
@@ -80,8 +82,8 @@ interface Turn extends TurnOptions {
 // back (ai_creator/actions.rs:179-200,275, PB-Q-ai-creator-09).
 export function send(state: AiCreatorState, text: string, options: TurnOptions): void {
   if (state.pending.get()) return;
-  if (options.show && text !== "") pushUser(state, text);
-  state.lastTurn = { text, typed: options.typed };
+  if (options.show && options.isRetry !== true && text !== "") pushUser(state, text);
+  state.lastTurn = { text, typed: options.typed, show: options.show };
   const request: ChatRequest = { brief: state.brief.get(), messages: [...state.history], user_text: text, typed: options.typed };
   const turn: Turn = { ...options, request, step: state.step.get() };
   state.pending.set(true);
@@ -91,7 +93,7 @@ export function send(state: AiCreatorState, text: string, options: TurnOptions):
 /** "Try again" */
 export function retry(state: AiCreatorState): void {
   const { lastTurn } = state;
-  if (lastTurn !== undefined) send(state, lastTurn.text, { typed: lastTurn.typed, show: false });
+  if (lastTurn !== undefined) send(state, lastTurn.text, { typed: lastTurn.typed, show: lastTurn.show, isRetry: true });
 }
 
 /**

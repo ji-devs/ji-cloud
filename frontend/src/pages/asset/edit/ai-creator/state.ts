@@ -112,6 +112,7 @@ export interface AiCreatorState {
 export interface LastTurn {
   readonly text: string;
   readonly typed: boolean;
+  readonly show: boolean;
 }
 
 export function createAiCreator(debug: boolean, jigId: JigId | null): AiCreatorState {
