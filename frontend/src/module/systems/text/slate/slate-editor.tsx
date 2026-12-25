@@ -9,6 +9,7 @@ import { untrack } from "solid-js";
 import { createElement, type FocusEvent } from "react";
 import { render as reactRender, unmountComponentAtNode } from "react-dom";
 import { Node, Point, Transforms, type BaseSelection, type Descendant } from "slate";
+import { ReactEditor } from "slate-react";
 import { createWysiwygValue, rethrowIfCrash, type ThemeId, type WysiwygElementType } from "../../../../contract/index";
 import { onWindowCapture } from "../../../../lib/listen";
 import { routedEffect, routedOnSettled } from "../../../../lib/routed";
@@ -162,6 +163,9 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
     if (element === null) throw new TypeError("Cannot read properties of null (reading 'focus')");
     element.focus();
     Transforms.select(backbone.editor, blurSelection);
+    // The browser put the caret at the start, and Slate moves it only when it draws, which a box colour does not make it do.
+    const range = ReactEditor.toDOMRange(backbone.editor, blurSelection);
+    window.getSelection()?.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
   };
 
   const emptyValue = (): StoredValue => createWysiwygValue("", untrack(() => props.elementDefault));
