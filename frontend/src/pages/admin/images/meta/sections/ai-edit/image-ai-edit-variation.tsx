@@ -55,7 +55,7 @@ export function ImageAiEditVariation(props: ImageAiEditVariationProps): JSX.Elem
           </span>
           <span ref={(element) => { menuPlace = element; }} onClick={(event) => event.stopPropagation()}>
             <Show when={!variation.is_source}>
-              <MenuKebab offsetVertical={0} testId="aiBoundary.versionMenu" handle={(api) => { menu = api; }} host={{ "data-slot": "menu" }}>
+              <MenuKebab testId="aiBoundary.versionMenu" handle={(api) => { menu = api; }} host={{ "data-slot": "menu" }}>
                 <MenuLine
                   customLabel={STR_MAKE_CURRENT}
                   host={{

@@ -62,8 +62,12 @@ async function fetchPlanInfo(run: Run, client: Client): Promise<PlanInfo | null 
 /** Legacy behavior: a failed save is a crash (settings/actions.rs:237-239, PB-Q-user-account-05). */
 export function saveProfile(state: SettingsState): void {
   load(state, async (run, client) => {
-    const answer = await run(client.withAuth("user.profile.Patch", {}, toUpdate(state.user)));
+    const sent = toUpdate(state.user);
+    const answer = await run(client.withAuth("user.profile.Patch", {}, sent));
     if (!answer.ok) panic(NOT_IMPLEMENTED);
+    // The header shows the name and the picture.
+    const user = getUser();
+    if (user !== null) setUser({ ...user, given_name: sent.given_name ?? user.given_name, family_name: sent.family_name ?? user.family_name, profile_image: sent.profile_image ?? null });
   });
 }
 

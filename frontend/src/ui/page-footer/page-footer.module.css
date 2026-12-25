@@ -8,7 +8,7 @@
         display: block;
         color: #ffffff;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 400;
         padding: 76px 0 24px 0;
     }
 }
@@ -124,7 +124,7 @@
 .dedicationText {
     font-family: Poppins;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     font-stretch: normal;
     font-style: normal;
     line-height: 1.56;

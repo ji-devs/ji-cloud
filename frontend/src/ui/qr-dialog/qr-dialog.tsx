@@ -4,7 +4,8 @@
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { downloadUrl } from "../../lib/download-url";
-import { onCapture } from "../../lib/listen";
+import { onCapture, onWindow } from "../../lib/listen";
+import { routedOnCleanup } from "../../lib/routed";
 import { routeToString } from "../../lib/routes";
 import { FaButton } from "../fa-button/fa-button";
 import { ModalDialog } from "../modal-dialog/modal-dialog";
@@ -23,23 +24,24 @@ export interface QrDialogProps {
 }
 
 /** QrDialog::new_jig_code. */
-// Legacy behavior: components/src/qr_dialog/state.rs:36-39 (PB-Q-_shared-chrome-43): the saved file has no extension, and
-// of the characters a file name cannot have only spaces are replaced.
-export function qrFileName(code: string, jigName: string, codeName: string | null): string {
+// Characters that a file name cannot have are left out.
+export function qrFileName(code: string, jigName: string, codeName: string | null, ending: "svg" | "csv" = "svg"): string {
   const names = codeName === null ? [code, jigName] : [codeName, code, jigName];
-  return names.map((name) => name.replaceAll(" ", "-")).join("_");
+  return `${names.map((name) => name.replace(/[\\/:*?"<>|\p{Cc}]/gu, "").replaceAll(" ", "-")).join("_")}.${ending}`;
 }
 
 export function QrDialog(props: QrDialogProps): JSX.Element {
-  // Legacy behavior: components/src/qr_dialog/state.rs:47-59 (PB-Q-classroom-23): every opening makes a new address that
-  // is never revoked, and Escape does not close the dialog.
   const { fileName, url } = untrack(() => ({
     fileName: qrFileName(props.code, props.jigName, props.codeName),
     url: URL.createObjectURL(
       new Blob([qrCodeSvg(window.location.origin + routeToString({ Kids: { StudentCode: props.code } }), WIDTH)], { type: "image/svg+xml" }),
     ),
   }));
+  routedOnCleanup(() => URL.revokeObjectURL(url));
   const close = (): void => props.onClose();
+  onWindow("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
   return (
     <ModalDialog
       onCancel={close}

@@ -68,8 +68,6 @@ export function CloseButton(props: { state: ShareState }): JSX.Element {
 }
 
 function CreateCode(props: { state: ShareState }): JSX.Element {
-  // Legacy behavior: components/src/share_asset/dom.rs:357-363 (PB-Q-_shared-chrome-74): the button is not disabled
-  // while a code is being made, so a double click makes two and shows the last.
   const host = hostAttrs("ShareGenCodeButton", styles["genCode"], () => ({
     "data-slot": "gen-code-button",
     ref: onCapture("click", () => props.state.generateStudentCode()),
@@ -80,7 +78,7 @@ function CreateCode(props: { state: ShareState }): JSX.Element {
     <>
       <input placeholder={STR_CODE_NAME} data-slot="name-input" ref={[(element) => (input = element), readName]} />
       <span {...host}>
-        <button class={styles["genCodeButton"]} form="">
+        <button class={styles["genCodeButton"]} form="" disabled={props.state.isCodeLoading.signal()}>
           {STR_CLICK_TO_CREATE} <span class={styles["genCodeIcon"]}> • • • • </span>
         </button>
       </span>

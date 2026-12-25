@@ -19,7 +19,6 @@ let sent: string[] = [];
 /** What each request gets; a test replaces it. */
 let answer: (path: string) => Promise<Response>;
 const good = (path: string): Response => Response.json(path === "/v1/metadata" ? META : { categories: CATEGORIES });
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 beforeEach(async () => {
   vi.resetModules();
   sent = [];
@@ -32,7 +31,6 @@ beforeEach(async () => {
   metadata = await import("./metadata");
   return () => {
     vi.unstubAllGlobals();
-    vi.doUnmock("./env");
     document.body.innerHTML = "";
   };
 });
@@ -58,52 +56,20 @@ describe("metadata", () => {
     ]);
   });
 
-  // Which request fails first; the other one is still open then.
-  it.each([
-    ["/v1/metadata", "good"],
-    ["/v1/category", "good"],
-    ["/v1/category", "bad"],
-  ])("a failed %s crashes the load, the other answer (%s) panics once more, and nobody who asked gets an answer (PB-Q-_shared-chrome-16)", async (failing, other) => {
-    const log = vi.spyOn(console, "error").mockReturnValue(undefined);
-    let answerOther = (): void => undefined;
-    answer = (path) =>
-      path === failing
-        ? Promise.resolve(new Response("nonsense", { status: 200 }))
-        : new Promise((resolve) => {
-            answerOther = () => resolve(other === "good" ? good(path) : new Response("nonsense", { status: 200 }));
-          });
-    const panics = (): unknown[] => log.mock.calls.map(([line]) => line as unknown).filter((line) => String(line).startsWith("panicked: "));
+  it.each(["/v1/metadata", "/v1/category"])("asks again after a failed %s, for everyone who waits", async (failing) => {
+    vi.useFakeTimers();
+    answer = (path) => Promise.resolve(path === failing ? new Response("nonsense", { status: 500 }) : good(path));
     const answered = vi.fn();
-    void metadata.getAgeRanges().then(answered, answered);
-    await vi.waitFor(() => expect(panics()).toHaveLength(1));
-    expect(panics()[0]).not.toBe("panicked: RefCell already borrowed");
-    expect(document.body.innerHTML).toBe("<panic-message></panic-message>");
-    answerOther();
-    await vi.waitFor(() => expect(panics()).toHaveLength(2));
-    expect(panics()[1]).toBe("panicked: RefCell already borrowed");
-    void metadata.getImageTags().then(answered, answered);
-    await tick();
-    expect(answered).not.toHaveBeenCalled();
-    expect(panics()).toHaveLength(2);
+    void metadata.getAgeRanges().then(answered);
+    await vi.advanceTimersByTimeAsync(1_900);
     expect(sent).toHaveLength(2);
-  });
-
-  it("in trap mode both panics are uncaught errors and the page stays as it is", async () => {
-    vi.doMock("./env", async (importOriginal) => ({ ...(await importOriginal<typeof import("./env")>()), PANIC_MODE: "trap" }));
-    vi.resetModules();
-    metadata = await import("./metadata");
-    const reported = vi.fn();
-    vi.stubGlobal("reportError", reported);
-    document.body.innerHTML = "<main></main>";
-    let answerCategories = (): void => undefined;
-    answer = (path) =>
-      path === "/v1/metadata" ? Promise.resolve(new Response("nonsense", { status: 200 })) : new Promise((resolve) => (answerCategories = () => resolve(good(path))));
-    void metadata.getAgeRanges();
-    await vi.waitFor(() => expect(reported).toHaveBeenCalledTimes(1));
-    answerCategories();
-    await vi.waitFor(() => expect(reported).toHaveBeenCalledTimes(2));
-    await tick();
-    expect(reported).toHaveBeenCalledTimes(2);
-    expect(document.body.innerHTML).toBe("<main></main>");
+    answer = (path) => Promise.resolve(good(path));
+    const later = metadata.getImageTags();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(answered).toHaveBeenCalledExactlyOnceWith(META.age_ranges);
+    expect(await later).toEqual(META.image_tags);
+    expect(sent).toHaveLength(4);
+    expect(document.body.innerHTML).toBe("");
+    vi.useRealTimers();
   });
 });

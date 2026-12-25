@@ -2,9 +2,7 @@
 // (elements/src/core/overlays/anchored-overlay.ts). Consumers: menu-kebab, base-select, image-search filters, share,
 // page header profile.
 //
-// Legacy behavior: an overlay created open follows the document's scroll whatever `scrollClose` says, until it first
-// closes; one created closed, or opened again, follows it only with `scrollClose` (anchored-overlay.ts:104-123,
-// PB-Q-_shared-chrome-56). Scrolling repositions, it never closes.
+// While open it follows whatever scrolls around its anchor. Scrolling repositions, it never closes.
 // The element left its ResizeObserver and scroll listener behind when it was removed; here they end with it. They only
 // ever styled the removed element, so nothing shows the difference.
 // The parts "anchor" and "overlay" are the props anchorClass, overlayClass and overlayStyle. Their own rules sit in
@@ -23,7 +21,6 @@ export interface AnchoredOverlayProps {
   positionX?: PositionX | undefined;
   /** Whether a mousedown outside closes the overlay by itself, besides calling onClose. */
   autoClose?: boolean | undefined;
-  scrollClose?: boolean | undefined;
   open?: boolean | undefined;
   /** The white rounded panel look, with a thin scrollbar. */
   styled?: boolean | undefined;
@@ -49,16 +46,16 @@ export function AnchoredOverlay(props: AnchoredOverlayProps): JSX.Element {
       placeOverlay(anchor, overlay, props.positionX ?? "center", props.positionY ?? "bottom-out");
     }
   };
-  // The document's own scroll: the scroll of an element inside it does not bubble.
+  // In the capture phase, because the scroll of an element inside the document does not bubble.
   let stopFollowing: (() => void) | undefined;
-  const follow = (): void => { stopFollowing ??= addWindowListener("scroll", reposition, {}); };
+  const follow = (): void => { stopFollowing ??= addWindowListener("scroll", reposition, { capture: true, passive: true }); };
   const unfollow = (): void => {
     stopFollowing?.();
     stopFollowing = undefined;
   };
   const onOpenChange = (isOpen: boolean): void => {
     if (isOpen) {
-      if (props.scrollClose ?? true) follow();
+      follow();
     } else {
       unfollow();
       overlay?.style.removeProperty("max-height");
@@ -74,7 +71,6 @@ export function AnchoredOverlay(props: AnchoredOverlayProps): JSX.Element {
   routedOnSettled(() => {
     const observer = new ResizeObserver(reposition);
     if (overlay !== undefined) observer.observe(overlay);
-    follow();
     onOpenChange(open.get());
     return () => {
       observer.disconnect();

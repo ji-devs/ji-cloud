@@ -11,8 +11,8 @@ it.each<[string[], [string | undefined, string | undefined]]>([
   [["2"], ["Long 2", undefined]],
   [["3", "1"], ["3", "9"]],
   [["9"], [undefined, undefined]],
-  // PB-Q-_shared-chrome-78: one known age of two.
-  [["9", "1"], ["3", "3"]],
+  // One known age of two.
+  [["9", "1"], ["3", undefined]],
 ])("%j", (selected, labels) => {
   expect(ageRange(AGES, selected)).toEqual(labels);
 });

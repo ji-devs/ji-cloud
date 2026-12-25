@@ -8,12 +8,13 @@ import { Match, Show, Switch, untrack } from "solid-js";
 import type { Asset } from "../../contract/index";
 import { isInIframe, postToPlayerPopup } from "../../lib/iframe";
 import { unwrapJi } from "../../lib/crash";
-import { onCapture } from "../../lib/listen";
 import { routedEffect, routedOnCleanup } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import { OverlayContent } from "../overlay-content/overlay-content";
 import { OverlayHandle } from "../overlay/overlay-handle";
 import { QrDialog } from "../qr-dialog/qr-dialog";
+import { onEscape } from "../escape";
+import { onToggleClick } from "../toggle-click";
 import { ShareCode } from "./share-code";
 import { ShareEmbed } from "./share-embed";
 import { ShareMain } from "./share-main";
@@ -44,12 +45,10 @@ export function ShareAsset(props: ShareAssetProps): JSX.Element {
   routedOnCleanup(() => {
     if (isInIframe()) postToPlayerPopup({ CloseButtonShown: true });
   });
-  // Legacy behavior: components/src/share_asset/dom.rs:73-90 (PB-Q-_shared-chrome-73): a mouse click on the anchor
-  // of an open popup closes it on mousedown and opens it again on click.
-  const toggle = () => activePopup.set(activePopup.get() === undefined ? "main" : undefined);
+  onEscape(() => activePopup.get() !== undefined, () => activePopup.set(undefined));
   return (
     <span {...host} ref={(element) => (root = element)}>
-      <span style={{ display: "flex" }} ref={onCapture("click", toggle)}>
+      <span style={{ display: "flex" }} ref={onToggleClick(() => activePopup.get() !== undefined, (open) => activePopup.setNeq(open ? "main" : undefined))}>
         {props.anchor}
       </span>
       <OverlayHandle>

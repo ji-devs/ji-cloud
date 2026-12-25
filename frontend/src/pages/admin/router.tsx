@@ -7,7 +7,6 @@ import { Show } from "solid-js";
 import type { AdminRoute, UserProfile } from "../../contract/index";
 import { api } from "../../lib/api";
 import { handleCrash, unwrapSome } from "../../lib/crash";
-import { isDebugLog, REMOTE_TARGET } from "../../lib/env";
 import { useFirebaseScreenshots } from "../../lib/firebase-sdk";
 import { init } from "../../lib/init";
 import { createMutable, type Mutable } from "../../lib/mutable";
@@ -16,6 +15,7 @@ import { adminRouteAllowed, routeFromUrl, routerUrlSignal } from "../../lib/rout
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { PageHeader } from "../../ui/page-header/page-header";
+import { PageFailed, PageNotFound } from "../../ui/page-message/page-message";
 import { CategoriesPage } from "./categories/categories";
 import { CourseCurationPage } from "./course-curation/course-curation";
 import { ExportPage } from "./export/export";
@@ -38,12 +38,12 @@ import { UsersPage } from "./users/users";
 
 const STR_NOT_AUTHORIZED = "Not Authorized";
 
-/** What is known of the visitor: undefined until the answer, null when the server does not know them. */
-type Profile = UserProfile | null | undefined;
+/** What is known of the visitor: undefined until the answer, null when the server does not know them, "failed" without an answer. */
+type Profile = UserProfile | null | "failed" | undefined;
 
 interface AdminView {
-  /** Null under a URL that is no admin route, and until the profile is there. */
-  readonly page: { readonly route: AdminRoute; readonly profile: UserProfile | null } | null;
+  /** undefined until the profile is there. */
+  readonly page: { readonly route: AdminRoute; readonly profile: UserProfile | null } | "NotFound" | "Failed" | undefined;
 }
 
 function pageOf(route: AdminRoute): JSX.Element {
@@ -85,21 +85,25 @@ async function loadProfile(profile: Mutable<Profile>): Promise<void> {
   const { result, status } = await api.withAuthStatus("user.profile.Get", {});
   if (status === 401 || status === 403) profile.set(null);
   else if (result.ok) profile.set(result.value);
-  // Legacy behavior: any other failure leaves the page with nothing but its header (router.rs:84-87, PB-Q-admin-curation-03).
-  else if (isDebugLog(REMOTE_TARGET)) console.info("error fetching profile");
+  else profile.set("failed");
 }
 
 export function AdminRouter(): JSX.Element {
   const profile = createMutable<Profile>(undefined);
-  loadProfile(profile).then(undefined, handleCrash);
+  const load = (): void => {
+    profile.set(undefined);
+    loadProfile(profile).then(undefined, handleCrash);
+  };
+  load();
   const url = routerUrlSignal();
   // Boxed: every URL change, and the profile's arrival, mounts all of it again.
   // Legacy behavior: that includes the page header and the sidebar (router.rs:96-108, PB-Q-admin-curation-06).
-  // Legacy behavior: a malformed id in the URL is a crash (utils/src/routes.rs:611-690, PB-Q-admin-curation-02).
   const view = routedMemo<AdminView>(() => {
     const route = routeFromUrl(url());
     const user = profile.signal();
-    return { page: user !== undefined && typeof route === "object" && "Admin" in route ? { route: route.Admin, profile: user } : null };
+    if (typeof route !== "object" || !("Admin" in route)) return { page: "NotFound" };
+    if (user === undefined) return { page: undefined };
+    return { page: user === "failed" ? "Failed" : { route: route.Admin, profile: user } };
   });
   return (
     <div>
@@ -108,12 +112,17 @@ export function AdminRouter(): JSX.Element {
           <>
             <PageHeader />
             <Show when={shown.page} keyed>
-              {({ route, profile: user }) => (
-                <AdminShell>
-                  <AdminSidebar route={route} profile={user} />
-                  {user !== null && adminRouteAllowed(route, user.scopes ?? []) ? pageOf(route) : <h1>{STR_NOT_AUTHORIZED}</h1>}
-                </AdminShell>
-              )}
+              {(page) => {
+                if (page === "NotFound") return <PageNotFound />;
+                if (page === "Failed") return <PageFailed onRetry={load} />;
+                const { route, profile: user } = page;
+                return (
+                  <AdminShell>
+                    <AdminSidebar route={route} profile={user} />
+                    {user !== null && adminRouteAllowed(route, user.scopes ?? []) ? pageOf(route) : <h1>{STR_NOT_AUTHORIZED}</h1>}
+                  </AdminShell>
+                );
+              }}
             </Show>
           </>
         )}

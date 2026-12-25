@@ -28,8 +28,7 @@ export function CategoryRow(props: CategoryRowProps): JSX.Element {
   const { parent, category, state } = props;
   let menu: MenuEllipsesHandle | undefined;
   const row: CategoryRowState = { parent, category, state, closeMenu: () => menu?.setVisible(false) };
-  // The old color "darkGray" had no rule either, so the text takes the inherited color (rectangle.ts:44-95).
-  const line = (text: string, onClick: () => void, color: ButtonRectColor = "black"): JSX.Element => (
+  const line = (text: string, onClick: () => void, color: ButtonRectColor = "inherit"): JSX.Element => (
     <ButtonRect kind="text" color={color} host={{ ref: onCapture("click", onClick) }}>{text}</ButtonRect>
   );
   return (

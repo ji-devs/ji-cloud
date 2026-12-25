@@ -48,13 +48,32 @@ it("opens on its button, stays open on a line and closes outside", () => {
   expect([isOpen(), onClose.mock.calls.length]).toEqual([false, 1]);
 });
 
-it("reopens when its button is pressed while open (PB-Q-_shared-chrome-69)", () => {
+it("closes when its button is pressed while open", () => {
   const events: string[] = [];
   mount(() => <MenuKebab testId="kebab" onOpen={() => events.push("open")} onClose={() => events.push("close")} />);
   press('[data-testid="kebab"]');
   press('[data-testid="kebab"]');
-  expect(events).toEqual(["open", "close", "open"]);
+  expect(events).toEqual(["open", "close"]);
+  expect(isOpen()).toBe(false);
+  press('[data-testid="kebab"]');
   expect(isOpen()).toBe(true);
+});
+
+it("closes with Escape wherever the focus is, and takes the key only while it is open", () => {
+  const onClose = vi.fn();
+  const behind = vi.fn();
+  window.addEventListener("keydown", behind);
+  mount(() => <MenuKebab testId="kebab" onClose={onClose} />);
+  const escape = (): void => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    flush();
+  };
+  press('[data-testid="kebab"]');
+  escape();
+  expect([isOpen(), onClose.mock.calls.length, behind.mock.calls.length]).toEqual([false, 1, 0]);
+  escape();
+  expect([onClose.mock.calls.length, behind.mock.calls.length]).toEqual([1, 1]);
+  window.removeEventListener("keydown", behind);
 });
 
 it("does not close for a line in its custom container", () => {

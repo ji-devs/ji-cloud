@@ -54,16 +54,26 @@ it("deletes the picture only when saved", async () => {
   expect([saved, isOpen()]).toEqual([[null], false]);
 });
 
-it("keeps an unsaved choice for the next opening, until the picture changes", async () => {
+it("forgets an unsaved choice when it is closed", () => {
   openPopup();
   click(byText("Delete"));
   click(get('[data-slot="close"] button', HTMLElement));
   expect(isOpen()).toBe(false);
   openPopup();
-  expect(fileInput()).not.toBeNull();
-  imageId.set("image-2");
-  await settle();
   expect(fileInput()).toBeNull();
+});
+
+it("stays open with a message when the upload fails, so that it can be tried again", async () => {
+  mocks.upload.mockResolvedValue({ ok: false, error: "Other" });
+  openPopup();
+  click(byText("Delete"));
+  Object.defineProperty(fileInput(), "files", { value: [new File(["x"], "me.png", { type: "image/png" })] });
+  fileInput()?.dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+  click(byText("Save"));
+  await settle();
+  expect([saved, isOpen()]).toEqual([[], true]);
+  expect(document.body.textContent).toContain("We couldn’t upload this picture.");
 });
 
 it("uploads a chosen file, saves its id and closes", async () => {

@@ -25,6 +25,9 @@ const STR_USER_COLORS_LABEL = "My colors";
 const STR_ADD_COLOR = "Add color";
 const STR_REMOVE_COLOR = "Remove color";
 
+/** The delete button is inside the colour, which hears its click first. */
+const isDeleteButton = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[data-testid="colorSelect.delete"]') !== null;
+
 export interface ColorSelectProps {
   /** Read once. */
   state: ColorSelector;
@@ -45,7 +48,10 @@ export function ColorSelect(props: ColorSelectProps): JSX.Element {
       selected={isSameColor(color, state.value.signal())}
       deletable={deleteButton !== undefined}
       deleteButton={deleteButton}
-      host={{ ref: onCapture("click", () => setSelected(state, color)) }}
+      host={{ ref: onCapture("click", (event) => {
+          if (!isDeleteButton(event.target)) setSelected(state, color);
+        }),
+      }}
     />
   );
 
@@ -65,8 +71,6 @@ export function ColorSelect(props: ColorSelectProps): JSX.Element {
               {(color, at) =>
                 item(
                   color,
-                  // Legacy behavior: components/src/color_select/dom.rs:92-104 (PB-T070-cards-color-delete-selects): the item
-                  // hears the click first, so the colour is selected and then deleted.
                   <ButtonIcon icon="circle-x-blue" host={{ "data-testid": "colorSelect.delete", ref: onCapture("click", () => void deleteUserColor(state, at())) }} />,
                 )
               }

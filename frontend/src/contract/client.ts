@@ -255,9 +255,6 @@ export function createClient(env: ClientEnv) {
     return { result: await read(key, sent.value), status: sent.value.status };
   };
 
-  /** Responses of the helpers that unwrap_ji the fetch (fetch.rs:174-182, 323-331, PB-AUD-012). */
-  const unwrapSent = (sent: Result<Response, unknown>): Response => env.unwrapOkJi(sent);
-
   const withTokenStatusAbortable = async <K extends EndpointKey>(token: string, signal: AbortSignal | null, key: K, params: PathParams<K>, data?: Req<K>) =>
     settle(key, await send(key, params, data, true, [["Authorization", `Bearer ${token}`]], signal));
 
@@ -277,14 +274,15 @@ export function createClient(env: ClientEnv) {
   const withAuthStatus = async <K extends EndpointKey>(key: K, params: PathParams<K>, data?: Req<K>) => notAborted(await withAuthStatusAbortable(null, key, params, data));
   const withTokenStatus = async <K extends EndpointKey>(token: string, key: K, params: PathParams<K>, data?: Req<K>) => notAborted(await withTokenStatusAbortable(token, null, key, params, data));
 
-  const noAuthStatus = async <K extends EndpointKey>(key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
-    const pass = env.getJigPass();
-    const response = unwrapSent(await send(key, params, data, false, pass === undefined ? [] : [[JIG_PASS_HEADER, pass]], null));
-    return { result: await read(key, response), status: response.status };
-  };
-
   /** No connection. */
   const NOT_SENT = { result: { ok: false, error: { kind: "Connection" } }, status: 0 } as const;
+
+  const noAuthStatus = async <K extends EndpointKey>(key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
+    const pass = env.getJigPass();
+    const sent = await send(key, params, data, false, pass === undefined ? [] : [[JIG_PASS_HEADER, pass]], null);
+    if (!sent.ok) return NOT_SENT;
+    return { result: await read(key, sent.value), status: sent.value.status };
+  };
 
   /** The login helpers: an unreadable success body is expect_ji'd (fetch.rs:284-288, 335-339). */
   const strictStatus = async <K extends EndpointKey>(key: K, response: Response): Promise<WithStatus<Answer<K>>> => {

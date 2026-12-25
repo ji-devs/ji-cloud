@@ -162,14 +162,13 @@ describe("EditableJig", () => {
 });
 
 describe("the other types", () => {
-  it("playlist: neither items in the request nor otherKeywords in a fill", () => {
+  it("playlist: no items in the request", () => {
     const playlist = EditablePlaylist.fromId(ID);
     playlist.fill(PLAYLIST);
     expect(playlist.items.get()).toEqual(["j1", "j2"]);
     expect(JSON.stringify(playlist.toUpdateRequest())).toBe(
-      '{"displayName":"Name","description":"Description","language":"he","privacyLevel":"private","otherKeywords":"","categories":["c1"],"ageRanges":["a1"],"affiliations":["f1"]}',
+      '{"displayName":"Name","description":"Description","language":"he","privacyLevel":"private","otherKeywords":"words","categories":["c1"],"ageRanges":["a1"],"affiliations":["f1"]}',
     );
-    expect(EditablePlaylist.fromResponse(PLAYLIST).toUpdateRequest().otherKeywords).toBe("words");
     // PB-Q-admin-curation-29: no rating, no key.
     expect(playlist.toUpdateAdminDataRequest()).toEqual({ blocked: false, premium: true, requiresSignature: false });
   });

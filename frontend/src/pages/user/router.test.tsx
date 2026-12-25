@@ -213,7 +213,7 @@ it("mounts the page again on every URL change", () => {
   expect(email().value).toBe("");
 });
 
-it.each(["/user/nothing-here", "/user/login/", "/user/send-email-confirmation/x"])("says that %s is no page", (url) => {
+it.each(["/user/nothing-here", "/user/send-email-confirmation/x"])("says that %s is no page", (url) => {
   open(url);
   expect(pageText()).toContain("We can’t find this page");
   expect(find("main").querySelector('[data-component="UserLogin"]')).toBeNull();

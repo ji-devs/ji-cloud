@@ -15,6 +15,7 @@ import { CrashBoundary } from "../../ui/crash-boundary";
 import { FaButton } from "../../ui/fa-button/fa-button";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { PageHeader } from "../../ui/page-header/page-header";
+import { PageFailed, PageNotFound } from "../../ui/page-message/page-message";
 import { CircleDetails } from "./circle-details/circle-details";
 import { CommunityMain } from "./community-main";
 import { CommunityNav } from "./community-nav";
@@ -22,7 +23,6 @@ import { CommunitySearchBar } from "./community-search-bar";
 import { CommunityLanding } from "./landing/community-landing";
 import { CirclesList } from "./lists/circles-list";
 import { CoursesList } from "./lists/courses-list";
-import { LoadFailed } from "./load-failed";
 import { MembersList } from "./lists/members-list";
 import { MemberDetails } from "./member-details/member-details";
 import { pageFailure } from "./request-failed";
@@ -49,19 +49,16 @@ export function CommunityRouter(): JSX.Element {
   const state = createCommunityState();
   const url = routerUrlSignal();
   // Boxed: every URL change mounts a new page.
-  // Legacy behavior: a malformed id in the URL is a crash (utils/src/routes.rs:506, PB-Q-community-06). A URL under
-  // /community that is no route leaves the page empty inside its frame.
   const page = routedMemo<CommunityPage | undefined>(() => {
     const route = routeFromUrl(url());
     return typeof route === "object" && "Community" in route ? { route: route.Community } : undefined;
   });
-  // Legacy behavior: nothing clears the box when another page is opened (frontend/apps/crates/entry/community/src/dom.rs:86-88,
-  // PB-Q-community-03).
+  // The search box shows the words of the search that is open, and nothing on another page.
   routedEffect(
     () => page(),
     (shown) => {
       pageFailure.setNeq(false);
-      if (shown !== undefined && typeof shown.route === "object" && "Search" in shown.route) state.q.set(shown.route.Search.q);
+      state.q.set(shown !== undefined && typeof shown.route === "object" && "Search" in shown.route ? shown.route.Search.q : "");
     },
   );
   const search = (): void => onSearchClick(state);
@@ -101,9 +98,9 @@ export function CommunityRouter(): JSX.Element {
         </form>
       }
     >
-      <Show when={emitted(page)} keyed>
+      <Show when={emitted(page)} keyed fallback={<PageNotFound />}>
         {(shown) => (
-          <Show when={!pageFailure.signal()} fallback={<LoadFailed onRetry={() => pageFailure.set(false)} />}>
+          <Show when={!pageFailure.signal()} fallback={<PageFailed onRetry={() => pageFailure.set(false)} />}>
             {pageOf(shown.route, state)}
           </Show>
         )}

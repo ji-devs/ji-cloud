@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type UserScope } from "../../contract/index";
 import { goToUrl } from "../../lib/routes";
-import { click, component, get, hasComponent, mount, stubBrowser } from "../../ui/overlay/testing";
+import { click, component, get, mount, stubBrowser } from "../../ui/overlay/testing";
 import { AdminRouter, startAdmin } from "./router";
 import { sidebarItems } from "./sidebar/state";
 import { Answer, cleanUp, settle, startServer, type FakeServer } from "./users/testing";
@@ -88,10 +88,14 @@ it("shows the page of each URL to an admin", async () => {
   expect(shown).toEqual(Object.entries(urls));
 });
 
-it("shows the header alone until the profile comes, and for good after an error (PB-Q-admin-curation-03)", async () => {
+it("offers another try when the profile could not be asked for", async () => {
   server.answers[PROFILE] = new Answer(500, {});
   await open("/admin/export");
-  expect([document.querySelector("header") !== null, hasComponent("AdminSidebar"), page()]).toEqual([true, false, undefined]);
+  expect(document.querySelector("h1")?.textContent).toBe("We couldn’t load this page");
+  signIn("Admin");
+  click(component("ButtonRect"));
+  await settle();
+  expect(page()).toBe("export");
 });
 
 it.each([401, 403])("locks everything for a visitor whom the server answers %i", async (status) => {

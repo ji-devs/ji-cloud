@@ -48,7 +48,7 @@ it("shows the theme's, the general and the user's colours and selects one", asyn
   expect(items.at(-1)?.hasAttribute("data-selected")).toBe(true);
 });
 
-it("selects a user colour, then deletes it by its place", async () => {
+it("deletes a user colour by its place, without selecting it", async () => {
   const { onSelect } = await mount();
   onSelect.mockImplementation(() => requests.push("select"));
   const item = [...document.querySelectorAll<HTMLElement>('[data-component="ColorSelectItem"]')].at(-1);
@@ -57,7 +57,7 @@ it("selects a user colour, then deletes it by its place", async () => {
   expect(item?.hasAttribute("data-deleting")).toBe(true);
   item?.querySelector<HTMLElement>('[data-component="ButtonIcon"]')?.click();
   await settle();
-  expect(requests.slice(1)).toEqual(["select", "DELETE /v1/user/me/color/0"]);
+  expect(requests.slice(1)).toEqual(["DELETE /v1/user/me/color/0"]);
   expect(sections()).toEqual(["Theme colors", "General colors"]);
 });
 

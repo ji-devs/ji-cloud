@@ -18,7 +18,12 @@ it("creates the PDF in one request; 413 alerts with the PDF text", async () => {
   expect(upload.mock.calls[0]).toEqual(["pdf.user.Create", {}, FILE, undefined, null]);
   expect(await uploadPdf(FILE, null, client)).toEqual({ ok: false, error: "TooLarge" });
   expect(alert.mock.calls).toEqual([[STR_PDF_IS_TOO_LARGE]]);
-  expect(STR_PDF_IS_TOO_LARGE).toBe("Pdf is too large, limit is 30MB");
+  // One that is too large is not sent at all.
+  const large = new File([], "b.pdf");
+  Object.defineProperty(large, "size", { value: 31 * 1024 * 1024 });
+  expect(await uploadPdf(large, null, client)).toEqual({ ok: false, error: "TooLarge" });
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(alert).toHaveBeenCalledTimes(2);
 });
 
 it("reports any other failure as such; 401 leads to the page for visitors and the caller never goes on", async () => {

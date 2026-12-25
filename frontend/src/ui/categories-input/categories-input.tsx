@@ -19,7 +19,7 @@ export interface CategoriesInputProps {
   /** The tree; read once. */
   readonly categories: readonly Category[];
   readonly selected: ReadonlySet<CategoryId>;
-  /** A click on the check box of a category. */
+  /** A click on a category, or Enter or Space on it. */
   readonly onToggle: (id: CategoryId) => void;
   /** data-testid of the <input>. */
   readonly testId?: string | undefined;
@@ -27,8 +27,6 @@ export interface CategoriesInputProps {
 
 export function CategoriesInput(props: CategoriesInputProps): JSX.Element {
   const all = flattenCategories(props.categories);
-  // Legacy behavior: components/src/categories_input/dom.rs:27-33 (PB-Q-_shared-chrome-46): the search stays when the list
-  // closes, while the field is emptied on focus, so the list opens again with the earlier search.
   const search = createMutable("");
   // Boxed: a focus while the list is open builds the list again.
   const opened = createMutable<Record<string, never> | null>(null);
@@ -54,6 +52,7 @@ export function CategoriesInput(props: CategoriesInputProps): JSX.Element {
     onCapture("input", () => search.set(element.value))(element);
     onCapture("focus", () => {
       element.value = "";
+      search.setNeq("");
       opened.set({});
     })(element);
     onCapture("blur", onFocusOut)(element);

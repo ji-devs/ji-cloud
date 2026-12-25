@@ -1,7 +1,6 @@
 // The options of CategoriesInput and the search in them (components/src/categories_input/{state,dom}.rs).
 // Consumer: categories-input.tsx. Cases: categories-input.test.tsx.
 import type { Category, CategoryId } from "../../contract/index";
-import { panic } from "../../lib/crash";
 
 export interface CategoryOption {
   readonly id: CategoryId;
@@ -24,24 +23,18 @@ export function flattenCategories(categories: readonly Category[], parents = "")
   });
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-const byteLength = (text: string): number => encoder.encode(text).length;
-
 function matchName({ id, name }: CategoryOption, search: string): CategoryMatch | undefined {
-  const lowered = name.toLowerCase();
-  const at = lowered.indexOf(search);
-  if (at === -1) return undefined;
-  // Legacy behavior: the place is counted in the bytes of the lower-case name and then cut from the name itself, so a
-  // letter whose two cases differ in length moves the match, or crashes the page
-  // (frontend/apps/crates/components/src/categories_input/dom.rs:86-94, 114-131, PB-Q-_shared-chrome-46).
-  const bytes = encoder.encode(name);
-  const start = byteLength(lowered.slice(0, at));
-  const end = start + byteLength(search);
-  const isBoundary = (place: number): boolean => place === bytes.length || (place < bytes.length && ((bytes[place] ?? 0) & 0xc0) !== 0x80);
-  if (!isBoundary(start) || !isBoundary(end)) return panic(`byte index ${isBoundary(start) ? end : start} is not a char boundary`);
-  const cut = (from: number, to?: number): string => decoder.decode(bytes.subarray(from, to));
-  return { id, before: cut(0, start), match: cut(start, end), after: cut(end) };
+  // Letter by letter: the lower case of a few letters is longer than the letter itself.
+  const letters = [...name];
+  const lowered = letters.map((letter) => letter.toLowerCase());
+  for (let start = 0; start <= letters.length; start += 1) {
+    if (!lowered.slice(start).join("").startsWith(search)) continue;
+    let end = start;
+    while (lowered.slice(start, end).join("").length < search.length) end += 1;
+    const cut = (from: number, to?: number): string => letters.slice(from, to).join("");
+    return { id, before: cut(0, start), match: cut(start, end), after: cut(end) };
+  }
+  return undefined;
 }
 
 /** filtered_options_signal: new objects each time, so every option is built again. */

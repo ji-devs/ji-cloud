@@ -30,14 +30,13 @@ it("finds a text in any case and cuts the name around the first place", () => {
   expect(filterCategories([{ id: "x", name: "חנוכה Chag" }], "chag")).toEqual([{ id: "x", before: "חנוכה ", match: "Chag", after: "" }]);
 });
 
-it("moves the match after a letter whose lower case is longer (PB-Q-_shared-chrome-46)", () => {
-  // İ is two bytes, its lower case three.
-  expect(filterCategories([{ id: "x", name: "İabc" }], "a")).toEqual([{ id: "x", before: "İa", match: "b", after: "c" }]);
+it("cuts at the right place after a letter whose lower case is longer", () => {
+  expect(filterCategories([{ id: "x", name: "İabc" }], "a")).toEqual([{ id: "x", before: "İ", match: "a", after: "bc" }]);
 });
 
 const options = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-component="InputAutocompleteOption"]')];
 
-it("empties on focus, filters, toggles on the check box only, and shows the value again when left", async () => {
+it("empties on focus, filters, toggles on a click or a key, and shows the value again when left", async () => {
   const selected = createMutable<ReadonlySet<string>>(new Set(["a"]));
   const onToggle = vi.fn((id: string) => { selected.set(new Set([id])); });
   mount(() => (
@@ -58,18 +57,17 @@ it("empties on focus, filters, toggles on the check box only, and shows the valu
   flush();
   expect(options().map(({ textContent }) => textContent)).toEqual(["Holidays Chanukah Songs"]);
   click(get('[data-component="InputAutocompleteOption"] div', HTMLElement));
-  expect(onToggle).not.toHaveBeenCalled();
-  click(get('[data-component="InputAutocompleteOption"] > span', HTMLElement));
   expect(onToggle).toHaveBeenCalledExactlyOnceWith("s");
   expect(options()[0]?.dataset["selected"]).toBe("");
+  options()[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  expect(onToggle).toHaveBeenCalledTimes(2);
   get("button", HTMLButtonElement).focus();
   await new Promise((resolve) => setTimeout(resolve));
   flush();
   expect(options()).toEqual([]);
   expect(input.value).toBe("Aleph");
-  // The search is still the earlier one, while the field is empty.
   input.focus();
   flush();
   expect(input.value).toBe("");
-  expect(options()).toHaveLength(1);
+  expect(options()).toHaveLength(4);
 });

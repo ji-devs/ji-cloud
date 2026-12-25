@@ -14,6 +14,7 @@ import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../ui/overlay-container/overlay-container";
 import { PageFooter } from "../../ui/page-footer/page-footer";
 import { PageHeader } from "../../ui/page-header/page-header";
+import { PageNotFound } from "../../ui/page-message/page-message";
 import { Codes } from "./codes";
 import { KidZones } from "./kidzones/kidzones";
 import type { KidZonesPage } from "./kidzones/state";
@@ -34,10 +35,6 @@ function pageOf(route: ClassroomRoute): JSX.Element {
 export function ClassroomRouter(): JSX.Element {
   const url = routerUrlSignal();
   // Boxed: every URL change mounts a new page.
-  // Legacy behavior: a URL under /classroom that is no route, also /classroom/ with a slash at the end, leaves the page empty between the header and the footer
-  // (frontend/apps/crates/entry/classroom/src/dom.rs:37-47, PB-Q-classroom-03).
-  // Legacy behavior: a malformed JIG id or code in the URL is a crash (utils/src/routes.rs:493-503, PB-Q-classroom-01,
-  // PB-Q-classroom-02).
   const page = routedMemo<ClassroomPage | undefined>(() => {
     const route = routeFromUrl(url());
     if (typeof route !== "object" || !("Classroom" in route)) return undefined;
@@ -47,7 +44,7 @@ export function ClassroomRouter(): JSX.Element {
     <div>
       <main class={styles["main"]}>
         <PageHeader />
-        <Show when={emitted(page)} keyed>
+        <Show when={emitted(page)} keyed fallback={<PageNotFound />}>
           {(shown) => pageOf(shown.route)}
         </Show>
         <PageFooter />

@@ -46,7 +46,7 @@ function frameFonts(view: PrintWindow): FontLoader {
   });
 }
 
-/** Every card asks for the fonts; one that fonts.json does not have ends its card's request, as an unhandled rejection. */
+/** Every card asks for the fonts. */
 async function loadCardFonts(loader: FontLoader, names: readonly string[]): Promise<void> {
   await loader.loadFonts(names);
 }

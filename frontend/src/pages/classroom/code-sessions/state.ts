@@ -153,8 +153,7 @@ export function showQrCode(state: CodeSessionsState): void {
 }
 
 /**
- * Legacy behavior: before the code and the JIG have loaded it is a crash (actions.rs:195-205, PB-Q-classroom-12), and the
- * file name has no extension (actions.rs:211-219, PB-Q-classroom-14).
+ * Legacy behavior: before the code and the JIG have loaded it is a crash (actions.rs:195-205, PB-Q-classroom-12).
  */
 export function exportSessions(state: CodeSessionsState): void {
   const jig = state.jig.get();
@@ -164,5 +163,5 @@ export function exportSessions(state: CodeSessionsState): void {
   if (code === null) lock(state, state.codeResponse);
   else if (jig === null) lock(state, state.codeResponse, state.jig);
   const codeName = unwrapSome(code).name;
-  downloadUrl(qrFileName(jigCodeToString(state.code), unwrapSome(jig).jig.jigData.displayName, codeName), url);
+  downloadUrl(qrFileName(jigCodeToString(state.code), unwrapSome(jig).jig.jigData.displayName, codeName, "csv"), url);
 }

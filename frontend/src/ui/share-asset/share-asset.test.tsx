@@ -62,7 +62,7 @@ const settle = async () => {
   flush();
 };
 
-it("the anchor toggles the popup; a mouse click on it reopens the first view", () => {
+it("the anchor toggles the popup, by mouse too", () => {
   const active: boolean[] = [];
   const { dispose } = show(jig(), (value) => active.push(value));
   open();
@@ -73,10 +73,10 @@ it("the anchor toggles the popup; a mouse click on it reopens the first view", (
   mouseDown(get("b", HTMLElement));
   expect(hasComponent("ShareMain")).toBe(false);
   open();
-  expect(hasComponent("ShareMain")).toBe(true);
-  expect(active).toEqual([false, true, false, true, false, true]);
+  expect(hasComponent("ShareMain")).toBe(false);
+  expect(active).toEqual([false, true, false, true, false]);
   dispose();
-  expect(mock.post.mock.calls.map(([message]) => message.CloseButtonShown)).toEqual([true, false, true, false, true, false, true]);
+  expect(mock.post.mock.calls.map(([message]) => message.CloseButtonShown)).toEqual([true, false, true, false, true, true]);
 });
 
 it("a mousedown inside the popup does not close it", () => {

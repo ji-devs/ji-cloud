@@ -88,7 +88,7 @@ it("keeps a multiple select open and toggles its options", () => {
   expect(log).toEqual(["a:true", "b:true", "a:false"]);
 });
 
-it("moves with the arrows; after the first one Enter still toggles the list (PB-Q-_shared-chrome-61)", () => {
+it("moves with the arrows, and Enter chooses", () => {
   const log: string[] = [];
   mount(() => <Sample log={(line) => log.push(line)} />);
   key("Enter");
@@ -96,7 +96,7 @@ it("moves with the arrows; after the first one Enter still toggles the list (PB-
   key("ArrowDown");
   expect(active()).toEqual(["a"]);
   key("Enter");
-  expect([isOpen(), log.length, active()]).toEqual([false, 0, []]);
+  expect([isOpen(), log, active()]).toEqual([false, ["a:true"], []]);
   key("Space");
   key("ArrowDown");
   key("ArrowDown");
@@ -106,7 +106,7 @@ it("moves with the arrows; after the first one Enter still toggles the list (PB-
   expect(active()).toEqual(["c"]);
   key("ArrowUp");
   key("Enter");
-  expect(log).toEqual(["b:true"]);
+  expect(log).toEqual(["a:true", "a:false", "b:true"]);
   key("Escape");
   expect(isOpen()).toBe(false);
 });

@@ -62,12 +62,20 @@ it("what a kind prepares comes after init, and the page waits for it", async () 
   expect(createOpts).toHaveBeenCalledTimes(1);
 });
 
-it.each([`/module/matching/play/jig/${ASSET}/${MODULE}`, `/module/memory/edit/jig/${ASSET}/${MODULE}`, "/nowhere"])("%s shows nothing", async (path) => {
+it.each([`/module/matching/play/jig/${ASSET}/${MODULE}`, `/module/memory/edit/jig/${ASSET}/${MODULE}`])("%s shows nothing", async (path) => {
   setUrl("", path);
   vi.mocked(init).mockResolvedValue(undefined);
   await startPlayer(testKind());
   flush();
   expect(document.getElementById("root")?.childElementCount).toBe(0);
+});
+
+it("says that an address that cannot be read is no page", async () => {
+  setUrl("", `/module/memory/play/jig/damaged/${MODULE}`);
+  vi.mocked(init).mockResolvedValue(undefined);
+  await startPlayer(testKind());
+  flush();
+  expect(document.querySelector("h1")?.textContent).toBe("We can’t find this page");
 });
 
 it("the debug settings of Drag & Drop and Matching also start the play without the button", () => {

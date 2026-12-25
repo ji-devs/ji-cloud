@@ -1,8 +1,5 @@
 // An option of CategoriesInput, with a check box (elements/src/core/inputs/composed/autocomplete-option.ts).
 // Consumer: ui/categories-input.
-//
-// Legacy behavior: elements/src/core/inputs/composed/autocomplete-option.ts:69-78 (PB-Q-_shared-chrome-46): only the check
-// box can be clicked, the text beside it does nothing, and no key chooses the option that has the focus.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { FaIcon } from "../fa-icon/fa-icon";
@@ -11,7 +8,7 @@ import styles from "./input-autocomplete-option.module.css";
 
 export interface InputAutocompleteOptionProps {
   selected?: boolean | undefined;
-  /** A click on the check box; the caller changes `selected`. */
+  /** A click on the option, or Enter or Space on it; the caller changes `selected`. */
   onSelected?: (() => void) | undefined;
   /** Text; a <b data-match> in it is the part that was searched for. */
   children?: JSX.Element;
@@ -21,8 +18,20 @@ export interface InputAutocompleteOptionProps {
 export function InputAutocompleteOption(props: InputAutocompleteOptionProps): JSX.Element {
   const root = hostAttrs("InputAutocompleteOption", styles["host"], () => props.host);
   return (
-    <span {...root} tabindex="0" data-selected={props.selected ?? false}>
-      <span class={styles["checkbox"]} onClick={() => props.onSelected?.()}>
+    <span
+      {...root}
+      tabindex="0"
+      role="checkbox"
+      aria-checked={props.selected === true ? "true" : "false"}
+      data-selected={props.selected ?? false}
+      onClick={() => props.onSelected?.()}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        props.onSelected?.();
+      }}
+    >
+      <span class={styles["checkbox"]}>
         <Show when={props.selected === true}>
           <FaIcon icon="fa-solid fa-check" />
         </Show>

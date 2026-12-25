@@ -48,13 +48,13 @@ it("shows the page of each URL, and which part of the navigation it belongs to (
   ]);
 });
 
-it("searches by the button and by Enter; the box keeps its text on other pages (PB-Q-community-03, -04)", async () => {
+it("searches by the button and by Enter; the box is empty on other pages (PB-Q-community-04)", async () => {
   await signIn(makeProfile());
   open("/community/search?q=torah");
   mount(() => <CommunityRouter />);
   expect([box().value, page()]).toEqual(["torah", "search torah"]);
   open("/community/members");
-  expect(box().value).toBe("torah");
+  expect(box().value).toBe("");
   type(box(), "hebrew");
   click(get('[data-slot="search-button"]', HTMLElement));
   expect(page()).toBe("search hebrew");
@@ -77,7 +77,7 @@ it("offers to try again when a page could not load, and forgets it on the next p
   mount(() => <CommunityRouter />);
   pageFailure.set(true);
   flush();
-  expect([page(), textOf(document.querySelector('[role="alert"] p'))]).toEqual([undefined, "We couldn’t load this page. Please check your connection and try again."]);
+  expect([page(), textOf(document.querySelector('[role="alert"] p'))]).toEqual([undefined, "Please check your connection and try again."]);
   click(button("Try again"));
   expect(page()).toBe("members");
   pageFailure.set(true);

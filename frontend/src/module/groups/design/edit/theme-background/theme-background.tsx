@@ -27,7 +27,7 @@ export function ThemeBackground(props: ThemeBackgroundProps): JSX.Element {
       state={state.themeSelector}
       action={
         <ButtonRect kind="text" color="blue" testId="design.fromScratch" host={{ ref: onCapture("click", () => openCustomBackground(state)) }}>
-          <FaIcon icon="fa-light fa-paint-brush" />
+          <FaIcon icon="fa-light fa-paintbrush" />
           {STR_DESIGN_FROM_SCRATCH}
         </ButtonRect>
       }

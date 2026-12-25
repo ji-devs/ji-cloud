@@ -67,8 +67,7 @@ export function ModuleAssist(props: ModuleAssistProps): JSX.Element {
         actions={
           <>
             <Show when={assist.audio !== undefined}>
-              {/* No rule for this color: the text takes the inherited one. */}
-              {button(STR_REPEAT, "icon-repeat", "text", "black", {}, () => playAssistAudio(state))}
+              {button(STR_REPEAT, "icon-repeat", "text", "inherit", {}, () => playAssistAudio(state))}
             </Show>
             {button(STR_OK, "icon-thumbsup", "filled", "blue", { "margin-left": "auto" }, close)}
           </>

@@ -52,7 +52,7 @@ it("a double click opens it, Enter reports the text and closes it", () => {
   expect([events, log.mock.calls.length]).toEqual([[["input", "star"], ["change", "star"]], 0]);
 });
 
-it("Escape takes the text back; a press outside reports it also when unchanged", () => {
+it("Escape takes the text back; a press outside reports nothing when unchanged", () => {
   const { events } = start("single");
   fire(text(), new MouseEvent("click", { bubbles: true }));
   input().value = "star";
@@ -62,7 +62,7 @@ it("Escape takes the text back; a press outside reports it also when unchanged",
   mouseDown(input());
   expect(isOpen()).toBe(true);
   mouseDown(document.body);
-  expect([isOpen(), events, log.mock.calls]).toEqual([false, ["reset", ["change", "moon"]], [["dispatching?"]]]);
+  expect([isOpen(), events, log.mock.calls]).toEqual([false, ["reset"], []]);
 });
 
 it("the caller's true opens it again each time", () => {

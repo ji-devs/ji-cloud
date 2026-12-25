@@ -48,7 +48,7 @@ it("the button for all rows turns by itself and reports it", () => {
   pictures.push(picture());
   click(get("img", HTMLElement));
   pictures.push(picture());
-  expect(pictures).toEqual(["collapse-all.svg", "expand-all.svg", "collapse-all.svg"]);
+  expect(pictures).toEqual(["expand-all.svg", "collapse-all.svg", "expand-all.svg"]);
   expect(onToggle.mock.calls).toEqual([[{ value: true }], [{ value: false }]]);
 });
 

@@ -38,8 +38,7 @@ function initialUrls(asset: Asset): { shareUrl: string; studentShareUrl: string 
   if ("jig" in asset) return asset.jig;
   if ("playlist" in asset) return asset.playlist;
   if ("course" in asset) return asset.course;
-  // Legacy behavior: components/src/share_asset/state.rs:53-68 (PB-Q-_shared-chrome-76): a resource is shared by the
-  // link of its first item, and one without items by an empty URL that copies and opens all the same.
+  // A resource is shared by the link of its first item; without one there is nothing to share.
   const first = firstResource(asset);
   const link = first === undefined ? "" : getLink(first);
   return { shareUrl: link, studentShareUrl: link };
@@ -82,26 +81,29 @@ export function createShareState(asset: Asset) {
   const scoring = createMutable(settings?.scoring ?? false);
   const shareUrl = createMutable(urls.shareUrl);
   const studentShareUrl = createMutable(urls.studentShareUrl);
-  // Never cancelled: its tasks held the state and so the loader (actions.rs:21,40), so a request finishes after the
-  // popup's owner is gone, with its toast.
-  const loader = createAsyncLoader();
+  const isCodeLoading = createMutable(false);
+  // Never cancelled: a request finishes after the popup's owner is gone, with its toast. The controls that start one are
+  // disabled while it runs.
+  const urlLoader = createAsyncLoader();
+  const codeLoader = createAsyncLoader();
 
-  // Legacy behavior: components/src/share_asset/actions.rs:19-68 (PB-Q-_shared-chrome-74): one loader runs both the
-  // new code and the new URLs, and either drops the other.
-  // Legacy behavior: actions.rs:19-49 (PB-T070-ui-share-loading-stuck): a dropped URL request never resets the loading
-  // flag, so the options stay disabled until a later request ends.
-  const refreshShareUrl = (): void => {
-    loader.load(async (run, client) => {
-      isUrlLoading.set(true);
-      if (jig !== undefined) {
-        const request = { direction: direction.get(), scoring: scoring.get() };
-        const answer = toastOnErr(await run(client.noAuth("jig.ShareUrl", { jig_id: jig.id }, request)));
-        // Legacy behavior: actions.rs:38-68 (PB-Q-_shared-chrome-75): after a failure the old URLs stay beside the
-        // new settings.
-        if (answer.ok) {
-          shareUrl.set(answer.value.shareUrl);
-          studentShareUrl.set(answer.value.studentShareUrl);
-        }
+  /** Signs links for the settings on the switches; when that fails, the switches and the code go back to what they were. */
+  const changeSettings = (change: () => void): void => {
+    if (jig === undefined || isUrlLoading.get() || isCodeLoading.get()) return;
+    const before = { direction: direction.get(), scoring: scoring.get(), code: studentCode.get() };
+    change();
+    studentCode.setNeq(undefined);
+    isUrlLoading.set(true);
+    urlLoader.load(async (run, client) => {
+      const request = { direction: direction.get(), scoring: scoring.get() };
+      const answer = toastOnErr(await run(client.noAuth("jig.ShareUrl", { jig_id: jig.id }, request)));
+      if (answer.ok) {
+        shareUrl.set(answer.value.shareUrl);
+        studentShareUrl.set(answer.value.studentShareUrl);
+      } else {
+        direction.set(before.direction);
+        scoring.set(before.scoring);
+        studentCode.setNeq(before.code);
       }
       isUrlLoading.set(false);
     });
@@ -116,6 +118,7 @@ export function createShareState(asset: Asset) {
     copiedEmbed,
     linkCopied,
     isUrlLoading,
+    isCodeLoading,
     codeName,
     qrDialog,
     direction,
@@ -124,18 +127,16 @@ export function createShareState(asset: Asset) {
     studentShareUrl,
 
     setDirection(value: TextDirection): void {
-      direction.set(value);
-      studentCode.setNeq(undefined);
-      refreshShareUrl();
+      changeSettings(() => direction.set(value));
     },
     setScoring(value: boolean): void {
-      scoring.set(value);
-      studentCode.setNeq(undefined);
-      refreshShareUrl();
+      changeSettings(() => scoring.set(value));
     },
     generateStudentCode(): void {
-      loader.load(async (run, client) => {
-        if (jig === undefined) return panic("Expected a JIG");
+      if (jig === undefined) return panic("Expected a JIG");
+      if (isCodeLoading.get()) return;
+      isCodeLoading.set(true);
+      codeLoader.load(async (run, client) => {
         const request = {
           jigId: jig.id,
           name: codeName.get(),
@@ -143,6 +144,7 @@ export function createShareState(asset: Asset) {
         };
         const answer = toastOnErr(await run(client.withAuth("jig.codes.Create", {}, request)));
         if (answer.ok) studentCode.set(answer.value.index);
+        isCodeLoading.set(false);
       });
     },
     copyCodeUrl(): void {

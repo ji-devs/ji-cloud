@@ -12,6 +12,8 @@ import { routeFromUrl, routerUrlSignal } from "../../../lib/routes";
 import { CrashBoundary } from "../../../ui/crash-boundary";
 import { loadFontAwesome } from "../../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
+import { PageNotFound } from "../../../ui/page-message/page-message";
+import { PageHeader } from "../../../ui/page-header/page-header";
 import { OldBuildLink } from "./edit/ai-panel/old-build-link";
 import { StartPage } from "./edit/ai-panel/start-page";
 import { AssetEdit } from "./edit/asset-edit";
@@ -20,6 +22,7 @@ import { Gallery } from "./gallery/gallery";
 import { Studio } from "./studio/studio";
 
 interface View {
+  readonly notFound?: true;
   readonly gallery?: { readonly assetType: AssetType };
   readonly studio?: true;
   readonly aiCreator?: { readonly debug: boolean };
@@ -27,9 +30,9 @@ interface View {
   readonly edit?: { readonly assetId: RouteAssetId; readonly route: AssetEditRoute };
 }
 
-/** The page of a route, always a new object; one without members is an empty page. */
+/** The page of a route, always a new object. */
 function viewOf(route: Route): View {
-  if (typeof route !== "object" || !("Asset" in route)) return {};
+  if (typeof route !== "object" || !("Asset" in route)) return { notFound: true };
   const asset = route.Asset;
   switch (asset) {
     case "JigGallery":
@@ -76,6 +79,10 @@ export function AssetEditRouter(): JSX.Element {
         </Match>
         <Match when={emitted(view)?.edit} keyed>
           {(edit) => <AssetEdit assetId={edit.assetId} route={edit.route} />}
+        </Match>
+        <Match when={emitted(view)?.notFound}>
+          <PageHeader />
+          <PageNotFound />
         </Match>
       </Switch>
       <OverlayContainer />

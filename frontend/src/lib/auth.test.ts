@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { flush } from "solid-js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fixtures, wireFixtures, type Answer, type EndpointKey, type Route, type UserProfile, type WithStatus } from "../contract/index";
 import type { AuthEnv } from "./auth";
 import { PANIC_MESSAGE_HTML } from "./crash";
@@ -106,7 +106,23 @@ describe("the user (init/user.rs)", () => {
     expect(auth.getUserEmail()).toBe(PROFILE.email);
   });
 
-  it("every Err is signed out: 401, server error, offline (PB-Q-_shared-chrome-15)", async () => {
+  it("asks again when the server could not tell who is signed in", async () => {
+    vi.useFakeTimers();
+    const { env } = makeEnv();
+    const withAuthStatus = vi.fn()
+      .mockResolvedValueOnce({ result: { ok: false, error: { kind: "Connection" } }, status: 0 })
+      .mockResolvedValue({ result: { ok: true, value: PROFILE }, status: 200 });
+    const started = auth.initUser({ client: { ...env.client, withAuthStatus } });
+    await vi.advanceTimersByTimeAsync(600);
+    await started;
+    expect(withAuthStatus).toHaveBeenCalledTimes(2);
+    expect(auth.getUser()).toBe(PROFILE);
+    vi.useRealTimers();
+  });
+
+  it("every Err is signed out in the end: 401, server error, offline", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    onTestFinished(() => { vi.useRealTimers(); });
     for (const status of [
       { result: { ok: false, error: { kind: "Response", error: {} } }, status: 401 },
       { result: { ok: false, error: { kind: "Parse" } }, status: 500 },
@@ -114,7 +130,9 @@ describe("the user (init/user.rs)", () => {
     ] as const) {
       vi.resetModules();
       auth = await import("./auth");
-      await auth.initUser(makeEnv({ status }).env);
+      const started = auth.initUser(makeEnv({ status }).env);
+      await vi.advanceTimersByTimeAsync(3_000);
+      await started;
       expect(auth.getUser()).toBeNull();
       expect(auth.isUserSet()).toBe(false);
       expect(auth.getUserId()).toBeNull();
@@ -272,11 +290,11 @@ describe("navigateToLogin (window.rs) and logout (page_header/actions.rs)", () =
     expect(alerts).toEqual([]);
   });
 
-  it("Legacy behavior: a failed server call still removes the token, then alerts (PB-Q-_shared-chrome-18)", async () => {
+  it("a failed server call keeps the token, and alerts", async () => {
     localStorage.setItem("X-CSRF", "t");
     const { env, assigned, alerts } = makeEnv({ auth: { ok: false, error: { kind: "Connection" } } });
     await auth.logout(env);
-    expect(localStorage.getItem("X-CSRF")).toBeNull();
+    expect(localStorage.getItem("X-CSRF")).toBe("t");
     expect(assigned).toEqual([]);
     expect(alerts).toEqual([auth.STR_LOGOUT_ERROR]);
     expect(auth.STR_LOGOUT_ERROR).toBe("Error logging out!");

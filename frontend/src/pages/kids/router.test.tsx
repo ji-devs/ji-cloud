@@ -83,15 +83,15 @@ it.each([
   ["/kids/-5", -5],
   ["/kids/abc", undefined],
   ["/kids/99999999999", undefined],
-  ["/kids/%31%32", undefined],
+  ["/kids/%31%32", 12],
 ])("submits the code of %s as it is written (PB-Q-kids-08)", async (url, code) => {
   await open(url);
   expect(sent()).toEqual(code === undefined ? [SESSION] : [`POST /v1/kids/code {"code":${code}}`, `${PLAY_CODE} {"code":${code}}`]);
 });
 
-it.each(["/kids/a/b", "/kids/123456/"])("renders an empty page for %s (PB-Q-kids-16)", async (url) => {
-  await open(url);
-  expect(find("main").childElementCount).toBe(0);
+it("says that /kids/a/b is no page", async () => {
+  await open("/kids/a/b");
+  expect(textOf("h1")).toBe("We can’t find this page");
   expect(sent()).toEqual([]);
 });
 

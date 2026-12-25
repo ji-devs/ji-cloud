@@ -29,3 +29,14 @@ it("takes its texts, and the X is a no", async () => {
   click(component("FaButton"));
   expect(await result).toBe(false);
 });
+
+it.each([
+  ["Escape", () => new Event("cancel")],
+  ["a click beside the window", () => new MouseEvent("click", { bubbles: true })],
+])("%s is a no and removes the window", async (_name, event) => {
+  const result = confirm();
+  flush();
+  document.querySelector("dialog")?.dispatchEvent(event());
+  expect(await result).toBe(false);
+  expect(document.querySelector("dialog")).toBeNull();
+});

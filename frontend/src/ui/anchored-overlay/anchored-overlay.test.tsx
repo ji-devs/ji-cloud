@@ -68,17 +68,6 @@ it("follows the document's scroll while open", () => {
   expect(repositionsPerScroll()).toBe(0);
 });
 
-it("with scrollClose false follows the scroll only when created open, until it closes (PB-Q-_shared-chrome-56)", () => {
-  const [open, setOpen] = createSignal(true);
-  mount(() => <AnchoredOverlay open={open()} scrollClose={false} />);
-  expect(repositionsPerScroll()).toBe(1);
-  setOpen(false);
-  flush();
-  setOpen(true);
-  flush();
-  expect(repositionsPerScroll()).toBe(0);
-});
-
 it("leaves no listener or observer behind", () => {
   const onClose = vi.fn();
   mount(() => <AnchoredOverlay open autoClose={false} onClose={onClose} />);

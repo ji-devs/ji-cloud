@@ -34,8 +34,6 @@ export function Jigs(): JSX.Element {
   );
 }
 
-// Legacy behavior: the author's link of the asset card lies inside the card's link (codes/jigs/dom.rs:47-54,
-// PB-Q-classroom-30).
 function JigCard(props: { jig: JigWithCodes }): JSX.Element {
   const { jig, codes } = props.jig;
   const jigRoute: Route = { Classroom: { Codes: { JigCodes: jig.id } } };

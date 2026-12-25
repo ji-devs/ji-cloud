@@ -132,8 +132,8 @@ it("every letter of a name saves the whole profile, in the API's order (PB-Q-use
     `{"given_name":"Um","family_name":"One","profile_image":null,"language_app":"en","language_emails":"en","organization":"Oak","persona":[],"subjects":[],"age_ranges":["${AGE_5}"],"affiliations":[],"location":"Here"}`,
     `{"given_name":"Um","family_name":"Two","profile_image":null,"language_app":"en","language_emails":"en","organization":"Oak","persona":[],"subjects":[],"age_ranges":["${AGE_5}"],"affiliations":[],"location":"Here"}`,
   ]);
-  // The header's user stays as it was.
-  expect(getUser()?.given_name).toBe("Uma");
+  // The header shows the new name.
+  expect(getUser()).toMatchObject({ given_name: "Um", family_name: "Two" });
 });
 
 it("a failed save is a crash (PB-Q-user-account-05)", async () => {
