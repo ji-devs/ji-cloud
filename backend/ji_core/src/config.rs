@@ -41,7 +41,6 @@ pub const JSON_BODY_LIMIT: u64 = 1024 * 256;
 pub const CORS_ORIGINS: &[&str] = &[
     "https://jigzi.org",
     "https://sandbox.jigzi.org",
-    "https://alpha.sandbox.jigzi.org",
     "https://api.jigzi.org",
     "https://api.sandbox.jigzi.org",
     "http://localhost:4104",
