@@ -1,8 +1,6 @@
 @layer host, slotted;
 
 @layer host {
-  /* Legacy behavior: a file that was accepted has the colours of a refused one too, because the empty error was written as
-     an attribute that the colours matched (elements/src/entry/asset/ai-creator/chat.ts:490-493,506-508, PB-Q-ai-creator-05). */
   .host {
     display: inline-flex;
     align-items: center;
@@ -10,9 +8,13 @@
     justify-self: end;
     padding: 8px 14px;
     border-radius: 12px;
-    background-color: #ffeef0;
-    border: 1px solid var(--ai-red);
+    background-color: #fff;
+    border: 1px solid var(--ai-border-2);
     font-size: 14px;
+  }
+  .host[data-refused] {
+    background-color: #ffeef0;
+    border-color: var(--ai-red);
   }
 }
 

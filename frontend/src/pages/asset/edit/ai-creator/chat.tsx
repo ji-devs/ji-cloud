@@ -3,7 +3,7 @@
 //
 // Consumer: chat-view.tsx. Cases: chat.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
 import { rethrowIfCrash } from "../../../../lib/crash";
 import { createMutable } from "../../../../lib/mutable";
 import { routedEffect, routedOnCleanup } from "../../../../lib/routed";
@@ -44,6 +44,9 @@ export interface ChatProps {
   readonly entries: readonly Entry[];
   /** The button that leaves the chat cannot be used. */
   readonly closeDisabled: boolean;
+  /** The text to begin with, read once: the chat goes on in another page while something is typed. */
+  readonly draft?: string;
+  readonly onDraft?: (text: string) => void;
   readonly onClose: () => void;
   readonly onSend: (text: string) => void;
   readonly onAttach: () => void;
@@ -114,6 +117,7 @@ export function Chat(props: ChatProps): JSX.Element {
       const started = listen(props.language, {
         onText: (text) => {
           field.value = (before === "" ? text : `${before} ${text}`).slice(0, MAX_LENGTH);
+          props.onDraft?.(field.value);
         },
         onEnd: (error) => {
           // A newer one may have started, or this one was dropped.
@@ -141,6 +145,7 @@ export function Chat(props: ChatProps): JSX.Element {
     stopSpeaking();
     setMicError("");
     input.value = "";
+    props.onDraft?.("");
     props.onSend(text);
   };
 
@@ -191,6 +196,8 @@ export function Chat(props: ChatProps): JSX.Element {
             dir="auto"
             maxlength={MAX_LENGTH}
             placeholder={placeholder()}
+            defaultValue={untrack(() => props.draft ?? "")}
+            onInput={(event) => props.onDraft?.(event.currentTarget.value)}
             ref={(element) => (input = element)}
           />
           <Show when={hasMicrophone}>

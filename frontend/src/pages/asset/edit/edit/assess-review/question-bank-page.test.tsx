@@ -131,6 +131,7 @@ it("a change of the rows leaves what is typed in the open form", async () => {
   const typed = document.querySelector<HTMLInputElement>("form input");
   if (typed === null) throw new Error("no form");
   typed.value = "Typed";
+  typed.dispatchEvent(new Event("input", { bubbles: true }));
   // A recorder opens above the form, a row is added below it, and the AI proposes another text for the row itself.
   await press(button("Record a voiceover"));
   await press(button("+ Add a question"));
@@ -144,7 +145,7 @@ it("a change of the rows leaves what is typed in the open form", async () => {
 });
 
 it("Change look with the picker open makes the picker again", async () => {
-  await mount(() => <SettingsPage editor={editor} picker={false} />);
+  await mount(() => <SettingsPage editor={editor} />);
   const search = (): HTMLInputElement | null => document.querySelector('[role="dialog"] input[type="search"]');
   await press(button("Change look"));
   const first = search();
@@ -159,23 +160,35 @@ it("Change look with the picker open makes the picker again", async () => {
   expect(document.querySelectorAll('[role="dialog"] img').length).toBeGreaterThan(0);
 });
 
+it("Change look of the preview opens the picker, also when the settings are already open", async () => {
+  await mount(() => <SettingsPage editor={editor} />);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  editor.openThemePicker.set(true);
+  await settle();
+  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  await press(button("One activity…"));
+  expect(button("Done", document.querySelector('[role="dialog"]') ?? document).disabled).toBe(true);
+});
+
 it("Done of the settings page opens the sidebar", async () => {
-  await mount(() => <SettingsPage editor={editor} picker={false} />);
+  await mount(() => <SettingsPage editor={editor} />);
   await press(button("Done"));
   expect(editor.sidebarRequests.get()).toBe(1);
 });
 
-it("deleting the first of two new rows leaves the text of the first form", async () => {
+it("deleting the first of two new rows leaves the text of the second form", async () => {
   await mountBank();
   await press(button("+ Add a question"));
   await press(button("+ Add a question"));
   const [first, second] = [...document.querySelectorAll("form")].map((form) => form.querySelector("input"));
   if (!first || !second) throw new Error("no forms");
-  first.value = "A";
-  second.value = "B";
+  for (const [field, text] of [[first, "A"], [second, "B"]] as const) {
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await settle();
   await press(button("Delete", first.form ?? document));
-  // Legacy behavior: rows have no keys (elements/src/entry/asset/edit/assess-review/bank.ts:450, PB-Q-assess-review-26).
-  expect([...document.querySelectorAll("form")].map((form) => form.querySelector("input")?.value)).toEqual(["A"]);
+  expect([...document.querySelectorAll("form")].map((form) => form.querySelector("input")?.value)).toEqual(["B"]);
 });
 
 it("the check of a build's questions has its own texts, and asks before it goes back to the brief", async () => {

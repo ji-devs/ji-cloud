@@ -7,9 +7,9 @@ import { EMPTY_BRIEF, parseU8 } from "./brief";
 import { editBrief } from "./brief-edits";
 import { startBuild } from "./build";
 import { stepLines, subtitle, todayLabel } from "./lines";
-import { loadJobSummary } from "./session";
-import { addFile, addLink, finishSources } from "./sources";
-import { createAiCreator, forgetChat, keptChat, type AiCreatorState } from "./state";
+import { loadBrief, loadJobSummary } from "./session";
+import { addFile, addLink, finishSources, removeSource } from "./sources";
+import { createAiCreator, forgetChat, keepChat, keptChat, type AiCreatorState } from "./state";
 import { AGE, answer, answerLists, CHAT, FULL_BRIEF, JIG, JOB, OTHER_AGE, signIn, SOURCE, SUGGESTIONS, turns } from "./testing";
 import { addAnotherFile, applyActivities, changeSplit, pickAge, pickTopic, pickType, restartChat, retry, send, setCount, somethingElse, startChat, toggleTile } from "./turns";
 
@@ -83,6 +83,21 @@ describe("the start", () => {
     expect(state.tags.get().topic).toBe("chosen");
   });
 
+  it("a brief that is started again keeps its material and the tags of what was chosen", async () => {
+    server.on(CHAT, { body: answer({ ...FULL_BRIEF, source_ids: [SOURCE], sources: [{ name: "a.pdf", kind: "Pdf", pages: 3 }] }, { step: "Ready" }) });
+    const brief = { ...FULL_BRIEF, language: "he", source_ids: [SOURCE], sources: [{ name: "a.pdf", kind: "Pdf", pages: 3 } as const] };
+    restartChat(state, brief);
+    await settle();
+    expect(turns(server)).toMatchObject([{ brief }]);
+    expect(state.brief.get()).toMatchObject({ source_ids: [SOURCE], sources: brief.sources });
+    expect([state.tags.get().language, state.tags.get().difficulty]).toEqual(["chosen", undefined]);
+    // For a reload of the page, until a build starts or the chat starts over.
+    expect(loadBrief(JIG)?.topic).toBe("Chanukah");
+    keepChat(state);
+    forgetChat();
+    expect(loadBrief(JIG)).toBeUndefined();
+  });
+
   it("without that brief the chat starts as a new one; it greets once, however often it is shown", async () => {
     restartChat(state, null);
     startChat(state);
@@ -113,11 +128,15 @@ describe("a turn", () => {
     expect(lastWidget()).toEqual({ kind: "Suggestions" });
   });
 
-  it("only one is out: another is dropped with its text, and its choice is undone (PB-Q-ai-creator-09)", async () => {
+  it("only one is out: another is dropped with its text, and changes nothing", async () => {
     const release = server.hold(CHAT, { body: answer({ jig_type: "assess_review" }) });
     pickType(state);
     pickAge(state, AGE, "Ages 1");
-    expect(state.brief.get().age_ranges).toEqual([AGE]);
+    editBrief(state, "topic", ["Purim"]);
+    somethingElse(state);
+    changeSplit(state);
+    finishSources(state, "Write it all for me", false);
+    expect(state.brief.get()).toEqual({ ...EMPTY_BRIEF, jig_type: "assess_review" });
     release();
     await settle();
     expect(turns(server)).toHaveLength(1);
@@ -126,24 +145,45 @@ describe("a turn", () => {
     expect(state.brief.get().age_ranges).toEqual([]);
   });
 
-  it("what the AI read from typed text is tagged so; its words replace the first line, its replies follow", async () => {
+  it("what the AI read from typed text is tagged so; its words replace the first line, its replies stand above what the step offers", async () => {
     server.on(CHAT, { body: answer({ jig_type: "assess_review", topic: "Purim", language: "he" }, { assistant_text: "Purim it is.", chips: ["A", "B"] }) });
     send(state, "about Purim", TYPED);
     await settle();
     expect(state.tags.get()).toEqual({ topic: "from chat", language: "from chat" });
-    expect(said()).toEqual(["User: about Purim", "Ai: Purim it is.", "Ai: "]);
-    expect(lastWidget()).toEqual({ kind: "ModelChips", labels: ["A", "B"] });
+    expect(said()).toEqual(["User: about Purim", "Ai: Purim it is."]);
+    expect(lastWidget()).toEqual({ kind: "ModelChips", labels: ["A", "B"], step: { kind: "AgeChips" } });
   });
 
-  it("replies without words of the AI are not shown; an edit that moves nothing says nothing", async () => {
+  it("replies without words of the AI are not shown; an edit that moves nothing says nothing, one that answers the question goes on", async () => {
     server.on(CHAT, { body: answer({ jig_type: "assess_review", topic: "Purim" }, { chips: ["A"] }) });
     state.step.set("Start");
     state.brief.set({ ...EMPTY_BRIEF, jig_type: "assess_review" });
     editBrief(state, "topic", [" Purim "]);
     await settle();
     expect(turns(server)[0]?.brief.topic).toBe("Purim");
-    // The step's second line is never said for a topic of the panel (PB-Q-ai-creator-03).
-    expect(said()).toEqual([]);
+    expect(said()).toEqual(["Ai: Which age group is it for?"]);
+    editBrief(state, "difficulty", ["Hard"]);
+    await settle();
+    expect(said()).toHaveLength(1);
+  });
+
+  it("a choice is no longer missing, also when its turn failed", async () => {
+    server.on(CHAT, { status: 501, body: {} });
+    pickType(state);
+    await settle();
+    expect(state.missing.get()).toEqual(["topic", "age_group", "number_of_questions", "activities"]);
+  });
+
+  it("the line about the topic waits for the suggestions", async () => {
+    const release = server.hold("GET /v1/ai-creator/suggestions", { body: SUGGESTIONS });
+    server.on(CHAT, { body: answer({ jig_type: "assess_review" }) });
+    startChat(state);
+    pickType(state);
+    await settle();
+    expect(state.pending.get()).toBe(true);
+    release();
+    await settle();
+    expect(lastWidget()).toEqual({ kind: "Suggestions" });
   });
 
   it.each([[501, UNAVAILABLE], [500, UNAVAILABLE], [429, "That's a lot of requests in a short time. Please try again in a little while."]])(
@@ -192,6 +232,13 @@ describe("the lines of a step", () => {
     const line = stepLines(response, null)[0];
     expect(line?.text).toContain(text);
     expect(line?.widget?.kind).toBe(kind);
+  });
+
+  it("the activities that the teacher had are named so, and the week without a parsha offers none", () => {
+    expect(stepLines(answer({ question_count: 30 }, { step: "Activities" }), null, false)[0]?.text).toContain("Your last choice is still ticked");
+    const line = stepLines(answer({}), { ...SUGGESTIONS, parsha: null })[0]?.text;
+    expect(line).toContain("Chanukah starts");
+    expect(line).not.toContain("parsha");
   });
 
   it("without a holiday it offers the parsha, without both it asks", () => {
@@ -309,7 +356,7 @@ describe("a source", () => {
     expect(state.brief.get().source_ids).toEqual([]);
   });
 
-  it("over 5 MB, or 10 MB of PDFs together, is refused without a request (PB-Q-ai-creator-07)", async () => {
+  it("over 5 MB, or 10 MB of PDFs together, is refused without a request, each with its reason", async () => {
     const big = (name: string, megabytes: number): File => Object.defineProperty(file(name), "size", { value: megabytes * 1024 * 1024 });
     server.on(FILE, { body: { source_id: SOURCE, name: "a", kind: "Pdf", pages: 1, chars: 10 } });
     addFile(state, big("a.txt", 5.1));
@@ -318,7 +365,9 @@ describe("a source", () => {
     addFile(state, big("b.pdf", 5));
     addFile(state, big("c.pdf", 1));
     expect(state.sources.get()).toHaveLength(2);
-    expect(said().at(-1)).toContain("That file is over 5 MB");
+    expect(said().at(-1)).toContain("Those PDFs are over 10 MB together");
+    expect(lastWidget()).toEqual({ kind: "Upload" });
+    expect(state.entries.get().at(-2)).toMatchObject({ file: { name: "c.pdf", error: "Over 10 MB together" } });
     await settle();
     expect(server.sent).toHaveLength(2);
   });
@@ -329,13 +378,48 @@ describe("a source", () => {
     await settle();
     expect(server.bodies).toEqual(Array.from({ length: 5 }, () => ({ url: "https://www.example.org/a" })));
     expect(statuses()[0]).toBe("read:example.org:");
+    expect(state.brief.get().sources[0]?.name).toBe("A title");
     expect(said().at(-1)).toBe("Ai: That's the most material I can read for one JIG (5 sources).");
   });
 
   it.each([["https://www.www.example.org/a", "example.org"], ["https://www./", ""], ["mailto:a@example.org", "mailto:a@example.org"], ["no link", "no link"]])("%s is named %j", (url, name) => {
     server.on(LINK, { body: { source_id: SOURCE, name: "A", kind: "Link", pages: null, chars: 10 } });
     addLink(state, url);
-    expect(state.sources.get()[0]?.name).toBe(name);
+    expect(state.sources.get()[0]?.view.get().name).toBe(name);
+  });
+
+  it("one is added with the list under the messages; one taken away leaves the brief, and says nothing more", async () => {
+    server.on(LINK, { body: { source_id: SOURCE, name: "A", kind: "Link", pages: null, chars: 10 } });
+    addLink(state, "https://example.org");
+    expect(lastWidget()).toEqual({ kind: "Upload" });
+    await settle();
+    const [read] = state.sources.get();
+    if (read === undefined) throw new Error("no source");
+    removeSource(state, read);
+    expect([state.sources.get(), state.brief.get().source_ids, state.brief.get().sources]).toEqual([[], [], []]);
+    const release = server.hold(LINK, { status: 422, body: {} });
+    addLink(state, "https://example.org");
+    const [reading] = state.sources.get();
+    if (reading === undefined) throw new Error("no source");
+    removeSource(state, reading);
+    const before = said().length;
+    release();
+    await settle();
+    expect(said()).toHaveLength(before);
+  });
+
+  it("one that fails when the chat has gone on is only mentioned", async () => {
+    const release = server.hold(LINK, { status: 422, body: {} });
+    server.on(CHAT, { body: answer({ ...FULL_BRIEF, question_count: null }, { step: "Count" }) });
+    addLink(state, "https://example.org");
+    finishSources(state, "Use these 1", true);
+    await settle();
+    const { active } = state;
+    const asked = active.get();
+    release();
+    await settle();
+    expect(said().at(-1)).toContain("I couldn't read that page");
+    expect(active.get()).toBe(asked);
   });
 
   it("a page that cannot be read", async () => {
@@ -398,6 +482,17 @@ describe("the JIG", () => {
     expect([state.jigId, state.pending.get()]).toEqual([null, false]);
   });
 
+  it("a teacher who has left the page stays where they are", async () => {
+    server.on(CREATE, { status: 201, body: { id: JIG } });
+    server.on(PROFILE, { body: fixtures.r2UserProfileListsFull });
+    server.on(CHAT, { body: answer({ jig_type: "assess_review" }) });
+    pickType(state);
+    state.isShown = false;
+    await settle();
+    expect(page.went).toEqual([]);
+    expect(keptChat(JIG)).toBe(state);
+  });
+
   it("a 401 leaves for the sign-in", async () => {
     server.on(CREATE, { status: 401, body: {} });
     pickType(state);
@@ -433,7 +528,7 @@ describe("Build", () => {
     expect([said(), state.building.get(), state.started.get()]).toEqual([[], false, null]);
   });
 
-  it("a 400 says that a file has expired and drops the material (PB-Q-ai-creator-19)", async () => {
+  it("a 400 says that a file has expired, drops the material and waits for what the teacher does about it", async () => {
     server.on(BUILD, { status: 400, body: {} });
     server.on(LINK, { body: { source_id: SOURCE, name: "A", kind: "Link", pages: null, chars: 10 } });
     complete();
@@ -443,14 +538,24 @@ describe("Build", () => {
     expect(said().at(-1)).toBe("Ai: One of your files has expired. Please add it again.");
     expect(lastWidget()).toEqual({ kind: "Upload" });
     expect(state.brief.get()).toMatchObject({ source_ids: [], sources: [], sources_done: false });
-    expect(state.missing.get()).toEqual([]);
+    // After a reload the material is asked for again.
+    expect(loadBrief(JIG)?.sources_done).toBe(false);
+    const sent = server.sent.length;
+    await startBuild(state);
+    expect(server.sent).toHaveLength(sent);
+    server.on(CHAT, { body: answer(FULL_BRIEF, { step: "Ready" }) });
+    finishSources(state, "Write it all for me", false);
+    await settle();
+    await startBuild(state);
+    expect(server.sent.slice(sent)).toEqual([CHAT, BUILD]);
+    expect(said().at(-1)).toContain("Something in the brief is missing");
   });
 
-  it.each([[501, UNAVAILABLE], [409, "This JIG was changed in another tab. Reload the page to see it."], [429, "That's a lot of requests in a short time. Please try again in a little while."]])("a %d is only said (PB-Q-ai-creator-18)", async (status, text) => {
+  it.each([[501, UNAVAILABLE], [409, "This JIG was changed in another tab. Reload the page to see it."], [429, "That's a lot of requests in a short time. Please try again in a little while."]])("a %d is said", async (status, text) => {
     server.on(BUILD, { status, body: {} });
     complete();
     await startBuild(state);
     expect(said()).toEqual([`Ai: ${text}`]);
-    expect(lastWidget()).toBeUndefined();
+    expect(lastWidget()).toEqual(status === 409 ? undefined : { kind: "ReadyChips" });
   });
 });

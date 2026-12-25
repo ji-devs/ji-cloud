@@ -63,6 +63,6 @@ export function turns(server: Server): ChatRequest[] {
 
 /** A signed-in teacher called Dana. */
 export async function signIn(): Promise<void> {
-  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 0 }) } });
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
   setUser({ ...fixtures.r2UserProfileListsFull, given_name: "Dana" });
 }

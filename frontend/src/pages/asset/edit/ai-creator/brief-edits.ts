@@ -37,11 +37,9 @@ function changeOf(field: RowField, values: readonly string[]): Partial<AssessRev
 }
 
 /** The edit goes out with a turn, so that the chat moves on when it answered the step. */
-// Legacy behavior: an editor that was open before a turn can be saved during it, and that turn's answer then puts the old
-// value back (ai_creator/actions.rs:196-200,805-808, PB-Q-ai-creator-10).
 export function editBrief(state: AiCreatorState, field: RowField, values: readonly string[]): void {
   const change = changeOf(field, values);
-  if (change === undefined) return;
+  if (change === undefined || state.pending.get()) return;
   if (change.activities !== undefined) state.tiles.set(change.activities);
   updateBrief(state, field, "chosen", change);
   send(state, "", { typed: false, show: false });

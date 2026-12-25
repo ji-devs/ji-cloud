@@ -15,24 +15,33 @@ const STR_NO_VALUE = "Optional";
 export interface BriefRowProps {
   readonly row: Row;
   readonly isOpen: boolean;
+  /** Nothing can be saved: a turn is out, or a build is starting. */
+  readonly isBusy: boolean;
   readonly onOpen: () => void;
   readonly onCancel: () => void;
   readonly onSave: (values: readonly string[]) => void;
 }
 
-// Legacy behavior: the row is a button that the keyboard reaches and cannot press
-// (elements/src/entry/asset/ai-creator/brief.ts:305-312, PB-Q-ai-creator-20).
+/** A button until it is open; the focus goes to its editor, and back to it when that closes. */
 export function BriefRow(props: BriefRowProps): JSX.Element {
+  let root: HTMLElement | undefined;
   const isMissing = () => props.row.value === "";
   const isEditable = () => props.row.editor !== "none";
+  const isButton = () => isEditable() && !props.isOpen;
   return (
     <div
+      ref={(element) => (root = element)}
       data-testid="aiBoundary.briefRow"
       class={[styles["row"], isMissing() && props.row.required ? styles["missing"] : undefined, isEditable() ? undefined : styles["static"]]}
-      role={isEditable() ? "button" : undefined}
-      tabindex={isEditable() ? 0 : undefined}
+      role={isButton() ? "button" : undefined}
+      tabindex={isEditable() ? (props.isOpen ? -1 : 0) : undefined}
       onClick={() => {
-        if (isEditable() && !props.isOpen) props.onOpen();
+        if (isButton()) props.onOpen();
+      }}
+      onKeyDown={(event) => {
+        if (!isButton() || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        props.onOpen();
       }}
     >
       <div class={styles["top"]}>
@@ -55,7 +64,18 @@ export function BriefRow(props: BriefRowProps): JSX.Element {
         </Show>
       </div>
       <Show when={props.isOpen}>
-        <RowEditor row={props.row} onCancel={() => props.onCancel()} onSave={(values) => props.onSave(values)} />
+        <RowEditor
+          row={props.row}
+          isBusy={props.isBusy}
+          onCancel={() => {
+            props.onCancel();
+            root?.focus();
+          }}
+          onSave={(values) => {
+            props.onSave(values);
+            root?.focus();
+          }}
+        />
       </Show>
     </div>
   );

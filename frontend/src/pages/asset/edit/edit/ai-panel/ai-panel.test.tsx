@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type JigEditRoute, type LiteModule } from "../../../../../contract/index";
 import { OverlayContainer } from "../../../../../ui/overlay-container/overlay-container";
 import { byText, stubBrowser } from "../../../../../ui/overlay/testing";
-import { loadJobSummary, saveJobSummary } from "../../ai-creator/session";
+import { loadJobSummary, saveBrief, saveJobSummary } from "../../ai-creator/session";
 import { createChatForJig, forgetChat } from "../../ai-creator/state";
 import { answer, answerLists, buildStatus, CHAT, FULL_BRIEF, JOB, signIn, turns } from "../../ai-creator/testing";
 import { AssetEdit } from "../asset-edit";
@@ -155,8 +155,8 @@ it("Start again gives the build up and goes on with the brief of the bank when t
   server.on(STATUS, { body: buildStatus({ error: { code: "upstream", saved_count: 10 } }) });
   await open("Landing", [], ASSESS_REVIEW);
   await press("Start again");
-  // Refused: nothing says so.
   expect(count(CANCEL)).toBe(1);
+  expect(text()).toContain("The AI Creator isn't available right now.");
   expect(text()).toContain("Building stopped");
   server.on(CANCEL, { status: 204 });
   server.on(DRAFT, { body: jigResponse([]) });
@@ -184,6 +184,33 @@ it("Back to the brief deletes the questions; a refusal is said", async () => {
   await press("Go back");
   expect(turns(server)[0]?.brief).toEqual(FULL_BRIEF);
   expect(has("AiCreatorChat")).toBe(true);
+});
+
+it("a page that is loaded again goes on with the brief", async () => {
+  saveBrief(JIG, { ...FULL_BRIEF, activities: [] });
+  server.on(CHAT, { body: answer({ ...FULL_BRIEF, activities: [] }, { step: "Activities" }) });
+  await open("AiCreator");
+  expect(turns(server)[0]?.brief.topic).toBe("Chanukah");
+  expect(text()).toContain("Which activities should the questions go into?");
+  expect(text()).not.toContain("Hi Dana!");
+});
+
+it("while a build starts the panel cannot be left; when it is refused, it can", async () => {
+  const chat = createChatForJig(JIG);
+  chat.hasGreeted = true;
+  chat.brief.set(FULL_BRIEF);
+  chat.missing.set([]);
+  await open("AiCreator");
+  const release = server.hold(BUILD, { status: 501, body: {} });
+  await press("Write 20 questions");
+  document.querySelector<HTMLElement>('[data-testid="jigEditor.spot"]')?.click();
+  await settle();
+  expect(has("AiCreatorChat")).toBe(true);
+  release();
+  await settle();
+  expect(text()).toContain("The AI Creator isn't available right now.");
+  await press("Build it myself");
+  expect(has("AiCreatorChat")).toBe(false);
 });
 
 it("a build in another JIG, from an older API, opens the editor of that one", async () => {

@@ -2,7 +2,7 @@
 //
 // Owns: what the form needs beside the asset's record, which it shares with the editor. Consumers: actions.ts and the
 // parts of the form. Cases: publish.test.tsx.
-import type { AgeRange, Asset, Category, CategoryId, Client, ResourceType } from "../../../../../contract/index";
+import type { AgeRange, AgeRangeId, Asset, Category, CategoryId, Client, ResourceType } from "../../../../../contract/index";
 import type { Run } from "../../../../../lib/async-loader";
 import type { EditableAsset } from "../../../../../lib/editable-asset/index";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
@@ -26,6 +26,19 @@ export interface PublishData {
   readonly resourceTypes: readonly ResourceType[];
 }
 
+/** The fields as the AI build left them. */
+export interface Prefilled {
+  readonly name: string;
+  readonly description: string;
+  readonly language: string;
+  readonly ages: ReadonlySet<AgeRangeId>;
+}
+
+function prefilledOf(asset: EditableAsset): Prefilled | undefined {
+  if (asset.kind !== "jig" || asset.assessReview.get() === null || asset.publishedAt.get() !== null) return undefined;
+  return { name: asset.displayName.get(), description: asset.description.get(), language: asset.language.get(), ages: asset.ageRanges.get() };
+}
+
 export interface PublishForm extends PublishData {
   readonly editor: AssetEditState;
   readonly asset: EditableAsset;
@@ -37,12 +50,8 @@ export interface PublishForm extends PublishData {
   readonly saveDraft: () => void;
   readonly submissionTried: Mutable<boolean>;
   readonly showMissingInfo: Mutable<boolean>;
-  /**
-   * An Assess & Review JIG, whose fields the AI build has filled in.
-   * Legacy behavior: decided once, so its marks stay after the user has changed the texts
-   * (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/mod.rs:88,202,232, PB-Q-assess-review-21).
-   */
-  readonly isAssessReview: boolean;
+  /** What the AI build has filled in, in an Assess & Review JIG that was never published. */
+  readonly prefilled: Prefilled | undefined;
   readonly onPublished: (asset: Asset) => void;
 }
 
@@ -63,10 +72,6 @@ export async function saveNow(asset: EditableAsset, run: Run, client: Client): P
   return toastOnErr(await run(send())).ok;
 }
 
-export function isAssessReview(asset: EditableAsset): boolean {
-  return asset.kind === "jig" && asset.assessReview.get() !== null;
-}
-
 export function createPublishForm(editor: AssetEditState, data: PublishData, onPublished: (asset: Asset) => void): PublishForm {
   const { asset } = editor;
   const loader = createQueue(editor.deps.createLoader);
@@ -79,14 +84,14 @@ export function createPublishForm(editor: AssetEditState, data: PublishData, onP
     saveDraft: createLatestSaver(loader, async (run, client) => void (await saveNow(asset, run, client))),
     submissionTried: createMutable(false),
     showMissingInfo: createMutable(false),
-    isAssessReview: isAssessReview(asset),
+    prefilled: prefilledOf(asset),
     onPublished,
   };
 }
 
-/** prefilled_tag: the grey tag beside the label of a field that the AI build has filled in. */
-export function prefilledTag(form: PublishForm, tag: string): string {
-  return form.isAssessReview ? tag : "";
+/** prefilled_tag: the grey tag beside the label of a field that still is as the AI build filled it in. */
+export function prefilledTag<K extends keyof Prefilled>({ prefilled }: PublishForm, field: K, now: Prefilled[K], tag: string): string {
+  return prefilled !== undefined && prefilled[field] === now ? tag : "";
 }
 
 export const STR_TAG_FROM_BRIEF = "from your brief";

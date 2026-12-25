@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModuleKind, ProposedBank } from "../../../../../contract/index";
 import { jigEditRoute, type AssetEditState } from "../state";
 import { editorWith, JIG, jigResponse, module, Q1, Q2, questionBank, settle, spotIds, stubServer, uuid, type Server } from "../testing";
+import { createPublishForm, prefilledTag } from "../publish/state";
 import { buildStatus } from "../../ai-creator/testing";
 import {
-  addRow, answerProposal, bankNotice, bankReady, bankRows, createQuestionBank, currentQuestions, deleteRow, dropWordPuzzles, hasChanges, kicker,
+  addRow, answerProposal, cancelEdit, editRow, finishEdit, hasUnsavedBank, isUnsaved, leaveQuestionBank, openQuestionBank, typeInRow, bankNotice, bankReady, bankRows, createQuestionBank, currentQuestions, deleteRow, dropWordPuzzles, hasChanges, kicker,
   loadBank, regenerate, saveBank, saveRow, shorten, sourceLine, toggleVoiceover, type QuestionBankState, type Review,
 } from "./question-bank";
-import { STR_UNAVAILABLE, statusText } from "./requests";
+import { STR_UNAVAILABLE, saveFailedText, statusText } from "./requests";
 import { applyTheme, createSettings, examplePlays, loadSettings, openPicker, perPlaySummary, shownQuestions, toggleReshuffle } from "./settings";
 
 let server: Server;
@@ -30,7 +31,7 @@ const ALL: readonly ModuleKind[] = ["CardQuiz", "Matching", "WordPuzzles"];
 const REVIEW: Review = { jobId: uuid(7), onApproved: () => undefined, onBack: () => undefined };
 
 function editor(): AssetEditState {
-  const state = editorWith([COVER, QUIZ, PUZZLES, null]);
+  const state = editorWith([COVER, QUIZ, PUZZLES, null], "QuestionBank");
   state.jig.modules.set([COVER, QUIZ, PUZZLES]);
   return state;
 }
@@ -52,7 +53,7 @@ it("an answer of an older server gets the defaults of the fields it lacks; one w
   await loadBank(state);
   expect(location.pathname).toBe("/start");
   expect(state.rows.get().map(({ audio, sourceRef }) => [audio, sourceRef])).toEqual([[null, null], [null, null]]);
-  expect([sourceLine(state.data.get()), bankNotice(false, state.rows.get(), state.data.get(), false).text]).toEqual(["Written by AI.", ""]);
+  expect(sourceLine(state.data.get())).toBe("Written by AI.");
   expect(state.data.get()?.settings).toEqual({ reshuffle_every_play: true, topic: "" });
   for (const body of [{}, null, { bank: null, settings: {}, activities }, { bank: { questions }, settings: null, activities }, { bank: {}, settings: {}, activities }]) {
     server.on(`GET ${BANK}/draft`, { body });
@@ -64,12 +65,12 @@ it("an answer of an older server gets the defaults of the fields it lacks; one w
 
 describe("the bank page's texts", () => {
   const notice = (state: QuestionBankState): ReturnType<typeof bankNotice> =>
-    bankNotice(state.review !== undefined, state.rows.get(), state.data.get(), state.wordPuzzlesDropped.get());
+    bankNotice(state.review !== undefined, state.rows.get(), state.data.get());
 
   it("offer to leave Word Puzzles out when fewer than four answers fit", async () => {
     const state = await loadedBank();
     expect(notice(state)).toEqual({
-      text: "Only **1** questions have one-word answers, so Word Puzzles would be very short.",
+      text: "Only **1** question has an answer that fits Word Puzzles, so it would be very short.",
       shorten: true,
       drop: "Use 2 activities instead",
     });
@@ -88,9 +89,14 @@ describe("the bank page's texts", () => {
       drop: "",
     });
     addRow(state);
+    expect(notice(state).text).toContain("**1 question can't");
+    const id = state.rows.get().at(-1)?.id ?? "";
+    saveRow(state, id, { question: "?", answer: "Judah Maccabee" });
     expect(notice(state).text).toBe(
       "**2 questions can't go in Word Puzzles** — their answers are more than one word. They'll go in the other 2 activities.",
     );
+    saveRow(state, id, { question: "?", answer: "8" });
+    expect(notice(state).text).toContain("— an answer there is one word of 3 to 10 letters, used once. They'll go");
   });
 
   it("say nothing of Word Puzzles that were left out at build", async () => {
@@ -101,14 +107,14 @@ describe("the bank page's texts", () => {
 
   it("say in a review that Word Puzzles will be left out, and count the activities that were asked for", async () => {
     const state = await loadedBank([], ALL, REVIEW);
-    expect(notice(state)).toEqual({ text: "Only **1** questions have one-word answers, so Word Puzzles will be left out.", shorten: true, drop: "" });
+    expect(notice(state)).toEqual({ text: "Only **1** question has an answer that fits Word Puzzles, so it will be left out.", shorten: true, drop: "" });
     for (const answer of ["Shamash", "Menorah", "Latke"]) {
       addRow(state);
       saveRow(state, state.rows.get().at(-1)?.id ?? "", { question: "?", answer });
     }
     expect(notice(state).text).toBe("**1 question can't go in Word Puzzles** — its answer is more than one word. It'll go in the other 2 activities.");
-    expect(bankRows(true, state.rows.get(), state.data.get(), false)[0]?.fits.map(({ label }) => label)).toEqual(["MC", "Ma", "WP"]);
-    expect(kicker(true, state.rows.get())).toBe("5 QUESTIONS");
+    expect(bankRows(true, state.rows.get(), state.data.get())[0]?.fits.map(({ label }) => label)).toEqual(["MC", "Ma", "WP"]);
+    expect(kicker(true, state.rows.get(), true)).toBe("5 QUESTIONS");
   });
 
   it("name the sources and the number of questions", async () => {
@@ -117,7 +123,7 @@ describe("the bank page's texts", () => {
     expect(sourceLine(data)).toBe("Written from **Lesson.pdf**. Each question shows where it came from.");
     expect(data && sourceLine({ ...data, bank: { ...data.bank, sources: [] } })).toBe("Written by AI.");
     expect(sourceLine(null)).toBe("");
-    expect(kicker(false, state.rows.get())).toBe("QUESTION BANK READY · 2 QUESTIONS");
+    expect(kicker(false, state.rows.get(), true)).toBe("QUESTION BANK READY · 2 QUESTIONS");
   });
 
   it("there are changes when what would be sent differs from what is saved", async () => {
@@ -141,7 +147,7 @@ describe("the bank page's texts", () => {
 
   it("a row says when its text, or the proposed one, is too long for the cards; characters count, not code units", async () => {
     const state = await loadedBank();
-    const tooLong = (): boolean[] => bankRows(false, state.rows.get(), state.data.get(), false).map((row) => row.tooLong);
+    const tooLong = (): boolean[] => bankRows(false, state.rows.get(), state.data.get()).map((row) => row.tooLong);
     saveRow(state, Q1, { question: ` ${"😀".repeat(80)} `, answer: "a".repeat(40) });
     expect(tooLong()).toEqual([false, false]);
     saveRow(state, Q1, { question: "?", answer: "a".repeat(41) });
@@ -153,11 +159,11 @@ describe("the bank page's texts", () => {
   it("a proposal counts for what a row can go in", async () => {
     const state = await loadedBank();
     state.rows.update((rows) => rows.map((row) => (row.id === Q2 ? { ...row, proposal: { question: "?", answer: "Dreidel" } } : row)));
-    const shown = bankRows(false, state.rows.get(), state.data.get(), false);
+    const shown = bankRows(false, state.rows.get(), state.data.get());
     expect(shown.map(({ fits }) => fits)).toEqual(
       [1, 2].map(() => [{ label: "MC", fits: true }, { label: "Ma", fits: true }, { label: "WP", fits: true }]),
     );
-    expect(bankRows(false, state.rows.get(), null, false)).toEqual([]);
+    expect(bankRows(false, state.rows.get(), null)).toEqual([]);
   });
 });
 
@@ -219,10 +225,75 @@ describe("the bank's rows", () => {
     server.on(`PUT ${BANK}`, { status: 429 });
     await saveBank(state);
     expect(state.message.get()).toBe(statusText(429));
-    expect(statusText(400)).toContain("Please check the questions");
+    expect(statusText(400)).toContain("(up to 80 and 40 characters)");
+    expect(saveFailedText(500)).toBe("Your changes couldn't be saved. Check your connection and try again.");
     expect([500, 503].map(statusText)).toEqual([STR_UNAVAILABLE, STR_UNAVAILABLE]);
     expect(server.sent).toEqual([`PUT ${BANK}`]);
     expect(state.busy.get()).toBe(false);
+  });
+});
+
+describe("the open forms", () => {
+  const texts = (state: QuestionBankState): string[] => state.rows.get().map(({ question }) => question);
+
+  it("Cancel takes away a new question; Done without an answer keeps the form and says so", async () => {
+    const state = await loadedBank();
+    addRow(state);
+    const id = state.rows.get().at(-1)?.id ?? "";
+    typeInRow(state, id, { question: "New?" });
+    expect(finishEdit(state, id)).toBe(false);
+    expect(state.forms.get().get(id)).toEqual({ question: "New?", answer: "", isRefused: true });
+    cancelEdit(state, id);
+    expect([texts(state), state.forms.get().size]).toEqual([["How many nights is Chanukah?", "What do we spin?"], 0]);
+    const [first] = state.rows.get();
+    if (first === undefined) throw new Error("no row");
+    editRow(state, first);
+    typeInRow(state, first.id, { question: "Else?" });
+    cancelEdit(state, first.id);
+    expect(texts(state)[0]).toBe("How many nights is Chanukah?");
+  });
+
+  it("Save takes what is typed along, drops empty new questions, and waits for unfinished ones", async () => {
+    const state = await loadedBank();
+    server.on(`PUT ${BANK}`, { body: questionBank(ALL).bank });
+    server.on(DRAFT, { body: jigResponse([COVER, QUIZ]) });
+    addRow(state);
+    addRow(state);
+    const id = state.rows.get().at(-1)?.id ?? "";
+    typeInRow(state, id, { question: "New?" });
+    await saveBank(state);
+    expect(server.sent).toEqual([]);
+    expect(state.message.get()).toContain("needs both");
+    typeInRow(state, id, { answer: " Latke " });
+    expect(isUnsaved(state)).toBe(true);
+    await saveBank(state);
+    expect(server.bodies[0]).toMatchObject({ questions: [{ id: Q1 }, { id: Q2 }, { id, question: "New?", answer: "Latke" }] });
+    expect([state.rows.get().length, state.forms.get().size]).toEqual([3, 0]);
+  });
+
+  it("what is not saved is there again on the next visit", async () => {
+    const state = await loadedBank();
+    leaveQuestionBank(state);
+    expect(openQuestionBank(state.editor)).not.toBe(state);
+    saveRow(state, Q1, { question: "New?", answer: "Eight" });
+    leaveQuestionBank(state);
+    expect(hasUnsavedBank()).toBe(true);
+    // Also in another visit to the editor.
+    const again = openQuestionBank(editor());
+    expect(hasUnsavedBank()).toBe(false);
+    await loadBank(again);
+    expect(texts(again)[0]).toBe("New?");
+    expect(isUnsaved(again)).toBe(true);
+  });
+
+  it("a bank that cannot be loaded says so", async () => {
+    server.on(`GET ${BANK}/draft`, { status: 500 });
+    const state = createQuestionBank(editor());
+    await loadBank(state);
+    expect([state.isLoadFailed.get(), kicker(false, [], false)]).toEqual([true, "QUESTION BANK"]);
+    server.on(`GET ${BANK}/draft`, { body: questionBank(ALL) });
+    await loadBank(state);
+    expect([state.isLoadFailed.get(), state.rows.get().length]).toEqual([false, 2]);
   });
 });
 
@@ -277,9 +348,16 @@ describe("the voiceover of a question", () => {
     // Another question can go.
     deleteRow(state, Q2);
     expect(state.rows.get()).toHaveLength(1);
-    // Accepting a proposal closes it all the same.
-    answerProposal(state, "reject");
+    // Its own proposal waits too; that of another question does not touch it.
+    state.rows.update((rows) => rows.map((row) => ({ ...row, proposal: { question: "New?", answer: "Eight" } })));
+    answerProposal(state, "accept", Q2);
     expect(open(state)).toBe(Q1);
+    for (const id of [undefined, Q1]) {
+      state.message.set("");
+      answerProposal(state, "accept", id);
+      expect([open(state), state.message.get(), state.rows.get()[0]?.question]).toEqual([Q1, RECORDING, "How many nights is Chanukah?"]);
+    }
+    state.voiceover.get()?.input.mode.set({ kind: "Empty" });
     answerProposal(state, "accept", Q1);
     expect(open(state)).toBeUndefined();
   });
@@ -312,7 +390,7 @@ describe("after a change the editor loads the JIG again", () => {
     expect(server.sent[0]).toBe(`PUT ${BANK}`);
     expect(server.sent.slice(1)).toEqual([DRAFT, `SCREENSHOT ${QUIZ.id}`, `SCREENSHOT ${PUZZLES.id}`]);
     expect(state.message.get()).toBe("Saved. Every activity now uses these questions.");
-    expect(jigEditRoute(state.editor.route.get())).toBe("Landing");
+    expect(jigEditRoute(state.editor.route.get())).toBe("QuestionBank");
     expect(state.editor.sidebarRequests.get()).toBe(0);
     expect(spotIds(state.editor)).toEqual([COVER.id, QUIZ.id, null]);
   });
@@ -350,12 +428,19 @@ describe("after a change the editor loads the JIG again", () => {
     expect(hasChanges(state.rows.get(), state.data.get())).toBe(false);
   });
 
-  it("without Word Puzzles: deletes the module, then loads, whatever the answer; no pictures", async () => {
+  it("without Word Puzzles: deletes the activity, then loads, without pictures; a failure says so and leaves it", async () => {
     const state = await loadedBank();
+    server.on(DRAFT, { body: jigResponse([COVER, QUIZ, PUZZLES]) });
+    server.on(`DELETE /v1/module/draft/${PUZZLES.id}`, { status: 500 });
+    const signs = (): unknown => bankRows(false, state.rows.get(), state.data.get())[0]?.fits.map(({ label }) => label);
+    await dropWordPuzzles(state);
+    expect([state.message.get(), signs()]).toEqual(["Word Puzzles couldn't be taken out. Check your connection and try again.", ["MC", "Ma", "WP"]]);
+    server.sent.length = 0;
+    server.on(`DELETE /v1/module/draft/${PUZZLES.id}`, { status: 204 });
     server.on(DRAFT, { body: jigResponse([COVER, QUIZ]) });
     await dropWordPuzzles(state);
     expect(server.sent).toEqual([`DELETE /v1/module/draft/${PUZZLES.id}`, DRAFT]);
-    expect(state.wordPuzzlesDropped.get()).toBe(true);
+    expect([state.message.get(), signs()]).toEqual(["", ["MC", "Ma"]]);
     await dropWordPuzzles(state);
     expect(server.sent).toHaveLength(2);
   });
@@ -363,30 +448,31 @@ describe("after a change the editor loads the JIG again", () => {
 
 describe("the settings page", () => {
   it("the reshuffle switch shows at once, and goes back when the request fails", async () => {
-    const state = createSettings(editor(), false);
+    const state = createSettings(editor());
     const path = `PATCH /v1/jig/${JIG}/assess-review`;
     const release = server.hold(path, { status: 500 });
     const done = toggleReshuffle(state);
-    expect(state.reshuffle.get()).toBe(false);
+    expect([state.reshuffle.get(), state.isReshuffleBusy.get()]).toEqual([false, true]);
     release();
     await done;
     expect(server.bodies).toEqual([{ reshuffle_every_play: false }]);
     expect(state.reshuffle.get()).toBe(true);
+    state.editor.jig.assessReview.set({ reshuffle_every_play: true, topic: "" });
     server.on(path, { body: { reshuffle_every_play: false, topic: "" } });
     await toggleReshuffle(state);
-    expect(state.reshuffle.get()).toBe(false);
+    expect([state.reshuffle.get(), state.editor.jig.assessReview.get()?.reshuffle_every_play]).toEqual([false, false]);
   });
 
   it("a theme for one activity: the request, the draft, its picture, then the picker closes", async () => {
     const page = editor();
-    const state = createSettings(page, false);
+    const state = createSettings(page);
     openPicker(state);
     expect(state.picked.get()).toBe(page.jig.theme.get());
     state.picked.set("Denim");
     state.applyTo.set(QUIZ.id);
     const path = `PUT /v1/jig/${JIG}/assess-review/theme`;
     await applyTheme(state);
-    expect([state.error.get(), state.picker.get(), state.busy.get()]).toEqual([STR_UNAVAILABLE, true, false]);
+    expect([state.error.get(), state.picker.get(), state.busy.get()]).toEqual(["The look couldn't be changed. Check your connection and try again.", true, false]);
     server.on(path, { status: 204 });
     const release = server.hold(DRAFT, { body: jigResponse([COVER, QUIZ]) });
     const done = applyTheme(state);
@@ -399,14 +485,35 @@ describe("the settings page", () => {
     expect(server.sent.slice(2)).toEqual([DRAFT, `SCREENSHOT ${QUIZ.id}`]);
     expect(server.bodies[1]).toEqual({ theme: "Denim", module_ids: [QUIZ.id] });
     expect([state.error.get(), state.picker.get()]).toEqual(["", false]);
+    // The next time it is for all activities again.
+    openPicker(state);
+    expect([state.applyTo.get(), state.isForOne.get()]).toEqual([null, false]);
+  });
+
+  it("a theme for one activity needs the activity; the picker that was opened again meanwhile stays", async () => {
+    const state = createSettings(editor());
+    openPicker(state);
+    state.isForOne.set(true);
+    await applyTheme(state);
+    expect(server.sent).toEqual([]);
+    state.isForOne.set(false);
+    const release = server.hold(`PUT /v1/jig/${JIG}/assess-review/theme`, { status: 204 });
+    server.on(DRAFT, { body: jigResponse([COVER, QUIZ]) });
+    const done = applyTheme(state);
+    state.picker.set(false);
+    openPicker(state);
+    release();
+    await done;
+    expect(state.picker.get()).toBe(true);
   });
 
   it("shows two plays of the bank", async () => {
     server.on(`GET ${BANK}/draft`, { body: questionBank(["CardQuiz", "Matching"]) });
-    const state = createSettings(editor(), false);
-    expect(examplePlays(state.data.get())).toEqual([]);
+    const state = createSettings(editor());
+    expect(examplePlays(state.data.get(), JIG, true)).toEqual([]);
     await loadSettings(state);
-    const plays = examplePlays(state.data.get());
+    const plays = examplePlays(state.data.get(), JIG, true);
+    expect(examplePlays(state.data.get(), JIG, false)).toHaveLength(1);
     expect(plays.map((play) => play.map(({ label }) => label))).toEqual([["Multiple Choice", "Matching"], ["Multiple Choice", "Matching"]]);
     expect(plays.flat().every(({ questions }) => questions.every((n) => n === 1 || n === 2))).toBe(true);
     expect(perPlaySummary(state.data.get())).toBe("4 MC · 4 Ma");
@@ -417,6 +524,17 @@ describe("the settings page", () => {
     expect(shownQuestions([1, 2, 3, 7], 7)).toEqual([1, 2, 7]);
     expect(shownQuestions([7, 2, 3, 4], 7)).toEqual([7, 2, 3]);
   });
+});
+
+it("the publish page's tags go with a changed text, and are not there once the JIG is published", () => {
+  const data = { categories: [], categoryLabels: new Map(), ages: [], resourceTypes: [] };
+  const page = editor();
+  page.jig.assessReview.set({ reshuffle_every_play: true, topic: "" });
+  page.jig.description.set("By AI");
+  const form = createPublishForm(page, data, () => undefined);
+  const tags = ["By AI", "By me"].map((text) => prefilledTag(form, "description", text, "tag"));
+  page.jig.publishedAt.set("2026-01-01T00:00:00Z");
+  expect([tags, createPublishForm(page, data, () => undefined).prefilled]).toEqual([["tag", ""], undefined]);
 });
 
 it("a build that never finished opens the AI Creator's panel, and there is no bank; a review has it", async () => {
@@ -453,7 +571,7 @@ describe("the check of a build's questions", () => {
   it.each([
     [409, true, ""],
     [400, false, "There are too few questions for your activities. Add some more, then build your JIG."],
-    [500, false, STR_UNAVAILABLE],
+    [500, false, "Your activities couldn't be made. Check your connection and try again."],
   ])("a %d of the approval: goes on %s, says %o", async (status, goesOn, message) => {
     const state = await review();
     server.on(APPROVE, { status, body: {} });

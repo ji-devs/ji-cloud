@@ -4,7 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { mediaUi } from "../../../../../lib/path";
-import { emitted, routedMemo, routedOnSettled } from "../../../../../lib/routed";
+import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../../lib/routed";
 import { goToRouteJig } from "../actions";
 import { openSidebar, type AssetEditState } from "../state";
 import vars from "./ai-creator.module.css";
@@ -14,7 +14,7 @@ import { createSettings, examplePlays, loadSettings, openFirstActivity, openPick
 import { themeOption } from "../../../../../lib/assess-review-themes";
 import { ThemePicker } from "./theme-picker";
 
-/** The question that the example plays mark. */
+/** The question that the example plays mark; the last one of a shorter bank. */
 const HIGHLIGHT = 7;
 
 const STR_HEADING = "Assess & Review settings";
@@ -33,6 +33,8 @@ const STR_ON = "✓ On";
 const STR_LOOK = "Look: ";
 const STR_PICKED_BY_AI = "Jigzi theme picked by AI for ";
 const STR_THEME_FOR = "Jigzi theme for ";
+const STR_LOAD_FAILED = "The settings couldn't be loaded. Check your connection and try again.";
+const STR_TRY_AGAIN = "Try again";
 const STR_CHANGE_LOOK = "Change look";
 
 function builtLine(questions: number, activities: number): string {
@@ -41,28 +43,34 @@ function builtLine(questions: number, activities: number): string {
 function bankTitle(questions: number): string {
   return `Question bank · ${questions} questions`;
 }
-function usedBy(activities: number): string {
-  return ` · used by all ${activities} activities`;
-}
-function exampleTitle(question: number): string {
-  return `Example: where questions land in two plays (Q${question} highlighted)`;
+function exampleTitle(question: number, isReshuffled: boolean): string {
+  return `Example: where questions land in ${isReshuffled ? "two plays" : "every play"} (Q${question} highlighted)`;
 }
 
 export interface SettingsPageProps {
-  /** Both read once. `picker` opens the theme picker at once. */
+  /** Read once. */
   readonly editor: AssetEditState;
-  readonly picker: boolean;
 }
 
 export function SettingsPage(props: SettingsPageProps): JSX.Element {
   const { editor } = props;
-  const state = createSettings(editor, props.picker);
+  const state = createSettings(editor);
   routedOnSettled(() => void loadSettings(state));
+  // "Change look" of the preview, also when this page is open behind it.
+  routedEffect(
+    () => editor.openThemePicker.signal(),
+    (isAsked) => {
+      if (!isAsked) return;
+      editor.openThemePicker.set(false);
+      openPicker(state);
+    },
+  );
   const data = () => state.data.signal();
   const questionCount = () => data()?.bank.questions.length ?? 0;
   const activityCount = () => data()?.activities.length ?? 0;
+  const highlight = () => Math.min(HIGHLIGHT, questionCount());
   const theme = () => themeOption(editor.jig.theme.signal());
-  const plays = routedMemo(() => examplePlays(data()));
+  const plays = routedMemo(() => examplePlays(data(), editor.jigId, state.reshuffle.signal()));
   // A new object with every opening: "Change look" while the picker is open makes it again, with its first tab and search.
   const opening = routedMemo(() => (state.picker.signal() ? {} : undefined));
   return (
@@ -71,54 +79,70 @@ export function SettingsPage(props: SettingsPageProps): JSX.Element {
         <div class={styles["wrap"]}>
           <div class={styles["top"]}>
             <div>
-              <div class={styles["kicker"]}>{builtLine(questionCount(), activityCount())}</div>
+              <Show when={data() !== null}>
+                <div class={styles["kicker"]}>{builtLine(questionCount(), activityCount())}</div>
+              </Show>
               <h1>{STR_HEADING}</h1>
             </div>
             <button form="" class={[styles["pill"], styles["red"]]} title={STR_DONE_TITLE} onClick={() => openSidebar(editor)}>
               {STR_DONE}
             </button>
           </div>
-          <div class={styles["card"]}>
-            <div class={styles["row"]}>
-              <div>
-                <div class={styles["title"]}>{STR_RESHUFFLE}</div>
-                <div class={styles["desc"]}>{STR_RESHUFFLE_DESC}</div>
+          <Show when={state.isLoadFailed.signal()}>
+            <div class={styles["card"]}>
+              <div class={styles["row"]} role="alert">
+                <div class={styles["title"]}>{STR_LOAD_FAILED}</div>
+                <button form="" class={styles["pill"]} onClick={() => void loadSettings(state)}>
+                  {STR_TRY_AGAIN}
+                </button>
               </div>
-              <button
-                form=""
-                class={[styles["switch"], state.reshuffle.signal() ? styles["on"] : undefined]}
-                role="switch"
-                aria-checked={state.reshuffle.signal() ? "true" : "false"}
-                onClick={() => void toggleReshuffle(state)}
-              />
             </div>
-            <div class={styles["row"]}>
-              <div>
-                <div class={styles["title"]}>{bankTitle(questionCount())}</div>
-                <div class={styles["desc"]}>{STR_BANK_DESC}</div>
+          </Show>
+          <Show when={data() !== null}>
+            <div class={styles["card"]}>
+              <div class={styles["row"]}>
+                <div>
+                  <div class={styles["title"]}>{STR_RESHUFFLE}</div>
+                  <div class={styles["desc"]}>{STR_RESHUFFLE_DESC}</div>
+                </div>
+                <button
+                  form=""
+                  class={[styles["switch"], state.reshuffle.signal() ? styles["on"] : undefined]}
+                  role="switch"
+                  aria-checked={state.reshuffle.signal() ? "true" : "false"}
+                  aria-label={STR_RESHUFFLE}
+                  disabled={state.isReshuffleBusy.signal()}
+                  onClick={() => void toggleReshuffle(state)}
+                />
               </div>
-              <button form="" class={styles["pill"]} onClick={() => goToRouteJig(editor, "QuestionBank")}>
-                {STR_EDIT_BANK}
-              </button>
-            </div>
-            <div class={styles["row"]}>
-              <div>
-                <div class={styles["title"]}>{STR_PER_ACTIVITY}</div>
-                <div class={styles["desc"]}>{STR_PER_ACTIVITY_DESC}</div>
+              <div class={styles["row"]}>
+                <div>
+                  <div class={styles["title"]}>{bankTitle(questionCount())}</div>
+                  <div class={styles["desc"]}>{STR_BANK_DESC}</div>
+                </div>
+                <button form="" class={styles["pill"]} onClick={() => goToRouteJig(editor, "QuestionBank")}>
+                  {STR_EDIT_BANK}
+                </button>
               </div>
-              <button form="" class={styles["pill"]} onClick={() => openFirstActivity(state)}>
-                {perPlaySummary(data())}
-                {STR_OPEN_ACTIVITY}
-              </button>
-            </div>
-            <div class={styles["row"]}>
-              <div>
-                <div class={styles["title"]}>{STR_SCORES}</div>
-                <div class={styles["desc"]}>{STR_SCORES_DESC}</div>
+              <div class={styles["row"]}>
+                <div>
+                  <div class={styles["title"]}>{STR_PER_ACTIVITY}</div>
+                  <div class={styles["desc"]}>{STR_PER_ACTIVITY_DESC}</div>
+                </div>
+                <button form="" class={styles["pill"]} onClick={() => openFirstActivity(state)}>
+                  {perPlaySummary(data())}
+                  {STR_OPEN_ACTIVITY}
+                </button>
               </div>
-              <span class={styles["onText"]}>{STR_ON}</span>
+              <div class={styles["row"]}>
+                <div>
+                  <div class={styles["title"]}>{STR_SCORES}</div>
+                  <div class={styles["desc"]}>{STR_SCORES_DESC}</div>
+                </div>
+                <span class={styles["onText"]}>{STR_ON}</span>
+              </div>
             </div>
-          </div>
+          </Show>
           <div class={styles["card"]}>
             <div class={styles["look"]}>
               <img data-shadow src={mediaUi(`theme/${theme().id}/bg.jpg`)} alt="" />
@@ -130,7 +154,6 @@ export function SettingsPage(props: SettingsPageProps): JSX.Element {
                 <div class={styles["desc"]}>
                   {data()?.bank.brief.theme === theme().themeId ? STR_PICKED_BY_AI : STR_THEME_FOR}
                   <span dir="auto">{data()?.settings.topic}</span>
-                  {usedBy(activityCount())}
                 </div>
               </div>
               <button form="" class={[styles["pill"], styles["navy"]]} onClick={() => openPicker(state)}>
@@ -141,10 +164,10 @@ export function SettingsPage(props: SettingsPageProps): JSX.Element {
           <Show when={(emitted(plays)?.length ?? 0) > 0}>
             <div class={styles["card"]}>
               <div class={styles["row"]} style={{ "border-bottom": "none", "padding-bottom": "0" }}>
-                <div class={styles["title"]}>{exampleTitle(HIGHLIGHT)}</div>
+                <div class={styles["title"]}>{exampleTitle(highlight(), state.reshuffle.signal())}</div>
               </div>
               <div class={styles["plays"]}>
-                <For each={emitted(plays)}>{(play, index) => <ExamplePlay play={play} number={index() + 1} highlight={HIGHLIGHT} />}</For>
+                <For each={emitted(plays)}>{(play, index) => <ExamplePlay play={play} number={index() + 1} highlight={highlight()} />}</For>
               </div>
             </div>
           </Show>

@@ -7,6 +7,7 @@ import type { AiCreatorJobId, AssetEditRoute, AssetType, Route, RouteAssetId } f
 import { panic, unwrapSome } from "../../../lib/crash";
 import { useFirebaseScreenshots } from "../../../lib/firebase-sdk";
 import { init } from "../../../lib/init";
+import { onWindowCapture } from "../../../lib/listen";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../../lib/routes";
 import { CrashBoundary } from "../../../ui/crash-boundary";
@@ -17,6 +18,7 @@ import { PageHeader } from "../../../ui/page-header/page-header";
 import { OldBuildLink } from "./edit/ai-panel/old-build-link";
 import { StartPage } from "./edit/ai-panel/start-page";
 import { AssetEdit } from "./edit/asset-edit";
+import { hasUnsavedBank } from "./edit/assess-review/question-bank";
 import { editedAsset } from "./edit/state";
 import { Gallery } from "./gallery/gallery";
 import { Studio } from "./studio/studio";
@@ -62,6 +64,14 @@ export function AssetEditRouter(): JSX.Element {
     const isSameEditor = before?.edit !== undefined && JSON.stringify(before.edit.assetId) === JSON.stringify(next.edit?.assetId);
     return isSameEditor ? before : next;
   });
+  // The questions that a teacher left unsaved are still there on every page here, but not after a reload.
+  onWindowCapture(
+    "beforeunload",
+    (event) => {
+      if (hasUnsavedBank()) event.preventDefault();
+    },
+    { passive: false },
+  );
   return (
     <main>
       <Switch>

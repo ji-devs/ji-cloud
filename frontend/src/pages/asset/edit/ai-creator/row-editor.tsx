@@ -2,7 +2,7 @@
 // Consumer: brief-row.tsx. Cases: brief-panel.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Switch } from "solid-js";
-import { emitted, routedMemo } from "../../../../lib/routed";
+import { emitted, routedMemo, routedOnSettled } from "../../../../lib/routed";
 import { MAX_QUESTION_COUNT, MIN_QUESTION_COUNT } from "./brief";
 import type { BriefRow } from "./brief-rows";
 import styles from "./brief-panel.module.css";
@@ -14,13 +14,16 @@ const MAX_TOPIC_LENGTH = 200;
 
 export interface RowEditorProps {
   readonly row: BriefRow;
+  readonly isBusy: boolean;
   readonly onCancel: () => void;
   /** One value, or the ticked ones. */
   readonly onSave: (values: readonly string[]) => void;
 }
 
 export function RowEditor(props: RowEditorProps): JSX.Element {
+  let form: HTMLFormElement | undefined;
   let field: HTMLInputElement | HTMLSelectElement | undefined;
+  routedOnSettled(() => form?.querySelector<HTMLElement>("input, select")?.focus());
   // Every turn makes new rows. Only another value is written, so what is being typed stays when the brief keeps its own.
   const value = routedMemo(() => props.row.value);
 
@@ -43,9 +46,11 @@ export function RowEditor(props: RowEditorProps): JSX.Element {
     <form
       data-shadow
       class={styles["editor"]}
+      ref={(element) => (form = element)}
       onClick={(event) => event.stopPropagation()}
       onSubmit={(event) => {
         event.preventDefault();
+        if (props.isBusy) return;
         const values = read(event.currentTarget);
         if (values !== undefined) props.onSave(values);
       }}
@@ -101,7 +106,7 @@ export function RowEditor(props: RowEditorProps): JSX.Element {
         <button class={[styles["button"], styles["cancel"]]} type="button" onClick={() => props.onCancel()}>
           {STR_CANCEL}
         </button>
-        <button data-testid="aiBoundary.briefSave" class={styles["button"]} type="submit">
+        <button data-testid="aiBoundary.briefSave" class={styles["button"]} type="submit" disabled={props.isBusy}>
           {STR_SAVE}
         </button>
       </div>

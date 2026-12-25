@@ -163,9 +163,14 @@ function PublishedFilter(props: { state: GalleryState }): JSX.Element {
 function GalleryCard(props: { state: GalleryState; asset: Asset }): JSX.Element {
   const id = (): AssetId => assetId(props.asset);
   // The listener is in the capture phase, so it also sees the clicks in the card's menu, which open nothing.
-  const cardClicked = ({ target }: Event): void => {
+  // The page is not loaded again, so what waits unsaved in the editor is still there.
+  const cardClicked = (event: MouseEvent): void => {
+    const { target } = event;
     if (target instanceof Element && target.closest('[data-slot="menu"]') !== null) return;
     analyticsEvent("Asset Gallery Edit", { "Asset ID": assetIdUuid(id()) });
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goToUrl(editUrl(id()));
   };
   return (
     <a
@@ -173,7 +178,7 @@ function GalleryCard(props: { state: GalleryState; asset: Asset }): JSX.Element 
       data-testid="gallery.card"
       data-asset-id={assetIdUuid(id())}
       href={editUrl(id())}
-      ref={onCapture("click", cardClicked)}
+      ref={onCapture("click", cardClicked, { passive: false })}
     >
       <AssetCard asset={props.asset} bottomIndicator="Status" dense menu={<CardMenu state={props.state} asset={props.asset} />} />
     </a>

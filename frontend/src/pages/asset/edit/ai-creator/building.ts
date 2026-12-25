@@ -10,6 +10,7 @@ import { refreshUser } from "../../../../lib/auth";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../lib/side-effect-status-code";
 import { DEBUG_JOB_ID, debugStatus } from "./debug";
+import { plural } from "./lines";
 import { loadJobSummary, removeJobSummary } from "./session";
 
 /** The pause when a call changed nothing, because another tab holds the job (building.rs:179-182). */
@@ -18,9 +19,10 @@ const PAUSE_MS = 2000;
 const DEBUG_CALL_MS = 600;
 const DEBUG_MIN_QUESTIONS = 5;
 
-/** Without a summary (another tab, or an older build) the page knows nothing about the brief. */
-// Legacy behavior: it then counts 0 questions until the first answer, says "Plan the questions" for a lesson too
-// (building.rs:111-125, PB-Q-ai-creator-16).
+/** The code of a build that can only start again. */
+export const GAVE_UP = "gave_up";
+
+/** Without a summary (another tab, or an older build) the page knows nothing about the brief until the first answer. */
 const NO_SUMMARY: AiCreatorJobSummary = { topic: "", age: "", count: 0, from_lesson: false, activities: 0, brief: null };
 
 /** What the panel does next: the questions are ready to check, the JIG is built, or the teacher starts over. */
@@ -66,16 +68,16 @@ async function debugCall(state: BuildingState, advance: boolean): Promise<BuildS
   return status;
 }
 
-/** fetch: undefined when there is no usable answer. */
+/** fetch: a build that is not there has stopped for good; undefined when there is no usable answer. */
 async function call(state: BuildingState, advance: boolean): Promise<BuildStatus | undefined> {
   if (state.debug) return debugCall(state, advance);
   const { result, status } = await api.withAuthStatus(advance ? "ai_creator.Advance" : "ai_creator.GetBuildStatus", { ai_creator_job_id: state.jobId });
   await sideEffectStatusCode(status);
+  if (status === 404) return stopped(state, GAVE_UP);
   return result.ok ? result.value : undefined;
 }
 
 /** run_on_load: where the build is, then on with it unless it has stopped. */
-// Legacy behavior: a build that is not found is asked for twice (building.rs:290-302, PB-Q-ai-creator-28).
 export async function openBuilding(state: BuildingState): Promise<void> {
   const status = await call(state, false);
   if (status !== undefined) {
@@ -86,15 +88,14 @@ export async function openBuilding(state: BuildingState): Promise<void> {
 }
 
 /** run, also "Finish the rest". */
-// Legacy behavior: a build that is resumed still says that it has stopped until the first answer
-// (building.rs:153-171,285-292, PB-Q-ai-creator-29).
 export async function advanceUntilDone(state: BuildingState): Promise<void> {
   if (state.busy.replace(true)) return;
+  state.status.update((status) => status && { ...status, error: null });
   let previous: BuildStatus | undefined;
   for (;;) {
     const status = await call(state, true);
     if (status === undefined) {
-      state.status.set(stoppedByNetwork(state));
+      state.status.set(stopped(state, "network"));
       break;
     }
     if (state.hasLeft) break;
@@ -119,10 +120,10 @@ function isSameStatus(a: BuildStatus, b: BuildStatus): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Without any status yet, the counts are the debug build's. */
-function stoppedByNetwork(state: BuildingState): BuildStatus {
-  const last = state.status.get() ?? debugStatus(0, state.summary.count, false);
-  return { ...last, error: { code: "network", saved_count: last.questions_written } };
+/** Without any status yet, nothing is written. */
+function stopped(state: BuildingState, code: string): BuildStatus {
+  const last = state.status.get() ?? { ...debugStatus(0, state.summary.count, false), pages: null, activities: state.summary.activities };
+  return { ...last, error: { code, saved_count: last.questions_written } };
 }
 
 /** finish */
@@ -136,7 +137,6 @@ async function finish(state: BuildingState): Promise<void> {
 }
 
 /** cancel: gives up the build; its JIG is an ordinary empty JIG again. False when that failed. */
-// Legacy behavior: the summary of this build stays in the session storage (building.rs:216-228, PB-Q-ai-creator-17).
 export async function cancelBuild(state: BuildingState): Promise<boolean> {
   if (state.debug) return true;
   state.busy.set(true);
@@ -144,7 +144,9 @@ export async function cancelBuild(state: BuildingState): Promise<boolean> {
   state.busy.set(false);
   state.event.set(null);
   // 404: given up already.
-  return result.ok || status === 404;
+  const isGivenUp = result.ok || status === 404;
+  if (isGivenUp) removeJobSummary(state.jobId);
+  return isGivenUp;
 }
 
 /** jig_of: the JIG of a job; undefined when there is none, or it is another user's. */
@@ -155,29 +157,41 @@ export async function jigOfBuild(jobId: AiCreatorJobId): Promise<JigId | undefin
 
 // ---------- what the card shows ----------
 
+const STR_RESUMED = "About a minute. You can leave — it will be in My JIGs.";
+const STR_NOTHING_SAVED = "Something went wrong while building.";
 const STR_KICKER = "ASSESS & REVIEW";
 const STR_READ_LESSON = "Read your lesson";
 const STR_PLAN_QUESTIONS = "Plan the questions";
 const STR_WRITE = "Write the question bank";
 const STR_CHECK = "Check every answer is correct and clear";
+const STR_BUILD_JIG = "Build the JIG";
 const STR_MAKE = "Make what each activity needs";
 
 export function kicker({ topic, age }: AiCreatorJobSummary): string {
   return [STR_KICKER, topic.toUpperCase(), age.toUpperCase()].filter((part) => part !== "").join(" · ");
 }
 
+/** The pages of a lesson are known from the status too. */
+function isFromLesson(summary: AiCreatorJobSummary, status: BuildStatus | null): boolean {
+  return summary.from_lesson || (status?.pages ?? null) !== null;
+}
+
 export function buildText(summary: AiCreatorJobSummary, status: BuildStatus | null): string {
   if (status !== null && status.error !== null) {
-    return `Something went wrong while building, so I've saved what's done: **${status.error.saved_count} of ${status.total} questions**.`;
+    const saved = status.error.saved_count;
+    return saved === 0 ? STR_NOTHING_SAVED : `Something went wrong while building, so I've saved what's done: **${saved} of ${plural(status.total, "question", "questions")}**.`;
   }
   const count = status?.total ?? summary.count;
-  const source = summary.from_lesson ? ", written from your lesson" : "";
-  return `About a minute for ${count} questions${source}. You can leave — it will be in My JIGs.`;
+  if (count === 0) return STR_RESUMED;
+  const source = isFromLesson(summary, status) ? ", written from your lesson" : "";
+  return `About a minute for ${plural(count, "question", "questions")}${source}. You can leave — it will be in My JIGs.`;
 }
 
 export function savedNote(status: BuildStatus | null): string {
   const error = status?.error ?? null;
-  return error === null ? "" : `The ${error.saved_count} questions are saved in My JIGs as a draft, so nothing is lost if you leave.`;
+  if (error === null || error.saved_count === 0) return "";
+  const saved = error.saved_count === 1 ? "The question is" : `The ${error.saved_count} questions are`;
+  return `${saved} saved in My JIGs as a draft, so nothing is lost if you leave.`;
 }
 
 /** How far the build is, from 0 to 1. */
@@ -206,24 +220,25 @@ export interface BuildStep {
 
 const DONE_STEP = 6;
 
-// Legacy behavior: "1 pages" and "1 activities" (building.rs:391,403, PB-Q-ai-creator-13).
 export function buildSteps(summary: AiCreatorJobSummary, status: BuildStatus | null): readonly BuildStep[] {
   const current = status === null ? 1 : status.done ? DONE_STEP : status.step;
   const total = status?.total ?? summary.count;
   const written = status?.questions_written ?? 0;
   const pages = status?.pages ?? null;
+  const activities = status?.activities || summary.activities;
+  const outOf = (count: number): string => (total === 0 ? "" : `${count} of ${total}`);
   const rows: readonly (readonly [label: string, meta: string])[] = [
-    [summary.from_lesson ? STR_READ_LESSON : STR_PLAN_QUESTIONS, pages === null ? "" : `${pages} pages`],
-    [STR_WRITE, `${written} of ${total}`],
-    [STR_CHECK, `${status?.questions_checked ?? 0} of ${total}`],
+    [isFromLesson(summary, status) ? STR_READ_LESSON : STR_PLAN_QUESTIONS, pages === null ? "" : plural(pages, "page", "pages")],
+    [STR_WRITE, outOf(written)],
+    [STR_CHECK, outOf(status?.questions_checked ?? 0)],
     [STR_MAKE, ""],
-    [`Build the JIG with a cover and ${status?.activities || summary.activities} activities`, ""],
+    [activities === 0 ? STR_BUILD_JIG : `Build the JIG with a cover and ${plural(activities, "activity", "activities")}`, ""],
   ];
   return rows.map(([label, meta], at) => {
     const step = at + 1;
     if (step < current) return { label, state: "done", meta };
     if (step > current) return { label, state: "waiting", meta: "" };
     if ((status?.error ?? null) === null) return { label, state: "current", meta };
-    return { label, state: "error", meta: `stopped at ${written} of ${total}` };
+    return { label, state: "error", meta: total === 0 ? "" : `stopped at ${written} of ${total}` };
   });
 }

@@ -10,8 +10,8 @@ use shared::domain::{
     },
     module::{
         body::{card_quiz, Body},
-        LiteModule, ModuleBody, ModuleCreateRequest, ModuleKind, ModuleResponse,
-        ModuleUpdateRequest,
+        LiteModule, ModuleBody, ModuleCreateRequest, ModuleDeleteRequest, ModuleKind,
+        ModuleResponse, ModuleUpdateRequest,
     },
 };
 use sqlx::{
@@ -216,6 +216,40 @@ async fn bank_modules_guard_and_publish(
     assert_eq!(content.base.pairs.len(), 10);
     assert_eq!(content.base.question_ids.len(), 10);
     assert_eq!(content.player_settings.n_rounds, 7);
+
+    // A copy of the activity keeps its settings, with the questions of the bank.
+    let mut copied = content.clone();
+    copied.base.pairs.truncate(2);
+    copied.base.question_ids.truncate(2);
+    let resp = client
+        .post(&format!("http://0.0.0.0:{port}/v1/module/draft"))
+        .login()
+        .json(&ModuleCreateRequest {
+            parent_id: AssetId::JigId(JigId(Uuid::parse_str(JIG)?)),
+            body: ModuleBody::CardQuiz(card_quiz::ModuleData {
+                content: Some(copied),
+            }),
+        })
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::CREATED);
+    let copy: LiteModule = resp.json().await?;
+    assert!(copy.is_complete);
+    let content = get_card_quiz(&client, port, &copy).await?;
+    assert_eq!(content.base.pairs.len(), 10);
+    assert_eq!(content.player_settings.n_rounds, 7);
+    client
+        .delete(&format!(
+            "http://0.0.0.0:{port}/v1/module/draft/{}",
+            copy.id.0
+        ))
+        .login()
+        .json(&ModuleDeleteRequest {
+            parent_id: AssetId::JigId(JigId(Uuid::parse_str(JIG)?)),
+        })
+        .send()
+        .await?
+        .error_for_status()?;
 
     // The bank GET lists the activity with its per-play count.
     let got: QuestionBankResponse = client

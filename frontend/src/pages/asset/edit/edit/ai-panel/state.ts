@@ -6,12 +6,14 @@
 import type { AiCreatorJobId, JigEditRoute, JigId } from "../../../../../contract/index";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { goTo, replaceWith } from "../../../../../lib/routes";
+import { error } from "../../../../../ui/toasts/toasts";
 import { cancelBuild, createBuilding, type BuildingState } from "../../ai-creator/building";
+import { loadBrief } from "../../ai-creator/session";
 import { createAiCreator, createChatForJig, forgetChat, keptChat, type AiCreatorState } from "../../ai-creator/state";
 import { restartChat } from "../../ai-creator/turns";
 import { goToRouteJig, loadJig } from "../actions";
 import { createQuestionBank, showUnavailable, type QuestionBankState } from "../assess-review/question-bank";
-import { loadDraftBank, refreshEditor } from "../assess-review/requests";
+import { loadDraftBank, refreshEditor, STR_UNAVAILABLE } from "../assess-review/requests";
 import { getPlayerOptions } from "../sidebar/jig/actions";
 import { jigEditRoute, type AssetEditState } from "../state";
 
@@ -62,7 +64,15 @@ export async function loadPanel(state: AiPanelState): Promise<void> {
   }
   const jig = await loadJig(editor.deps.client, jigId);
   if (jig.ok && jig.value.jigData.modules.length > 0) replaceWith({ Asset: { Edit: { Jig: [jigId, "Landing"] } } });
-  else if (!isKept) showChat(state, createChatForJig(jigId));
+  else if (!isKept) showChat(state, resumeChat(jigId));
+}
+
+/** The chat of an empty JIG, from the brief that it had before the page was loaded again. */
+function resumeChat(jigId: JigId): AiCreatorState {
+  const brief = loadBrief(jigId);
+  const chat = createChatForJig(jigId);
+  restartChat(chat, brief ?? null);
+  return chat;
 }
 
 /**
@@ -85,6 +95,14 @@ function build(state: AiPanelState, jobId: AiCreatorJobId): void {
   forgetChat();
   if (!state.debug) state.editor.aiUnfinished.setNeq(true);
   state.stage.set({ kind: "Building", building: createBuilding(jobId) });
+}
+
+/** While a build starts, the panel stays over every page of the editor, as it does over an unfinished one. */
+export function onBuildStarting(state: AiPanelState, chat: AiCreatorState, isStarting: boolean): void {
+  const { aiUnfinished } = state.editor;
+  if (state.jigId === null || chat.started.get() !== null) return;
+  if (!isStarting && aiUnfinished.get()) stayOpen(state);
+  aiUnfinished.setNeq(isStarting);
 }
 
 /** on_started: the chat started a build. */
@@ -115,8 +133,6 @@ export function reviewQuestions(state: AiPanelState, building: BuildingState): v
 }
 
 /** start_again: gives up the build and goes back to the chat, with the same brief. */
-// Legacy behavior: on the card of a build that cannot be given up nothing says so (edit/ai_panel.rs:156-161,
-// PB-T117-start-again-silent).
 export async function startAgain(state: AiPanelState, building: BuildingState): Promise<void> {
   const { editor, jigId, stage } = state;
   let brief = building.summary.brief;
@@ -128,6 +144,7 @@ export async function startAgain(state: AiPanelState, building: BuildingState): 
   if (!(await cancelBuild(building))) {
     const current = stage.get();
     if (current.kind === "Review") showUnavailable(current.bank);
+    else error(STR_UNAVAILABLE);
     return;
   }
   if (jigId !== null) await refreshEditor(editor, []);

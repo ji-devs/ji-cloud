@@ -65,6 +65,15 @@ export function Sidebar(props: SidebarProps): JSX.Element {
       collapsed.setNeq(false);
     },
   );
+  let seenPublishRequests = editor.publishRequests.get();
+  routedEffect(
+    () => editor.publishRequests.signal(),
+    (requests) => {
+      if (requests === seenPublishRequests) return;
+      seenPublishRequests = requests;
+      onPublishClick(sidebar);
+    },
+  );
 
   const rows = routedMemo<readonly SpotState[]>((previous) => rebuildRows(sidebar, previous, editor.spots.signal()));
   const isAssessReview = routedMemo(() => asset.kind === "jig" && asset.assessReview.signal() !== null);

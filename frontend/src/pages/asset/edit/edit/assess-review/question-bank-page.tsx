@@ -2,8 +2,8 @@
 // elements/src/entry/asset/edit/assess-review/bank.ts). Consumers: ../edit-main.tsx, ../ai-panel/ai-panel.tsx. Cases: assess-review.test.ts,
 // question-bank-page.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, Show } from "solid-js";
-import type { QuestionId } from "../../../../../contract/index";
+import { For, Show } from "solid-js";
+import { onWindowCapture } from "../../../../../lib/listen";
 import { emitted, routedMemo, routedOnCleanup, routedOnSettled } from "../../../../../lib/routed";
 import { AudioInput } from "../../../../../module/systems/audio-input/audio-input";
 import { ModalConfirm } from "../../../../../ui/modal-confirm/modal-confirm";
@@ -15,17 +15,22 @@ import {
   bankNotice,
   bankReady,
   bankRows,
+  cancelEdit,
   deleteRow,
   dropWordPuzzles,
+  editRow,
+  finishEdit,
   hasChanges,
+  isUnsaved,
   kicker,
+  leaveQuestionBank,
   loadBank,
   regenerate,
   saveBank,
-  saveRow,
   shorten,
   sourceLine,
   toggleVoiceover,
+  typeInRow,
   type BankRow,
   type QuestionBankState,
 } from "./question-bank";
@@ -55,6 +60,8 @@ const STR_REVIEW_HEADING = "Check your questions";
 const STR_BACK = "Back to the brief";
 const STR_CREATE = "Create modules";
 const STR_CREATE_TITLE = "Make the modules from these questions";
+const STR_LOAD_FAILED = "The questions couldn't be loaded. Check your connection and try again.";
+const STR_TRY_AGAIN = "Try again";
 const STR_CONFIRM_TITLE = "Go back to the brief?";
 const STR_CONFIRM_TEXT = "These questions will be deleted. I'll write new ones from your brief.";
 const STR_CONFIRM_KEEP = "Keep these questions";
@@ -74,13 +81,20 @@ export function QuestionBankPage(props: QuestionBankPageProps): JSX.Element {
   const { review } = state;
   const isReview = review !== undefined;
   routedOnSettled(() => void loadBank(state));
-  // Legacy behavior: a recording is dropped, and the microphone is not let go of (assess_review.rs:630, PB-Q-assess-review-33).
-  routedOnCleanup(() => state.voiceover.set(null));
-  const [editing, setEditing] = createSignal<QuestionId | null>(null);
+  routedOnCleanup(() => leaveQuestionBank(state));
+  // The browser asks before a refresh or a closed tab loses anything.
+  onWindowCapture(
+    "beforeunload",
+    (event) => {
+      if (isUnsaved(state)) event.preventDefault();
+    },
+    { passive: false },
+  );
 
-  const rows = routedMemo(() => bankRows(isReview, state.rows.signal(), state.data.signal(), state.wordPuzzlesDropped.signal()));
-  const notice = routedMemo(() => bankNotice(isReview, state.rows.signal(), state.data.signal(), state.wordPuzzlesDropped.signal()));
-  const dirty = routedMemo(() => hasChanges(state.rows.signal(), state.data.signal()));
+  const isLoaded = () => state.data.signal() !== null;
+  const rows = routedMemo(() => bankRows(isReview, state.rows.signal(), state.data.signal()));
+  const notice = routedMemo(() => bankNotice(isReview, state.rows.signal(), state.data.signal()));
+  const dirty = routedMemo(() => hasChanges(state.rows.signal(), state.data.signal(), state.forms.signal()));
   const all = (): readonly BankRow[] => emitted(rows) ?? [];
   const shown = () => (state.showAll.signal() ? all() : all().slice(0, FIRST_ROWS));
   const proposals = () => all().filter((row) => row.proposal !== null).length;
@@ -95,29 +109,35 @@ export function QuestionBankPage(props: QuestionBankPageProps): JSX.Element {
     </Show>
   );
   const hasRecorder = (row: BankRow): boolean => state.voiceover.signal()?.id === row.id;
-  // A new row opens its form by itself, unless another one is open.
-  const isEditing = (row: BankRow): boolean => editing() === row.id || (row.isNew && editing() === null && row.question === "");
 
   return (
     <span class={[vars["vars"], styles["host"]]} data-component="QuestionBankPage" data-slot="main">
       <div class={styles["card"]}>
         <header>
           <div>
-            <div class={styles["kicker"]}>{kicker(isReview, state.rows.signal())}</div>
+            <div class={styles["kicker"]}>{kicker(isReview, state.rows.signal(), isLoaded())}</div>
             <h1 dir="auto">{isReview ? STR_REVIEW_HEADING : state.editor.jig.displayName.signal()}</h1>
             <div class={styles["sub"]}>
               <RichText text={sourceLine(state.data.signal())} />
             </div>
           </div>
           <div class={styles["actions"]}>
-            <button form="" class={styles["pill"]} disabled={busy() || all().length >= MAX_ROWS} onClick={() => addRow(state)}>
+            <button form="" class={styles["pill"]} disabled={busy() || !isLoaded() || all().length >= MAX_ROWS} onClick={() => addRow(state)}>
               {STR_ADD}
             </button>
-            <button form="" class={styles["pill"]} disabled={busy()} onClick={() => void regenerate(state, null)}>
+            <button form="" class={styles["pill"]} disabled={busy() || !isLoaded()} onClick={() => void regenerate(state, null)}>
               {STR_REGENERATE_ALL}
             </button>
           </div>
         </header>
+        <Show when={state.isLoadFailed.signal()}>
+          <div class={styles["notice"]} role="alert">
+            <span>{STR_LOAD_FAILED}</span>
+            <button form="" class={styles["pill"]} onClick={() => void loadBank(state)}>
+              {STR_TRY_AGAIN}
+            </button>
+          </div>
+        </Show>
         <Show when={(emitted(notice)?.text ?? "") !== ""}>
           <div class={styles["notice"]}>
             <span>
@@ -158,27 +178,22 @@ export function QuestionBankPage(props: QuestionBankPageProps): JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {/* By place, not by row: a change of the rows leaves what is typed in the open form. */}
+            {/* By place, not by row: a change of the rows leaves the open form as it is. */}
             <For each={shown()} keyed={false}>
               {(row, index) => (
                 <>
                   <QuestionBankRow
                     row={row()}
                     number={index + 1}
-                    editing={isEditing(row())}
+                    form={state.forms.signal().get(row().id)}
                     busy={busy()}
                     voiceoverOpen={hasRecorder(row())}
                     onVoiceover={() => toggleVoiceover(state, row().id)}
-                    onEdit={() => setEditing(row().id)}
-                    onCancelEdit={() => setEditing(null)}
-                    onSave={(edited) => {
-                      setEditing(null);
-                      saveRow(state, row().id, edited);
-                    }}
-                    onDelete={() => {
-                      setEditing(null);
-                      deleteRow(state, row().id);
-                    }}
+                    onEdit={() => editRow(state, row())}
+                    onType={(typed) => typeInRow(state, row().id, typed)}
+                    onCancelEdit={() => cancelEdit(state, row().id)}
+                    onDone={() => finishEdit(state, row().id)}
+                    onDelete={() => deleteRow(state, row().id)}
                     onRegenerate={() => void regenerate(state, row().id)}
                     onAnswer={(answer) => answerProposal(state, answer, row().id)}
                   />

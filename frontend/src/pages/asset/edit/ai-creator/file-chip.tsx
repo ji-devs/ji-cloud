@@ -11,7 +11,7 @@ const STR_FILE_ICON = "📄 ";
 export function FileChip(props: { readonly file: File }): JSX.Element {
   const root = hostAttrs("AiCreatorFileChip", styles["host"], () => ({ "data-testid": "aiBoundary.fileChip" }));
   return (
-    <span {...root}>
+    <span {...root} data-refused={props.file.error === "" ? undefined : ""}>
       {STR_FILE_ICON}
       <span dir="auto">{props.file.name}</span>
       <Show when={props.file.error !== ""}>

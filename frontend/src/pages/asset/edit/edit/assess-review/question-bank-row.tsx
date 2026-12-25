@@ -2,14 +2,14 @@
 // recorder under it (elements/src/entry/asset/edit/assess-review/bank.ts, renderRow and renderVoiceover). Consumer: question-bank-page.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { emitted, routedMemo } from "../../../../../lib/routed";
 import { MAX_ANSWER_CHARS, MAX_QUESTION_CHARS } from "../../../../../lib/assess-review";
-import type { BankRow, QuestionAnswer } from "./question-bank";
+import type { BankRow, QuestionAnswer, RowForm } from "./question-bank";
 import styles from "./question-bank.module.css";
 
 const STR_QUESTION = "Question";
 const STR_ANSWER = "Answer";
 const STR_DONE = "Done";
+const STR_NEEDS_BOTH = "Fill in both the question and the answer.";
 const STR_CANCEL = "Cancel";
 const STR_DELETE = "Delete";
 const STR_FROM = "From: ";
@@ -29,13 +29,15 @@ const STR_EDIT_ICON = "✎";
 export interface QuestionBankRowProps {
   readonly row: BankRow;
   readonly number: number;
-  readonly editing: boolean;
+  /** The open form of the row. */
+  readonly form: RowForm | undefined;
   readonly busy: boolean;
   /** Whether the voiceover recorder shows under the row. */
   readonly voiceoverOpen: boolean;
   readonly onEdit: () => void;
+  readonly onType: (typed: Partial<QuestionAnswer>) => void;
   readonly onCancelEdit: () => void;
-  readonly onSave: (edited: QuestionAnswer) => void;
+  readonly onDone: () => void;
   readonly onDelete: () => void;
   readonly onRegenerate: () => void;
   readonly onVoiceover: () => void;
@@ -43,15 +45,9 @@ export interface QuestionBankRowProps {
 }
 
 export function QuestionBankRow(props: QuestionBankRowProps): JSX.Element {
-  // Memos, so that a new row object with the same texts does not write the fields again over what is typed in them.
-  const savedQuestion = routedMemo(() => props.row.question);
-  const savedAnswer = routedMemo(() => props.row.answer);
-  let question: HTMLInputElement | undefined;
-  let answer: HTMLInputElement | undefined;
   const submit = (event: SubmitEvent): void => {
     event.preventDefault();
-    const edited = { question: question?.value.trim() ?? "", answer: answer?.value.trim() ?? "" };
-    if (edited.question !== "" && edited.answer !== "") props.onSave(edited);
+    props.onDone();
   };
   const proposal = () => props.row.proposal;
   const isRecorded = () => props.row.audio !== null;
@@ -66,7 +62,7 @@ export function QuestionBankRow(props: QuestionBankRowProps): JSX.Element {
   );
   return (
     <Show
-      when={props.editing}
+      when={props.form !== undefined}
       fallback={
         <tr class={proposal() === null ? undefined : styles["proposal"]}>
           <td class={styles["num"]}>{props.number}</td>
@@ -134,16 +130,28 @@ export function QuestionBankRow(props: QuestionBankRowProps): JSX.Element {
         <td class={styles["num"]}>{props.number}</td>
         <td colspan="4">
           <form data-shadow class={styles["edit"]} onSubmit={submit}>
-            <input data-shadow ref={(input) => { question = input; }} dir="auto" maxlength={MAX_QUESTION_CHARS} placeholder={STR_QUESTION} value={emitted(savedQuestion)} />
             <input
               data-shadow
-              ref={(input) => { answer = input; }}
+              dir="auto"
+              maxlength={MAX_QUESTION_CHARS}
+              placeholder={STR_QUESTION}
+              aria-label={STR_QUESTION}
+              value={props.form?.question ?? ""}
+              onInput={(event) => props.onType({ question: event.currentTarget.value })}
+            />
+            <input
+              data-shadow
               dir="auto"
               maxlength={MAX_ANSWER_CHARS}
               placeholder={STR_ANSWER}
-              value={emitted(savedAnswer)}
+              aria-label={STR_ANSWER}
+              value={props.form?.answer ?? ""}
+              onInput={(event) => props.onType({ answer: event.currentTarget.value })}
               style={{ "margin-top": "6px" }}
             />
+            <Show when={props.form?.isRefused === true}>
+              <div class={styles["tooLong"]} role="alert">{STR_NEEDS_BOTH}</div>
+            </Show>
             <div class={styles["editActions"]}>
               <button class={styles["small"]} type="submit">
                 {STR_DONE}

@@ -37,7 +37,7 @@ function signIn(plan: "Free" | "Pro", counts: Partial<UserProfile>): void {
 
 beforeEach(async () => {
   stubBrowser();
-  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 0 }) } });
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
   for (const list of Object.values(page)) list.length = 0;
 });
 afterEach(unmountAll);
