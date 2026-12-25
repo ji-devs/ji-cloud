@@ -5,7 +5,6 @@
 // Cases: chat.test.ts.
 import type { AgeRangeId, AssessReviewBrief, ChatRequest, ChatResponse, ChatStep, ModuleKind } from "../../../../contract/index";
 import { api } from "../../../../lib/api";
-import { panic, REPANIC_MESSAGE } from "../../../../lib/crash";
 import { NEW_JIG } from "../../../../lib/asset";
 import { refreshUser } from "../../../../lib/auth";
 import { replaceWith } from "../../../../lib/routes";
@@ -82,8 +81,7 @@ interface Turn extends TurnOptions {
 export function send(state: AiCreatorState, text: string, options: TurnOptions): void {
   if (state.pending.get()) return;
   if (options.show && text !== "") pushUser(state, text);
-  if (state.lastTurn.isBorrowed) panic(REPANIC_MESSAGE);
-  state.lastTurn.sent = { text, typed: options.typed };
+  state.lastTurn = { text, typed: options.typed };
   const request: ChatRequest = { brief: state.brief.get(), messages: [...state.history], user_text: text, typed: options.typed };
   const turn: Turn = { ...options, request, step: state.step.get() };
   state.pending.set(true);
@@ -91,16 +89,9 @@ export function send(state: AiCreatorState, text: string, options: TurnOptions):
 }
 
 /** "Try again" */
-// Legacy behavior: it never sends anything. The borrow of the last turn lasts through the call of send, whose own borrow
-// panics (ai_creator/actions.rs:204,238-243, PB-Q-ai-creator-01). Nothing gives the borrow back after a panic, so in a
-// build that keeps the page no later turn is sent either (PB-Q-ai-creator-36).
 export function retry(state: AiCreatorState): void {
   const { lastTurn } = state;
-  if (lastTurn.sent === undefined) return;
-  lastTurn.isBorrowed = true;
-  send(state, lastTurn.sent.text, { typed: lastTurn.sent.typed, show: false });
-  // Reached only while a turn is out.
-  lastTurn.isBorrowed = false;
+  if (lastTurn !== undefined) send(state, lastTurn.text, { typed: lastTurn.typed, show: false });
 }
 
 /**
