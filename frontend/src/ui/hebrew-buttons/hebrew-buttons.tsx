@@ -28,7 +28,7 @@ const SEFARIA_IFRAME_WIDTH = 700;
 const DICTA_URL = "https://embed.dicta.org.il/";
 const DICTA_IFRAME_WIDTH = 550;
 /** px; leaves room for the popup's close button, which sticks out (hebrew_buttons/dom.rs:19-20). */
-const FIELD_MARGIN = 20;
+const POPUP_MARGIN = 20;
 
 /** Dispatched on the window when a helper is clicked (hebrew_buttons/state.rs:79). */
 const HEBREW_BUTTON_OPENED = "hebrew-button-opened";
@@ -73,7 +73,7 @@ export function HebrewButtons(props: HebrewButtonsProps): JSX.Element {
   const placement = (): PopupPlacement =>
     props.field === undefined
       ? { target: () => element, contentAnchor: "rt" }
-      : { target: () => props.field?.() ?? element, targetAnchor: "br", contentAnchor: "tr", marginX: FIELD_MARGIN, marginY: FIELD_MARGIN };
+      : { target: () => props.field?.() ?? element, targetAnchor: "br", contentAnchor: "tr", marginX: POPUP_MARGIN, marginY: POPUP_MARGIN };
   // Legacy behavior: components/src/hebrew_buttons/actions.rs:10-21 (PB-Q-text-17): the event closes this row's own popup
   // too, so a click on the open helper opens it again instead of closing it.
   const onActionClick = (popup: HebrewPopup): void => {
@@ -151,7 +151,7 @@ function Popup(props: { popup: HebrewPopup; placement: PopupPlacement; isAtField
   }
   const [src, width] = props.popup === "dicta" ? [DICTA_URL, DICTA_IFRAME_WIDTH] : [SEFARIA_URL, SEFARIA_IFRAME_WIDTH];
   return (
-    <OverlayContent {...props.placement}>
+    <OverlayContent marginX={POPUP_MARGIN} marginY={POPUP_MARGIN} {...props.placement}>
       <HebrewInputsClosablePopup onClose={props.onClose} host={host()}>
         <HebrewInputsIframe src={src} width={width} />
       </HebrewInputsClosablePopup>

@@ -33,3 +33,9 @@ it("limits the size where neither side has room", () => {
   // Below has more room (450 px): the overlay stays there and scrolls.
   expect(place(new DOMRect(0, 300, 100, 50), 60, 700, "left-in", "bottom-out")).toEqual({ top: "350px", left: "0px", maxHeight: "450px", maxWidth: "1000px" });
 });
+
+it("moves an overlay along its anchor to where the window has room, and limits it to the window", () => {
+  const anchor = new DOMRect(0, 600, 100, 50);
+  expect(place(anchor, 60, 700, "right-out", "top-in")).toEqual({ top: "8px", left: "100px", maxHeight: "784px", maxWidth: "900px" });
+  expect(place(anchor, 60, 900, "right-out", "top-in")).toEqual({ top: "8px", left: "100px", maxHeight: "784px", maxWidth: "900px" });
+});

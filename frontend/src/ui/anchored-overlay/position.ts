@@ -5,6 +5,9 @@
 export type PositionX = "left-out" | "right-out" | "left-in" | "right-in" | "center";
 export type PositionY = "top-out" | "bottom-out" | "top-in" | "bottom-in" | "center";
 
+/** px kept free above and below an overlay that is moved along its anchor. */
+const WINDOW_MARGIN = 8;
+
 type PlaceAt = "either" | "before" | "after";
 
 const FLIPPED_X: Readonly<Record<PositionX, PositionX>> = {
@@ -83,12 +86,14 @@ export function placeOverlay(anchorElement: HTMLElement, overlayElement: HTMLEle
   const y = extendsTo(wantedY, fitY.side) ? wantedY : FLIPPED_Y[wantedY];
 
   const left = leftOf(x, anchor, overlay);
-  overlayElement.style.setProperty("top", `${topOf(y, anchor, overlay)}px`);
+  // An overlay that lies along its anchor needs the room of neither side alone: it moves up as far as it has to.
+  const isAlong = y === "top-in" || y === "bottom-in";
+  const lowest = window.innerHeight - overlay.height - WINDOW_MARGIN;
+  const top = isAlong && fitY.scrollbar ? Math.max(WINDOW_MARGIN, Math.min(topOf(y, anchor, overlay), lowest)) : topOf(y, anchor, overlay);
+  overlayElement.style.setProperty("top", `${top}px`);
   overlayElement.style.setProperty("left", `${left}px`);
   if (fitX.scrollbar || fitY.scrollbar) {
-    // Legacy behavior: top-in takes the space above the anchor although it extends down
-    // (anchored-overlay.ts:343-349, PB-Q-_shared-chrome-56).
-    const maxHeight = y === "top-in" || y === "top-out" ? space.top : space.bottom;
+    const maxHeight = isAlong ? window.innerHeight - (fitY.scrollbar ? top : WINDOW_MARGIN) - WINDOW_MARGIN : y === "top-out" ? space.top : space.bottom;
     overlayElement.style.setProperty("max-height", `${maxHeight}px`);
     overlayElement.style.setProperty("max-width", `${window.innerWidth - left}px`);
   }
