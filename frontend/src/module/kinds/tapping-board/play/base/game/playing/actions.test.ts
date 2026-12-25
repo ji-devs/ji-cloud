@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 import type { PlaySettingsNext, Trace } from "../../../../../../../contract/index";
 import { onFadeEnded } from "../../../../../../systems/traces/bubble/actions";
-import { activity, AUDIO, ellipse } from "../../testing";
+import { activity, AUDIO, defaultContent, ellipse } from "../../testing";
 import { createGame } from "../state";
 import { select } from "./actions";
 import { createPlayState, type PlayState } from "./state";
@@ -29,6 +29,17 @@ it("highlights the tapped area until it has said what it has to say", () => {
   select(state, 1);
   end(state, 1);
   expect(isOver(state)).toBe(false);
+});
+
+it("hears no tap while the instructions are shown", () => {
+  const board = defaultContent("Words").base;
+  const state = createPlayState(createGame(activity({ traces: [SPEAKING], base: { ...board, instructions: { text: "Look", audio: null } } })));
+  state.game.base.playPhase.set("PreStart");
+  select(state, 0);
+  expect(highlighted(state)).toEqual([]);
+  state.game.base.playPhase.set("Playing");
+  select(state, 0);
+  expect(highlighted(state)).toEqual([0]);
 });
 
 it("silences the area tapped before, which then never ends", () => {

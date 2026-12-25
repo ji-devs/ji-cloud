@@ -3,8 +3,7 @@
 // Owns: what a bubble shows and when it counts as ended. Consumers: the players and editors of Tapping Board and Find
 // Answer. Cases: bubble.test.tsx.
 //
-// Legacy behavior: components/src/traces/bubble/state.rs:90-106 (PB-Q-tapping-board-09): a bubble whose component goes
-// away early stays set, and shows and sounds again when its place is shown again.
+// A bubble whose component goes away early stays set, and would show and sound again: its owner takes it away.
 import type { Audio } from "../../../../contract/index";
 import type { AudioHandle } from "../../../../lib/audio/index";
 import type { Bounds } from "../../../../lib/math/bounds";

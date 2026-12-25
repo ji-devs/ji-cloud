@@ -18,9 +18,9 @@ export function item(label: string, changes: Partial<TraceItem> = {}): TraceItem
   return { ...newItem(`id-${label}`, label, [LINE], 160), ...changes };
 }
 
-export function createTestBase(content: Partial<TracingContent> | null = {}, step: Step = "Two") {
+export function createTestBase(content: Partial<TracingContent> = {}, step: Step = "Two") {
   const defaults = unwrapJi(tracingBody.newWithModeAndTheme(null, "Chalkboard").content);
-  const raw: RawData = { content: content === null ? null : { ...defaults, ...content } };
+  const raw: RawData = { content: { ...defaults, ...content } };
   /** What was saved, in order. */
   const saves: TracingContent[] = [];
   const history = createHistoryState(

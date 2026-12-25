@@ -20,5 +20,4 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// A new activity gets its content when it is opened, and that is saved.
-corpusTests(tracingEditStrategy, { seedsContent: true });
+corpusTests(tracingEditStrategy);

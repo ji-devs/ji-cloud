@@ -61,11 +61,15 @@ it("finds the box of each shape, and moves it by the translation", () => {
   expect(traceBounds(moved, false)).toMatchObject({ x: 0, y: 0 });
 });
 
-it("measures shapes beyond the stage and flat ones, and crashes on a mixed path (PB-Q-tapping-board-14)", () => {
+it("measures shapes beyond the stage and flat ones", () => {
   expect(calcBounds({ Path: [[1.25, 1.25], [1.5, 1.5]] }, null)).toMatchObject({ x: 1.25, y: 1.25, width: 0.25, height: 0.25 });
   expect(calcBounds({ Path: [] }, null)).toBeNull();
   expect(calcBounds({ Path: [[0.1, 0.1], [0.5, 0.1]] }, null)).toMatchObject({ x: 0.1, y: 0.1, width: 0.4, height: 0 });
-  expect(() => calcBounds({ PathCommands: [[{ MoveTo: [0, 0] }, true], [{ LineTo: [1, 1] }, false]] }, null)).toThrow("cannot calc bounds in shape when relative changes");
+});
+
+it("adds relative commands to where the one before ended", () => {
+  const commands: [PathCommand, boolean][] = [[{ MoveTo: [0.25, 0.25] }, true], [{ LineTo: [0.5, 0.25] }, false], [{ VerticalLineTo: 0.25 }, false], ["ClosePath", true], [{ LineTo: [-0.125, 0] }, false]];
+  expect(calcBounds({ PathCommands: commands }, null)).toMatchObject({ x: 0.125, y: 0.25, width: 0.625, height: 0.5 });
 });
 
 it.each(STAGES)("gives the size in design px, the same on a %s", (_name, info) => {

@@ -1,10 +1,9 @@
 // What a tap on an area does, and when the activity is over.
 //
 // Owns: entry/module/tapping-board/play/src/base/game/playing/actions.rs, and PlayTrace::select and kill_playback of state.rs.
-// Legacy behavior: playing/actions.rs:8-28 (PB-Q-tapping-board-17): a tap counts whatever the phase of the play is.
 // Consumers: playing.tsx. Cases: actions.test.ts.
 import { index as at, unwrapJi } from "../../../../../../../lib/crash";
-import { setPlayPhase } from "../../../../../../shell/play/entry/state";
+import { isBehindInstructions, setPlayPhase } from "../../../../../../shell/play/entry/state";
 import { stopAudio } from "../../../../../../systems/traces/bubble/actions";
 import { createTraceBubbleState } from "../../../../../../systems/traces/bubble/state";
 import { traceBounds } from "../../../../../../systems/traces/utils";
@@ -15,6 +14,7 @@ const SILENT_AREA_LIT = 1_000;
 
 /** PlayState::select. */
 export function select(state: PlayState, index: number): void {
+  if (isBehindInstructions(state.game.base)) return;
   for (const selected of state.selectedSet.get()) {
     const { phase } = unwrapJi(state.traces[selected]);
     const current = phase.get();
@@ -45,7 +45,6 @@ function say(state: PlayState, { inner, phase }: PlayTrace): void {
     }, SILENT_AREA_LIT);
     return;
   }
-  // Legacy behavior: playing/state.rs:61 (PB-Q-tapping-board-14): paths that mix absolute and relative commands are a crash.
   const bounds = traceBounds(inner, true);
   if (bounds === null) return;
   phase.set({ kind: "Playing", bubble: createTraceBubbleState(bounds, inner.audio, inner.text, onEnded) });

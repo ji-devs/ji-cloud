@@ -1,8 +1,6 @@
 // The cover's body: its steps, play settings and its BodyExt. It has no modes.
 //
 // Copies shared/rust/src/domain/module/body/cover.rs. Used by: index.ts and module/kinds/cover.
-// Legacy behavior: cover.rs:142-154 (PB-Q-cover-01): the editor's preview step is sent as "Four" and read back as "Three".
-// module/kinds/cover/body.ts reads it so (tryFromBody).
 // Checked by: module-body.test.ts against contract/generated/fixtures/module-body.json.
 import { bodyToBodyByKind, coverBody, type CoverContent, type CoverModuleData, type CoverPlaySettings, type CoverStep } from "../../contract/index";
 import { contentBodyExt, stepExt, UNIT_MODE, type BodyExt, type StepExt } from "./body";

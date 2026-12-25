@@ -12,12 +12,12 @@ import { assetIdType } from "../../../../lib/asset-id";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { audioMixer } from "../../../../lib/audio/mixer";
 import { panic, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
-import { DEFAULT_THEME_ID } from "../../../../lib/module-body/body";
+import { DEFAULT_THEME_ID, type BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { createHistoryState, type HistoryState } from "../history/state";
 import { changePhaseBase, changePhaseChoose, keepSteps, resetFromHistory, saveHistory } from "./actions";
 import { createBaseInitFromRawArgs, type AppBase } from "./base/state";
-import type { Choose } from "./choose/state";
+import { assetTheme, type Choose } from "./choose/state";
 import type { BaseExt, InitSource, ModuleEditStrategy, StateOpts } from "./strategy";
 
 export type Phase<RawData, Mode, Step, Base extends BaseExt<Step>> =
@@ -96,6 +96,10 @@ async function loadDraftAsset(client: Client, assetId: AssetId): Promise<Asset |
   return resp.ok ? { course: resp.value } : undefined;
 }
 
+function isContentMissing<RawData, Mode, Step>(body: BodyExt<RawData, Mode, Step>, raw: RawData): boolean {
+  return !body.isLegacy && !body.requiresChooseMode(raw) && body.getTheme(raw) === undefined;
+}
+
 /** GenericState::new: the load starts at once. */
 export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>(
   strategy: ModuleEditStrategy<RawData, Mode, Step, Base>,
@@ -133,6 +137,9 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       raw = unwrapOkJi(body.tryFromBody(resp.value.module.body));
       source = "Load";
     }
+    // A cover has no mode to choose, so a new one starts here, and there is nothing before it to go back to with Undo.
+    const isNew = isContentMissing(body, raw);
+    if (isNew) raw = body.newWithModeAndTheme(body.modes.default, assetTheme(asset));
 
     const history = createHistoryState(
       raw,
@@ -141,6 +148,8 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       keepSteps(body),
     );
     state.history = history;
+    // Saved at once: what the author sees is the cover, also when nothing is changed.
+    if (isNew) history.saveCurrentModify(() => undefined);
 
     if (body.requiresChooseMode(raw)) {
       changePhaseChoose(state);

@@ -94,22 +94,22 @@ it("deletes the audio of the selected area only, and saves it", () => {
   expect(saves.map(({ traces }) => traces.map(({ audio }) => audio))).toEqual([[AUDIO, null]]);
 });
 
-it("keeps the Label tab from one area to another, and opens Audio after none was selected", () => {
+it("keeps the open tab from one area to another, also after none was selected", () => {
   const { next, choose } = open("Three");
   choose(0);
   next();
   choose(1);
   expect(field().value).toBe("");
   choose(null);
-  choose(1);
-  expect(hasComponent("AudioInput")).toBe(true);
+  choose(0);
+  expect(field().value).toBe("Cat");
 });
 
 it("saves a label when its field is left, an empty one as none", () => {
   const { next, choose, saves } = open("Three");
   choose(1);
   next();
-  expect([isPreviewOff(), hasDelete()]).toEqual([true, false]);
+  expect([isPreviewOff(), hasDelete()]).toEqual([false, false]);
   type("Dog", "input");
   expect([saves.length, isPreviewOff(), hasDelete()]).toEqual([0, false, true]);
   type("Dog", "change");
@@ -117,21 +117,24 @@ it("saves a label when its field is left, an empty one as none", () => {
   expect(saves.map(({ traces }) => traces[1]?.text)).toEqual(["Dog", null]);
 });
 
-it("empties only the field with Delete", () => {
+it("deletes the saved label with Delete, and keeps the audio", () => {
   const { next, choose, saves } = open("Three");
   choose(0);
   next();
   click(get('[data-testid="tappingBoard.labelDelete"]', HTMLElement));
   flush();
-  expect([field().value, isPreviewOff(), hasDelete(), saves.length]).toEqual(["", true, false, 0]);
+  expect([field().value, isPreviewOff(), hasDelete(), saves.length]).toEqual(["", false, false, 1]);
+  expect(saves[0]?.traces[0]).toMatchObject({ text: null, audio: AUDIO });
   choose(1);
   choose(0);
-  expect(field().value).toBe("Cat");
+  expect(field().value).toBe("");
 });
 
-it("disables the button of the preview while the field is empty", () => {
+it("disables the button of the preview for an area without audio and label", () => {
   const { next, choose } = open("Three");
   choose(1);
+  click(get('[data-component="AudioInput"] [data-slot="delete"] button', HTMLButtonElement));
+  flush();
   next();
   const button = get('[data-testid="tappingBoard.labelPreview"] button', HTMLButtonElement);
   expect(button.disabled).toBe(true);
