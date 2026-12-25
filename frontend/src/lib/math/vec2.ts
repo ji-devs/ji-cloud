@@ -5,8 +5,6 @@ import type { Vec4 } from "../../contract/index";
 import type { Pair } from "../stage";
 import { acos, cos, hypot, sin } from "./libm";
 
-const EPSILON = 0.000001;
-
 /** angle: between the two vectors, 0 to pi; NaN when one has no length. */
 export function angle([x1, y1]: Pair, [x2, y2]: Pair): number {
   const magnitude = Math.sqrt(x1 * x1 + y1 * y1) * Math.sqrt(x2 * x2 + y2 * y2);
@@ -41,16 +39,13 @@ export function rotate([x, y]: Pair, radians: number): Pair {
   return [x * c - y * s + 0, x * s + y * c + 0];
 }
 
-/** quat::get_axis_angle. */
-export function getAxisAngle(q: Vec4): { axis: [number, number, number]; radians: number } {
+/** The angle of a rotation in the plane; a counter-clockwise one is below 0. */
+export function planeAngle(q: Vec4): number {
   const radians = acos(q[3]) * 2;
-  const s = sin(radians / 2);
-  return { axis: s > EPSILON ? [q[0] / s, q[1] / s, q[2] / s] : [1, 0, 0], radians };
+  return q[2] < 0 ? -radians : radians;
 }
 
 /** vec2::rotate_by_quat. */
-// Legacy behavior: only the angle is used, never the axis, so a counter-clockwise rotation turns clockwise
-// (frontend/apps/crates/utils/src/math/vec2.rs:71-75, PB-Q-shared-board-501).
 export function rotateByQuat(v: Pair, q: Vec4): Pair {
-  return rotate(v, getAxisAngle(q).radians);
+  return rotate(v, planeAngle(q));
 }

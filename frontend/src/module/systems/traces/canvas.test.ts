@@ -1,4 +1,4 @@
-// Pins the canvas calls of canvas.ts and its quirks: PB-Q-shared-board-501 and -504.
+// Pins the canvas calls of canvas.ts.
 import { afterEach, expect, it, vi } from "vitest";
 import { identityTransform } from "../../../lib/module-body/body";
 import { transformToMat4 } from "../../../lib/math/transform";
@@ -26,10 +26,10 @@ function recorder(): { ctx: CanvasRenderingContext2D; calls: unknown[][] } {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("moves, then turns and scales around the middle of the box, and leaves the path for the caller", () => {
+it("moves, then turns and scales around the middle of the box, and fills it", () => {
   const { ctx, calls } = recorder();
   const transform = { ...transformAt(0.1, 0.1, 90), scale: [2, 3, 1] as [number, number, number] };
-  drawTrace(ctx, DESKTOP, trace({ Rect: [0.1, 0.2] }, { transform }));
+  drawTrace(ctx, DESKTOP, trace({ Rect: [0.1, 0.2] }, { transform }), "red");
   expect(calls).toEqual([
     ["save"],
     ["translate", 160, 90],
@@ -39,31 +39,31 @@ it("moves, then turns and scales around the middle of the box, and leaves the pa
     ["translate", -80, -90],
     ["beginPath"],
     ["rect", 0, 0, 160, 180],
-    ["closePath"],
+    ["fill"],
     ["restore"],
   ]);
 });
 
-it("turns a trace the same way for both signs of the angle", () => {
+it("turns a trace both ways", () => {
   const angles = [30, -30].map((degrees) => {
     const { ctx, calls } = recorder();
-    drawTrace(ctx, DESKTOP, trace({ Rect: [0.1, 0.2] }, { transform: transformAt(0, 0, degrees) }));
+    drawTrace(ctx, DESKTOP, trace({ Rect: [0.1, 0.2] }, { transform: transformAt(0, 0, degrees) }), "red");
     return calls.find(([name]) => name === "rotate")?.[1];
   });
-  expect(angles).toEqual([0.524, 0.524]);
+  expect(angles).toEqual([0.524, -0.524]);
 });
 
 it("draws nothing for a trace without a box", () => {
   const { ctx, calls } = recorder();
-  drawTrace(ctx, DESKTOP, trace({ Path: [[0.1, 0.1]] }));
+  drawTrace(ctx, DESKTOP, trace({ Path: [[0.1, 0.1]] }), "red");
   expect(calls).toEqual([]);
 });
 
-it("starts a polygon at the corner of its box, and fills path commands at once", () => {
+it("starts a polygon at its first point, and fills path commands at once", () => {
   vi.stubGlobal("Path2D", TextPath);
   const { ctx, calls } = recorder();
   expect(drawSingleShape(ctx, DESKTOP, { Path: [[0.1, 0], [0.1, 0.1]] })).toBe(false);
-  expect(calls).toEqual([["moveTo", 0, 0], ["lineTo", 160, 0], ["lineTo", 160, 90]]);
+  expect(calls).toEqual([["lineTo", 160, 0], ["lineTo", 160, 90]]);
   calls.length = 0;
   expect(drawSingleShape(ctx, DESKTOP, { PathCommands: [[{ MoveTo: [0, 0] }, true], [{ LineTo: [0.1, 0.1] }, true]] })).toBe(true);
   expect(calls).toEqual([["fill", new TextPath("M0 0 L160 90")]]);
