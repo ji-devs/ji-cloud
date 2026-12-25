@@ -4,6 +4,7 @@
 // Consumers: the screens of pages/kids/kidzone, home-actions. Cases: kidzone.test.tsx.
 import type { StudentAtDoor, StudentMe } from "../../../contract/index";
 import { createMutable } from "../../../lib/mutable";
+import { getLocalStorage } from "../../../lib/storage";
 import { enterCode, getMe, signIn, signInWithCard, signOut as sendSignOut, type Refusal } from "./api";
 import { openPlayCode } from "../play-code/state";
 import { spawn } from "./spawn";
@@ -30,6 +31,8 @@ const IDLE_MS = 60 * 60 * 1000;
 /** How often the server hears that a student is still busy. */
 const TELL_SERVER_MS = 10 * 60 * 1000;
 const LOOK_EVERY_MS = 30_000;
+/** In the local storage while a sign-out has not reached the server. */
+const SIGN_OUT_PENDING = "kids-sign-out-pending";
 
 /** KidZone::start: a card comes before a code in the address, and both before whoever is signed in. */
 export function start(zone: KidZone, code: string | null, card: string | null): void {
@@ -47,6 +50,10 @@ export function start(zone: KidZone, code: string | null, card: string | null): 
  * (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:67-72, PB-Q-kids-kidzone-10).
  */
 async function showStart(zone: KidZone): Promise<void> {
+  if (isSignOutPending() && !(await finishSignOut())) {
+    show(zone, { kind: "Code" });
+    return;
+  }
   const me = await getMe();
   if (me.ok && me.value !== null) showHome(zone, me.value);
   else show(zone, { kind: "Code" });
@@ -77,6 +84,8 @@ export function closeScanner(zone: KidZone): void {
 
 function showHome(zone: KidZone, me: StudentMe): void {
   const home = createHome(me, zone.justShown);
+  // A new sign-in took the place of the old one.
+  setSignOutPending(false);
   zone.justShown = false;
   show(zone, { kind: "Home", home });
   loadGiven(zone, home);
@@ -86,8 +95,8 @@ function showHome(zone: KidZone, me: StudentMe): void {
 }
 
 /**
- * Legacy behavior: touches inside the frame of a player are not seen here, so a student who plays a JIG of their own for
- * an hour is signed out (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:104-136, PB-Q-kids-kidzone-08).
+ * Touches inside the frame of a player are not seen here, so nobody is signed out while they play a JIG of their own. The
+ * server isn't told either: its own hour goes on.
  */
 function watchIdle(zone: KidZone): void {
   if (zone.isWatching) return;
@@ -97,12 +106,17 @@ function watchIdle(zone: KidZone): void {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
       if (zone.isGone) return;
-      const { kind } = zone.screen.get();
+      const screen = zone.screen.get();
+      const { kind } = screen;
       if (kind !== "Home" && kind !== "Studio") {
         zone.isWatching = false;
         return;
       }
       const now = Date.now();
+      if (screen.kind === "Home" && screen.home.window.get()?.kind === "Play") {
+        zone.lastActive = now;
+        continue;
+      }
       const active = zone.lastActive;
       if (now - active > IDLE_MS) {
         signOut(zone);
@@ -218,15 +232,33 @@ export function choose(zone: KidZone, door: Door, student: StudentAtDoor): void 
   show(zone, { kind: "Password", door, student });
 }
 
-/**
- * Legacy behavior: nothing waits for the answer, so a failed request leaves the student signed in
- * (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:228-233, PB-Q-kids-kidzone-05).
- */
+/** Shows the code screen at once. A request that fails is sent again before anybody's page is opened here. */
 export function signOut(zone: KidZone): void {
   show(zone, { kind: "Code" });
+  setSignOutPending(true);
   spawn(async () => {
-    await sendSignOut();
+    await finishSignOut();
   });
+}
+
+/** Whether nobody is signed in any more. */
+async function finishSignOut(): Promise<boolean> {
+  const answer = await sendSignOut();
+  const isDone = answer.ok || answer.error === "Wrong";
+  if (isDone) setSignOutPending(false);
+  return isDone;
+}
+
+function isSignOutPending(): boolean {
+  const storage = getLocalStorage();
+  return storage.ok && storage.value.getItem(SIGN_OUT_PENDING) !== null;
+}
+
+function setSignOutPending(isPending: boolean): void {
+  const storage = getLocalStorage();
+  if (!storage.ok) return;
+  if (isPending) storage.value.setItem(SIGN_OUT_PENDING, "true");
+  else storage.value.removeItem(SIGN_OUT_PENDING);
 }
 
 export function openScanner(zone: KidZone): void {

@@ -4,8 +4,8 @@
 
 ## Fix first
 
-- [ ] **PB-Q-kids-kidzone-05** Sign out ignores the answer. If the request fails, the cookie stays: the code screen is shown, but loading the page again opens the same student's page. **Effect:** On a shared computer a student who signs out while the internet is down is still signed in for the next child who reloads the page.<br>Comments: [actions.ts:223](../frontend/src/pages/kids/kidzone/actions.ts#L223), [kidzone.test.tsx:175](../frontend/src/pages/kids/kidzone/kidzone.test.tsx#L175)
-- [ ] **PB-Q-kids-kidzone-08** Touches inside the player's iframe do not count as activity. A student who plays an own JIG (home is behind it) for more than an hour is signed out in the middle; the player disappears. **Effect:** Playing one's own JIG for over an hour ends with the JIG closing and the code screen.<br>Comments: [actions.ts:90](../frontend/src/pages/kids/kidzone/actions.ts#L90)
+- [x] **PB-Q-kids-kidzone-05** Sign out ignores the answer. If the request fails, the cookie stays: the code screen is shown, but loading the page again opens the same student's page. **Effect:** On a shared computer a student who signs out while the internet is down is still signed in for the next child who reloads the page.<br>Comments: [actions.ts:223](../frontend/src/pages/kids/kidzone/actions.ts#L223), [kidzone.test.tsx:175](../frontend/src/pages/kids/kidzone/kidzone.test.tsx#L175)
+- [x] **PB-Q-kids-kidzone-08** Touches inside the player's iframe do not count as activity. A student who plays an own JIG (home is behind it) for more than an hour is signed out in the middle; the player disappears. **Effect:** Playing one's own JIG for over an hour ends with the JIG closing and the code screen.<br>Comments: [actions.ts:90](../frontend/src/pages/kids/kidzone/actions.ts#L90)
 
 ## Other known bugs
 

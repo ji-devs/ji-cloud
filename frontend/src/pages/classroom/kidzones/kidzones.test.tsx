@@ -82,7 +82,7 @@ describe("the list", () => {
     expect(textOf('[role="status"]')).toBe("Class code 004518 copied.");
   });
 
-  it("filters by archived and by words, and keeps the words when it is drawn again (PB-Q-classroom-kidzones-04)", async () => {
+  it("filters by archived and by words, and keeps the words when it is drawn again", async () => {
     await show("List");
     type(search(), " ALEF");
     expect(names()).toEqual(["Class Alef"]);
@@ -99,30 +99,33 @@ describe("the list", () => {
     expect([...document.querySelectorAll("article button")].map((element) => element.textContent.trim())).toEqual(["", "Delete"]);
     await press("Delete");
     expect(endpointsOf(fake)).toEqual(["class.List", "class.Delete", "class.List"]);
-    // No way back from the archived ones (PB-Q-classroom-kidzones-05), and the box is empty.
-    expect(search().value).toBe("");
+    expect(search().value).toBe("old");
     expect(textOf("p")).toBe("No KidZone matches your search.");
+    // No archived ones are left, so the current ones are shown.
     expect(document.querySelector('[role="group"]')).toBeNull();
+    type(search(), "");
+    expect(names()).toEqual(["Class Alef"]);
   });
 
-  it("a real click on a menu item closes the menu and does nothing; a scripted one is heard (PB-Q-classroom-kidzones-01, -02)", async () => {
+  it("the dots open and close the menu, a click elsewhere closes it, and an item closes it and does its work", async () => {
     await show("List");
     const dots = button("More for Class Alef");
     realClick(dots);
     expect(dots.getAttribute("aria-expanded")).toBe("true");
     realClick(dots);
-    expect(dots.getAttribute("aria-expanded")).toBe("true");
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
+    realClick(dots);
+    realClick(get("h1", HTMLElement));
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
+    realClick(dots);
     realClick(button("Manage"));
     await settle();
     expect(dots.getAttribute("aria-expanded")).toBe("false");
-    expect(endpointsOf(fake)).toEqual(["class.List"]);
-    realClick(dots);
-    await press("Manage");
     expect(endpointsOf(fake)).toEqual(["class.List", "class.Get"]);
     expect(textOf("dialog h2")).toBe("Manage KidZone");
   });
 
-  it("Escape closes the menu from inside only (PB-Q-classroom-kidzones-03)", async () => {
+  it("Escape closes the menu from the dots and from inside", async () => {
     await show("List");
     const dots = button("More for Class Alef");
     dots.focus();
@@ -132,12 +135,21 @@ describe("the list", () => {
       flush();
     };
     escape(dots);
-    expect(dots.getAttribute("aria-expanded")).toBe("true");
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
+    click(dots);
     button("Manage").focus();
     escape(button("Manage"));
     expect(dots.getAttribute("aria-expanded")).toBe("false");
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(document.activeElement).toBe(dots);
+  });
+
+  it("prints no cards of a class without students", async () => {
+    fake.answers["class.List"] = { classes: [makeClass({ students: [], studentCount: 0 } as never)] };
+    await show("List");
+    click(button("More for Class Alef"));
+    expect(button("Print cards").disabled).toBe(true);
+    expect(button("Manage").disabled).toBe(false);
   });
 
   it("offers to try again only after a failure", async () => {
