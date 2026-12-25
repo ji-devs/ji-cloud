@@ -10,7 +10,7 @@ vi.mock("../../../ui/toasts/toasts", async (original) => (await import("../testi
 
 const SUBSCRIBE = "POST /v1/billing/subscribe";
 const PROFILE = "GET /v1/user/me/profile";
-const PARAMS: StripeRedirectParams = { setup_intent: "seti_1", setup_intent_client_secret: "seti_1_secret", redirect_status: "RequiresPaymentMethod" };
+const PARAMS: StripeRedirectParams = { setup_intent: "seti_1", setup_intent_client_secret: "seti_1_secret", redirect_status: "Succeeded" };
 let answers: Answers;
 let sent: ReturnType<typeof stubApi>;
 
@@ -32,7 +32,7 @@ async function open(params: StripeRedirectParams | null, promo: string | null): 
 }
 const url = (): string => `${location.pathname}${location.search}`;
 
-it("subscribes whatever Stripe's status is, reads the profile again and welcomes the user", async () => {
+it("subscribes, reads the profile again and welcomes the user", async () => {
   await open(PARAMS, "SPRING");
   expect(sent.map(({ request, body }) => [request, body])).toEqual([
     [SUBSCRIBE, '{"setup_intent_id":"seti_1","plan_type":"school-level1-monthly","promotion_code":"SPRING"}'],
@@ -49,13 +49,28 @@ it("a school goes on to its page; without a payment method nulls are sent", asyn
   expect(url()).toBe("/user/school-end");
 });
 
+it.each(["RequiresPaymentMethod", "Processing"] as const)("a payment method that was not accepted (%s) subscribes nothing and brings the form back", async (redirect_status) => {
+  await open({ ...PARAMS, redirect_status }, "SPRING");
+  expect([requests(sent), mocks.toasts, url()]).toEqual([
+    [],
+    ["error: Your payment method was not accepted. Please try again."],
+    "/user/subscribe-1/school-level-1-monthly?promo=SPRING",
+  ]);
+});
+
 it.each([
   [501, { Service: { DisabledService: "Stripe" } }, "error: Error: Stripe"],
   [400, { InvalidPromotionCode: "SPRING" }, "error: Error: Invalid promotion code SPRING"],
-])("a refusal %i stays on the empty page with its error", async (status, body, toast) => {
+])("a refusal %i brings the form back with its error", async (status, body, toast) => {
   answers[SUBSCRIBE] = [status, body];
   await open(PARAMS, "SPRING");
-  expect([requests(sent), mocks.toasts, url()]).toEqual([[SUBSCRIBE], [toast], "/user/subscribe-2"]);
+  expect([requests(sent), mocks.toasts, url()]).toEqual([[SUBSCRIBE], [toast], "/user/subscribe-1/school-level-1-monthly?promo=SPRING"]);
+});
+
+it("loaded again after it has subscribed, the page goes on", async () => {
+  answers[SUBSCRIBE] = [400, "SubscriptionExists"];
+  await open(PARAMS, null);
+  expect([requests(sent), mocks.toasts, url()]).toEqual([[SUBSCRIBE, PROFILE], [], "/user/welcome?subscribed=true"]);
 });
 
 it("subscribed, but the profile fails: the error and the empty page", async () => {
