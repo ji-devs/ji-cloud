@@ -1,11 +1,12 @@
 // A select drawn as a line of text with a list below it (elements/src/core/inputs/composed/dropdown-underlined.ts); the
-// caller sets the CSS variable --width. Consumer: the admin image search. Cases: dropdown-underlined.test.tsx.
-//
-// Legacy behavior: a click elsewhere does not close it and the keyboard cannot reach it; the caller closes it through
-// the handle (dropdown-underlined.ts:63-80, PB-Q-admin-media-58). `maxChildrenHeight` was read by nothing and is not a prop.
+// caller sets the CSS variable --width and closes it through the handle when an option was chosen. Consumer: the admin
+// image search. Cases: dropdown-underlined.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { addWindowListener } from "../../lib/listen";
+import { routedEffect, routedMemo } from "../../lib/routed";
 import { elementProperty } from "../element-property";
+import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
 import styles from "./dropdown-underlined.module.css";
@@ -30,14 +31,21 @@ export function DropdownUnderlined(props: DropdownUnderlinedProps): JSX.Element 
   const open = elementProperty(() => props.open ?? false);
   props.handle?.({ setOpen: (value) => open.setNeq(value) });
   const isOpen = (): Record<string, boolean> => ({ [styles["open"] ?? ""]: open.signal() });
+  let box: HTMLElement | undefined;
+  const onGlobalMouseDown = (event: MouseEvent): void => {
+    if (box === undefined || !event.composedPath().includes(box)) open.setNeq(false);
+  };
+  const isListening = routedMemo(() => open.signal());
+  routedEffect(() => isListening(), (value) => (value ? addWindowListener("mousedown", onGlobalMouseDown, {}) : undefined));
+  onEscape(() => open.get(), () => open.setNeq(false));
   return (
-    <span {...root}>
-      <section class={styles["selected"]} onClick={() => open.setNeq(!open.get())}>
+    <span {...root} ref={(element) => { box = element; }}>
+      <button data-shadow type="button" class={styles["selected"]} aria-expanded={open.signal() ? "true" : "false"} onClick={() => open.setNeq(!open.get())}>
         <Show when={(props.value ?? "") !== ""} fallback={<div>{props.placeholder ?? ""}</div>}>
           <div>{props.value}</div>
         </Show>
         <ImgUi path="core/_common/chevron-right-grey.svg" host={{ class: [styles["arrow"], isOpen()] }} />
-      </section>
+      </button>
       <section class={[styles["options"], isOpen()]}>{props.children}</section>
     </span>
   );

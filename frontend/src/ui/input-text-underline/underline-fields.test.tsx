@@ -30,8 +30,8 @@ it.each([
   expect(field.value).toBe("moon");
 });
 
-it("the label names no field; a text area has 10 rows and an empty name", () => {
+it("the label names the field; a text area has 10 rows", () => {
   mount(() => <InputTextareaUnderline label="Description" />);
   const area = get("textarea", HTMLTextAreaElement);
-  expect([area.labels.length, area.rows, area.getAttribute("aria-label")]).toEqual([0, 10, ""]);
+  expect([area.labels[0]?.textContent, area.rows]).toEqual(["Description", 10]);
 });

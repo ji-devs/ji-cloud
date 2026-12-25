@@ -2,8 +2,6 @@
 // admin categories page and the category pickers of the image page. Cases: trees.test.tsx.
 //
 // The arrow sets the row's own `expanded` until the caller sets it again.
-// Legacy behavior: `label` is accepted and shown nowhere, and "expand-all" and "collapse-all" were never dispatched, so
-// there is no callback for them (dropdown-tree.ts:73-76, PB-Q-admin-media-20).
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { elementProperty } from "../element-property";
@@ -15,6 +13,8 @@ export type TreeContainerMode = "multi-color" | "none";
 
 export interface DropdownTreeProps {
   expanded?: boolean | undefined;
+  /** The arrow opened or closed the row. */
+  onToggle?: ((detail: { value: boolean }) => void) | undefined;
   /** Shows the arrow. */
   hasChildren?: boolean | undefined;
   /** A row below another one: a line to its parent, no frame. */
@@ -31,7 +31,11 @@ export interface DropdownTreeProps {
 export function DropdownTree(props: DropdownTreeProps): JSX.Element {
   const root = hostAttrs("DropdownTree", undefined, () => props.host);
   const expanded = elementProperty(() => props.expanded ?? false);
-  const toggle = (): void => expanded.setNeq(!expanded.get());
+  const toggle = (): void => {
+    const value = !expanded.get();
+    expanded.setNeq(value);
+    props.onToggle?.({ value });
+  };
   const isChild = (): boolean => props.isChild === true;
   const frame = (): (string | undefined)[] =>
     (props.containerMode ?? "multi-color") === "multi-color" && !isChild() ? [styles["container"], expanded.signal() ? styles["expanded"] : styles["closed"]] : [];

@@ -15,10 +15,11 @@
 }
 .button {
   margin-left: 10px;
-  visibility: hidden;
+  opacity: 0;
 }
-.button.visible {
-  visibility: visible;
+.button.visible,
+.button:focus-within {
+  opacity: 1;
 }
 .menuContainer {
   display: none;

@@ -45,14 +45,22 @@ it("a press inside keeps the menu, one elsewhere closes it and hides the button"
   expect(state()).toEqual([false, false]);
 });
 
-it("a full click on the button of an open menu leaves it open; the caller closes it", () => {
+it("a full click on the button of an open menu closes it, and so do Escape and the caller", () => {
   const { state, hover, menu } = start();
+  const press = (): void => {
+    mouseDown(component("ButtonEllipses"));
+    click(component("ButtonEllipses"));
+  };
   hover("mouseenter");
-  click(component("ButtonEllipses"));
-  mouseDown(component("ButtonEllipses"));
-  expect(state()[1]).toBe(false);
-  click(component("ButtonEllipses"));
+  press();
   expect(state()[1]).toBe(true);
+  press();
+  expect(state()[1]).toBe(false);
+  press();
+  document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  flush();
+  expect(state()[1]).toBe(false);
+  press();
   menu.setVisible(false);
   flush();
   expect(state()[1]).toBe(false);

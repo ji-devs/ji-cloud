@@ -7,7 +7,7 @@ import styles from "./dropdown-underlined.module.css";
 
 afterEach(unmountAll);
 
-it("its line opens and closes it, a click elsewhere does not, the caller does", () => {
+it("its line opens and closes it, and so do a click elsewhere, Escape and the caller", () => {
   let dropdown: DropdownUnderlinedHandle | undefined;
   const value = createMutable("");
   mount(() => <DropdownUnderlined value={value.signal()} placeholder="Choose" handle={(api) => { dropdown = api; }}><li>Draft</li></DropdownUnderlined>);
@@ -16,9 +16,15 @@ it("its line opens and closes it, a click elsewhere does not, the caller does", 
   expect([line.textContent, isOpen()]).toEqual(["Choose", false]);
   click(line);
   expect(isOpen()).toBe(true);
-  mouseDown(document.body);
-  click(document.body);
+  mouseDown(get("li", HTMLElement));
   expect(isOpen()).toBe(true);
+  mouseDown(document.body);
+  expect(isOpen()).toBe(false);
+  click(line);
+  document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  flush();
+  expect(isOpen()).toBe(false);
+  click(line);
   dropdown?.setOpen(false);
   value.set("Draft");
   flush();
