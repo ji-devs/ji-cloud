@@ -39,12 +39,14 @@ function catching(task: LoaderTask, onFailed: () => void): LoaderTask {
   };
 }
 
-/** A task that loads what the page shows. */
-export function loading(task: LoaderTask): LoaderTask {
+/** A task that loads what the page shows. While `isEditing`, the page stays, with what is typed on it. */
+export function loading(task: LoaderTask, isEditing: () => boolean = () => false): LoaderTask {
   const page = window.location.href;
   // The task goes on when another page is opened.
   return catching(task, () => {
-    if (window.location.href === page) pageFailure.set(true);
+    if (window.location.href !== page) return;
+    if (isEditing()) sayFailed();
+    else pageFailure.set(true);
   });
 }
 

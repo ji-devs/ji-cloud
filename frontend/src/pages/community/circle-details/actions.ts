@@ -31,7 +31,7 @@ export function loadData(state: CircleDetailsState): void {
       state.members.update((shown) => [...shown, ...answer.users]);
     };
     await run(Promise.all([circle(), members()]));
-  }));
+  }, () => state.activePopup.get() !== null));
 }
 
 /** Legacy behavior: the list of members does not change (actions.rs:70-85, PB-Q-community-45). */

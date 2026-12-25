@@ -173,8 +173,8 @@ function EditCircle(props: { state: CircleDetailsState; popup: ActivePopup }): J
   return (
     <Show when={emitted(opened)} keyed>
       {(circle) => {
-        if (popup === "About") return <EditAbout circle={circle} onSave={save} onClose={close} />;
-        if (popup === "Name") return <EditName circle={circle} onSave={save} onClose={close} />;
+        if (popup === "About") return <EditAbout circle={circle} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
+        if (popup === "Name") return <EditName circle={circle} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
         return (
           <EditImage
             of="circle"

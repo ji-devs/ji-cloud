@@ -14,7 +14,7 @@ export function loadData(state: MemberDetailsState): void {
     await loadMember(state, run, client);
     await loadCreations(state, run, client);
     await loadNetwork(state, run, client);
-  }));
+  }, () => state.activePopup.get() !== null));
 }
 
 async function loadMember(state: MemberDetailsState, run: Run, client: Client): Promise<void> {
