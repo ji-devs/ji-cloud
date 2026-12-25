@@ -120,8 +120,10 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
     <div style={{ display: "flex", "flex-direction": "column", gap: "10px", "align-items": "start" }}>
       <Switch>
         <Match when={phase.signal() === "main"}>
-          {line("edit", (at) => getAsText(stickers, at)?.isEditing.setNeq(true))}
-          {line("duplicate", (at) => duplicate(stickers, at))}
+          <Show when={text.locked.signal() === null}>
+            {line("edit", (at) => getAsText(stickers, at)?.isEditing.setNeq(true))}
+            {line("duplicate", (at) => duplicate(stickers, at))}
+          </Show>
           {line("move-to-front", (at) => moveToFront(stickers, at))}
           {line("move-forward", (at) => moveForward(stickers, at))}
           {line("move-backward", (at) => moveBackward(stickers, at))}

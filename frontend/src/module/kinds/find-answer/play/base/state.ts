@@ -17,6 +17,7 @@ import {
 } from "../../../../../contract/index";
 import { unwrapJi, unwrapOkJi } from "../../../../../lib/crash";
 import { postToJigPlayer } from "../../../../../lib/iframe";
+import { textFieldOf } from "../../../../../lib/module-body/find-answer";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { random } from "../../../../../lib/random";
 import { setPlayPhase, type InitFromRawArgs, type PlayBase } from "../../../../shell/play/entry/state";
@@ -49,6 +50,10 @@ export interface Base extends PlayBase {
   /** Shown when the activity is over, before the player moves on. */
   readonly endFeedback: ModuleAssist;
   readonly feedback: Mutable<ModuleAssist | ModuleAssistUi | null>;
+  /** The numbers of the questions that were done: each gives its points once. */
+  readonly finishedQuestions: Set<number>;
+  /** The report goes to the player once. */
+  isReported: boolean;
   readonly playReport: { readonly stable_module_id: StableModuleId; readonly items: JigPlaySessionFindAnswerItem[] };
 }
 
@@ -72,10 +77,7 @@ export function createBase(args: InitFromRawArgs<RawData>): Base {
 
   /** One step back or on; past the first or last question the JIG player moves. */
   const navigate = (to: "Previous" | "Next"): void => {
-    // Legacy behavior: play/src/base/state.rs:158-185 (PB-Q-find-answer-30): without a question nothing happens.
-    const current = currentQuestion.get();
-    if (current === null) return;
-    const index = to === "Previous" ? current.index - 1 : current.index + 1;
+    const index = (currentQuestion.get()?.index ?? 0) + (to === "Previous" ? -1 : 1);
     if (index >= 0 && index < questions.length) moveToQuestion({ questions, currentQuestion, settings }, index);
     // Legacy behavior: play/src/base/state.rs:180-182 (PB-C11-fa-next-self-loop): a player in no frame is its own parent, so it
     // hears this message and posts it again.
@@ -92,10 +94,12 @@ export function createBase(args: InitFromRawArgs<RawData>): Base {
     stickers: content.base.stickers,
     stickerRefs: content.base.stickers.map(() => ({ renderer: undefined, measurer: undefined })),
     questions,
-    questionField: content.question_field,
+    questionField: textFieldOf(content.question_field, content.base.stickers),
     currentQuestion,
     endFeedback: content.base.feedback,
     feedback: createMutable<ModuleAssist | ModuleAssistUi | null>(null),
+    finishedQuestions: new Set(),
+    isReported: false,
     playReport: { stable_module_id: stableModuleId, items: questions.map(() => ({ failed_tries: 0 })) },
     getModuleAssist: () => instructions,
     handleModuleAssistEnded: (type) => {

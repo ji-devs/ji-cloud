@@ -15,7 +15,7 @@ import { ModuleSidebarBody } from "../../../../../../shell/edit/components/modul
 import { addSticker } from "../../../../../../systems/stickers/actions";
 import { createSticker, getAsText } from "../../../../../../systems/stickers/state";
 import { STR_ADD_QUESTION, STR_NO_QUESTIONS, STR_QUESTION_BOX } from "../../../strings";
-import { addQuestion, moveQuestionTo } from "../../actions";
+import { addQuestion, markQuestionSticker, moveQuestionTo } from "../../actions";
 import type { Base } from "../../state";
 import { AdvancedFeedback } from "./advanced-feedback";
 import { ButtonIconLabel } from "./button-icon-label";
@@ -113,10 +113,11 @@ function addFirstQuestion(base: Base): void {
   const { questionField, stickers, currentQuestion } = base;
   if ("Dynamic" in questionField.get()) {
     const sticker = createSticker(stickers, { Text: textFromValue(`{"version":"0.1.0","content":[{"children":[{"text":"${STR_QUESTION_BOX}","element":"P2"}]}]}`) });
-    if (sticker.kind === "Text") sticker.text.canDelete.set(false);
     addSticker(stickers, sticker);
     questionField.set({ Text: stickers.list.get().length - 1 });
   }
+  const field = questionField.get();
+  if ("Text" in field) markQuestionSticker(unwrapJi(getAsText(stickers, field.Text)), true);
   addQuestion(base, null);
   currentQuestion.set(0);
 }

@@ -14,10 +14,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("saves the order on every click", () => {
+it("saves the order when it changes", () => {
   const { base, saves } = createTestBase();
   for (const ordering of ["Randomize", "Randomize", "InOrder"] as const) setOrdering(base, ordering);
-  expect(saves.map(({ play_settings }) => play_settings.ordering)).toEqual(["Randomize", "Randomize", "InOrder"]);
+  expect(saves.map(({ play_settings }) => play_settings.ordering)).toEqual(["Randomize", "InOrder"]);
 });
 
 it.each([
@@ -32,7 +32,7 @@ it.each([
   setLimit(base, false);
   setLimit(base, false);
   setLimit(base, true);
-  expect(saves.map(({ play_settings }) => play_settings[field])).toEqual([45, 30, null, null, 30]);
+  expect(saves.map(({ play_settings }) => play_settings[field])).toEqual([45, 30, null, 30]);
 });
 
 it("starts from three tries and twenty seconds where nothing is saved", () => {

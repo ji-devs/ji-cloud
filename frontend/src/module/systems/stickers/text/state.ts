@@ -10,6 +10,7 @@ import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { TextEditor } from "../../text/state";
 import { DEFAULT_ELEMENT } from "../../text/types";
 import type { WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
+import { notice } from "../../../../ui/toasts/toasts";
 import { createTransformState, type TransformState } from "../../transform/state";
 
 export interface Text {
@@ -25,6 +26,8 @@ export interface Text {
   readonly measurerRef: Mutable<WysiwygOutputRendererHandle | null>;
   readonly isEditing: Mutable<boolean>;
   readonly isEditable: Mutable<boolean>;
+  /** What an author is told who tries to write in a text that can only be styled; null: anyone can write. */
+  readonly locked: Mutable<string | null>;
   readonly canDelete: Mutable<boolean>;
   /** Marks the text with a dashed box while it is neither selected nor edited. */
   readonly highlight: Mutable<boolean>;
@@ -34,12 +37,16 @@ export interface Text {
 export function createText(editor: TextEditor, raw: RawText, onTransformFinished?: (transform: Transform) => void): Text {
   const isEditing = createMutable(false);
   const isEditable = createMutable(true);
+  const locked = createMutable<string | null>(null);
   return {
     value: createMutable(raw.value),
     transform: createTransformState(raw.transform, null, true, {
       onActionFinished: onTransformFinished,
       onDoubleClick: () => {
-        if (isEditable.get()) isEditing.setNeq(true);
+        if (!isEditable.get()) return;
+        const why = locked.get();
+        if (why === null) isEditing.setNeq(true);
+        else notice(why);
       },
     }),
     hidden: createMutable(raw.hidden),
@@ -49,6 +56,7 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
     measurerRef: createMutable<WysiwygOutputRendererHandle | null>(null),
     isEditing,
     isEditable,
+    locked,
     canDelete: createMutable(true),
     highlight: createMutable(false),
   };

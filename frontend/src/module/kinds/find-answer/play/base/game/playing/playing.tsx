@@ -11,21 +11,19 @@ import { OverlayContainer } from "../../../../../../../ui/overlay-container/over
 import { TraceBubble } from "../../../../../../systems/traces/bubble/bubble";
 import { TracesShow } from "../../../../../../systems/traces/show/show";
 import { createTracesShowState } from "../../../../../../systems/traces/show/state";
-import { createHints, playSelectionAudio, select, selectNothing, startQuestion } from "./actions";
+import { createHints, playSelectionAudio, select, selectNothing, skipLabel, startQuestion } from "./actions";
 import styles from "./playing.module.css";
 import { QuestionBanner } from "./question-banner";
 import { shownBubble, type PlayState } from "./state";
 
 const SHAPE_TAGS: ReadonlySet<string> = new Set(["path", "ellipse", "rect"]);
 
-/**
- * Whether a click was on an area or on the shade of the highlight.
- * Legacy behavior: playing/dom.rs:170-192 (PB-Q-find-answer-06): it goes by the name of the element, so a click on the banner or on
- * a bubble is a wrong try. The arrow of a bubble is a path too; it was in a shadow root, where this could not see it.
- */
-function isOnArea(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return target === null;
-  return SHAPE_TAGS.has(target.tagName.toLowerCase()) && target.closest('[data-component="OverlayTooltipBubble"]') === null;
+const NO_ANSWER = '[data-testid="findAnswer.questionBanner"], [data-component="OverlayTooltipBubble"]';
+
+/** Whether a click was on the board, and not on an area, the shade of the highlight, the question or a label. */
+function isBesideAreas(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return target !== null;
+  return !SHAPE_TAGS.has(target.tagName.toLowerCase()) && target.closest(NO_ANSWER) === null;
 }
 
 export function Playing(props: { readonly state: PlayState }): JSX.Element {
@@ -68,7 +66,8 @@ export function Playing(props: { readonly state: PlayState }): JSX.Element {
       class={styles["playing"]}
       data-testid="findAnswer.playing"
       ref={onCapture("click", ({ target }) => {
-        if (!ended.get() && !isOnArea(target)) selectNothing(state);
+        if (ended.get()) skipLabel(state);
+        else if (isBesideAreas(target)) selectNothing(state);
       })}
     >
       <Show when={emitted(isPlaying) === true && question.question_text !== "" && isDynamicQuestionField(questionField)}>

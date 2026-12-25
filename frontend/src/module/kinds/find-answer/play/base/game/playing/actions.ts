@@ -21,35 +21,48 @@ import type { PlayState, PlayTrace } from "./state";
 
 const STR_SAVE_ERROR = "Error saving progress";
 
-/**
- * PlayState::select.
- * Legacy behavior: playing/actions.rs:17-86 (PB-Q-find-answer-03): an answer that was found can be tapped again, and counts again.
- */
+/** A tap on an area. An answer that was found already says its own audio and label again, and counts no more. */
 export function select(state: PlayState, index: number): void {
   const { question, selectedSet, incorrectChoiceCount, selectionAudio } = state;
   const trace = unwrapJi(state.traces[index]);
   const { kind, audio } = trace.inner;
-  // Legacy behavior: playing/actions.rs:20-26 (PB-Q-find-answer-21): a wrong area without any audio is not highlighted.
-  if (kind !== "Wrong" || audio !== null || question.incorrect_audio !== null) selectedSet.update((set) => new Set(set).add(index));
-  evaluateQuestionEnded(state);
+  const isFoundBefore = kind === "Correct" && selectedSet.get().has(index);
   killAllPlayback(state);
+  removeIncorrectHighlights(state);
+  selectionAudio.setNeq(null);
+  if (isFoundBefore) {
+    say(trace, () => undefined);
+    return;
+  }
+  selectedSet.update((set) => new Set(set).add(index));
+  evaluateQuestionEnded(state);
 
   if (kind === "Correct") {
     incorrectChoiceCount.set(0);
     correctChoice(state, () => {
       // Legacy behavior: playing/actions.rs:36-60 (PB-Q-find-answer-24): the area's own audio is in place of the question's.
-      if (audio === null && question.correct_audio !== null) selectionAudio.set(question.correct_audio);
-      // Legacy behavior: playing/actions.rs:51-58 (PB-Q-find-answer-07): without an audio the last answer ends the question at
-      // once, so its label is not seen.
-      else if (audio === null) evaluateEnd(state);
-      say(state, trace, () => evaluateEnd(state));
+      const isAudioOfQuestion = audio === null && question.correct_audio !== null;
+      if (isAudioOfQuestion) selectionAudio.set(question.correct_audio);
+      say(trace, isAudioOfQuestion ? () => undefined : () => evaluateEnd(state));
     });
   } else if (kind === "Wrong") {
     incorrectChoice(state, () => {
-      if (audio === null && question.incorrect_audio !== null) selectionAudio.set(question.incorrect_audio);
-      say(state, trace, () => undefined);
+      const isAudioOfQuestion = audio === null && question.incorrect_audio !== null;
+      if (isAudioOfQuestion) selectionAudio.set(question.incorrect_audio);
+      say(trace, () => {
+        if (isAudioOfQuestion) return;
+        removeIncorrectHighlights(state);
+        evaluateEnd(state);
+      });
     });
-  }
+  } else evaluateEnd(state);
+}
+
+/** A tap once every answer is found: the label of the last one, when nothing is heard with it, need not be waited for. */
+export function skipLabel(state: PlayState): void {
+  if (state.selectionAudio.get() !== null) return;
+  const isLabelOnly = state.traces.some(({ phase, inner }) => phase.get().kind === "Playing" && inner.audio === null);
+  if (isLabelOnly) evaluateEnd(state);
 }
 
 /** An area that was heard or is heard goes silent; one that waits keeps waiting. */
@@ -59,20 +72,15 @@ export function killAllPlayback({ selectedSet, traces }: PlayState): void {
   }
 }
 
-/** PlayTrace::select: its audio and its label. */
-function say(state: PlayState, { inner, phase }: PlayTrace, onEnded: () => void): void {
-  if (inner.audio === null && inner.text === null) {
+/** PlayTrace::select: its audio and its label. An area that has neither, or whose place cannot be known, ends at once. */
+function say({ inner, phase }: PlayTrace, onEnded: () => void): void {
+  const end = (): void => {
     phase.set({ kind: "IdleSelected" });
-    return;
-  }
-  const bounds = traceBounds(inner, true);
-  if (bounds === null) return;
-  const bubble = createTraceBubbleState(bounds, inner.audio, inner.text, () => {
-    removeIncorrectHighlights(state);
     onEnded();
-    phase.set({ kind: "IdleSelected" });
-  });
-  phase.set({ kind: "Playing", bubble });
+  };
+  const bounds = inner.audio === null && inner.text === null ? null : traceBounds(inner, true);
+  if (bounds === null) end();
+  else phase.set({ kind: "Playing", bubble: createTraceBubbleState(bounds, inner.audio, inner.text, end) });
 }
 
 /** The report of the current question. */
@@ -93,19 +101,18 @@ function playThen({ selectionAudioSlot }: PlayState, path: AudioPath, then: () =
 /** Counts a failed try; `then` runs after the sound of a wrong answer. */
 export function incorrectChoice(state: PlayState, then: () => void): void {
   const item = reportItem(state);
-  if (item !== undefined) item.failed_tries += 1;
+  if (item !== undefined && !isFinished(state)) item.failed_tries += 1;
   state.incorrectChoiceCount.update((count) => count + 1);
   playThen(state, audioPathNegative(audioMixer.getRandomNegative()), then);
 }
 
-/**
- * Gives the points; `then` runs after the sound of a right answer.
- * Legacy behavior: playing/actions.rs:142-179 (PB-Q-find-answer-08): every answer gives the points of the question.
- */
+/** Whether the current question was done before: a student can go back to it, but it counts once. */
+function isFinished({ game: { base } }: PlayState): boolean {
+  return base.finishedQuestions.has(base.currentQuestion.get()?.index ?? -1);
+}
+
+/** `then` runs after the sound of a right answer. */
 function correctChoice(state: PlayState, then: () => void): void {
-  const item = reportItem(state);
-  // The result is not looked at.
-  if (item !== undefined) postToJigPlayer({ AddPoints: calculatePointCount(item.failed_tries) });
   playThen(state, audioPathPositive(audioMixer.getRandomPositive()), then);
 }
 
@@ -119,30 +126,39 @@ function removeIncorrectHighlights({ selectedSet, traces }: PlayState): void {
 }
 
 /**
- * Ends the question once every answer is found, and stops its time.
- * Legacy behavior: playing/actions.rs:182-218 (PB-Q-find-answer-04): a question with only wrong areas ends at the first tap on one.
+ * Ends the question once every answer is found: stops its time and gives its points, one time for all its answers, as the highest
+ * score counts them. A question that has no answer, which older activities can have, ends with the first area that is tapped.
  */
-function evaluateQuestionEnded({ question: { traces }, selectedSet, ended }: PlayState): void {
+function evaluateQuestionEnded(state: PlayState): void {
+  const { question: { traces }, selectedSet, ended, game: { base } } = state;
   const found = [...selectedSet.get()].filter((index) => at(traces, index).kind === "Correct").length;
   if (found < traces.filter(({ kind }) => kind === "Correct").length) return;
   unwrapOkJi(postToJigPlayer("PauseTimer"));
   ended.set(true);
+  const [item, current] = [reportItem(state), base.currentQuestion.get()];
+  if (item === undefined || current === null || isFinished(state)) return;
+  base.finishedQuestions.add(current.index);
+  const points = traces.some(({ kind }) => kind === "Correct") ? calculatePointCount(item.failed_tries) : 0;
+  // The result is not looked at.
+  if (points > 0) postToJigPlayer({ AddPoints: points });
 }
 
 /** Goes on when the question is over: to the next one, or to the end of the activity. */
-export function evaluateEnd({ game, ended }: PlayState): void {
-  if (!ended.get()) return;
+export function evaluateEnd(state: PlayState): void {
+  const { game, ended } = state;
+  if (!ended.get() || state.isLeft) return;
+  state.isLeft = true;
   const next = nextQuestionIndex(game);
   if (next !== undefined) {
     moveToQuestion(game.base, next);
-    ended.setNeq(false);
     return;
   }
   const { playReport, endFeedback, feedback, playPhase } = game.base;
-  if (!postToJigPlayer({ AddCodeSessionInfo: { FindAnswer: playReport } }).ok) {
+  if (!game.base.isReported && !postToJigPlayer({ AddCodeSessionInfo: { FindAnswer: playReport } }).ok) {
     toastError(STR_SAVE_ERROR);
     logInfo(STR_SAVE_ERROR);
   }
+  game.base.isReported = true;
   if (moduleAssistHasContent(endFeedback)) feedback.set(endFeedback);
   else setPlayPhase(playPhase, { Ending: "Next" });
 }
@@ -151,6 +167,8 @@ export function evaluateEnd({ game, ended }: PlayState): void {
 export function selectNothing(state: PlayState): void {
   const { selectionAudio, question } = state;
   killAllPlayback(state);
+  removeIncorrectHighlights(state);
+  selectionAudio.setNeq(null);
   incorrectChoice(state, () => {
     if (question.incorrect_audio !== null) selectionAudio.set(question.incorrect_audio);
   });
@@ -163,9 +181,8 @@ export function playSelectionAudio(state: PlayState): void {
   if (audio === null) return;
   playThen(state, audioPathLib(audio), () => {
     selectionAudio.set(null);
-    evaluateEnd(state);
-    // Also for a wrong area that has no audio of its own: the question's was heard for it.
     removeIncorrectHighlights(state);
+    evaluateEnd(state);
   });
 }
 
@@ -177,7 +194,6 @@ export function startQuestion({ question, game: { base } }: PlayState): void {
     else audioMixer.playOneshot(audioPathLib(question.question_audio));
   }
   if (!("Text" in base.questionField)) return;
-  // Legacy behavior: playing/dom.rs:95-119 (PB-Q-find-answer-23): a field that is not a text sticker is a crash.
   const { renderer, measurer } = unwrapJi(base.stickerRefs[base.questionField.Text]);
   const [shown, measured] = [unwrapJi(renderer), unwrapJi(measurer)];
   // Legacy behavior: playing/dom.rs:100-105 (PB-Q-find-answer-12): an empty text could not be written over again.
@@ -188,12 +204,11 @@ export function startQuestion({ question, game: { base } }: PlayState): void {
 
 /**
  * Highlights the answers for a moment after too many wrong tries. `check` is called when the count changes; a change during
- * the highlight is looked at after it.
- * Legacy behavior: playing/dom.rs:34-49 (PB-Q-find-answer-05, PB-C11-fa-attempts0-hint-stuck): with a limit of 0 every count is
- * enough, so the highlight stays.
+ * the highlight is looked at after it. A limit of 0, which only older activities can have, is one of 1.
  */
 export function createHints({ game, incorrectChoiceCount, showHint }: PlayState): { check(): void; stop(): void } {
-  const attempts = game.base.settings.n_attempts;
+  const { n_attempts } = game.base.settings;
+  const attempts = n_attempts === null ? null : Math.max(1, n_attempts);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const check = (): void => {
     if (timer !== undefined || attempts === null || incorrectChoiceCount.get() < attempts) return;

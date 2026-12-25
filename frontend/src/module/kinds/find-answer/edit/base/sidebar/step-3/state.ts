@@ -63,15 +63,14 @@ export function createQuestionAudioInput(base: Base, audio: Mutable<Audio | null
 }
 
 /**
- * Shows the question's text in its sticker while it is typed; nothing is saved (PB-Q-find-answer-11).
- * Legacy behavior: step_3/dom.rs:894-945 (PB-Q-find-answer-28): the sticker's own text is kept at the first call and comes back
- * for an empty question, also when another sticker shows the question by then.
+ * Shows the question's text in its sticker while it is typed; nothing is saved (PB-Q-find-answer-11). The sticker's own text is
+ * kept the first time, and comes back for an empty question.
  */
 export function showQuestionText({ questionField, questionStickerText, stickers }: Base, value: string): void {
   const field = questionField.get();
   if (!("Text" in field)) return;
   const text = unwrapJi(getAsText(stickers, field.Text));
-  if (questionStickerText.get() === null) questionStickerText.set(getTextValue(text));
+  if (questionStickerText.get()?.sticker !== text) questionStickerText.set({ sticker: text, value: getTextValue(text) ?? "" });
   // Legacy behavior: step_3/dom.rs:924-928 (PB-Q-find-answer-12): an empty text could not be written over again.
-  showStickerText(text, value === "" ? (questionStickerText.get() ?? " ") : value);
+  showStickerText(text, value === "" ? (questionStickerText.get()?.value || " ") : value);
 }

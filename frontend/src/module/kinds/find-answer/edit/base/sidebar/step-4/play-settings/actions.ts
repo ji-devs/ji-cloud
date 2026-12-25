@@ -1,12 +1,12 @@
 // What the play settings change: the order of the questions, after how many tries the answers are highlighted, the time limit.
 //
 // Owns: entry/module/find-answer/edit/src/base/sidebar/step_4/play_settings/actions.rs.
-// Legacy behavior: play_settings/actions.rs:5-75 (PB-Q-find-answer-18): a choice is saved also when nothing changed.
 // Consumers: ./play-settings.tsx. Cases: play-settings.test.tsx.
 import type { Ordering } from "../../../../../../../../contract/index";
 import { modifyContent, type Base } from "../../../state";
 
 export function setOrdering({ playSettings, history }: Base, ordering: Ordering): void {
+  if (playSettings.ordering.get() === ordering) return;
   playSettings.ordering.set(ordering);
   modifyContent(history, (content) => {
     content.play_settings.ordering = ordering;
@@ -15,7 +15,8 @@ export function setOrdering({ playSettings, history }: Base, ordering: Ordering)
 
 /** Off keeps the number for when it is on again. */
 export function setHasAttemptsLimit({ playSettings, history }: Base, hasAttemptsLimit: boolean): void {
-  playSettings.hasAttemptsLimit.setNeq(hasAttemptsLimit);
+  if (playSettings.hasAttemptsLimit.get() === hasAttemptsLimit) return;
+  playSettings.hasAttemptsLimit.set(hasAttemptsLimit);
   modifyContent(history, (content) => {
     content.play_settings.n_attempts = hasAttemptsLimit ? playSettings.nAttempts.get() : null;
   });
@@ -32,7 +33,8 @@ export function setAttemptsLimit({ playSettings, history }: Base, nAttempts: num
 
 /** Off keeps the number for when it is on again. */
 export function setHasTimeLimit({ playSettings, history }: Base, hasTimeLimit: boolean): void {
-  playSettings.hasTimeLimit.setNeq(hasTimeLimit);
+  if (playSettings.hasTimeLimit.get() === hasTimeLimit) return;
+  playSettings.hasTimeLimit.set(hasTimeLimit);
   modifyContent(history, (content) => {
     content.play_settings.time_limit = hasTimeLimit ? playSettings.timeLimit.get() : null;
   });
