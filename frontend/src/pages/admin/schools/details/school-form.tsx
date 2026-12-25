@@ -1,4 +1,4 @@
-// The fields of a school (frontend/apps/crates/entry/admin/src/schools/details/dom.rs:117-216).
+// The fields of a school.
 //
 // Consumers: school-details. Cases: ../schools.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -19,7 +19,7 @@ export interface SchoolFormProps {
   school: EditableAdminSchool;
 }
 
-/** A field is taken over, without the spaces at its ends, when it is left (the change event). */
+/** A field counts as typed, so that "Save school" can be clicked straight from it; it loses the spaces at its ends when it is left. */
 export function SchoolForm(props: SchoolFormProps): JSX.Element {
   const { school } = props;
   const orNull = (text: string): string | null => (text === "" ? null : text);
@@ -48,7 +48,8 @@ function fieldRefs(value: () => string, onChange: (text: string) => void): ((ele
   const attach = (element: TextControl): void => {
     field = element;
   };
-  return [attach, boundValue(value), onCapture("change", () => onChange(trim(field?.value ?? "")))];
+  const read = (): string => field?.value ?? "";
+  return [attach, boundValue(value), onCapture("input", () => onChange(read())), onCapture("change", () => onChange(trim(read())))];
 }
 
 function TextField(props: { label: string; value: () => string; onChange: (text: string) => void }): JSX.Element {

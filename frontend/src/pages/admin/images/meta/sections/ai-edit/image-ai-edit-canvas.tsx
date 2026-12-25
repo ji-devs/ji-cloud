@@ -17,7 +17,7 @@ export interface ImageAiEditCanvasProps {
   busy: boolean;
   /** What is being done, e.g. "Generating the new image". */
   busyLabel: string;
-  onImageError: (picture: EventTarget) => void;
+  onImageError: () => void;
   host?: HostProps | undefined;
 }
 
@@ -27,7 +27,7 @@ export function ImageAiEditCanvas(props: ImageAiEditCanvasProps): JSX.Element {
     <span {...root}>
       <div class={[styles["frame"], { [styles["busy"] ?? ""]: props.busy }]}>
         <Show when={props.src !== ""}>
-          <img data-shadow class={styles["picture"]} src={props.src} draggable="false" onError={({ currentTarget }) => props.onImageError(currentTarget)} />
+          <img data-shadow class={styles["picture"]} src={props.src} draggable="false" onError={() => props.onImageError()} />
         </Show>
         <Show when={props.busy}>
           <div class={styles["overlay"]} role="status">

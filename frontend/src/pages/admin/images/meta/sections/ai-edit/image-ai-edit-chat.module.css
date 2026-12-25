@@ -32,9 +32,6 @@
   flex-direction: column;
   gap: 12px;
 }
-.unmeasured > [data-component="ImageAiEditBubble"] > * {
-  display: none;
-}
 .composer {
   border-top: solid 1px #e5e7ef;
   padding: 10px 12px;

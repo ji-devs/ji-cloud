@@ -1,55 +1,46 @@
-// The tier an admin gives a user whatever their plan (frontend/apps/crates/entry/admin/src/users/table/dom.rs:381-426).
+// The tier an admin gives a user whatever their plan.
 //
 // Consumers: user-row. Cases: ../users.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { For, Show } from "solid-js";
 import type { PlanTier } from "../../../../contract/index";
 import { onCapture } from "../../../../lib/listen";
-import { createMutable } from "../../../../lib/mutable";
+import { ask } from "../../ask";
 import type { EditableUser } from "../editable-user";
+import type { UsersState } from "../state";
 import { setTierOverride } from "./actions";
-import { ask } from "./ask";
-import type { UsersTableState } from "./state";
 
+const STR_LABEL = "Tier override";
 const STR_OVERRIDE = { title: "Override tier", message: "Are you sure you want to override the plan tier?", confirmText: "Yes", cancelText: "Cancel" };
-const STR_BASIC = "Basic";
-const STR_PRO = "Pro";
 
-const TIERS: Readonly<Record<string, PlanTier>> = { Basic: "Basic", Pro: "Pro" };
+const TIERS: readonly PlanTier[] = ["Basic", "Pro"];
 
 export interface TierSelectProps {
-  table: UsersTableState;
+  state: UsersState;
   user: EditableUser;
 }
 
 export function TierSelect(props: TierSelectProps): JSX.Element {
-  const { table, user } = props;
-  // Boxed: each cancel makes the box anew.
-  const shown = createMutable({ tier: user.tierOverride });
-  const change = (select: HTMLSelectElement): void =>
+  const { state, user } = props;
+  let select: HTMLSelectElement | undefined;
+  const showSaved = (): void => {
+    if (select !== undefined) select.value = user.tierOverride ?? "";
+  };
+  const change = (): void => {
+    const tier = TIERS.find((each) => each === select?.value) ?? null;
     ask(STR_OVERRIDE, (isConfirmed) => {
-      if (isConfirmed) setTierOverride(table, user, TIERS[select.value] ?? null);
-      // Legacy behavior: after a no the box is empty, whatever the user's tier is (users/table/dom.rs:419-421, PB-Q-admin-people-22).
-      else shown.set({ tier: null });
+      if (isConfirmed) setTierOverride(state, user, tier, showSaved);
+      else showSaved();
     });
+  };
   return (
-    <Show when={shown.signal()} keyed>
-      {({ tier }) => {
-        let select: HTMLSelectElement | undefined;
-        const attach = (element: HTMLSelectElement): void => {
-          select = element;
-        };
-        const onChange = (): void => {
-          if (select !== undefined) change(select);
-        };
-        return (
-          <select ref={[attach, onCapture("change", onChange)]}>
-            <option value="" selected={tier === null} />
-            <option value="Basic" selected={tier === "Basic"}>{STR_BASIC}</option>
-            <option value="Pro" selected={tier === "Pro"}>{STR_PRO}</option>
-          </select>
-        );
-      }}
-    </Show>
+    <select aria-label={STR_LABEL} ref={[(element: HTMLSelectElement) => { select = element; }, onCapture("change", change)]}>
+      <option value="" selected={user.tierOverride === null} />
+      {/* Not one to choose, but a user can have it. */}
+      <Show when={user.tierOverride === "Free"}>
+        <option value="Free" selected disabled>{user.tierOverride}</option>
+      </Show>
+      <For each={TIERS}>{(tier) => <option value={tier} selected={user.tierOverride === tier}>{tier}</option>}</For>
+    </select>
   );
 }

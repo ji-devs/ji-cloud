@@ -1,9 +1,9 @@
-// Lists, pages, ticks and saves of the image table (admin/src/image_table/actions.rs). The old get_image and load_image had no
-// caller and are not here (PB-Q-admin-media-31). Consumer: image-table.tsx. Cases: image-table.test.tsx.
+// Lists, pages, ticks and saves of the image table. Consumer: image-table.tsx. Cases: image-table.test.tsx.
 import type { ImageId } from "../../../contract/index";
 import type { LoaderTask } from "../../../lib/async-loader";
-import { panic, unwrapJi } from "../../../lib/crash";
-import { createEditableImage, saveImage, type EditableImage } from "./editable-image";
+import { unwrapJi } from "../../../lib/crash";
+import { saveImageOrTell } from "../images/save-image";
+import { createEditableImage, type EditableImage } from "./editable-image";
 import { clearSelected, type ImageTableState } from "./state";
 
 const loadImages = (state: ImageTableState): LoaderTask => async (run, client) => {
@@ -11,8 +11,12 @@ const loadImages = (state: ImageTableState): LoaderTask => async (run, client) =
   const answer = state.query === null
     ? await run(client.withAuth("image.Browse", {}, { page }))
     : await run(client.withAuth("image.Search", {}, { q: state.query, page }));
-  // Legacy behavior: a failed request is a crash (image_table/actions.rs:137-143,156-162, PB-Q-admin-media-26).
-  if (!answer.ok) panic("not yet implemented");
+  state.isFailed.setNeq(!answer.ok);
+  if (!answer.ok) {
+    // The rows of another page or search do not belong to this one.
+    state.images.set([]);
+    return;
+  }
   state.images.set(answer.value.images.map(({ metadata }) => createEditableImage(metadata)));
   state.totalPages.setNeq(answer.value.pages);
 };
@@ -66,13 +70,15 @@ function withBetween(images: readonly EditableImage[], selected: ReadonlySet<Ima
   return after;
 }
 
-/** Legacy behavior: every typed character saves the whole record (image_table/dom.rs:203-211, PB-Q-admin-media-29). */
+/** Once the field is left. A text that could not be saved stays in it, so that it isn't lost. */
 export function changeDescription(state: ImageTableState, image: EditableImage, description: string): void {
   image.description.set(description);
-  state.loader.load(async (run, client) => run(saveImage(client, image)));
+  state.tasks.run(async (client) => { await saveImageOrTell(client, image.id, { description }); });
 }
 
 export function changePremium(state: ImageTableState, image: EditableImage, isPremium: boolean): void {
   image.isPremium.set(isPremium);
-  state.loader.load(async (run, client) => run(saveImage(client, image)));
+  state.tasks.run(async (client) => {
+    if (!(await saveImageOrTell(client, image.id, { is_premium: isPremium }))) image.isPremium.set(!isPremium);
+  });
 }

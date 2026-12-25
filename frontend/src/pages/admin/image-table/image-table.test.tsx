@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ImageMetadata } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
-import { buttonOf, cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../users/testing";
-import { AGES, bodyOf, CATEGORIES, hasCrashed, makeImage, METADATA, named, STYLES, TAGS, textOf, textsOf, tick, type, uuid } from "../images/testing";
+import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../users/testing";
+import { AGES, bodyOf, CATEGORIES, lastToast, makeImage, METADATA, named, STYLES, TAGS, textOf, textsOf, tick, type, uuid } from "../images/testing";
 import { ImageTablePage } from "./image-table";
 
 vi.mock("../../../lib/metadata", () => ({
@@ -14,6 +14,7 @@ vi.mock("../../../lib/metadata", () => ({
 }));
 
 const BROWSE = "GET /v1/image/browse";
+const SAVE = `PATCH /v1/image/${uuid(1)}`;
 let server: FakeServer;
 beforeEach(() => {
   stubBrowser();
@@ -102,27 +103,37 @@ it("the box of the head ticks all or none, and is half while some are", async ()
   expect(state()).toEqual([false, false, true]);
 });
 
-it("a change in a row saves the whole image, and a failure changes nothing on the page", async () => {
+it("a change in a row is saved once its field is left, and a refused one is told", async () => {
   await open([makeImage(1, { publish_at: "2024-01-01T00:00:00Z", styles: [uuid(201)] })]);
   takeSent(server);
   const area = get("textarea", HTMLTextAreaElement, rows()[0]);
   type(area, "Round");
   await settle();
-  const whole = {
-    name: "Image 1",
-    description: "Round",
-    is_premium: false,
-    publish_at: { At: "2024-01-01T00:00:00Z" },
-    styles: [uuid(201)],
-    age_ranges: [],
-    affiliations: [],
-    categories: [],
-    tags: [],
-  };
-  expect([takeSent(server).map(bodyOf), area.value]).toEqual([[whole], "Round"]);
+  expect(takeSent(server)).toEqual([]);
+  server.answers[SAVE] = null;
+  type(area, "Round moon", true);
+  await settle();
+  const nothing = { name: null, description: null, is_premium: null, styles: null, age_ranges: null, affiliations: null, categories: null, tags: null };
+  expect([takeSent(server).map(bodyOf), area.value]).toEqual([[{ ...nothing, description: "Round moon" }], "Round moon"]);
   const premium = [...(rows()[0]?.querySelectorAll("input") ?? [])][1];
   await press(premium ?? document.body);
-  expect([takeSent(server).map(bodyOf), premium?.checked]).toEqual([[{ ...whole, is_premium: true }], true]);
+  expect([takeSent(server).map(bodyOf), premium?.checked]).toEqual([[{ ...nothing, is_premium: true }], true]);
+  server.answers[SAVE] = new Answer(500, {});
+  await press(premium ?? document.body);
+  expect([premium?.checked, lastToast()]).toEqual([true, "This change wasn’t saved. Error parsing server response"]);
+});
+
+it("a description typed while the next page is on its way does not lose that page", async () => {
+  await open(five());
+  let release = (): void => undefined;
+  const after = new Promise<void>((resolve) => { release = resolve; });
+  server.answers[BROWSE] = new Answer(200, { images: [{ metadata: makeImage(9) }], pages: 3, totalImageCount: 1 }, after);
+  await turn("Next");
+  type(get("textarea", HTMLTextAreaElement, rows()[0]), "Round", true);
+  await settle();
+  release();
+  await settle();
+  expect(rows().map((row) => textOf(row.querySelector("a")))).toEqual(["Image 9"]);
 });
 
 it.each([["Google Inc.", 0], ["Apple Computer, Inc.", 1], ["", 1]])("in Chrome the mass edit dialog may give the focus to its first control, elsewhere it keeps it: %s", async (vendor, inert) => {
@@ -152,11 +163,14 @@ it("mass edit adds to all chosen images, takes away again, and closes", async ()
   tick("I Spy(1)", dialog());
   tick("Teens(None)", dialog());
   takeSent(server);
+  server.answers[SAVE] = null;
+  server.answers[`PATCH /v1/image/${uuid(2)}`] = null;
+  buttonOf("Apply").click();
   await press(buttonOf("Apply"));
   const saved = takeSent(server).map(bodyOf);
   expect(saved).toEqual([
-    expect.objectContaining({ name: "Image 1", styles: [uuid(201), uuid(202)], tags: [2], age_ranges: [uuid(212)] }),
-    expect.objectContaining({ name: "Image 2", styles: [uuid(201), uuid(202)], tags: [2], age_ranges: [uuid(212)] }),
+    expect.objectContaining({ name: null, styles: [uuid(201), uuid(202)], tags: [2], age_ranges: [uuid(212)], affiliations: null }),
+    expect.objectContaining({ name: null, styles: [uuid(201), uuid(202)], tags: [2], age_ranges: [uuid(212)] }),
   ]);
   expect([document.querySelector("dialog"), ticked(), cells(0)[5], cells(2)[5]]).toEqual([null, [false, false, false], "CartoonPhoto", ""]);
 
@@ -166,7 +180,7 @@ it("mass edit adds to all chosen images, takes away again, and closes", async ()
   await press(remove ?? document.body);
   tick("Cartoon(All)", dialog());
   await press(buttonOf("Apply"));
-  expect([takeSent(server).map(bodyOf), cells(0)[5]]).toEqual([[expect.objectContaining({ styles: [uuid(202)], tags: [2] })], "Photo"]);
+  expect([takeSent(server).map(bodyOf), cells(0)[5]]).toEqual([[expect.objectContaining({ styles: [uuid(202)], tags: null })], "Photo"]);
 
   await tickRow(0);
   await press(buttonOf("Mass edit"));
@@ -174,13 +188,32 @@ it("mass edit adds to all chosen images, takes away again, and closes", async ()
   expect([document.querySelector("dialog"), ticked()[0], takeSent(server)]).toEqual([null, true, []]);
 });
 
-it("an empty table: its head is ticked, and Next is only off on the last page", async () => {
-  await open([], 1);
-  expect([head().checked, isOff("Next"), rows().length]).toEqual([true, true, 0]);
+it("mass edit tells what could not be saved and keeps it chosen; Escape takes the window away", async () => {
+  await open([makeImage(1), makeImage(2)]);
+  await press(head());
+  await press(buttonOf("Mass edit"));
+  get("dialog", HTMLDialogElement).dispatchEvent(new Event("close"));
+  await settle();
+  expect(document.querySelector("dialog")).toBeNull();
+  await press(buttonOf("Mass edit"));
+  expect(isOffIn(named("ButtonRect", "Apply"))).toBe(true);
+  tick("Photo(None)", get("dialog", HTMLDialogElement));
+  server.answers[SAVE] = null;
+  server.answers[`PATCH /v1/image/${uuid(2)}`] = new Answer(500, {});
+  await press(buttonOf("Apply"));
+  expect([cells(0)[5], cells(1)[5], ticked()]).toEqual(["Photo", "", [false, true]]);
+  expect(lastToast()).toBe("1 of 2 images couldn’t be saved. They are still ticked, so you can try again.");
 });
 
-it("a list that fails is a crash", async () => {
+it("an empty table: its head is not ticked, and Next is only off on the last page", async () => {
+  await open([], 1);
+  expect([head().checked, head().disabled, isOff("Next"), rows().length]).toEqual([false, true, true, 0]);
+});
+
+it("a list that fails says so and can be tried again", async () => {
   mount(() => <ImageTablePage />);
   await settle();
-  expect(hasCrashed()).toBe(true);
+  server.answers[BROWSE] = { images: five().map((metadata) => ({ metadata })), pages: 1, totalImageCount: 5 };
+  await press(buttonOf("Try again"));
+  expect([rows().length, document.querySelector('[role="alert"]')]).toEqual([5, null]);
 });

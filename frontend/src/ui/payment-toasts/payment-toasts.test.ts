@@ -15,7 +15,7 @@ it.each([
   [billingErrorMessage({ InvalidPromotionCode: "SPRING" }), "Invalid promotion code SPRING"],
   [
     billingErrorMessage({ InvalidUpgradePlanType: { upgrade_to: "school-unlimited-annually", upgrade_from: "school-level1-monthly" } }),
-    "Cannot upgrade to School - 20+ from School - Up to 5 Monthly",
+    "Cannot upgrade to School - 20+ Annual from School - Up to 5 Monthly",
   ],
   [
     billingErrorMessage({ InvalidUpgradePlanType: { upgrade_to: "individual-basic-monthly", upgrade_from: "individual-pro-annually" } }),
@@ -23,7 +23,7 @@ it.each([
   ],
   [
     billingErrorMessage({ InvalidUpgradePlanType: { upgrade_to: "school-level4-annually", upgrade_from: "school-unlimited-monthly" } }),
-    "Cannot upgrade to School - Up to 20 from School - 20+ Monthly",
+    "Cannot upgrade to School - Up to 20 Annual from School - 20+ Monthly",
   ],
 ])("%s", (shown, expected) => {
   expect(shown).toBe(expected);

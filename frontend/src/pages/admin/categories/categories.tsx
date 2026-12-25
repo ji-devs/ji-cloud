@@ -4,11 +4,12 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { ButtonExpand } from "../../../ui/button-expand/button-expand";
 import { ModalConfirm } from "../../../ui/modal-confirm/modal-confirm";
+import { PageFailed } from "../../../ui/page-message/page-message";
 import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
 import { addCategory, deleteCategory, loadCategories, toggleExpandAll } from "./actions";
 import { CategoryPage } from "./category-page";
 import { CategoryRow } from "./category-row";
-import { createCategoriesState } from "./state";
+import { createCategoriesState, isAllExpanded } from "./state";
 
 const STR_DELETE_TITLE = "Warning";
 const strDeleteContent = (name: string): string =>
@@ -42,17 +43,19 @@ export function CategoriesPage(): JSX.Element {
         onAdd={() => addCategory(state, null)}
         expand={
           <ButtonExpand
-            expanded={false}
+            expanded={state.categories.signal().every(isAllExpanded)}
             onToggle={({ value }) => { for (const category of state.categories.get()) toggleExpandAll(category, value); }}
             host={{ "data-slot": "expand" }}
           />
         }
       >
         <div data-slot="middle">
-          <For each={state.categories.signal()}>{(category) => <CategoryRow parent={null} category={category} state={state} />}</For>
+          <Show when={!state.isFailed.signal()} fallback={<PageFailed onRetry={() => loadCategories(state)} />}>
+            <For each={state.categories.signal()}>{(category) => <CategoryRow parent={null} category={category} state={state} />}</For>
+          </Show>
         </div>
       </CategoryPage>
-      <WindowLoaderBlock visible={state.loader.isLoading()} />
+      <WindowLoaderBlock visible={state.loader.isLoading() || state.tasks.isRunning()} />
     </span>
   );
 }

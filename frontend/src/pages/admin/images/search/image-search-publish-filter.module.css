@@ -24,3 +24,12 @@
     margin-right: 8px;
   }
 }
+
+.button {
+  all: unset;
+  cursor: pointer;
+}
+.button:focus-visible {
+  outline: solid 2px var(--dark-blue-3);
+  outline-offset: 2px;
+}

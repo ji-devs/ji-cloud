@@ -1,17 +1,16 @@
-// One row of the users table: the texts of its cells and what an admin can change
-// (frontend/apps/crates/entry/admin/src/users/editable_user.rs).
+// One row of the users table: the texts of its cells and what an admin can change.
 //
 // Consumers: users/state, the cells of the table. Cases: editable-user.test.ts.
 import type { AccountId, PlanTier, PlanType, SchoolId, UserBadge, UserId, UserLoginType, UserResponse } from "../../../contract/index";
-import { f32Text } from "../../../lib/f32-text";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 import { planName } from "../../../ui/payment-toasts/plan-names";
 
-const STR_DUE = ", Due: ";
+const STR_DUE = "Due: $";
 const STR_TRIAL = " (Trial)";
 const STR_ADMIN = "Admin";
 const STR_USER = "User";
 const STR_NO_LOGIN = "-";
+const STR_NO_NAME = "School without a name";
 
 export interface EditableUser {
   readonly id: UserId;
@@ -28,8 +27,9 @@ export interface EditableUser {
   readonly organization: string;
   readonly badge: Mutable<UserBadge | null>;
   readonly subscription: string;
-  /** Only of an active subscription. */
   readonly planType: PlanType | null;
+  /** Only an active subscription can be upgraded. */
+  readonly isPlanActive: boolean;
   readonly currentPeriodEnd: string;
   readonly schoolId: SchoolId | null;
   readonly accountId: AccountId | null;
@@ -37,21 +37,15 @@ export interface EditableUser {
   readonly tierOverride: PlanTier | null;
   readonly classMate: Mutable<boolean>;
   readonly blocked: Mutable<boolean>;
-  readonly flagged: boolean;
+  readonly flagged: Mutable<boolean>;
   readonly lastLogin: string;
 }
 
-/** Cents as an f32 in whole units (editable_user.rs:47). */
-const dueText = (cents: number): string => f32Text(Math.fround(Math.fround(cents) / 100));
-
-/**
- * Legacy behavior: a plan without a status is "Plan ()", and the amount has no currency and no fixed number of decimals
- * (frontend/apps/crates/entry/admin/src/users/editable_user.rs:37-61, PB-Q-admin-people-20).
- */
 function subscriptionText(user: UserResponse): string {
   if (user.planType == null) return "";
   const due = user.amountDueInCents ?? 0;
-  return `${planName(user.planType)} (${user.subscriptionStatus ?? ""}${due > 0 ? `${STR_DUE}${dueText(due)}` : ""})`;
+  const status = `${user.subscriptionStatus ?? ""}${due > 0 ? `${user.subscriptionStatus == null ? "" : ", "}${STR_DUE}${(due / 100).toFixed(2)}` : ""}`;
+  return `${planName(user.planType)}${status === "" ? "" : ` (${status})`}`;
 }
 
 const utcMinute = (date: string): string => new Date(date).toISOString().slice(0, 16).replace("T", " ");
@@ -72,20 +66,18 @@ export function userResponseToEditableUser(user: UserResponse): EditableUser {
     country: user.country ?? "",
     language: user.language,
     organization: user.organization ?? "",
-    badge: createMutable(user.badge ?? null),
+    badge: createMutable(user.badge === "noBadge" ? null : (user.badge ?? null)),
     subscription: subscriptionText(user),
-    // Legacy behavior: only an active plan can be upgraded, not a canceled one that still runs
-    // (frontend/apps/crates/entry/admin/src/users/editable_user.rs:91-94, PB-Q-admin-people-19).
-    planType: user.subscriptionStatus === "Active" ? user.planType : null,
+    planType: user.planType,
+    isPlanActive: user.subscriptionStatus === "Active",
     currentPeriodEnd: user.currentPeriodEnd == null ? "" : `${utcDay(user.currentPeriodEnd)}${user.isTrial === true ? STR_TRIAL : ""}`,
     schoolId: user.schoolId ?? null,
     accountId: user.accountId ?? null,
-    // Legacy behavior: a school without a name is an empty link (editable_user.rs:63-74, PB-Q-admin-people-21).
-    schoolAccount: user.schoolName == null ? "" : `${user.schoolName} (${user.isAdmin === true ? STR_ADMIN : STR_USER})`,
+    schoolAccount: user.schoolId == null && user.schoolName == null ? "" : `${user.schoolName || STR_NO_NAME} (${user.isAdmin === true ? STR_ADMIN : STR_USER})`,
     tierOverride: user.tierOverride ?? null,
     classMate: createMutable(user.classMate),
     blocked: createMutable(user.blocked),
-    flagged: user.flagged,
+    flagged: createMutable(user.flagged),
     lastLogin: user.lastLogin == null ? STR_NO_LOGIN : utcMinute(user.lastLogin),
   };
 }

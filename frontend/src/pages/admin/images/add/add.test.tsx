@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get, mount, stubBrowser } from "../../../../ui/overlay/testing";
 import { cleanUp, settle, startServer, takeSent, type FakeServer } from "../../users/testing";
-import { bodyOf, chooseFile, hasCrashed, isLoading, METADATA, partOf, uuid } from "../testing";
+import { bodyOf, chooseFile, isLoading, lastToast, METADATA, partOf, uuid } from "../testing";
 import { ImageAddPage } from "./add";
 
 const upload = vi.hoisted(() => ({ calls: [] as unknown[][], answer: { ok: true, value: null } as object }));
@@ -33,6 +33,7 @@ async function choose(type: string): Promise<void> {
   chooseFile(file(), new File(["x"], "moon", { type }));
   await settle();
 }
+const STR_NO_ANSWER = "Error when communicating with server";
 const kind = (value: string): HTMLInputElement => get(`input[value="${value}"]`, HTMLInputElement);
 
 it("makes the record with every age and stream, uploads the file and opens the new image", async () => {
@@ -58,7 +59,7 @@ it("the kind goes with the file; a GIF is only taken as a sticker", async () => 
   expect([kind("sticker").checked, kind("canvas").checked]).toEqual([true, false]);
   kind("canvas").click();
   await choose("image/gif");
-  expect(takeSent(server)).toEqual([]);
+  expect([takeSent(server), lastToast(), file().value]).toEqual([[], "A GIF can only be added as a sticker.", ""]);
   await choose("image/png");
   expect(bodyOf(takeSent(server)[1])).toMatchObject({ size: "Canvas" });
   kind("sticker").click();
@@ -66,16 +67,29 @@ it("the kind goes with the file; a GIF is only taken as a sticker", async () => 
   expect(bodyOf(takeSent(server)[1])).toMatchObject({ size: "Sticker" });
 });
 
-it("stays when the record or the upload fails, and crashes without the lists", async () => {
-  upload.answer = { ok: false, error: "Aborted" };
+it("says when the record, the upload or the lists fail, and leaves no image without a picture", async () => {
+  upload.answer = { ok: false, error: "Other" };
   await choose("image/png");
   expect([upload.calls.length, window.location.pathname, isLoading()]).toEqual([1, "/admin/image-add", false]);
+  expect([takeSent(server).at(-1), lastToast()]).toEqual([`DELETE /v1/image/${uuid(7)}`, "The picture couldn’t be uploaded. Please try again."]);
   delete server.answers["POST /v1/image"];
   await choose("image/png");
-  expect([upload.calls.length, window.location.pathname, hasCrashed()]).toEqual([1, "/admin/image-add", false]);
+  expect([upload.calls.length, window.location.pathname, lastToast()]).toEqual([1, "/admin/image-add", STR_NO_ANSWER]);
   server.answers = {};
   await choose("image/png");
-  expect(hasCrashed()).toBe(true);
+  expect(takeSent(server).filter((line) => line.startsWith("POST")).length).toBe(1);
+});
+
+it("a picture dropped on the box is uploaded, another file is not", async () => {
+  const drop = async (type: string): Promise<boolean> => {
+    const event = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", { value: { files: [new File(["x"], "sun", { type })] } });
+    partOf("ButtonAdd").dispatchEvent(event);
+    await settle();
+    return event.defaultPrevented;
+  };
+  expect([await drop("text/plain"), upload.calls, lastToast()]).toEqual([true, [], "Only a picture can be added here."]);
+  expect([await drop("image/png"), upload.calls]).toEqual([true, [[uuid(7), "Global", "sun"]]]);
 });
 
 it("the box opens the file dialog, the search goes to the search page", () => {

@@ -4,7 +4,7 @@
 // Consumers: entries/admin. Cases: router.test.tsx.
 import { render, type JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
-import type { AdminJigCurationRoute, AdminPlaylistCurationRoute, AdminResourceCurationRoute, AdminRoute, UserProfile } from "../../contract/index";
+import type { AdminJigCurationRoute, AdminPlaylistCurationRoute, AdminResourceCurationRoute, AdminRoute, AdminSchoolsRoute, AdminUsersRoute, UserProfile } from "../../contract/index";
 import { api } from "../../lib/api";
 import { handleCrash, unwrapSome } from "../../lib/crash";
 import { useFirebaseScreenshots } from "../../lib/firebase-sdk";
@@ -53,12 +53,12 @@ const firstPage = (profile: UserProfile): AdminRoute | undefined => sidebarItems
 const mayOpen = (route: AdminRoute, profile: UserProfile): boolean => (route === "Landing" ? firstPage(profile) !== undefined : adminRouteAllowed(route, profile.scopes ?? []));
 
 /**
- * The curation pages stay from their table to the details of one asset and back, so that they keep the table's page, order
- * and search. Every other page is a new one for another address.
+ * The pages of the curation, the users and the schools stay from their table to one asset, user or school and back, so that
+ * they keep the table's page, order and search. Every other page is a new one for another address.
  */
 function keyOf(route: AdminRoute): string {
   const name = typeof route === "string" ? route : Object.keys(route).join();
-  return name.endsWith("Curation") ? name : JSON.stringify(route);
+  return name.endsWith("Curation") || name === "Users" || name === "Schools" ? name : JSON.stringify(route);
 }
 
 function pageOf(current: () => AdminRoute): JSX.Element {
@@ -89,7 +89,6 @@ function pageOf(current: () => AdminRoute): JSX.Element {
   }
   if ("ImageMeta" in route) return <ImageMetaPage id={route.ImageMeta[0]} isNew={route.ImageMeta[1]} />;
   if ("ImageSearch" in route) return <ImageSearchPage query={route.ImageSearch} />;
-  if ("Users" in route) return <UsersPage route={route.Users} />;
   if ("CourseCuration" in route) return <CourseCurationPage />;
   // On the way to another page the last address of this one stays
   let shown: AdminRoute = route;
@@ -98,6 +97,13 @@ function pageOf(current: () => AdminRoute): JSX.Element {
     if (keyOf(next) === keyOf(route)) shown = next;
     return shown;
   };
+  if ("Users" in route) {
+    const users = (): AdminUsersRoute => {
+      const next = own();
+      return typeof next === "object" && "Users" in next ? next.Users : "Table";
+    };
+    return <UsersPage route={users()} />;
+  }
   if ("JigCuration" in route) {
     const jigs = (): AdminJigCurationRoute => {
       const next = own();
@@ -119,7 +125,11 @@ function pageOf(current: () => AdminRoute): JSX.Element {
     };
     return <PlaylistCurationPage route={playlists()} />;
   }
-  return <SchoolsPage route={route.Schools} />;
+  const schools = (): AdminSchoolsRoute => {
+    const next = own();
+    return typeof next === "object" && "Schools" in next ? next.Schools : "Table";
+  };
+  return <SchoolsPage route={schools()} />;
 }
 
 async function loadProfile(profile: Mutable<Profile>): Promise<void> {

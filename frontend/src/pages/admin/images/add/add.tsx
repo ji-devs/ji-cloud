@@ -26,14 +26,19 @@ export function ImageAddPage(): JSX.Element {
     kind.set(value);
     setKind(state, value);
   };
-  // Legacy behavior: the field keeps its file, so the same file chosen again does nothing (add/dom.rs:47-66,
-  // PB-Q-admin-media-04).
   const fileField = (element: HTMLInputElement): void => {
     state.fileInput = element;
     onCapture("change", () => {
       const file = element.files?.[0];
       if (file !== undefined) addFile(state, file);
+      // Choosing the same file again fires another change.
+      element.value = "";
     })(element);
+  };
+  const onDrop = (event: DragEvent): void => {
+    event.preventDefault();
+    const file = event.dataTransfer?.files[0];
+    if (file !== undefined) addFile(state, file);
   };
   return (
     <span {...root}>
@@ -45,7 +50,16 @@ export function ImageAddPage(): JSX.Element {
       </aside>
       <article>
         <div class={styles["button"]}>
-          <ButtonAdd host={{ "data-slot": "button", ref: onCapture("click", () => state.fileInput?.click()) }} />
+          <ButtonAdd
+            host={{
+              "data-slot": "button",
+              ref: [
+                onCapture("click", () => state.fileInput?.click()),
+                onCapture("dragover", (event) => event.preventDefault(), { passive: false }),
+                onCapture("drop", onDrop, { passive: false }),
+              ],
+            }}
+          />
         </div>
         <div>
           <p>{STR_SELECT}</p>

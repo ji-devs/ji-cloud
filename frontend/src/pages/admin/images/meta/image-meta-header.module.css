@@ -23,7 +23,12 @@
   color: #000;
 }
 .tab {
+  all: unset;
   cursor: pointer;
+}
+.tab:focus-visible {
+  outline: solid 2px var(--dark-blue-3);
+  outline-offset: 2px;
 }
 .tabSelected {
   color: var(--main-blue);

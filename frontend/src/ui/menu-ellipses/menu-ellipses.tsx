@@ -1,4 +1,4 @@
-// A line whose three-dot button shows while the pointer is over it and opens a menu beside it
+// A line whose three-dot button shows while the pointer is over it or the keyboard is on it, and opens a menu beside it
 // (elements/src/core/menu/ellipses.ts). Consumer: the admin categories page. Cases: menu-ellipses.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { addWindowListener } from "../../lib/listen";
@@ -6,7 +6,9 @@ import { createMutable } from "../../lib/mutable";
 import { routedEffect, routedMemo } from "../../lib/routed";
 import { ButtonEllipses } from "../button-ellipses/button-ellipses";
 import { elementProperty } from "../element-property";
+import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
+import { onToggleClick } from "../toggle-click";
 import styles from "./menu-ellipses.module.css";
 
 export interface MenuEllipsesHandle {
@@ -37,12 +39,13 @@ export function MenuEllipses(props: MenuEllipsesProps): JSX.Element {
   };
   const isVisible = routedMemo(() => visible.signal());
   routedEffect(() => isVisible(), (value) => (value ? addWindowListener("mousedown", onGlobalMouseDown, {}) : undefined), { defer: true });
+  onEscape(() => visible.get(), () => visible.setNeq(false));
   return (
     <span {...root}>
       {/* A second <main> inside the page's own. */}
       <main class={styles["main"]} onMouseEnter={() => hover.setNeq(true)} onMouseLeave={() => hover.setNeq(visible.get())}>
         {props.content}
-        <ButtonEllipses host={{ class: [styles["button"], { [styles["visible"] ?? ""]: hover.signal() }], onClick: () => visible.setNeq(!visible.get()) }} />
+        <ButtonEllipses isOpen={visible.signal()} host={{ class: [styles["button"], { [styles["visible"] ?? ""]: hover.signal() }], ref: onToggleClick(() => visible.get(), (open) => visible.setNeq(open)) }} />
         <div ref={(element) => { container = element; }} class={[styles["menuContainer"], { [styles["visible"] ?? ""]: visible.signal() }]}>
           <div class={styles["menu"]}>{props.menuContent}</div>
         </div>

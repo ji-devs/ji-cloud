@@ -1,58 +1,74 @@
-// The requests of the table of the schools (frontend/apps/crates/entry/admin/src/schools/table/actions.rs).
+// The requests of the table of the schools.
 //
 // Consumers: school-table. Cases: ../schools.test.tsx.
-import type { Client, SchoolId } from "../../../../contract/index";
-import type { Run } from "../../../../lib/async-loader";
-import { panic } from "../../../../lib/crash";
-import { isDebugLog, REMOTE_TARGET } from "../../../../lib/env";
-import { setActivePage, type VerifiedFilter } from "../state";
-import type { SchoolTableState } from "./state";
+import type { SchoolId } from "../../../../contract/index";
+import { rethrowIfCrash } from "../../../../lib/crash";
+import { trim } from "../../../../lib/trim";
+import { error, toastOnErr } from "../../../../ui/toasts/toasts";
+import type { SchoolTableState, VerifiedFilter } from "./state";
 
-const NOT_IMPLEMENTED = "not yet implemented";
-/** PageLimit::default (shared/rust/src/domain.rs:452). */
+const STR_NOT_IMPORTED = "The names couldn’t be imported. Please check the file and try again.";
+
+/** PageLimit::default (shared/rust/src/domain.rs). */
 const PAGE_LIMIT = 20;
 
 const VERIFIED: Readonly<Record<VerifiedFilter, { readonly verified?: boolean }>> = { All: {}, Verified: { verified: true }, Unverified: { verified: false } };
 
-export function loadData(state: SchoolTableState): void {
-  state.parent.loader.load((run, client) => loadSchools(state, run, client));
-}
-
-/** Legacy behavior: a failed request is a crash (schools/table/actions.rs:38-39, PB-Q-admin-people-31). */
-async function loadSchools(state: SchoolTableState, run: Run, client: Client): Promise<void> {
-  const { query, verified, activePage } = state.parent.searchFilters;
-  const text = query.get();
-  const request = { ...(text === "" ? {} : { q: text }), ...VERIFIED[verified.get()], page: activePage.get(), page_limit: PAGE_LIMIT };
-  const answer = await run(client.withAuth("admin.SearchSchools", {}, request));
-  if (!answer.ok) panic(NOT_IMPLEMENTED);
-  state.totalPages.set(answer.value.pages);
-  state.schools.set(answer.value.schools);
-}
-
-/** Legacy behavior: a failure is only logged and the box stays ticked (schools/table/actions.rs:52-65, PB-Q-admin-people-34). */
-export function setVerified(state: SchoolTableState, schoolId: SchoolId, verified: boolean): void {
-  state.parent.loader.load(async (run, client) => {
-    const answer = await run(client.withAuth("admin.VerifySchool", {}, { school_id: schoolId, verified }));
-    if (answer.ok) await loadSchools(state, run, client);
-    else if (isDebugLog(REMOTE_TARGET)) console.error(`Error: ${JSON.stringify(answer.error)}`);
-  });
-}
-
-/**
- * Legacy behavior: a failure is a crash; and when another request takes the loader before the answer, the names are not
- * shown and the file field stays disabled (schools/table/actions.rs:67-80, PB-Q-admin-people-35, PB-Q-admin-people-49).
- */
-export function uploadSchoolImportCsv(state: SchoolTableState, file: File): void {
-  state.uploading.set(true);
-  state.parent.loader.load(async (run, client) => {
-    const text = await run(file.text());
-    const answer = await run(client.withAuth("admin.ImportSchoolNames", {}, text));
-    if (!answer.ok) panic(NOT_IMPLEMENTED);
-    state.view.set({ existingNames: answer.value });
-    state.uploading.set(false);
+/** Reads the page of the list that is open, with the search and the filter. */
+export function loadSchools(state: SchoolTableState): void {
+  state.hasFailed.set(false);
+  state.loader.load(async (run, client) => {
+    const query = state.query.get();
+    const page = state.activePage.get();
+    const request = { ...(query === "" ? {} : { q: query }), ...VERIFIED[state.verified.get()], page, page_limit: PAGE_LIMIT };
+    const answer = await run(client.withAuth("admin.SearchSchools", {}, request));
+    if (!answer.ok) {
+      state.schools.set([]);
+      state.hasFailed.set(true);
+      return;
+    }
+    const { pages, schools } = answer.value;
+    // The list can have become shorter meanwhile.
+    if (page > 0 && page >= pages) {
+      goToPage(state, Math.max(pages - 1, 0));
+      return;
+    }
+    state.totalPages.set(pages);
+    state.schools.set(schools);
   });
 }
 
 export function goToPage(state: SchoolTableState, page: number): void {
-  state.parent.loader.load(async () => setActivePage(state.parent.searchFilters, page));
+  state.activePage.set(page);
+  loadSchools(state);
+}
+
+export function searchSchools(state: SchoolTableState, query: string): void {
+  state.query.set(trim(query));
+  goToPage(state, 0);
+}
+
+export function filterSchools(state: SchoolTableState, verified: VerifiedFilter): void {
+  state.verified.set(verified);
+  goToPage(state, 0);
+}
+
+export function setVerified(state: SchoolTableState, schoolId: SchoolId, verified: boolean, onFailed: () => void): void {
+  state.tasks.run(async (client) => {
+    if (toastOnErr(await client.withAuth("admin.VerifySchool", {}, { school_id: schoolId, verified })).ok) loadSchools(state);
+    else onFailed();
+  });
+}
+
+export function importSchoolNames(state: SchoolTableState, file: File): void {
+  state.tasks.run(async (client) => {
+    try {
+      const answer = await client.withAuth("admin.ImportSchoolNames", {}, await file.text());
+      if (answer.ok) state.view.set({ existingNames: answer.value });
+      else error(STR_NOT_IMPORTED);
+    } catch (thrown) {
+      rethrowIfCrash(thrown);
+      error(STR_NOT_IMPORTED);
+    }
+  });
 }

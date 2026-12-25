@@ -2,13 +2,11 @@
 // state}.rs, elements/src/entry/admin/images/meta/sections/summary.ts). Consumer: meta.tsx. Cases: ../../meta.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import type { MetadataResponse } from "../../../../../../contract/index";
-import { createAsyncLoader, type LoaderTask } from "../../../../../../lib/async-loader";
-import { unwrapJi } from "../../../../../../lib/crash";
+import type { ImageTagResponse, MetadataResponse } from "../../../../../../contract/index";
+import { createAsyncLoader, type AsyncLoader } from "../../../../../../lib/async-loader";
 import { onCapture } from "../../../../../../lib/listen";
 import { createMutable } from "../../../../../../lib/mutable";
-import { emitted, routedMemo, routedOnCleanup, type RoutedAccessor } from "../../../../../../lib/routed";
-import { imageTagDisplayName, imageTagFromIndex } from "../../../../../../module/systems/image-search/tag";
+import { emitted, routedEffect, routedMemo, routedOnCleanup, type RoutedAccessor } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { CardBlue } from "../../../../../../ui/card-blue/card-blue";
 import { hostAttrs } from "../../../../../../ui/host";
@@ -31,6 +29,8 @@ const STR_TAGS = "Tags (internal use only)";
 const STR_DATE_TIME = "Date and time (automatic)";
 const STR_CATEGORIES_REPORT = "Categories summary";
 const STR_EDIT = "Edit";
+const STR_NO_DATES = "The dates couldn’t be loaded.";
+const STR_UNKNOWN_TAG = "(unknown tag)";
 
 export interface ImageMetaSectionSummaryProps {
   /** All read once: the section is made anew each time it opens. */
@@ -38,6 +38,7 @@ export interface ImageMetaSectionSummaryProps {
   image: EditableImage;
   metadata: MetadataResponse;
   categories: readonly TreeCategory[];
+  tags: readonly ImageTagResponse[];
 }
 
 /** The names of the ids; an unknown id has an empty one. */
@@ -47,22 +48,24 @@ const namesOf = <T extends string>(ids: ReadonlySet<T>, items: readonly { id: T;
 export function ImageMetaSectionSummary(props: ImageMetaSectionSummaryProps): JSX.Element {
   const root = hostAttrs("ImageMetaSectionSummary", styles["host"], () => undefined);
   const { meta, image, metadata, categories } = props;
-  const dates = createMutable<DateTimeStrings | null>(null);
+  const dates = createMutable<DateTimeStrings | "failed" | null>(null);
   // Both requests end with the section (`.future` of the old element).
-  const start = (task: LoaderTask): void => {
+  const createLoader = (): AsyncLoader => {
     const loader = createAsyncLoader();
-    loader.load(task);
     routedOnCleanup(() => loader.cancel());
+    return loader;
   };
-  start(loadDateTimeStrings(image.original.id, dates));
-  start(loadAiCopies(meta));
+  const datesLoader = createLoader();
+  routedEffect(() => meta.saves.signal(), () => datesLoader.load(loadDateTimeStrings(image.original.id, dates)));
+  createLoader().load(loadAiCopies(meta));
 
   const styleNames = routedMemo(() => namesOf(image.styles.signal(), metadata.image_styles));
   const ages = routedMemo(() => namesOf(image.ageRanges.signal(), metadata.age_ranges));
   const streams = routedMemo(() => namesOf(image.affiliations.signal(), metadata.affiliations));
-  const tags = routedMemo(() => [...image.tags.signal()].map((tag) => imageTagDisplayName(unwrapJi(imageTagFromIndex(tag)))));
+  const tags = routedMemo(() => [...image.tags.signal()].map((tag) => props.tags.find(({ index }) => index === tag)?.display_name ?? STR_UNKNOWN_TAG));
   const dateLines = (): string[] => {
     const strings = dates.signal();
+    if (strings === "failed") return [STR_NO_DATES];
     return strings === null ? [] : [`Created: ${strings.created}`, `Publish: ${strings.publish}`, `Updated: ${strings.updated}`];
   };
 

@@ -1,15 +1,14 @@
-// What else an admin can do to a user, as a list whose first entry is its name
-// (frontend/apps/crates/entry/admin/src/users/table/dom.rs:440-513).
+// What else an admin can do to a user, as a list whose first entry is its name.
 //
 // Consumers: user-row. Cases: ../users.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { onCapture } from "../../../../lib/listen";
 import { getUserId } from "../../../../lib/user";
+import { ask } from "../../ask";
 import type { EditableUser } from "../editable-user";
+import type { UsersState } from "../state";
 import { deleteUserAccount, impersonate, sendPasswordReset, switchToBasicAuth } from "./actions";
-import { ask } from "./ask";
-import type { UsersTableState } from "./state";
 
 const STR_ACTIONS = "Actions";
 const STR_IMPERSONATE = "Impersonate";
@@ -26,12 +25,12 @@ const STR_ASK_CLEAR = {
 };
 
 export interface ActionsSelectProps {
-  table: UsersTableState;
+  state: UsersState;
   user: EditableUser;
 }
 
 export function ActionsSelect(props: ActionsSelectProps): JSX.Element {
-  const { table, user } = props;
+  const { state, user } = props;
   const isSelf = getUserId() === user.id;
   let select: HTMLSelectElement | undefined;
   const showName = (): void => {
@@ -45,18 +44,18 @@ export function ActionsSelect(props: ActionsSelectProps): JSX.Element {
   const act = (): void => {
     switch (select?.value) {
       case "impersonate":
-        impersonate(table, user);
+        impersonate(state, user);
         showName();
         break;
       case "switch_to_email":
-        askThen(STR_ASK_SWITCH, () => switchToBasicAuth(table, user));
+        askThen(STR_ASK_SWITCH, () => switchToBasicAuth(state, user));
         break;
       case "send_password_reset":
-        sendPasswordReset(table, user);
+        sendPasswordReset(state, user);
         showName();
         break;
       case "clear_account":
-        askThen(STR_ASK_CLEAR, () => deleteUserAccount(table, user));
+        askThen(STR_ASK_CLEAR, () => deleteUserAccount(state, user));
         break;
     }
   };

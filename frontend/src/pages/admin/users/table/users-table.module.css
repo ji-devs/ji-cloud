@@ -1,0 +1,27 @@
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark-blue-5);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.back {
+  padding: 12px 10px;
+}
+.emailForm {
+  display: flex;
+  gap: 3px;
+}
+.email {
+  width: 200px;
+  padding: 4px;
+}
+.filter {
+  margin-inline-start: 10px;
+  padding: 4px;
+}

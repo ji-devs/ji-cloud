@@ -23,6 +23,7 @@ const STR_AGES = "Ages";
 const STR_AFFILIATIONS = "Affiliations";
 const STR_CANCEL = "Cancel";
 const STR_APPLY = "Apply";
+const STR_SAVING = "Saving…";
 
 interface Entry<T> {
   readonly id: T;
@@ -88,6 +89,7 @@ const named = <T,>(items: readonly { id: T; display_name: string }[]): Entry<T>[
 export function MassEditing(props: { table: ImageTableState }): JSX.Element {
   const { table } = props;
   const state = createMassEditingState(table);
+  const hasTicks = (): boolean => [state.styles, state.tags, state.ageRanges, state.affiliations].some((ids) => ids.signal().size > 0);
   // The rows are the table's own, as in image_table/mass_editing/dom.rs: written inside the table's markup, the parser would put a group of rows around them.
   const Titles = (): JSX.Element => (
     <tr>
@@ -115,8 +117,8 @@ export function MassEditing(props: { table: ImageTableState }): JSX.Element {
           <Lists />
         </table>
         <div class={styles["actions"]}>
-          <ButtonRect color="blue" kind="text" host={{ ref: onCapture("click", () => table.massEditing.set(false)) }}>{STR_CANCEL}</ButtonRect>
-          <ButtonRect color="blue" kind="filled" host={{ ref: onCapture("click", () => void saveChanges(state)) }}>{STR_APPLY}</ButtonRect>
+          <ButtonRect color="blue" kind="text" disabled={state.isSaving.signal()} host={{ ref: onCapture("click", () => table.massEditing.set(false)) }}>{STR_CANCEL}</ButtonRect>
+          <ButtonRect color="blue" kind="filled" disabled={state.isSaving.signal() || !hasTicks()} host={{ ref: onCapture("click", () => saveChanges(state)) }}>{state.isSaving.signal() ? STR_SAVING : STR_APPLY}</ButtonRect>
         </div>
       </div>
     </div>

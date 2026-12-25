@@ -26,6 +26,8 @@ const STR_TAGS = "Tags (internal)";
 const STR_PREMIUM = "Premium";
 const STR_CANCEL = "Cancel";
 const STR_SAVE = "Save as new image";
+/** It can no longer be cancelled: the server may have made the image already. */
+const STR_SAVING = "Saving…";
 const STR_SOURCE = "Source";
 const STR_STICKER_WARNING =
   "This is a sticker, but this variation has no transparent background, so it will show as a rectangle in jigs. To keep a transparent background, ask the assistant to remove the background first. You can still save it.";
@@ -94,8 +96,8 @@ export function ImageAiEditSave(props: { state: AiEditState }): JSX.Element {
           <div class={styles["warning"]}>{STR_STICKER_WARNING}</div>
         </Show>
         <div class={styles["actions"]}>
-          <ButtonRect kind="text" color="blue" host={{ "data-slot": "cancel", ref: onCapture("click", () => state.saveOpen.setNeq(false)) }}>{STR_CANCEL}</ButtonRect>
-          <ButtonRect color="red" disabled={name.signal().trim() === "" || isSaving.signal()} testId="aiBoundary.saveConfirm" host={{ "data-slot": "save", ref: onCapture("click", save) }}>{STR_SAVE}</ButtonRect>
+          <ButtonRect kind="text" color="blue" disabled={isSaving.signal()} host={{ "data-slot": "cancel", ref: onCapture("click", () => state.saveOpen.setNeq(false)) }}>{STR_CANCEL}</ButtonRect>
+          <ButtonRect color="red" disabled={name.signal().trim() === "" || isSaving.signal()} testId="aiBoundary.saveConfirm" host={{ "data-slot": "save", ref: onCapture("click", save) }}>{isSaving.signal() ? STR_SAVING : STR_SAVE}</ButtonRect>
         </div>
       </div>
     </span>

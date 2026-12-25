@@ -17,13 +17,14 @@ const picture = (): string => get("img", HTMLImageElement).src.replace(/^.*\//, 
 
 it("the arrow opens and closes a row, and the caller too", () => {
   const expanded = createMutable(false);
-  mount(() => <DropdownTree expanded={expanded.signal()} hasChildren content={<b>row</b>}><i>below</i></DropdownTree>);
+  const onToggle = vi.fn();
+  mount(() => <DropdownTree expanded={expanded.signal()} hasChildren onToggle={onToggle} content={<b>row</b>}><i>below</i></DropdownTree>);
   const arrow = (): HTMLElement => get(`.${styles["arrow"] ?? ""}`, HTMLElement);
   expect([picture(), has("closed"), has("childrenVisible"), get("i", HTMLElement).textContent]).toEqual(["chevron-right-grey.svg", true, false, "below"]);
   click(arrow());
   expect([picture(), has("expanded"), has("childrenVisible")]).toEqual(["chevron-circle-down-green.svg", true, true]);
   click(get("b", HTMLElement));
-  expect(has("expanded")).toBe(true);
+  expect([has("expanded"), onToggle.mock.calls]).toEqual([true, [[{ value: true }]]]);
   expanded.set(false);
   flush();
   expect([has("expanded"), has("childrenHidden")]).toEqual([false, true]);
@@ -40,13 +41,18 @@ it("a row below another has a line and neither frame nor arrow; mode none has no
   expect([has("marker"), has("indentRoot"), has("container")]).toEqual([false, true, false]);
 });
 
-it("the button for all rows turns by itself and reports it", () => {
+it("the button for all rows shows whether they are open, and reports what it wants", () => {
   const onToggle = vi.fn();
-  mount(() => <ButtonExpand onToggle={onToggle} />);
+  const expanded = createMutable(false);
+  mount(() => <ButtonExpand expanded={expanded.signal()} onToggle={onToggle} />);
   const pictures = [picture()];
   click(get("img", HTMLElement));
+  expanded.set(true);
+  flush();
   pictures.push(picture());
   click(get("img", HTMLElement));
+  expanded.set(false);
+  flush();
   pictures.push(picture());
   expect(pictures).toEqual(["expand-all.svg", "collapse-all.svg", "expand-all.svg"]);
   expect(onToggle.mock.calls).toEqual([[{ value: true }], [{ value: false }]]);

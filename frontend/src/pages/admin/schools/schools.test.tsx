@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type AccountUser, type AdminSchool, type AdminSchoolsRoute, type GetAdminSchoolAccountResponse, type UserProfile } from "../../../contract/index";
+import { routeFromUrl, routerUrlSignal, routeToString } from "../../../lib/routes";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
 import { SchoolsPage } from "./schools";
@@ -46,8 +47,19 @@ async function fill(label: string, text: string, event: "input" | "change"): Pro
 const isDisabled = (text: string): boolean => buttonOf(text).hasAttribute("disabled");
 const isTable = (): boolean => document.querySelector('[data-component="SchoolTable"]') !== null;
 
+/** The page as the router of the admin pages shows it: another address of the schools is the same page. */
 async function open(route: AdminSchoolsRoute): Promise<void> {
-  mount(() => <SchoolsPage route={route} />);
+  window.history.replaceState(null, "", routeToString({ Admin: { Schools: route } }));
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  const url = routerUrlSignal();
+  const shown = (): AdminSchoolsRoute => {
+    const now = routeFromUrl(url());
+    return typeof now === "object" && "Admin" in now && typeof now.Admin === "object" && "Schools" in now.Admin ? now.Admin.Schools : "Table";
+  };
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.appendChild(root);
+  mount(() => <SchoolsPage route={shown()} />);
   await settle();
 }
 
@@ -63,13 +75,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("requests the list twice and shows it (PB-Q-admin-people-32)", async () => {
+it("shows the list", async () => {
   await open("Table");
-  expect(takeSent(server)).toEqual([FIRST, FIRST]);
+  expect(takeSent(server)).toEqual([FIRST]);
   expect(rows().map(([name, internalName]) => [name?.textContent, internalName?.textContent])).toEqual([["School 1", "Oak School"], ["School 2", ""]]);
-  const boxes = rows().map(([, , box]) => get("input", HTMLInputElement, box));
-  expect(boxes.map((box) => [box.checked, box.disabled])).toEqual([[false, false], [true, true]]);
+  expect(rows().map(([, , box]) => get("input", HTMLInputElement, box).checked)).toEqual([false, true]);
   expect([...document.querySelectorAll('[data-component="TableLine"]')].map((row) => row.hasAttribute("data-even"))).toEqual([false, false, true]);
+});
+
+it("says when the list cannot be read, and tries again", async () => {
+  const schools = server.answers[LIST];
+  server.answers[LIST] = new Answer(500, null);
+  await open("Table");
+  expect(rows()).toHaveLength(0);
+  server.answers[LIST] = schools;
+  await press(buttonOf("Try again"));
+  expect(rows()).toHaveLength(2);
 });
 
 it("reads the list again after a search, a filter and a page", async () => {
@@ -88,18 +109,24 @@ it("reads the list again after a search, a filter and a page", async () => {
   expect(document.querySelector('[data-component="InputSelect"]')?.textContent).toContain("All schools");
 });
 
-it("verifies from the table; a failure leaves the box ticked (PB-Q-admin-people-34)", async () => {
+it("verifies from the table, and takes it back after a question; a failure turns the box back", async () => {
   await open("Table");
   const verify = "PATCH /v1/admin/schools/verify";
-  const box = (): HTMLInputElement => get("input", HTMLInputElement, rows()[0]?.[2]);
+  const box = (row: number): HTMLInputElement => get("input", HTMLInputElement, rows()[row]?.[2]);
   takeSent(server);
   server.answers[verify] = new Answer(400, {});
-  await press(box());
+  await press(box(0));
   expect(takeSent(server)).toEqual([`${verify} {"school_id":"${idOf(1)}","verified":true}`]);
-  expect([box().checked, box().disabled]).toEqual([true, false]);
+  expect(box(0).checked).toBe(false);
   server.answers[verify] = null;
-  await press(box());
-  expect(takeSent(server)).toEqual([`${verify} {"school_id":"${idOf(1)}","verified":false}`, FIRST]);
+  await press(box(0));
+  expect(takeSent(server)).toEqual([`${verify} {"school_id":"${idOf(1)}","verified":true}`, FIRST]);
+  await press(box(1));
+  await press(buttonOf("Cancel", document.querySelector("dialog") ?? document));
+  expect([takeSent(server), box(1).checked]).toEqual([[], true]);
+  await press(box(1));
+  await press(buttonOf("Take back"));
+  expect(takeSent(server)).toEqual([`${verify} {"school_id":"${idOf(2)}","verified":false}`, FIRST]);
 });
 
 const IMPORT = "POST /v1/admin/import-school-names";
@@ -113,7 +140,7 @@ async function importFile(text: string): Promise<void> {
   await settle();
 }
 
-it("imports names, shows those that existed, and goes back to the old list (PB-Q-admin-people-36)", async () => {
+it("imports names, shows those that existed, and reads the list again on the way back", async () => {
   await open("Table");
   server.answers[IMPORT] = ["Oak School"];
   takeSent(server);
@@ -123,12 +150,18 @@ it("imports names, shows those that existed, and goes back to the old list (PB-Q
   expect(document.querySelector("h3")?.parentElement?.lastElementChild?.textContent).toBe("Oak School");
   await press(buttonOf("Back"));
   expect(rows()).toHaveLength(2);
-  expect(takeSent(server)).toEqual([]);
-  expect(get('input[type="file"]', HTMLInputElement).disabled).toBe(false);
+  expect(takeSent(server)).toEqual([FIRST]);
+  server.answers[IMPORT] = [];
+  await importFile("Elm");
+  expect(document.querySelector("h3")?.textContent).toBe("All names were imported");
 });
 
-it("drops the answer to an import when a search starts, and leaves the field disabled (PB-Q-admin-people-49)", async () => {
+it("says when an import fails, and shows its answer also when something else was asked meanwhile", async () => {
   await open("Table");
+  server.answers[IMPORT] = new Answer(500, null);
+  await importFile("Oak School");
+  expect(toastTexts().at(-1)).toContain("couldn’t be imported");
+  expect(get('input[type="file"]', HTMLInputElement).disabled).toBe(false);
   let release = (): void => {};
   server.answers[IMPORT] = new Answer(200, ["Oak School"], new Promise<void>((resolve) => { release = resolve; }));
   await importFile("Oak School");
@@ -136,27 +169,25 @@ it("drops the answer to an import when a search starts, and leaves the field dis
   await settle();
   release();
   await settle();
-  expect(document.querySelector("h3")).toBeNull();
-  expect(get('input[type="file"]', HTMLInputElement).disabled).toBe(true);
+  expect(document.querySelector("h3")?.textContent).toBe("Duplicate/existing names");
 });
 
-it("opens a school, keeps the filters and empties the search box on the way back (PB-Q-admin-people-33)", async () => {
+it("opens a school, and keeps the search for the way back", async () => {
   await open("Table");
   get('input[type="search"]', HTMLInputElement).value = "oak";
   get("form", HTMLFormElement).requestSubmit();
   await settle();
   takeSent(server);
-  await press(rows()[0]?.[0]);
+  await press(rows()[0]?.[0]?.querySelector("a"));
   expect(window.location.pathname).toBe(`/admin/schools/${idOf(1)}`);
   expect(isTable()).toBe(false);
   await press(buttonOf("Cancel"));
-  const searched = `${LIST}?q=oak&verified=false&page=0&page_limit=20`;
-  expect(takeSent(server)).toEqual([DETAILS, searched, searched]);
+  expect(takeSent(server)).toEqual([DETAILS, `${LIST}?q=oak&verified=false&page=0&page_limit=20`]);
   expect(window.location.pathname).toBe("/admin/schools");
-  expect(get('input[type="search"]', HTMLInputElement).value).toBe("");
+  expect(get('input[type="search"]', HTMLInputElement).value).toBe("oak");
 });
 
-it("saves only what was changed, without the spaces at the ends (PB-Q-admin-people-39)", async () => {
+it("saves only what was changed, without the spaces at the ends", async () => {
   server.answers[DETAILS] = detailsOf({ website: "https://example.test", internal_school_name: OAK });
   await open({ School: idOf(1) });
   expect(["Internal School name", "School name", "Contact email", "Description", "Website", "Organization type", "Stripe Customer ID"].map((label) => field(label).value)).toEqual([
@@ -165,19 +196,24 @@ it("saves only what was changed, without the spaces at the ends (PB-Q-admin-peop
   expect(isDisabled("Save school")).toBe(true);
   await fill("School name", " School 1 ", "change");
   expect(field("School name").value).toBe("School 1");
-  expect(isDisabled("Save school")).toBe(false);
+  expect(isDisabled("Save school")).toBe(true);
   await fill("Website", "  ", "change");
   expect(field("Website").value).toBe("");
   await fill("Description", "Big", "change");
+  await fill("School name", "", "change");
   const put = `PUT /v1/schools/${idOf(1)}`;
   takeSent(server);
+  await press(buttonOf("Save school"));
+  expect([takeSent(server), toastTexts().at(-1)]).toEqual([[], "Give the school a name first"]);
+  await fill("School name", "Elm", "change");
   server.answers[put] = new Answer(500, "InternalServerError");
   await press(buttonOf("Save school"));
+  expect(toastTexts().at(-1)).toBe("Error: Internal server error");
   expect(isTable()).toBe(false);
   server.answers[put] = null;
   await press(buttonOf("Save school"));
-  const body = '{"school_name":"School 1","description":"Big","website":null}';
-  expect(takeSent(server)).toEqual([`${put} ${body}`, `${put} ${body}`, FIRST, FIRST]);
+  const body = '{"school_name":"Elm","description":"Big","website":null}';
+  expect(takeSent(server)).toEqual([`${put} ${body}`, `${put} ${body}`, FIRST]);
 });
 
 it("verifies from the school", async () => {
@@ -190,45 +226,61 @@ it("verifies from the school", async () => {
   expect(isTable()).toBe(true);
 });
 
-it("invites users, shows who could not be added, and loses what was not saved (PB-Q-admin-people-38)", async () => {
+it("invites users, shows who could not be added, and keeps what was not saved", async () => {
   await open({ School: idOf(1) });
   const invite = "POST /v1/admin/invite-users";
   await fill("School name", "Elm", "change");
   await press(buttonOf("Add users"));
   await press(buttonOf("Cancel", field("User email addresses to add").closest("span")?.parentElement ?? document));
   await press(buttonOf("Add users"));
-  field("User email addresses to add").value = "a@example.test\nb@example.test";
+  await press(buttonOf("Add users"));
+  expect(toastTexts().at(-1)).toContain("Type the email addresses");
+  await fill("User email addresses to add", "a@example.test \n\nb@example.test\na@example.test", "input");
+  server.answers[invite] = new Answer(500, null);
+  await press(buttonOf("Add users"));
+  expect(field("User email addresses to add").value).toContain("b@example.test");
   let release = (): void => {};
   server.answers[invite] = new Answer(200, { failures: [{ email: "b@example.test", reason: "UserNotFound" }] }, new Promise<void>((resolve) => { release = resolve; }));
   takeSent(server);
   await press(buttonOf("Add users"));
-  expect(document.body.textContent).toContain("Adding users...");
   release();
   await settle();
   expect(takeSent(server)).toEqual([`${invite} ${JSON.stringify({ school_id: idOf(1), data: "a@example.test\nb@example.test" })}`, DETAILS]);
-  expect(document.body.textContent).toContain("Results:b@example.test - Not found");
-  expect(field("School name").value).toBe("School 1");
+  expect(document.body.textContent).toContain("These users couldn’t be added:b@example.test - Not found");
+  expect(field("School name").value).toBe("Elm");
   await press(buttonOf("Close"));
-  expect(document.body.textContent).not.toContain("Results:");
+  expect(document.body.textContent).not.toContain("couldn’t be added");
 });
 
-it("removes a member at once and reads the school again, also after a failure (PB-Q-admin-people-42)", async () => {
+it("removes a member after a question, and reads the members again", async () => {
   await open({ School: idOf(1) });
   const remove = `POST /v1/admin/schools/${idOf(1)}/users`;
   server.answers[remove] = new Answer(404, { NotFound: "No member" });
   server.answers[DETAILS] = { ...detailsOf(), users: [] };
   takeSent(server);
   expect(rows()[0]?.[0]?.textContent).toBe("dana@example.test");
-  await press(buttonOf("Remove"));
+  const answer = async (text: string): Promise<void> => {
+    await press(buttonOf("Remove"));
+    await press(buttonOf(text, document.querySelector("dialog") ?? document));
+  };
+  await answer("Cancel");
+  expect(takeSent(server)).toEqual([]);
+  await answer("Remove");
   expect(takeSent(server)).toEqual([`${remove} "${idOf(5)}"`, DETAILS]);
   expect(toastTexts().at(-1)).toBe("Error: No member");
   expect(rows()).toHaveLength(0);
 });
 
-it("crashes when the school cannot be read (PB-Q-admin-people-37)", async () => {
+it("says when a school cannot be read, or is not there", async () => {
   server.answers[DETAILS] = new Answer(404, { NotFound: "No school" });
   await open({ School: idOf(1) });
-  expect(hasCrashed()).toBe(true);
+  expect(document.body.textContent).toContain("We can’t find this page");
+  cleanUp();
+  server.answers[DETAILS] = new Answer(500, null);
+  await open({ School: idOf(1) });
+  server.answers[DETAILS] = detailsOf();
+  await press(buttonOf("Try again"));
+  expect([field("School name").value, hasCrashed()]).toEqual(["School 1", false]);
 });
 
 async function openEditor(names: readonly object[], school: Partial<AdminSchool> = { internal_school_name: OAK }): Promise<void> {
@@ -251,9 +303,14 @@ const titles = (): string[] => [...document.querySelectorAll("h2")].map((heading
   expect(field("New school name").value).toBe("");
   const update = `PATCH /v1/admin/school-names/${OAK.id}`;
   server.answers[update] = new Answer(400, { SchoolNameExists: "Elm" });
-  // An empty name can be sent (PB-Q-admin-people-50).
+  expect(isDisabled("Save internal name")).toBe(true);
+  await fill("New school name", "Elm", "input");
+  expect(field("Edit current school name").value).toBe("Oak School");
+  await fill("New school name", "", "input");
+  expect(isDisabled("Save internal name")).toBe(true);
+  await fill("Edit current school name", "Elm ", "input");
   await press(buttonOf("Save internal name"));
-  expect(takeSent(server)).toEqual([`${update} ""`]);
+  expect(takeSent(server)).toEqual([`${update} "Elm"`]);
   expect(toastTexts().at(-1)).toBe("Error: A school name of Elm already exists");
   await press(buttonOf("Cancel"));
   expect(titles()).toEqual(["School", "Account", "Members"]);
@@ -266,16 +323,20 @@ it("creates a name and gives it to the school", async () => {
   expect(document.body.textContent).not.toContain("Or, update the current internal school name");
   await fill("New school name", " Elm ", "input");
   server.answers["POST /v1/admin/school-names"] = OAK.id;
+  server.answers[SET_NAME] = new Answer(500, "InternalServerError");
+  await press(buttonOf("Save internal name"));
+  expect(takeSent(server)).toEqual(['POST /v1/admin/school-names "Elm"', `${SET_NAME} "${OAK.id}"`]);
   server.answers[SET_NAME] = null;
   await press(buttonOf("Save internal name"));
-  expect(takeSent(server)).toEqual(['POST /v1/admin/school-names "Elm"', `${SET_NAME} "${OAK.id}"`, FIRST, FIRST]);
+  expect(takeSent(server)).toEqual([`${SET_NAME} "${OAK.id}"`, FIRST]);
   expect(isTable()).toBe(true);
 });
 
-it("takes a name that exists, from the first 25 that match (PB-Q-admin-people-45)", async () => {
+it("takes a name that exists, from the first 25 that match", async () => {
   await openEditor([OAK, ...Array.from({ length: 30 }, (_, at) => ({ id: idOf(8), name: `Elm ${at}` }))]);
   const names = (): string[] => [...document.querySelectorAll("button")].map((button) => button.textContent.trim()).filter((text) => /^(Oak|Elm)/.test(text));
   expect(names()).toHaveLength(25);
+  expect(document.body.textContent).toContain("The first 25 of 31.");
   await fill("Filter", "OAK", "input");
   expect(names()).toEqual(["Oak School"]);
   server.answers[SET_NAME] = null;

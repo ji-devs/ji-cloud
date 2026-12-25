@@ -1,17 +1,15 @@
 // "Edit a copy with AI": the picture and its versions on the left, the chat on the right, what to do with the copy below
 // (admin/src/images/meta/sections/ai_edit/dom.rs, elements/src/entry/admin/images/meta/sections/ai-edit.ts). The source image
 // never changes. Consumer: meta.tsx. Cases: ai-edit.test.tsx.
-//
-// Legacy behavior: nothing covers the page while the session loads or a version is removed: the loader was given to an
-// element without a place for it (dom.rs:69-71, PB-Q-admin-media-47), so there is none here.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import type { ImageAiSession, ImageAiSessionId } from "../../../../../../contract/index";
+import type { ImageAiSessionId } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
 import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../../../../ui/host";
 import { ModalConfirm } from "../../../../../../ui/modal-confirm/modal-confirm";
+import { WindowLoaderBlock } from "../../../../../../ui/window-loader-block/window-loader-block";
 import type { EditableImage, MetaState } from "../../state";
 import { discard, goBack, loadSession, refreshUrls, removeVariation } from "./actions";
 import styles from "./ai-edit.module.css";
@@ -60,11 +58,9 @@ export function ImageMetaSectionAiEdit(props: ImageMetaSectionAiEditProps): JSX.
     const session = state.session.signal();
     return session === null ? "" : statusLine(session);
   };
-  // Boxed: a session taken again is drawn again. Legacy behavior: that closes an open "⋯" menu (dom.rs:77-81,
-  // PB-Q-admin-media-53).
-  const versions = (): { session: ImageAiSession | null } => ({ session: state.session.signal() });
   return (
     <span {...root}>
+      <WindowLoaderBlock visible={state.loader.isLoading()} />
       <div class={styles["banner"]}>
         {STR_BANNER[0]}
         <b>{STR_BANNER[1]}</b>
@@ -78,22 +74,19 @@ export function ImageMetaSectionAiEdit(props: ImageMetaSectionAiEditProps): JSX.
           label={current()?.label ?? ""}
           busy={state.pending.signal() !== null}
           busyLabel={busyLabel(state.pending.signal()?.statusText.signal() ?? null)}
-          onImageError={(picture) => {
+          onImageError={() => {
             const variation = currentOf(state.session.get());
-            if (variation !== undefined) void refreshUrls(state, variation.id, picture);
+            if (variation !== undefined) void refreshUrls(state, variation.id);
           }}
           host={{ "data-slot": "preview" }}
         />
         <div class={styles["versionsTitle"]}>{STR_VERSIONS}</div>
         <div class={styles["versions"]}>
           <span data-slot="variations" style={{ display: "contents" }}>
-            <Show when={versions()} keyed>
-              {({ session }) => (
-                <For each={session?.variations ?? []}>
-                  {(variation) => <ImageAiEditVariation state={state} variation={variation} isCurrent={session?.current_variation_id === variation.id} />}
-                </For>
-              )}
-            </Show>
+            {/* By its id: a version stays, with its open menu, when the session is taken again. */}
+            <For each={state.session.signal()?.variations ?? []} keyed={({ id }) => id}>
+              {(variation) => <ImageAiEditVariation state={state} variation={variation()} isCurrent={state.session.signal()?.current_variation_id === variation().id} />}
+            </For>
           </span>
         </div>
       </div>

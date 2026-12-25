@@ -8,12 +8,6 @@ import { createEditableImage, createMetaState, type MetaState } from "../../stat
 import { MAX_POLLS, POLL_MS } from "./actions";
 import { ImageMetaSectionAiEdit } from "./ai-edit";
 
-const build = vi.hoisted((): { panicMode: "overlay" | "trap" } => ({ panicMode: "overlay" }));
-vi.mock("../../../../../../lib/env", async (original) => {
-  const env = await original<typeof import("../../../../../../lib/env")>();
-  return Object.defineProperty({ ...env }, "PANIC_MODE", { enumerable: true, get: () => build.panicMode });
-});
-
 const SESSION = `/v1/image/${uuid(1)}/ai-edit/session/${uuid(600)}`;
 const [GET, SEND] = [`GET ${SESSION}`, `POST ${SESSION}/message`];
 const V1 = makeVariation(1);
@@ -22,7 +16,6 @@ const EDITED = makeSession({ variations: [makeVariation(0), V1], current_variati
 let server: FakeServer;
 let meta: MetaState;
 beforeEach(() => {
-  build.panicMode = "overlay";
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   stubBrowser();
   server = startServer();
@@ -196,16 +189,19 @@ it("a run that was already running is watched to its end, and can be cancelled",
   expect(takeSent(server)).toEqual([]);
 });
 
-it("the released build draws a polled answer only when it cost something (PB-Q-admin-media-60)", async () => {
-  build.panicMode = "trap";
+it("draws what is new in a polled answer, also when it cost nothing", async () => {
   const running = (status_text: string) => makeRun(1, { status: "Running", status_text });
   await open(makeSession({ runs: [running("Reading…")] }));
   server.answers[GET] = makeSession({ runs: [running("Drawing…")] });
   await pass(POLL_MS);
-  expect(bubbles()).toEqual(["message 1", "ReadingCancel"]);
-  server.answers[GET] = makeSession({ runs: [running("Checking…")], spend_micro_usd: 10_000 });
+  expect(bubbles()).toEqual(["message 1", "DrawingCancel"]);
+});
+
+it("a message that never arrived comes back into the field", async () => {
+  await open(EDITED);
+  await say("bluer");
   await pass(POLL_MS);
-  expect(bubbles()).toEqual(["message 1", "CheckingCancel"]);
+  expect([field().value, bubbles().at(-1), isDisabled("Send")]).toEqual(["bluer", "The message didn’t reach the assistant. Check your connection, then send it again.", false]);
 });
 
 it("a 200 that is no answer to the message is an error like any other", async () => {
@@ -217,7 +213,7 @@ it("a 200 that is no answer to the message is an error like any other", async ()
 
 it("a failed run says what it cost; only the last one offers Try again; its details open", async () => {
   const call = { service: "gemini", operation: "edit", summary: "Edited", cost_micro_usd: 1, prompt: "greener" };
-  await open(makeSession({ runs: [makeRun(1, { status: "Failed", error: "No luck." }), makeRun(2, { status: "Failed", service_calls: [call] })] }));
+  await open({ ...EDITED, runs: [makeRun(1, { status: "Failed", error: "No luck." }), makeRun(2, { status: "Failed", service_calls: [call], base_variation_id: uuid(400) })] });
   expect(bubbles()).toEqual(["message 1", "No luck. Nothing was charged.", "message 2", "Something went wrong. Nothing was charged.See detailsTry again"]);
   const link = [...document.querySelectorAll('[data-slot="lines"] span')][0];
   if (link === undefined) throw new Error("no details");
@@ -225,8 +221,10 @@ it("a failed run says what it cost; only the last one offers Try again; its deta
   expect(textsOf('[data-slot="lines"]')).toEqual(["Hide detailsEdited Instruction: greener"]);
   server.answers[SEND] = held(200, {}).answer;
   takeSent(server);
+  type(field(), "a draft");
   await press(buttonOf("Try again"));
-  expect(takeSent(server)).toEqual([`${SEND} {"text":"message 2"}`]);
+  // On the version it built on, not on the current one.
+  expect([takeSent(server), field().value]).toEqual([[`${SEND} {"text":"message 2","base_variation_id":"${uuid(400)}"}`], "a draft"]);
 });
 
 it("a version: made current by a click, removed after a question", async () => {
@@ -245,31 +243,46 @@ it("a version: made current by a click, removed after a question", async () => {
   expect([takeSent(server), tiles()]).toEqual([[`DELETE ${SESSION}/variation/${V1.id}`, GET], ["🔒 Source"]]);
 });
 
-it("pictures keep their first address until one fails to load", async () => {
+it("pictures keep their first address until one fails to load; the download has the newest", async () => {
   await open(EDITED);
+  const download = (): string => get("a", HTMLAnchorElement, tile(1)).href;
   const picture = (): string => get("img", HTMLImageElement, partOf("ImageAiEditCanvas")).src;
-  const renewed: ImageAiSession = { ...EDITED, variations: EDITED.variations.map((each) => ({ ...each, url: `${each.url}?new` })) };
+  const renewed: ImageAiSession = { ...EDITED, variations: EDITED.variations.map((each) => ({ ...each, url: `${each.url}?new`, download_url: `${each.url}?fresh` })) };
   server.answers[GET] = renewed;
   server.answers[`PATCH ${SESSION}/current`] = null;
   await press(tile(0));
-  expect(picture()).toBe("https://pictures.test/1.png");
+  expect([picture(), download()]).toEqual(["https://pictures.test/1.png", "https://pictures.test/1.png?fresh"]);
   get("img", HTMLImageElement, partOf("ImageAiEditCanvas")).dispatchEvent(new Event("error"));
   await pass();
   expect(picture()).toBe("https://pictures.test/1.png?new");
 });
 
-it("a picture that was drawn anew before it failed asks for no address", async () => {
+it("a picture that stays broken asks once, and does not move the chat", async () => {
   await open(EDITED);
-  const old = get("img", HTMLImageElement, tile(1));
-  server.answers[`PATCH ${SESSION}/current`] = null;
-  await press(tile(0));
   takeSent(server);
-  old.dispatchEvent(new Event("error"));
-  await pass();
-  expect([old.isConnected, takeSent(server)]).toEqual([false, []]);
-  get("img", HTMLImageElement, tile(1)).dispatchEvent(new Event("error"));
-  await pass();
-  expect(takeSent(server)).toEqual([GET]);
+  const bubble = document.querySelector('[data-component="ImageAiEditBubble"]');
+  for (let turn = 0; turn < 3; turn += 1) {
+    get("img", HTMLImageElement, tile(1)).dispatchEvent(new Event("error"));
+    await pass();
+  }
+  expect([takeSent(server), bubble?.isConnected]).toEqual([[GET], true]);
+});
+
+it("the open menu of a version stays when something new is drawn", async () => {
+  await open({ ...EDITED, runs: [makeRun(1, { status: "Running" })] });
+  const menu = tile(1).querySelector('[data-component="MenuKebab"]');
+  server.answers[GET] = { ...EDITED, runs: [makeRun(1)] };
+  await pass(POLL_MS);
+  expect([bubbles().at(-1), menu?.isConnected]).toEqual(["answer 1", true]);
+});
+
+it("a version that cannot be made current or removed is told", async () => {
+  await open(EDITED);
+  await press(tile(0));
+  expect(bubbles().at(-1)).toBe("Couldn’t switch to that version. Try again.");
+  await press(named("MenuLine", "Remove version…"));
+  await press(buttonOf("Yes, remove"));
+  expect([bubbles().at(-1), tiles().length]).toEqual(["The version couldn’t be removed. Try again.", 2]);
 });
 
 it("discards after a question; a failure stays with a notice", async () => {
@@ -300,7 +313,12 @@ it("saves the version as a new image with what is ticked, and warns of a sticker
   type(name(), " Green ");
   tick("Categories");
   takeSent(server);
+  const refused = held(500, {});
+  server.answers[`POST ${SESSION}/save`] = refused.answer;
   await press(buttonOf("Save as new image", dialog()));
+  expect([isDisabled("Cancel", dialog()), isDisabled("Saving…", dialog())]).toEqual([true, true]);
+  refused.release();
+  await pass();
   const sent = takeSent(server);
   expect([sent.length, bodyOf(sent[0])]).toEqual([
     1,

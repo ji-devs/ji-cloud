@@ -84,9 +84,6 @@ export function SelectColumns(props: { state: LocaleState }): JSX.Element {
         <Move text={STR_UP} onMove={() => moveBy(visibleColumns, visibleMarked, -1)} />
         <Move text={STR_DOWN} onMove={() => moveBy(visibleColumns, visibleMarked, 1)} />
       </div>
-      <hr class={styles["line"]} />
-      {/* Legacy behavior: an empty box, nothing filled it (locale-select-columns.ts:52-54, PB-Q-admin-media-42). */}
-      <div class={styles["actions"]} />
     </span>
   );
 }

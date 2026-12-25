@@ -1,8 +1,5 @@
 // A text area with a blue label and a line under it (elements/src/core/inputs/composed/textarea-underline.ts).
 // Consumers: the admin image page and its AI chat. Cases: underline-fields.test.tsx.
-//
-// Legacy behavior: the label names no field: it had for="name" and nothing has that id (textarea-underline.ts:112,
-// PB-Q-admin-media-57).
 import type { JSX } from "@solidjs/web";
 import { routedEffect } from "../../lib/routed";
 import { elementProperty } from "../element-property";
@@ -16,7 +13,7 @@ export interface InputTextareaUnderlineProps {
   value?: string | undefined;
   /** Default 10. */
   rows?: number | undefined;
-  /** The field's accessible name; none by default. */
+  /** The field's accessible name, where it has no label. */
   ariaLabel?: string | undefined;
   onInput?: ((detail: { value: string }) => void) | undefined;
   onChange?: ((detail: { value: string }) => void) | undefined;
@@ -45,7 +42,7 @@ export function InputTextareaUnderline(props: InputTextareaUnderlineProps): JSX.
   return (
     <span {...root}>
       <div class={styles["wrapper"]}>
-        <label class={styles["label"]} for="">
+        <label class={styles["label"]}>
           <span class={styles["text"]}>{props.label ?? ""}</span>
           <div class={styles["textareaWrapper"]}>
             <textarea
@@ -56,7 +53,7 @@ export function InputTextareaUnderline(props: InputTextareaUnderlineProps): JSX.
               rows={props.rows ?? 10}
               contenteditable="true"
               placeholder={props.placeholder ?? ""}
-              aria-label={props.ariaLabel ?? ""}
+              aria-label={props.ariaLabel}
               onInput={onInput}
               onChange={onChange}
               data-testid={props.testId}

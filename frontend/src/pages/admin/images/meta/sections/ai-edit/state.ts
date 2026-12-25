@@ -10,6 +10,8 @@ const STR_ASKING = "Asking the assistant…";
 /** A message that is being answered. */
 export interface Pending {
   readonly text: string;
+  /** The runs of the copy before it was sent. */
+  readonly knownRuns: ReadonlySet<ImageAiRunId>;
   readonly statusText: Mutable<string | null>;
   runId: ImageAiRunId | null;
   /** Cancel was clicked, maybe before the run's id was known. */
@@ -18,7 +20,7 @@ export interface Pending {
   isDone: boolean;
 }
 
-/** What was last sent, for "Try again". */
+/** A message, and the version it builds on. */
 export interface Sent {
   readonly text: string;
   readonly base: ImageAiVariationId | null;
@@ -36,20 +38,20 @@ export interface AiEditState {
   readonly sessionId: ImageAiSessionId;
   readonly session: Mutable<ImageAiSession | null>;
   /**
-   * The first addresses seen of each version. They are replaced only after a picture failed to load, so polling does not
-   * make pictures flicker. Legacy behavior: a "Download PNG" link expires with them (state.rs:41-43, PB-Q-admin-media-49).
+   * The addresses of each version. That of its picture is the first one seen, and replaced only after it failed to load, so
+   * that polling does not make pictures flicker.
    */
-  readonly urls: Map<ImageAiVariationId, VariationUrls>;
+  readonly urls: Mutable<ReadonlyMap<ImageAiVariationId, VariationUrls>>;
+  /** When the server last gave addresses: they are valid for about an hour. */
+  urlsAt: number;
+  /** When a broken picture of each version last asked for new addresses. */
+  readonly refreshedAt: Map<ImageAiVariationId, number>;
   readonly text: Mutable<string>;
   readonly pending: Mutable<Pending | null>;
-  lastSent: Sent | null;
   readonly confirmRemove: Mutable<ImageAiVariationId | null>;
   readonly confirmDiscard: Mutable<boolean>;
   readonly saveOpen: Mutable<boolean>;
-  /**
-   * A problem, as the last bubble of the chat. Legacy behavior: the chat does not scroll to it (dom.rs:548-550,
-   * PB-Q-admin-media-55).
-   */
+  /** A problem, as the last bubble of the chat; set by `tell`. */
   readonly notice: Mutable<string | null>;
   readonly loader: AsyncLoader;
   /** Each change scrolls the chat to its end. */
@@ -67,10 +69,11 @@ export function createAiEditState(meta: MetaState, image: EditableImage, session
     id: meta.id,
     sessionId,
     session: createMutable<ImageAiSession | null>(null),
-    urls: new Map(),
+    urls: createMutable<ReadonlyMap<ImageAiVariationId, VariationUrls>>(new Map()),
+    urlsAt: 0,
+    refreshedAt: new Map(),
     text: createMutable(""),
     pending: createMutable<Pending | null>(null),
-    lastSent: null,
     confirmRemove: createMutable<ImageAiVariationId | null>(null),
     confirmDiscard: createMutable(false),
     saveOpen: createMutable(false),
@@ -82,21 +85,29 @@ export function createAiEditState(meta: MetaState, image: EditableImage, session
   };
 }
 
-export const createPending = (text: string): Pending => ({ text, statusText: createMutable<string | null>(STR_ASKING), runId: null, isCancelAsked: false, isDone: false });
+export const createPending = (text: string, session: ImageAiSession | null): Pending => ({ text, knownRuns: new Set(session?.runs.map(({ id }) => id)), statusText: createMutable<string | null>(STR_ASKING), runId: null, isCancelAsked: false, isDone: false });
 
-export const urlsOf = ({ url, download_url }: ImageAiVariation): VariationUrls => ({ url, downloadUrl: download_url });
+/** Takes the addresses of an answer; those of the pictures only where there are none yet, or when `areNew`. */
+export function takeUrls(state: AiEditState, { variations }: ImageAiSession, areNew = false): void {
+  state.urlsAt = Date.now();
+  state.urls.update((before) => new Map(variations.map(({ id, url, download_url }) => [id, { url: areNew ? url : before.get(id)?.url ?? url, downloadUrl: download_url }])));
+}
 
-/** Takes a session of the API, keeping the addresses already shown. */
+export function tell(state: AiEditState, problem: string): void {
+  state.notice.set(problem);
+  state.scrollKey.update((key) => key + 1);
+}
+
+/** Takes a session of the API, keeping the pictures already shown. */
 export function setSession(state: AiEditState, session: ImageAiSession): void {
-  for (const variation of session.variations) {
-    if (!state.urls.has(variation.id)) state.urls.set(variation.id, urlsOf(variation));
-  }
+  takeUrls(state, session);
   state.session.set(session);
   state.scrollKey.update((key) => key + 1);
 }
 
-export const urlOf = (state: AiEditState, variation: ImageAiVariation): string => state.urls.get(variation.id)?.url ?? variation.url;
-export const downloadUrlOf = (state: AiEditState, variation: ImageAiVariation): string => state.urls.get(variation.id)?.downloadUrl ?? variation.download_url;
+/** Tracked reads. */
+export const urlOf = (state: AiEditState, variation: ImageAiVariation): string => state.urls.signal().get(variation.id)?.url ?? variation.url;
+export const downloadUrlOf = (state: AiEditState, variation: ImageAiVariation): string => state.urls.signal().get(variation.id)?.downloadUrl ?? variation.download_url;
 
 export function currentOf(session: ImageAiSession | null): ImageAiVariation | undefined {
   return session === null || session.current_variation_id === null ? undefined : session.variations.find(({ id }) => id === session.current_variation_id);

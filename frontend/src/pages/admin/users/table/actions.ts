@@ -1,14 +1,13 @@
-// The search and what an admin can do to one user (frontend/apps/crates/entry/admin/src/users/table/actions.rs).
+// What an admin can do to one user.
 //
-// Consumers: users-table and its cells. Cases: ../users.test.tsx.
-import type { PlanTier, PlanType } from "../../../../contract/index";
-import { unwrapOkJi } from "../../../../lib/crash";
+// Consumers: the cells of users-table. Cases: ../users.test.tsx.
+import type { PatchProfileAdminDataRequest, PlanTier, PlanType } from "../../../../contract/index";
 import { saveCsrfToken } from "../../../../lib/storage";
 import { toastOnAccountErr, toastOnBillingErr } from "../../../../ui/payment-toasts/payment-toasts";
 import { success, toastOnErr } from "../../../../ui/toasts/toasts";
 import { loadUsers } from "../actions";
 import type { EditableUser } from "../editable-user";
-import type { UsersTableState } from "./state";
+import type { UsersState } from "../state";
 
 const STR_PLAN_UPGRADED = "Plan upgraded";
 const STR_TIER_OVERRIDDEN = "Tier overridden";
@@ -16,91 +15,83 @@ const STR_CLASS_MATE_ON = "ClassMate turned on";
 const STR_CLASS_MATE_OFF = "ClassMate turned off";
 const STR_SWITCHED = "User switched to password login";
 const STR_RESET_SENT = "Password reset email sent";
+const STR_CLEARED = "Account cleared";
 
-/**
- * Legacy behavior: spaces are a search too, and an empty search goes back to the whole list but keeps the last text, which
- * comes back after an account is cleared (users/table/actions.rs:27-43, PB-Q-admin-people-09, PB-Q-admin-people-10).
- */
-export function searchUsers(state: UsersTableState, query: string): void {
-  if (query === "") state.users.fetchMode.set("Browse");
-  else {
-    state.searchQuery.set(query);
-    state.users.fetchMode.set({ search: query });
-  }
-  state.users.activePage.set(0);
-  state.loader.load((run, client) => loadUsers(state.users, run, client));
-}
-
-/**
- * Legacy behavior: the badge, the email as typed so far and the block always go together, and a failure is a crash
- * (users/table/actions.rs:45-60, PB-Q-admin-people-04, PB-Q-admin-people-06).
- */
-export function saveAdminData(state: UsersTableState, user: EditableUser): void {
-  state.loader.load(async (run, client) => {
-    const request = { badge: user.badge.get(), email: user.email.get(), blocked: user.blocked.get() };
-    unwrapOkJi(await run(client.withAuth("user.profile.PatchProfileAdminData", { user_id: user.id }, request)));
-  });
-}
-
-export function upgradePlan(state: UsersTableState, user: EditableUser, planType: PlanType): void {
-  state.loader.load(async (run, client) => {
-    const request = { plan_type: planType, user_id: user.id };
-    if (!toastOnBillingErr(await run(client.withAuth("billing.AdminUpgradeSubscriptionPlan", {}, request))).ok) return;
-    await loadUsers(state.users, run, client);
-    success(STR_PLAN_UPGRADED);
-  });
-}
-
-/**
- * Legacy behavior: a failure is a crash, and the list is not read again (users/table/actions.rs:86-101,
- * PB-Q-admin-people-05, PB-Q-admin-people-23).
- */
-export function setTierOverride(state: UsersTableState, user: EditableUser, tier: PlanTier | null): void {
-  state.loader.load(async (run, client) => {
-    unwrapOkJi(await run(client.withAuth("admin.SetAccountTierOverride", { user_id: user.id }, tier)));
-    success(STR_TIER_OVERRIDDEN);
-  });
-}
-
-export function setClassMate(state: UsersTableState, user: EditableUser, enabled: boolean): void {
-  state.loader.load(async (run, client) => {
-    const answer = toastOnErr(await run(client.withAuth("class.SetEarlyAccess", { user_id: user.id }, { enabled })));
-    if (answer.ok) {
-      user.classMate.set(enabled);
-      success(enabled ? STR_CLASS_MATE_ON : STR_CLASS_MATE_OFF);
+/** Saves one change; the row shows it once the server has it. `onEnd` says whether it worked. */
+export function saveAdminData(state: UsersState, user: EditableUser, change: Partial<PatchProfileAdminDataRequest>, onEnd?: (isSaved: boolean) => void): void {
+  state.tasks.run(async (client) => {
+    // The server always writes the address, so the saved one goes with every other change.
+    const request = { email: user.email.get(), ...change };
+    const { ok } = toastOnErr(await client.withAuth("user.profile.PatchProfileAdminData", { user_id: user.id }, request));
+    if (ok) {
+      user.email.set(request.email);
+      if (change.badge !== undefined) user.badge.set(change.badge);
+      if (change.blocked !== undefined) user.blocked.set(change.blocked);
+      // Whoever is let in again is no longer flagged either.
+      if (change.blocked === false) user.flagged.set(false);
     }
-    // Puts the check box back.
-    else user.classMate.set(!enabled);
+    onEnd?.(ok);
   });
 }
 
-/** Legacy behavior: the list is read again after a failure too, and nothing says that it worked (users/table/actions.rs:126-138, PB-Q-admin-people-25). */
-export function deleteUserAccount(state: UsersTableState, user: EditableUser): void {
-  state.loader.load(async (run, client) => {
-    toastOnAccountErr(await run(client.withAuth("admin.DeleteUserAccount", { user_id: user.id })));
-    searchUsers(state, state.searchQuery.get());
+export function upgradePlan(state: UsersState, user: EditableUser, planType: PlanType, onFailed: () => void): void {
+  state.tasks.run(async (client) => {
+    if (!toastOnBillingErr(await client.withAuth("billing.AdminUpgradeSubscriptionPlan", {}, { plan_type: planType, user_id: user.id })).ok) {
+      onFailed();
+      return;
+    }
+    success(STR_PLAN_UPGRADED);
+    loadUsers(state);
   });
 }
 
-export function impersonate(state: UsersTableState, user: EditableUser): void {
-  state.loader.load(async (run, client) => {
-    const answer = toastOnErr(await run(client.withAuth("admin.Impersonate", { user_id: user.id })));
+export function setTierOverride(state: UsersState, user: EditableUser, tier: PlanTier | null, onFailed: () => void): void {
+  state.tasks.run(async (client) => {
+    if (!toastOnAccountErr(await client.withAuth("admin.SetAccountTierOverride", { user_id: user.id }, tier)).ok) {
+      onFailed();
+      return;
+    }
+    success(STR_TIER_OVERRIDDEN);
+    loadUsers(state);
+  });
+}
+
+export function setClassMate(state: UsersState, user: EditableUser, enabled: boolean): void {
+  state.tasks.run(async (client) => {
+    const { ok } = toastOnErr(await client.withAuth("class.SetEarlyAccess", { user_id: user.id }, { enabled }));
+    if (ok) success(enabled ? STR_CLASS_MATE_ON : STR_CLASS_MATE_OFF);
+    // After a failure it puts the check box back.
+    user.classMate.set(ok ? enabled : !enabled);
+  });
+}
+
+export function deleteUserAccount(state: UsersState, user: EditableUser): void {
+  state.tasks.run(async (client) => {
+    if (!toastOnAccountErr(await client.withAuth("admin.DeleteUserAccount", { user_id: user.id })).ok) return;
+    success(STR_CLEARED);
+    loadUsers(state);
+  });
+}
+
+export function impersonate(state: UsersState, user: EditableUser): void {
+  state.tasks.run(async (client) => {
+    const answer = toastOnErr(await client.withAuth("admin.Impersonate", { user_id: user.id }));
     if (!answer.ok) return;
     saveCsrfToken(answer.value.csrf);
     window.location.assign("/");
   });
 }
 
-export function switchToBasicAuth(state: UsersTableState, user: EditableUser): void {
-  state.loader.load(async (run, client) => {
-    if (!toastOnErr(await run(client.withAuth("admin.AdminSwitchToBasicAuth", { user_id: user.id }))).ok) return;
+export function switchToBasicAuth(state: UsersState, user: EditableUser): void {
+  state.tasks.run(async (client) => {
+    if (!toastOnErr(await client.withAuth("admin.AdminSwitchToBasicAuth", { user_id: user.id })).ok) return;
     success(STR_SWITCHED);
-    searchUsers(state, state.searchQuery.get());
+    loadUsers(state);
   });
 }
 
-export function sendPasswordReset(state: UsersTableState, user: EditableUser): void {
-  state.loader.load(async (run, client) => {
-    if (toastOnErr(await run(client.withAuth("admin.AdminSendPasswordReset", { user_id: user.id }))).ok) success(STR_RESET_SENT);
+export function sendPasswordReset(state: UsersState, user: EditableUser): void {
+  state.tasks.run(async (client) => {
+    if (toastOnErr(await client.withAuth("admin.AdminSendPasswordReset", { user_id: user.id })).ok) success(STR_RESET_SENT);
   });
 }

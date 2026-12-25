@@ -4,6 +4,8 @@
 // admin/images/{add,search,meta}. Cases: search/search.test.tsx.
 import type { ImageSearchQuery, RouteImageSearchQuery } from "../../../contract/index";
 
+const LIMIT_KEYS = ["size", "styles", "age_ranges", "affiliations", "categories", "tags", "is_premium"] as const;
+
 export function emptyQuery(q = ""): RouteImageSearchQuery {
   return {
     q,
@@ -19,6 +21,21 @@ export function emptyQuery(q = ""): RouteImageSearchQuery {
     is_published: null,
     page_limit: null,
   };
+}
+
+const STR_LIMITS = { size: "size", styles: "style", age_ranges: "age", affiliations: "stream", categories: "category", tags: "tag", is_premium: "premium" } as const;
+
+/** What a search from the address is limited to besides its words, its page and the published ones. */
+export function hiddenLimits(query: RouteImageSearchQuery): string[] {
+  const isLimit = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : value !== null);
+  const names: string[] = [];
+  for (const key of LIMIT_KEYS) if (isLimit(query[key])) names.push(STR_LIMITS[key]);
+  return names;
+}
+
+export function withoutHiddenLimits(query: RouteImageSearchQuery): RouteImageSearchQuery {
+  const { q, page, is_published } = query;
+  return { ...emptyQuery(q), page, is_published };
 }
 
 /** Values that are null and lists that are empty are left out of the request (skip_serializing_if). */
