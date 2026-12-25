@@ -17,7 +17,7 @@ export function LanguageSelect(props: { /** Read once. */ readonly form: Publish
     <InputSelect
       label={STR_LANGUAGE_LABEL}
       placeholder={STR_LANGUAGE_PLACEHOLDER}
-      tag={prefilledTag(form, STR_TAG_FROM_BRIEF)}
+      tag={prefilledTag(form, "language", language.signal(), STR_TAG_FROM_BRIEF)}
       value={JIG_LANGUAGES.find(({ code }) => code === language.signal())?.displayName ?? ""}
       error={form.submissionTried.signal() && language.signal() === ""}
       host={{ "data-slot": "language", "data-testid": "publish.language" }}

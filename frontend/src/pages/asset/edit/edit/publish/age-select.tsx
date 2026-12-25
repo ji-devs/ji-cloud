@@ -29,7 +29,7 @@ export function AgeSelect(props: { /** Read once. */ readonly form: PublishForm 
     <InputSelect
       label={STR_AGE_LABEL}
       placeholder={STR_AGE_PLACEHOLDER}
-      tag={prefilledTag(form, STR_TAG_FROM_BRIEF)}
+      tag={prefilledTag(form, "ages", ageRanges.signal(), STR_TAG_FROM_BRIEF)}
       multiple
       value={emitted(value)}
       error={form.submissionTried.signal() && ageRanges.signal().size === 0}

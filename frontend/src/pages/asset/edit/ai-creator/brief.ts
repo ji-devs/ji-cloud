@@ -61,6 +61,11 @@ export function offeredActivities(): readonly ModuleKind[] {
   return ACTIVITY_KINDS.filter((kind) => kind !== "WordPuzzles" || SETTINGS.remoteTarget !== "release");
 }
 
+/** Those of `kinds` that have a tile. */
+export function onlyOffered(kinds: readonly ModuleKind[]): readonly ModuleKind[] {
+  return kinds.filter((kind) => offeredActivities().includes(kind));
+}
+
 /** default_activities: the ones ticked at first. */
 export function defaultActivities(): readonly ModuleKind[] {
   return offeredActivities().filter((kind) => kind !== "Flashcards");

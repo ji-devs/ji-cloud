@@ -116,7 +116,7 @@ beforeEach(async () => {
   page.assigned.length = 0;
   page.alerts.length = 0;
   errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 0 }) } });
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
   setUser(null);
 });
 

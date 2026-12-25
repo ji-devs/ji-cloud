@@ -6,7 +6,7 @@ import { isLandingRoute } from "../actions";
 import { notice } from "../../../../../../ui/toasts/toasts";
 import { duplicateAsKinds, menuLines } from "../jig/menu/menu-items";
 import { createSidebar, type Sidebar } from "../state";
-import { crashingDeps, editorWith, JIG, module, settle, spotIds, stubServer, uuid, type Server } from "../../testing";
+import { crashingDeps, editorWith, JIG, module, questionBank, settle, spotIds, stubServer, uuid, type Server } from "../../testing";
 import { createSpot, routeModuleId, type SidebarSpot } from "../../state";
 import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, dropOnPanel, moveIndex, moveTo, onSpotClick } from "./actions";
 import { createSpotState, movableIndex, rebuildRows, windowState, type SpotState } from "./state";
@@ -86,6 +86,17 @@ describe("a drop from the picker", () => {
     assignToEmptySpot(rowAt(sidebar, 1), "flashcards");
     await settle();
     expect(spotIds(sidebar.editor)).toEqual([COVER.id, CREATED.id, A.id, null]);
+  });
+
+  it("refused while the AI Creator builds the JIG in another tab: the build shows here too", async () => {
+    server.on(CREATE, { status: 403, body: {} });
+    server.on(`GET /v1/jig/${JIG}/question-bank/draft`, { body: { ...questionBank([]), unfinished_job: uuid(700) } });
+    const sidebar = sidebarOf(COVER, null);
+    assignToEmptySpot(rowAt(sidebar, 1), "flashcards");
+    await settle();
+    expect(vi.mocked(notice).mock.calls).toEqual([["The AI Creator is still building this JIG. You can add activities when it's done."]]);
+    expect(sidebar.editor.aiUnfinished.get()).toBe(true);
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, null]);
   });
 
   it("the cover's spot takes only a cover, a filled spot nothing, and an unknown string nothing", async () => {

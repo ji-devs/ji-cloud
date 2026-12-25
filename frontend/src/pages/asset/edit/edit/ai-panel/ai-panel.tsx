@@ -11,7 +11,7 @@ import { goToRouteJig } from "../actions";
 import { QuestionBankPage } from "../assess-review/question-bank-page";
 import { PanelFrame } from "./panel-frame";
 import { ReadyCard } from "./ready-card";
-import { closePanel, finishPanel, loadPanel, onBuildStarted, previewJig, reviewQuestions, startAgain, type AiPanelState, type Stage } from "./state";
+import { closePanel, finishPanel, loadPanel, onBuildStarted, onBuildStarting, previewJig, reviewQuestions, startAgain, type AiPanelState, type Stage } from "./state";
 
 const STR_LOADING = "Loading";
 
@@ -60,6 +60,10 @@ function PanelStage(props: { readonly state: AiPanelState; readonly stage: Stage
 
 function ChatStage(props: { readonly state: AiPanelState; readonly chat: AiCreatorState }): JSX.Element {
   const { state, chat } = props;
+  routedEffect(
+    () => chat.building.signal(),
+    (isStarting) => onBuildStarting(state, chat, isStarting),
+  );
   routedEffect(
     () => chat.started.signal(),
     (started) => {

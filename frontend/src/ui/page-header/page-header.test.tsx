@@ -39,7 +39,7 @@ beforeEach(async () => {
   }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("fetch", () => Promise.resolve(new Response(apiStatus === 204 ? null : "{}", { status: apiStatus })));
-  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 0 }) } });
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
 });
 afterEach(() => {
   dispose?.();

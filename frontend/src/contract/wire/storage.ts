@@ -14,7 +14,7 @@
 // a plain `unwrap()` panic for PLAYED_TODAY_FREE, an index panic for a COPY_MODULE value without a comma. The caller
 // reproduces the crash with lib/crash; the readers throw StorageValueError and name the crash kind. Each reader
 // has its own note with the preserved-bug ID.
-import type { AiCreatorJobId, AssessReviewBrief, Difficulty, SourceSummary, ThemeId } from "../generated/types";
+import type { AiCreatorJobId, AssessReviewBrief, Difficulty, JigId, SourceSummary, ThemeId } from "../generated/types";
 import { rethrowIfCrash } from "../crash.ts";
 import { moduleKind } from "./iframe.ts";
 import {
@@ -80,6 +80,11 @@ export function tooltipStorageKey(showId: string): string {
 /** sessionStorage key of one AI Creator build's AiCreatorJobSummary (ai_creator/building.rs:50-52). */
 export function aiCreatorJobStorageKey(jobId: AiCreatorJobId): string {
   return `ai-creator-job-${jobId}`;
+}
+
+/** sessionStorage key of the brief that the AI Creator's chat has collected for a JIG so far. */
+export function aiCreatorBriefStorageKey(jigId: JigId): string {
+  return `ai-creator-brief-${jigId}`;
 }
 
 /** JobSummary (ai_creator/building.rs:34-48), stored as JSON; a value serde cannot read counts as none (building.rs:82-88). */
@@ -175,6 +180,15 @@ export function encodeAiCreatorJobSummary(summary: AiCreatorJobSummary): string 
 /** Reads ai-creator-job-<id> (JobSummary::load, ai_creator/building.rs:82-88): absent or unreadable is none. */
 export function decodeAiCreatorJobSummary(stored: string | null): AiCreatorJobSummary | undefined {
   return readJson(aiCreatorJobSummary, stored);
+}
+
+export function encodeAiCreatorBrief(brief: AssessReviewBrief): string {
+  return JSON.stringify(assessReviewBrief.encode(brief));
+}
+
+/** Absent or unreadable is none. */
+export function decodeAiCreatorBrief(stored: string | null): AssessReviewBrief | undefined {
+  return readJson(assessReviewBrief, stored);
 }
 
 /** Reads X-CSRF (utils/src/storage.rs:7-18): the stored string as is ("" included); absent is no token. */

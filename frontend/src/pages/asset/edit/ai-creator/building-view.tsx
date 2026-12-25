@@ -3,13 +3,10 @@
 import type { JSX } from "@solidjs/web";
 import { routedOnCleanup, routedOnSettled } from "../../../../lib/routed";
 import { BuildCard } from "./build-card";
-import { advanceUntilDone, buildSteps, buildText, kicker, openBuilding, progress, savedNote, type BuildingState } from "./building";
+import { advanceUntilDone, buildSteps, buildText, GAVE_UP, kicker, openBuilding, progress, savedNote, type BuildingState } from "./building";
 
 const STR_BUILDING = "Building your JIG…";
 const STR_STOPPED = "Building stopped";
-
-/** The server's code of a build that can only start again. */
-const GAVE_UP = "gave_up";
 
 /** `state` is read once. */
 export function BuildingView(props: { readonly state: BuildingState }): JSX.Element {

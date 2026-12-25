@@ -16,6 +16,7 @@ import { sayProblem } from "./sources";
 import { pushAi, syncSources, updateBrief, type AiCreatorState } from "./state";
 
 const STR_IN_USE = "This JIG was changed in another tab. Reload the page to see it.";
+const STR_INCOMPLETE = "Something in the brief is missing or can't be used any more. Please check it, then try again.";
 const STR_EXPIRED = "One of your files has expired. Please add it again.";
 
 /** JobSummary::from_brief: what the card of the build shows about it. */
@@ -32,32 +33,29 @@ function summaryOf(brief: AssessReviewBrief, ages: readonly Age[]): AiCreatorJob
 
 /** build: has the questions written, which starts the build. Nothing while one is starting or the brief is not complete. */
 export async function startBuild(state: AiCreatorState): Promise<void> {
-  if (state.building.get() || state.missing.get().length > 0) return;
+  if (state.building.get() || state.missing.get().length > 0 || state.sourcesExpired.get()) return;
   state.building.set(true);
   const brief = state.brief.get();
   const summary = summaryOf(brief, state.ages.get());
   if (state.debug) {
     saveJobSummary(DEBUG_JOB_ID, summary);
-    state.building.set(false);
     state.started.set({ jigId: DEBUG_JIG_ID, jobId: DEBUG_JOB_ID });
+    state.building.set(false);
     return;
   }
-  // Legacy behavior: the panel can be left meanwhile through the sidebar, and the editor then does not know of the build until
-  // the panel opens again (ai_creator/actions.rs:855-904, PB-T117-leave-while-build-starts).
   const { result, status } = await api.withAuthStatus("ai_creator.Build", {}, { brief, jig_id: state.jigId, review: true });
-  state.building.set(false);
   if (result.ok) {
     saveJobSummary(result.value.job_id, summary);
     await refreshUser({ client: api });
     state.started.set({ jigId: result.value.jig_id, jobId: result.value.job_id });
+    state.building.set(false);
     return;
   }
   await sideEffectStatusCode(status);
+  state.building.set(false);
   buildRefused(state, status);
 }
 
-// Legacy behavior: the message of a refusal has no widget, so the chips under "Ready to build?" are gone and only the
-// button of the panel is left (ai_creator/actions.rs:841,853, PB-Q-ai-creator-18).
 function buildRefused(state: AiCreatorState, status: number): void {
   switch (status) {
     case 402:
@@ -70,18 +68,21 @@ function buildRefused(state: AiCreatorState, status: number): void {
       sayProblem(state, "TooLarge");
       return;
     case 429:
-      pushAi(state, STR_RATE_LIMITED);
+      pushAi(state, STR_RATE_LIMITED, { kind: "ReadyChips" });
       return;
     case 400:
+      if (state.brief.get().source_ids.length === 0) {
+        pushAi(state, STR_INCOMPLETE, { kind: "ReadyChips" });
+        return;
+      }
       // A source is kept for 7 days.
-      // Legacy behavior: any other 400 says the same, and the button of the panel then builds without the material
-      // (ai_creator/actions.rs:842-851, PB-Q-ai-creator-19).
+      state.sourcesExpired.set(true);
       state.sources.set([]);
       syncSources(state);
       updateBrief(state, "sources", "uploaded", { sources_done: false });
       pushAi(state, STR_EXPIRED, { kind: "Upload" });
       return;
     default:
-      pushAi(state, STR_UNAVAILABLE);
+      pushAi(state, STR_UNAVAILABLE, { kind: "ReadyChips" });
   }
 }
