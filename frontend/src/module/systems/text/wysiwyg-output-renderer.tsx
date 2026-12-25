@@ -4,8 +4,7 @@
 // Consumers: systems/stickers/text (text.tsx shows and measures with it, text-raw.tsx for players and previews),
 // find-answer (textValue through the handle).
 // No React here: every player bundle has this file.
-// Legacy behavior: elements/src/core/wysiwyg/wysiwyg-output-renderer.ts:118 (PB-Q-text-34): an empty run is a <br>, so a
-// text without letters keeps the height of a line.
+// An empty run is a <br>, so a text without letters keeps the height of a line.
 // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-output-renderer.ts:118 (PB-Q-text-36): a run without an element
 // type has no `type` attribute and none of the theme's text styles.
 // Cases: wysiwyg-output-renderer.test.tsx.

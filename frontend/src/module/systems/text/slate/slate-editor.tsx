@@ -3,9 +3,6 @@
 //
 // Owns: elements/src/core/wysiwyg/wysiwyg-base.ts.
 // Consumers: ../wysiwyg.tsx only (check-source refuses any other import of this directory, and React anywhere else).
-// Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:39-49,117-132 (PB-Q-text-07): the element had no shadow root, so its
-// ::selection colour, its inline-block box and the box colour of the text never applied: the text gets its padding
-// and its box colour only once it is shown by the output renderer.
 // Cases: slate-editor.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
@@ -13,44 +10,19 @@ import { createElement, type FocusEvent } from "react";
 import { render as reactRender, unmountComponentAtNode } from "react-dom";
 import { Node, Point, Transforms, type BaseSelection, type Descendant } from "slate";
 import { createWysiwygValue, rethrowIfCrash, type ThemeId, type WysiwygElementType } from "../../../../contract/index";
-import { createMutable } from "../../../../lib/mutable";
+import { onWindowCapture } from "../../../../lib/listen";
 import { routedEffect, routedOnSettled } from "../../../../lib/routed";
 import { themeConfig, wysiwygThemeVars } from "../../../../lib/themes";
 import { registerKeyboardTarget } from "../../../../ui/hebrew-buttons/keyboard-target";
 import { hostAttrs, type HostProps } from "../../../../ui/host";
 import type { WysiwygHandle } from "../state";
-import { CONTROL_NAMES, DEFAULT_CONTROLLER_STATE, keyLevel, type ControlName, type ControlsChange, type ControlsReport } from "../types";
+import { DEFAULT_CONTROLLER_STATE, DEFAULT_ELEMENT, isElementType, isSameControl, keyLevel, type ControlName, type ControlsChange, type ControlsReport } from "../types";
 import { EditorBackbone } from "./editor-backbone";
 import { EditorComponent } from "./editor-component";
+import styles from "./slate-editor.module.css";
 
-// Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:362-369 (PB-Q-text-08): this sheet is the document's, so while an editor is
-// mounted a <p> of the page has no margin of its own: besides the editor's own these are
-// "Loading..." of the image search and the names in the embed list.
-// It never reached into a shadow root. A <p> that stood in one is left out here: by the component it is in, by the
-// <dialog> of ui/confirm and ui/paywall-dialog, or by its own data-shadow. :where adds nothing to the weight of `p`, so a class still wins, as every rule of the page did.
-const DOCUMENT_STYLES = `
-p:where(:not([data-shadow], dialog *, ${[
-  "AssessReviewBankPanel",
-  "FileInput",
-  "InputCheckbox",
-  "OrDivider",
-  "PageFooter",
-  // The text of ui/share-asset.
-  "PopupBody",
-  "PreviewBody",
-  "StepNav",
-  "WysiwygOutputRenderer",
-]
-  .map((name) => `[data-component="${name}"] *`)
-  .join(", ")})) { margin: 0px; }
-span[type="H1"] { color: var(--h1-color); font-family: var(--h1-font); font-size: var(--h1-font-size); }
-span[type="H2"] { color: var(--h2-color); font-family: var(--h2-font); font-size: var(--h2-font-size); }
-span[type="P1"] { color: var(--p1-color); font-family: var(--p1-font); font-size: var(--p1-font-size); }
-span[type="P2"] { color: var(--p2-color); font-family: var(--p2-font); font-size: var(--p2-font-size); }
-`;
-
-/** Where the focus may go without ending the editing. */
-const KEEPS_EDITING = '[data-component="TextEditorControls"], [data-component="HebrewKeyboard"]';
+/** Where the focus may go, and a press may be, without ending the editing. */
+const KEEPS_EDITING = '[data-component="TextEditorControls"], [data-component^="Hebrew"]';
 
 export interface SlateEditorProps {
   themeId: ThemeId;
@@ -71,6 +43,12 @@ export interface SlateEditorProps {
 /** The stored value as an object, whatever a saved string held. */
 type StoredValue = Readonly<Record<string, unknown>>;
 
+const STYLE_KEYS = { H1: "h1", H2: "h2", P1: "p1", P2: "p2" } as const;
+
+/** As `dir="auto"` decides it: by the first letter. */
+const isRightToLeft = (element: Node | undefined): boolean =>
+  element !== undefined && /^[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(/\p{L}/u.exec(Node.string(element))?.[0] ?? "");
+
 const isContent = (value: unknown): value is Descendant[] => Node.isNodeList(value);
 const isRecord = (value: unknown): value is StoredValue => typeof value === "object" && value !== null;
 
@@ -85,7 +63,7 @@ function dispatch(listener: () => void): void {
 }
 
 export function SlateEditor(props: SlateEditorProps): JSX.Element {
-  const root = hostAttrs("SlateEditor", undefined, () => props.host);
+  const root = hostAttrs("SlateEditor", styles["host"], () => props.host);
   const backbone = new EditorBackbone();
   // Not what an empty value set later is: this first one has no element type (wysiwyg-base.ts:86-87, before
   // elementDefault is assigned).
@@ -93,15 +71,15 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
   let component: EditorComponent | undefined;
   let blurSelection: BaseSelection | undefined;
   let host!: HTMLElement;
-  let wrapper!: HTMLElement;
   let editorRoot!: HTMLElement;
   let isAlive = false;
-  /** Bumped by each write of the value once the first render is done. */
-  const renders = createMutable(0);
-
   const setValue = (next: StoredValue): void => {
     value = next;
-    if (isAlive) renders.update((count) => count + 1);
+    showBoxColor();
+  };
+  const showBoxColor = (): void => {
+    const { boxColor } = value;
+    host.style.backgroundColor = typeof boxColor === "string" ? boxColor : "";
   };
   const pushToComponent = (): void => {
     const content = value["content"];
@@ -109,16 +87,12 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
   };
   const editable = (): HTMLElement | null => host.querySelector<HTMLElement>("[contenteditable=true]");
 
-  // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:63,225-228 (PB-Q-text-01): always the H1 variant, whatever the element of the text is. So the
-  // toolbar shows the H1 size for an unstyled P1, and choosing that size removes the text's own.
-  const getDefault = (key: ControlName): unknown => {
+  const getDefault = (key: ControlName, element: unknown): unknown => {
     const theme = themeConfig(props.themeId);
-    const variant = theme.textEditor.h1;
+    const variant = theme.textEditor[STYLE_KEYS[isElementType(element) ? element : DEFAULT_ELEMENT]];
     switch (key) {
       case "color":
         return theme.colors[variant.fontColor];
-      // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:239-240 (PB-Q-text-04): the theme's list has single quotes and the toolbar's double ones, so
-      // the theme's font never equals its default and is stored.
       case "font":
         return theme.fontFamilies[variant.fontFamily];
       case "fontSize":
@@ -127,6 +101,9 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
         return DEFAULT_CONTROLLER_STATE[key];
     }
   };
+  /** Whether `chosen` is what the theme gives all of the selected text, so that it needs no format of its own. */
+  const isThemeDefault = (key: ControlName, chosen: unknown): boolean =>
+    backbone.getSelectedLeaves().every((leaf) => isSameControl(key, chosen, getDefault(key, leaf.element)));
 
   const triggerValueChange = (): void => {
     const stored = JSON.stringify(value);
@@ -134,19 +111,20 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
   };
 
   const triggerControlsChange = (): void => {
-    const leaf = backbone.getSelectedLeaf();
-    const element = backbone.getSelectedElement();
+    const [first] = backbone.editor.children;
+    const element = backbone.getSelectedElement() ?? (isRecord(first) && "children" in first ? first : undefined);
+    const leaf = backbone.getSelectedLeaf() ?? element?.children[0];
     const read = (key: ControlName): unknown => {
       const level = keyLevel(key);
       const node: unknown = level === "element" ? element : level === "leaf" ? leaf : value;
       const own: unknown = isRecord(node) ? node[key] : undefined;
-      return own || (getDefault(key) ?? null);
+      return own || (getDefault(key, leaf?.element) ?? null);
     };
     const report: ControlsReport = {
       font: read("font"),
       element: read("element"),
       weight: read("weight"),
-      align: read("align"),
+      align: element?.align ?? (isRightToLeft(element) ? "Right" : "Left"),
       fontSize: read("fontSize"),
       color: read("color"),
       highlightColor: read("highlightColor"),
@@ -212,16 +190,13 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
       reFocus();
       if (keyLevel(key) === "root") {
         setValue({ ...value, [key]: chosen });
-        // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:183-189 (PB-Q-text-27): Slate does not know of this change, so the toolbar
-        // hears of the new box colour only with the next change of the text or the selection.
         triggerValueChange();
+        triggerControlsChange();
+      } else if (key === "element") {
+        backbone.setTextStyle(chosen);
       } else {
-        backbone.setValue(key, key !== "element" && chosen === getDefault(key) ? undefined : chosen);
-      }
-      if (key === "element") {
-        // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:194-200 (PB-Q-text-02): boxColor throws here, so italic and underline, which
-        // come after it, stay.
-        for (const other of CONTROL_NAMES) if (other !== "element") backbone.setValue(other, undefined);
+        // Left is stored as well: without it a paragraph starts where its first letter does.
+        backbone.setValue(key, key !== "align" && isThemeDefault(key, chosen) ? undefined : chosen);
       }
     },
   };
@@ -245,6 +220,7 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
       isAlive = true;
       editable()?.setAttribute("data-testid", "moduleEditor.textEditor");
       editable()?.focus();
+      triggerControlsChange();
     } catch (error) {
       rethrowIfCrash(error);
       // Slate refused the stored value: one uncaught error and an empty box, as the rejected update was.
@@ -266,24 +242,19 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
     for (const [name, text] of wysiwygThemeVars(themeId)) host.style.setProperty(name, text);
   };
 
-  // Legacy behavior: elements/src/core/wysiwyg/wysiwyg-base.ts:124-132 (PB-Q-text-30): each render copies the host's variables onto the wrapper BEFORE a new theme
-  // changes them. So after a keystroke a theme change does not show in the text until the next one.
-  let shownTheme: ThemeId | undefined;
-  routedEffect(
-    () => ({ themeId: props.themeId, render: renders.signal() }),
-    ({ themeId }) => {
-      const isFirst = shownTheme === undefined;
-      const isNewTheme = themeId !== shownTheme;
-      shownTheme = themeId;
-      if (isFirst) return;
-      wrapper.setAttribute("style", host.style.cssText);
-      if (isNewTheme) setThemeVars(themeId);
-    },
-  );
+  routedEffect(() => props.themeId, setThemeVars, { defer: true });
+
+  // Once the focus is in the toolbar, a press elsewhere is no blur of the text.
+  onWindowCapture("mousedown", ({ target }) => {
+    if (!isAlive || host.contains(document.activeElement)) return;
+    if (target instanceof Element && (host.contains(target) || target.closest(KEEPS_EDITING) !== null)) return;
+    dispatch(() => props.onBlur());
+  });
 
   function setTextAtSelection(text: string): void {
-    const { selection } = backbone.editor;
-    if (selection) Transforms.insertText(backbone.editor, text, { at: selection });
+    if (!backbone.editor.selection) return;
+    if (text === "\n") backbone.editor.insertBreak();
+    else backbone.editor.insertText(text);
   }
 
   function triggerBackspace(): void {
@@ -295,10 +266,7 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
 
   return (
     <span {...root} ref={(element) => { host = element; }} data-testid="text.editor">
-      <style>{DOCUMENT_STYLES}</style>
-      <div ref={(element) => { wrapper = element; }}>
-        <div ref={(element) => { editorRoot = element; }} />
-      </div>
+      <div ref={(element) => { editorRoot = element; }} />
     </span>
   );
 }

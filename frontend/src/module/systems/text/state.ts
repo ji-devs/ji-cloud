@@ -82,7 +82,6 @@ export function openColorSelect(editor: TextEditor, target: ColorSelectFor): voi
   editor.colorState.selectFor.set(target);
   const controls = editor.controls.get();
   const color = target === "text" ? controls.color : target === "highlight" ? controls.highlightColor : controls.boxColor;
-  // Legacy behavior: utils/src/colors.rs:4-15 (PB-Q-text-28): a saved colour that is not hexadecimal crashes here.
   editor.colorState.picker.value.set(color === null ? null : hexToRgba8(color));
 }
 
