@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultModules } from "../../../lib/classmate";
 import * as actions from "./actions";
 import { approveCreation, deleteCreation, deleteFeedback, sendFeedback, stopSharing, stopWatching, watchCreation } from "./creation-actions";
 import { giveJig, newGivenCode, saveInstructions, searchJigs, startGiving, takeBack } from "./give-actions";
@@ -212,6 +213,38 @@ describe("Manage", () => {
       ["class.Update", CLASS_PATH, { name: null, ageRange: null, modules: ["Memory"] }],
     ]);
     expect(endpointsOf(fake).slice(2)).toEqual(RELOAD);
+  });
+
+  it("keeps what is changed while the class is loaded again after another change", async () => {
+    const { state, manage } = onClass();
+    let answerGet: (value: unknown) => void = () => undefined;
+    fake.answers["class.Get"] = () => new Promise((resolve) => (answerGet = resolve));
+    actions.setModules(state, manage, ["Memory"]);
+    await settle();
+    actions.setModules(state, manage, ["Memory", "Cover"]);
+    fake.answers["class.Get"] = makeClass({ name: "Loaded" });
+    answerGet(makeClass({ name: "Too early" }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(manage.class.get().name).not.toBe("Too early");
+    await settle();
+    expect(fake.calls.filter(([key]) => key === "class.Update")).toHaveLength(2);
+    expect(manage.class.get().name).toBe("Loaded");
+  });
+
+  it("shows the activities of another age at once", () => {
+    const { state, manage } = onClass();
+    actions.setAge(state, manage, "tenAndOver");
+    expect(manage.class.get()).toMatchObject({ ageRange: "tenAndOver", modules: defaultModules("tenAndOver") });
+  });
+
+  it("removes a student after the change that is still being saved", async () => {
+    const { state, manage } = onClass();
+    actions.renameStudent(state, manage, NOA, "Noa Sample");
+    actions.removeStudent(state, manage, DAN);
+    await settle();
+    expect(endpointsOf(fake).slice(0, 1)).toEqual(["class.UpdateStudent"]);
+    expect(endpointsOf(fake)).toContain("class.DeleteStudent");
   });
 
   it("loads the class also after a refused change, and says the refusal", async () => {
