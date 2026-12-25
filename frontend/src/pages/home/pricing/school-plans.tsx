@@ -3,7 +3,6 @@
 // Consumers: pricing. Cases: pricing.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { index } from "../../../lib/crash";
-import { createMutable } from "../../../lib/mutable";
 import { onClickGoTo } from "../../../lib/routes";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { INTERVAL_NAME, SCHOOL_LEVELS, type PlanPrice } from "./prices";
@@ -14,8 +13,6 @@ import { trialHref, type PricingState } from "./state";
 
 const STR_START_TRIAL = "Start 14-day trial";
 const STR_LEARN_MORE = "Learn more";
-/** Up to ten teachers. */
-const DEFAULT_LEVEL = 1;
 
 export interface SchoolPlansProps {
   /** Read once. */
@@ -23,8 +20,7 @@ export interface SchoolPlansProps {
 }
 
 export function SchoolPlans(props: SchoolPlansProps): JSX.Element {
-  const { config, configPending, interval } = props.state;
-  const level = createMutable(DEFAULT_LEVEL);
+  const { config, configPending, interval, schoolLevel: level } = props.state;
   const plan = (): PlanPrice => index(SCHOOL_LEVELS, level.signal())[interval.signal()];
   return (
     <PricingTable

@@ -72,8 +72,19 @@
 .selected {
   color: #fff;
 }
+/* Seen through its label, but there for the keyboard and a screen reader. */
 .input {
-  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.option:has(.input:focus-visible) {
+  border-radius: 48px;
+  outline: 2px solid var(--dark-blue-4);
 }
 .priceLine {
   display: flex;

@@ -11,12 +11,17 @@ import { error } from "../../../ui/toasts/toasts";
 import { DEFAULT_PRICING_CONFIG, parsePricingConfig, type PricingConfig } from "./config";
 import type { Interval, PlanPrice } from "./prices";
 
+/** Up to ten teachers. */
+const DEFAULT_SCHOOL_LEVEL = 1;
+
 export interface PricingState {
   readonly route: Mutable<HomePricingRoute>;
   readonly config: Mutable<PricingConfig>;
   /** The file has not come: a trial started now would lose the promotion code. */
   readonly configPending: Mutable<boolean>;
   readonly interval: Mutable<Interval>;
+  /** Of SCHOOL_LEVELS. */
+  readonly schoolLevel: Mutable<number>;
   readonly loader: AsyncLoader;
 }
 
@@ -26,6 +31,7 @@ export function createPricingState(route: HomePricingRoute): PricingState {
     config: createMutable(DEFAULT_PRICING_CONFIG),
     configPending: createMutable(true),
     interval: createMutable<Interval>("annually"),
+    schoolLevel: createMutable(DEFAULT_SCHOOL_LEVEL),
     loader: createAsyncLoader(),
   };
 }
@@ -53,8 +59,9 @@ export function loadConfig(state: PricingState): void {
   });
 }
 
-/** Shows a tab. The history gets an entry also for the tab that is open. */
+/** Shows the other tab. */
 export function chooseTab(state: PricingState, route: HomePricingRoute): void {
+  if (state.route.get() === route) return;
   state.route.set(route);
   pushState({ Home: { Pricing: route } });
 }

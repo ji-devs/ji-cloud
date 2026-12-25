@@ -67,9 +67,8 @@ export function PricingTable(props: PricingTableProps): JSX.Element {
                   </div>
                   <h3 class={styles["planPrice"]}>{STR_FREE_PRICE}</h3>
                 </div>
-                <PlanCell name={STR_BASIC} interval={prices().interval} price={prices().basic} discount={prices().discountBasic} hasBadge={prices().discountBasic !== 0} action={props.basicAction} />
-                {/* Legacy behavior: the badge of Pro shows with a discount on Basic (table.ts:342, PB-Q-home-27). */}
-                <PlanCell name={STR_PRO} interval={prices().interval} price={prices().pro} discount={prices().discountPro} hasBadge={prices().discountBasic !== 0} action={props.proAction} isLast />
+                <PlanCell name={STR_BASIC} interval={prices().interval} price={prices().basic} discount={prices().discountBasic} action={props.basicAction} />
+                <PlanCell name={STR_PRO} interval={prices().interval} price={prices().pro} discount={prices().discountPro} action={props.proAction} isLast />
               </div>
             )}
           </Show>
@@ -88,13 +87,13 @@ export function PricingTable(props: PricingTableProps): JSX.Element {
   );
 }
 
-function PlanCell(props: { name: string; interval: Interval; price: number; discount: number; hasBadge: boolean; action: JSX.Element; isLast?: true }): JSX.Element {
+function PlanCell(props: { name: string; interval: Interval; price: number; discount: number; action: JSX.Element; isLast?: true }): JSX.Element {
   const price = (): number => discounted(props.price, props.discount);
   return (
     <div class={[styles["cell"], styles["cellValue"], styles["priceCell"], { [styles["cellLast"] ?? ""]: props.isLast === true }]}>
       <div class={styles["planNameLine"]}>
         <h5 class={styles["planName"]}>{props.name}</h5>
-        <Show when={props.hasBadge}>
+        <Show when={props.discount !== 0}>
           <span class={styles["discountPercentage"]}>{`-${props.discount}%`}</span>
         </Show>
       </div>
