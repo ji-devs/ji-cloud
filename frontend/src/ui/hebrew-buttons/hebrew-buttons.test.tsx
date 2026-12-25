@@ -198,3 +198,10 @@ it("opens next to the row while there is no field yet, and leaves the focus alon
   expect(document.activeElement).toBe(document.body);
   expect(keyboard()?.closest('[data-component="HebrewButtons"]')).toBeNull();
 });
+
+it("a press on a helper leaves the focus in the text", () => {
+  mount({});
+  const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  action("keyboard").dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+});

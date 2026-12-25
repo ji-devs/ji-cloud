@@ -22,8 +22,9 @@ export function HebrewInputsAction(props: HebrewInputsActionProps): JSX.Element 
   // be inside this row (https://stackoverflow.com/a/42764495/5253155). On the old shadow host it also took the <button>
   // out of the Tab order; without a shadow root the <button> needs its own. With the <button> in that order, Tab in a
   // card's text went to it and the text took the focus back: the keyboard could not leave the card.
+  // A press keeps the focus, and the cursor, in the text the keyboard then types into.
   return (
-    <span {...root} data-testid="hebrew.action" tabindex={-1} data-kind={props.kind} data-active={props.active ? "" : undefined}>
+    <span {...root} onMouseDown={(event) => event.preventDefault()} data-testid="hebrew.action" tabindex={-1} data-kind={props.kind} data-active={props.active ? "" : undefined}>
       <button type="button" tabindex={-1} class={styles["button"]}>
         <ImgUi path={`core/hebrew-buttons/${props.kind}.svg`} host={{ class: [styles["img"], styles["default"]] }} />
         <ImgUi path={`core/hebrew-buttons/${props.kind}-hover.svg`} host={{ class: [styles["img"], styles["hover"]] }} />
