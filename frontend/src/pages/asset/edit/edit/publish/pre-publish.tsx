@@ -10,7 +10,7 @@ import { asJig, editableAssetId, type EditableCourse } from "../../../../../lib/
 import { isDebugLog, REMOTE_TARGET } from "../../../../../lib/env";
 import { onCapture } from "../../../../../lib/listen";
 import { createMutable } from "../../../../../lib/mutable";
-import { routedOnCleanup, routedOnSettled } from "../../../../../lib/routed";
+import { routedEffect, routedOnCleanup } from "../../../../../lib/routed";
 import { ButtonRect } from "../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { HebrewButtons } from "../../../../../ui/hebrew-buttons/hebrew-buttons";
@@ -58,11 +58,15 @@ export function PrePublish(props: PrePublishProps): JSX.Element {
   const form = createMutable<PublishForm | null>(null);
   // The load belongs to the page: leaving it drops the requests.
   const loader = editor.deps.createLoader();
-  routedOnSettled(() =>
-    loader.load(async (run, client) => {
-      const data = await loadPublishData(editor, run, client);
-      form.set(createPublishForm(editor, data, onPublished));
-    }),
+  routedEffect(
+    () => editor.isLoaded.signal(),
+    (isLoaded) => {
+      if (!isLoaded) return;
+      loader.load(async (run, client) => {
+        const data = await loadPublishData(editor, run, client);
+        form.set(createPublishForm(editor, data, onPublished));
+      });
+    },
   );
   routedOnCleanup(() => loader.cancel());
   return (
@@ -83,7 +87,6 @@ interface FormProps {
 function Form(props: FormProps): JSX.Element {
   const { form } = props;
   const { asset } = form;
-  routedOnCleanup(() => form.isShown.set(false));
   return (
     <EditPublish
       assetDisplayName={form.assetName}
@@ -266,16 +269,13 @@ function DurationField(props: { /** Read once. */ readonly course: EditableCours
 function PublishButton(props: FormProps): JSX.Element {
   const { form } = props;
   let root: HTMLElement | undefined;
-  // Legacy behavior: read once, so the button does not follow a change of the modules or the cover
-  // (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/mod.rs:311, PB-Q-asset-edit-04).
-  const disabled = !isReadyToPublish(form);
   const click = (): void => {
     analyticsEvent(EVENT_PUBLISH);
     publish(form);
   };
   return (
     <div data-slot="publish" ref={(element) => { root = element; }}>
-      <ButtonRect disabled={disabled} testId="publish.submit" host={{ ref: onCapture("click", click) }}>
+      <ButtonRect disabled={!isReadyToPublish(form)} testId="publish.submit" host={{ ref: onCapture("click", click) }}>
         {STR_PUBLISH + form.assetName}
         <FaIcon icon="fa-light fa-rocket-launch" host={{ style: { color: "var(--main-yellow)" } }} />
       </ButtonRect>

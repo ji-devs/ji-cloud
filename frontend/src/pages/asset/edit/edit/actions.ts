@@ -90,6 +90,7 @@ export async function loadData(state: AssetEditState): Promise<void> {
       break;
     }
   }
+  state.isLoaded.set(true);
 }
 
 // ---------- routes ----------

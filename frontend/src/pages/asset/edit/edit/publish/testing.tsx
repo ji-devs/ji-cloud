@@ -59,6 +59,7 @@ export function editorWithAsset(asset: Asset, deps?: EditDeps): AssetEditState {
   const route: Readonly<Record<Kind, AssetEditRoute>> = { jig: { Jig: [JIG, "Publish"] }, playlist: { Playlist: [JIG, "Publish"] }, resource: { Resource: [JIG, "Landing"] }, course: { Course: [JIG, "Publish"] } };
   const editor = editorOf(ID[kind], route[kind], [], deps);
   fillFromAsset(editor.asset, asset);
+  editor.isLoaded.set(true);
   return editor;
 }
 

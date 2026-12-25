@@ -79,6 +79,8 @@ export interface AssetEditState {
   readonly jig: EditableJig;
   readonly course: EditableCourse;
   readonly deps: EditDeps;
+  /** The draft has arrived: before that the record is empty, and saving it would empty the draft. */
+  readonly isLoaded: Mutable<boolean>;
   /** The items in order; a JIG and a playlist usually have an empty spot at the end. Nothing for a resource. */
   readonly spots: Mutable<readonly SidebarSpot[]>;
   /** Each value is a new object: what follows the route itself, as the sidebar does, also follows the same route set again. */
@@ -126,6 +128,7 @@ export function createAssetEditState(assetId: AssetId, route: AssetEditRoute, de
       return asset.kind === "course" ? asset : panic(PANIC_UNREACHABLE);
     },
     deps,
+    isLoaded: createMutable(false),
     spots: createMutable<readonly SidebarSpot[]>([]),
     route: createMutable(route),
     showOnboarding: createMutable(shouldShowOnboarding(storage.getItem(STORAGE_KEY_ONBOARDING))),

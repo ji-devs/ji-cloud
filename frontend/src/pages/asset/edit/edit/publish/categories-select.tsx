@@ -6,7 +6,7 @@ import { For } from "solid-js";
 import type { CategoryId } from "../../../../../contract/index";
 import { unwrapJi } from "../../../../../lib/crash";
 import { onCapture } from "../../../../../lib/listen";
-import { emitted, routedEffect, routedMemo } from "../../../../../lib/routed";
+import { emitted, routedMemo } from "../../../../../lib/routed";
 import { CategoriesInput } from "../../../../../ui/categories-input/categories-input";
 import { InputWrapper } from "../../../../../ui/input-wrapper/input-wrapper";
 import { PillClose } from "../../../../../ui/pill-close/pill-close";
@@ -34,11 +34,10 @@ function summary({ categoryLabels }: PublishForm, selected: ReadonlySet<Category
 export function CategoriesSelect(props: CategoriesProps): JSX.Element {
   const { form } = props;
   const { categories } = form.asset;
-  // Every value saves the draft, also the one the form starts with (PB-Q-asset-edit-02).
-  routedEffect(
-    () => categories.signal(),
-    () => saveDraft(form),
-  );
+  const toggle = (id: CategoryId): void => {
+    categories.update((selected) => toggled(selected, id));
+    saveDraft(form);
+  };
   const value = routedMemo(() => summary(form, categories.signal()));
   return (
     <InputWrapper label={STR_CATEGORIES_LABEL} host={{ "data-slot": "catagories-select" }}>
@@ -47,7 +46,7 @@ export function CategoriesSelect(props: CategoriesProps): JSX.Element {
         placeholder={STR_CATEGORIES_PLACEHOLDER}
         categories={form.categories}
         selected={categories.signal()}
-        onToggle={(id) => { categories.update((selected) => toggled(selected, id)); }}
+        onToggle={toggle}
         testId="publish.categories"
       />
     </InputWrapper>

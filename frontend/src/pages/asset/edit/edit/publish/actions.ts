@@ -13,7 +13,7 @@ import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code
 import { dialogLimit } from "../../../../../ui/paywall-dialog/paywall-dialog";
 import { setRouteCourse, setRouteJig, setRoutePlaylist, setRouteResource } from "../actions";
 import type { AssetEditState } from "../state";
-import { isAssessReview, type PublishData, type PublishForm } from "./state";
+import { type PublishData, type PublishForm } from "./state";
 
 const STR_JIG_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.";
 
@@ -27,16 +27,21 @@ function addLabels(categories: readonly Category[], labels: Map<CategoryId, stri
   }
 }
 
-/** set_default_values: an Assess & Review JIG keeps the age ranges that its build took from the brief. */
+/**
+ * The choices an asset starts with, on its first visit to the form: public, and for everyone. Affiliations are only ever
+ * chosen here, so an asset that has any was here before, and keeps what its teacher chose. A course has none to tell by.
+ */
 function setDefaultValues(asset: EditableAsset, meta: MetadataResponse): void {
+  if (asset.publishedAt.get() !== null) return;
   if (asset.kind !== "course") {
-    editableAssetAffiliations(asset).set(new Set(meta.affiliations.map(({ id }) => id)));
-    if (!isAssessReview(asset)) editableAssetAgeRanges(asset).set(new Set());
+    const affiliations = editableAssetAffiliations(asset);
+    if (affiliations.get().size > 0) return;
+    affiliations.set(new Set(meta.affiliations.map(({ id }) => id)));
   }
   asset.privacyLevel.set("public");
 }
 
-/** PrePublish::load_data. A failed request crashes the page. */
+/** PrePublish::load_data, once the draft has arrived. A failed request crashes the page. */
 export async function loadPublishData({ asset }: AssetEditState, run: Run, client: Client): Promise<PublishData> {
   const [categoryAnswer, metaAnswer] = await Promise.all([
     run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" })),
@@ -46,12 +51,7 @@ export async function loadPublishData({ asset }: AssetEditState, run: Run, clien
   const categoryLabels = new Map<CategoryId, string>();
   addLabels(categories, categoryLabels, "");
   const meta = unwrapOkJi(metaAnswer);
-  // Legacy behavior: opening the page of an asset that was never published takes away its age ranges and chosen
-  // affiliations, and the form then saves that at once (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/
-  // actions/mod.rs:42-50, 197-217, PB-Q-asset-edit-02).
-  // Legacy behavior: nothing waits for the draft. When these answers come first, the record is still empty and the form
-  // saves it so (the same lines, PB-T108-publish-before-draft).
-  if (asset.publishedAt.get() === null) setDefaultValues(asset, meta);
+  setDefaultValues(asset, meta);
   return { categories, categoryLabels, ages: meta.age_ranges, resourceTypes: meta.resource_types };
 }
 
@@ -90,9 +90,9 @@ function isFormInvalid({ asset }: PublishForm): boolean {
   return asset.displayName.get() === "" || editableAssetAgeRanges(asset).get().size === 0 || asset.language.get() === "";
 }
 
-/** is_ready_to_publish */
+/** is_ready_to_publish: follows the modules and the cover. */
 export function isReadyToPublish({ asset }: PublishForm): boolean {
-  return asset.kind === "jig" ? asset.modules.get().every((module) => module.is_complete) : asset.cover.get() !== null;
+  return asset.kind === "jig" ? asset.modules.signal().every((module) => module.is_complete) : asset.cover.signal() !== null;
 }
 
 /** publish_jig: undefined after the paywall. */
@@ -145,11 +145,6 @@ export function publish(form: PublishForm): void {
     fillFromAsset(asset, published);
     form.onPublished(published);
     submissionTried.set(false);
-    // Legacy behavior: the fresh draft fills the record, and its keywords, new or not, save the draft once more from the
-    // form that is about to go (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/dom/
-    // categories_select.rs:14-54, PB-T108-publish-saves-again). A course has no keywords. This load ends the running one.
-    // The keywords' field does it, so nothing is saved when the user has left the form in the meantime.
-    if (asset.kind !== "course" && form.isShown.get()) saveDraft(form);
   });
 }
 

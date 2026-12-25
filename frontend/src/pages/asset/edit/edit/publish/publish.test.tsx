@@ -41,26 +41,39 @@ async function open(asset: Asset, jigs = 0): Promise<Server> {
 }
 
 describe("the load", () => {
-  it("waits for both answers, then saves the draft of an unpublished JIG without its age ranges (PB-Q-asset-edit-02)", async () => {
-    const asset = jig({ ageRanges: [AGES[0]], affiliations: [], privacyLevel: "unlisted" });
+  it("waits for the draft and both answers, and saves nothing by itself", async () => {
+    const asset = jig({ ageRanges: [AGES[0]] });
     const server = publishServer(asset);
+    const editor = editorWithAsset(asset);
+    editor.isLoaded.set(false);
+    await openPublish(editor);
+    expect(server.sent).toEqual([]);
     const release = server.hold("GET /v1/metadata", { status: 500 });
-    await openPublish(editorWithAsset(asset));
+    editor.isLoaded.set(true);
+    await settle();
     expect(server.sent).toEqual(LOAD);
     expect(has('[data-component="WindowLoaderBlock"]')).toBe(true);
     expect(has('[data-component="EditPublish"]')).toBe(false);
     unmountAll();
     release();
-    const other = await open(asset);
-    expect(other.sent).toEqual([...LOAD, PATCH]);
-    expect(other.bodies.at(-1)).toMatchObject({ displayName: "Aleph Bet", ageRanges: [], affiliations: [AFFILIATION], privacyLevel: "public" });
+    expect((await open(asset)).sent).toEqual(LOAD);
     expect(byTestId("name")).toHaveProperty("value", "Aleph Bet");
   });
 
-  it("leaves the choices of a published JIG alone", async () => {
-    const server = await open(jig({ ageRanges: [AGES[0]], privacyLevel: "unlisted" }, "2024-05-01T12:30:00Z"));
-    expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [AGES[0]], affiliations: [], privacyLevel: "unlisted" });
+  it("the first visit makes a JIG public and for everyone, and keeps its age ranges", async () => {
+    const server = await open(jig({ ageRanges: [AGES[0]], affiliations: [], privacyLevel: "unlisted" }));
+    await type("name", "A");
+    expect(server.bodies.at(-1)).toMatchObject({ displayName: "A", ageRanges: [AGES[0]], affiliations: [AFFILIATION], privacyLevel: "public" });
+  });
+
+  it.each([
+    ["was here before", { affiliations: [AFFILIATION] }, null],
+    ["is published", { affiliations: [] }, "2024-05-01T12:30:00Z"],
+  ] as const)("a JIG that %s keeps its choices", async (_name, data, publishedAt) => {
+    const server = await open(jig({ ageRanges: [AGES[0]], privacyLevel: "unlisted", affiliations: [...data.affiliations] }, publishedAt));
     expect(byTestId("age").textContent).toContain("Ages 3-4");
+    await type("name", "A");
+    expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [AGES[0]], affiliations: data.affiliations, privacyLevel: "unlisted" });
   });
 
   it("a course loads the same and saves nothing", async () => {
@@ -75,19 +88,19 @@ describe("publishing", () => {
   it("without an age range marks the field, says so and sends nothing", async () => {
     const server = await open(jig({ displayName: "", language: "" }));
     await click(submit());
-    expect(server.sent).toEqual([...LOAD, PATCH]);
+    expect(server.sent).toEqual(LOAD);
     expect(byTestId("error").textContent).toBe("Please fill in the missing information.");
     for (const slot of ["name", "language", "age"]) expect(has(`[data-slot="${slot}"][data-error], [data-slot="${slot}"] [data-error]`), slot).toBe(true);
     expect(has('[data-slot="description"][data-error]')).toBe(false);
   });
 
-  it("a JIG: profile, draft, publication, profile, draft, and the draft again (PB-T108-publish-saves-again); then the page after it", async () => {
+  it("a JIG: profile, draft, publication, profile, draft; then the page after it", async () => {
     const event = vi.spyOn(analytics, "event");
     const server = await open(jig());
     await choose("age", "Ages 5-6");
     await click(submit());
     expect(event.mock.calls).toEqual([["Jig Edit Publish"]]);
-    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT, PATCH]);
+    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT]);
     expect(server.bodies[4]).toMatchObject({ ageRanges: [AGES[1]] });
     expect(byTestId("done").textContent).toContain("Your JIG is live!");
     expect(textsOf('[data-component="PostPublishAction"]')).toEqual(["Share JIG", "Create a new JIG", "Play JIG"]);
@@ -105,7 +118,7 @@ describe("publishing", () => {
   it("a JIG that is live already passes the limit", async () => {
     const server = await open(jig({ ageRanges: [AGES[0]] }, "2024-05-01T12:30:00Z"), 3);
     await click(submit());
-    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT, PATCH]);
+    expect(server.sent.slice(2)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT]);
   });
 
   it("a refusal by the server gets the same dialog, after the draft is saved (PB-Q-asset-edit-40)", async () => {
@@ -118,7 +131,7 @@ describe("publishing", () => {
     expect(has('[data-component="EditPublish"]')).toBe(true);
   });
 
-  it("the button is off with an unfinished module or without a cover, and stays so (PB-Q-asset-edit-04)", async () => {
+  it("the button is off with an unfinished module or without a cover, until that has changed", async () => {
     const asset: Asset = { jig: jigResponse([module(1, "Cover"), module(2, "Memory", false)]) };
     publishServer(asset);
     const editor = editorWithAsset(asset);
@@ -126,7 +139,7 @@ describe("publishing", () => {
     expect(submit()).toHaveProperty("disabled", true);
     if (editor.asset.kind === "jig") editor.asset.modules.set([module(1, "Cover")]);
     await settle();
-    expect(submit()).toHaveProperty("disabled", true);
+    expect(submit()).toHaveProperty("disabled", false);
     unmountAll();
     const playlist = playlistResponse([]);
     await open({ playlist: { ...playlist, playlistData: { ...playlist.playlistData, cover: null } } });
@@ -136,12 +149,12 @@ describe("publishing", () => {
   it.each([
     ["playlist", { playlist: playlistResponse([]) }, "Your Playlist is live!", ["Share playlist", "Create a new playlist", "Play playlist"]],
     ["resource", { resource: resourceResponse() }, "Your Resource is live!", ["Create a new resource", "View my resources"]],
-  ] as const)("a %s: profile, draft, publication, draft, and the draft again", async (kind, asset, title, actions) => {
+  ] as const)("a %s: profile, draft, publication and draft", async (kind, asset, title, actions) => {
     const server = await open(asset);
     await choose("age", "Ages 3-4");
     await click(submit());
     const path = `/v1/${kind}/${JIG}`;
-    expect(server.sent.slice(3)).toEqual([PROFILE, `PATCH ${path}`, `PUT ${path}/draft/publish`, `GET ${path}/draft`, `PATCH ${path}`]);
+    expect(server.sent.slice(3)).toEqual([PROFILE, `PATCH ${path}`, `PUT ${path}/draft/publish`, `GET ${path}/draft`]);
     expect(byTestId("done").textContent).toContain(title);
     expect(textsOf('[data-component="PostPublishAction"]')).toEqual(actions);
   });
@@ -174,6 +187,7 @@ describe("publishing", () => {
     server.on(PATCH, { status: 500 });
     const { deps, lastTask } = crashingDeps();
     await openPublish(editorWithAsset(asset, deps));
+    await type("name", "A");
     await expect(lastTask()).rejects.toThrow();
   });
 });
@@ -205,17 +219,16 @@ describe("the fields", () => {
     await type("name", "AB");
     await type("description", "D");
     await choose("language", "Hebrew");
-    expect(server.sent.slice(3)).toEqual([PATCH, PATCH, PATCH, PATCH]);
-    expect(server.bodies.slice(3)).toMatchObject([{ displayName: "A" }, { displayName: "AB" }, { displayName: "AB", description: "D" }, { language: "he", description: "D" }]);
+    expect(server.sent.slice(2)).toEqual([PATCH, PATCH, PATCH, PATCH]);
+    expect(server.bodies.slice(2)).toMatchObject([{ displayName: "A" }, { displayName: "AB" }, { displayName: "AB", description: "D" }, { language: "he", description: "D" }]);
   });
 
-  it("an age range is not saved until something else is (PB-Q-asset-edit-05)", async () => {
+  it("each age range is saved as it is chosen", async () => {
     const server = await open(jig());
     await choose("age", "Ages 3-4");
     await choose("age", "Ages 5-6");
-    expect(server.sent.slice(3)).toEqual([]);
+    expect(server.sent.slice(2)).toEqual([PATCH, PATCH]);
     expect(byTestId("age").textContent).toContain("Ages 3-4, Ages 5-6");
-    await type("name", "A");
     expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [...AGES] });
   });
 
@@ -230,6 +243,7 @@ describe("the fields", () => {
 
   it("an Assess & Review JIG keeps its age ranges and marks the filled-in fields", async () => {
     const server = await open(jig({ ageRanges: [AGES[0]], assessReview: { reshuffle_every_play: true, topic: "Colors" } }));
+    await type("name", "A");
     expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [AGES[0]] });
     expect(document.body.textContent).toContain("✓ Saved to My JIGs as a draft");
     expect(document.body.textContent).toContain("from your brief");
@@ -258,7 +272,7 @@ describe("the ways out", () => {
     expect(location.pathname).toBe(address);
   });
 
-  it("a publication ends after its form is gone, and the draft is not saved again", async () => {
+  it("a publication ends after its form is gone", async () => {
     const asset = jig();
     const server = publishServer(asset);
     await openPublish(editorWithAsset(asset));
