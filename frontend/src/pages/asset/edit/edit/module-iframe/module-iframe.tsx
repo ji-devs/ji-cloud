@@ -10,7 +10,9 @@ import { REMOTE_TARGET, spaIframe } from "../../../../../lib/env";
 import { createMutable } from "../../../../../lib/mutable";
 import { routedOnSettled } from "../../../../../lib/routed";
 import { routeToString } from "../../../../../lib/routes";
-import { toastOnErr } from "../../../../../ui/toasts/toasts";
+import { error } from "../../../../../ui/toasts/toasts";
+
+const STR_NOT_OPENED = "This activity could not be opened. Please reload the page.";
 
 export interface ModuleIframeProps {
   /** All read once: another module is another frame. */
@@ -26,8 +28,9 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
   const kind = createMutable<ModuleKind | null>(null);
   const loader = props.createLoader();
   loader.load(async (run, client) => {
-    const response = toastOnErr(await run(client.withAuth("module.GetDraft", { asset_type: assetIdType(assetId), module_id: moduleId })));
+    const response = await run(client.withAuth("module.GetDraft", { asset_type: assetIdType(assetId), module_id: moduleId }));
     if (response.ok) kind.set(bodyToBodyByKind(response.value.module.body).kind);
+    else error(STR_NOT_OPENED);
   });
   let frame: HTMLIFrameElement | undefined;
   // Legacy behavior: the empty URL is set once the frame is in the page (entry/asset/edit/src/edit/module_iframe/dom.rs:22,
