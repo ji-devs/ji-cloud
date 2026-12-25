@@ -61,7 +61,7 @@ function pageOf(route: UserRoute): JSX.Element {
   if ("Register" in route) return <RegisterPage step={{ kind: "start" }} query={route.Register} />;
   if ("RegisterOauth" in route) return <OauthPage data={route.RegisterOauth} redirectKind="register" />;
   if ("LoginOauth" in route) return <OauthPage data={route.LoginOauth} redirectKind="login" />;
-  if ("Login" in route) return <LoginPage basicTriedOauth={route.Login.basic_tried_oauth} />;
+  if ("Login" in route) return <LoginPage basicTriedOauth={route.Login.basic_tried_oauth} redirect={route.Login.redirect} />;
   if ("ContinueRegistration" in route) {
     return <RegisterPage step={{ kind: "one", oauthProfile: route.ContinueRegistration }} query={{ login_before_register: false }} />;
   }

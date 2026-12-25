@@ -61,6 +61,8 @@ export const STORAGE_KEY_COPY_MODULE = "COPY_MODULE";
 export const STORAGE_KEY_ONBOARDING = "onboarding";
 /** localStorage: page header beta tooltip shown once; only presence counts (components/src/page_header/state.rs:27-45). */
 export const STORAGE_KEY_BETA_TOOLTIP = "beta-tooltip";
+/** localStorage: the page to come back to after logging in or signing up, JSON {"page":"/path?query","at":ms} (lib/return-page). */
+export const STORAGE_KEY_RETURN_PAGE = "return-page";
 /** sessionStorage: the Algolia Insights token of a signed-out visitor (utils/src/algolia_events.rs:15). */
 export const STORAGE_KEY_UNAUTHENTICATED_TOKEN = "unauthenticated-token";
 /** The only value the UI flags are written with (edit/actions/mod.rs:62, page_header/state.rs:36, jigzi_help/actions.rs:29). */

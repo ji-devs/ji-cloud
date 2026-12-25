@@ -4,6 +4,7 @@
 // Consumers: RegisterStart.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../lib/listen";
+import { loginRoute } from "../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../lib/routes";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../ui/host";
@@ -13,7 +14,7 @@ const STR_ACCOUNT = "Already have an account?";
 const STR_LOGIN = "Log in";
 
 function goLogin(): void {
-  goToUrl(routeToString({ User: { Login: { redirect: "", basic_tried_oauth: false } } }));
+  goToUrl(routeToString(loginRoute()));
 }
 
 export function RegisterFooter(): JSX.Element {

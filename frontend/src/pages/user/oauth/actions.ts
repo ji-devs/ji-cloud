@@ -5,6 +5,7 @@
 import type { Client, GetOAuthUrlServiceKind, OauthData, OAuthUrlKind } from "../../../contract/index";
 import type { Run } from "../../../lib/async-loader";
 import { completeLogin, createBrowserAuthEnv } from "../../../lib/auth";
+import { loginRoute } from "../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../lib/routes";
 import { saveCsrfToken } from "../../../lib/storage";
 import { oAuthUserProfileToRoute } from "./profile";
@@ -29,7 +30,7 @@ export async function finalize(run: Run, client: Pick<Client, "noAuthWithCredent
       onFailed();
       return;
     }
-    goToUrl(routeToString({ User: { Login: { redirect: "", basic_tried_oauth: true } } }));
+    goToUrl(routeToString(loginRoute(true)));
     return;
   }
   if ("login" in result.value) {

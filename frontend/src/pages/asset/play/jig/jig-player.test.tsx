@@ -388,7 +388,7 @@ it("asks a person without an account to sign up, without a close button outside 
   const popup = find(page, component("HomeLoginBeforePlay"));
   expect([...popup.querySelectorAll("a")].map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
     ["/user/register", "Sign up"],
-    ["/user/login", "Log in"],
+    [`/user/login?redirect=${encodeURIComponent(window.location.pathname)}`, "Log in"],
   ]);
   expect(popup.querySelector('[data-slot="close"]')).toBeNull();
 });
