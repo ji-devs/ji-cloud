@@ -147,12 +147,8 @@ function applyJigSettings(state: JigPlayerState, jig: JigResponse): void {
     if (index !== -1) state.activeModule.setNeq(index);
   }
   state.direction.setNeq(loadedPlayerDirection(state.urlDirection, settings.direction));
-  if (state.urlScoring === null) {
-    state.scoring.setNeq(settings.scoring);
-    // Legacy behavior: the URL's scoring decides here, not its drag_assist
-    // (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:352-354, PB-Q-asset-play-02).
-    state.dragAssist.setNeq(settings.dragAssist);
-  }
+  if (state.urlScoring === null) state.scoring.setNeq(settings.scoring);
+  if (state.urlDragAssist === null) state.dragAssist.setNeq(settings.dragAssist);
   state.maxPoints.set(jig.maxScore);
 }
 

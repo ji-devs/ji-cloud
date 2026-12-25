@@ -99,6 +99,7 @@ export interface JigPlayerState {
   readonly direction: Mutable<TextDirection>;
   readonly urlScoring: boolean | null;
   readonly scoring: Mutable<boolean>;
+  readonly urlDragAssist: boolean | null;
   /** Nothing reads it (PB-Q-asset-play-02). */
   readonly dragAssist: Mutable<boolean>;
   /** Assess & Review JIGs: the bank and this play's deal. */
@@ -170,6 +171,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     direction: createMutable(initialPlayerDirection(urlDirection)),
     urlScoring: options.scoring,
     scoring: createMutable(options.scoring ?? false),
+    urlDragAssist: options.drag_assist,
     dragAssist: createMutable(options.drag_assist ?? false),
     assessReview: undefined,
     assessReviewVersion: createMutable(0),
