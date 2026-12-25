@@ -5,12 +5,12 @@
 // and settings dialogs. Cases: modal-dialog.test.tsx, ui/paywall-dialog/paywall-dialog.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { openDialog } from "../../lib/dialog";
-import { onCapture } from "../../lib/listen";
+import { onCapture, onWindow } from "../../lib/listen";
 import { routedOnSettled } from "../../lib/routed";
 
 export interface ModalDialogProps {
   children?: JSX.Element;
-  /** A click on the layer beside the dialog. Escape does nothing: the dialog is not modal to the browser. */
+  /** A click on the layer beside the dialog, or Escape. */
   onCancel?: (() => void) | undefined;
   class?: string | undefined;
   /** A click anywhere in the dialog, in the bubble phase (the callers' EventOptions::bubbles()). */
@@ -39,6 +39,10 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
     if (dialog === undefined) return;
     openDialog(dialog, "show");
     if (props.focusesField ?? false) focusFirstField(dialog);
+  });
+  onWindow("keydown", (event) => {
+    // One that closed something in the dialog, such as a list, was meant for that.
+    if (event.key === "Escape" && !event.defaultPrevented) props.onCancel?.();
   });
   return (
     <div style={{ position: "fixed", inset: "0", "z-index": "10000" }}>

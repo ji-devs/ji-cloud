@@ -15,7 +15,7 @@ export interface DialogOverlayProps {
   autoClose?: boolean | undefined;
   /** Default false. A new value applies again after the layer closed itself. */
   open?: boolean | undefined;
-  /** A mousedown outside the content while open. */
+  /** A mousedown outside the content while open, or Escape. */
   onClose?: (() => void) | undefined;
   host?: HostProps | undefined;
 }
@@ -32,6 +32,11 @@ export function DialogOverlay(props: DialogOverlayProps): JSX.Element {
   );
   onWindow("mousedown", (event) => {
     if (!isOpen() || overlay === undefined || event.composedPath().includes(overlay)) return;
+    if (props.autoClose ?? true) setClosedItself(true);
+    props.onClose?.();
+  });
+  onWindow("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !isOpen()) return;
     if (props.autoClose ?? true) setClosedItself(true);
     props.onClose?.();
   });

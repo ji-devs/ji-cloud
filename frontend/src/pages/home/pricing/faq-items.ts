@@ -26,7 +26,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: "When will payments be taken?",
     answer: [
-      "The first payment is taken at the end of your free trial period and then recurring payments on the same day each month thereafter (monthly subscriptions). You will get a reminder by email 24 hours before your monthly renewal. For annual subscriptions you will be charged once for the year after your trial period has finished. You will get a reminder 30 days before your annual renewal.",
+      "The first payment is taken at the end of your free trial period and then recurring payments on the same day each month thereafter (monthly subscriptions). For annual subscriptions you will be charged once for the year after your trial period has finished. You will get a reminder 30 days before your annual renewal.",
     ],
   },
   {

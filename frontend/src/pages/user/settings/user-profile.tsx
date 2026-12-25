@@ -71,9 +71,15 @@ export function UserProfile(props: UserProfileProps): JSX.Element {
       if (main === undefined || main.scrollTop < section.offsetTop) break;
       reached = id;
     }
+    // A short last section never comes up to the top.
+    if (main !== undefined && main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 1) reached = [...sections.keys()].at(-1) ?? reached;
     active.setNeq(reached);
   };
-  routedOnSettled(recalculateActive);
+  routedOnSettled(() => {
+    // The address can name a section, such as #plan.
+    for (const [id, section] of sections) if (window.location.hash === `#${id}` && id !== "basic-info") section.scrollIntoView();
+    recalculateActive();
+  });
 
   const link = (id: SectionId, text: () => string): JSX.Element => (
     <a

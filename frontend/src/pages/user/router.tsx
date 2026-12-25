@@ -76,7 +76,7 @@ function pageOf(route: UserRoute | undefined): JSX.Element {
   if ("SendEmailConfirmation" in route) return !validEmail(route.SendEmailConfirmation) ? <NoPage /> : <SendEmailConfirmationPage email={route.SendEmailConfirmation} />;
   if ("VerifyEmail" in route) return <VerifyEmailPage token={route.VerifyEmail} />;
   if ("PasswordReset" in route) return <PasswordResetPage token={route.PasswordReset} />;
-  if ("SchoolStart" in route) return <SchoolStartPage planType={route.SchoolStart[0]} promo={route.SchoolStart[1]} />;
+  if ("SchoolStart" in route) return !route.SchoolStart[0].startsWith("School") ? <NoPage /> : <SchoolStartPage planType={route.SchoolStart[0]} promo={route.SchoolStart[1]} />;
   if ("Subscribe1" in route) return <Subscribe1Page planType={route.Subscribe1[0]} promo={route.Subscribe1[1]} />;
   if ("Subscribe2" in route) return <Subscribe2Page planType={route.Subscribe2[0]} params={route.Subscribe2[1]} promo={route.Subscribe2[2]} />;
   return !isSignedInAtAll() ? <LoginPage basicTriedOauth={false} /> : <WelcomePage subscribed={route.Welcome.subscribed} />;

@@ -114,29 +114,29 @@ impl fmt::Display for Last4 {
     }
 }
 
-/// Payment network associated with a [Card]
+/// Payment network associated with a [Card]. Stripe writes the names in small letters.
 #[derive(Debug, Serialize, Deserialize, Clone, Display, EnumString)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "lowercase")]
 pub enum PaymentNetwork {
     /// Visa
-    #[strum(to_string = "Visa")]
+    #[strum(serialize = "visa", to_string = "Visa")]
     Visa,
     /// Mastercard
-    #[strum(to_string = "Mastercard")]
+    #[strum(serialize = "mastercard", to_string = "Mastercard")]
     Mastercard,
     /// Discover Global Network
-    #[strum(to_string = "Discover")]
+    #[strum(serialize = "discover", to_string = "Discover")]
     Discover,
     /// JCB Co
-    #[strum(to_string = "JCB")]
+    #[strum(serialize = "jcb", to_string = "JCB")]
     JCB,
     /// American Express
     #[strum(serialize = "amex", to_string = "American Express")]
     AmericanExpress,
     /// UnionPay
-    #[strum(to_string = "UnionPay")]
+    #[strum(serialize = "unionpay", to_string = "UnionPay")]
     UnionPay,
     /// Diners
     #[strum(serialize = "diners", to_string = "Diners Club")]

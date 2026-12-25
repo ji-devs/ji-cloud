@@ -46,11 +46,7 @@
 .contents {
   display: flex;
   flex-direction: column;
-  /*
-   * Legacy behavior: elements/src/core/modals/confirm.ts:60 (PB-Q-_shared-chrome-58): a stray semicolon ends the
-   * padding after two values, so there is none at the bottom.
-   */
-  padding: 0 32px;
+  padding: 0 32px 32px;
   flex: 1;
 }
 .warning {

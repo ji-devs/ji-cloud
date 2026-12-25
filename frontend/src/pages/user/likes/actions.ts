@@ -3,7 +3,7 @@
 import type { Asset, Client, EmptyError, FetchError, Result } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { Run } from "../../../lib/async-loader";
-import { handleCrash, unwrapOkJi } from "../../../lib/crash";
+import { handleCrash } from "../../../lib/crash";
 import { assetId } from "../../../ui/asset-card/asset-fields";
 import { toastOnErr } from "../../../ui/toasts/toasts";
 import type { LikedSectionState, LikesState } from "./state";
@@ -35,11 +35,17 @@ async function fetchPage({ kind, nextPage }: LikedSectionState, client: Client):
   }
 }
 
+/** Unique within a section, whose assets are all of one type. */
+const uuidOf = (asset: Asset): string | undefined => Object.values(assetId(asset))[0];
+
 /** A failure is a toast, and the same page is asked for the next time. */
 function addPage(section: LikedSectionState, answer: Answer): void {
   const page = toastOnErr(answer);
   if (!page.ok) return;
-  section.list.update((list) => [...list, ...page.value.assets]);
+  const { assets } = page.value;
+  if (section.nextPage.get() === 0) section.pageSize.set(assets.length);
+  // Of a page that shifted since, only what is not there yet.
+  section.list.update((list) => [...list, ...assets.filter((asset) => !list.some((liked) => uuidOf(liked) === uuidOf(asset)))]);
   section.total.set(page.value.total);
   section.nextPage.update((next) => next + 1);
 }
@@ -52,27 +58,28 @@ export function loadData({ jigs, resources, playlists }: LikesState): void {
     .then(undefined, handleCrash);
 }
 
-/**
- * Legacy behavior: the pages count on the server's list, so after unliking some of the loaded assets the next page skips as
- * many (liked_section/actions/mod.rs:51-52, PB-Q-user-account-31).
- */
 export function loadMore(section: LikedSectionState): void {
   section.loader.load(async (run: Run, client) => addPage(section, await run(fetchPage(section, client))));
 }
 
-/** Unique within a section, whose assets are all of one type. */
-const uuidOf = (asset: Asset): string | undefined => Object.values(assetId(asset))[0];
-
-/** Legacy behavior: a failure is a crash without a message (liked_section/actions/jig_actions.rs:45-47, PB-Q-user-account-29). */
+/** A second click while it is sent, on the menu that is still open, does nothing. */
 export function unlike(section: LikedSectionState, asset: Asset): void {
+  const uuid = uuidOf(asset);
+  if (uuid === undefined || section.unliking.has(uuid)) return;
+  section.unliking.add(uuid);
   const send = async (): Promise<void> => {
     const id = assetId(asset);
-    if ("jigId" in id) unwrapOkJi(await api.withAuth("jig.Unlike", { jig_id: id.jigId }));
-    else if ("resourceId" in id) unwrapOkJi(await api.withAuth("resource.Unlike", { resource_id: id.resourceId }));
-    else if ("playlistId" in id) unwrapOkJi(await api.withAuth("playlist.Unlike", { playlist_id: id.playlistId }));
-    // A page that shifted meanwhile can have brought the same asset twice: both cards go.
-    section.list.update((list) => list.filter((liked) => uuidOf(liked) !== uuidOf(asset)));
+    let answer: Result<null, FetchError<EmptyError>> | undefined;
+    if ("jigId" in id) answer = await api.withAuth("jig.Unlike", { jig_id: id.jigId });
+    else if ("resourceId" in id) answer = await api.withAuth("resource.Unlike", { resource_id: id.resourceId });
+    else if ("playlistId" in id) answer = await api.withAuth("playlist.Unlike", { playlist_id: id.playlistId });
+    if (answer !== undefined && !toastOnErr(answer).ok) return;
+    section.list.update((list) => list.filter((liked) => uuidOf(liked) !== uuid));
     section.total.update((total) => total - 1);
+    // The server's list is shorter by one: the page with the first asset that is not loaded yet comes earlier.
+    section.nextPage.set(Math.floor(section.list.get().length / Math.max(section.pageSize.get(), 1)));
   };
-  void send().then(undefined, handleCrash);
+  void send()
+    .finally(() => section.unliking.delete(uuid))
+    .then(undefined, handleCrash);
 }

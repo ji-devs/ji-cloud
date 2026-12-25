@@ -9,8 +9,6 @@ import type { SchoolStartState } from "./state";
 
 /**
  * Creates the account, reads the profile again (it has an account now) and goes on to the payment.
- * Legacy behavior: nothing checks the name and nothing stops a second click, which sends a second request
- * (school_start/dom.rs:64-69, PB-Q-user-account-34).
  */
 export function save(state: SchoolStartState): void {
   const { email } = unwrapJi(getUser());

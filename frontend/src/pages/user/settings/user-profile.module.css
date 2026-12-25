@@ -124,6 +124,10 @@
     color: var(--main-blue);
     text-decoration: none;
   }
+  .link[data-active] {
+    font-weight: 600;
+    text-decoration: underline;
+  }
   .main {
     overflow-y: auto;
   }

@@ -55,17 +55,26 @@ it("creates the school with the user's email and goes on to the payment", async 
   expect([getUser()?.given_name, url()]).toEqual(["Fresh", "/user/subscribe-1/school-level-1-monthly?promo=SPRING"]);
 });
 
-it("sends an empty name, and leaves an unknown location out (PB-Q-user-account-34)", async () => {
+it("needs a name, sends one request, and leaves an unknown location out", async () => {
   await signIn(makeProfile());
   open();
   click(byText("Continue"));
   await settle();
-  expect(sent[0]?.body).toBe('{"name":"","email":"uma@example.org"}');
+  expect(sent).toEqual([]);
+  name().value = "Oak";
+  name().dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
+  flush();
+  click(byText("Continue"));
+  flush();
+  click(byText("Continue"));
+  await settle();
+  expect(requests(sent)).toEqual([CREATE, PROFILE]);
+  expect(sent[0]?.body).toBe('{"name":"Oak","email":"uma@example.org"}');
 });
 
 it("a refusal is a toast, and the page stays", async () => {
   answers[CREATE] = [400, "UserHasAccount"];
-  await signIn(makeProfile());
+  await signIn(makeProfile({ organization: "Oak" }));
   open();
   click(byText("Continue"));
   await settle();

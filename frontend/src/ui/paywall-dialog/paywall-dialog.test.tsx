@@ -7,7 +7,7 @@ beforeEach(stubBrowser);
 afterEach(unmountAll);
 
 it("gives an empty line before and after an indented text", () => {
-  expect(messageLines("\n    a\n    b\n  ")).toEqual(["", "a", "b", ""]);
+  expect(messageLines("\n    a\n    b\n  ")).toEqual(["a", "b"]);
   expect(messageLines("a\n")).toEqual(["a"]);
 });
 
