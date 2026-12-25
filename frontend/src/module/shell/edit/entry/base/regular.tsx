@@ -9,12 +9,13 @@ import { onCapture } from "../../../../../lib/listen";
 import { createMutable } from "../../../../../lib/mutable";
 import { emitted, routedMemo, routedOnSettled } from "../../../../../lib/routed";
 import { ButtonRect } from "../../../../../ui/button-rect/button-rect";
+import { ImgUi } from "../../../../../ui/img-ui/img-ui";
 import { JigziHelp } from "../../../../../ui/jigzi-help/jigzi-help";
 import { Controller } from "../../header/controller/controller";
 import type { BaseExt } from "../strategy";
 import { tryChangeStep } from "./actions";
 import styles from "./base.module.css";
-import { useContinue } from "./continue";
+import { goOn } from "./continue";
 import { EMPTY_HEADER_CONFIG, headerTip, loadHeaderConfig, type HeaderConfig } from "./header-tips";
 import { ModuleFooter } from "./module-footer";
 import { ModuleHeader } from "./module-header";
@@ -23,9 +24,7 @@ import { Nav } from "./nav/nav";
 import type { AppBase } from "./state";
 
 const STR_CONTINUE = "Continue";
-
-/** All modules and steps share it (PB-Q-base-30): "don't show again" hides the help of every editor. */
-const HELP_SHOW_ID = "module-header";
+const CONTINUE_ICON = "core/buttons/rect/arrow-right-yellow.svg";
 
 export type RegularSection = "main" | "sidebar" | "header" | "footer" | "overlay";
 
@@ -104,7 +103,7 @@ function Header<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionP
       controller={<Controller history={state.history} onPreview={() => tryChangeStep(state, body.steps.preview)} />}
       help={
         <Show when={emitted(tip)} keyed>
-          {(shown) => <JigziHelp title={shown.title} body={shown.body} showId={HELP_SHOW_ID} host={{ "data-slot": "help" }} />}
+          {(shown) => <JigziHelp title={shown.title} body={shown.body} showId={`module-header-${body.kind}`} host={{ "data-slot": "help" }} />}
         </Show>
       }
     >
@@ -115,7 +114,6 @@ function Header<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionP
 
 function Footer<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionProps<RawData, Mode, Step, Base>): JSX.Element {
   const state = untrack(() => props.state);
-  const onContinue = useContinue(state);
   return (
     <ModuleFooter
       host={{ "data-slot": "footer" }}
@@ -123,9 +121,10 @@ function Footer<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionP
         <ButtonRect
           disabled={!state.base.canContinueNext()}
           testId="moduleEditor.continue"
-          host={{ "data-slot": "btn", ref: onCapture("click", onContinue) }}
+          host={{ "data-slot": "btn", ref: onCapture("click", () => goOn(state)) }}
         >
           {STR_CONTINUE}
+          <ImgUi path={CONTINUE_ICON} />
         </ButtonRect>
       }
     >

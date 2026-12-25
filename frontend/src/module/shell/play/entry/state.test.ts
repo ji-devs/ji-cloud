@@ -60,16 +60,12 @@ it.each([
   ["?draft=true", "draft"],
   ["?draft_or_live=live&draft=true", "draft"],
   ["?draft=false", "live"],
+  ["?draft_or_live=drfat", "live"],
 ])("%s loads the %s asset and module", async (search, version) => {
   setUrl(search);
   const requests = fakeApi({ asset: JIG, body: BODY });
   await load();
   expect(requests).toEqual([`/v1/jig/${ASSET}/${version}`, `/v1/jig/module/${version}/${MODULE}`]);
-});
-
-it("crashes on another draft_or_live", () => {
-  setUrl("?draft_or_live=drfat");
-  expect(() => createGenericState({ assetId: { jigId: ASSET }, moduleId: MODULE }, testKind())).toThrow();
 });
 
 it.each<[string, AssetId, object]>([
@@ -145,15 +141,15 @@ it("forceRawEvenInIframe does not wait", async () => {
   expect(args?.source).toBe("ForceRaw");
 });
 
-it("preview data for the stand-in JIG crashes on the module lookup", async () => {
+it("preview data plays with the stand-in JIG too", async () => {
   setUrl("?iframe_data=true");
   const { state } = await load({ skipLoadJig: true });
   const waiting = state.phase.get();
   if (waiting.kind !== "WaitingIframeRaw") throw new Error(waiting.kind);
   waiting.onRaw(RAW);
   await settle();
-  expect(crashes).toHaveLength(1);
-  expect(state.phase.get().kind).toBe("WaitingIframeRaw");
+  expect(crashes).toEqual([]);
+  expect(state.phase.get().kind).toBe("Ready");
 });
 
 it("start_playback sets PreStart before the kind plays; an equal ending does not notify", async () => {

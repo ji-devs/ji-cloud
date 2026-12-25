@@ -29,24 +29,24 @@ const frame = (): HTMLIFrameElement | null => document.querySelector("iframe");
 it("prints two single cards per pair, or one double card per pair, and none without pairs", () => {
   const pair: [CardContent, CardContent] = [text("shalom"), image];
   const picture = { card: expect.stringContaining(`/media/global/${ID}/resized.png`) as unknown, kind: "image" };
-  expect(printedCards(pairsOf(pair, [text("a"), { Image: null }]), "single", FONTS).cards).toEqual([[{ card: "shalom", kind: "text" }], [picture], [{ card: "a", kind: "text" }], [{ card: "", kind: "image" }]]);
-  expect(printedCards(pairsOf(pair), "double", FONTS).cards).toEqual([[{ card: "shalom", kind: "text" }, picture]]);
-  expect(printedCards([], "single", FONTS).cards).toEqual([]);
+  expect(printedCards(pairsOf(pair, [text("a"), { Image: null }]), "single").cards).toEqual([[{ card: "shalom", kind: "text" }], [picture], [{ card: "a", kind: "text" }], [{ card: "", kind: "image" }]]);
+  expect(printedCards(pairsOf(pair), "double").cards).toEqual([[{ card: "shalom", kind: "text" }, picture]]);
+  expect(printedCards([], "single").cards).toEqual([]);
 });
 
 it.each([
-  ["it's here", "it"],
-  ["a &amp; b", "a & b"],
+  ["it's here", "it's here"],
+  ["a &amp; b", "a &amp; b"],
   ['say "hi" <b>', 'say "hi" <b>'],
   ["a\nb", "a\nb"],
-  ["x'><img src=y>", "x"],
+  ["x'><img src=y>", "x'><img src=y>"],
 ])("prints the text %j as %j", (written, printed) => {
-  expect(printedCards(pairsOf([text(written), text("next")]), "single", FONTS).cards).toEqual([[{ card: printed, kind: "text" }], [{ card: "next", kind: "text" }]]);
+  expect(printedCards(pairsOf([text(written), text("next")]), "single").cards).toEqual([[{ card: printed, kind: "text" }], [{ card: "next", kind: "text" }]]);
 });
 
 it("fills the frame's own document with its styles and the cards", () => {
   const page = document.implementation.createHTMLDocument();
-  const printed = printedCards(pairsOf([text("one"), image]), "double", FONTS);
+  const printed = printedCards(pairsOf([text("one"), image]), "double");
   const remove = fillWithCards(page, printed, FONTS);
   flush();
   expect(page.head.querySelector("link")?.href).toMatch(/^https:\/\/ka-p\.fontawesome\.com\/releases\/v6\.1\.1\/css\/pro\.min\.css/);
@@ -84,6 +84,19 @@ it("prints a second after the frame is filled and removes the frame after the pr
   view?.dispatchEvent(new Event("afterprint"));
   expect(frame()).toBeNull();
   expect(removed).toHaveBeenCalledTimes(1);
+});
+
+it("waits for a slow picture, but not without end", async () => {
+  const print = vi.fn();
+  void printInFrame((shown) => {
+    shown.print = print;
+    Object.defineProperty(shown.document.body.appendChild(shown.document.createElement("img")), "complete", { value: false });
+  });
+  await vi.advanceTimersByTimeAsync(PRINT_DELAY_MS + 1);
+  expect(print).not.toHaveBeenCalled();
+  frame()?.contentDocument?.querySelector("img")?.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(print).toHaveBeenCalledTimes(1);
 });
 
 it("prints a design from its screenshot, past the caches", async () => {

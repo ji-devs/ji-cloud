@@ -140,11 +140,13 @@ describe("the menu", () => {
     state.transform.menuPos.set([1, 2]);
     click(line("remove-white"));
     expect(state.transform.menuPos.get()).toBeNull();
+    expect(saved()).toMatchObject({ effects: ["remove_white"] });
+    expect(line("remove-white").textContent).toBe("Bring back white");
     click(line("remove-white"));
     click(line("flip-horizontal"));
     click(line("flip-vertical"));
     click(line("flip-vertical"));
-    expect(saved()).toMatchObject({ effects: ["remove_white"], flip_horizontal: true, flip_vertical: false });
+    expect(saved()).toMatchObject({ effects: [], flip_horizontal: true, flip_vertical: false });
     expect(calls).toHaveLength(5);
     click(line("delete"));
     expect(calls.slice(5)).toEqual(["save 0", "remove 0"]);

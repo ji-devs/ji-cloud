@@ -449,6 +449,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     blocked: Option<bool>,
     page: i32,
@@ -472,6 +473,7 @@ with cte as (
           left join resource_data_resource "rdr" on rd.id = rdr.resource_data_id
     where (author_id = $1 or $1 is null)
         and (blocked = $2 or $2 is null)
+        and ((published_at is not null) = $10 or $10 is null)
         and (rd.privacy_level = any($3) or $3 = array[]::smallint[])
         and (rdr.resource_type_id = any($4) or $4 = array[]::uuid[])
         and (draft_or_live = $5 or $5 is null)
@@ -553,8 +555,9 @@ limit $8
     order_by.map(|it| it as i32),
     page,
     page_limit as i32,
-    user_id.map(|x| x.0)
-)
+    user_id.map(|x| x.0),
+        is_published,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query resource_data"))
     .await?;
@@ -825,6 +828,7 @@ pub async fn filtered_count(
     blocked: Option<bool>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -841,6 +845,7 @@ pub async fn filtered_count(
             where (rd.draft_or_live = $1 or $1 is null)
                 and (author_id = $2 or $2 is null)
                 and (blocked = $3 or $3 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (rd.privacy_level = any($4) or $4 = array[]::smallint[])
                 and (rdr.resource_type_id = any($5) or $5 = array[]::uuid[])
             group by updated_at, created_at, resource.published_at, admin.resource_id, resource_id
@@ -852,16 +857,12 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count resource_data"))
     .await?;
-
-    println!(
-        "privacy: {:?}, blocked: {:?}, author_id: {:?}, version: {:?}, resource: {:?}",
-        privacy_level, blocked, author_id, draft_or_live, resource_types
-    );
 
     let resource = sqlx::query!(
         //language=SQL
@@ -875,6 +876,7 @@ pub async fn filtered_count(
             where (rd.draft_or_live = $1 or $1 is null)
                 and (author_id = $2 or $2 is null)
                 and (blocked = $3 or $3 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (rd.privacy_level = any($4) or $4 = array[]::smallint[])
                 and (rdr.resource_type_id = any($5) or $5 = array[]::uuid[])
             group by updated_at, created_at, resource.published_at, admin.resource_id, resource_id
@@ -886,7 +888,8 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count resource"))
@@ -1228,7 +1231,7 @@ where resource_id = $1
 update resource_data
 set updated_at = now()
 from resource
-where resource.live_id = $1
+where resource.id = $1 and resource_data.id = resource.live_id
             "#,
             resource_id.0,
         )

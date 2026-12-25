@@ -55,8 +55,7 @@ export type IframeAction<T> = { data: T };
 export type IframeInit<T> = { data: T };
 
 /**
- * `struct EmptyMessage {}` (utils/src/iframe.rs:173-176): written as {}.
- * Legacy behavior: frontend/apps/crates/utils/src/iframe.rs:173-176 (PB-Q-base-09): it reads from any object, so
+ * `struct EmptyMessage {}` (utils/src/iframe.rs:173-176): written as {}. It reads from any object, so
  * IframeInit<EmptyMessage> matches every message whose data is an object.
  */
 export type EmptyMessage = { readonly [key: string]: never };

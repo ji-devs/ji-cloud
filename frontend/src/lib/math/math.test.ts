@@ -23,10 +23,10 @@ describe("vec2", () => {
     expect(vec2.len([3, 4])).toBe(5);
   });
 
-  it("a rotation by quaternion always turns the same way (PB-Q-shared-board-501)", () => {
+  it("a rotation by quaternion turns both ways", () => {
     const quarter = Math.SQRT1_2;
     close(vec2.rotateByQuat([1, 0], [0, 0, quarter, quarter]), [0, 1]);
-    close(vec2.rotateByQuat([1, 0], [0, 0, -quarter, quarter]), [0, 1]);
+    close(vec2.rotateByQuat([1, 0], [0, 0, -quarter, quarter]), [0, -1]);
   });
 });
 

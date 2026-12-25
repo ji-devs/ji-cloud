@@ -141,19 +141,16 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     allowedStepChange: () => true,
     // The tip of the content step is about typing a topic, which an Assess & Review puzzle does not have.
     hidesStepHelp: (of) => assessReview && of === "One",
-    canContinueNext: () => {
-      // Every source is read each time, as each one runs a pending Continue again.
-      const ready = isReady({
+    canContinueNext: () =>
+      step.signal() !== "One" ||
+      isReady({
         words: base.words.signal(),
         topic: base.topic.signal(),
         mode: base.mode.signal(),
         wordSearch: base.wordSearch.signal(),
         crossword: base.crossword.signal(),
         assessReview,
-      });
-      return step.signal() !== "One" || ready;
-    },
-    continuesAgain: () => step.get() !== "One" || isReady(contentOf(base)),
+      }),
     continueNext: () => false,
     getAssetId: () => assetId,
     getModuleId: () => moduleId,
@@ -168,16 +165,6 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   };
   return base;
 }
-
-/** What is there now. */
-const contentOf = ({ words, topic, mode, wordSearch, crossword, assessReview }: Base): ReadyInput => ({
-  words: words.get(),
-  topic: topic.get(),
-  mode: mode.get(),
-  wordSearch: wordSearch.get(),
-  crossword: crossword.get(),
-  assessReview,
-});
 
 /** per_play_range: the range of the questions-per-play stepper. */
 export const perPlayRangeOf = ({ words }: Base): [min: number, max: number, step: number] => perPlayRange("WordPuzzles", words.get().length);

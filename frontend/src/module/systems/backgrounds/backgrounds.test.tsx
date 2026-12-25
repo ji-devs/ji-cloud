@@ -13,7 +13,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-it("shows the theme's picture, and over it a colour or an image", () => {
+it("shows the theme's picture, or a colour or an image in its place", () => {
   const [background, setBackground] = createSignal<Background | null>(null);
   dispose = render(() => <SingleBackground background={background()} themeId="Chalkboard" />, document.body);
   flush();
@@ -23,16 +23,19 @@ it("shows the theme's picture, and over it a colour or an image", () => {
   expect(layers()).toEqual(["ImgUi"]);
   setBackground({ Color: { r: 255, g: 0, b: 0, a: 255 } });
   flush();
+  expect(layers()).toEqual(["DIV"]);
+  setBackground({ Color: { r: 255, g: 0, b: 0, a: 100 } });
+  flush();
   expect(layers()).toEqual(["ImgUi", "DIV"]);
   setBackground({ Image: { id: "44444444-4444-4444-4444-444444444444", lib: "User", kind: "png" } });
   flush();
-  expect(layers()).toEqual(["ImgUi", "ImgJi"]);
+  expect(layers()).toEqual(["ImgJi"]);
   setBackground({ Color: null });
   flush();
   expect(layers()).toEqual(["ImgUi"]);
 });
 
-it("shows both layers over the theme's picture, and saves each change", () => {
+it("shows the overlay over the theme's picture or the teacher's background, and saves each change", () => {
   const saved: unknown[] = [];
   const [themeId, setThemeId] = createSignal<ThemeId>("Chalkboard");
   const red: Background = { Color: { r: 255, g: 0, b: 0, a: 255 } };
@@ -45,13 +48,16 @@ it("shows both layers over the theme's picture, and saves each change", () => {
   expect(layers()).toEqual(["ImgUi", "ImgJi"]);
   setLayer(state, "One", red);
   flush();
-  expect(layers()).toEqual(["ImgUi", "DIV", "ImgJi"]);
+  expect(layers()).toEqual(["DIV", "ImgJi"]);
   deleteLayer(state, "Two");
+  flush();
+  expect(layers()).toEqual(["DIV"]);
+  deleteLayer(state, "One");
   setThemeId("Blank");
   flush();
-  expect(layers()).toEqual(["ImgUi", "DIV"]);
+  expect(layers()).toEqual(["ImgUi"]);
   expect(root?.querySelector("[data-path]")?.getAttribute("data-path")).toBe("theme/blank/bg.jpg");
-  expect(saved).toEqual([{ layer_1: red, layer_2: overlay }, { layer_1: red, layer_2: null }]);
+  expect(saved).toEqual([{ layer_1: red, layer_2: overlay }, { layer_1: red, layer_2: null }, { layer_1: null, layer_2: null }]);
 });
 
 it("saves an old picture without a kind as a PNG", () => {

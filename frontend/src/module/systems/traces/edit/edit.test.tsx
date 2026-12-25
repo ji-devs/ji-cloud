@@ -82,7 +82,7 @@ it("draws the line without a transform while the pointer is down", () => {
   fire(document.body, "pointermove", 421, 230);
   fire(document.body, "pointermove", 900, 230);
   const line = one("traces.shape", 1);
-  expect([line.getAttribute("d"), line.getAttribute("style")]).toEqual(["M 320 180 800 180 Z", null]);
+  expect([line.getAttribute("d"), line.getAttribute("style")]).toEqual(["M 320 180 321 180 800 180 Z", null]);
   expect(document.querySelectorAll("#maskPath > *")).toHaveLength(3);
 });
 
@@ -116,7 +116,7 @@ it("edits a trace from its menu, with only the confirm button", () => {
   expect(state.list.get()).toHaveLength(2);
 });
 
-it("selects by the hidden outline, and counts a click without a move as a change (PB-Q-shared-board-515)", () => {
+it("selects by the hidden outline, and a click without a move changes nothing", () => {
   const { state, onChange } = edit([FIRST, SECOND]);
   expect(all("traces.outline").map((outline) => outline.hasAttribute("data-linehidden"))).toEqual([true, true]);
   fire(clickArea(1), "click");
@@ -131,7 +131,7 @@ it("selects by the hidden outline, and counts a click without a move as a change
   expect(clickArea(1).getAttribute("style")).toContain("touch-action: none");
   fire(clickArea(1), "pointerdown", 300, 300);
   fire(document.body, "pointerup", 300, 300);
-  expect(onChange.mock.calls).toEqual([[1, SECOND]]);
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it("moves a selected trace from the first px", () => {
@@ -158,15 +158,17 @@ it("duplicates with a nudge and deletes", () => {
   expect(copy.transform.translation.slice(0, 2)).toEqual([expect.closeTo(0.11), expect.closeTo(0.09)]);
   expect(state.selectedIndex.get()).toBe(2);
   expect(document.querySelector('[data-testid="board.menuLine"]')).toBeNull();
-  // The first trace's menu was never closed: it comes back with the selection.
+  // The first trace's menu does not come back by itself.
   selectTrace(state, 0);
   flush();
+  expect(document.querySelector('[data-testid="board.menuLine"]')).toBeNull();
+  fire(one("traces.menuButton"), "click");
   fire(menuLine("delete"), "click");
   expect(onDelete.mock.calls).toEqual([[0]]);
   expect([state.selectedIndex.get(), state.list.get().length]).toEqual([null, 2]);
 });
 
-it("offers the audio of a trace, which plays on when the selection changes", () => {
+it("offers the audio of a trace, which stops when the selection changes", () => {
   const { state } = edit([FIRST, SECOND]);
   const player = (): HTMLElement => get('[data-component="ButtonIcon"]', HTMLElement, one("traces.outline", 0));
   expect(one("traces.outline", 1).querySelector('[data-component="ButtonIcon"]')).toBeNull();
@@ -174,8 +176,7 @@ it("offers the audio of a trace, which plays on when the selection changes", () 
   expect(mock.playOnEnded).toHaveBeenCalledTimes(1);
   selectTrace(state, 1);
   flush();
-  // Legacy behavior: components/src/audio/player_button/dom.rs:22-30 (PB-T107-trace-selection-stops-audio).
-  expect(mock.drop).not.toHaveBeenCalled();
+  expect(mock.drop).toHaveBeenCalledTimes(1);
 });
 
 it("sets the audio and the text of a trace, and reads them", () => {

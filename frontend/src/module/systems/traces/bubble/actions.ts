@@ -36,8 +36,7 @@ function isEnded({ endPolicy, audio, hasFadeEnded, hasAudioEnded }: TraceBubbleS
       return hasFadeEnded || hasAudioEnded;
     case "all":
       return hasFadeEnded && hasAudioEnded;
-    // Legacy behavior: components/src/traces/bubble/actions.rs:49-57 (PB-Q-shared-board-525): the bubble ends with its
-    // audio although the text may still be fading.
+    // The text may still be fading when the audio ends: a short sound does not keep the student waiting.
     case "audioThenFade":
       return audio === null ? hasFadeEnded : hasAudioEnded;
   }

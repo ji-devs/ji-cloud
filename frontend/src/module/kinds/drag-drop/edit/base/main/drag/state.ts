@@ -22,7 +22,8 @@ export interface DragItem {
   readonly isPlacedItem: boolean;
   /** The area it is on. */
   readonly traceIdx: Mutable<number | null>;
-  drag: Drag<null> | undefined;
+  /** Its data: where the item was at the press. */
+  drag: Drag<Transform> | undefined;
 }
 
 export function createDragItem(item: Item, index: number, traceIdx: number | null): DragItem {

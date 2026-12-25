@@ -62,7 +62,7 @@ it("takes the middle of the area before its scale", () => {
 });
 
 it("crashes when the area it snaps to has no size", () => {
-  const { state } = open({ target_areas: [{ trace: { ...AREA, shape: { Path: [[0.5, 0.5]] } } }] });
+  const { state } = open({ target_areas: [{ trace: { ...AREA, shape: { Path: [] } } }] });
   expect(() => drop(state, at(state.items, 0), 0)).toThrow();
 });
 
@@ -116,14 +116,14 @@ it.each([
   expect(last()?.item_targets).toEqual(moved);
 });
 
-it("saves nothing, and leaves the item there, when it was not measured", () => {
+it("saves nothing, and puts the item back, when it was not measured", () => {
   const { state, saves } = open();
   const dragged = at(state.items, 0);
   startDrag(dragged, 0, 0);
   tryMoveDrag(dragged, 100, 0);
   tryEndDrag(state, dragged, 0, null);
   expect(saves).toEqual([]);
-  expect(getTranslation2d(getTargetTransform(dragged).get() ?? placedAt(9, 9))).toEqual([0.2, 0.1]);
+  expect(getTranslation2d(getTargetTransform(dragged).get() ?? placedAt(9, 9))).toEqual([0.1, 0.1]);
   tryEndDrag(state, dragged, 0, [10, 10]);
   expect(getHitIndex).not.toHaveBeenCalled();
 });

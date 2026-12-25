@@ -31,11 +31,10 @@ export interface CardImageProps<RawData extends CardsRawData, Extra> {
 export function CardImage<RawData extends CardsRawData, Extra>(props: CardImageProps<RawData, Extra>): JSX.Element {
   const { state } = props;
 
-  // A web image is copied to the library first; the pair may move meanwhile.
-  // Legacy behavior: components/src/module/_groups/cards/edit/main/pair/card/dom.rs:313 (PB-T070-cards-drop-deleted-pair): when
-  // the pair is deleted meanwhile, the image goes to the first pair.
+  // A web image is copied to the library first; the pair may move or be deleted meanwhile.
   const placeImage = async (data: ImageDataTransfer): Promise<void> => {
     const image = await imageDataTransferToImage(data);
+    if (!state.base.pairs.get().includes(state.pair)) return;
     if (image.ok) replaceCardImage(state, image.value);
     else toastError(STR_WEB_IMAGE_FAILED);
   };
@@ -46,11 +45,9 @@ export function CardImage<RawData extends CardsRawData, Extra>(props: CardImageP
   };
   const onDrop = (event: DragEvent): void => {
     event.preventDefault();
-    // Legacy behavior: card/dom.rs:327-329 (PB-C9-cards-plain-drag-drop-panic): a drop of something else, which has no such
-    // data, is a crash.
-    if (event.dataTransfer !== null) {
-      void placeImage(parseImageDataTransfer(event.dataTransfer.getData(IMAGE_SEARCH_DATA_TRANSFER)));
-    }
+    // A file or a text has no such data.
+    const data = event.dataTransfer?.getData(IMAGE_SEARCH_DATA_TRANSFER) ?? "";
+    if (data !== "") void placeImage(parseImageDataTransfer(data));
     state.editingActive.setNeq(false);
   };
 

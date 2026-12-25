@@ -11,7 +11,7 @@ import { canCreateJig, canCreatePlaylist, canCreateResource } from "../../../../
 import { assetId } from "../../../../ui/asset-card/asset-fields";
 import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
 import { error } from "../../../../ui/toasts/toasts";
-import { browse, copy, remove, search } from "./requests";
+import { browse, copy, remove, search, type AssetPage } from "./requests";
 import type { GalleryState } from "./state";
 
 const STR_LOAD_FAILED = "We couldn’t load your content. Please check your connection and try again.";
@@ -40,7 +40,13 @@ function loadPage(state: GalleryState, page: number): void {
   state.loader.load(async (step, client) => {
     const query = state.query.get();
     const isPublished = isPublishedFilter(state);
-    const found = await (query === "" ? browse(step, client, state.assetType, page, isPublished) : search(step, client, state.assetType, query, page, isPublished));
+    const find = (): Promise<AssetPage | undefined> => {
+      if (query === "") return browse(step, client, state.assetType, page, isPublished);
+      // The search knows only what is published.
+      if (isPublished === false) return Promise.resolve({ assets: [], total: 0 });
+      return search(step, client, state.assetType, query, page);
+    };
+    const found = await find();
     if (found === undefined) {
       error(STR_LOAD_FAILED);
       return;
@@ -53,7 +59,7 @@ function loadPage(state: GalleryState, page: number): void {
   });
 }
 
-/** The first page, also after another choice in the hidden filter. */
+/** The first page, also after another choice in the filter. */
 export function loadFirstPage(state: GalleryState): void {
   loadPage(state, 0);
 }

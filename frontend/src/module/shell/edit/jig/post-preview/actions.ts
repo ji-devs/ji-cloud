@@ -9,11 +9,14 @@ import { unwrapJi, unwrapOkJi } from "../../../../../lib/crash";
 import { postToAssetEditor, postToJigEditor } from "../../../../../lib/iframe";
 import type { BodyExt } from "../../../../../lib/module-body/body";
 import { goToUrl, routeToString } from "../../../../../lib/routes";
+import { error } from "../../../../../ui/toasts/toasts";
 import type { CardsPrint } from "../../entry/strategy";
 import { logError, logInfo } from "../../log";
 import { printCards as printCardsOf } from "./print/cards";
 import { printScreenshot } from "./print/screenshot";
 import type { PostPreviewState } from "./state";
+
+const STR_NOT_CREATED = "The new activity could not be made. Please check your connection and try again.";
 
 function goToJig(jigId: JigId, moduleId?: ModuleId): void {
   goToUrl(routeToString({ Asset: { Edit: { Jig: [jigId, moduleId === undefined ? "Landing" : { Module: moduleId }] } } }));
@@ -33,10 +36,7 @@ export function publish(state: PostPreviewState): void {
   goToJig(state.jigId);
 }
 
-/**
- * PostPreview::duplicate_module: creates a module of another kind from this one's content and tells the JIG editor.
- * Legacy behavior: actions.rs:87-89 (PB-Q-base-36): a failed request is only logged.
- */
+/** PostPreview::duplicate_module: creates a module of another kind from this one's content and tells the JIG editor. */
 export function duplicateModule<RawData, Mode, Step>(
   state: PostPreviewState,
   body: BodyExt<RawData, Mode, Step>,
@@ -49,6 +49,7 @@ export function duplicateModule<RawData, Mode, Step>(
     const created = await run(client.withAuth("module.Create", {}, { jigId, body: targetBody }));
     if (!created.ok) {
       logError("request to create module failed!");
+      error(STR_NOT_CREATED);
       return;
     }
     if (postToJigEditor({ AppendModule: created.value }).ok) return;

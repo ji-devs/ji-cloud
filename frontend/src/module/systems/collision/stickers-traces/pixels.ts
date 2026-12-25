@@ -79,11 +79,7 @@ export function getHitIndex(source: StickerHitSource, traces: readonly Trace[]):
   const info = getResizeInfo();
   const { ctx } = createStageCanvas(info);
 
-  traces.forEach((trace, index) => {
-    drawTrace(ctx, info, trace);
-    ctx.fillStyle = indexToColor(index);
-    ctx.fill();
-  });
+  traces.forEach((trace, index) => drawTrace(ctx, info, trace, indexToColor(index)));
 
   const transform = source.transformOverride ?? stickerTransform(source.sticker);
   const oobb = oobbTransformPx(true, transform, [...source.size], info);
@@ -109,11 +105,7 @@ export function debugRenderHitTrace(index: number, traces: readonly Trace[]): vo
   const info = getResizeInfo();
   const { canvas, ctx } = createStageCanvas(info);
   const trace = traces[index];
-  if (trace !== undefined) {
-    drawTrace(ctx, info, trace);
-    ctx.fillStyle = "red";
-    ctx.fill();
-  }
+  if (trace !== undefined) drawTrace(ctx, info, trace, "red");
   canvas.style.setProperty("position", "fixed");
   canvas.style.setProperty("pointer-events", "none");
   canvas.style.setProperty("left", `${info.x + info.contentX}px`);

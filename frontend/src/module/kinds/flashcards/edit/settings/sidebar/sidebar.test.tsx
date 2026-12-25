@@ -33,10 +33,12 @@ it("an Assess & Review activity has no button for all the pairs", () => {
   expect(ordinary.filter((label) => !buttons().includes(label))).toEqual([ordinary[3]]);
 });
 
-it("fixes the number of a module with fewer than four pairs as the tab opens, although it shows all of them", () => {
+it("offers a module with fewer than four pairs all of them, and saves that number on the click", () => {
   const { base, saved } = mount({ pairs: 3 });
+  expect(saved).toEqual([]);
+  expect([base.extra.settings.viewAll.get(), base.extra.settings.viewPairs.get()]).toEqual([true, 3]);
+  document.querySelectorAll('[data-component="ModuleSettingsButton"]')[4]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   expect(saved.map(({ view_pairs }) => view_pairs)).toEqual([3]);
-  expect(base.extra.settings.viewAll.get()).toBe(true);
 });
 
 it("lowers the number with the pairs, and saves nothing while it fits", () => {

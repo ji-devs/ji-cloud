@@ -7,12 +7,9 @@ import { deleteLayer } from "../../../../../systems/backgrounds/actions";
 import { dropImageSearch } from "../../../../../systems/image-search/state";
 import { createTab, type CustomBackgroundState, type CustomBackgroundTabKind } from "./state";
 
-/**
- * Legacy behavior: components/src/backgrounds/actions.rs:11-14 (PB-T107-overlay-clear-push): pushes to the history also when
- * there is no overlay, so an undo step can change nothing.
- */
 export function removeOverlay({ base }: CustomBackgroundState): void {
-  deleteLayer(base.getBackgrounds(), "Two");
+  const backgrounds = base.getBackgrounds();
+  if (backgrounds.layer2.get() !== null) deleteLayer(backgrounds, "Two");
 }
 
 /** The tab it replaces ends with its search. */
