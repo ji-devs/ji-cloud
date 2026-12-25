@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { seededRandom } from "../../../../../lib/random";
 import { next } from "./game/actions";
-import { createTestGame, questionId, setDeal, textOf, type GameOptions } from "./testing";
+import { createTestBase, createTestGame, questionId, setDeal, textOf, type GameOptions } from "./testing";
 
 vi.mock("../../../../../lib/audio");
 
@@ -36,7 +36,7 @@ it.each([
   [null, 3],
   [2, 2],
   [99, 3],
-  [0, 1],
+  [0, 3],
 ])("with %o pairs to view, %i of three are played", (view_pairs, expected) => {
   const seen = played({ settings: { view_pairs } });
   expect([seen.length, new Set(seen).size]).toEqual([expected, expected]);
@@ -48,8 +48,11 @@ it("shuffles all the pairs once", () => {
   expect(new Set(orders.map((order) => order.join())).size).toBeGreaterThan(1);
 });
 
-it("crashes without pairs", () => {
-  expect(() => createTestGame({ count: 0 })).toThrow();
+it("without a pair it ends as the play begins", () => {
+  const { base } = createTestBase({ count: 0 });
+  expect(base.phase.get().kind).toBe("Init");
+  base.play?.();
+  expect(base.playPhase.get()).toEqual({ Ending: "Next" });
 });
 
 it("plays exactly the dealt pairs, whatever number the settings have, in shuffled order", () => {

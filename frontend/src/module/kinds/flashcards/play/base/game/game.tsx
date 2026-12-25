@@ -13,6 +13,7 @@ import { negateSide } from "../../../../../groups/cards/lookup";
 import { PlayCard } from "../../../../../groups/cards/play/card/card";
 import { FlashcardsMain } from "../../../components/flashcards-main";
 import { flip, next } from "./actions";
+import { isBehindInstructions } from "../../../../../shell/play/entry/state";
 import type { Current, Game } from "./state";
 
 export interface GameViewProps {
@@ -27,20 +28,21 @@ export function GameView(props: GameViewProps): JSX.Element {
     game.audio.set(undefined);
   });
   // The face-up card's audio, for every new pair and whenever the play phase is set, also to the same value.
-  // Only while playing.
+  // Only while playing, and not over the sound of a card that is turned already.
   routedEffect(
     (): { readonly audio: Audio | null } => {
       const { card } = current.signal();
       return { audio: base.playPhase.signal() === "Playing" ? card.audio : null };
     },
     ({ audio }) => {
+      if (game.gate.get() !== "Waiting") return;
       game.audio.set(audio === null ? undefined : audioMixer.play(audioPathLib(audio), false));
     },
   );
   return (
     <FlashcardsMain
       host={{ "data-slot": "main", "data-testid": "flashcards.game" }}
-      next={<ButtonIcon icon="white-circle-blue-arrow" host={{ "data-slot": "next", "data-testid": "flashcards.next", ref: onCapture("click", () => next(game)) }} />}
+      next={<ButtonIcon icon="white-circle-blue-arrow" host={{ "data-slot": "next", "data-testid": "flashcards.next", ref: onCapture("click", () => { if (!isBehindInstructions(base)) next(game); }) }} />}
     >
       <Show when={current.signal()} keyed>
         {(pair) => <Cards game={game} pair={pair} />}

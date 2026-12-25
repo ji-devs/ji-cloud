@@ -36,7 +36,7 @@ export interface Game {
   readonly animation: AsyncLoader;
 }
 
-/** Game::new. Legacy behavior: entry/module/flashcards/play/src/base/game/state.rs:44 (PB-Q-flashcards-39): no pairs is a crash. */
+/** Needs at least one pair. */
 export function createGame(base: Base, random: Random): Game {
   const deck = getFreshDeck(base, random);
   const current = unwrapJi(getCurrent(base, deck));
