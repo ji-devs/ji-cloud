@@ -27,8 +27,7 @@ export function GameView(props: GameViewProps): JSX.Element {
     game.audio.set(undefined);
   });
   // The face-up card's audio, for every new pair and whenever the play phase is set, also to the same value.
-  // Only while playing, so
-  // never in the preview of the editor.
+  // Only while playing.
   routedEffect(
     (): { readonly audio: Audio | null } => {
       const { card } = current.signal();

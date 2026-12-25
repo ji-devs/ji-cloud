@@ -28,7 +28,7 @@ it("a step change completes the step it leaves and saves both, without a step fo
 });
 
 it("in a published JIG a step change waits for the next change", async () => {
-  const { state, saved, seen } = await setup({}, { jig: { ...JIG_ASSET.jig, publishedAt: "2026-01-01T00:00:00Z" } });
+  const { state, saved, seen } = await setup({}, { jig: { publishedAt: "2026-01-01T00:00:00Z" } } as never);
   tryChangeStep(state, "Three");
   expect(seen()).toEqual({ step: "Three", completed: ["One"], saves: 0 });
   state.history.pushModify(() => undefined);
