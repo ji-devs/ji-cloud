@@ -132,7 +132,8 @@ async function endGame(game: Game): Promise<void> {
   for (const path of [audioPathCdn(AUDIO_EFFECT.Correct), audioPathPositive(audioMixer.getRandomPositive())]) {
     const { handle, ended } = audioMixer.playUntilEnded(path);
     game.interactiveAudio.set(handle);
-    await ended;
+    // Dropped: the page is gone, as when the time of the JIG is up.
+    if ((await ended) === "dropped") return;
   }
   if (moduleAssistHasContent(base.endFeedback)) {
     base.feedback.set(base.endFeedback);
@@ -151,7 +152,10 @@ export function calculatePointCount(triedCount: number): number {
 export function startDrag(game: Game, item: InteractiveItem, x: number, y: number): void {
   if (item.completed.get()) return;
   item.stopGlide?.();
-  if (item.audio !== null) {
+  if (item.audio === null) {
+    game.itemAudioEnded = Promise.resolve("ended");
+    game.interactiveAudio.set(undefined);
+  } else {
     const { handle, ended } = audioMixer.playUntilEnded(audioPathLib(item.audio));
     game.itemAudioEnded = ended;
     game.interactiveAudio.set(handle);

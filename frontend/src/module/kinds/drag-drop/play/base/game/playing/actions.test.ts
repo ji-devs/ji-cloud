@@ -237,6 +237,20 @@ it("lets the item's audio end before the sound of a right drop, and stops it at 
   expect(sounds.slice(2)).toEqual(["item", "correct"]);
 });
 
+it("an item without audio stops that of another, and its right drop is heard, also after a wrong one", async () => {
+  holds = true;
+  const silent = { Interactive: { audio: null, target_transform: null } };
+  const state = play({ items: [item("a", WITH_AUDIO), item("b", silent), item("c", silent)], item_targets: [target(0, 0), target(1, 1), target(2, 1)] });
+  await dropOn(state, 0, undefined);
+  await dropOn(state, 1, 1);
+  await settle();
+  expect(sounds).toEqual(["item", "wrong", "correct"]);
+  startDrag(state.game, itemAt(state, 0), 0, 0);
+  const stopped = drop.mock.calls.length;
+  startDrag(state.game, itemAt(state, 2), 0, 0);
+  expect(drop.mock.calls.length).toBe(stopped + 1);
+});
+
 it("ends with every sound to its end, and then the feedback; the report goes at once", async () => {
   const feedback = { text: "Bravo", audio: null };
   const state = play({ ...TWO, items: [item("a", WITH_AUDIO), item("b", "Interactive")], feedback });

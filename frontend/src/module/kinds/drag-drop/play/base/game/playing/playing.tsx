@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Match, Switch, untrack } from "solid-js";
 import { onCapture, onWindowCapture } from "../../../../../../../lib/listen";
 import { createMutable, type Mutable } from "../../../../../../../lib/mutable";
-import { routedEffect, routedMemo } from "../../../../../../../lib/routed";
+import { routedEffect, routedMemo, routedOnCleanup } from "../../../../../../../lib/routed";
 import { PLAYER_EMBED_TAGS } from "../../../../../../systems/stickers/embed/tags";
 import { stickerButtonStyle, type StickerMixin } from "../../../../../../systems/stickers/render-options";
 import { StickerRaw } from "../../../../../../systems/stickers/stickers-raw";
@@ -20,6 +20,11 @@ import { allInteractiveItemsHaveSizes, createPlayState, type InteractiveItem, ty
 export function Playing(props: { readonly game: Game }): JSX.Element {
   const state = createPlayState(untrack(() => props.game));
   const { base } = state.game;
+
+  routedOnCleanup(() => {
+    state.game.interactiveAudio.set(undefined);
+    for (const item of state.items) if (item.kind === "Interactive") item.item.stopGlide?.();
+  });
 
   // The items appear together, once every one is measured or cannot be loaded.
   const targetsReady = createMutable(false);

@@ -126,8 +126,10 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
           </Show>
           {line("move-to-front", (at) => moveToFront(stickers, at))}
           {line("move-forward", (at) => moveForward(stickers, at))}
-          {line("move-backward", (at) => moveBackward(stickers, at))}
-          {line("move-to-back", (at) => moveToBack(stickers, at))}
+          <Show when={text.locked.signal() === null}>
+            {line("move-backward", (at) => moveBackward(stickers, at))}
+            {line("move-to-back", (at) => moveToBack(stickers, at))}
+          </Show>
           <MenuLine
             icon="animations"
             host={{
