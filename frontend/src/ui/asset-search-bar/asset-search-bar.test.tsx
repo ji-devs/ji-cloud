@@ -63,5 +63,5 @@ it("each side of the switch searches, also the chosen one", () => {
   click(byText("Top rated"));
   click(byText("Top rated"));
   click(byText("All"));
-  expect(searched).toEqual([undefined, true, true, undefined]);
+  expect(searched).toEqual([true, undefined]);
 });

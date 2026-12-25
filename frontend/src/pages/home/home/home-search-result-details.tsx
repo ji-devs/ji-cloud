@@ -20,12 +20,14 @@ export interface HomeSearchResultDetailsProps {
 export function HomeSearchResultDetails(props: HomeSearchResultDetailsProps): JSX.Element {
   const root = hostAttrs("HomeSearchResultDetails", styles["host"], () => props.host);
   const open = createMutable(props.open ?? false);
-  // Legacy behavior: a click anywhere in the content toggles, not only one on the arrow
-  // (elements/src/entry/home/home/search-results/search-result-details.ts:78, PB-Q-home-40).
   const toggle = (): void => void open.update((isOpen) => !isOpen);
+  // Its text can be selected and its links followed: open, only the title and the arrow close it.
+  const onContentClick = (event: MouseEvent): void => {
+    if (!open.get() || (event.target instanceof Element && event.target.closest('[data-slot="title"]') !== null)) toggle();
+  };
   return (
     <span {...root} data-open={open.signal() ? "" : undefined}>
-      <div class={styles["content"]} onClick={toggle}>
+      <div class={styles["content"]} onClick={onContentClick}>
         {props.children}
       </div>
       <ButtonEmpty host={{ class: styles["button"], onClick: toggle }}>

@@ -6,6 +6,7 @@
 // The old state also made quick searches, news and testimonials that no page showed (home/state/mod.rs, PB-Q-home-02).
 import type { AffiliationId, Asset, AssetId, CategoryId, JigResponse, JigSearchQuery, PlaylistResponse, PublicUser, SearchQueryParams, UserId, UserProfile } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
+import { JIG_LANGUAGES } from "../../../lib/languages";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 import { createSearchSelected, jigSearchQuery, type SearchSelected } from "../../../ui/asset-search-bar/search-selected";
 
@@ -13,11 +14,8 @@ import { createSearchSelected, jigSearchQuery, type SearchSelected } from "../..
 export interface HomeSearchSelected extends SearchSelected {
   readonly affiliations: Mutable<ReadonlySet<AffiliationId>>;
   readonly categories: Mutable<ReadonlySet<CategoryId>>;
-  /**
-   * Only assets of this person. Legacy behavior: nothing on the page clears it
-   * (frontend/apps/crates/components/src/asset_search_bar/state/search_state.rs:64, PB-Q-home-47).
-   */
-  readonly userId: UserId | null;
+  /** Only assets of this person; null for everybody's. */
+  readonly userId: Mutable<UserId | null>;
 }
 
 /** The kinds a search finds. */
@@ -27,6 +25,7 @@ export type SearchKind = "jig" | "playlist" | "resource";
 export interface FoundPage {
   readonly assets: readonly Asset[];
   readonly total: number;
+  readonly pages: number;
 }
 
 export interface SearchSection {
@@ -36,11 +35,17 @@ export interface SearchSection {
   readonly list: Mutable<readonly Asset[]>;
   readonly total: Mutable<number>;
   nextPage: number;
+  /** What was searched for, whatever the search bar holds now. */
+  query: JigSearchQuery;
+  /** Whether the server has more; its total can count more than it delivers. */
+  readonly hasMore: Mutable<boolean>;
 }
 
 /** One search, from the click to the next search. */
 export interface SearchResults {
   readonly loading: Mutable<boolean>;
+  /** Something could not be loaded; the page says so where nothing else was found. */
+  readonly failed: Mutable<boolean>;
   /** As searched for, whatever is typed later. */
   readonly query: string;
   readonly ratedOnly: boolean;
@@ -56,24 +61,24 @@ export interface Home {
   readonly selected: HomeSearchSelected;
   /** The person whose assets are searched, once loaded. */
   readonly selectedUser: Mutable<PublicUser | null>;
-  readonly totalAssetsCount: Mutable<number>;
+  /** null until known. */
+  readonly totalAssetsCount: Mutable<number | null>;
   /** The asset open in the player popup. */
   readonly playAsset: Mutable<AssetId | null>;
-  /** The strips of a signed-in visitor; null until loaded. */
+  /** The strips of a signed-in visitor; null until loaded, empty when that failed. */
   readonly featuredPlaylists: Mutable<readonly PlaylistResponse[] | null>;
   readonly featured: Mutable<readonly JigResponse[] | null>;
   readonly liked: Mutable<readonly JigResponse[] | null>;
   readonly played: Mutable<readonly JigResponse[] | null>;
 }
 
-/**
- * SearchSelected::from_query_params. Legacy behavior: the language of the URL is dropped
- * (frontend/apps/crates/components/src/asset_search_bar/state/search_state.rs:60, PB-Q-home-03).
- */
+/** What the search of a URL chooses. */
 export function createHomeSearchSelected(params: SearchQueryParams | null): HomeSearchSelected {
   const selected = createSearchSelected();
   if (params !== null) {
     selected.ageRanges.set(new Set(params.age_ranges));
+    // A language the site does not have finds nothing, and the bar would say "All languages".
+    if (JIG_LANGUAGES.some(({ code }) => code === params.language)) selected.language.set(params.language);
     selected.query.set(params.q);
     selected.ratedOnly.set(params.is_rated ?? false);
   }
@@ -81,17 +86,13 @@ export function createHomeSearchSelected(params: SearchQueryParams | null): Home
     ...selected,
     affiliations: createMutable<ReadonlySet<AffiliationId>>(new Set(params?.affiliations)),
     categories: createMutable<ReadonlySet<CategoryId>>(new Set(params?.categories)),
-    userId: params?.user_id ?? null,
+    userId: createMutable<UserId | null>(params?.user_id ?? null),
   };
 }
 
-/**
- * set_from_profile. Legacy behavior: the affiliations of the profile replace those of the URL, while its ages count only
- * when none are chosen (frontend/apps/crates/components/src/asset_search_bar/state/search_state.rs:41-52, PB-Q-home-08).
- */
+/** The ages of the profile, where none are chosen. Its affiliations are not used: no control of the page would show them. */
 export function setFromProfile(selected: HomeSearchSelected, profile: UserProfile): void {
-  const { affiliations = [], age_ranges: ageRanges = [] } = profile;
-  if (affiliations.length > 0) selected.affiliations.set(new Set(affiliations));
+  const { age_ranges: ageRanges = [] } = profile;
   if (ageRanges.length > 0 && selected.ageRanges.get().size === 0) selected.ageRanges.set(new Set(ageRanges));
 }
 
@@ -100,7 +101,7 @@ export function toQueryParams(selected: HomeSearchSelected): SearchQueryParams {
     q: selected.query.get(),
     language: selected.language.get(),
     is_rated: selected.ratedOnly.get() ? true : null,
-    user_id: selected.userId,
+    user_id: selected.userId.get(),
     age_ranges: [...selected.ageRanges.get()],
     affiliations: [...selected.affiliations.get()],
     categories: [...selected.categories.get()],
@@ -111,11 +112,12 @@ export function toQueryParams(selected: HomeSearchSelected): SearchQueryParams {
 export function searchQuery(selected: HomeSearchSelected, page: number): JigSearchQuery {
   const affiliations = [...selected.affiliations.get()];
   const categories = [...selected.categories.get()];
+  const userId = selected.userId.get();
   return {
     ...jigSearchQuery(selected, page),
     ...(affiliations.length === 0 ? {} : { affiliations: affiliations.join(",") }),
     ...(categories.length === 0 ? {} : { categories: categories.join(",") }),
-    ...(selected.userId === null ? {} : { authorId: selected.userId }),
+    ...(userId === null ? {} : { authorId: userId }),
   };
 }
 
@@ -130,7 +132,7 @@ export function createHome(params: SearchQueryParams | null | undefined): Home {
     mode: createMutable<SearchResults | null>(params === undefined ? null : createSearchResults(selected)),
     selected,
     selectedUser: createMutable<PublicUser | null>(null),
-    totalAssetsCount: createMutable(0),
+    totalAssetsCount: createMutable<number | null>(null),
     playAsset: createMutable<AssetId | null>(null),
     featuredPlaylists: createMutable<readonly PlaylistResponse[] | null>(null),
     featured: createMutable<readonly JigResponse[] | null>(null),
@@ -140,12 +142,13 @@ export function createHome(params: SearchQueryParams | null | undefined): Home {
 }
 
 function createSearchSection(kind: SearchKind): SearchSection {
-  return { kind, loader: createAsyncLoader(), list: createMutable<readonly Asset[]>([]), total: createMutable(0), nextPage: 0 };
+  return { kind, loader: createAsyncLoader(), list: createMutable<readonly Asset[]>([]), total: createMutable(0), nextPage: 0, query: {}, hasMore: createMutable(false) };
 }
 
 export function createSearchResults(selected: HomeSearchSelected): SearchResults {
   return {
     loading: createMutable(true),
+    failed: createMutable(false),
     query: selected.query.get(),
     ratedOnly: selected.ratedOnly.get(),
     jigs: createSearchSection("jig"),

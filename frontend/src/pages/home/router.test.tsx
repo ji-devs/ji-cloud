@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SearchQueryParams } from "../../contract/index";
-import { goToUrl } from "../../lib/routes";
+import { goToUrl, pushState } from "../../lib/routes";
 import { mount, unmountAll } from "../../ui/overlay/testing";
 import { HomeRouter } from "./router";
 
@@ -32,7 +32,29 @@ it("shows the page of each URL, and none for a URL of another bundle", () => {
   expect(open("/home/pricing/school")).toBe("Schools");
   expect(open("/home/help")).toBe("https://jewishinteractive.org/jigzi-help-center");
   expect(document.querySelector("main")?.textContent).toBe("headerfooter");
-  // PB-Q-home-25
   expect(["basic", "pro", "school"].map((plan) => open(`/home/plan/${plan}`).split("/").at(-1))).toEqual(["home-2", "home-1", "home-3"]);
+  expect(document.querySelector("main")?.textContent).toBe("headerfooter");
   expect(open("/kids")).toBe("nothing");
+});
+
+it("keeps the words of a damaged search", () => {
+  mount(() => <HomeRouter />);
+  expect(open("/home/search?q=aleph&ageRanges=not-a-uuid&isRated=maybe")).toBe("search aleph");
+});
+
+it("Back to the address a page was opened with makes it anew after it has changed the address itself", async () => {
+  goToUrl("/");
+  mount(() => <HomeRouter />);
+  const page = document.querySelector("main b");
+  pushState({ Home: { Search: { q: "bet", language: null, is_rated: null, user_id: null, age_ranges: [], affiliations: [], categories: [] } } });
+  flush();
+  expect(document.querySelector("main b")).toBe(page);
+  await new Promise((resolve) => {
+    window.addEventListener("popstate", resolve, { once: true });
+    window.history.back();
+  });
+  flush();
+  expect(window.location.pathname).toBe("/");
+  expect(document.querySelector("main b")?.textContent).toBe("home");
+  expect(document.querySelector("main b")).not.toBe(page);
 });

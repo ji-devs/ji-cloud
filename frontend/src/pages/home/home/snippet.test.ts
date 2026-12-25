@@ -28,8 +28,7 @@ it.each([
   ["&#99999999999;", "&#99999999999;"],
   ["&amp;lt;", "&lt;"],
   ["&&amp;", "&&"],
-  // PB-Q-home-51
-  ["&#+65;&#x+41;", "AA"],
+  ["&#+65;&#x+41;", "&#+65;&#x+41;"],
 ])("decodes %s", (text, decoded) => {
   expect(decodeHtmlEntities(text)).toBe(decoded);
 });

@@ -144,11 +144,11 @@ it("deletes after a question and goes to the search; a failure stays", async () 
   expect(window.location.pathname).toBe("/admin/image-search");
 });
 
-it("Add image leaves two history entries", async () => {
+it("Add image leaves one history entry", async () => {
   await open();
   const entries = window.history.length;
   await press(named("ButtonRectIcon", "Add image"));
-  expect([window.location.pathname, window.history.length - entries]).toEqual(["/admin/image-add", 2]);
+  expect([window.location.pathname, window.history.length - entries]).toEqual(["/admin/image-add", 1]);
 });
 
 const DATE = "2024-01-02T03:04:05Z";
