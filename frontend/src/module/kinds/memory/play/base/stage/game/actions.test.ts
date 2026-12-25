@@ -65,6 +65,20 @@ it("the same card again and a third card do nothing, in any play phase", () => {
   expect(base.playPhase.get()).toBe("Init");
 });
 
+it("takes either of two cards that show the same, and the cards that are left are a pair", async () => {
+  // Cards 0 and 1 are big and large, 2 and 3 are large and huge, 4 and 5 are red and blue.
+  const base = game({ texts: [["big", "large"], ["large", "huge"], ["red", "blue"]] });
+  void evaluate(base, 0, 2);
+  await settle();
+  expect(base.foundPairs.get()).toEqual([[0, 2]]);
+  void evaluate(base, 1, 4);
+  await settle();
+  expect(base.foundPairs.get()).toHaveLength(1);
+  void evaluate(base, 3, 1);
+  await settle();
+  expect(base.foundPairs.get()).toEqual([[0, 2], [3, 1]]);
+});
+
 it("a mismatch plays the clicked card's audio and a negative sound, and turns back after 2000 ms", async () => {
   const base = game({ audio: AUDIO });
   base.flipState.set([2, 0]);

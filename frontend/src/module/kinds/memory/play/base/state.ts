@@ -9,6 +9,7 @@ import { MAX_LIST_WORDS } from "../../../../../lib/module-body/cards";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { random as pageRandom, type Random } from "../../../../../lib/random";
 import { dealtPairIndices } from "../../../../groups/cards/play/assess-review";
+import { isSameCard } from "../../../../groups/cards/play/same-card";
 import { createAudioSlot, type AudioSlot } from "../../../../shell/play/audio-slot";
 import { DEFAULT_MODULE_CONFIG, setPlayPhase, type InitFromRawArgs, type ModulePlayPhase, type PlayBase } from "../../../../shell/play/entry/state";
 import type { RawData } from "../../body";
@@ -25,8 +26,8 @@ export interface Base extends PlayBase {
   /** The one sound of the game. */
   readonly audio: AudioSlot;
   readonly mode: CardsMode;
-  /** The partner's id, by card id. */
-  readonly pairLookup: readonly number[];
+  /** The partner's id, by card id; exchangePartners changes it. */
+  readonly pairLookup: number[];
   /** In the order of the board. */
   readonly cards: readonly CardState[];
   readonly themeId: ThemeId;
@@ -97,4 +98,24 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
 
 export function partnerOf(state: Base, id: number): number {
   return index(state.pairLookup, id);
+}
+
+/**
+ * Whether the two cards are a pair because one shows the same as the other's partner. The partners they leave behind then
+ * become a pair.
+ */
+export function exchangePartners(state: Base, id1: number, id2: number): boolean {
+  const [other1, other2] = [partnerOf(state, id1), partnerOf(state, id2)];
+  if (!looksAlike(state, other1, id2) && !looksAlike(state, other2, id1)) return false;
+  for (const [a, b] of [[id1, id2], [other1, other2]] as const) {
+    state.pairLookup[a] = b;
+    state.pairLookup[b] = a;
+  }
+  return true;
+}
+
+function looksAlike({ cards, mode }: Base, id1: number, id2: number): boolean {
+  const [a, b] = [id1, id2].map((id) => cards.find((card) => card.id === id));
+  // In Lettering the two sides show the same text in different letters.
+  return a !== undefined && b !== undefined && (mode !== "Lettering" || a.side === b.side) && isSameCard(a.card, b.card);
 }
