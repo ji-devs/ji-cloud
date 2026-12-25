@@ -195,13 +195,14 @@ export function addRecent(state: ImageSearchState, image: Image): void {
   });
 }
 
-/** Uploads the file as a sticker, whatever the kind of the search (PB-Q-shared-board-531), and selects it. */
+/** Uploads the file in the size of what is searched for, and selects it. */
 export function uploadFile(state: ImageSearchState, file: File): void {
   loadHolding(state, state.loader, async (run) => {
     // Unlike every other request, a dropped upload is not aborted: the server still creates the image, and nothing here
     // reads the answer (frontend/apps/crates/utils/src/fetch.rs:388-450 awaits the plain fetch promise).
     const client: Pick<Client, "uploadFileWithAuthAbortable"> = { uploadFileWithAuthAbortable: (...request) => run(api.uploadFileWithAuthAbortable(...request)) };
-    const uploaded = await run(uploadUserImage("Sticker", file, null, client));
+    const size = state.options.kind === "Sticker" ? "Sticker" : "Canvas";
+    const uploaded = await run(uploadUserImage(size, file, null, client));
     if (uploaded.ok) setSelected(state, { id: uploaded.value, lib: "User", kind: file.type === "image/gif" ? "gif" : "png" });
     else if (uploaded.error === "Aborted") logInfo("aborted!");
     else logError("got error!", uploaded.error);

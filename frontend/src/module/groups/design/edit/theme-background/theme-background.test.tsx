@@ -215,12 +215,12 @@ it("puts the colour picker at the button's right, and 10 px to its left where th
   expect(pickerLeft()).toBe(`${left - 110}px`);
 });
 
-it("asks for backgrounds with the mode's tags first, and for overlays without them", () => {
+it("asks for backgrounds with the mode's tags first, and for overlays too", () => {
   const { dialog } = mount({ tags: [ImageTag.Table] });
   click(find("design.fromScratch"));
   expect(dialog().tab.get().images.options).toMatchObject({ kind: "Background", tagsPriority: [ImageTag.Table] });
   clickTab(1);
-  expect(dialog().tab.get().images.options).toMatchObject({ kind: "Overlay", tagsPriority: null });
+  expect(dialog().tab.get().images.options).toMatchObject({ kind: "Overlay", tagsPriority: [ImageTag.Table] });
 });
 
 it("starts a new search on every tab click and ends the one before; closing ends the last", async () => {
