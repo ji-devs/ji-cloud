@@ -224,6 +224,7 @@ async fn browse(
         db.as_ref(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         privacy_level.to_owned(),
         blocked,
         query.page.unwrap_or(0) as i32,
@@ -239,6 +240,7 @@ async fn browse(
         blocked,
         author_id,
         query.draft_or_live,
+        query.is_published,
         resource_types.to_owned(),
     );
 

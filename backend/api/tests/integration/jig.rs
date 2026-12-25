@@ -291,6 +291,44 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// `isPublished` chooses between the drafts of published and of unpublished JIGs.
+#[test_service(
+    setup = "setup_service",
+    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+)]
+async fn browse_is_published(port: u16) -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+    let mut totals = Vec::new();
+
+    for filter in ["", "&isPublished=true", "&isPublished=false"] {
+        let body: serde_json::Value = client
+            .get(&format!(
+                "http://0.0.0.0:{}/v1/jig/browse?draftOrLive=draft{}",
+                port, filter
+            ))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        let jigs = body["jigs"].as_array().unwrap();
+        if !filter.is_empty() {
+            let is_published = filter.ends_with("true");
+            assert!(jigs
+                .iter()
+                .all(|jig| jig["publishedAt"].is_null() != is_published));
+        }
+        totals.push(body["totalJigCount"].as_u64().unwrap());
+    }
+
+    // All JIGs of the fixture are published.
+    assert!(totals[0] > 0);
+    assert_eq!(totals, [totals[0], totals[0], 0]);
+
+    Ok(())
+}
+
 #[test_service(
     setup = "setup_service",
     fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")

@@ -437,6 +437,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     blocked: Option<bool>,
     page: i32,
@@ -460,6 +461,7 @@ with cte as (
     where (author_id = $1 or $1 is null)
         and (pdd.draft_or_live = $2 or $2 is null)
         and (blocked = $8 or $8 is null)
+        and ((published_at is not null) = $9 or $9 is null)
         and (pdd.privacy_level = any($3) or $3 = array[]::smallint[])
         and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
     group by coalesce(updated_at, created_at), plays
@@ -538,7 +540,8 @@ limit $6
     page_limit as i32,
     order_by.map(|it| it as i32),
     blocked,
-)
+        is_published,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query course_data"))
     .await?;
@@ -810,6 +813,7 @@ pub async fn filtered_count(
     blocked: Option<bool>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -826,6 +830,7 @@ pub async fn filtered_count(
             where (author_id = $1 or $1 is null)
                 and (pdd.draft_or_live = $2 or $2 is null)
                 and (blocked = $5 or $5 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (pdd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -836,7 +841,8 @@ pub async fn filtered_count(
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
         &resource_types[..],
-        blocked
+        blocked,
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -853,6 +859,7 @@ pub async fn filtered_count(
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
                 and (blocked = $5 or $5 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -863,7 +870,8 @@ pub async fn filtered_count(
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
         &resource_types[..],
-        blocked
+        blocked,
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -1199,7 +1207,7 @@ where course_id = $1
 update course_data
 set updated_at = now()
 from course
-where course.live_id = $1
+where course.id = $1 and course_data.id = course.live_id
             "#,
             course_id.0,
         )
