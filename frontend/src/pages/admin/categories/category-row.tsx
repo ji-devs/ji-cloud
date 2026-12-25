@@ -9,7 +9,7 @@ import { DropdownTree } from "../../../ui/dropdown-tree/dropdown-tree";
 import { InputTextContent } from "../../../ui/input-text-content/input-text-content";
 import { MenuEllipses, type MenuEllipsesHandle } from "../../../ui/menu-ellipses/menu-ellipses";
 import { addCategory, moveCategory, renameCategory, toggleExpandAll } from "./actions";
-import type { CategoriesState, Category, CategoryRowState } from "./state";
+import { isAllExpanded, type CategoriesState, type Category, type CategoryRowState } from "./state";
 
 const STR_ADD = "Add";
 const STR_MOVE_UP = "Move up";
@@ -34,6 +34,7 @@ export function CategoryRow(props: CategoryRowProps): JSX.Element {
   return (
     <DropdownTree
       expanded={category.expanded.signal()}
+      onToggle={({ value }) => category.expanded.setNeq(value)}
       hasChildren={category.children.signal().length > 0}
       isChild={parent !== null}
       content={
@@ -49,7 +50,7 @@ export function CategoryRow(props: CategoryRowProps): JSX.Element {
                 host={{ "data-slot": "content" }}
               />
               <Show when={parent === null}>
-                <ButtonExpand expanded={false} onToggle={({ value }) => toggleExpandAll(category, value)} host={{ "data-slot": "content" }} />
+                <ButtonExpand expanded={isAllExpanded(category)} onToggle={({ value }) => toggleExpandAll(category, value)} host={{ "data-slot": "content" }} />
               </Show>
             </>
           }

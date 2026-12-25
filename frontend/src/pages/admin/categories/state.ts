@@ -3,6 +3,7 @@
 import type { Category as DbCategory, CategoryId } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
+import { createTasks, type Tasks } from "../tasks";
 
 export interface Category {
   readonly id: CategoryId;
@@ -17,11 +18,12 @@ export interface CategoriesState {
   readonly categories: Mutable<readonly Category[]>;
   /** The category the question is asked about. */
   readonly deleting: Mutable<CategoryRowState | null>;
-  /**
-   * Legacy behavior: one loader for every request, so a second one drops the answer of the first: a category created just
-   * before does not show until the page loads again (categories/actions.rs:27,102, PB-Q-admin-media-56).
-   */
+  /** Of the tree itself. */
   readonly loader: AsyncLoader;
+  /** Of every change. */
+  readonly tasks: Tasks;
+  /** The tree could not be loaded. */
+  readonly isFailed: Mutable<boolean>;
 }
 
 export interface CategoryRowState {
@@ -35,8 +37,12 @@ export function createCategory(id: CategoryId, name: string, children: readonly 
   return { id, name: createMutable(name), children: createMutable(children), expanded: createMutable(false), editing: createMutable(editing) };
 }
 
+/** Whether the category and all below it are open, as far as they have something to show; a tracked read. */
+export const isAllExpanded = ({ children, expanded }: Category): boolean =>
+  children.signal().length === 0 || (expanded.signal() && children.signal().every(isAllExpanded));
+
 export const fromDb = ({ id, name, children }: DbCategory): Category => createCategory(id, name, (children ?? []).map(fromDb), false);
 
 export function createCategoriesState(): CategoriesState {
-  return { categories: createMutable<readonly Category[]>([]), deleting: createMutable<CategoryRowState | null>(null), loader: createAsyncLoader() };
+  return { categories: createMutable<readonly Category[]>([]), deleting: createMutable<CategoryRowState | null>(null), loader: createAsyncLoader(), tasks: createTasks(), isFailed: createMutable(false) };
 }
