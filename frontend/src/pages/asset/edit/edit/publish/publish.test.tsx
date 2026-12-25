@@ -144,7 +144,8 @@ describe("publishing", () => {
     const editor = editorWithAsset(asset);
     await openPublish(editor);
     expect(submit()).toHaveProperty("disabled", true);
-    if (editor.asset.kind === "jig") editor.asset.modules.set([module(1, "Cover")]);
+    // What the sidebar does when the activity says it is finished.
+    editor.spots.get()[1]?.isIncomplete.set(false);
     await settle();
     expect(submit()).toHaveProperty("disabled", false);
     unmountAll();

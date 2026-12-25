@@ -277,18 +277,19 @@ export function createPlaylist(dialogLimit: DialogLimit): void {
   });
 }
 
-/** create_course: creates an empty course, public and without a cover, and opens its editor. */
+/** create_course: creates an empty, public course with its cover and opens its editor. */
 export function createCourse(dialogLimit: DialogLimit): void {
   if (!checkLimit((user) => user.course_count, dialogLimit, STR_LIMIT_COURSE)) return;
   spawn(async () => {
     const { id } = unwrapOkJi(await api.withAuth("course.Create", {}, { displayName: "", description: "", language: "" }));
     unwrapOkJi(await api.withAuth("course.UpdateDraftData", { course_id: id }, { privacyLevel: "public" }));
+    await addCover({ courseId: id });
     goToUrl(routeToString({ Asset: { Edit: { Course: [id, "Landing"] } } }));
   });
 }
 
-/** add_playlist_or_resource_cover. */
-async function addCover(parent: Extract<AssetId, { resourceId: unknown } | { playlistId: unknown }>): Promise<void> {
+/** add_playlist_or_resource_cover; the editor of a course cannot do without one either. */
+async function addCover(parent: Extract<AssetId, { resourceId: unknown } | { playlistId: unknown } | { courseId: unknown }>): Promise<void> {
   const request: ModuleCreateRequest = { ...parent, body: newBody("ResourceCover") };
   unwrapOkJi(await api.withAuth("module.Create", {}, request));
 }
