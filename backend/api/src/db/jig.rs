@@ -437,6 +437,26 @@ from jig_data
     })
 }
 
+/// The published JIGs with exactly this name, whatever its capital letters.
+#[instrument(skip_all)]
+pub async fn ids_with_name(db: &PgPool, name: &str) -> sqlx::Result<Vec<JigId>> {
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select jig.id as "id!: JigId"
+from jig
+         inner join jig_data on live_id = jig_data.id
+where lower(btrim(display_name)) = lower(btrim($1))
+  and published_at is not null
+order by played_count desc
+limit 20
+        "#,
+        name
+    )
+    .fetch_all(db)
+    .await
+}
+
 #[instrument(skip(db))]
 pub async fn get_by_ids(
     db: &PgPool,

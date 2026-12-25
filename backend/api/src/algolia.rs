@@ -71,6 +71,7 @@ struct BatchJig<'a> {
     plays: &'a i64,
     published_at: Option<DateTime<Utc>>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     blocked: &'a bool,
 }
@@ -122,6 +123,7 @@ struct BatchImage<'a> {
     #[serde(rename = "_tags")]
     tags: Vec<&'static str>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     usage: &'a i64,
 }
@@ -716,6 +718,10 @@ limit 100 for no key update skip locked;
                     plays: &row.plays,
                     published_at: row.published_at,
                     translated_name: &translation_name,
+                    translated_english: english_texts(
+                        &row.translated_name.0,
+                        &row.translated_description.0,
+                    ),
                     translated_description: &translation_description,
                     blocked: &row.blocked,
                 })
@@ -1068,7 +1074,8 @@ limit 100 for no key update skip locked;
                 name: &row.name,
                 description: &row.description,
                 translated_name: &translation_name,
-                translated_description: &translation_description,
+                translated_english: english_texts(&row.translated_name.0, &row.translated_description.0),
+translated_description: &translation_description,
                 styles: &row.styles,
                 style_names: &row.style_names,
                 age_ranges: &row.age_ranges,
@@ -1968,6 +1975,41 @@ const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
     "translated_name",
 ];
 
+/// The English texts of an asset, apart from the other languages: `monster` is Swedish for `pattern`.
+fn english_texts<'a>(
+    name: &'a HashMap<String, String>,
+    description: &'a HashMap<String, String>,
+) -> Vec<&'a str> {
+    [name, description]
+        .into_iter()
+        .filter_map(|translations| translations.get("en"))
+        .map(String::as_str)
+        .collect()
+}
+
+/// The JIGs that a search puts before the others (`RankingSettings::with_filters_first`).
+#[derive(Default)]
+pub struct JigsToPutFirst {
+    /// The JIGs with exactly the name searched for.
+    pub same_name: Vec<JigId>,
+    /// The person who searches; their own JIGs come next.
+    pub searcher: Option<UserId>,
+}
+
+impl JigsToPutFirst {
+    fn optional_filters(&self) -> Vec<String> {
+        let same_name = self
+            .same_name
+            .iter()
+            .map(|id| format!("objectID:{}<score=2>", id.0));
+        let own = self
+            .searcher
+            .iter()
+            .map(|id| format!("author_id:{}<score=1>", id.0));
+        same_name.chain(own).collect()
+    }
+}
+
 /// Result of [`Client::search_jig`].
 pub struct JigSearchResults {
     pub ids: Vec<JigId>,
@@ -2198,6 +2240,7 @@ impl Client {
         page_limit: u32,
         blocked: Option<bool>,
         is_rated: Option<bool>,
+        first: JigsToPutFirst,
     ) -> anyhow::Result<Option<JigSearchResults>> {
         let mut and_filters = algolia::filter::AndFilter { filters: vec![] };
 
@@ -2302,6 +2345,7 @@ impl Client {
             page,
             hits_per_page: Some(page_limit),
             filters: Some(filters).filter(|f| !f.is_empty()),
+            optional_filters: first.optional_filters(),
             get_ranking_info: false,
             query_languages,
             // Activity text is searched and snippeted, never retrieved.
@@ -3030,5 +3074,35 @@ impl Client {
 
     pub fn search_key(&self) -> &str {
         &self.search_key
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_texts_leaves_the_other_languages_out() {
+        let name = HashMap::from([("sv".to_owned(), "monster".to_owned())]);
+        let description = HashMap::from([
+            ("sv".to_owned(), "monster".to_owned()),
+            ("en".to_owned(), "pattern".to_owned()),
+        ]);
+        assert_eq!(english_texts(&name, &description), ["pattern"]);
+    }
+
+    #[test]
+    fn exact_names_come_before_own_jigs() {
+        let first = JigsToPutFirst {
+            same_name: vec![JigId(Uuid::nil())],
+            searcher: Some(UserId(Uuid::nil())),
+        };
+        assert_eq!(
+            first.optional_filters(),
+            [
+                "objectID:00000000-0000-0000-0000-000000000000<score=2>",
+                "author_id:00000000-0000-0000-0000-000000000000<score=1>",
+            ]
+        );
     }
 }

@@ -18,8 +18,8 @@ export interface ModulePageIframeProps {
   readonly scrollable?: boolean;
   /** The 4:3 stage of the Legacy player. Read once for the stage size. Default false. */
   readonly legacy?: boolean;
-  /** The fonts to load before the stage shows; all of them when absent. */
-  readonly fontFamilies?: readonly string[];
+  /** The fonts to load before the stage shows, the others only when a text uses them; all of them when absent. */
+  readonly fontFamilies?: readonly string[] | undefined;
   /** The stage's content; its root carries data-slot="main". */
   readonly main?: JSX.Element;
   /** The overlay layer; its root carries data-slot="overlay". */
@@ -39,7 +39,7 @@ export function ModulePageIframe(props: ModulePageIframeProps): JSX.Element {
       props.onModuleResize?.(info);
     });
     const fonts = documentFonts();
-    const loading = props.fontFamilies === undefined ? fonts.loadAllFonts() : fonts.loadFonts(props.fontFamilies);
+    const loading = props.fontFamilies === undefined ? fonts.loadAllFonts() : fonts.loadFontsFirst(props.fontFamilies);
     void loading.then(() => setFontsLoaded(true));
     return cancelResize;
   });
