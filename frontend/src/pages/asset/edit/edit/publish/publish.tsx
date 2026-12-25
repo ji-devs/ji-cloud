@@ -6,6 +6,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Asset } from "../../../../../contract/index";
 import { createMutable } from "../../../../../lib/mutable";
+import { routedEffect } from "../../../../../lib/routed";
 import type { AssetEditState } from "../state";
 import { PostPublish } from "./post/post-publish";
 import { PrePublish } from "./pre-publish";
@@ -19,6 +20,14 @@ export function Publish(props: PublishProps): JSX.Element {
   const { editor } = props;
   // None until the asset is published from this page.
   const published = createMutable<Asset | null>(null);
+  // "End" in the sidebar sets this page's route again: the form comes back.
+  const shownFor = editor.route.get();
+  routedEffect(
+    () => editor.route.signal(),
+    (route) => {
+      if (route !== shownFor) published.set(null);
+    },
+  );
   return (
     <span data-slot="main">
       <Show when={published.signal()} keyed fallback={<PrePublish editor={editor} onPublished={(asset) => published.set(asset)} />}>

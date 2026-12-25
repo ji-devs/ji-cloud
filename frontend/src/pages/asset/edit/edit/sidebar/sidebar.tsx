@@ -90,8 +90,6 @@ export function Sidebar(props: SidebarProps): JSX.Element {
           <Show when={emitted(isAssessReview) === true}>
             <AssessReviewLinks editor={editor} collapsed={collapsed.signal()} />
           </Show>
-          {/* Legacy behavior: the window never gets its published look, because the page set a property that the
-              element does not have (entry/asset/edit/src/edit/sidebar/dom.rs:101, PB-Q-asset-edit-03). */}
           <EditSidebarPublish
             host={{
               // The capture phase: before the menu inside opens.
@@ -102,6 +100,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
             assetType={asset.kind}
             collapsed={collapsed.signal()}
             selected={isPublishRoute(editor.route.signal())}
+            published={asset.publishedAt.signal() !== null}
             menu={
               <MenuKebab host={{ "data-slot": "menu" }}>
                 <MenuLine icon="edit" />
