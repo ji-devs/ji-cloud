@@ -71,12 +71,12 @@ interface SectionProps<RawData, Mode, Step, Base extends BaseExt<Step>> {
 /** Legacy behavior: elements/src/module/_common/edit/preview-header.ts:71 (PB-Q-base-33): its "Click to continue" tooltip is never shown. */
 function PreviewHeader<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionProps<RawData, Mode, Step, Base>): JSX.Element {
   const state = untrack(() => props.state);
-  let target: HTMLSpanElement | undefined;
+  let target: HTMLDivElement | undefined;
   const root = hostAttrs("ModulePreviewHeader", styles["host"], () => ({ "data-slot": "header" }));
   return (
     <span {...root}>
       <section class={styles["section"]}>
-        <div class={styles["nav"]}>
+        <div ref={target} class={styles["nav"]}>
           <Nav state={state} />
         </div>
         <div class={styles["btn"]}>
@@ -88,24 +88,9 @@ function PreviewHeader<RawData, Mode, Step, Base extends BaseExt<Step>>(props: S
           </Show>
         </div>
       </section>
-      {/* Legacy behavior: elements/src/module/_common/edit/preview-header.ts:78-84 (PB-T070-shell-preview-tooltip-corner): the header has no slot for the tooltip's target, so
-          it has no box and the tooltip stands at the top left of the page. */}
-      <span class={styles["unslotted"]}>
-        <span ref={target}>
-          <OverlayHandle>
-            <OverlayTooltipInfo
-              marginX={0}
-              marginY={120}
-              target={() => target}
-              targetAnchor="br"
-              contentAnchor="oppositeV"
-              body={STR_TOOLTIP}
-              closeable
-              strategy="track"
-            />
-          </OverlayHandle>
-        </span>
-      </span>
+      <OverlayHandle>
+        <OverlayTooltipInfo marginY={8} target={() => target} targetAnchor="bm" contentAnchor="oppositeV" body={STR_TOOLTIP} closeable strategy="track" />
+      </OverlayHandle>
     </span>
   );
 }
@@ -147,9 +132,10 @@ function OtherMain<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Secti
   let frame!: HTMLIFrameElement;
   const route = routeToString({ Module: { Play: [state.body.kind, assetIdToRouteAssetId(state.base.getAssetId()), state.base.getModuleId()] } });
   const url = `${spaIframe(SETTINGS.remoteTarget, route)}?iframe_data=true&draft_or_live=draft`;
-  // Legacy behavior: components/src/module/_common/edit/entry/base/dom/preview.rs:231-247 (PB-Q-base-09): every message whose data is an
-  // object counts as the frame's "ready", so the data is sent again for each.
+  // The frame's own first message is its "ready"; what it says later needs no answer.
+  let isSent = false;
   onWindowCapture("message", (event) => {
+    if (isSent || event.source !== frame.contentWindow) return;
     if (readIframeMessage("editor-preview-ready", event) === undefined) {
       logInfo("hmmm got other iframe message...");
       return;
@@ -162,6 +148,7 @@ function OtherMain<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Secti
     }
     try {
       frameWindow.postMessage(message, url);
+      isSent = true;
     } catch (error) {
       rethrowIfCrash(error);
       // `let _ = window.post_message(..)`: a failed answer is dropped.
