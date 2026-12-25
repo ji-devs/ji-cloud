@@ -30,16 +30,22 @@ export function setViewPairs(base: Base, value: number): void {
   refreshPerPlay(base);
 }
 
-/**
- * Legacy behavior: entry/module/flashcards/edit/src/settings/sidebar/actions.rs:31-40 (PB-Q-flashcards-24,
- * PB-Q-flashcards-38): "show some" saves "all" too; its number is saved only when the bubble closes.
- */
-export function setViewAll(base: Base, viewAll: boolean): void {
-  base.extra.settings.viewAll.setNeq(viewAll);
+export function showAll(base: Base): void {
+  const { viewAll } = base.extra.settings;
+  if (viewAll.get()) return;
+  viewAll.set(true);
   pushSettings(base, (settings) => {
     settings.view_pairs = null;
   });
   refreshPerPlay(base);
+}
+
+/** Saves the number that the button shows. */
+export function showSome(base: Base): void {
+  const { viewAll, viewPairs } = base.extra.settings;
+  if (!viewAll.get()) return;
+  viewAll.set(false);
+  setViewPairs(base, viewPairs.get());
 }
 
 export function toggleSwap(base: Base): void {

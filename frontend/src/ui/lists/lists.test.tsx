@@ -146,8 +146,7 @@ it("fills the rows from a file; the last tooltip closes first, and a message ope
   expect(calls.setTooltipError).toHaveBeenLastCalledWith(expect.objectContaining({ body: "We can't read this file. Save your list as .txt or .csv and try again." }));
 });
 
-// PB-BH2-upload-shortened-twice.
-it("the same file again: a word that fits is recognized, a word that was cut is added a second time", async () => {
+it("the same file again adds nothing, not even a word that was cut", async () => {
   mount(() => <SingleList state={createSingleListState({ maxRows: 6, minValid: 2, charLimit: 5 }, callbacks())} />);
   const words = (): string[] => fields("cards.singleListInput").map((row) => row.value);
   await upload("a.txt", "sun\nelephant\nmoon");
@@ -155,7 +154,7 @@ it("the same file again: a word that fits is recognized, a word that was cut is 
   expect(words()).toEqual(["sun", cut, "moon", "", "", ""]);
   expect("elephant".startsWith(cut ?? "?")).toBe(true);
   await upload("a.txt", "sun\nelephant\nmoon");
-  expect(words()).toEqual(["sun", cut, "moon", cut, "", ""]);
+  expect(words()).toEqual(["sun", cut, "moon", "", "", ""]);
 });
 
 it.each([

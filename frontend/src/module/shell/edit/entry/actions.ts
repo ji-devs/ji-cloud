@@ -46,6 +46,16 @@ export function resetFromHistory<RawData, Mode, Step, Base extends BaseExt<Step>
   };
 }
 
+/** What undo and redo leave as it is: the step the author is on and the steps that are done. */
+export function keepSteps<RawData, Mode, Step>(body: BodyExt<RawData, Mode, Step>): (current: RawData, moved: RawData) => void {
+  return (current, moved) => {
+    const step = body.getEditorStateStep(current);
+    if (step === undefined) return;
+    body.setEditorStateStep(moved, step);
+    body.setEditorStateStepsCompleted(moved, body.getEditorStateStepsCompleted(current) ?? []);
+  };
+}
+
 export interface SaveTarget<RawData, Mode, Step> {
   readonly body: BodyExt<RawData, Mode, Step>;
   readonly screenshotLoader: AsyncLoader;

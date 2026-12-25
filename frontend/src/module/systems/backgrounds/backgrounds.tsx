@@ -1,4 +1,4 @@
-// The picture behind a module: the theme's background, and over it the colour or image the teacher chose.
+// The picture behind a module: the colour or image the teacher chose, or else the theme's background.
 //
 // Owns: components/src/backgrounds/dom.rs. SingleBackground has one override (the card kinds); Backgrounds and
 // BackgroundsRaw have two layers (the design kinds, while edited and as saved).
@@ -28,7 +28,7 @@ export function SingleBackground(props: SingleBackgroundProps): JSX.Element {
   const root = hostAttrs("SingleBackground", styles["contents"], () => props.host);
   return (
     <span {...root}>
-      <ThemeBackground themeId={props.themeId} />
+      <ThemeBackground themeId={props.themeId} under={props.background} />
       <Layer background={props.background} />
     </span>
   );
@@ -46,7 +46,7 @@ export function BackgroundsRaw(props: BackgroundsRawProps): JSX.Element {
   const root = hostAttrs("Backgrounds", styles["contents"], () => props.host);
   return (
     <span {...root} data-testid="board.background">
-      <ThemeBackground themeId={props.themeId} />
+      <ThemeBackground themeId={props.themeId} under={props.backgrounds.layer_1} />
       <Layer background={props.backgrounds.layer_1} />
       <Layer background={props.backgrounds.layer_2} />
     </span>
@@ -69,8 +69,18 @@ export function Backgrounds(props: BackgroundsProps): JSX.Element {
   );
 }
 
-function ThemeBackground(props: { themeId: ThemeId }): JSX.Element {
-  return <ImgUi path={`theme/${THEME_ID_STR[props.themeId]}/bg.jpg`} host={{ class: styles["layer"] }} />;
+/** Left out under a background of the teacher's own, so that it does not show while that one loads. */
+function ThemeBackground(props: { themeId: ThemeId; under: Background | null }): JSX.Element {
+  const isReplaced = (): boolean => backgroundImage(props.under) !== undefined || isOpaque(props.under);
+  return (
+    <Show when={!isReplaced()}>
+      <ImgUi path={`theme/${THEME_ID_STR[props.themeId]}/bg.jpg`} host={{ class: styles["layer"] }} />
+    </Show>
+  );
+}
+
+function isOpaque(background: Background | null): boolean {
+  return background !== null && "Color" in background && background.Color?.a === 255;
 }
 
 /** A colour or a picture; a removed one, and the colour "none", show nothing. */

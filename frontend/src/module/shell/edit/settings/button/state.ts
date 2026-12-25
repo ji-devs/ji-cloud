@@ -93,11 +93,11 @@ export interface SettingsValue {
 
 const U32_MAX = 4294967295;
 
-/** `<unsigned integer>::from_str(..).unwrap_or_default()`. */
-function parseUnsigned(text: string, max: number): number {
-  if (!/^\+?[0-9]+$/.test(text)) return 0;
-  const value = BigInt(text.replace("+", ""));
-  return value <= BigInt(max) ? Number(value) : 0;
+/** A whole number from 1 to `max`; undefined for any other text. */
+function parseCount(text: string, max: number): number | undefined {
+  if (!/^[0-9]+$/.test(text.trim())) return undefined;
+  const value = Number(text);
+  return value >= 1 && value <= max ? value : undefined;
 }
 
 export interface SettingsValueOptions {
@@ -111,18 +111,15 @@ export interface SettingsValueOptions {
   max?: number;
 }
 
-/**
- * SettingsValue::new and new_mutable.
- * Legacy behavior: components/src/module/_common/edit/settings/button/state.rs:153-158 (PB-Q-base-32, PB-Q-shared-board-108):
- * text that is no number of the type is 0, and the change is reported also when the number is the same.
- */
+/** SettingsValue::new and new_mutable. Text that is no number from 1 on leaves the value as it was. */
 export function createSettingsValue(options: SettingsValueOptions): SettingsValue {
   const current = typeof options.value === "number" ? createMutable(options.value) : options.value;
   return {
     text: () => String(current.signal()),
     handleEvent: (text) => {
-      const value = parseUnsigned(text, options.max ?? U32_MAX);
-      current.setNeq(value);
+      const value = parseCount(text, options.max ?? U32_MAX);
+      if (value === undefined || value === current.get()) return;
+      current.set(value);
       options.onChange(value);
     },
     labelTemplate: options.labelTemplate,

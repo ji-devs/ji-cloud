@@ -146,8 +146,8 @@ export function finish(base: Base): void {
 }
 
 /**
- * The activity runs once playback has started. In the JIG player that is Playing (the instructions play during PreStart).
- * The editor's preview and the debug page stay in PreStart, so there that counts too.
+ * The activity runs once playback has started. That is Playing (the instructions play during PreStart).
+ * With forced data, as in the editor's preview, PreStart counts too.
  */
 export function canPlay(base: Base, phase: ModulePlayPhase): boolean {
   return phase === "Playing" || (phase === "PreStart" && base.initSource !== "Load");

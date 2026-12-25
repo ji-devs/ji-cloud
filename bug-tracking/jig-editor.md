@@ -21,7 +21,7 @@
 - [x] **[#2315](https://github.com/ji-devs/ji-cloud/issues/2315)** Deleting the activity that is open leaves its editor on the screen. **Value: 3**
 - [x] **[#2723](https://github.com/ji-devs/ji-cloud/issues/2723)** My JIGs: "See more" after a search shows JIGs that don't match the search. **Value: 3**<br>Related: PB-Q-asset-edit-25
 - [x] **[#3188](https://github.com/ji-devs/ji-cloud/issues/3188)** JIG panel: moving an activity to the top is not saved when the JIG has no cover. **Value: 3**<br>Related: PB-Q-asset-edit-08
-- [ ] **[#3402](https://github.com/ji-devs/ji-cloud/issues/3402)** My JIGs: a published JIG is marked "Draft" after only looking at it in the editor. **Value: 3**<br>Related: [PB-Q-base-04](shared-module-shell.md) in Shared module shell
+- [x] **[#3402](https://github.com/ji-devs/ji-cloud/issues/3402)** My JIGs: a published JIG is marked "Draft" after only looking at it in the editor. **Value: 3**<br>Related: [PB-Q-base-04](shared-module-shell.md) in Shared module shell
 - [x] **[#1743](https://github.com/ji-devs/ji-cloud/issues/1743)** My JIGs gallery: the published / drafts filter is hidden because it does not work. **Value: 2** **Note:** The search only knows what is published, so with words the drafts are an empty list; a new choice now starts a new list, but the server ignores the filter when no words are searched (the four `browse` queries never use `is_published`). Add it there, then show the filter again (`HiddenFilter` in `gallery.tsx`).
 - [x] **[#3177](https://github.com/ji-devs/ji-cloud/issues/3177)** Publish - Keywords popup covers the text field. **Value: 2**
 - [ ] **[#1887](https://github.com/ji-devs/ji-cloud/issues/1887)** Creator: make all scrollbars look like the one in the JIG panel. **Value: 1**

@@ -242,7 +242,7 @@ export function report(base: Base): void {
   if (earned > 0) postToJigPlayer({ AddPoints: earned });
 }
 
-/** can_play: the clock runs once the play has started. The preview and the debug route stay in PreStart, so that counts there. */
+/** can_play: the clock runs once the play has started; with forced data, as in the editor's preview, in PreStart too. */
 export function canPlay({ source }: Base, phase: ModulePlayPhase): boolean {
   return phase === "Playing" || (phase === "PreStart" && source !== "Load");
 }
