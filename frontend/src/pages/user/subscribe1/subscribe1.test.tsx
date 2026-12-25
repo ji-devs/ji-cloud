@@ -15,12 +15,14 @@ vi.mock("../../../lib/auth", async (original) => {
 vi.mock("../../../lib/routes", async (original) => ({ ...(await original<typeof import("../../../lib/routes")>()), goTo: (route: unknown) => mocks.went.push(route) }));
 vi.mock("./stripe-js", () => ({ loadStripe: mocks.loads }));
 
+const BLOCKED = "The payment form could not be loaded. Turn off any ad blocker for this page, then reload it.";
 const INTENT = "POST /v1/billing/payment-method";
 let answers: Answers;
 let sent: ReturnType<typeof stubApi>;
 
-function stubStripe() {
-  const element = { mount: vi.fn() };
+function stubStripe(outcome: "ready" | "loaderror" = "ready") {
+  const handlers = new Map<string, () => void>();
+  const element = { mount: vi.fn(() => handlers.get(outcome)?.()), on: vi.fn((event: string, handler: () => void) => void handlers.set(event, handler)) };
   const elements = { create: vi.fn(() => element) };
   const js = { elements: vi.fn(() => elements), confirmSetup: vi.fn(() => Promise.resolve({ error: { type: "card_error", message: "declined" } })) } satisfies StripeJs;
   mocks.loads.mockResolvedValue(js);
@@ -113,7 +115,14 @@ it("the trial cannot be started before Stripe's form is there", async () => {
 it("says so when Stripe.js cannot be loaded", async () => {
   mocks.loads.mockRejectedValue(new Error("Failed to load Stripe.js"));
   await open();
-  expect([hasCrashed(), mocks.toasts]).toEqual([false, ["error: The payment form could not be loaded. Turn off any ad blocker for this page, then reload it."]]);
+  expect([hasCrashed(), byText(BLOCKED).role]).toEqual([false, "alert"]);
+});
+
+it("says so when Stripe's form cannot be loaded, and leaves the button off", async () => {
+  stubStripe("loaderror");
+  await open();
+  expect(byText(BLOCKED).role).toBe("alert");
+  expect(byText("Start free trial").closest("button")?.disabled).toBe(true);
 });
 
 it("leaves a mistake in a field to Stripe's form", async () => {

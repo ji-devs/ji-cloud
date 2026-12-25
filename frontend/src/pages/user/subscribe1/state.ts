@@ -12,7 +12,9 @@ export interface Subscribe1State {
   readonly loader: AsyncLoader;
   /** Of the setup intent; with it the form and the buttons show. */
   readonly clientSecret: Mutable<string | null>;
+  /** Null until its form shows. */
   readonly stripe: Mutable<Stripe | null>;
+  readonly isStripeBlocked: Mutable<boolean>;
   readonly promo: Mutable<string | null>;
 }
 
@@ -23,6 +25,7 @@ export function createSubscribe1State(routePlanType: RoutePlanType, promo: strin
     loader: createAsyncLoader(),
     clientSecret: createMutable<string | null>(null),
     stripe: createMutable<Stripe | null>(null),
+    isStripeBlocked: createMutable(false),
     promo: createMutable(promo),
   };
 }

@@ -5,6 +5,7 @@
 import { render, type JSX } from "@solidjs/web";
 import { createSignal, For } from "solid-js";
 import type { ConfigError, EmptyError, FetchError, MetadataNotFound, Result } from "../../contract/index";
+import { withoutOwner } from "../../lib/routed";
 import { FaIcon } from "../fa-icon/fa-icon";
 
 type ToastKind = "Success" | "Error" | "Notice";
@@ -47,9 +48,9 @@ function enqueue(toast: Toast): void {
   if (!isMounted) {
     isMounted = true;
     const container = document.createElement("div");
-    Object.assign(container.style, { position: "fixed", bottom: "16px", right: "10px", display: "grid", justifyItems: "end", gap: "16px" });
+    Object.assign(container.style, { position: "fixed", zIndex: "10000", bottom: "16px", right: "10px", display: "grid", justifyItems: "end", gap: "16px" });
     document.body.appendChild(container);
-    render(() => <For each={toasts()}>{(item) => <ToastView toast={item} />}</For>, container);
+    withoutOwner(() => void render(() => <For each={toasts()}>{(item) => <ToastView toast={item} />}</For>, container));
   }
   setToasts((list) => [...list, toast]);
   setTimeout(() => setToasts((list) => list.filter((item) => item !== toast)), TOAST_MS);

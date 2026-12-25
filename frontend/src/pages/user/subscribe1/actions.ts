@@ -11,8 +11,6 @@ import { error } from "../../../ui/toasts/toasts";
 import type { Subscribe1State } from "./state";
 import { confirmSetup, createStripe } from "./stripe";
 
-const STR_NO_STRIPE = "The payment form could not be loaded. Turn off any ad blocker for this page, then reload it.";
-
 /** Asks for a setup intent, or signs in first and comes back here. */
 export function startIntent(state: Subscribe1State): void {
   if (getUserId() === null) {
@@ -28,7 +26,7 @@ export function startIntent(state: Subscribe1State): void {
 export function mountStripe(state: Subscribe1State, element: HTMLElement, clientSecret: string): void {
   state.loader.load(async (run) => {
     const stripe = await createStripe(run, SETTINGS.remoteTarget, element, clientSecret);
-    if (stripe === undefined) error(STR_NO_STRIPE);
+    if (stripe === undefined) state.isStripeBlocked.set(true);
     else state.stripe.set(stripe);
   });
 }

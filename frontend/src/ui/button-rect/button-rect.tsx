@@ -2,8 +2,7 @@
 // when it has an href. Consumers: all bundles.
 //
 // The click listener is the caller's, on the host.
-// Legacy behavior: a disabled link keeps its href, so the keyboard still follows it (rectangle.ts:170-188,
-// PB-Q-_shared-chrome-68).
+// A disabled link has no address, so the keyboard cannot follow it either.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { onCapture } from "../../lib/listen";
@@ -59,7 +58,7 @@ export function ButtonRect(props: ButtonRectProps): JSX.Element {
       <Show
         when={props.href === undefined}
         fallback={
-          <a ref={(element) => { inner = element; }} class={styles["inner"]} href={props.href} target={props.target ?? "_top"} data-testid={props.testId}>
+          <a ref={(element) => { inner = element; }} class={styles["inner"]} href={props.disabled === true ? undefined : props.href} aria-disabled={props.disabled === true ? "true" : undefined} target={props.target ?? "_top"} data-testid={props.testId}>
             {props.children}
           </a>
         }

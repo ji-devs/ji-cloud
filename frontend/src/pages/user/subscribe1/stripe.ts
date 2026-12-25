@@ -28,14 +28,21 @@ async function settled<T>(promise: Promise<T>): Promise<Result<T, unknown>> {
   }
 }
 
-/** Loads Stripe.js and puts its payment form into the element; undefined when it cannot be loaded, as with an ad blocker. */
+/** Loads Stripe.js and puts its payment form into the element; undefined when either cannot be loaded, as with an ad blocker. */
 export async function createStripe(run: Run, target: RemoteTarget, element: HTMLElement, clientSecret: string): Promise<Stripe | undefined> {
   const loaded = await run(settled(loadStripe(publishableKey(target))));
   if (!loaded.ok) return undefined;
   const js = loaded.value;
   const elements = js.elements({ clientSecret, appearance: { theme: "flat" } });
-  elements.create("payment", { layout: { type: "tabs", defaultCollapsed: false } }).mount(element);
-  return { js, elements };
+  const payment = elements.create("payment", { layout: { type: "tabs", defaultCollapsed: false } });
+  const isReady = await run(
+    new Promise<boolean>((resolve) => {
+      payment.on("ready", () => resolve(true));
+      payment.on("loaderror", () => resolve(false));
+      payment.mount(element);
+    }),
+  );
+  return isReady ? { js, elements } : undefined;
 }
 
 /**

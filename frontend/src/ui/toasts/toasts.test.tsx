@@ -1,6 +1,7 @@
+import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fetchErrorMessage, notice, success, toastOnErr, TOAST_MS } from "./toasts";
+import { error, fetchErrorMessage, notice, success, toastOnErr, TOAST_MS } from "./toasts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -12,6 +13,18 @@ afterEach(() => {
 });
 
 const shown = () => [...(document.body.children[0]?.children ?? [])].map((toast) => toast.textContent.trim());
+
+// First: only the first toast of a page mounts the list.
+it("a toast shown while a page is drawn stays when that page goes", () => {
+  const page = document.createElement("div");
+  const dispose = render(() => {
+    error("a");
+    return <p />;
+  }, page);
+  dispose();
+  flush();
+  expect(shown()).toEqual(["a"]);
+});
 
 it("shows toasts below each other, each for six seconds", () => {
   success("a");
