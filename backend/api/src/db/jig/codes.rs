@@ -489,8 +489,9 @@ pub async fn list_code_sessions(
         user_id.0,
         code.0
     )
-    .fetch_one(db)
-    .await?;
+    .fetch_optional(db)
+    .await?
+    .ok_or(error::JigCode::ResourceNotFound)?;
 
     let sessions = sqlx::query!(
         //language=SQL
