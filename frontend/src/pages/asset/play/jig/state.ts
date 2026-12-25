@@ -63,6 +63,8 @@ export interface JigPlayerState {
   /** Whether the open module has started: its Play button was clicked, or it needs none. Not related to `paused`. */
   readonly started: Mutable<boolean>;
   readonly paused: Mutable<boolean>;
+  /** Paused with the pause button, which stops the music and the videos too; an assist only stops the timer and the sounds. */
+  isStopped: boolean;
   readonly done: Mutable<boolean>;
   bgAudio: AudioHandle | null;
   readonly bgAudioPlaying: Mutable<boolean>;
@@ -140,6 +142,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     iframe: null,
     started: createMutable(false),
     paused: createMutable(false),
+    isStopped: false,
     done: createMutable(false),
     bgAudio: null,
     bgAudioPlaying: createMutable(true),
