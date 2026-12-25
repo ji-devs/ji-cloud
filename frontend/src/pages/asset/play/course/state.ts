@@ -5,7 +5,7 @@
 // course-player, course-landing, unit-popup. Cases: state.test.ts, course-player.test.tsx.
 import type { CoursePlayerOptions, CourseId, CourseResponse, CourseUnit, CourseUnitId } from "../../../../contract/index";
 import { createAsyncLoader } from "../../../../lib/async-loader";
-import { index, panic } from "../../../../lib/crash";
+import { index } from "../../../../lib/crash";
 import { postToPlayerPopup } from "../../../../lib/iframe";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { canPlayCourse } from "../../../../lib/paywall";
@@ -27,6 +27,8 @@ export interface CoursePlayerState {
   readonly options: CoursePlayerOptions;
   /** null until it has loaded, and for good when the person may not play it. */
   readonly course: Mutable<CourseResponse | null>;
+  /** The course could not be had: it is not there, or there is no connection. */
+  readonly loadFailed: Mutable<boolean>;
   /** The index of the unit in the popup. */
   readonly activeUnit: Mutable<number | null>;
   readonly playedUnits: Mutable<ReadonlySet<number>>;
@@ -40,6 +42,7 @@ export function createCoursePlayerState(courseId: CourseId, startUnitId: CourseU
     startUnitId,
     options,
     course: createMutable<CourseResponse | null>(null),
+    loadFailed: createMutable(false),
     activeUnit: createMutable<number | null>(null),
     playedUnits: createMutable<ReadonlySet<number>>(new Set()),
     currentPage: createMutable<number | null>(null),
@@ -51,31 +54,23 @@ export function loadData(state: CoursePlayerState): void {
   createAsyncLoader().load(async (run, client) => {
     const path = { course_id: state.courseId };
     const answer = await run(state.options.draft_or_live === "Live" ? client.noAuth("course.GetLive", path) : client.noAuth("course.GetDraft", path));
-    if (!answer.ok) return panic("not yet implemented");
+    if (!answer.ok) {
+      state.loadFailed.set(true);
+      return;
+    }
     const course = answer.value;
     if (!canPlayCourse(course.adminData.premium)) {
       dialogPlay(STR_PREMIUM);
       return;
     }
-    // Legacy behavior: the unit of the URL opens without counting as played, and the buttons stay on their first page
-    // (frontend/apps/crates/entry/asset/play/src/course/actions.rs:49-55, PB-Q-asset-play-27).
     const start = course.courseData.units.findIndex(({ id }) => id === state.startUnitId);
-    if (start !== -1) state.activeUnit.setNeq(start);
+    if (start !== -1) playUnit(state, start);
     state.course.set(course);
   });
 }
 
 function markPlayed(state: CoursePlayerState, unit: number): void {
   state.playedUnits.update((played) => new Set([...played, unit]));
-}
-
-/**
- * Legacy behavior: the page around the player is not told to hide its X
- * (frontend/apps/crates/entry/asset/play/src/course/player_main/dom.rs:106-110, PB-Q-asset-play-29).
- */
-export function playFirstUnit(state: CoursePlayerState): void {
-  state.activeUnit.set(0);
-  markPlayed(state, 0);
 }
 
 export function playUnit(state: CoursePlayerState, unit: number): void {
@@ -91,13 +86,9 @@ export function openUnit(state: CoursePlayerState, unit: number): void {
   state.activeUnit.set(unit);
 }
 
-/**
- * The index of the last unit.
- * Legacy behavior: for a course without units it is the largest number there is, so its first unit is not the last
- * one (frontend/apps/crates/entry/asset/play/src/course/player_popup/action.rs:26, PB-Q-asset-play-31).
- */
+/** The index of the last unit. */
 export function lastUnit(course: CourseResponse): number {
-  return (course.courseData.units.length - 1) >>> 0;
+  return course.courseData.units.length - 1;
 }
 
 export function previousUnit(state: CoursePlayerState): void {

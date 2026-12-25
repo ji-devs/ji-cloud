@@ -107,9 +107,8 @@ test("the forms that do not round-trip today are recorded", () => {
   const broken = golden.constructed.filter((r) => !r.roundTrips).map((r) => r.variant);
   assert.ok(broken.length > 0);
   // Home.Search(None) prints /home/search, which reads back as Search(Some(default)); RegisterOauth and LoginOauth
-  // print no code, which reads back as NoAuth; Subscribe2 drops the Stripe parameters; Course(unit) prints a path
-  // from_url does not match (routes.rs, AssetPlayRoute::Course).
-  for (const v of ["Home.Search(None)", "User.RegisterOauth", "User.LoginOauth", "User.Subscribe2(params,promo)", "Asset.Play.Course(unit)"]) {
+  // print no code, which reads back as NoAuth; Subscribe2 drops the Stripe parameters.
+  for (const v of ["Home.Search(None)", "User.RegisterOauth", "User.LoginOauth", "User.Subscribe2(params,promo)"]) {
     assert.ok(broken.includes(v), v);
   }
 });

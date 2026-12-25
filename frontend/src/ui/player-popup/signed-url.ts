@@ -46,8 +46,6 @@ export async function loadPlayerUrl(target: PopupTarget, remote: RemoteTarget, c
   return panic("Invalid asset id/module id/player_options combinations");
 }
 
-// Legacy behavior: utils/src/routes.rs:840-848,1186-1192 (PB-Q-asset-play-07): the route of a course unit is one the
-// player's own router does not accept.
 function draftPlayerRoute({ assetId, moduleId, unitId, options }: PopupTarget): string {
   if ("jigId" in assetId && "Jig" in options) return routeToString({ Asset: { Play: { Jig: [assetId.jigId, moduleId ?? null, options.Jig] } } });
   if ("playlistId" in assetId && "Playlist" in options) return routeToString({ Asset: { Play: { Playlist: [assetId.playlistId, options.Playlist] } } });

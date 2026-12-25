@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { expect, it } from "vitest";
 import type { CourseResponse } from "../../../../contract/index";
 import { makeCourse, makeUnit } from "../testing";
-import { closeUnit, createCoursePlayerState, lastUnit, nextUnit, playFirstUnit, playUnit, previousUnit, shortDescription, type CoursePlayerState } from "./state";
+import { closeUnit, createCoursePlayerState, lastUnit, nextUnit, playUnit, previousUnit, shortDescription, type CoursePlayerState } from "./state";
 
 const courseOf = (units: number): CourseResponse => makeCourse(Array.from({ length: units }, (_, at) => makeUnit(at)));
 
@@ -33,15 +33,15 @@ it("moves between the units and turns the page of the buttons at every tenth", (
   expect(at(state)).toEqual([null, null, [9, 10, 11]]);
 });
 
-it("does nothing before the first unit, and from the first unit of the landing's button counts the first page", () => {
+it("does nothing before the first unit", () => {
   const state = player();
-  playFirstUnit(state);
+  playUnit(state, 0);
   previousUnit(state);
-  expect(at(state)).toEqual([0, null, [0]]);
+  expect(at(state)).toEqual([0, 0, [0]]);
 });
 
-it("takes the last unit of a course without units for a very large number", () => {
-  expect(lastUnit(courseOf(0))).toBe(4294967295);
+it("has no last unit in a course without units", () => {
+  expect(lastUnit(courseOf(0))).toBe(-1);
   expect(lastUnit(courseOf(3))).toBe(2);
 });
 

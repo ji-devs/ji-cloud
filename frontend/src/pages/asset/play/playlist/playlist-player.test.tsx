@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PlaylistPlayerOptions } from "../../../../contract/index";
-import { click, component, get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
+import { click, get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { JIG_ID, moduleId } from "../jig/testing";
 import { makePlaylist, namedJig, PLAYLIST_ID } from "../testing";
 import { PlaylistPlayer } from "./playlist-player";
@@ -62,13 +62,12 @@ it("opens an item: its popup, a mark, and the parent hides its X until it closes
   expect(mock.post).toHaveBeenLastCalledWith({ CloseButtonShown: true });
 });
 
-it("opens the first JIG by the large button, without a mark and without telling the parent", async () => {
+it("opens the first JIG by the large button, marks it and tells the page around it", async () => {
   await open();
   click(get('[data-slot="play"]', HTMLElement));
   expect(popups[0]?.assetId).toEqual({ jigId: JIG_ID });
-  expect(items()[0]?.dataset["done"]).toBeUndefined();
-  expect(mock.post).not.toHaveBeenCalled();
-  expect(component("PlaylistMain").textContent).toContain(JIG_ID);
+  expect(items()[0]?.dataset["done"]).toBe("");
+  expect(mock.post).toHaveBeenCalledWith({ CloseButtonShown: false });
 });
 
 it("asks for the draft of the playlist and still for published JIGs", async () => {
@@ -76,10 +75,13 @@ it("asks for the draft of the playlist and still for published JIGs", async () =
   expect(mock.noAuth.mock.calls.map(([key]) => key as string)).toEqual(["playlist.GetDraft", "jig.GetLive", "jig.GetLive"]);
 });
 
-it("shows only the paywall when the person may not play it, also a student (C-guard-paywall-play-playlist)", async () => {
+it("shows only the paywall when the person may not play it, but never a student (C-guard-paywall-play-playlist)", async () => {
   mock.can.mockReturnValue(false);
-  await open();
+  await open({ ...OPTIONS, is_student: false });
   expect(mock.dialog).toHaveBeenCalledTimes(1);
   expect(document.querySelector('[data-component="PlaylistMain"]')).toBeNull();
   expect(mock.noAuth).toHaveBeenCalledTimes(1);
+  await open();
+  expect(mock.dialog).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('[data-component="PlaylistMain"]')).not.toBeNull();
 });

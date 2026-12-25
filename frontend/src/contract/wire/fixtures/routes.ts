@@ -2435,12 +2435,25 @@ export const constructed = [
         },
       },
     },
-    url: "/asset/play/course/00000000-0000-4000-8000-000000000004/00000000-0000-4000-8000-000000000005?draft_or_live=draft&is_student=false",
+    url: "/asset/play/course/00000000-0000-4000-8000-000000000004/unit/00000000-0000-4000-8000-000000000005?draft_or_live=draft&is_student=false",
     fromUrl: {
-      route: "NotFound",
-      url: "/404",
+      route: {
+        Asset: {
+          Play: {
+            Course: [
+              "00000000-0000-4000-8000-000000000004",
+              "00000000-0000-4000-8000-000000000005",
+              {
+                draft_or_live: "Draft",
+                is_student: false,
+              },
+            ],
+          },
+        },
+      },
+      url: "/asset/play/course/00000000-0000-4000-8000-000000000004/unit/00000000-0000-4000-8000-000000000005?draft_or_live=draft&is_student=false",
     },
-    roundTrips: false,
+    roundTrips: true,
   },
   {
     variant: "Module.Edit(Cover,jig)",
@@ -5741,7 +5754,7 @@ export const urls = [
           },
         },
       },
-      url: "/asset/play/course/00000000-0000-4000-8000-000000000004/00000000-0000-4000-8000-000000000005?draft_or_live=live&is_student=false",
+      url: "/asset/play/course/00000000-0000-4000-8000-000000000004/unit/00000000-0000-4000-8000-000000000005?draft_or_live=live&is_student=false",
     },
   },
   {

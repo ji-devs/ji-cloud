@@ -61,10 +61,10 @@ it("shows the playlist player and the course player, with a unit or without", ()
   expect(page.querySelectorAll("i")).toHaveLength(1);
 });
 
-it("shows nothing at the address the routes write for a course unit, which has no /unit", () => {
+it("opens the address the routes write for a course unit", () => {
   const page = open();
   goTo({ Asset: { Play: { Course: [JIG_ID, moduleId(1), { draft_or_live: "Draft", is_student: false }] } } });
   flush();
-  expect(location.pathname).toBe(`/asset/play/course/${JIG_ID}/${moduleId(1)}`);
-  expect(page.querySelector("i")).toBeNull();
+  expect(location.pathname).toBe(`/asset/play/course/${JIG_ID}/unit/${moduleId(1)}`);
+  expect(page.querySelector("i")).not.toBeNull();
 });
