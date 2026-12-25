@@ -7,7 +7,7 @@ import type { JigReportType } from "../../../../../contract/index";
 import { onCapture } from "../../../../../lib/listen";
 import { ButtonRect } from "../../../../../ui/button-rect/button-rect";
 import { JigPlaySidebarReport } from "./jig-play-sidebar-report";
-import { sendReport, type SidebarState } from "./state";
+import { openReport, sendReport, type SidebarState } from "./state";
 
 const STR_REPORT = "Report";
 const STR_REPORT_SENT = "Your report has been sent.";
@@ -35,19 +35,20 @@ export interface SidebarReportProps {
 export function SidebarReport(props: SidebarReportProps): JSX.Element {
   const state = props.state;
   let select: HTMLSelectElement | undefined;
-  // Legacy behavior: the reason chosen before stays when the form is made again and shows none, so sending it sends that
-  // reason (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/report.rs:32-34,57-74,
-  // PB-T070-play-report-reason-kept).
   const chooseReason = (): void => {
     const value = select?.value;
     state.reportType = REPORT_TYPES.find(([type]) => valueOf(type) === value)?.[0] ?? null;
+  };
+  // Without a reason the browser says at the list that one must be chosen.
+  const send = (): void => {
+    if (select?.reportValidity() === true) sendReport(state);
   };
   return (
     <Show
       when={state.reportStatus.signal() === "Active"}
       fallback={
         <>
-          <ButtonRect color="blue" host={{ "data-slot": "report", ref: onCapture("click", () => state.reportStatus.set("Active")) }}>
+          <ButtonRect color="blue" host={{ "data-slot": "report", ref: onCapture("click", () => openReport(state)) }}>
             {STR_REPORT}
           </ButtonRect>
           <Show when={state.reportStatus.signal() === "Sent"}>
@@ -61,6 +62,7 @@ export function SidebarReport(props: SidebarReportProps): JSX.Element {
         select={
           <select
             data-slot="select"
+            required
             ref={[(element: HTMLSelectElement) => (select = element), onCapture("change", chooseReason)]}
           >
             <option />
@@ -70,7 +72,7 @@ export function SidebarReport(props: SidebarReportProps): JSX.Element {
           </select>
         }
         button={
-          <button type="button" data-slot="button" ref={onCapture("click", () => sendReport(state))}>
+          <button type="button" data-slot="button" ref={onCapture("click", send)}>
             {STR_REPORT}
           </button>
         }

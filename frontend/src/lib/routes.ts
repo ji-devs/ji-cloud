@@ -1366,11 +1366,9 @@ function assetPlayToString(route: AssetPlayRoute): string {
   }
   if ("Playlist" in route) return `/asset/play/playlist/${route.Playlist[0]}?${assetPlayerOptionsToQs(route.Playlist[1])}`;
   const [id, unitId, options] = route.Course;
-  // Legacy behavior: the unit id is written without the "unit" segment from_url expects, so the URL reads back
-  // as NotFound (frontend/apps/crates/utils/src/routes.rs:1186-1192, PB-Q-_shared-chrome-01).
   return unitId === null
     ? `/asset/play/course/${id}?${assetPlayerOptionsToQs(options)}`
-    : `/asset/play/course/${id}/${unitId}?${assetPlayerOptionsToQs(options)}`;
+    : `/asset/play/course/${id}/unit/${unitId}?${assetPlayerOptionsToQs(options)}`;
 }
 
 function aiCreatorToString(route: AiCreatorRoute): string {

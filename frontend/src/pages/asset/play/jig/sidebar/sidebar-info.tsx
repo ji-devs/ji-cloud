@@ -2,7 +2,6 @@
 // Consumers: sidebar. Cases: ../jig-player.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { unwrapJi } from "../../../../../lib/crash";
 import { onCapture } from "../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../../lib/routed";
 import { routeToString } from "../../../../../lib/routes";
@@ -20,10 +19,6 @@ export interface SidebarInfoProps {
 export function SidebarInfo(props: SidebarInfoProps): JSX.Element {
   const state = props.state;
   let target: HTMLSpanElement | undefined;
-  // Legacy behavior: posted also when there is no page around the player, where the message goes to the player itself,
-  // and at first (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/info.rs:31-44, PB-Q-asset-play-33).
-  // Legacy behavior: posted again at every mousedown on the page, which closes the popup also when it is not open
-  // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/info.rs:31-37,63-65, PB-T070-play-close-shown-repeat).
   routedEffect(
     () => ({ active: state.infoPopupActive.signal() }),
     ({ active }) => postCloseButtonShown(!active),
@@ -35,9 +30,7 @@ export function SidebarInfo(props: SidebarInfoProps): JSX.Element {
   const popup = routedMemo(() => {
     const jig = state.player.jig.signal();
     if (!state.infoPopupActive.signal() || jig === null) return undefined;
-    // Legacy behavior: a JIG without an author crashes the page when its information opens
-    // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/info.rs:109, PB-Q-asset-play-11).
-    const authorHref = routeToString({ Community: { Members: { Member: unwrapJi(jig.authorId) } } });
+    const authorHref = jig.authorId === null ? undefined : routeToString({ Community: { Members: { Member: jig.authorId } } });
     return { jig, authorHref };
   });
   return (
@@ -52,7 +45,7 @@ export function SidebarInfo(props: SidebarInfoProps): JSX.Element {
         <JigPlaySidebarAction kind="info" active={state.infoPopupActive.signal()} />
       </span>
       <OverlayHandle>
-        <OverlayContent target={target} contentAnchor="oppositeH" targetAnchor="tr" onClose={() => state.infoPopupActive.set(false)}>
+        <OverlayContent target={target} contentAnchor="oppositeH" targetAnchor="tr" onClose={() => state.infoPopupActive.setNeq(false)}>
           <span>
             <Show when={emitted(popup)} keyed>
               {({ jig, authorHref }) => <SidebarInfoPopup state={state} jig={jig} authorHref={authorHref} />}

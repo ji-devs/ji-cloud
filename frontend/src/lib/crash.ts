@@ -3,7 +3,7 @@
 // Owns: replacing the document body with <panic-message> (frontend/apps/crates/utils/src/panic_hook.rs:18-22),
 // the build-target switch of frontend/apps/crates/utils/src/unwrap.rs, and the crash table that routes an error
 // caught in a computation (handleCrash). Consumers: every code path that ends in panic!/todo!/unreachable!/
-// unwrap/expect/an index (use `panic`, `unwrapSome`, `expectSome`, `unwrapOk`, `expectOk`, `index`) or in
+// unwrap/expect/an index (use `panic`, `unwrapSome`, `expectSome`, `expectOk`, `index`) or in
 // unwrap_ji/expect_ji (use `unwrapJi`, `expectJi`, `unwrapOkJi`, `expectOkJi`); lib/routed (the computation
 // wrappers and the porting-defect counter); ui/crash-boundary (the backstop); lib/api for the request builder's own unwrap_ji calls.
 // Cases: crash.test.ts.
@@ -145,11 +145,6 @@ export function unwrapSome<T>(value: T | null | undefined): T {
 /** Option::expect. */
 export function expectSome<T>(value: T | null | undefined, message: string): T {
   return value === null || value === undefined ? panic(message) : value;
-}
-
-/** Result::unwrap: "called `Result::unwrap()` on an `Err` value: {error:?}" (core/src/result.rs). */
-export function unwrapOk<T, E>(result: Result<T, E>): T {
-  return result.ok ? result.value : panic(`called \`Result::unwrap()\` on an \`Err\` value: ${debugString(result.error)}`);
 }
 
 /** Slice indexing `items[at]`: out of range panics with Rust's bounds message (core/src/slice/index.rs). */

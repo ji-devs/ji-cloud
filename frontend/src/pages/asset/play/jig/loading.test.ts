@@ -37,7 +37,6 @@ describe("the requests at load", () => {
     await signIn(OTHER_USER);
     const state = player();
     expect(harness.names()).toEqual([]);
-    expect(harness.env.viewedJig).toHaveBeenCalledWith(JIG_ID);
     await settle();
     expect(harness.names()).toEqual(["withAuth category.Get"]);
     expect(harness.requests[0]?.data).toEqual({ ids: "", scope: "Descendants" });
@@ -49,10 +48,12 @@ describe("the requests at load", () => {
     expect(harness.names().slice(3)).toEqual(["noAuth jig.GetLive"]);
     await harness.answer("jig.GetLive", makeJig(["Memory"]));
     expect(harness.names().slice(4)).toEqual(["withAuth jig.Liked"]);
+    expect(harness.env.viewedJig).not.toHaveBeenCalled();
     expect(state.jig.get()).toBeNull();
     await harness.answer("jig.Liked", { is_liked: true });
     expect(state.jig.get()?.id).toBe(JIG_ID);
     expect(state.jigLiked.get()).toBe(true);
+    expect(harness.env.viewedJig).toHaveBeenCalledWith(JIG_ID);
     expect(harness.names()).toHaveLength(5);
   });
 
@@ -159,7 +160,7 @@ describe("the JIG's settings", () => {
     expect([state.direction.get(), state.scoring.get(), state.dragAssist.get()]).toEqual(["ltr", false, false]);
   });
 
-  it("open the module of the URL, or none when the JIG does not have it", async () => {
+  it("open the module of the URL, or the first when the JIG does not have it", async () => {
     const state = player({}, moduleId(1));
     expect(state.activeModule.get()).toBeNull();
     await loadUpToJig();
@@ -170,7 +171,7 @@ describe("the JIG's settings", () => {
     const other = player({}, moduleId(7));
     await loadUpToJig();
     await harness.answer("jig.GetLive", makeJig(["Cover", "Memory"]));
-    expect(other.activeModule.get()).toBeNull();
+    expect(other.activeModule.get()).toBe(0);
   });
 });
 

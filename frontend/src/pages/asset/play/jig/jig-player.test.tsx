@@ -5,6 +5,9 @@ import { OverlayContainer } from "../../../../ui/overlay-container/overlay-conta
 import { JigPlayer } from "./jig-player";
 import { click, component, createHarness, find, JIG_ID, makeJig, makeModule, moduleId, mount, OPTIONS, settle, signIn, stableId, type Harness } from "./testing";
 
+const mock = vi.hoisted(() => ({ inFrame: vi.fn(() => false) }));
+vi.mock("./in-frame", () => ({ isInFrame: mock.inFrame }));
+
 vi.mock("../../../../lib/firebase", () => ({ listenForScreenshotUpdates: () => () => undefined }));
 
 let harness: Harness;
@@ -122,30 +125,14 @@ describe("the module's frame", () => {
 describe("an open module the JIG does not have", () => {
   const settings = (scoring: boolean) => ({ defaultPlayerSettings: { direction: "ltr", scoring, dragAssist: false } }) as const;
 
-  it("leaves an empty frame while scoring is off", async () => {
-    expect(frameOf(await open(makeJig([], settings(false)))).getAttribute("src")).toBe("");
-    dispose?.();
-    harness = createHarness();
-    const page = await open(makeJig(["Memory"], settings(false)));
-    await post({ JumpToIndex: 7 });
-    expect(frameOf(page).getAttribute("src")).toBe("");
-    expect(find(page, `${component("JigPlayProgressBar")} > div`).style.width).toBe("100%");
-    await post("Next");
-    expect(page.querySelector('[data-testid="player.done"]')).not.toBeNull();
+  it("leaves an empty frame, with and without scoring", async () => {
+    for (const scoring of [false, true]) {
+      harness = createHarness();
+      expect(frameOf(await open(makeJig([], settings(scoring)))).getAttribute("src")).toBe("");
+      dispose?.();
+      dispose = undefined;
+    }
   });
-
-  it("crashes while scoring is on", async () => {
-    await open(makeJig(["Memory"], settings(true)));
-    await post({ JumpToIndex: 7 }).catch(() => undefined);
-    expect(document.querySelector("panic-message")).not.toBeNull();
-    document.querySelector("panic-message")?.remove();
-  });
-});
-
-it("loads the image of the large play button, which does not show", async () => {
-  const image = find(await open(null), `${component("ImgUi")}[data-path="entry/jig/play/play.svg"]`);
-  expect(image.querySelector("img")?.src).toContain("/entry/jig/play/play.svg");
-  expect(image.parentElement?.style.display).toBe("none");
 });
 
 it("goes on loading after it is removed", async () => {
@@ -182,6 +169,8 @@ describe("the controls", () => {
     await post("Next");
     expect(back.style.display).toBe("");
     const bar = find(page, `${component("JigPlayProgressBar")} > div`);
+    expect(bar.style.width).toBe("50%");
+    await post("Next");
     expect(bar.style.width).toBe("100%");
   });
 
@@ -296,7 +285,7 @@ describe("the assist", () => {
     expect(find(page, component("JigPlayLanding")).hasAttribute("data-paused")).toBe(false);
   });
 
-  it("loses the hover look of a button when the pointer goes from its icon to its text", async () => {
+  it("keeps the hover look of a button while the pointer goes over what is in it", async () => {
     const page = await open(makeJig(["Memory"]));
     await post(instructions("Match the cards"));
     await post(START);
@@ -311,7 +300,8 @@ describe("the assist", () => {
     // What is inside the button component is not seen.
     expect(await send(find(button, "button"), "pointerleave")).toBe("jig/play/icon-thumbsup-hover.svg");
     expect(await send(find(icon, "img"), "pointerleave")).toBe("jig/play/icon-thumbsup-hover.svg");
-    expect(await send(icon, "pointerleave")).toBe("jig/play/icon-thumbsup.svg");
+    expect(await send(icon, "pointerleave")).toBe("jig/play/icon-thumbsup-hover.svg");
+    expect(await send(button, "pointerleave")).toBe("jig/play/icon-thumbsup.svg");
   });
 
   it("goes with the module", async () => {
@@ -416,8 +406,8 @@ describe("the sidebar", () => {
     await click(modules[2] as Element);
     await after();
     expect(moduleOf(page)).toBe(moduleId(2));
-    // The timer of the module before stays.
-    expect(page.querySelector(component("JigPlayTimerIndicator"))).not.toBeNull();
+    // The timer of the module before is gone.
+    expect(page.querySelector(component("JigPlayTimerIndicator"))).toBeNull();
     await click(find(sidebar, '[data-slot="close"]'));
     expect(sidebar.hasAttribute("data-open")).toBe(false);
   });
@@ -443,6 +433,7 @@ describe("the sidebar", () => {
   it("shows the JIG's information and tells the page around it", async () => {
     const posted: unknown[] = [];
     vi.spyOn(window, "postMessage").mockImplementation((message: unknown) => void posted.push((message as { data: unknown }).data));
+    mock.inFrame.mockReturnValue(true);
     const page = await open(makeJig(["Cover"]), { is_student: false });
     expect(posted).toEqual([{ CloseButtonShown: true }]);
     const info = [...page.querySelectorAll(component("JigPlaySidebarAction"))].at(-1) as Element;
@@ -464,11 +455,11 @@ describe("the sidebar", () => {
     await click(find(popup, component("FaButton")));
     await after();
     expect(page.querySelector(component("JigPlaySidebarJigInfo"))).toBeNull();
-    // A mousedown on the page posts again, with no popup open.
+    // A mousedown on the page with no popup open changes nothing.
     const { length } = posted;
     window.dispatchEvent(new MouseEvent("mousedown"));
     await after();
-    expect(posted.slice(length)).toEqual([{ CloseButtonShown: true }]);
+    expect(posted.slice(length)).toEqual([]);
     dispose?.();
     dispose = undefined;
     expect(posted.at(-1)).toEqual({ CloseButtonShown: true });

@@ -1,5 +1,5 @@
 // The button that shows a module's assist again, and the assist's popup
-// (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:304-425). An assist that is only a sound has no popup.
+// (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:304-425). An assist that is only a sound has no popup, see hasAssistPopup.
 // Consumers: jig-player. Cases: jig-player.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
@@ -11,8 +11,8 @@ import { ImgUi } from "../../../../ui/img-ui/img-ui";
 import { OverlayTooltipInfo } from "../../../../ui/overlay-tooltip-info/overlay-tooltip-info";
 import { OverlayTooltipNoop } from "../../../../ui/overlay-tooltip-noop/overlay-tooltip-noop";
 import { OverlayHandle } from "../../../../ui/overlay/overlay-handle";
-import { playAssistAudio, showAssist } from "./actions";
-import { isAudioOnly, type JigPlayerState, type PlayModuleAssist } from "./state";
+import { hasAssistPopup, playAssistAudio, showAssist } from "./actions";
+import type { JigPlayerState, PlayModuleAssist } from "./state";
 import { assistText } from "./view";
 
 const STR_REPEAT = "Repeat";
@@ -25,24 +25,14 @@ export interface ModuleAssistProps {
   assist: PlayModuleAssist;
 }
 
-/**
- * Whether the button's listener sees an enter or a leave: its own, and those of its light child, the icon. Neither event
- * is composed, so those of what the two components are made of stayed in their shadow trees.
- */
-function isSeen({ target, currentTarget }: PointerEvent): boolean {
-  return target === currentTarget || (target instanceof HTMLElement && target.dataset["component"] === "ImgUi");
-}
-
 export function ModuleAssist(props: ModuleAssistProps): JSX.Element {
   const { state, assist } = props;
 
   const button = (text: string, icon: string, kind: ButtonRectKind, color: ButtonRectColor, style: JSX.CSSProperties, onClick: () => void): JSX.Element => {
     const hover = createMutable(false);
-    // Legacy behavior: the capture phase also sees the icon's own events, so the hover look is lost when the pointer goes
-    // from the icon to the text (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:364-365,394-395,
-    // PB-T070-play-assist-hover-lost).
+    // The capture phase also sees the enters and leaves of what is in the button, which do not count.
     const setHover = (isOver: boolean) => (event: PointerEvent): void => {
-      if (isSeen(event)) hover.setNeq(isOver);
+      if (event.target === event.currentTarget) hover.setNeq(isOver);
     };
     return (
       <ButtonRect
@@ -64,7 +54,7 @@ export function ModuleAssist(props: ModuleAssistProps): JSX.Element {
   const popup = (target: HTMLElement | undefined): JSX.Element => {
     const placement = { target, marginX: -16, targetAnchor: "br", contentAnchor: "oppositeV", strategy: "track" } as const;
     const close = (): void => showAssist(state, false);
-    if (isAudioOnly(assist)) return <OverlayTooltipNoop {...placement} onClose={close} />;
+    if (!hasAssistPopup(state, assist)) return <OverlayTooltipNoop {...placement} onClose={close} />;
     return (
       <OverlayTooltipInfo
         {...placement}

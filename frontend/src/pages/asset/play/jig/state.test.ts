@@ -20,7 +20,7 @@ it("takes the player's name from the options, else from the hash", () => {
   expect(createJigPlayerState(JIG_ID, null, named, createHarness().env).playersName).toBe("Noa");
 });
 
-it("crashes on a malformed name in the hash", () => {
+it("takes a malformed name in the hash as none", () => {
   window.location.hash = "#players_name=%E0%A4%A";
-  expect(() => withPlayersName(OPTIONS)).toThrow();
+  expect(withPlayersName(OPTIONS).players_name).toBeNull();
 });

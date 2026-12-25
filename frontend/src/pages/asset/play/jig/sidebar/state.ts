@@ -3,9 +3,9 @@
 // Consumers: sidebar and its parts. Cases: sidebar-report.test.tsx, ../jig-player.test.tsx.
 import { postToPlayerPopup } from "../../../../../lib/iframe";
 import type { AgeRange, JigReportType } from "../../../../../contract/index";
-import { unwrapJi } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { Loader } from "../env";
+import { isInFrame } from "../in-frame";
 import type { JigPlayerState } from "../state";
 
 /** Default: the button. Active: the form. Sent: the button and a note. */
@@ -18,8 +18,9 @@ export interface SidebarState {
   readonly reportStatus: Mutable<ReportStatus>;
   reportType: JigReportType | null;
   readonly allAges: Mutable<readonly AgeRange[]>;
-  /** For the ages and the likes; the report uses the player's. */
+  /** For the ages and the likes. */
   readonly loader: Loader;
+  readonly reportLoader: Loader;
 }
 
 export function createSidebarState(player: JigPlayerState): SidebarState {
@@ -31,6 +32,7 @@ export function createSidebarState(player: JigPlayerState): SidebarState {
     reportType: null,
     allAges: createMutable<readonly AgeRange[]>([]),
     loader: player.env.createLoader(),
+    reportLoader: player.env.createLoader(),
   };
 }
 
@@ -42,16 +44,17 @@ export function loadAges(state: SidebarState): void {
   });
 }
 
-/**
- * Sends the report.
- * Legacy behavior: a form without a reason crashes the page, and the report runs on the player's loader, where it
- * cancels a running load (frontend/apps/crates/entry/asset/play/src/jig/sidebar/actions.rs:18-32,
- * PB-Q-asset-play-10).
- */
+/** Opens the report's form, in which no reason is chosen. */
+export function openReport(state: SidebarState): void {
+  state.reportType = null;
+  state.reportStatus.set("Active");
+}
+
+/** Sends the report; the form sees to it that a reason is chosen. */
 export function sendReport(state: SidebarState): void {
-  const { player } = state;
-  player.loader.load(async (run, client) => {
-    const reportType = unwrapJi(state.reportType);
+  const { player, reportType } = state;
+  if (reportType === null) return;
+  state.reportLoader.load(async (run, client) => {
     const answer = await run(client.withAuth("jig.report.Create", { jig_id: player.jigId }, { reportType }));
     if (answer.ok) state.reportStatus.set("Sent");
   });
@@ -73,7 +76,7 @@ export function toggleLike(state: SidebarState): void {
 
 /** Tells the page around the player whether to show its close button, which would lie over the info popup. */
 export function postCloseButtonShown(shown: boolean): void {
-  postToPlayerPopup({ CloseButtonShown: shown });
+  if (isInFrame()) postToPlayerPopup({ CloseButtonShown: shown });
 }
 
 /** External contract: the event and property names are read in the analytics. Nothing is sent before the JIG has loaded. */

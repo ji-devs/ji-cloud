@@ -32,11 +32,9 @@ export function UnitPopup(props: UnitPopupProps): JSX.Element {
     const unit = unitAt(course, at);
     return { name: unit.displayName, fullDescription: unit.description, description: shortDescription(unit.description) };
   });
-  // Legacy behavior: Play of a course without units crashes, and the window then has nothing but its X
-  // (frontend/apps/crates/entry/asset/play/src/course/actions.rs:52, PB-Q-asset-play-31).
-  const hasUnits = course.courseData.units.length > 0;
   const infoShown = createMutable(false);
-  const isFullScreen = createMutable(false);
+  // The page stays in full screen from one unit to the next.
+  const isFullScreen = createMutable(document.fullscreenElement !== null);
   onWindowCapture("fullscreenchange", () => isFullScreen.set(document.fullscreenElement !== null));
   const toggleFullScreen = (): void => {
     if (isFullScreen.get()) void document.exitFullscreen();
@@ -70,26 +68,22 @@ export function UnitPopup(props: UnitPopupProps): JSX.Element {
           <Show when={infoShown.signal()}>
             <UnitInfo text={emitted(text)} onClose={() => infoShown.set(false)} />
           </Show>
-          <Show when={hasUnits}>
-            <FaButton
-              icon={isFullScreen.signal() ? "fa-light fa-arrows-minimize" : "fa-light fa-arrows-maximize"}
-              host={{ class: [styles["faButton"], styles["fullscreenButton"]], ref: onCapture("click", toggleFullScreen) }}
-            />
-          </Show>
+          <FaButton
+            icon={isFullScreen.signal() ? "fa-light fa-arrows-minimize" : "fa-light fa-arrows-maximize"}
+            host={{ class: [styles["faButton"], styles["fullscreenButton"]], ref: onCapture("click", toggleFullScreen) }}
+          />
         </div>
-        <Show when={hasUnits}>
-          <div class={styles["bottomBar"]}>
-            <FaButton
-              icon="fa-light fa-chevron-left"
-              host={{ class: [styles["faButton"], styles["back"]], hidden: at === 0, ref: onCapture("click", () => previousUnit(state)) }}
-            />
-            <UnitButtons state={state} course={course} />
-            <FaButton
-              icon="fa-light fa-chevron-right"
-              host={{ class: [styles["faButton"], styles["forward"]], hidden: at >= lastUnit(course), ref: onCapture("click", () => nextUnit(state, course)) }}
-            />
-          </div>
-        </Show>
+        <div class={styles["bottomBar"]}>
+          <FaButton
+            icon="fa-light fa-chevron-left"
+            host={{ class: [styles["faButton"], styles["back"]], hidden: at === 0, ref: onCapture("click", () => previousUnit(state)) }}
+          />
+          <UnitButtons state={state} course={course} />
+          <FaButton
+            icon="fa-light fa-chevron-right"
+            host={{ class: [styles["faButton"], styles["forward"]], hidden: at >= lastUnit(course), ref: onCapture("click", () => nextUnit(state, course)) }}
+          />
+        </div>
         <FaButton icon="fa-light fa-xmark" host={{ class: [styles["faButton"], styles["close"]], ref: onCapture("click", () => closeUnit(state)) }} />
       </main>
     </dialog>
@@ -130,8 +124,7 @@ interface UnitText {
   readonly fullDescription: string;
 }
 
-// Legacy behavior: the old element name was not defined, so this is an inline element that only the class styles
-// (frontend/apps/crates/entry/asset/play/src/course/player_popup/dom.rs:229-253, PB-AUD-007, PB-Q-asset-play-30).
+/** The whole description of the unit, beside its short one. */
 function UnitInfo(props: { text: UnitText | undefined; onClose: () => void }): JSX.Element {
   return (
     <span class={styles["popupInfo"]} data-testid="player.unitInfo">

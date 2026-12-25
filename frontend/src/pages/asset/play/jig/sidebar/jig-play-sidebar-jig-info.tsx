@@ -27,7 +27,7 @@ export interface JigPlaySidebarJigInfoProps {
   author?: string | undefined;
   publishedAt?: string | undefined;
   description?: string | undefined;
-  /** The author's page. */
+  /** The author's page; without it the name is no link. */
   href?: string | undefined;
   target?: string | undefined;
   /** In its own data-slot "close". */
@@ -55,7 +55,7 @@ export function JigPlaySidebarJigInfo(props: JigPlaySidebarJigInfoProps): JSX.El
         authorLine={
           <h4 class={styles["subheading"]} data-slot="author-line">
             <div class={styles["authorPublished"]}>
-              <a class={styles["authorLink"]} href={props.href ?? ""} target={props.target ?? ""}>
+              <a class={styles["authorLink"]} href={props.href} target={props.href === undefined ? undefined : props.target}>
                 <div class={styles["author"]}>
                   <Show when={props.byJiTeam === true}>
                     <ImgUi path="entry/home/search-results/ji-logo-blue.svg" />
