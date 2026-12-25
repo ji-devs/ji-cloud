@@ -14,6 +14,9 @@ import type { Interval, PlanPrice } from "./prices";
 /** Up to ten teachers. */
 const DEFAULT_SCHOOL_LEVEL = 1;
 
+/** What was chosen stays when Back or Forward makes the page anew. */
+const chosen = { interval: createMutable<Interval>("annually"), schoolLevel: createMutable(DEFAULT_SCHOOL_LEVEL) };
+
 export interface PricingState {
   readonly route: Mutable<HomePricingRoute>;
   readonly config: Mutable<PricingConfig>;
@@ -30,8 +33,7 @@ export function createPricingState(route: HomePricingRoute): PricingState {
     route: createMutable(route),
     config: createMutable(DEFAULT_PRICING_CONFIG),
     configPending: createMutable(true),
-    interval: createMutable<Interval>("annually"),
-    schoolLevel: createMutable(DEFAULT_SCHOOL_LEVEL),
+    ...chosen,
     loader: createAsyncLoader(),
   };
 }

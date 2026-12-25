@@ -24,6 +24,9 @@ const STR_ALL_AGES = "All ages";
 const STR_SEARCH = "Search";
 const STR_WHAT_ARE_YOU_LOOKING_FOR = "What are you looking for?";
 
+/** The API refuses very long ones. */
+const MAX_QUERY_LENGTH = 200;
+
 export interface AssetSearchBarProps {
   /** Read once. */
   selected: SearchSelected;
@@ -46,6 +49,7 @@ export function AssetSearchBar(props: AssetSearchBarProps): JSX.Element {
         <div class={styles["bar"]}>
           <input
             data-slot="query"
+            maxlength={MAX_QUERY_LENGTH}
             placeholder={STR_WHAT_ARE_YOU_LOOKING_FOR}
             defaultValue={selected.query.get()}
             ref={[(element) => (input = element), readQuery]}

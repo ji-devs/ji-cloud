@@ -6,6 +6,7 @@
 // The old state also made quick searches, news and testimonials that no page showed (home/state/mod.rs, PB-Q-home-02).
 import type { AffiliationId, Asset, AssetId, CategoryId, JigResponse, JigSearchQuery, PlaylistResponse, PublicUser, SearchQueryParams, UserId, UserProfile } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
+import { JIG_LANGUAGES } from "../../../lib/languages";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 import { createSearchSelected, jigSearchQuery, type SearchSelected } from "../../../ui/asset-search-bar/search-selected";
 
@@ -76,7 +77,8 @@ export function createHomeSearchSelected(params: SearchQueryParams | null): Home
   const selected = createSearchSelected();
   if (params !== null) {
     selected.ageRanges.set(new Set(params.age_ranges));
-    selected.language.set(params.language);
+    // A language the site does not have finds nothing, and the bar would say "All languages".
+    if (JIG_LANGUAGES.some(({ code }) => code === params.language)) selected.language.set(params.language);
     selected.query.set(params.q);
     selected.ratedOnly.set(params.is_rated ?? false);
   }

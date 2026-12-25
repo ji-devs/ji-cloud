@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HomePricingRoute } from "../../../contract/index";
 import { byText, click, component, get, mount, unmountAll } from "../../../ui/overlay/testing";
 import { Pricing } from "./pricing";
+import { createPricingState } from "./state";
 
 const mock = vi.hoisted(() => ({ crash: vi.fn(), toast: vi.fn() }));
 vi.mock("../../../ui/toasts/toasts", async (original) => ({ ...(await original<object>()), error: mock.toast }));
@@ -35,6 +36,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   unmountAll();
+  // The choices outlive the page.
+  const state = createPricingState("Individual");
+  state.interval.set("annually");
+  state.schoolLevel.set(1);
   window.history.replaceState(null, "", "/");
 });
 
