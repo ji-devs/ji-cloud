@@ -1,16 +1,18 @@
 // The state of the school's page set-up (frontend/apps/crates/entry/user/src/school_end/state.rs).
-import type { SchoolId } from "../../../contract/index";
+import type { School, SchoolId } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 import { trim } from "../../../lib/trim";
 
-/** Legacy behavior: the fields start empty, whatever the school already has (school_end/state.rs:20-26, PB-Q-user-account-38). */
+/** A field is undefined until it is changed: it then shows what is saved, and saving leaves it alone. */
 export interface SchoolEndState {
   readonly schoolId: SchoolId;
   readonly loader: AsyncLoader;
-  readonly organizationType: Mutable<string | null>;
-  readonly website: Mutable<string | null>;
-  readonly description: Mutable<string | null>;
+  readonly saved: Mutable<School | null>;
+  readonly organizationType: Mutable<string | null | undefined>;
+  readonly website: Mutable<string | null | undefined>;
+  readonly description: Mutable<string | null | undefined>;
+  /** A new logo; without one the saved logo stays. */
   readonly profileImage: Mutable<File | null>;
 }
 
@@ -18,9 +20,10 @@ export function createSchoolEndState(schoolId: SchoolId): SchoolEndState {
   return {
     schoolId,
     loader: createAsyncLoader(),
-    organizationType: createMutable<string | null>(null),
-    website: createMutable<string | null>(null),
-    description: createMutable<string | null>(null),
+    saved: createMutable<School | null>(null),
+    organizationType: createMutable<string | null | undefined>(undefined),
+    website: createMutable<string | null | undefined>(undefined),
+    description: createMutable<string | null | undefined>(undefined),
     profileImage: createMutable<File | null>(null),
   };
 }
@@ -28,4 +31,14 @@ export function createSchoolEndState(schoolId: SchoolId): SchoolEndState {
 /** A text of white space alone counts as none; any other is kept as typed. */
 export function stringToOption(text: string): string | null {
   return trim(text) === "" ? null : text;
+}
+
+/** What a field shows. */
+export function shownText(state: SchoolEndState, field: "website" | "description"): string {
+  const changed = state[field].signal();
+  return (changed === undefined ? state.saved.signal()?.[field] : changed) ?? "";
+}
+
+export function shownOrganizationType(state: SchoolEndState): string {
+  return state.organizationType.signal() ?? state.saved.signal()?.organization_type ?? "";
 }

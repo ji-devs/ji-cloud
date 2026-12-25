@@ -1,27 +1,44 @@
 // Saving the school's page (frontend/apps/crates/entry/user/src/school_end/actions.rs).
 // Cases: school-end.test.tsx.
-import { unwrapOkJi } from "../../../lib/crash";
+import type { UpdateSchoolAccountRequest } from "../../../contract/index";
 import { uploadUserImage } from "../../../lib/image-upload";
 import { goToUrl, routeToString } from "../../../lib/routes";
+import { toastOnAccountErr } from "../../../ui/payment-toasts/payment-toasts";
+import { error } from "../../../ui/toasts/toasts";
 import type { SchoolEndState } from "./state";
 
-/**
- * Uploads the logo, then saves all four fields. Legacy behavior: an empty one is sent as null and clears what the school had
- * (school_end/actions.rs:31-36, PB-Q-user-account-38); a failure is a crash without a message (PB-Q-user-account-37).
- */
+const STR_IMAGE_FAILED = "Your image could not be uploaded. Please try again.";
+
+/** What the school has already, for the fields. */
+export function loadSchool(state: SchoolEndState): void {
+  state.loader.load(async (run, client) => {
+    const answer = toastOnAccountErr(await run(client.withAuth("account.GetSchoolAccount", { school_id: state.schoolId })));
+    if (answer.ok) state.saved.set(answer.value.school);
+  });
+}
+
+/** Uploads a new logo, then saves the fields that were changed. */
 export function save(state: SchoolEndState): void {
   state.loader.load(async (run, client) => {
+    const changes: UpdateSchoolAccountRequest = {};
+    const [description, website, organizationType] = [state.description.get(), state.website.get(), state.organizationType.get()];
+    if (description !== undefined) changes.description = description;
+    if (website !== undefined) changes.website = website;
+    if (organizationType !== undefined) changes.organization_type = organizationType;
     const logo = state.profileImage.get();
-    const imageId = logo === null ? null : unwrapOkJi(await run(uploadUserImage("UserProfile", logo, null, client)));
-    unwrapOkJi(
-      await run(
-        client.withAuth(
-          "account.UpdateSchoolAccount",
-          { school_id: state.schoolId },
-          { description: state.description.get(), profile_image: imageId, website: state.website.get(), organization_type: state.organizationType.get() },
-        ),
-      ),
-    );
+    if (logo !== null) {
+      const image = await run(uploadUserImage("UserProfile", logo, null, client));
+      if (!image.ok) {
+        // A picture that is too large has its own message.
+        if (image.error !== "TooLarge") error(STR_IMAGE_FAILED);
+        return;
+      }
+      changes.profile_image = image.value;
+    }
+    if (Object.keys(changes).length > 0) {
+      const saved = toastOnAccountErr(await run(client.withAuth("account.UpdateSchoolAccount", { school_id: state.schoolId }, changes)));
+      if (!saved.ok) return;
+    }
     goToWelcome();
   });
 }
