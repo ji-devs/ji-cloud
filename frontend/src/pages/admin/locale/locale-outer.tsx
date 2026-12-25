@@ -1,6 +1,5 @@
 // The localization table with its bundles, "Add a text", the columns dialog and the rows
-// (admin/src/locale/components/locale_outer.rs, elements/src/entry/admin/locale/landing.ts). Consumer: locale.tsx, which never
-// gets to show it (PB-Q-admin-media-37). Cases: locale.test.tsx.
+// (admin/src/locale/components/locale_outer.rs, elements/src/entry/admin/locale/landing.ts). Consumer: locale.tsx. Cases: locale.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { openDialog } from "../../../lib/dialog";
@@ -27,7 +26,7 @@ export function LocaleOuter(props: { state: LocaleState }): JSX.Element {
   const rows = routedMemo(() => (emitted(sorted) ?? []).filter((entry) => isVisible(state, entry)));
   return (
     <span>
-      <span data-component="LocalePage" class={styles["page"]} data-order={state.sort.signal().order} data-saving={state.savingLoader.isLoading()}>
+      <span data-component="LocalePage" class={styles["page"]} data-order={state.sort.signal().order} data-saving={state.tasks.isRunning()}>
         <div class={styles["savingIndicator"]} />
         <select multiple ref={(element) => { onCapture("change", () => changeBundles(state, element))(element); }}>
           <For each={state.bundles.get()}>{({ bundle: { id, name }, isVisible: selected }) => <Choice value={id} selected={selected} text={name} />}</For>

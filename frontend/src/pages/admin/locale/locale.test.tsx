@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Entry } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
-import { bodyOf, hasCrashed, isLoading, partOf, textOf, textsOf, type, uuid } from "../images/testing";
+import { bodyOf, isLoading, lastToast, partOf, textOf, textsOf, type, uuid } from "../images/testing";
 import { buttonOf, choose, cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../users/testing";
 import { sortedEntries } from "./actions";
 import { LocalePage } from "./locale";
@@ -48,6 +48,7 @@ afterEach(() => {
 async function open(entries: readonly Entry[]): Promise<LocaleState> {
   server.answers[`GET ${ENTRY}`] = { list: entries };
   const state = await loadLocaleState(api);
+  if (state === null) throw new Error("no state");
   mount(() => <LocaleOuter state={state} />);
   await settle();
   return state;
@@ -66,25 +67,28 @@ async function filter(select: HTMLSelectElement, chosen: readonly string[]): Pro
   await settle();
 }
 
-it("the page: the cover for good, and no request", async () => {
+it("the page loads its table, and says when it cannot", async () => {
   mount(() => <LocalePage />);
+  expect(isLoading()).toBe(true);
   await settle();
-  expect([isLoading(), takeSent(server), document.querySelector('[data-component="LocalePage"]')]).toEqual([true, [], null]);
+  server.answers[`GET ${ENTRY}`] = { list: [makeEntry(1)] };
+  await press(buttonOf("Try again"));
+  expect([isLoading(), ids()]).toEqual([false, ["1"]]);
 });
 
-it("the table asks for bundles, item kinds and texts, and lists the texts from last to first", async () => {
+it("the table asks for bundles, item kinds and texts, and lists the texts in order", async () => {
   await open([makeEntry(1, { itemKindId: BUTTON }), makeEntry(2, { itemKindId: TITLE }), makeEntry(3)]);
   expect(takeSent(server)).toEqual(["GET /v1/locale/bundle", "GET /v1/locale/item-kind", `GET ${ENTRY}?bundles=${WEB}%2C${APP}`]);
-  expect([ids(), textsOf("[data-header]").length, rows().map((row) => row.hasAttribute("data-even"))]).toEqual([["2", "1", "3"], 11, [false, true, false]]);
+  expect([ids(), textsOf("[data-header]").length, rows().map((row) => row.hasAttribute("data-even"))]).toEqual([["3", "1", "2"], 11, [false, true, false]]);
   await sort("Item Kind");
-  expect([ids(), partOf("LocalePage").getAttribute("data-order")]).toEqual([["3", "1", "2"], "desc"]);
+  expect([ids(), partOf("LocalePage").getAttribute("data-order")]).toEqual([["2", "1", "3"], "desc"]);
   await sort("English");
-  expect([ids(), partOf("LocalePage").getAttribute("data-order")]).toEqual([["3", "2", "1"], "asc"]);
+  expect([ids(), partOf("LocalePage").getAttribute("data-order")]).toEqual([["1", "2", "3"], "asc"]);
 });
 
 it("no section comes before an empty one", async () => {
   const state = await open([makeEntry(1, { section: "" }), makeEntry(2, { section: null }), makeEntry(3, { section: "A" })]);
-  state.sort.set({ column: "Section", order: "desc" });
+  state.sort.set({ column: "Section", order: "asc" });
   await settle();
   expect(sortedEntries(state).map(({ id }) => id)).toEqual([2, 1, 3]);
 });
@@ -94,14 +98,14 @@ it("the filters of section, item kind and status work together", async () => {
   const select = (column: string): HTMLSelectElement => get("select", HTMLSelectElement, header(column));
   expect([...select("Section").options].map(({ text, selected }) => [text, selected])).toEqual([["Away", true], ["Home", true]]);
   await filter(select("Section"), ["Home"]);
-  expect(ids()).toEqual(["2", "3"]);
+  expect(ids()).toEqual(["3", "2"]);
   await filter(select("Item Kind"), ["button", "title"]);
   expect(ids()).toEqual(["2"]);
   await filter(select("Status"), ["Approved", "Discuss"]);
   expect(ids()).toEqual([]);
 });
 
-it("each change of a row saves all of it", async () => {
+it("each field that is left saves the whole row", async () => {
   await open([makeEntry(1, { section: null, itemKindId: BUTTON })]);
   server.answers[`PATCH ${ENTRY}/1`] = null;
   takeSent(server);
@@ -112,13 +116,13 @@ it("each change of a row saves all of it", async () => {
     expect(sent.length).toBe(1);
     return bodyOf(sent[0]);
   };
-  type(get("textarea", HTMLTextAreaElement, cell(0, "English")), "Hello");
+  type(get("textarea", HTMLTextAreaElement, cell(0, "English")), "Hello", true);
   expect(await saved()).toEqual({ ...all, english: "Hello" });
   const link = get("input", HTMLInputElement, cell(0, "Zeplin Reference"));
-  type(link, "zeplin");
-  expect(await saved()).toEqual({ ...all, english: "Hello" });
-  expect(link.value).toBe("zeplin");
-  type(link, "https://zeplin.test");
+  type(link, "zeplin", true);
+  await settle();
+  expect([takeSent(server), link.value]).toEqual([[], "zeplin"]);
+  type(link, "https://zeplin.test", true);
   expect(await saved()).toEqual({ ...all, english: "Hello", zeplinReference: "https://zeplin.test/" });
   expect(link.value).toBe("https://zeplin.test");
   expect(get("a", HTMLAnchorElement, cell(0, "Zeplin Reference")).textContent).toBe("https://zeplin.test/");
@@ -127,9 +131,11 @@ it("each change of a row saves all of it", async () => {
   await choose(get("select", HTMLSelectElement, cell(0, "Status")), "On Hold");
   expect(await saved()).toMatchObject({ status: "onHold" });
   const kind = get("select", HTMLSelectElement, cell(0, "Item Kind"));
-  kind.value = "";
+  // A kind can be changed but not taken away.
+  expect([...kind.options].map(({ text }) => text)).toEqual(["button", "title"]);
+  kind.value = TITLE;
   kind.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  expect(await saved()).not.toHaveProperty("itemKindId");
+  expect(await saved()).toMatchObject({ itemKindId: TITLE });
 });
 
 it("a new section is one to filter by once its field is left", async () => {
@@ -145,17 +151,17 @@ it("adds, clones and deletes a text", async () => {
   server.answers[`POST ${ENTRY}`] = { id: 5 };
   takeSent(server);
   await press(buttonOf("Clone"));
-  expect([bodyOf(takeSent(server)[0]), ids()]).toEqual([expect.objectContaining({ itemKindId: null, zeplinReference: "https://a.test/" }), ["1", "5"]]);
+  expect([bodyOf(takeSent(server)[0]), ids()]).toEqual([expect.objectContaining({ itemKindId: BUTTON, zeplinReference: "https://a.test/" }), ["1", "5"]]);
   expect(get("select", HTMLSelectElement, cell(1, "Item Kind")).value).toBe(BUTTON);
   server.answers[`DELETE ${ENTRY}/1`] = null;
   await press(buttonOf("Delete", rows()[0]));
   expect([takeSent(server), ids()]).toEqual([[`DELETE ${ENTRY}/1`], ["5"]]);
   server.answers[`POST ${ENTRY}`] = { id: 6 };
   await press(buttonOf("Add a text"));
-  expect(bodyOf(takeSent(server)[0])).toMatchObject({ bundleId: WEB, status: "approved", inElement: true });
-  expect([ids(), get("select", HTMLSelectElement, cell(1, "Status")).value]).toEqual([["5", "6"], "Discuss"]);
+  expect(bodyOf(takeSent(server)[0])).toMatchObject({ bundleId: WEB, status: "discuss", inElement: false });
+  expect([ids(), get("select", HTMLSelectElement, cell(1, "Status")).value]).toEqual([["6", "5"], "Approved"]);
   await press(buttonOf("Delete", rows()[1]));
-  expect(hasCrashed()).toBe(true);
+  expect([ids(), lastToast()]).toEqual([["6", "5"], "Error when communicating with server"]);
 });
 
 it("the bundles that are chosen are asked for", async () => {

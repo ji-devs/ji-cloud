@@ -1,17 +1,19 @@
-// One text of the localization table: a cell for each visible column, and a save on every change
+// One text of the localization table: a cell for each visible column, and a save once a field is left
 // (admin/src/locale/components/entry_row.rs, elements/src/entry/admin/locale/{locale-cell,locale-hover-link,
 // locale-actions-wrapper}.ts). A cell takes the values of the text when it is made. Consumer: locale-outer.tsx. Cases:
 // locale.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { onCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
+import { error } from "../../../ui/toasts/toasts";
 import { cloneEntry, regenerateSectionFilter, removeEntry, saveEntry, statusOf } from "./actions";
 import { Choice } from "./choice";
 import styles from "./entry-row.module.css";
 import { LocaleRow } from "./locale-row";
 import { parseUrl, STATUSES, STR_STATUSES, type Column, type DisplayableEntry, type LocaleState } from "./state";
 
+const STR_NO_ADDRESS = "This isn’t a whole address, so it wasn’t saved. It starts with https://";
 const STR_CLONE = "Clone";
 const STR_DELETE = "Delete";
 
@@ -32,7 +34,7 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
   const onText = (type: "input" | "change", take: (text: string) => void) => (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): void => {
     onCapture(type, () => take(element.value))(element);
   };
-  const area = (text: string, take: (text: string) => void): JSX.Element => <textarea ref={onText("input", take)}>{text}</textarea>;
+  const area = (text: string, take: (text: string) => void): JSX.Element => <textarea ref={onText("change", take)}>{text}</textarea>;
   const box = (isOn: boolean, take: (isOn: boolean) => void): JSX.Element => (
     <input type="checkbox" ref={(element) => { element.checked = isOn; onCapture("change", () => take(element.checked))(element); }} />
   );
@@ -41,18 +43,20 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
       case "ID":
         return <input value={entry.id} readonly />;
       case "Section":
-        // Legacy behavior: no list has the id "sections" (locale/components/entry_row.rs:67, PB-Q-admin-media-42).
         return (
           <input
             value={entry.section ?? ""}
-            list="sections"
-            ref={[onText("input", (section) => change({ section })), onCapture("change", () => regenerateSectionFilter(state))]}
+            ref={onText("change", (section) => {
+              change({ section });
+              regenerateSectionFilter(state);
+            })}
           />
         );
       case "Item Kind":
         return (
           <select ref={onText("input", (id) => change({ itemKindId: id === "" ? null : id }))}>
-            <Choice value="" selected={entry.itemKindId === null} />
+            {/* The server cannot take a kind away again. */}
+            <Show when={entry.itemKindId === null}><Choice value="" selected /></Show>
             <For each={state.itemKinds}>{({ id, name }) => <Choice value={id} selected={entry.itemKindId === id} text={name} />}</For>
           </select>
         );
@@ -67,7 +71,6 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
           </select>
         );
       case "Zeplin Reference":
-        // Legacy behavior: an address that is not whole yet is saved as none (entry_row.rs:193-203, PB-Q-admin-media-41).
         return (
           <span class={styles["hoverLink"]}>
             <a class={styles["link"]} href={entry.zeplinReference.signal() ?? ""}>{entry.zeplinReference.signal()}</a>
@@ -77,8 +80,13 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
               ref={(element) => {
                 // Not a `value=`: that is written again with each change of the link beside it, over what is typed.
                 element.value = entry.zeplinReference.get() ?? "";
-                onText("input", (text) => {
-                  entry.zeplinReference.set(parseUrl(text));
+                onText("change", (text) => {
+                  const address = parseUrl(text);
+                  if (address === null && text.trim() !== "") {
+                    error(STR_NO_ADDRESS);
+                    return;
+                  }
+                  entry.zeplinReference.set(address);
                   saveEntry(state, entry);
                 })(element);
               }}
@@ -86,7 +94,7 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
           </span>
         );
       case "Comments":
-        return <input value={entry.comments} ref={onText("input", (comments) => change({ comments }))} />;
+        return <input value={entry.comments} ref={onText("change", (comments) => change({ comments }))} />;
       case "App":
         return box(entry.inApp, (inApp) => change({ inApp }));
       case "Element":
