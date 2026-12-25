@@ -6026,7 +6026,7 @@ export const urls = [
           ],
         },
       },
-      url: "/user/subscribe-1/school-level-1-annually?promo=A B",
+      url: "/user/subscribe-1/school-level-1-annually?promo=A%20B",
     },
   },
   {

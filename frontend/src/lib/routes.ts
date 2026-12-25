@@ -1243,9 +1243,7 @@ function devToString(route: DevRoute): string {
 }
 
 function promoSuffix(promo: string | null): string {
-  // Legacy behavior: the promo code is appended unencoded (frontend/apps/crates/utils/src/routes.rs:1021-1039,
-  // PB-Q-user-account-43).
-  return promo === null ? "" : `?promo=${promo}`;
+  return promo === null ? "" : `?promo=${encodeURIComponent(promo)}`;
 }
 
 function userToString(route: UserRoute): string {
