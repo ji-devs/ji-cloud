@@ -9,7 +9,6 @@ import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import { OverlayContainer } from "../../../../../../ui/overlay-container/overlay-container";
 import { Backgrounds } from "../../../../../systems/backgrounds/backgrounds";
-import { checkStickersShown } from "../../../../../systems/stickers/embed/shown-host";
 import { EDITOR_EMBED_TAGS } from "../../../../../systems/stickers/embed/tags";
 import { stickersToRaw } from "../../../../../systems/stickers/state";
 import { Stickers } from "../../../../../systems/stickers/stickers";
@@ -42,14 +41,8 @@ function TracePhase(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
   // Legacy behavior: edit/src/base/main/dom.rs:38-39 (PB-Q-tapping-board-19): as they are when the step opens.
   const [stickers, themeId] = [stickersToRaw(base.stickers), base.themeId.get()];
-  // Legacy behavior: edit/src/base/main/dom.rs:41-52 (PB-Q-shared-board-508): a sticker that cannot be shown is one crash of the
-  // whole view, so no sticker and no area appears.
-  const canShow = routedMemo(() => {
-    checkStickersShown(stickers);
-    return true;
-  });
   return (
-    <Show when={emitted(canShow)}>
+    <>
       <StickersRaw stickers={stickers} themeId={themeId} embedTags={EDITOR_EMBED_TAGS} />
       <TracesEdit state={base.traces} />
       <OverlayContainer>
@@ -61,7 +54,7 @@ function TracePhase(props: MainProps): JSX.Element {
           )}
         </For>
       </OverlayContainer>
-    </Show>
+    </>
   );
 }
 

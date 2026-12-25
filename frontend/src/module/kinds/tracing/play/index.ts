@@ -4,7 +4,6 @@
 // Cases: debug.test.ts, base/base.test.tsx.
 import type { PlayKind } from "../../../shell/play/entry/state";
 import { startPlayer } from "../../../shell/play/kind/start";
-import { checkStickersShown } from "../../../systems/stickers/embed/shown-host";
 import { tracingBody, type RawData, type Step } from "../body";
 import { TracingView } from "./base/base";
 import { createBase, type Base } from "./base/state";
@@ -21,9 +20,6 @@ export const tracingPlay: PlayKind<RawData, null, Step, Base> = {
   },
   decodeRaw,
   initFromRaw: createBase,
-  // Legacy behavior: play/src/base/dom.rs:12-28 (PB-Q-shared-board-508): a sticker that cannot be shown is a crash while the
-  // view is made, so nothing of the player appears.
-  checkRender: (base) => checkStickersShown(base.stickers),
   View: TracingView,
 };
 

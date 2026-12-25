@@ -18,16 +18,14 @@ const VALID: readonly [EmbedHostKind, string, string][] = [
   ["Youtube", "<iframe width='560' src='https://www.youtube.com/embed/UQosz5VNsjY?start=58'></iframe>", "UQosz5VNsjY"],
   ["Youtube", "https://www.youtube.com/embed/UQosz5VNsjY", "UQosz5VNsjY"],
   ["Youtube", "UQosz5VNsjY", "UQosz5VNsjY"],
-  ["Youtube", "UQosz|VNsjY", "UQosz|VNsjY"],
   ["Youtube", "https://www.youtube.com/watch?app=desktop&feature=youtu.be&v=7BvLp4VdW1A", "7BvLp4VdW1A"],
-  ["Youtube", "https://m.youtube.com/watch?v=0op1YgeiDl8-", "0op1YgeiDl8-"],
+  ["Youtube", "https://m.youtube.com/watch?v=0op1YgeiDl8", "0op1YgeiDl8"],
   ["Youtube", "חשבון פשוטhttps://www.youtube.com/watch?v=lgZtuGgAZvo", "lgZtuGgAZvo"],
   ["Vimeo", "https://vimeo.com/317852618", "317852618"],
   ["Vimeo", "https://vimeo.com/317852618#t=60s", "317852618"],
   ["Vimeo", '<iframe src="https://player.vimeo.com/video/317852618?h=7b3f53e9a8" width="640"></iframe>\n<p><a href="https://vimeo.com/1">x</a></p>', "317852618"],
   ["Vimeo", "https://player.vimeo.com/video/317852618?h=7b3f53e9a8", "317852618"],
   ["Vimeo", "317852618", "317852618"],
-  ["Vimeo", "https://www.youtube.com/watch?v=UQosz5VNsjY&t=1", "UQosz5VNsjY"],
   ["GoogleDoc", `<iframe src="https://docs.google.com/document/d/e/${DOC}/pub?embedded=true"></iframe>`, DOC],
   ["GoogleDoc", `https://docs.google.com/document/d/e/${DOC}/pub`, DOC],
   ["GoogleDoc", DOC, DOC],
@@ -45,11 +43,19 @@ const VALID: readonly [EmbedHostKind, string, string][] = [
   ["Puzzel", `https://www.puzzel.com/card/${CARD}`, CARD],
   ["Sutori", `https://docs.google.com/spreadsheets/d/e/${SHEET}/pubhtml`, SHEET],
 ];
+/** Not taken any more, but saved before: still read. */
+const SAVED: readonly [EmbedHostKind, string, string][] = [
+  ["Youtube", "UQosz|VNsjY", "UQosz|VNsjY"],
+  ["Youtube", "https://m.youtube.com/watch?v=0op1YgeiDl8-", "0op1YgeiDl8-"],
+  ["Vimeo", "https://www.youtube.com/watch?v=UQosz5VNsjY&t=1", "UQosz5VNsjY"],
+  ["Thinglink", "146000643305452339|", "146000643305452339|"],
+];
 const INVALID: readonly [EmbedHostKind, string][] = [
   ["Youtube", ""],
   ["Youtube", "UQosz5VNsj"],
   ["Youtube", "https://youtu.be/UQosz5"],
   ["Youtube", "https://www.youtube.com/watch?x=1"],
+  ["Youtube", "https://www.youtube.com/watch?v"],
   ["Youtube", "https://www.youtube.com/watch?v=UQoszאבגVN"],
   ["Vimeo", "https://vimeo.com/channels"],
   ["GoogleDoc", `https://docs.google.com/document/d/${DOC}/edit`],
@@ -68,6 +74,10 @@ describe("links", () => {
   });
   it.each(INVALID)("%s refuses %s", (kind, text) => {
     expect(EMBED_URL_PARSERS[kind].tryParse(text).ok).toBe(false);
+  });
+  it.each(SAVED)("%s reads the saved %s, but takes no new one", (kind, text, id) => {
+    expect(EMBED_URL_PARSERS[kind].tryParse(text).ok).toBe(false);
+    expect(EMBED_URL_PARSERS[kind].findId(text)).toBe(id);
   });
   it("crashes on a saved link without an id, with the host's message", () => {
     expect(() => EMBED_URL_PARSERS.Youtube.getId("x")).toThrow();
@@ -98,15 +108,15 @@ it("is complete once it has a link, and shares its options with the partial form
   expect(full.ok && embedHostToRaw(full.value)).toEqual({ Youtube: { ...video, url: "b", muted: true } });
 });
 
-it("takes over the options although the link is missing, but not the link", () => {
+it("takes over nothing while the link is missing", () => {
   const host = embedHostFromRaw({ Youtube: video });
   if (host.kind !== "Youtube") throw new Error("not YouTube");
   const partial = newPartialVideoEmbed();
   expect(updateVideoFromPartial(host.embed, partial).ok).toBe(false);
-  expect(embedHostToRaw(host)).toEqual({ Youtube: { url: "a", start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null } });
+  expect(embedHostToRaw(host)).toEqual({ Youtube: video });
   partial.url.set("b");
   expect(updateVideoFromPartial(host.embed, partial).ok).toBe(true);
-  expect(host.embed.url.get()).toBe("b");
+  expect(embedHostToRaw(host)).toEqual({ Youtube: { url: "b", start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null } });
   const page = embedHostFromRaw({ Sutori: { url: "a" } } satisfies EmbedHost);
   if (page.kind !== "Sutori") throw new Error("not Sutori");
   expect(updateUrlFromPartial(page.embed, newPartialUrlEmbed()).ok).toBe(false);

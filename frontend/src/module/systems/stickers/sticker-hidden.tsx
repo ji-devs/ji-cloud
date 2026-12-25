@@ -15,14 +15,11 @@ import { AnimationsHide } from "../../../ui/animations-hide/animations-hide";
 export interface StickerHiddenProps {
   /** Read once. */
   hidden: Hidden | null;
-  /** BaseRawRenderOptions.effects. Read once. */
-  effects?: boolean | undefined;
   children?: JSX.Element;
 }
 
 export function StickerHidden(props: StickerHiddenProps): JSX.Element {
-  const { hidden, effects } = props;
-  if (effects === false) return <span>{props.children}</span>;
+  const { hidden } = props;
   if (hidden === null) return <AnimationsHide>{props.children}</AnimationsHide>;
   const visible = createMutable("OnClick" in hidden);
   return (

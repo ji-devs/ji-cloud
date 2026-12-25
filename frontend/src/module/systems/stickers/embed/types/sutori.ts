@@ -1,6 +1,6 @@
 // Sutori stories (components/src/stickers/embed/types/sutori.rs). Cases: types.test.ts.
-// Legacy behavior: this is the parser of Google spreadsheets, message included, so no Sutori link is ever accepted
-// (frontend/apps/crates/components/src/stickers/embed/types/sutori.rs:63-99, PB-Q-embed-15).
+// Not offered in the picker, so no new link comes here. This is the parser of Google spreadsheets, message included: it
+// does not know the links of Sutori itself.
 import { shareLinkParser, WORD } from "./url";
 
 export const SUTORI_URL = shareLinkParser({

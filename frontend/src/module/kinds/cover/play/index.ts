@@ -6,7 +6,6 @@ import type { CoverPlaySettings } from "../../../../contract/index";
 import { createBase, type Base } from "../../../groups/design/play/kind/base/state-cover-poster";
 import type { PlayKind } from "../../../shell/play/entry/state";
 import { startPlayer } from "../../../shell/play/kind/start";
-import { checkStickersShown } from "../../../systems/stickers/embed/shown-host";
 import { coverBody, type RawData, type Step } from "../body";
 import { CoverView } from "./base/base";
 import { init, settings } from "./debug";
@@ -22,7 +21,6 @@ export const coverPlay: PlayKind<RawData, null, Step, Base<CoverPlaySettings>> =
   },
   decodeRaw,
   initFromRaw: (args) => createBase(args),
-  checkRender: (base) => checkStickersShown(base.stickers),
   View: CoverView,
 };
 

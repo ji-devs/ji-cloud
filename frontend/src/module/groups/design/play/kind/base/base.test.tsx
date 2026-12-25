@@ -8,7 +8,7 @@ import type { VideoYoutubePlayerProps } from "../../../../../../ui/video-youtube
 import type { ModulePlayPhase } from "../../../../../shell/play/entry/state";
 import { newEmbed } from "../../../../../systems/stickers/embed/types/types";
 import { setStage } from "../../../../../systems/stickers/testing";
-import { BaseView, checkRender } from "./base";
+import { BaseView } from "./base";
 import { createBase, type Base } from "./state";
 
 vi.mock("../../../../../../lib/audio/mixer");
@@ -94,13 +94,25 @@ it("reads the old name of the YouTube host", () => {
   expect(playPhase.get()).toEqual({ Ending: "Next" });
 });
 
-it("a board with an embed that cannot be shown is refused before it is made", () => {
-  expect(() => checkRender(makeBase(TEXT, embed({ Edpuzzle: { url: "x" } })))).toThrow();
-  expect(() => checkRender(makeBase(TEXT, embed({ Youtube: youtube(null) })))).not.toThrow();
+it("an embed that cannot be shown takes nothing else away", () => {
+  const { container } = show(TEXT, embed({ Edpuzzle: { url: "x" } }), embed({ Youtube: { ...youtube(null), url: "x" } }));
+  expect(container.querySelectorAll('[data-testid="board.sticker"]')).toHaveLength(3);
+  expect(player).toBeUndefined();
 });
 
-it("a saved hide, show or hover effect does nothing", () => {
+it("a video that starts by itself waits for the start of the play", () => {
+  const base = makeBase(embed({ Youtube: { ...youtube(null), autoplay: true } }));
+  base.playPhase.set("PreStart");
+  mount(() => <BaseView base={base} />);
+  flush();
+  expect(player?.autoplay).toBe(false);
+  base.playPhase.set("Playing");
+  flush();
+  expect(player?.autoplay).toBe(true);
+});
+
+it("a saved hide, show or hover effect works", () => {
   const { container } = show({ Text: { ...textFromStr("a"), hidden: { UntilClick: "FadeInTop" }, hover_animation: "Buzz" } });
-  expect(container.querySelector('[data-testid="board.stickerText"]')).not.toBeNull();
-  expect(container.querySelector('[data-testid="board.stickerHide"], [data-testid="board.stickerHover"]')).toBeNull();
+  expect(container.querySelector('[data-testid="board.stickerHide"]')?.hasAttribute("data-visible")).toBe(false);
+  expect(container.querySelector('[data-testid="board.stickerHover"]')).not.toBeNull();
 });
