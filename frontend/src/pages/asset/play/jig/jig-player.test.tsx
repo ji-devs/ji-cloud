@@ -162,15 +162,17 @@ describe("the controls", () => {
     page.addEventListener("keyup", (event) => event.stopPropagation());
     page.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
     await after();
-    expect(moduleOf(page)).toBe(moduleId(2));
+    expect(moduleOf(page)).toBe(moduleId(1));
   });
 
-  it("move by two modules with an arrow key", async () => {
+  it("move by one module with an arrow key", async () => {
     const page = await open(makeJig(["Cover", "Memory", "Poster", "Video"]));
+    await press("ArrowRight");
+    expect(moduleOf(page)).toBe(moduleId(1));
     await press("ArrowRight");
     expect(moduleOf(page)).toBe(moduleId(2));
     await press("ArrowLeft");
-    expect(moduleOf(page)).toBe(moduleId(0));
+    expect(moduleOf(page)).toBe(moduleId(1));
   });
 
   it("hide the back button on the first module", async () => {

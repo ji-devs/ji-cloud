@@ -222,9 +222,5 @@ function followState(state: JigPlayerState): void {
 
 function listenToWindow(state: JigPlayerState): void {
   useIframeListener("jig-player", () => state.iframe, (message) => onModuleMessage(state, message));
-  // Legacy behavior: one listener belongs to the back button and one to the forward button, so an arrow key moves by
-  // two modules (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:456-458,470-472, PB-Q-asset-play-01).
-  const onKeyUp = (event: KeyboardEvent): void => navigateFromKeyboardEvent(state, keyEventFromDom(event));
-  onWindowCapture("keyup", (event) => onKeyUp(event));
-  onWindowCapture("keyup", (event) => onKeyUp(event));
+  onWindowCapture("keyup", (event) => navigateFromKeyboardEvent(state, keyEventFromDom(event)));
 }
