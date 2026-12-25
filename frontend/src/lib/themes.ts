@@ -290,6 +290,14 @@ export function fontFaceSpec(family: string, font: { file: string; format: strin
   return { family, source: `url(${fontFileUrl(font.file, mediaOrigin)}) format('${font.format}')`, descriptors };
 }
 
+/** The fonts that a content (JSON) names, in its texts, and those of its theme. CSS ignores the case of a font's name. */
+export function fontsUsed(content: string, theme: ThemeId): string[] {
+  // Whole names only: "Rubik" is also the start of "RubikDirt".
+  const texts = [content, ...themeConfig(theme).fontFamilies].flatMap((text) => text.split(/["'\\,]/));
+  const named = new Set(texts.map((text) => text.trim().toLowerCase()));
+  return fontFamilyNames().filter((name) => named.has(name.toLowerCase()));
+}
+
 /** The parts of the document's FontFaceSet and FontFace the loader uses (tests pass fakes). */
 export type FontHost<Face> = {
   createFace(spec: FontFaceSpec): Face;
@@ -305,6 +313,8 @@ export type FontLoader = {
    * (elements/src/_themes/themes.ts:180-183).
    */
   loadFonts(names: readonly string[]): Promise<void>;
+  /** loadFonts, and adds the other fonts without loading them: the browser gets one when a text uses it after all. */
+  loadFontsFirst(names: readonly string[]): Promise<void>;
   /** loadAllFonts: every fonts.json font. */
   loadAllFonts(): Promise<void>;
 };
@@ -331,7 +341,16 @@ export function createFontLoader<Face>(host: FontHost<Face>, configs: () => Font
       console.log("fonts are ready!");
     });
   };
-  return { loadFonts, loadAllFonts: () => loadFonts(Object.keys(configs())) };
+  const loadFontsFirst = (names: readonly string[]): Promise<void> => {
+    const loading = loadFonts(names);
+    for (const [name, font] of Object.entries(configs())) {
+      if (queued.has(name)) continue;
+      queued.add(name);
+      host.add(host.createFace(fontFaceSpec(name, font)));
+    }
+    return loading;
+  };
+  return { loadFonts, loadFontsFirst, loadAllFonts: () => loadFonts(Object.keys(configs())) };
 }
 
 let documentLoader: FontLoader | undefined;

@@ -24,7 +24,7 @@ beforeEach(() => {
   });
   loadFonts.mockReturnValue(loading);
   loadAllFonts.mockReturnValue(loading);
-  vi.mocked(documentFonts).mockReturnValue({ loadFonts, loadAllFonts });
+  vi.mocked(documentFonts).mockReturnValue({ loadFonts, loadFontsFirst: loadFonts, loadAllFonts });
 });
 afterEach(() => {
   dispose?.();
@@ -68,7 +68,7 @@ it.each([
   if (confined) Object.defineProperty(ShadowRoot.prototype, "getSelection", { value: () => null, configurable: true });
   const { ModulePageGridResize: Page } = await import("./module-page-grid-resize");
   const themes = await import("../../lib/themes");
-  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadAllFonts });
+  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadFontsFirst: loadFonts, loadAllFonts });
   const root = mount(() => (
     <Page
       sidebar={<section id="section"><p id="words">words</p></section>}
@@ -108,7 +108,7 @@ it("grid-resize in Safari: a press on the stage and a double click beside it mar
   vi.stubGlobal("GestureEvent", class {});
   const { ModulePageGridResize: Page } = await import("./module-page-grid-resize");
   const themes = await import("../../lib/themes");
-  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadAllFonts });
+  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadFontsFirst: loadFonts, loadAllFonts });
   const root = mount(() => <Page sidebar={<section id="section" />} header={<b id="head" />} main={<div id="empty"><p id="text">text</p><input id="field" /></div>} />);
   const selects = (selector: string, detail: number): boolean => {
     const target = root.querySelector(selector);
@@ -126,7 +126,7 @@ it("grid-resize in Firefox: a double click beside the stage marks nothing on it 
   Reflect.deleteProperty(ShadowRoot.prototype, "getSelection");
   const { ModulePageGridResize: Page } = await import("./module-page-grid-resize");
   const themes = await import("../../lib/themes");
-  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadAllFonts });
+  vi.mocked(themes.documentFonts).mockReturnValue({ loadFonts, loadFontsFirst: loadFonts, loadAllFonts });
   const root = mount(() => <Page header={<b id="head">head</b>} main={<><p id="text">text</p><input id="field" /></>} />);
   const marks = (nearest: string, pressed: string, detail: number): boolean => {
     document.getSelection()?.collapse(root.querySelector(nearest), 0);

@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe = vi.fn(); disconnect = vi.fn(); });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1920, 1080));
   const loaded = () => Promise.resolve();
-  vi.mocked(documentFonts).mockReturnValue({ loadFonts: loaded, loadAllFonts: loaded });
+  vi.mocked(documentFonts).mockReturnValue({ loadFonts: loaded, loadFontsFirst: loaded, loadAllFonts: loaded });
 });
 afterEach(() => {
   document.body.innerHTML = "";
