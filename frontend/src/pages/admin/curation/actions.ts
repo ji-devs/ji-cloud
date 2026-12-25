@@ -64,8 +64,6 @@ export function searchAssets<A extends EditableAsset, O extends string>(state: C
   tableLoader.load((run, client) => loadAssets(state, run, client));
 }
 
-// Legacy behavior: the address changes without the router, so the browser's Back leaves the details open
-// (jig_curation/actions.rs:114-117, PB-Q-admin-curation-07).
 export function navigateTo<A extends EditableAsset, O extends string>(state: CurationState<A, O>, id: string | null): void {
   state.openId.set(id);
   pushState({ Admin: state.kind.route(id) });

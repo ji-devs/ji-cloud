@@ -29,7 +29,7 @@ const box = (): HTMLInputElement => get('input[type="number"]', HTMLInputElement
 it("searches at once, puts it into the address, and shows count, pages and pictures", async () => {
   const entries = window.history.length;
   await open();
-  expect([sentQueries(), window.history.length - entries, isLoading()]).toEqual([["?q="], 1, false]);
+  expect([sentQueries(), window.history.length - entries, isLoading()]).toEqual([["?q="], 0, false]);
   expect(textOf(partOf("ImageSearch"))).toContain("We found25images for");
   expect(textsOf('[data-component="SearchImageCell"]')).toEqual(["Image 1", "Image 2"]);
   expect([...document.querySelectorAll("a[data-slot='images']")].map((link) => link.getAttribute("href"))).toEqual([`/admin/image-meta/${uuid(1)}/false`, `/admin/image-meta/${uuid(2)}/false`]);

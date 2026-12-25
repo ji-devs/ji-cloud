@@ -2,7 +2,7 @@
 // Consumer: search.tsx. Cases: search.test.tsx.
 import type { RouteImageSearchQuery } from "../../../../contract/index";
 import { panic, unwrapJi } from "../../../../lib/crash";
-import { pushState } from "../../../../lib/routes";
+import { pushState, replaceAddress } from "../../../../lib/routes";
 import { toSearchRequest } from "../search-query";
 import type { SearchState } from "./state";
 
@@ -10,9 +10,9 @@ const U32_MAX = 4_294_967_295;
 
 export function search(state: SearchState, query: RouteImageSearchQuery): void {
   state.loader.load(async (run, client) => {
-    // Legacy behavior: every search adds a history entry, also the first one of the page, and the Back button then changes
-    // the address (search/actions.rs:12-14, PB-Q-admin-media-09).
-    pushState({ Admin: { ImageSearch: query } });
+    // The page's own first search is the one of the address it was opened with.
+    const showAddress = state.response.get() === null ? replaceAddress : pushState;
+    showAddress({ Admin: { ImageSearch: query } });
     const answer = await run(client.withAuth("image.Search", {}, toSearchRequest(query)));
     // Legacy behavior: a failed search is a crash (search/actions.rs:21-23, PB-Q-admin-media-06).
     if (!answer.ok) panic("not yet implemented");

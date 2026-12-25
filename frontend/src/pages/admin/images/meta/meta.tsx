@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
 import { onCapture } from "../../../../lib/listen";
 import { emitted, routedMemo } from "../../../../lib/routed";
-import { goToUrl, pushState, routeToString } from "../../../../lib/routes";
+import { goToUrl, routeToString } from "../../../../lib/routes";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { ImgJi } from "../../../../ui/img-ji/img-ji";
 import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
@@ -45,12 +45,7 @@ export interface ImageMetaPageProps {
 export function ImageMetaPage(props: ImageMetaPageProps): JSX.Element {
   const state = createMetaState(props.id, props.isNew);
   loadInitial(state);
-  const add = (): void => {
-    const route = { Admin: "ImageAdd" } as const;
-    goToUrl(routeToString(route));
-    // Legacy behavior: a second history entry with the same address (meta/dom.rs:62-67,109-111, PB-Q-admin-media-12).
-    pushState(route);
-  };
+  const add = (): void => goToUrl(routeToString({ Admin: "ImageAdd" }));
   // Boxed: each set makes the section anew, also to the one that shows. A discard that ends after "Back to image" reads the
   // list of copies again that way.
   const shown = routedMemo(() => ({ section: state.section.signal() }));

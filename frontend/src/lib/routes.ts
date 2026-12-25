@@ -926,6 +926,8 @@ function fromQs<T>(read: () => T): Result<T, Error> {
 const draftOrLive = qsEnum<RouteDraftOrLive>({ draft: "Draft", live: "Live" });
 
 /** SearchQueryParams (routes.rs:70-104, rename_all camelCase). */
+const EMPTY_SEARCH: SearchQueryParams = { q: "", language: null, is_rated: null, user_id: null, age_ranges: [], affiliations: [], categories: [] };
+
 function searchQueryParamsFromQs(query: string): Result<SearchQueryParams, Error> {
   return fromQs(() => {
     const v = qsStruct<{ q: string; language: string | null; isRated: boolean | null; userId: string | null; ageRanges: string[]; affiliations: string[]; categories: string[] }>(query, {
@@ -1196,9 +1198,8 @@ function homeToString(route: HomeRoute): string {
   if (route === "Home") return "/";
   if (route === "Help") return "/home/help";
   if ("Search" in route) {
-    // Legacy behavior: Some(search) always adds "?", so an empty search prints "/home/search?"
-    // (frontend/apps/crates/utils/src/routes.rs:924-927, PB-Q-home-37).
-    return route.Search === null ? "/home/search" : `/home/search?${searchQueryParamsToQs(route.Search)}`;
+    const search = route.Search === null ? "" : searchQueryParamsToQs(route.Search);
+    return search === "" ? "/home/search" : `/home/search?${search}`;
   }
   if ("Pricing" in route) return route.Pricing === "Individual" ? "/home/pricing" : "/home/pricing/school";
   const plans = { Basic: "/home/plan/basic", Pro: "/home/plan/pro", School: "/home/plan/school" } as const;
@@ -1439,7 +1440,11 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   // Legacy behavior: a malformed id, code, plan, flag or query value crashes (unwrap_ji / unwrap) instead of
   // falling back to NotFound (frontend/apps/crates/utils/src/routes.rs:470-904, PB-Q-_shared-chrome-02).
   if (is("")) return { Home: "Home" };
-  if (is("home", "search")) return { Home: { Search: unwrapJi(searchQueryParamsFromQs(query)) } };
+  if (is("home", "search")) {
+    // Of a damaged search the words are kept.
+    const parsed = searchQueryParamsFromQs(query);
+    return { Home: { Search: parsed.ok ? parsed.value : { ...EMPTY_SEARCH, q: params.get("q") ?? "" } } };
+  }
   if (is("home", "help")) return { Home: "Help" };
   if (is("home", "pricing")) return { Home: { Pricing: "Individual" } };
   if (is("home", "pricing", "school")) return { Home: { Pricing: "Schools" } };
@@ -1666,6 +1671,8 @@ function moduleRouteParts(kind: string, assetType: string, assetUuid: string, mo
 
 interface RouterUrlState {
   current: string;
+  /** pushState has changed the address since: "Back" to `current` then is a change too. */
+  isBehind: boolean;
   read: Accessor<string>;
   write: Setter<string>;
 }
@@ -1673,10 +1680,8 @@ interface RouterUrlState {
 let routerUrlState: RouterUrlState | null = null;
 
 /**
- * dominator's `static URL: Lazy<CurrentUrl>` (dominator 0.5.31 src/routing.rs:28-54).
- * Legacy behavior: it is created on first use from location.href, and from then on it changes only on popstate
- * and in go_to_url, never on a plain history.pushState / replaceState (Route::push_state, routes.rs:443-447;
- * PB-Q-admin-media-09). So a push_state before the first read is seen, and one after it is not.
+ * Created on first use from location.href. From then on it changes only on popstate and in goToUrl, not in pushState: the
+ * page that calls that shows the new address itself. A pushState before the first read is seen.
  */
 function routerUrlOf(): RouterUrlState {
   if (routerUrlState !== null) return routerUrlState;
@@ -1684,17 +1689,18 @@ function routerUrlOf(): RouterUrlState {
   // Two halves: dominator's Mutable is read synchronously right after go_to_url (get_param in the same click
   // handler), and a Solid signal read returns the new value only after the flush. ownedWrite: dominator let
   // go_to_url run anywhere, also while a component or computation runs, where Solid dev otherwise throws.
-  const [read, write] = createSignal(initial, { ownedWrite: true });
-  const state: RouterUrlState = { current: initial, read, write };
+  const [read, write] = createSignal(initial, { ownedWrite: true, equals: false });
+  const state: RouterUrlState = { current: initial, isBehind: false, read, write };
   routerUrlState = state;
   window.addEventListener("popstate", () => changeUrl(state));
   return state;
 }
 
-/** dominator `change_url` (routing.rs:15-25): store location.href when it differs. */
+/** Takes over location.href, when it differs or the page has left it by pushState. */
 function changeUrl(state: RouterUrlState): void {
   const next = window.location.href;
-  if (state.current === next) return;
+  if (state.current === next && !state.isBehind) return;
+  state.isBehind = false;
   state.current = next;
   state.write(next);
 }
@@ -1736,13 +1742,23 @@ export function redirect(route: Route, setHref: (href: string) => void = (href) 
 
 /**
  * `Route::push_state` (routes.rs:443-447): a history entry for the route without a page load.
- * Legacy behavior: the router URL is not updated, so page routers and getParam keep the previous URL until the
- * next go_to or popstate (PB-Q-admin-media-09). A failing pushState is ignored (`let _ =`).
+ * The page that calls it shows the new address itself: page routers and getParam keep the previous URL until the next
+ * go_to or popstate. A failing pushState is ignored.
  */
 export function pushState(route: Route): void {
   const url = routeToString(route);
   try {
     window.history.pushState(null, "", url);
+    if (routerUrlState !== null) routerUrlState.isBehind = true;
+  } catch (error) {
+    rethrowIfCrash(error);
+  }
+}
+
+/** The route's address in place of the current one, for a page that already shows it: the router does not notice. */
+export function replaceAddress(route: Route): void {
+  try {
+    window.history.replaceState(null, "", routeToString(route));
   } catch (error) {
     rethrowIfCrash(error);
   }
