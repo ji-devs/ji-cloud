@@ -65,6 +65,7 @@ it("says that there is no camera", async () => {
   press("Scan my card");
   await forward(5);
   expect(message()).toBe("The camera isn’t available here. Close this and type your code instead.");
+  expect(find<HTMLVideoElement>("video").hidden).toBe(true);
   press("Close");
   Reflect.deleteProperty(navigator, "mediaDevices");
   press("Scan my card");
@@ -124,12 +125,11 @@ it("still takes a pasted code while it is open", async () => {
   expect([isOpen(), textOf("h1")]).toEqual([false, "Welcome!"]);
 });
 
-it("keeps the camera on when the page is left with the window open (PB-Q-kids-kidzone-21)", async () => {
+it("turns the camera off when the page is left with the window open", async () => {
   press("Scan my card");
   await forward(5);
   unmountAll();
-  await forward(1000);
-  expect(stop).not.toHaveBeenCalled();
+  expect(stop).toHaveBeenCalled();
 });
 
 it.each([

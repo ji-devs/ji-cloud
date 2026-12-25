@@ -81,7 +81,7 @@ it("has 2 to 8 rows, numbered, and moves into a new one", async () => {
   expect(hasButton("Add another")).toBe(true);
 });
 
-it("moves to the last row again each time step Make is shown, once a row was added (PB-Q-kids-studio-21)", async () => {
+it("leaves the focus at the heading when step Make is shown again", async () => {
   openNew();
   chooseActivity("Flashcards");
   press("Two words");
@@ -91,7 +91,7 @@ it("moves to the last row again each time step Make is shown, once a row was add
   chooseActivity("Matching");
   expect(document.activeElement?.tagName).toBe("H1");
   await settle(60);
-  expect(document.activeElement?.getAttribute("aria-label")).toBe("Row 3, first word");
+  expect(document.activeElement?.tagName).toBe("H1");
 });
 
 it("says when a word is as long as it can be", () => {

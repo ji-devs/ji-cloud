@@ -2,7 +2,7 @@
 // Consumers: kid-zone-page. Cases: scanner.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../lib/listen";
-import { routedOnSettled } from "../../../lib/routed";
+import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
 import { Icon } from "./icon";
 import { Said } from "./said";
 import styles from "./styles.module.css";
@@ -26,6 +26,8 @@ export function ScannerDialog(props: ScannerDialogProps): JSX.Element {
     if (video !== undefined) watch(scanner, video);
     dialog?.showModal();
   });
+  // Closing it, not only removing it, puts the focus back where it was.
+  routedOnCleanup(() => dialog?.close());
   return (
     <dialog
       class={styles["scanner"]}
@@ -44,6 +46,7 @@ export function ScannerDialog(props: ScannerDialogProps): JSX.Element {
       <video
         playsinline
         aria-hidden="true"
+        hidden={scanner.hasNoCamera.signal()}
         ref={(element) => {
           video = element;
           element.muted = true;

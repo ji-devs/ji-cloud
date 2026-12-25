@@ -55,7 +55,6 @@ export interface ClientEnv {
   redirectToNoAuth(status: number): void;
   /** The build's unwrap_ji/expect_ji on a Result (lib/crash). */
   unwrapOkJi<T, E>(result: Result<T, E>): T;
-  expectOkJi<T, E>(result: Result<T, E>, message: string): T;
   /** panic!/todo!: throws PanicError; what it does to the page is the build's panic mode (lib/crash plainPanic). */
   panic(message: string): never;
   fetch(request: Request, init: RequestInit): Promise<Response>;
@@ -66,9 +65,6 @@ export const CSRF_HEADER_NAME = "X-CSRF";
 
 /** External contract: the header name the backend reads the pass of a student's JIG from (shared/rust/src/domain/student.rs:168). */
 const JIG_PASS_HEADER = "x-jig-pass";
-
-/** fetch.rs:46. */
-const DESERIALIZE_OK = "couldn't deserialize ok in fetch";
 
 // ---------- decoding ----------
 
@@ -284,24 +280,23 @@ export function createClient(env: ClientEnv) {
     return { result: await read(key, sent.value), status: sent.value.status };
   };
 
-  /** The login helpers: an unreadable success body is expect_ji'd (fetch.rs:284-288, 335-339). */
-  const strictStatus = async <K extends EndpointKey>(key: K, response: Response): Promise<WithStatus<Answer<K>>> => {
-    if (!response.ok) return { result: await readErr(key, response), status: response.status };
-    const value = env.expectOkJi<Res<K>, FetchError<Err<K>>>(await readOk(key, response), DESERIALIZE_OK);
-    return { result: { ok: true, value }, status: response.status };
-  };
+  /** An answer that cannot be read is a failed one, whatever its status. */
+  const answerOf = async <K extends EndpointKey>(key: K, response: Response): Promise<WithStatus<Answer<K>>> => ({
+    result: response.ok ? await readOk(key, response) : await readErr(key, response),
+    status: response.status,
+  });
 
   const noAuthWithCredentialsStatus = async <K extends EndpointKey>(key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
     const sent = await send(key, params, data, true, [], null);
     if (!sent.ok) return NOT_SENT;
-    return strictStatus(key, sent.value);
+    return answerOf(key, sent.value);
   };
 
   const withBasicTokenStatus = async <K extends EndpointKey>(userId: string, password: string, key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
     const basic = `Basic ${base64Utf8(`${userId}:${password}`)}`;
     const sent = await send(key, params, data, true, [["Authorization", basic]], null);
     if (!sent.ok) return NOT_SENT;
-    return strictStatus(key, sent.value);
+    return answerOf(key, sent.value);
   };
 
   const thenSideEffect = async <T>(answer: WithStatus<T>): Promise<T> => {

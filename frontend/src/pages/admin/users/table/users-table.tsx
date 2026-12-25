@@ -58,9 +58,11 @@ export function UsersTable(props: UsersTableProps): JSX.Element {
   return (
     <Show when={!isMissing()} fallback={<PageNotFound />}>
       <Show when={state.userId !== null}>
-        <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => navigateTo(null)) }}>
-          {STR_BACK}
-        </ButtonRect>
+        <div class={styles["back"]}>
+          <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => navigateTo(null)) }}>
+            {STR_BACK}
+          </ButtonRect>
+        </div>
       </Show>
       <PeopleTable
         headers={STR_HEADERS}
