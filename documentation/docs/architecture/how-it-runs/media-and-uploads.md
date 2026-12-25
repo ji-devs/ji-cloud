@@ -27,7 +27,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
 [![Media and uploads: Images from the web](../../assets/diagrams/media-web-images.drawio.svg)](../../assets/diagrams/media-web-images.drawio.svg)
 
 !!! note "Image sizes"
-    `Canvas` 1920×1080, `Sticker` 1440×810, `UserProfile` 256×256; thumbnails 256×144. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
+    `Canvas` 1920×1080, `Sticker` 1440×810, `UserProfile` 256×256; thumbnails 256×144. A picture that a user uploads as a background keeps its proportions within the `Canvas` size. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
 
 !!! note "Size limits"
     images and audio 30 MB, animations 40 MB, PDFs 10 MB. An upload that never finishes is deleted after 3 days by the media-clean job. The same job deletes pictures and recordings of KidZone students that no JIG has used for a day.

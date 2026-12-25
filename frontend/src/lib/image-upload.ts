@@ -30,9 +30,9 @@ export async function uploadImage(id: ImageId, lib: MediaLibrary, file: File, si
   return result.ok ? { ok: true, value: null } : result;
 }
 
-/** upload_user_image: creates a user image from the file, in one request; `size` goes in the query string. */
-export async function uploadUserImage(size: ImageSize, file: File, signal: AbortSignal | null, client: UploadClient = api): Promise<Result<ImageId, UploadFailure>> {
-  const answer = await client.uploadFileWithAuthAbortable("image.user.Create", {}, file, { size }, signal);
+/** upload_user_image: creates a user image from the file, in one request; the size it is stored in goes in the query string. */
+export async function uploadUserImage(size: ImageSize | "Background", file: File, signal: AbortSignal | null, client: UploadClient = api): Promise<Result<ImageId, UploadFailure>> {
+  const answer = await client.uploadFileWithAuthAbortable("image.user.Create", {}, file, size === "Background" ? { size: "Sticker", background: true } : { size }, signal);
   const result = await readUpload(answer, STR_IMAGE_TOO_LARGE);
   return result.ok ? { ok: true, value: result.value.id } : result;
 }

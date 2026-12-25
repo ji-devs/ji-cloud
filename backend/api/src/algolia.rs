@@ -650,7 +650,9 @@ order by case
         or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
     then 0
     else 1
-end
+end,
+-- and those that a migration marked with this date to be indexed again come last
+coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -861,6 +863,8 @@ from resource
 where ((last_synced_at is null and published_at is not null)
    or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at))
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1191,6 +1195,8 @@ from playlist
 where (last_synced_at is null and published_at is not null)
     or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at)
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1581,6 +1587,8 @@ from course
 where (last_synced_at is null and published_at is not null)
     or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at)
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )

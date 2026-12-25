@@ -201,7 +201,7 @@ export function uploadFile(state: ImageSearchState, file: File): void {
     // Unlike every other request, a dropped upload is not aborted: the server still creates the image, and nothing here
     // reads the answer (frontend/apps/crates/utils/src/fetch.rs:388-450 awaits the plain fetch promise).
     const client: Pick<Client, "uploadFileWithAuthAbortable"> = { uploadFileWithAuthAbortable: (...request) => run(api.uploadFileWithAuthAbortable(...request)) };
-    const size = state.options.kind === "Sticker" ? "Sticker" : "Canvas";
+    const size = state.options.kind === "Sticker" ? "Sticker" : "Background";
     const uploaded = await run(uploadUserImage(size, file, null, client));
     if (uploaded.ok) setSelected(state, { id: uploaded.value, lib: "User", kind: file.type === "image/gif" ? "gif" : "png" });
     else if (uploaded.error === "Aborted") logInfo("aborted!");

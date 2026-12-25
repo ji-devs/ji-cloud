@@ -190,6 +190,11 @@ fn feature_pairs() -> Vec<Pair> {
             service_call.clone(),
             plus(&service_call, json!({ "prompt": "A blue hat" })),
         ),
+        pair::<shared::domain::image::user::UserImageCreateRequest>(
+            "image-user-create-request",
+            json!({ "size": "Sticker" }),
+            json!({ "size": "Sticker", "background": true }),
+        ),
         pair::<shared::domain::image::ai_edit::ImageAiMessageRequest>(
             "image-ai-edit-image-ai-message-request",
             message.clone(),
