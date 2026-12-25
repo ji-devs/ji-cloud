@@ -65,6 +65,7 @@ it("says that there is no camera", async () => {
   press("Scan my card");
   await forward(5);
   expect(message()).toBe("The camera isn’t available here. Close this and type your code instead.");
+  expect(find<HTMLVideoElement>("video").hidden).toBe(true);
   press("Close");
   Reflect.deleteProperty(navigator, "mediaDevices");
   press("Scan my card");

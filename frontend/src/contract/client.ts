@@ -66,8 +66,6 @@ export const CSRF_HEADER_NAME = "X-CSRF";
 /** External contract: the header name the backend reads the pass of a student's JIG from (shared/rust/src/domain/student.rs:168). */
 const JIG_PASS_HEADER = "x-jig-pass";
 
-/** fetch.rs:46. */
-
 // ---------- decoding ----------
 
 /** Whether serde would accept `value` for `shape` (no unknown-field denial, Option fields may be missing). */
