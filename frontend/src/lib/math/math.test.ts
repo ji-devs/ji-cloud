@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Transform } from "../../contract/index";
 import { EMPTY_RESIZE_INFO, type ResizeInfo } from "../stage";
 import * as bounds from "./bounds";
@@ -104,14 +104,10 @@ describe("bounds", () => {
     }
   });
 
-  it("boxes meet when one holds a corner of the other, not when they cross like a plus", () => {
-    expect(bounds.intersects(DOM, { ...DOM, x: 25, y: 25 })).toBe(true);
-    expect(bounds.intersects(DOM, { ...DOM, x: 0, y: 0, width: 100, height: 100 })).toBe(true);
-    expect(bounds.intersects(DOM, { ...DOM, x: 31 })).toBe(false);
-    expect(bounds.intersects(DOM, { ...DOM, x: 0, y: 15, width: 100, height: 5 })).toBe(false);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect(bounds.intersects(DOM, { ...DOM, invertY: false })).toBe(false);
-    expect(warn).toHaveBeenCalledWith("TODO - handle a case of different coordinate spaces!");
+  it("measures what two boxes share", () => {
+    expect(bounds.overlap(DOM, { ...DOM, x: 25, y: 25 })).toBe(25);
+    expect(bounds.overlap(DOM, { ...DOM, x: 0, y: 15, width: 100, height: 5 })).toBe(100);
+    expect(bounds.overlap(DOM, { ...DOM, x: 31 })).toBe(0);
   });
 
   it("goes between the viewport and the stage", () => {

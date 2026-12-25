@@ -100,7 +100,7 @@ it("shows the two-column list with the mode's headers and its example words", ()
   expect([...document.querySelectorAll('[data-testid="cards.dualListHeader"]')].map((element) => element.textContent)).toEqual(["Word", "Opposite"]);
   const cells = [...document.querySelectorAll<HTMLTextAreaElement>('[data-testid="cards.dualListInput"]')];
   expect(cells).toHaveLength(28);
-  expect(cells[14]?.value).toBe("Sun");
+  expect(cells[14]?.value).toBe("Night");
 });
 
 it("offers a new list when there are cards, and deletes them after a yes", () => {

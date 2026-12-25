@@ -28,6 +28,7 @@ export interface GameOptions {
   readonly audio?: Audio | null;
   readonly settings?: Partial<MatchingPlayerSettings>;
   readonly feedback?: ModuleAssist;
+  readonly instructions?: ModuleAssist;
   readonly questionIds?: string[];
   readonly random?: Random;
 }
@@ -43,6 +44,7 @@ export function play(options: GameOptions = {}): Base {
           { audio: null, card_content: { Text: b } },
         ]) ?? pairs(options.count ?? 3, options.audio ?? null),
         ...(options.feedback === undefined ? {} : { feedback: options.feedback }),
+        ...(options.instructions === undefined ? {} : { instructions: options.instructions }),
         ...(options.questionIds === undefined ? {} : { question_ids: options.questionIds }),
       },
       player_settings: { ...defaultMatchingPlayerSettings(), ...options.settings },

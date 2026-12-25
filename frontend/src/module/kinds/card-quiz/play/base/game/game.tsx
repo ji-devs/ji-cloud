@@ -69,7 +69,7 @@ function Options(props: OptionsProps): JSX.Element {
           size="QuizOption"
           cardTextLen={textLength}
           flipped={isFaceUp(round, option)}
-          effect={isRightAnswer(round, option) ? "positive" : null}
+          effect={isRightAnswer(round, option) ? "positive" : round.wrong.signal().includes(option.pairId) ? "negative" : null}
           host={{
             "data-slot": "options",
             "data-testid": "cardQuiz.option",
@@ -90,6 +90,6 @@ function isRightAnswer(round: Round, { pairId }: CardId): boolean {
 /** Reactive: a wrong answer turns its card over for the rest of the round, the right one turns over all the others. */
 export function isFaceUp(round: Round, option: CardId): boolean {
   const phase = round.phase.signal();
-  if (round.incorrectChoices.includes(option.pairId)) return false;
+  if (round.turned.signal().includes(option.pairId)) return false;
   return typeof phase === "object" && "correct" in phase ? isRightAnswer(round, option) : true;
 }

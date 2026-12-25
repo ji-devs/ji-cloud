@@ -26,7 +26,7 @@ import styles from "./entry.module.css";
 import { LoadingBlock } from "./loading/loading";
 import { ModulePlayButton } from "./module-play-button";
 import { ModulePreload } from "./module-preload";
-import { DEFAULT_MODULE_CONFIG, setPlayPhase, startPlayback, type GenericState, type ModuleEnding, type PlayBase, type PlayKind, type Ready } from "./state";
+import { DEFAULT_MODULE_CONFIG, isTimeUp, setPlayPhase, startPlayback, TIME_UP, type GenericState, type ModuleEnding, type PlayBase, type PlayKind, type Ready } from "./state";
 
 const LOG_OTHER_MESSAGE = "hmmm got other iframe message...";
 
@@ -138,10 +138,12 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
       const message = readIframeMessage("module-player-action", event);
       if (message === undefined) {
         logInfo(LOG_OTHER_MESSAGE);
-        // Legacy behavior: components/src/module/_common/play/entry/dom.rs:162-167 (PB-Q-memory-19): the module keeps
-        // running when the player's time is up.
-      } else if (message === "Play" || message === "Pause" || message === "TimerDone") {
+      } else if (message === "Play" || message === "Pause") {
         return;
+      } else if (message === "TimerDone") {
+        // An end that was already sent stays, and a module with its own navigation still has to move on by it.
+        const isOwn = base.getModuleConfig?.().navigation_handler === "Module";
+        if (!isOwn && typeof base.playPhase.get() === "string") setPlayPhase(base.playPhase, TIME_UP);
       } else if (typeof message === "object" && "ModuleAssistDone" in message) {
         // The instructions are done: the play begins. Later assistance is the kind's own.
         if (base.playPhase.get() === "PreStart") setPlayPhase(base.playPhase, "Playing");
@@ -160,12 +162,15 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
     );
   }
 
-  // Legacy behavior: components/src/module/_common/play/entry/dom.rs:153-156 (PB-Q-memory-17, PB-Q-shared-board-118):
-  // the message goes out once at mount without any feedback, for kinds that have none too.
+  // The JIG player clears the assistance of the activity before by itself, so there is nothing to send without feedback.
   routedEffect(
     () => base.feedback?.signal() ?? null,
     (feedback) => {
-      postToJigPlayer(moduleAssistMessage(feedback, "Feedback"));
+      // After the time ran out, the JIG player's own window is all there is to answer.
+      if (feedback === null || isTimeUp(base.playPhase)) return;
+      if (jigPlayer) postToJigPlayer(moduleAssistMessage(feedback, "Feedback"));
+      // Nobody shows it, so it is over at once.
+      else base.handleModuleAssistEnded?.("Feedback");
     },
   );
 
@@ -244,8 +249,7 @@ function moduleConfigMessage(config: ModuleConfig): WasmForm<ModuleConfig> {
   return { navigation_handler: config.navigation_handler, timer: config.timer ?? undefined };
 }
 
-function moduleAssistMessage(assist: ModuleAssist | ModuleAssistUi | null, type: "Instructions" | "Feedback"): ModuleToJigPlayerMessage {
-  if (assist === null) return { ModuleAssist: undefined };
+function moduleAssistMessage(assist: ModuleAssist | ModuleAssistUi, type: "Instructions" | "Feedback"): ModuleToJigPlayerMessage {
   const value: WasmModuleAssist = {
     text: assist.text ?? undefined,
     audio: assist.audio ?? undefined,

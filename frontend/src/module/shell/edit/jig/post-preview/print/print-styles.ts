@@ -16,9 +16,8 @@ const HOSTS = `
   display: inline-grid;
   grid-template-rows: 20px 30vw;
   border-right: var(--border);
-  width: calc(45vw - 4px);
-  margin: 2px;
-  margin-top: 20px;
+  width: 45vw;
+  margin: 20px 0 2px;
 }
 .printDouble {
   display: inline-grid;
@@ -32,12 +31,13 @@ const CARD = `
 .singleCard {
   border-top: var(--border);
   border-bottom: var(--border);
-  border-left: var(--border);
   display: grid;
   grid-template-rows: 1fr min-content;
   padding: 8px;
   break-inside: avoid;
 }
+/* Two cards stand beside each other: one line between them is enough to cut along. */
+.printSingle:nth-child(odd) > .singleCard { border-left: var(--border); }
 .doubleCard {
   display: grid;
   grid-template-columns: 45vw 45vw;

@@ -2,11 +2,11 @@
 //
 // Owns: elements/src/module/_groups/cards/edit/main/add-pair.ts and the key handling of
 // elements/src/core/aria-helpers.ts: Enter and Space click it.
-// Legacy behavior: components/src/module/_groups/cards/edit/main/dom.rs:103 (PB-Q-memory-16): the tile gets no theme, so its
-// colours are the blank theme's in every theme.
 // Consumers: ./main-cards.tsx, which listens for the click on the host.
 // Cases: pair/card/card.test.tsx.
 import type { JSX } from "@solidjs/web";
+import type { ThemeId } from "../../../../../contract/index";
+import { themeIdStr } from "../../../../../lib/themes";
 import { hostAttrs, type HostProps } from "../../../../../ui/host";
 import { ImgUi } from "../../../../../ui/img-ui/img-ui";
 import styles from "./add-pair.module.css";
@@ -16,12 +16,17 @@ const KEY_ENTER = "Enter";
 const KEY_SPACE = "Space";
 
 export interface AddPairProps {
+  /** Its border has the colour of the cards beside it. */
+  themeId: ThemeId;
   /** Its key handlers would replace the tile's own. */
-  host?: Omit<HostProps, "onKeyDown" | "onKeyUp"> | undefined;
+  host?: Omit<HostProps, "onKeyDown" | "onKeyUp" | "style"> | undefined;
 }
 
 export function AddPair(props: AddPairProps): JSX.Element {
-  const root = hostAttrs("AddPair", styles["host"], () => props.host);
+  const root = hostAttrs("AddPair", styles["host"], () => ({
+    ...props.host,
+    style: { "--theme-border-color-light": `var(--theme-${themeIdStr(props.themeId)}-cards-border-color-light-hsl)` },
+  }));
   // The click is the keys' own event: it does not bubble (aria-helpers.ts:14-17).
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.code === KEY_SPACE) event.preventDefault();

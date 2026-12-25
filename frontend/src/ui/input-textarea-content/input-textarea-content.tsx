@@ -4,8 +4,6 @@
 //
 // The text the user types stays in the <textarea>; `value` is written into it only when it changes. disableFixedClickArea and
 // clickMode are accepted and unused, as on the element.
-//
-// Legacy behavior: every blur reports a change, also without an edit (textarea-content.ts:126-136, PB-Q-memory-08).
 import type { JSX } from "@solidjs/web";
 import { resizeInfo } from "../../lib/stage";
 import { routedEffect, routedMemo, routedOnSettled } from "../../lib/routed";
@@ -23,6 +21,8 @@ export interface InputTextareaContentProps {
   value?: string | undefined;
   /** Set to true: the text gets the focus. */
   editing?: boolean | undefined;
+  /** The text is only shown: it takes no focus and no click. */
+  readOnly?: boolean | undefined;
   disableFixedClickArea?: boolean | undefined;
   /** With constrainHeight, px: text that makes the field this wide or this tall gets smaller, then typed text is cut from the end. 0: no limit. */
   constrainWidth?: number | undefined;
@@ -164,8 +164,10 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
         class={styles["textarea"]}
         dir={DIR_AUTO}
         maxlength={props.maxLength}
+        readonly={props.readOnly === true}
+        tabindex={props.readOnly === true ? -1 : undefined}
         form=""
-        style={{ width: isLimited() ? `${textWidth()}px` : undefined }}
+        style={{ width: isLimited() ? `${textWidth()}px` : undefined, "pointer-events": props.readOnly === true ? "none" : undefined }}
         onInput={onInput}
         onBlur={onBlur}
         onFocus={() => toggleEditing(true)}

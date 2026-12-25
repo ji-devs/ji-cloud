@@ -3,7 +3,7 @@ import { ASSESS_REVIEW_DEAL_PARAM } from "../../../../../contract/index";
 import { createRandom, seededRandom, type Random } from "../../../../../lib/random";
 import { next } from "./game/actions";
 import { groupDealtPairs } from "./state";
-import { gameOf, JIG, play, questionId, round } from "./testing";
+import { gameOf, play, questionId, round } from "./testing";
 
 vi.mock("../../../../../lib/audio");
 
@@ -36,34 +36,36 @@ it.each<[string, number[], number, number[][]]>([
   ["full rounds in the order of the deal", [6, 1, 4, 0, 7, 2], 4, [[6, 1, 4, 0], [7, 2]]],
   ["a last pair alone, which gets the one before it", [0, 1, 2, 3, 4], 4, [[0, 1, 2], [3, 4]]],
   ["a single pair", [5], 4, [[5]]],
-  ["one card a round: the round before the last is empty", [0, 1], 1, [[], [0, 1]]],
-  ["one card a round, three pairs", [0, 1, 2], 1, [[0], [], [1, 2]]],
-  ["no cards a round, as one", [0, 1, 2], 0, [[0], [], [1, 2]]],
+  ["one card a round", [0, 1], 1, [[0], [1]]],
+  ["no cards a round, as one", [0, 1, 2], 0, [[0], [1], [2]]],
   ["nothing", [], 4, []],
 ])("groups %s", (_name, dealt, size, groups) => {
   expect(groupDealtPairs(dealt, size)).toEqual(groups);
 });
 
-it("draws the deck, then for a round the others, the round, the top row and the bottom row", () => {
+it("draws the pairs of a round, then the top row and the bottom row", () => {
   const { random, lengths } = watched();
   const base = play({ count: 5, random });
-  expect(lengths).toEqual([5, 4, 3, 3, 3]);
+  expect(lengths).toEqual([5, 3, 3]);
   const { top, bottom } = round(base);
   expect(new Set(top).size).toBe(3);
   expect(sorted(bottom)).toEqual(sorted(top));
-  // Only the target leaves the deck.
-  expect([gameOf(base).remaining.length, gameOf(base).used.length]).toEqual([4, 1]);
 });
 
-it("aims at every pair once before the deck is shuffled again", () => {
-  const base = play({ count: 3, settings: { n_choices: 2, n_rounds: 4 }, random: seededRandom(3) });
-  const game = gameOf(base);
-  next(game);
-  next(game);
-  expect([game.remaining.length, sorted(game.used.map(({ id }) => id))]).toEqual([0, [0, 1, 2]]);
-  next(game);
-  expect([game.remaining.length, game.used.length, game.roundsPlayed]).toEqual([2, 1, 4]);
-  expect(base.playReport.rounds.map((report) => report.size)).toEqual([2, 2, 2, 2]);
+it("shows every pair before one comes again", () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const base = play({ count: 5, settings: { n_choices: 2, n_rounds: 5 }, random: seededRandom(seed) });
+    const game = gameOf(base);
+    const seen = [...round(base).top];
+    for (let n = 1; n < 5; n++) {
+      next(game);
+      seen.push(...round(base).top);
+    }
+    // Two pairs in each of five rounds: every one of the five pairs comes twice.
+    expect(sorted(seen)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect(new Set(seen.slice(0, 4)).size).toBe(4);
+    expect([game.roundsPlayed, ...base.playReport.rounds.map((report) => report.size)]).toEqual([5, 2, 2, 2, 2, 2]);
+  }
 });
 
 it("shows at most the pairs there are, and the right cards on top when swapped", () => {
@@ -76,19 +78,26 @@ it("shows at most the pairs there are, and the right cards on top when swapped",
   expect(current?.bottom.map(({ side, card }) => [side, card.card_content])).toEqual([["left", { Text: "a0" }], ["left", { Text: "a1" }]]);
 });
 
-it("ends a play without rounds at once, with an empty report, and keeps the empty board", () => {
-  const base = play({ settings: { n_rounds: 0 } });
-  expect(sent).toEqual([{ AddCodeSessionInfo: { Matching: { stable_module_id: JIG, rounds: [] } } }]);
+it("saved zeros are one round of one pair", () => {
+  const base = play({ settings: { n_rounds: 0, n_choices: 0 } });
+  expect([round(base).top.length, base.phase.get().kind]).toEqual([1, "Playing"]);
+  next(gameOf(base));
   expect(base.playPhase.get()).toEqual({ Ending: "Next" });
-  expect([base.phase.get().kind, gameOf(base).current.get()]).toEqual(["Playing", undefined]);
+});
+
+it("without a pair it ends as the play begins", () => {
+  const base = play({ count: 0 });
+  expect(base.phase.get().kind).toBe("Init");
+  base.play?.();
+  expect([base.phase.get().kind, base.playPhase.get(), sent]).toEqual(["Ending", { Ending: "Next" }, []]);
 });
 
 it("plays the dealt pairs only, in as many rounds as they need, and draws for the rows alone", () => {
   deal(questionId(6), questionId(1), questionId(4), "x", questionId(99));
   const { random, lengths } = watched();
   const base = play({ count: 8, questionIds: ids(8), settings: { n_choices: 2, n_rounds: 5 }, random });
-  // The deck, then the two rows.
-  expect(lengths).toEqual([8, 1, 1]);
+  // The two rows.
+  expect(lengths).toEqual([1, 1]);
   expect([base.settings.n_rounds, round(base).top]).toEqual([2, [6]]);
   next(gameOf(base));
   expect(sorted(round(base).top)).toEqual([1, 4]);
@@ -102,12 +111,11 @@ it("leaves question ids out of the report of a module without them", () => {
   expect([...(play().playReport.rounds[0]?.values() ?? [])]).toEqual([{ failed_tries: 0 }, { failed_tries: 0 }, { failed_tries: 0 }]);
 });
 
-it("ends at once when only unknown ids are dealt, and crashes on an id without a pair", () => {
+it("leaves out dealt ids that the module does not know or has no pair for", () => {
   deal(questionId(99));
-  expect(play({ count: 4, questionIds: ids(4) }).playReport.rounds).toEqual([]);
-  expect(sent).toHaveLength(1);
-  deal(questionId(4));
-  expect(() => play({ count: 4, questionIds: ids(5) })).toThrow();
+  expect(play({ count: 4, questionIds: ids(4) }).phase.get().kind).toBe("Init");
+  deal(questionId(4), questionId(1));
+  expect(round(play({ count: 4, questionIds: ids(5) })).top).toEqual([1]);
 });
 
 it("only the end of the feedback moves on", () => {

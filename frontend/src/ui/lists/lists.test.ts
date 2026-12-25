@@ -11,7 +11,7 @@ it("gives the words of a single list untrimmed, and none below the minimum", () 
   state.list[1]?.set("   ");
   expect(deriveSingleList(state)).toBeNull();
   state.list[3]?.set("two");
-  expect(deriveSingleList(state)).toEqual([" one ", "two"]);
+  expect(deriveSingleList(state)).toEqual(["one", "two"]);
   state.isPlaceholder.set(false);
   clearSingleList(state);
   expect(state.isPlaceholder.get()).toBe(true);

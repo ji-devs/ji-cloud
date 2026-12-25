@@ -40,13 +40,12 @@ export function toggleSwap(state: State): void {
 
 /**
  * Differs from card-quiz: entry/module/matching/edit/src/settings/sidebar/actions.rs:31-46: in an Assess & Review JIG the
- * questions per play are clamped, and the rounds are groups of four of them.
- * Legacy behavior: actions.rs:33-37 (PB-Q-matching-36): with fewer than four pairs that is no round.
+ * questions per play are clamped, and the rounds are groups of four of them, or one round with fewer.
  */
 export function setNRounds(state: State, value: number): void {
   const { base, settings } = state;
   const nRounds = base.assessReview
-    ? Math.floor(clampPerPlay(base, Math.min(value * ASSESS_REVIEW_CHOICES, U32_MAX)) / ASSESS_REVIEW_CHOICES)
+    ? Math.max(1, Math.floor(clampPerPlay(base, Math.min(value * ASSESS_REVIEW_CHOICES, U32_MAX)) / ASSESS_REVIEW_CHOICES))
     : value;
   settings.nRounds.setNeq(nRounds);
   pushSettings(state, (saved) => {

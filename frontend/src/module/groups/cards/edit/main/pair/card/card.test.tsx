@@ -93,7 +93,7 @@ it("does not select outside the content step, and has no menu there", () => {
   expect(get("cards.card").hasAttribute("data-flippable")).toBe(true);
 });
 
-it("mirrors typed text in Duplicate and saves on blur, also unchanged text", () => {
+it("mirrors typed text in Duplicate and saves on blur, but no unchanged text", () => {
   const { savedPairs, saves } = mount({ mode: "Duplicate", pairs: [textPair("a", "a")] });
   const [right, left] = all("cards.cardTextarea");
   if (!(left instanceof HTMLTextAreaElement) || !(right instanceof HTMLTextAreaElement)) throw new Error("no text");
@@ -108,7 +108,7 @@ it("mirrors typed text in Duplicate and saves on blur, also unchanged text", () 
   expect(savedPairs()).toEqual([textPair("ab", "ab")]);
   left.focus();
   left.blur();
-  expect(saves).toHaveLength(2);
+  expect(saves).toHaveLength(1);
 });
 
 it("deletes the pair after a yes and keeps the rows of the others", () => {

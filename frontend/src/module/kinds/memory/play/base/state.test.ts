@@ -57,8 +57,8 @@ it.each<[string, number, number | null, number, number]>([
   ["at most 14 pairs", 20, null, 28, 28],
   ["the setting", 5, 3, 6, 6],
   ["a setting over 14", 20, 16, 28, 28],
-  ["a setting over the pairs there are", 2, 5, 4, 10],
-  ["none", 5, 0, 0, 0],
+  ["a setting over the pairs there are", 2, 5, 4, 4],
+  ["all pairs for a saved 0", 5, 0, 10, 10],
 ])("plays %s", (_name, count, display, cards, lookup) => {
   const base = game({ count, settings: { pairs_to_display: display } });
   expect(base.cards).toHaveLength(cards);

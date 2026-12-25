@@ -43,9 +43,14 @@ export interface Base extends PlayBase {
 export function createBase(args: InitFromRawArgs<RawData>, random: Random = pageRandom): Base {
   const { base: content, player_settings } = unwrapJi(args.raw.content);
   // Assess & Review JIGs: exactly the dealt pairs. An id without a pair is left out.
-  const dealt = dealtPairIndices(content.question_ids ?? [])?.flatMap((at) => content.pairs[at] === undefined ? [] : [content.pairs[at]]);
+  const at = dealtPairIndices(content.question_ids ?? [], content.pairs);
+  const dealt = at === undefined ? undefined : content.pairs.filter((_pair, index) => at.includes(index));
   const { playPhase } = args;
   const phase = createMutable<Phase<Game>>({ kind: "Init" });
+  const end = (): void => {
+    phase.set({ kind: "Ending" });
+    setPlayPhase(playPhase, { Ending: "Next" });
+  };
   const base: Base = {
     moduleId: args.moduleId,
     stableModuleId: args.stableModuleId,
@@ -61,11 +66,12 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
     playPhase,
     getModuleAssist: () => content.instructions,
     handleModuleAssistEnded: (type) => {
-      if (type !== "Feedback") return;
-      phase.set({ kind: "Ending" });
-      setPlayPhase(playPhase, { Ending: "Next" });
+      if (type === "Feedback") end();
+    },
+    play: () => {
+      if (base.rawPairs.length === 0) end();
     },
   };
-  phase.set({ kind: "Playing", game: createGame(base, random) });
+  if (base.rawPairs.length > 0) phase.set({ kind: "Playing", game: createGame(base, random) });
   return base;
 }

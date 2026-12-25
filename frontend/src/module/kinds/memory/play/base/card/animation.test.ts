@@ -22,8 +22,8 @@ it("eases in and out", () => {
 
 it("goes from the card's place to the pair's side of the sidebar", () => {
   expect(animationStateAt(0, [600, 400], "left")).toEqual({ x: 600, y: 400, scale: 1, finished: false });
-  expect(animationStateAt(1, [600, 400], "left")).toEqual({ x: -5, y: -25, scale: 0.65, finished: true });
-  expect(animationStateAt(1, [600, 400], "right")).toEqual({ x: 175, y: -5, scale: 0.65, finished: true });
+  expect(animationStateAt(1, [600, 400], "left")).toEqual({ x: 54, y: -47, scale: 0.55, finished: true });
+  expect(animationStateAt(1, [600, 400], "right")).toEqual({ x: 234, y: -27, scale: 0.55, finished: true });
 });
 
 it("takes 3000 ms from the first frame and then asks for no more frames", () => {
@@ -35,10 +35,10 @@ it("takes 3000 ms from the first frame and then asks for no more frames", () => 
   frame(5000);
   expect(state.get()).toMatchObject({ x: 200, finished: false });
   frame(6500);
-  expect(state.get().x).toBe(97.5);
+  expect(state.get().x).toBe(127);
   frame(7999);
   expect(state.get().finished).toBe(false);
   frame(8000);
-  expect(state.get()).toEqual({ x: -5, y: -25, scale: 0.65, finished: true });
+  expect(state.get()).toEqual({ x: 54, y: -47, scale: 0.55, finished: true });
   expect(frames).toHaveLength(0);
 });

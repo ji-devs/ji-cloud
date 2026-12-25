@@ -1,4 +1,4 @@
-// Filling the one-column word list from a file.
+// Filling the one-column word list from a file or a paste.
 //
 // Owns: components/src/lists/single/actions.rs.
 // Consumers: ui/lists/single/single-list.tsx.
@@ -6,17 +6,28 @@
 import { unwrapJi } from "../../../lib/crash";
 import { trim } from "../../../lib/trim";
 import { parseWords } from "../upload/parse";
-import { joinMessages, leftOutMessage, readFile, shorten, shortenedMessage, STR_NO_WORDS } from "../upload/upload";
+import { joinMessages, leftOutMessage, pastedList, readFile, shorten, shortenedMessage, STR_NO_WORDS } from "../upload/upload";
 import type { SingleListState } from "./state";
 
 /** Adds the words in the file to the list, and opens the tooltip when there is something to say about it. */
 export async function uploadFile(state: SingleListState, file: File): Promise<void> {
-  const { setTooltipError } = state.callbacks;
-  setTooltipError(null);
+  state.callbacks.setTooltipError(null);
   const read = await readFile(file);
   const message = read.ok ? addWords(state, parseWords(read.text)) : read.message;
-  if (message === null) return;
-  setTooltipError({ target: unwrapJi(state.errorElement), body: message, onClose: () => setTooltipError(null) });
+  tell(state, message);
+}
+
+function tell(state: SingleListState, message: string | null): void {
+  const { setTooltipError } = state.callbacks;
+  if (message !== null) setTooltipError({ target: unwrapJi(state.errorElement), body: message, onClose: () => setTooltipError(null) });
+}
+
+/** A pasted list fills the empty rows; a single word goes into the field as usual. */
+export function pasteWords(state: SingleListState, event: ClipboardEvent): void {
+  const text = pastedList(event);
+  if (text === null) return;
+  state.callbacks.setTooltipError(null);
+  tell(state, addWords(state, parseWords(text)));
 }
 
 /**

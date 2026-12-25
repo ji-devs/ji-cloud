@@ -27,11 +27,7 @@ function pushCards<RawData extends CardsRawData, Extra>(
   });
 }
 
-/**
- * In Duplicate mode the other card gets the text too.
- * Legacy behavior: card/actions.rs:15-46 with card/dom.rs:279 (PB-Q-memory-08): every blur is an undo step and a save, also
- * when the text did not change.
- */
+/** The field was left. In Duplicate mode the other card gets the text too. An unchanged text is not saved again. */
 export function replaceCardText<RawData extends CardsRawData, Extra>(state: MainCard<RawData, Extra>, text: string): void {
   const { base, side } = state;
   const at = pairIndex(state);
@@ -40,9 +36,14 @@ export function replaceCardText<RawData extends CardsRawData, Extra>(state: Main
   if (isDuplicate) textOf(other).setNeq(text);
   textOf(card).setNeq(text);
   const content: CardContent = { Text: text };
-  pushCards(state, at, (rawCard, rawOther) => {
-    if (isDuplicate) rawOther.card_content = content;
-    rawCard.card_content = content;
+  base.history.maybePushModify((raw) => {
+    const saved = getContent(raw);
+    if (saved === undefined) return undefined;
+    const [rawCard, rawOther] = cardsAt(saved.pairs, at, side);
+    const changed = isDuplicate ? [rawCard, rawOther] : [rawCard];
+    if (changed.every(({ card_content }) => "Text" in card_content && card_content.Text === text)) return undefined;
+    for (const card of changed) card.card_content = content;
+    return raw;
   });
 }
 

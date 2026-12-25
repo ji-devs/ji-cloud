@@ -1,8 +1,7 @@
-// What the settings step's preview shows: a round with the first pair as the question.
+// What the settings step's preview shows: a round about one of the pairs, chosen when the step opens. The options are in a
+// new order after every change of the number of choices or of the sides.
 //
 // Owns: entry/module/card-quiz/edit/src/settings/main/state.rs.
-// Legacy behavior: settings/main/state.rs:26, 74-101 (PB-Q-card-quiz-28): the question is always the first pair, and the
-// options are in a new order after every change of the number of choices or of the sides.
 // Consumers: ./main.tsx.
 // Cases: state.test.ts.
 import type { CardPair, CardsCard } from "../../../../../../contract/index";
@@ -27,8 +26,9 @@ export interface PreviewCard {
 
 /** MainSettings::new. */
 export function createMainSettings(base: CardsBase<RawData, RoundsExtra>): MainSettingsState {
-  const [correct, ...wrongBank] = base.pairs.get().map(([left, right]): CardPair => [cardToRaw(left), cardToRaw(right)]);
-  return { base, correct: correct ?? index<CardPair>([], 0), wrongBank: base.extra.settings.random.shuffle(wrongBank) };
+  const pairs = base.pairs.get().map(([left, right]): CardPair => [cardToRaw(left), cardToRaw(right)]);
+  const [correct, ...wrongBank] = base.extra.settings.random.shuffle(pairs);
+  return { base, correct: correct ?? index<CardPair>([], 0), wrongBank };
 }
 
 function cardOn(pair: CardPair, side: Side): PreviewCard {

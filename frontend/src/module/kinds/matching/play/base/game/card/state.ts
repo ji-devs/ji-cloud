@@ -30,8 +30,8 @@ export interface CardTop extends CardOfPair {
   elem: HTMLElement | undefined;
 }
 
-/** A card that is dragged or has landed left its place. */
-export type BottomPhase = "Show" | "Remove";
+/** "Remove": the card is under the pointer, and a pale one marks its place. */
+export type BottomPhase = "Show" | "Remove" | "Landed";
 
 export interface CardBottom extends CardOfPair {
   readonly phase: Mutable<BottomPhase>;

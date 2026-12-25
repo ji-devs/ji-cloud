@@ -31,6 +31,7 @@ export interface GameOptions {
   readonly answers?: readonly string[];
   readonly settings?: Partial<CardQuizPlayerSettings>;
   readonly feedback?: ModuleAssist;
+  readonly instructions?: ModuleAssist;
   /** Gives every pair its question id. */
   readonly withQuestions?: boolean;
   readonly random?: Random;
@@ -38,6 +39,14 @@ export interface GameOptions {
 
 /** Without `random`, nothing moves: a draw just below 1 swaps each element with itself. The last pair is asked first. */
 export function createTestGame(options: GameOptions = {}): { base: Base; game: Game } {
+  const { base } = createTestBase(options);
+  const phase = base.phase.get();
+  if (phase.kind !== "Playing") throw new Error(`the phase is ${phase.kind}`);
+  return { base, game: phase.game };
+}
+
+/** Also of a module that has nothing to play. */
+export function createTestBase(options: GameOptions = {}): { base: Base } {
   const count = options.answers?.length ?? options.count ?? 4;
   const audio = options.audio ?? null;
   const pairs = Array.from({ length: count }, (_, n): CardPair => [
@@ -56,6 +65,7 @@ export function createTestGame(options: GameOptions = {}): { base: Base; game: G
             ...newCardsBaseContent("Synonyms", "Chalkboard"),
             pairs,
             ...(options.feedback === undefined ? {} : { feedback: options.feedback }),
+            ...(options.instructions === undefined ? {} : { instructions: options.instructions }),
             ...(options.withQuestions === true ? { question_ids: pairs.map((_, n) => questionId(n)) } : {}),
           },
           player_settings: { ...defaultCardQuizPlayerSettings(), ...options.settings },
@@ -67,7 +77,5 @@ export function createTestGame(options: GameOptions = {}): { base: Base; game: G
     },
     options.random ?? createRandom(() => 1 - Number.EPSILON),
   );
-  const phase = base.phase.get();
-  if (phase.kind !== "Playing") throw new Error(`the phase is ${phase.kind}`);
-  return { base, game: phase.game };
+  return { base };
 }

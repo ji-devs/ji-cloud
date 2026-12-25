@@ -2,34 +2,29 @@
 //
 // Owns: entry/module/flashcards/play/src/base/game/actions.rs; the deck's functions are in state.ts.
 // Consumers: game.tsx. Cases: actions.test.ts.
+import { wait } from "../../../../../../lib/wait";
 import type { Audio } from "../../../../../../contract/index";
 import type { Run } from "../../../../../../lib/async-loader";
 import { audioMixer, audioPathCdn, audioPathLib, type AudioPath, type PlayOutcome } from "../../../../../../lib/audio";
 import { unwrapJi } from "../../../../../../lib/crash";
 import { moduleAssistHasContent } from "../../../../../../lib/module-body/body";
 import { FLIPPED_AUDIO_EFFECT } from "../../../../../groups/cards/play/card/card-dom";
-import { setPlayPhase } from "../../../../../shell/play/entry/state";
+import { isBehindInstructions, setPlayPhase } from "../../../../../shell/play/entry/state";
 import { logInfo } from "../../../../../shell/play/log";
-import { FLIP_TIME, SHOW_TIME } from "../../../config";
+import { FLIP_TIME, SHOW_TIME, TIME_AFTER_SOUND } from "../../../config";
 import { getCurrent, getFreshDeck, type Game } from "./state";
 
-/**
- * The next pair, or the end after the last one.
- * Legacy behavior: entry/module/flashcards/play/src/base/game/actions.rs:42-65 (PB-Q-flashcards-29, PB-Q-flashcards-35,
- * PB-C10-flashcards-feedback-repost): a pair counts as played also when it was not turned over, a number of 0 shows one
- * pair, and after the end every click sends the feedback again.
- */
+/** The next pair, or the end after the last one. A pair counts as played also when it was not turned over. */
 export function next(game: Game): void {
   const { base, gate, current } = game;
+  const total = base.rawPairs.length;
+  // 0, which older activities can have, is no choice of a number.
+  const maxRounds = Math.min(base.settings.view_pairs || total, total);
+  if (game.roundsPlayed >= maxRounds) return;
   game.animation.cancel();
   game.audio.set(undefined);
   game.roundsPlayed += 1;
 
-  const total = base.rawPairs.length;
-  const { view_pairs } = base.settings;
-  const maxRounds = Math.min(view_pairs ?? total, total);
-  logInfo(view_pairs === null ? "None" : `Some(${view_pairs})`);
-  logInfo(String(total));
   logInfo(`${game.roundsPlayed} >= ${maxRounds}`);
 
   if (game.roundsPlayed < maxRounds) {
@@ -55,20 +50,16 @@ function resetDeck(game: Game): void {
   game.current.set(current);
 }
 
-/**
- * Turns the card over, plays its sounds, turns it back and goes on to the next pair.
- * Legacy behavior: entry/module/flashcards/play/src/base/game/actions.rs:70-124 (PB-Q-flashcards-28, PB-Q-flashcards-31): a
- * turned card does not stay, and when its sound is stopped by another one it stays turned, and only the next button goes on.
- */
+/** Turns the card over, plays its sounds, turns it back a while after them and goes on to the next pair. */
 export function flip(game: Game): void {
   const { gate } = game;
-  if (gate.get() !== "Waiting") return;
+  if (gate.get() !== "Waiting" || isBehindInstructions(game.base)) return;
   gate.set("Flipping");
   const { audio } = game.current.get().other;
   game.animation.load(async (run) => {
     const shown = wait(SHOW_TIME);
-    const [finished] = await run(Promise.all([narrate(game, audio, run), shown]));
-    if (!finished) return;
+    await narrate(game, audio, run);
+    await run(Promise.all([shown, wait(TIME_AFTER_SOUND)]));
     gate.set("FinishingFlip");
     await run(wait(FLIP_TIME));
     gate.set("Waiting");
@@ -76,14 +67,10 @@ export function flip(game: Game): void {
   });
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** The sound of the turn, then the other card's audio. False when one of them was stopped. */
-async function narrate(game: Game, audio: Audio | null, run: Run): Promise<boolean> {
-  if ((await run(playUntilEnded(game, audioPathCdn(FLIPPED_AUDIO_EFFECT)))) === "dropped") return false;
-  return audio === null || (await run(playUntilEnded(game, audioPathLib(audio)))) !== "dropped";
+/** The sound of the turn, then the other card's audio. A sound that is stopped by another one is over too. */
+async function narrate(game: Game, audio: Audio | null, run: Run): Promise<void> {
+  await run(playUntilEnded(game, audioPathCdn(FLIPPED_AUDIO_EFFECT)));
+  if (audio !== null) await run(playUntilEnded(game, audioPathLib(audio)));
 }
 
 function playUntilEnded(game: Game, path: AudioPath): Promise<PlayOutcome> {

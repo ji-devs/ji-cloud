@@ -45,6 +45,11 @@ export function parseWords(text: string): string[] {
   return [...new Set(words)].filter((word) => word !== "");
 }
 
+/** One word per line, cleaned: a column that goes beside another one, so a word that comes twice stays. */
+export function parseColumn(text: string): string[] {
+  return splitRows(text, "").map(([line = ""]) => cleanWord(line)).filter((word) => word !== "");
+}
+
 export interface Pairs {
   /** One side is empty if the line had a single item. */
   readonly pairs: (readonly [string, string])[];

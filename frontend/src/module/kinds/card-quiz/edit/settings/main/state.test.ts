@@ -7,13 +7,16 @@ import { choiceCards, createMainSettings, targetCard, type PreviewCard } from ".
 const text = ({ card, side }: PreviewCard): string => `${side} ${"Text" in card.card_content ? card.card_content.Text : "image"}`;
 const setup = (options: TestOptions) => createMainSettings(createTestBase(options).base);
 
-it("asks the first pair, whatever the random source gives", () => {
-  for (const seed of [1, 2, 3]) {
+it("asks one of the pairs, chosen when the step opens", () => {
+  const asked = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
     const state = setup({ random: seededRandom(seed) });
-    expect(text(targetCard(state))).toBe("left a0");
+    const target = text(targetCard(state));
+    expect(text(targetCard(state))).toBe(target);
     expect(state.wrongBank).toHaveLength(3);
-    expect(choiceCards(state).map(text)).toContain("right b0");
-  }
+    expect(choiceCards(state).map(text)).toContain(target.replace("left a", "right b"));
+    return target;
+  });
+  expect(new Set(asked).size).toBeGreaterThan(1);
 });
 
 it.each([

@@ -21,7 +21,7 @@ export interface MainProps<RawData extends CardsRawData, Extra> {
 export function Main<RawData extends CardsRawData, Extra>(props: MainProps<RawData, Extra>): JSX.Element {
   return (
     <Show
-      when={isEmptySignal(props.base)}
+      when={isEmptySignal(props.base) && !(props.base.mode === "Images" && props.base.step.signal() === "One")}
       fallback={<Content base={props.base} MainSettings={props.MainSettings} />}
     >
       <MainEmpty message={STR_EMPTY} host={{ "data-testid": "cards.mainEmpty", style: { "grid-column": "1", "grid-row": "1" } }} />

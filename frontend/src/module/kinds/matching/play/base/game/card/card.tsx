@@ -7,10 +7,11 @@ import { Show, untrack } from "solid-js";
 import { unwrapJi } from "../../../../../../../lib/crash";
 import { onCapture, onWindowCapture } from "../../../../../../../lib/listen";
 import { noSelection } from "../../../../../../../lib/no-selection";
-import { routedOnCleanup } from "../../../../../../../lib/routed";
+import { routedEffect, routedOnCleanup } from "../../../../../../../lib/routed";
 import { PlayCard } from "../../../../../../groups/cards/play/card/card";
 import { EmptyCard } from "../../../../../../groups/cards/play/card/empty";
 import { negateSide } from "../../../../../../groups/cards/lookup";
+import { isBehindInstructions } from "../../../../../../shell/play/entry/state";
 import { logInfo } from "../../../../../../shell/play/log";
 import { MatchingColumn } from "../../../../components/matching-column";
 import type { Mutable } from "../../../../../../../lib/mutable";
@@ -72,7 +73,7 @@ export function Bottom(props: BottomProps): JSX.Element {
   const { state, textLength } = untrack(() => ({ ...props }));
   const { card, themeId, mode, side } = state;
   const press = (event: PointerEvent): void => {
-    if (!event.isPrimary) return;
+    if (!event.isPrimary || isBehindInstructions(state.game.base)) return;
     const element = unwrapJi(event.target instanceof HTMLElement ? event.target : undefined);
     if (state.phase.get() === "Show") startDrag(state, element, event.x, event.y);
   };
@@ -82,7 +83,7 @@ export function Bottom(props: BottomProps): JSX.Element {
     <div class={styles["bottom"]} data-testid="matching.bottom" ref={[onCapture("pointerdown", press), noSelection]}>
       <Show
         when={state.phase.signal() === "Show"}
-        fallback={<EmptyCard kind="translucent" themeId={themeId} size="Matching" host={{ "data-testid": "matching.empty" }} />}
+        fallback={<EmptyCard kind="translucent" themeId={themeId} size="Matching" host={{ "data-testid": "matching.empty", style: { visibility: state.phase.signal() === "Landed" ? "hidden" : "visible" } }} />}
       >
         {/* The card takes no pointer events, so that its parent gets them (needed for touch on Android). */}
         <PlayCard card={card} themeId={themeId} mode={mode} side={side} size="Matching" cardTextLen={textLength} flipped host={{ "data-testid": "matching.bottomCard", style: { "pointer-events": "none" } }} />
@@ -103,8 +104,10 @@ export function Dragged(props: DraggedProps): JSX.Element {
     if (event.isPrimary) onRelease(state);
   });
   onWindowCapture("pointermove", (event) => {
-    if (event.isPrimary && drag.update(event.x, event.y) !== undefined) evaluateDragOver(state);
+    if (event.isPrimary) drag.update(event.x, event.y);
   });
+  // An effect, because the card has moved by then.
+  routedEffect(() => drag.transformSignal(), () => evaluateDragOver(state));
   routedOnCleanup(() => {
     state.elem = undefined;
   });

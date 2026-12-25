@@ -127,11 +127,11 @@ it("a found pair leaves the board and flies to the sidebar; the next pair moves 
   expect(base.isAnimating.get()).toBe(0);
   expect(sidebar?.hasAttribute("data-animating")).toBe(false);
   expect(sidebarCards().slice(0, 2)).toEqual([
-    ["block", "scale(0.65) translate(-5rem, -25rem)"],
-    ["block", "scale(0.65) translate(175rem, -5rem)"],
+    ["block", "scale(0.55) translate(54rem, -47rem)"],
+    ["block", "scale(0.55) translate(234rem, -27rem)"],
   ]);
   await click(2, 3);
-  expect(sidebarCards()[0]).toEqual(["block", "scale(0.65) translate(-5rem, 197rem)"]);
+  expect(sidebarCards()[0]).toEqual(["block", "scale(0.55) translate(54rem, 175rem)"]);
   expect(sidebarCards()[2]?.[1]).toBe("scale(1) translate(0rem, 0rem)");
 });
 
@@ -179,13 +179,9 @@ it("a game with feedback shows that at its end, and does not move on by itself",
   expect(base.playPhase.get()).toBe("Init");
 });
 
-it.each([
-  ["Next", undefined, null, { Ending: "Next" }],
-  ["its feedback", { text: "Bravo", audio: null }, { text: "Bravo", audio: null }, "Init"],
-])("a game without cards ends as it appears, without a board, with %s", (_name, feedback, shown, phase) => {
-  const base = mount({ settings: { pairs_to_display: 0 }, ...(feedback === undefined ? {} : { feedback }) });
-  expect(all("memory.board")).toHaveLength(0);
-  expect(base.feedback.get()).toEqual(shown);
-  expect(base.playPhase.get()).toEqual(phase);
-  expect(vi.getTimerCount()).toBe(0);
+it("a game without cards has no board, and ends as the play begins", () => {
+  const base = mount({ count: 0 });
+  expect([all("memory.board").length, base.playPhase.get()]).toEqual([0, "Init"]);
+  base.play?.();
+  expect(base.playPhase.get()).toEqual({ Ending: "Next" });
 });

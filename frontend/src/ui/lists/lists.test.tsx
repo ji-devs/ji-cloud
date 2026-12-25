@@ -168,6 +168,38 @@ it.each([
   expect([state.left[0]?.get(), state.right[0]?.get()]).toEqual(row);
 });
 
+function paste(field: HTMLElement | undefined, text: string): Event {
+  const event = Object.assign(new Event("paste", { bubbles: true, cancelable: true, composed: true }), { clipboardData: { getData: () => text } });
+  field?.dispatchEvent(event);
+  flush();
+  return event;
+}
+
+it("a pasted list fills the empty rows, a word goes into its field", () => {
+  const calls = callbacks();
+  mount(() => <SingleList state={createSingleListState({ maxRows: 3, minValid: 2, charLimit: 5 }, calls)} />);
+  const rows = fields("cards.singleListInput");
+  expect(paste(rows[0], "sun, moon\n").defaultPrevented).toBe(false);
+  type(rows[1], "sky");
+  expect(paste(rows[1], "1. sun\r\nmoon\r\nstar\r\n").defaultPrevented).toBe(true);
+  expect(rows.map((row) => row.value)).toEqual(["sun", "sky", "moon"]);
+  expect(calls.setTooltipError).toHaveBeenLastCalledWith(expect.objectContaining({ body: "Only 3 words fit. 1 word was left out." }));
+});
+
+it.each<[string, boolean, number, string, string[] | null]>([
+  ["two columns", false, 0, "a\t1\nb\t2\n", ["a", "b", "", "1", "2", ""]],
+  ["lines with a dash", false, 0, "a - 1\nb - 2", ["a", "b", "", "1", "2", ""]],
+  ["one column, from the row it is pasted in", false, 1, "a\nb\nb", ["", "a", "b", "", "", ""]],
+  ["one column on the right", false, 3, "1\n1", ["", "", "", "1", "1", ""]],
+  ["a riddle of two lines", true, 0, "a\nb", null],
+  ["two columns of riddles", true, 0, "a, b\t1", ["a, b", "", "", "1", "", ""]],
+])("pastes into two columns: %s", (_name, hasSentences, at, text, shown) => {
+  mount(() => <DualList state={createDualListState({ maxRows: 3, minValid: 2, cellRows: 2, charLimit: 9, hasSentences }, { ...callbacks(), getHeader: () => "" })} />);
+  const cells = fields("cards.dualListInput");
+  expect(paste(cells[at], text).defaultPrevented).toBe(shown !== null);
+  if (shown !== null) expect(cells.map((cell) => cell.value)).toEqual(shown);
+});
+
 function press(field: HTMLElement | undefined, init: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, composed: true, ...init });
   field?.dispatchEvent(event);

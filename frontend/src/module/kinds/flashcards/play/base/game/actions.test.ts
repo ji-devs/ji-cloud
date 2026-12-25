@@ -58,13 +58,15 @@ it("a turned card shows for 6000 ms, turns back for 1000 ms, and then the next p
   expect(shown(game)).toBe("b1 Waiting");
 });
 
-it("waits for sounds longer than 6000 ms", async () => {
+it("shows for 3000 ms more after sounds that end later than that", async () => {
   const { game } = await turned();
   await advance(4000);
   await end();
   await advance(4000);
-  expect(shown(game)).toBe("b2 Flipping");
   await end();
+  await advance(2999);
+  expect(shown(game)).toBe("b2 Flipping");
+  await advance(1);
   expect(shown(game)).toBe("b2 FinishingFlip");
 });
 
@@ -74,17 +76,23 @@ it("a card without audio has only the sound of the turn", async () => {
   expect(sounds).toEqual(["flip"]);
 });
 
-it.each([0, 1])("when its sound is stopped after %i others, the card stays turned and only next goes on", async (before) => {
+it.each([0, 1])("when its sound is stopped after %i others, the card still turns back", async (before) => {
   const { game } = await turned();
   if (before === 1) await end();
   await end("dropped");
-  await advance(60_000);
-  expect(shown(game)).toBe("b2 Flipping");
-  flip(game);
-  await settle();
-  expect(audioMixer.playUntilEnded).toHaveBeenCalledTimes(before + 1);
-  next(game);
+  // The card's own sound follows the one of the turn.
+  if (before === 0) await end();
+  await advance(6000);
+  expect(shown(game)).toBe("b2 FinishingFlip");
+  await advance(1000);
   expect(shown(game)).toBe("b1 Waiting");
+});
+
+it("does not turn behind the instructions", () => {
+  const { base, game } = createTestGame({ instructions: { text: "Turn it", audio: null } });
+  base.playPhase.set("PreStart");
+  flip(game);
+  expect(game.gate.get()).toBe("Waiting");
 });
 
 it("takes no click while the card is turned or turns back", async () => {
@@ -115,12 +123,12 @@ it("a pair counts once when it is turned, and the last one ends the game", async
   expect([base.phase.get().kind, base.playPhase.get()]).toEqual(["Ending", { Ending: "Next" }]);
 });
 
-it("after the last pair the feedback shows, again for every click, and the pair stays", () => {
+it("after the last pair the feedback shows once, and the pair stays", () => {
   const feedback = { text: "Bravo", audio: null };
   const { base, game } = createTestGame({ count: 1, feedback });
   let posts = 0;
   const set = vi.spyOn(base.feedback, "set").mockImplementation(() => void (posts += 1));
   next(game);
   next(game);
-  expect([posts, set.mock.calls[0]?.[0], base.phase.get().kind, base.playPhase.get(), shown(game)]).toEqual([2, feedback, "Playing", "Init", "b0 Waiting"]);
+  expect([posts, set.mock.calls[0]?.[0], base.phase.get().kind, base.playPhase.get(), shown(game)]).toEqual([1, feedback, "Playing", "Init", "b0 Waiting"]);
 });

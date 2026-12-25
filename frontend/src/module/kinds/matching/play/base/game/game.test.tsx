@@ -6,6 +6,7 @@ import { EMPTY_RESIZE_INFO, setResizeInfo } from "../../../../../../lib/stage";
 import type { Base } from "../state";
 import { gameOf, JIG, play, type GameOptions } from "../testing";
 import { calculatePointCount } from "./card/actions";
+import { ROUND_PAUSE } from "../../../config";
 import { GameView } from "./game";
 
 vi.mock(import("../../../../../../lib/audio"), { spy: true });
@@ -14,7 +15,16 @@ const AUDIO = { id: "00000000-0000-4000-8000-0000000000a1", lib: "User" } as con
 /** The places lie side by side: place n from x = 100n, 80 wide. The dragged card is where `card` says. */
 let card = new DOMRect(0, 500, 10, 10);
 let sounds: string[] = [];
-let end: ((outcome: PlayOutcome) => void) | undefined;
+let ends: ((outcome: PlayOutcome) => void)[] = [];
+/** The newest sound is over. */
+const end = async (outcome: PlayOutcome = "ended"): Promise<void> => {
+  ends.pop()?.(outcome);
+  await settle();
+};
+const pause = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ROUND_PAUSE);
+  flush();
+};
 let sent: unknown[] = [];
 let dispose: (() => void) | undefined;
 
@@ -35,7 +45,8 @@ beforeEach(() => {
   document.elementFromPoint = () => null;
   sounds = [];
   sent = [];
-  end = undefined;
+  ends = [];
+  vi.useFakeTimers();
   card = new DOMRect(0, 500, 10, 10);
   setResizeInfo({ ...EMPTY_RESIZE_INFO, scale: 1 });
   vi.spyOn(window, "postMessage").mockImplementation((message: { data: unknown }) => {
@@ -47,11 +58,12 @@ beforeEach(() => {
     return testId === "matching.dragged" ? card : new DOMRect(0, 500, 10, 10);
   });
   vi.mocked(audioMixer.play).mockImplementation(handleFor);
-  vi.mocked(audioMixer.playUntilEnded).mockImplementation((path) => ({ handle: handleFor(path), ended: new Promise((resolve) => (end = resolve)) }));
+  vi.mocked(audioMixer.playUntilEnded).mockImplementation((path) => ({ handle: handleFor(path), ended: new Promise((resolve) => ends.push(resolve)) }));
   vi.mocked(audioMixer.getRandomPositive).mockReturnValue("ting");
   vi.mocked(audioMixer.getRandomNegative).mockReturnValue("buzz");
 });
 afterEach(() => {
+  vi.useRealTimers();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = "";
@@ -72,8 +84,6 @@ const press = (bottom: number, isPrimary = true): void => pointer("pointerdown",
 /** Moves the card over a place (undefined: over none). */
 const over = (place: number | undefined): void => {
   card = place === undefined ? new DOMRect(0, 500, 10, 10) : new DOMRect(100 * place + 20, 0, 10, 10);
-  // The place is looked up from where the card was drawn: the second move sees the first one's.
-  pointer("pointermove", 50);
   pointer("pointermove", 60);
 };
 const drop = (bottom: number, place: number | undefined): void => {
@@ -120,36 +130,47 @@ it("a press on a bottom card or on the dragged one drops the page's selection, a
   expect(startsSelection(all("matching.dragged")[0])).toBe(false);
 });
 
-it("touching two places counts for the first in the row", () => {
+it("over two places it counts for the one it covers most", () => {
   mount();
   press(0);
-  card = new DOMRect(170, 0, 100, 10);
-  pointer("pointermove", 50);
+  card = new DOMRect(150, 0, 100, 10);
   pointer("pointermove", 60);
-  expect(all("matching.empty").map((place) => place.hasAttribute("data-active"))).toEqual([false, true, false, false]);
+  expect(all("matching.empty").map((place) => place.hasAttribute("data-active"))).toEqual([false, false, true, false]);
 });
 
-it("a wrong place costs a point and a try; its own place takes the card at once, in any play phase", () => {
+it("a wrong place costs a point and a try; its own place takes the card at once", async () => {
   const base = mount();
   drop(0, 1);
+  await settle();
   expect([sounds, all("matching.bottomCard").length, points()]).toEqual([["negative"], 3, []]);
   drop(0, 0);
   expect(points()).toEqual([{ AddPoints: 1 }]);
   expect(texts("matching.landedCard")).toEqual(["b0"]);
+  // The place it was taken from is empty, not pale.
+  expect(all("matching.empty").filter(({ dataset, style }) => dataset["kind"] === "translucent" && style.visibility !== "hidden")).toEqual([]);
   drop(1, 0);
   expect(points()).toEqual([{ AddPoints: 1 }, { AddPoints: 2 }]);
   expect(base.playReport.rounds[0]?.get(0)).toEqual({ failed_tries: 1 });
-  expect(base.playPhase.get()).toBe("Init");
 });
 
-it("after a wrong drop the place stays marked, and a press without a move counts for it again", () => {
+it("no card can be taken behind the instructions", () => {
+  const base = mount({ instructions: { text: "Match them", audio: null } });
+  base.playPhase.set("PreStart");
+  press(0);
+  expect(all("matching.dragged")).toHaveLength(0);
+  base.playPhase.set("Playing");
+  press(0);
+  expect(all("matching.dragged")).toHaveLength(1);
+});
+
+it("after a wrong drop no place is marked, and a press without a move is no try", () => {
   const base = mount();
   drop(0, 1);
-  expect(all("matching.empty")[1]?.hasAttribute("data-active")).toBe(true);
+  expect(all("matching.empty").some((place) => place.hasAttribute("data-active"))).toBe(false);
+  card = new DOMRect(0, 500, 10, 10);
   press(2);
   pointer("pointerup", 0);
-  expect(base.playReport.rounds[0]?.get(2)?.failed_tries).toBe(1);
-  expect(sounds.filter((sound) => sound === "negative")).toHaveLength(2);
+  expect(base.playReport.rounds[0]?.get(2)?.failed_tries).toBe(0);
 });
 
 it("a card with the same text as the right one is right, and the other one then belongs in its place", () => {
@@ -165,11 +186,30 @@ it("a card with the same text as the right one is right, and the other one then 
   expect([points().length, texts("matching.landedCard")]).toEqual([2, ["animal", "animal"]]);
 });
 
-it("the next round comes at once, while the sound of the last landing plays on", () => {
+it("the next round comes a moment after the sound of the last landing", async () => {
   const base = mount({ count: 2, settings: { n_choices: 1, n_rounds: 2 } });
   drop(0, 0);
-  expect(gameOf(base).roundsPlayed).toBe(2);
-  expect([sounds, all("matching.landedCard").length, all("matching.bottomCard").length]).toEqual([["positive"], 0, 1]);
+  await settle();
+  await end();
+  await vi.advanceTimersByTimeAsync(ROUND_PAUSE - 1);
+  expect(gameOf(base).roundsPlayed).toBe(1);
+  await pause();
+  expect([gameOf(base).roundsPlayed, sounds, all("matching.landedCard").length, all("matching.bottomCard").length]).toEqual([2, ["positive"], 0, 1]);
+});
+
+it("the card's own sound plays to its end before the one of the answer", async () => {
+  mount({ audio: AUDIO });
+  drop(0, 0);
+  await settle();
+  expect(sounds).toEqual(["card"]);
+  await end();
+  expect(sounds).toEqual(["card", "positive", "drop card"]);
+  drop(1, 1);
+  await settle();
+  // Another card is taken meanwhile: its sound comes instead of the answer's.
+  press(2);
+  await settle();
+  expect(sounds.slice(3)).toEqual(["card", "drop positive", "card", "drop card"]);
 });
 
 it.each<PlayOutcome>(["ended", "dropped"])("the last landing waits until its sound has %s, then reports and moves on", async (outcome) => {
@@ -177,8 +217,8 @@ it.each<PlayOutcome>(["ended", "dropped"])("the last landing waits until its sou
   drop(0, 0);
   await settle();
   expect(sent).toEqual([{ AddPoints: 2 }]);
-  end?.(outcome);
-  await settle();
+  await end(outcome);
+  await pause();
   expect(sent).toEqual([{ AddPoints: 2 }, { AddCodeSessionInfo: { Matching: { stable_module_id: JIG, rounds: [new Map([[0, { failed_tries: 0 }]])] } } }]);
   expect([base.phase.get().kind, base.playPhase.get()]).toEqual(["Ending", { Ending: "Next" }]);
 });
@@ -186,8 +226,9 @@ it.each<PlayOutcome>(["ended", "dropped"])("the last landing waits until its sou
 it("shows the feedback at the end and waits for its answer", async () => {
   const base = mount({ count: 1, feedback: { text: "Bravo", audio: null } });
   drop(0, 0);
-  end?.("ended");
   await settle();
+  await end();
+  await pause();
   expect([base.feedback.get(), base.phase.get().kind, base.playPhase.get()]).toEqual([{ text: "Bravo", audio: null }, "Playing", "Init"]);
 });
 

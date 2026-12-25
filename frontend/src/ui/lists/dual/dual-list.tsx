@@ -15,7 +15,7 @@ import { SidebarWidgetDualList } from "../sidebar-widget-dual-list";
 import { SidebarWidgetDualListColumn } from "../sidebar-widget-dual-list-column";
 import { SidebarWidgetDualListInput } from "../sidebar-widget-dual-list-input";
 import { UploadButton } from "../upload/upload-button";
-import { uploadFile } from "./actions";
+import { pasteList, uploadFile } from "./actions";
 import { clearDualList, deriveDualList, isDualListValid, STR_CLEAR, STR_DONE, STR_NUM_WORDS, type ColumnSide, type DualListState } from "./state";
 
 /** The row of the right column the error tooltip points at. */
@@ -98,7 +98,7 @@ function Column(props: { state: DualListState; side: ColumnSide }): JSX.Element 
             onInput={(detail) => value.setNeq(detail.value)}
             host={{
               "data-last-child": row() === cells.length - 1 ? "" : undefined,
-              ref: [onCapture("focus", () => state.isPlaceholder.setNeq(false)), (element: HTMLElement) => {
+              ref: [onCapture("focus", () => state.isPlaceholder.setNeq(false)), onCapture("paste", (event) => pasteList(state, event, side, row()), { passive: false }), (element: HTMLElement) => {
                 if (side === "right" && cells.indexOf(value) === ERROR_ROW) state.errorElement = element;
               }],
             }}

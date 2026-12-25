@@ -3,6 +3,7 @@
 // Owns: print (components/src/module/_common/edit/jig/post_preview/print/mod.rs). The old frame loaded the elements bundle and
 // waited for it; here the caller fills the document at once.
 // Consumers: cards.tsx, screenshot.ts. Cases: print.test.tsx.
+import { wait } from "../../../../../../lib/wait";
 import { unwrapJi } from "../../../../../../lib/crash";
 
 /** The least time the frame gets to load its styles, pictures and fonts (mod.rs:48), and the most for its pictures. */
@@ -10,8 +11,6 @@ export const PRINT_DELAY_MS = 1_000;
 export const PRINT_TIMEOUT_MS = 20_000;
 
 export type PrintWindow = Window & typeof globalThis;
-
-const wait = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 /** A picture that cannot be loaded does not hold back the rest. */
 function pictureEnd(picture: HTMLImageElement): Promise<void> {

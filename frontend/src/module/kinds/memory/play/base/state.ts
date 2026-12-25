@@ -19,7 +19,7 @@ import { createCardState, type CardState } from "./card/state";
 /** The ids of the cards turned over, at most two: FlipState::None, One(id), Two(id_1, id_2). */
 export type FlipState = readonly [] | readonly [number] | readonly [number, number];
 
-/** The shortest time between the board appearing and the game ending; a game without cards does not wait. */
+/** The shortest time between the board appearing and the game ending. */
 export const ENDED_THROTTLE_MS = 1000;
 
 export interface Base extends PlayBase {
@@ -53,19 +53,19 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
   let pairsToDisplay = settings.pairs_to_display;
 
   // An Assess & Review JIG plays exactly the pairs dealt to this module.
-  const dealt = dealtPairIndices(content.question_ids ?? []);
+  const dealt = dealtPairIndices(content.question_ids ?? [], content.pairs);
   if (dealt !== undefined) {
-    pairs = dealt.map((at) => pairs[at]).filter((pair) => pair !== undefined);
+    pairs = dealt.map((at) => index(content.pairs, at));
     pairsToDisplay = pairs.length;
   }
 
-  const maxPairs = Math.min(pairsToDisplay ?? pairs.length, MAX_LIST_WORDS);
+  // 0, which older activities can have, is no choice of a number.
+  const maxPairs = Math.min(pairsToDisplay || pairs.length, pairs.length, MAX_LIST_WORDS);
   random.shuffle(pairs);
   const cards = pairs.slice(0, maxPairs).flatMap(([left, right], at) => [
     createCardState(left, at * 2, at * 2 + 1, "left"),
     createCardState(right, at * 2 + 1, at * 2, "right"),
   ]);
-  // Sized by the setting, which may ask for more pairs than there are.
   const pairLookup = new Array<number>(maxPairs * 2).fill(0);
   for (const { id, otherId } of cards) pairLookup[id] = otherId;
   if (!noShuffle) random.shuffle(cards);
@@ -91,6 +91,9 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
     getModuleAssist: () => content.instructions,
     handleModuleAssistEnded: (type) => {
       if (type === "Feedback") setPlayPhase(playPhase, { Ending: "Next" });
+    },
+    play: () => {
+      if (cards.length === 0) setPlayPhase(playPhase, { Ending: "Next" });
     },
     getModuleConfig: () => ({ ...DEFAULT_MODULE_CONFIG, timer: settings.time_limit }),
   };

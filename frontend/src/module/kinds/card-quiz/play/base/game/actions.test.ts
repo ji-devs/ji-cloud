@@ -97,20 +97,30 @@ it("when the choice's audio is stopped, no positive sound plays and the round st
   expect(game.current.get()).not.toBe(first);
 });
 
-it("a wrong answer plays a negative sound and then the choice's audio; the same one counts again", async () => {
+it("a wrong answer plays a negative sound and then the choice's audio, and counts once", async () => {
   const { base, game, first } = setup({ audio: AUDIO });
-  evaluate(game, 1, first);
-  expect(sounds).toEqual([]);
-  await settle();
-  expect([first.phase.get(), first.incorrectChoices, sounds]).toEqual(["Waiting", [1], ["negative"]]);
+  await answer(game, 1);
+  expect([first.phase.get(), first.wrong.get(), sounds]).toEqual(["Waiting", [1], ["negative"]]);
   await end();
   expect(sounds).toEqual(["negative", "card", "drop negative"]);
   await answer(game, 1);
+  expect(base.playReport.rounds[0]?.failed_tries).toBe(1);
   await answer(game, 0);
+  await answer(game, 2);
   expect(base.playReport.rounds[0]?.failed_tries).toBe(3);
   expect(sent).toEqual([]);
   await answer(game, 3);
   expect(sent).toEqual([{ AddPoints: 0 }]);
+});
+
+it("takes no answer behind the instructions", () => {
+  const { base, game, first } = setup({ instructions: { text: "Choose", audio: null } });
+  base.playPhase.set("PreStart");
+  evaluate(game, 3, first);
+  expect(first.phase.get()).toBe("Waiting");
+  base.playPhase.set("Playing");
+  evaluate(game, 3, first);
+  expect(first.phase.get()).toEqual({ correct: 3 });
 });
 
 it("an answered round takes no more answers", async () => {

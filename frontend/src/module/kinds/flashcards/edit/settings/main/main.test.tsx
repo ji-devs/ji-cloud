@@ -28,8 +28,8 @@ function mount(options: TestOptions = {}) {
   flush();
   return base;
 }
-const pointer = (card: HTMLElement | undefined, type: "mouseenter" | "mouseleave"): void => {
-  card?.dispatchEvent(new MouseEvent(type));
+const click = (card: HTMLElement | undefined): void => {
+  card?.click();
   flush();
 };
 
@@ -38,28 +38,28 @@ it("shows the first pair, and follows the display and the swap with new cards", 
   const { displayMode, swap } = base.extra.settings;
   displayMode.set("Double");
   flush();
-  expect(shown()).toEqual(["b0 right up", "a0 right down"]);
+  expect(shown()).toEqual(["b0 right up", "a0 left down"]);
   const first = cards()[0];
   swap.set(true);
   flush();
-  expect(shown()).toEqual(["a0 left up", "b0 left down"]);
+  expect(shown()).toEqual(["a0 left up", "b0 right down"]);
   expect(cards()[0]).not.toBe(first);
   displayMode.set("Single");
   flush();
   expect(shown()).toEqual(["a0/b0 left up"]);
 });
 
-it("a single card, and the second one of two, turn over under the pointer", () => {
+it("a single card, and the second one of two, turn over with a click", () => {
   const base = mount({ settings: { display_mode: "Double" } });
   const [front, second] = cards();
-  pointer(front, "mouseenter");
-  pointer(second, "mouseenter");
-  expect(shown()).toEqual(["b0 right up", "a0 right up"]);
-  pointer(second, "mouseleave");
-  expect(shown()).toEqual(["b0 right up", "a0 right down"]);
+  click(front);
+  click(second);
+  expect(shown()).toEqual(["b0 right up", "a0 left up"]);
+  click(second);
+  expect(shown()).toEqual(["b0 right up", "a0 left down"]);
   base.extra.settings.displayMode.set("Single");
   flush();
-  pointer(cards()[0], "mouseenter");
+  click(cards()[0]);
   expect(shown()).toEqual(["b0/a0 right down"]);
 });
 

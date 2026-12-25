@@ -64,17 +64,7 @@ it("reflects side, size, flipped and transform; the caller's style wins", () => 
   expect([live.style.visibility, live.style.display]).toEqual(["hidden", "none"]);
 });
 
-it("flipOnHover turns the card over while the pointer is on it", () => {
-  const root = mount(() => card({ flipOnHover: true }));
-  root.dispatchEvent(new MouseEvent("mouseenter"));
-  flush();
-  expect(root.hasAttribute("data-flipped")).toBe(true);
-  root.dispatchEvent(new MouseEvent("mouseleave"));
-  flush();
-  expect(root.hasAttribute("data-flipped")).toBe(false);
-});
-
-it("a click plays the card's audio into the slot; a card without audio empties it", () => {
+it("a click plays the card's audio into the slot; a card without audio leaves it alone", () => {
   const handle: AudioHandle = { id: "1", play: vi.fn(), pause: vi.fn(), drop: vi.fn() };
   vi.mocked(audioMixer.play).mockReturnValue(handle);
   const set = vi.fn();
@@ -83,26 +73,17 @@ it("a click plays the card's audio into the slot; a card without audio empties i
   expect(vi.mocked(audioMixer.play).mock.calls[0]?.[0].url).toContain(AUDIO.id);
   dispose?.();
   mount(() => card({ playAudioOnClick: { set } })).click();
-  expect(set).toHaveBeenLastCalledWith(undefined);
+  expect(set).toHaveBeenCalledTimes(1);
   expect(audioMixer.play).toHaveBeenCalledTimes(1);
 });
 
-it("runs the caller's click before the audio, and the caller's hover listeners beside its own", () => {
+it("runs the caller's click before the audio", () => {
   const log: string[] = [];
   const add = (name: string) => () => {
     log.push(name);
   };
-  const root = mount(() =>
-    card({ flipOnHover: true, playAudioOnClick: { set: add("audio") }, host: { ref: onCapture("click", add("click")), onMouseEnter: add("enter"), onMouseLeave: [(data: string) => log.push(data), "leave"] } }),
-  );
-  root.click();
-  root.dispatchEvent(new MouseEvent("mouseenter"));
-  flush();
-  expect(root.hasAttribute("data-flipped")).toBe(true);
-  root.dispatchEvent(new MouseEvent("mouseleave"));
-  flush();
-  expect(root.hasAttribute("data-flipped")).toBe(false);
-  expect(log).toEqual(["click", "audio", "enter", "leave"]);
+  mount(() => card({ card: text("a", AUDIO), playAudioOnClick: { set: add("audio") }, host: { ref: onCapture("click", add("click")) } })).click();
+  expect(log).toEqual(["click", "audio"]);
 });
 
 it("the back is the theme's picture, or the back card", () => {

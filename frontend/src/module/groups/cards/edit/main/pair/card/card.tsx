@@ -96,6 +96,7 @@ export function Card<RawData extends CardsRawData, Extra>(props: CardProps<RawDa
                 fontFamily={contentStyle().fontFamily}
                 maxLength={CARD_TEXT_LIMIT}
                 editing={state.editingActive.signal()}
+                readOnly={step !== "One"}
                 clickMode="none"
                 constrainWidth={state.side === "right" ? CARD_TEXT_LIMIT_WIDTH - COVERED_WIDTH : CARD_TEXT_LIMIT_WIDTH}
                 constrainHeight={CARD_TEXT_LIMIT_HEIGHT}

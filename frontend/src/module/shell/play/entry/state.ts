@@ -31,7 +31,7 @@ import { createAsyncLoader } from "../../../../lib/async-loader";
 import { audioMixer } from "../../../../lib/audio";
 import { panic, unwrapOkJi } from "../../../../lib/crash";
 import { shouldGetIframeData } from "../../../../lib/iframe";
-import type { BodyExt } from "../../../../lib/module-body/body";
+import { moduleAssistHasContent, type BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { getParam, isParamBool } from "../../../../lib/routes";
 import { DEFAULT_THEME_ID, fontsUsed } from "../../../../lib/themes";
@@ -42,14 +42,19 @@ export type ModuleEnding = "Positive" | "Negative" | "Next";
 
 export type ModulePlayPhase = "Preload" | "Init" | "PreStart" | "Playing" | { readonly Ending: ModuleEnding | null };
 
+/** The JIG player asks what to do next, so the module does not go on by itself any more. */
+export const TIME_UP: ModulePlayPhase = { Ending: null };
+export const isTimeUp = (phase: Mutable<ModulePlayPhase>): boolean => samePhase(phase.get(), TIME_UP);
+
 function samePhase(a: ModulePlayPhase, b: ModulePlayPhase): boolean {
   if (typeof a === "string" || typeof b === "string") return a === b;
   return a.Ending === b.Ending;
 }
 
-/** set_play_phase: an equal phase changes nothing. */
+/** An equal phase changes nothing, and neither does anything after the time was up. */
 export function setPlayPhase(phase: Mutable<ModulePlayPhase>, value: ModulePlayPhase): void {
-  if (!samePhase(phase.get(), value)) phase.set(value);
+  if (isTimeUp(phase) || samePhase(phase.get(), value)) return;
+  phase.set(value);
 }
 
 /** BaseExt: what the shell asks of a kind's player state. An absent member is the trait's default. */
@@ -307,6 +312,17 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
   });
 
   return { kind, opts, phase };
+}
+
+/**
+ * The player shows the instructions over the module now, so a click on the module is not yet meant for the game.
+ * Instructions that are only a sound have no popup, unless a timer waits for them (hasAssistPopup of the JIG player).
+ */
+export function isBehindInstructions(base: PlayBase): boolean {
+  if (base.playPhase.get() !== "PreStart") return false;
+  const instructions = base.getModuleAssist?.() ?? null;
+  if (instructions === null || !moduleAssistHasContent(instructions)) return false;
+  return (instructions.text ?? "") !== "" || (base.getModuleConfig?.().timer ?? null) !== null;
 }
 
 /** start_playback. */

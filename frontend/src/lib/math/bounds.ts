@@ -5,7 +5,6 @@
 // Consumers: tooltips, box outlines, the stickers, the traces, matching's drag, the legacy player.
 // Cases: math.test.ts.
 import { rustNumberDisplay, type Transform } from "../../contract/index";
-import { isDebugLog, REMOTE_TARGET } from "../env";
 import {
   fullSize,
   getFixedPosPx,
@@ -143,20 +142,11 @@ export function containsPoint(b: Bounds, x: number, y: number): boolean {
   return within(x, left(b), right(b)) && withinY(b, y);
 }
 
-/** contains_corner. Boxes of different y directions never meet; that is only logged. */
-function containsCorner(b: Bounds, other: Bounds): boolean {
-  if (b.invertY !== other.invertY) {
-    if (isDebugLog(REMOTE_TARGET)) console.warn("TODO - handle a case of different coordinate spaces!");
-    return false;
-  }
-  const horizontal = within(left(other), left(b), right(b)) || within(right(other), left(b), right(b));
-  const vertical = withinY(b, top(other)) || withinY(b, bottom(other));
-  return horizontal && vertical;
-}
-
-/** intersects: one box holds a corner of the other. Two boxes that cross like a plus do not. */
-export function intersects(b: Bounds, other: Bounds): boolean {
-  return containsCorner(b, other) || containsCorner(other, b);
+/** The area that two boxes share, in px². */
+export function overlap(b: Bounds, other: Bounds): number {
+  const width = Math.min(b.x + b.width, other.x + other.width) - Math.max(b.x, other.x);
+  const height = Math.min(b.y + b.height, other.y + other.height) - Math.max(b.y, other.y);
+  return width > 0 && height > 0 ? width * height : 0;
 }
 
 export function denormalizeBounds(b: Bounds, info: ResizeInfo): Bounds {

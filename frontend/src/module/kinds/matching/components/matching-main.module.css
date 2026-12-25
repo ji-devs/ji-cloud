@@ -20,6 +20,12 @@
   gap: 64rem;
 }
 
+/* Six cards fill the stage: this keeps them clear of the JIG player's logo and character at the top left. */
+.top:has(> :nth-child(6)) {
+  margin-top: 80rem;
+  gap: 42rem;
+}
+
 .bottom {
   display: flex;
   margin-top: 38rem;

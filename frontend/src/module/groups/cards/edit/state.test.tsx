@@ -42,14 +42,16 @@ it("adds, replaces and deletes a pair by its place", () => {
   expect(base.pairs.get().map((pair, at) => pair === before[at])).toEqual([true, false, true]);
 });
 
-it("starts Images mode with one pair, already saved", () => {
-  const { base, saves } = setup({ mode: "Images" });
+it("starts Images mode with one pair, already saved and no undo step", () => {
+  const { base, saves, history } = setup({ mode: "Images" });
   expect(base.pairs.get()).toHaveLength(1);
-  expect(saves).toHaveLength(1);
+  expect([saves.length, history.undoable()]).toEqual([1, false]);
 });
 
-it("is valid with two finished pairs, whatever the others are", () => {
-  const { base } = setup({ pairs: [...THREE.slice(0, 2), textPair("", "x")] });
+it("is valid with two pairs or more, when no card is empty", () => {
+  expect(isValid(setup({ pairs: THREE.slice(0, 1) }).base.pairs.get())).toBe(false);
+  expect(isValid(setup({ pairs: [...THREE, textPair(" ", "x")] }).base.pairs.get())).toBe(false);
+  const { base } = setup({ pairs: THREE });
   expect(isValid(base.pairs.get())).toBe(true);
   const [first] = base.pairs.get();
   if (first !== undefined) textOf(first[0]).set("");

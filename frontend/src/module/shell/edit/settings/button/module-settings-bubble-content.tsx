@@ -53,7 +53,7 @@ export function ModuleSettingsBubbleContent(props: ModuleSettingsBubbleContentPr
   const root = hostAttrs("ModuleSettingsBubbleContent", styles["host"], () => props.host);
   return (
     <span {...root}>
-      <Show when={label()}>{(text) => <span class={styles["word"]}>{text()}</span>}</Show>
+      <Show when={label()}>{(text) => <span class={[styles["word"], styles["prefix"]]}>{text()}</span>}</Show>
       {props.children}
       <Show when={suffixes()}>{(words) => <span class={styles["word"]}>{isPlural() ? words()[1] : words()[0]}</span>}</Show>
     </span>

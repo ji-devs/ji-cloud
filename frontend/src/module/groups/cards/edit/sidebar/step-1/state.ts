@@ -87,7 +87,7 @@ function dualListTab<RawData extends CardsRawData, Extra>({ base }: SidebarState
       constrain: (text) => limitText(DUAL_LIST_CHAR_LIMIT, text),
       setTooltipError: (error) => base.listError.set(error),
       replaceList: (words) => replaceDualList(base, words),
-      getPlaceholder: getDualListInitWord,
+      getPlaceholder: (row, column) => getDualListInitWord(base.mode, row, column),
       getHeader: (side) => dualListHeader(side, base.mode),
     },
   );

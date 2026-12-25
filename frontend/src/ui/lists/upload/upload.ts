@@ -5,7 +5,7 @@
 // Cases: upload.test.ts.
 import { rethrowIfCrash } from "../../../lib/crash";
 import { limitText } from "../../../lib/text";
-import { trimEnd } from "../../../lib/trim";
+import { trim, trimEnd } from "../../../lib/trim";
 import { decode } from "./parse";
 
 const STR_WRONG_TYPE = "We can't read this file. Save your list as .txt or .csv and try again.";
@@ -58,6 +58,18 @@ export async function readFile(file: File): Promise<ListFile> {
 /** Older Windows programs in Israel save text as windows-1255. */
 function decodeHebrewWindows(bytes: Uint8Array): string {
   return new TextDecoder("windows-1255").decode(bytes);
+}
+
+/**
+ * The text of a paste that holds more than one row or column, which fills the list; null for a word that goes into one
+ * field. With `tabsOnly` only the columns of a spreadsheet count.
+ */
+export function pastedList(event: ClipboardEvent, tabsOnly = false): string | null {
+  const text = event.clipboardData?.getData("text/plain") ?? "";
+  // A cell copied from a spreadsheet ends in a line break.
+  if (!(tabsOnly ? /\t/ : /[\t\n\r]/).test(trim(text))) return null;
+  event.preventDefault();
+  return text;
 }
 
 /** The word cut to `charLimit`, without a space at the cut. A word that fits stays as it is. */

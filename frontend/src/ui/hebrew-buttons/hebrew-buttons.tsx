@@ -124,7 +124,7 @@ export function HebrewButtons(props: HebrewButtonsProps): JSX.Element {
             }
           >
             <OverlayContainer>
-              <Popup popup={opened.popup} placement={placement()} isAtField onClose={onClose} />
+              <Popup popup={opened.popup} placement={placement()} onClose={onClose} />
             </OverlayContainer>
           </Show>
         )}
@@ -136,13 +136,13 @@ export function HebrewButtons(props: HebrewButtonsProps): JSX.Element {
 
 type PopupPlacement = Pick<OverlayPlacement, "target" | "targetAnchor" | "contentAnchor" | "marginX" | "marginY">;
 
-function Popup(props: { popup: HebrewPopup; placement: PopupPlacement; isAtField?: boolean; onClose: () => void }): JSX.Element {
-  // At a field the layer around the popup may be narrower than the popup.
-  const host = (): HostProps | undefined => (props.isAtField === true ? { style: { width: "max-content" } } : undefined);
+function Popup(props: { popup: HebrewPopup; placement: PopupPlacement; onClose: () => void }): JSX.Element {
+  // The layer around the popup may be narrower than the popup.
+  const host: HostProps = { style: { width: "max-content" } };
   if (props.popup === "keyboard") {
     return (
-      <OverlayDrag {...props.placement} keepInside={props.isAtField} host={{ "data-testid": "hebrew.drag" }}>
-        <HebrewInputsClosablePopup onClose={props.onClose} host={host()}>
+      <OverlayDrag {...props.placement} keepInside host={{ "data-testid": "hebrew.drag" }}>
+        <HebrewInputsClosablePopup onClose={props.onClose} host={host}>
           <HebrewKeyboard />
         </HebrewInputsClosablePopup>
       </OverlayDrag>
@@ -151,7 +151,7 @@ function Popup(props: { popup: HebrewPopup; placement: PopupPlacement; isAtField
   const [src, width] = props.popup === "dicta" ? [DICTA_URL, DICTA_IFRAME_WIDTH] : [SEFARIA_URL, SEFARIA_IFRAME_WIDTH];
   return (
     <OverlayContent marginX={POPUP_MARGIN} marginY={POPUP_MARGIN} {...props.placement}>
-      <HebrewInputsClosablePopup onClose={props.onClose} host={host()}>
+      <HebrewInputsClosablePopup onClose={props.onClose} host={host}>
         <HebrewInputsIframe src={src} width={width} />
       </HebrewInputsClosablePopup>
     </OverlayContent>

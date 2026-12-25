@@ -1,4 +1,5 @@
 import { render } from "@solidjs/web";
+import { WRONG_TIME } from "../../config";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audioMixer, type AudioHandle } from "../../../../../lib/audio";
@@ -40,14 +41,22 @@ function mount(options: GameOptions = {}) {
   return test;
 }
 
-it("turns a wrong choice over for the rest of the round, and on the right answer all the others", async () => {
-  mount({ count: 3 });
-  expect(target()?.textContent.trim()).toBe("a2");
-  expect(choices()).toEqual(["b0 up -", "b1 up -", "b2 up -"]);
-  await click(1);
-  expect(choices()).toEqual(["b0 up -", "b1 down -", "b2 up -"]);
-  await click(2);
-  expect(choices()).toEqual(["b0 down -", "b1 down -", "b2 up positive"]);
+it("shows a wrong choice in red, then turns it over for the rest of the round; the right answer turns over all the others", async () => {
+  vi.useFakeTimers();
+  try {
+    mount({ count: 3 });
+    expect(target()?.textContent.trim()).toBe("a2");
+    expect(choices()).toEqual(["b0 up -", "b1 up -", "b2 up -"]);
+    await click(1);
+    expect(choices()).toEqual(["b0 up -", "b1 up negative", "b2 up -"]);
+    await vi.advanceTimersByTimeAsync(WRONG_TIME);
+    flush();
+    expect(choices()).toEqual(["b0 up -", "b1 down negative", "b2 up -"]);
+    await click(2);
+    expect(choices()).toEqual(["b0 down -", "b1 down negative", "b2 up positive"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("answers also when a card's content stops the event", async () => {
@@ -70,12 +79,11 @@ it("has new cards for every round on the same stage, and nothing after the end",
   expect(all("cardQuiz.game")).toEqual([]);
 });
 
-it("a click on a target without audio stops the sound that plays", async () => {
+it("a click on a target without audio lets the sound go on", async () => {
   mount();
   await click(0);
-  expect(drops).toBe(0);
   target()?.click();
-  expect(drops).toBe(1);
+  expect(drops).toBe(0);
   expect(audioMixer.play).not.toHaveBeenCalled();
 });
 
@@ -88,7 +96,7 @@ it("stops its sound and its transition when it leaves the page", async () => {
   expect([drops, cancel.mock.calls.length]).toEqual([1, 1]);
 });
 
-it("without rounds only the empty stage is there", () => {
+it("a saved number of 0 rounds is one round", () => {
   mount({ settings: { n_rounds: 0 } });
-  expect([all("cardQuiz.game").length, all("cardQuiz.target").length, all("cardQuiz.option").length]).toEqual([1, 0, 0]);
+  expect([all("cardQuiz.game").length, all("cardQuiz.target").length]).toEqual([1, 1]);
 });

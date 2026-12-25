@@ -10,11 +10,11 @@ import { assessReviewDealFromUrl } from "../../../../lib/iframe";
 
 /**
  * The indices (into the pairs) of the pairs dealt to this module in this play, in deal order. Undefined when there is
- * no deal in the URL: the module then plays as usual. Ids the module does not have are ignored.
+ * no deal in the URL: the module then plays as usual. Ids that have no pair are ignored.
  */
-export function dealtPairIndices(questionIds: readonly QuestionId[]): number[] | undefined {
+export function dealtPairIndices(questionIds: readonly QuestionId[], pairs: readonly CardPair[]): number[] | undefined {
   const deal = assessReviewDealFromUrl();
-  return deal === undefined ? undefined : indicesFor(deal.question_ids, questionIds);
+  return deal === undefined ? undefined : indicesFor(deal.question_ids, questionIds).filter((at) => at < pairs.length);
 }
 
 /** The indices of `dealt` in `questionIds`, in deal order. */

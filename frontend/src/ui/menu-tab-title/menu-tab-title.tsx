@@ -68,7 +68,7 @@ export function MenuTabTitle(props: MenuTabTitleProps): JSX.Element {
       data-disabled={props.disabled ?? false}
     >
       <Show when={!WITHOUT_ICON.has(kind())}>
-        <ImgUi path={icon("")} host={{ class: [styles["icon"], { [styles["hidden"] ?? ""]: highlight() }] }} />
+        <ImgUi path={icon("")} host={{ class: [styles["icon"], { [styles["hidden"] ?? ""]: highlight(), [styles["disabledIcon"] ?? ""]: props.disabled === true }] }} />
         <ImgUi path={icon("-active")} host={{ class: [styles["icon"], { [styles["hidden"] ?? ""]: !highlight() }] }} />
       </Show>
       <Show when={props.small !== true}>

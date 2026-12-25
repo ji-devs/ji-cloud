@@ -8,10 +8,9 @@ import { getElementPosRem, getResizeInfo } from "../../../../../../lib/stage";
 import type { Side } from "../../../../../groups/cards/lookup";
 import { TRANISITION_DURATION } from "../../../config";
 
-// Legacy behavior: entry/module/memory/play/src/base/card/animation.rs:38-47 (PB-Q-memory-24): the destination is
-// fixed here, and the DEST_* constants of config.ts have no effect.
-const DEST = { left: { x: -5, y: -25 }, right: { x: 175, y: -5 } } as const;
-const DEST_SCALE = 0.65;
+/** Clear of the JIG player's character, which hangs over the stage's left edge. */
+const DEST = { left: { x: 54, y: -47 }, right: { x: 234, y: -27 } } as const;
+const DEST_SCALE = 0.55;
 
 export interface AnimationState {
   readonly x: number;
