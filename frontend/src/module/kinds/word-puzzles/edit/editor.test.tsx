@@ -22,7 +22,7 @@ beforeAll(() => debug.init(JIG_ID));
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe(): void {} disconnect(): void {} });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1920, 1080));
-  vi.mocked(documentFonts).mockReturnValue({ loadFonts: () => Promise.resolve(), loadAllFonts: () => Promise.resolve() });
+  vi.mocked(documentFonts).mockReturnValue({ loadFonts: () => Promise.resolve(), loadFontsFirst: () => Promise.resolve(), loadAllFonts: () => Promise.resolve() });
   vi.spyOn(window, "postMessage").mockImplementation(() => undefined);
   fakeApi();
 });

@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => new Promise(() => undefined));
   vi.mocked(init).mockResolvedValue(undefined);
   const loaded = () => Promise.resolve();
-  vi.mocked(documentFonts).mockReturnValue({ loadFonts: loaded, loadAllFonts: loaded });
+  vi.mocked(documentFonts).mockReturnValue({ loadFonts: loaded, loadFontsFirst: loaded, loadAllFonts: loaded });
 });
 afterEach(() => {
   document.body.innerHTML = "";

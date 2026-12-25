@@ -22,6 +22,7 @@ Themes are the sets of colors, fonts and backgrounds that JIGs and modules can u
 ## How the code uses them
 
 - `frontend/src/lib/themes.ts` is the only reader of the two JSON files. It has the lookups on a `ThemeId`: colors, fonts, images, labels.
+- A player loads only the fonts that the activity and its theme name (`fontsUsed`) before it shows. The browser loads another one when a text uses it. Editors and Legacy activities load all of them.
 - `frontend/src/ui/styles/theme-vars.ts` sets CSS variables for each theme's colors and fonts (`--theme-<id>-...`) on the document root when a module page starts.
 - `frontend/src/module/systems/theme/` is the theme picker of the module editors.
 

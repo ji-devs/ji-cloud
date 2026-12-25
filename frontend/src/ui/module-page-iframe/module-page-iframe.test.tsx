@@ -21,7 +21,7 @@ beforeEach(() => {
   });
   loadFonts.mockReturnValue(loading);
   loadAllFonts.mockReturnValue(loading);
-  vi.mocked(documentFonts).mockReturnValue({ ...vi.mocked(documentFonts).getMockImplementation()?.(), loadFonts, loadAllFonts });
+  vi.mocked(documentFonts).mockReturnValue({ loadFonts, loadFontsFirst: loadFonts, loadAllFonts });
 });
 afterEach(() => {
   dispose?.();
@@ -70,7 +70,7 @@ it("hides the stage, not the overlay, until the fonts are loaded", async () => {
   expect(main?.className).not.toContain("hidden");
 });
 
-it("loads only the given fonts", () => {
+it("waits only for the given fonts", () => {
   mount({ fontFamilies: ["Shesek"] });
   expect(loadFonts).toHaveBeenCalledWith(["Shesek"]);
   expect(loadAllFonts).not.toHaveBeenCalled();

@@ -115,7 +115,7 @@ async fn live_jig_index_settings_records_and_search() {
         if settings["indexLanguages"].as_array().map_or(0, |l| l.len()) == 12
             && settings["searchableAttributes"]
                 .as_array()
-                .map_or(false, |a| a.len() == 14)
+                .map_or(false, |a| a.len() == 15)
         {
             break;
         }
@@ -250,6 +250,7 @@ async fn live_jig_index_settings_records_and_search() {
                     20,
                     None,
                     None,
+                    Default::default(),
                 )
                 .await
                 .unwrap()
