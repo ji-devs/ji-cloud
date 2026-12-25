@@ -152,11 +152,6 @@ export function unwrapOk<T, E>(result: Result<T, E>): T {
   return result.ok ? result.value : panic(`called \`Result::unwrap()\` on an \`Err\` value: ${debugString(result.error)}`);
 }
 
-/** Result::expect: "{message}: {error:?}". */
-export function expectOk<T, E>(result: Result<T, E>, message: string): T {
-  return result.ok ? result.value : panic(`${message}: ${debugString(result.error)}`);
-}
-
 /** Slice indexing `items[at]`: out of range panics with Rust's bounds message (core/src/slice/index.rs). */
 export function index<T>(items: readonly T[], at: number): T {
   if (!Number.isInteger(at) || at < 0 || at >= items.length) {

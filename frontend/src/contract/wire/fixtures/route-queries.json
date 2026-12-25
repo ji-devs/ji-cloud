@@ -3653,7 +3653,7 @@
    "kind": "StripeRedirectParams",
    "url": "/user/subscribe-2/individual-basic-monthly?redirect_status=Succeeded",
    "input": "redirect_status=Succeeded",
-   "err": "Custom(\"unknown variant `Succeeded`, expected one of `succeeded`, `processing`, `requires_payment_method`\")"
+   "err": "Custom(\"unknown variant `Succeeded`, expected one of `succeeded`, `processing`, `requires_payment_method`, `failed`\")"
   },
   {
    "kind": "StripeRedirectParams",
@@ -3679,7 +3679,7 @@
    "kind": "StripeRedirectParams",
    "url": "/user/subscribe-2/individual-basic-monthly?redirect_status[bogus]=",
    "input": "redirect_status[bogus]=",
-   "err": "Custom(\"unknown variant `bogus`, expected one of `succeeded`, `processing`, `requires_payment_method`\")"
+   "err": "Custom(\"unknown variant `bogus`, expected one of `succeeded`, `processing`, `requires_payment_method`, `failed`\")"
   },
   {
    "kind": "StripeRedirectParams",

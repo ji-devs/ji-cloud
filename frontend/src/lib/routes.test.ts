@@ -610,3 +610,9 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 });
+
+it("a payment method that Stripe refused opens the page that says so", () => {
+  expect(routeFromUrl(ORIGIN + "/user/subscribe-2/individual-pro-annually?setup_intent=seti_1&redirect_status=failed")).toMatchObject({
+    User: { Subscribe2: [expect.anything(), { setup_intent: "seti_1", redirect_status: "RequiresPaymentMethod" }, null] },
+  });
+});

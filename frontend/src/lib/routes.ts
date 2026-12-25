@@ -978,7 +978,10 @@ function stripeRedirectParamsFromQs(query: string): Result<StripeRedirectParams,
     const v = qsStruct<StripeRedirectParams>(query, {
       setup_intent: qsOption(qsString),
       setup_intent_client_secret: qsOption(qsString),
-      redirect_status: qsOption(qsEnum<SetupIntentStatus>({ succeeded: "Succeeded", processing: "Processing", requires_payment_method: "RequiresPaymentMethod" })),
+      // "failed" is what the address says after a declined bank check; the way on is the same as without a payment method.
+      redirect_status: qsOption(
+        qsEnum<SetupIntentStatus>({ succeeded: "Succeeded", processing: "Processing", requires_payment_method: "RequiresPaymentMethod", failed: "RequiresPaymentMethod" }),
+      ),
     });
     return {
       setup_intent: v.setup_intent ?? null,

@@ -2,7 +2,7 @@
 // nothing on the page, writes no console line of its own and ends as one uncaught error, as the served old
 // build did. Overlay mode: crash.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createUnwrapJi, expectOk, expectSome, handleCrash, index, panic, PanicError, repanic, REPANIC_MESSAGE, UnwrapJiError, unwrapOk, unwrapSome } from "./crash";
+import { createUnwrapJi, expectSome, handleCrash, index, panic, PanicError, repanic, REPANIC_MESSAGE, UnwrapJiError, unwrapOk, unwrapSome } from "./crash";
 
 vi.mock("./env", async (importOriginal) => ({ ...(await importOriginal<typeof import("./env")>()), PANIC_MODE: "trap" }));
 
@@ -48,7 +48,6 @@ describe("a panic on its way up", () => {
     ["Option::unwrap", () => unwrapSome(null)],
     ["Option::expect", () => expectSome(undefined, "no jig")],
     ["Result::unwrap", () => unwrapOk({ ok: false, error: "e" })],
-    ["Result::expect", () => expectOk({ ok: false, error: "e" }, "load")],
     ["index", () => index([], 0)],
     ["unwrap_ji with debug_log", () => debugLog.unwrapJi(null)],
     ["expect_ji on Err with debug_log", () => debugLog.expectOkJi({ ok: false, error: "e" }, "m")],
