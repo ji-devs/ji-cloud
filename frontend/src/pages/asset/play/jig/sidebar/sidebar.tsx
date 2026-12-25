@@ -1,8 +1,7 @@
 // The sidebar of the JIG player: like, share and information, and the list of the modules
 // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/mod.rs).
 //
-// Not made: the button for the slot "closer", which the sidebar element never had, so it never showed
-// (PB-Q-asset-play-15). Consumers: jig-player. Cases: ../jig-player.test.tsx.
+// Consumers: jig-player. Cases: ../jig-player.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { onCapture } from "../../../../../lib/listen";

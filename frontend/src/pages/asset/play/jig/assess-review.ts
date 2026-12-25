@@ -80,14 +80,11 @@ function reportedWords(session: JigPlaySession, stableModuleId: StableModuleId):
   return undefined;
 }
 
-/**
- * The questions this play missed, with their answers.
- * Legacy behavior: the list is cut to 10 before the questions the bank no longer has are left out
- * (shared/rust/src/domain/jig/assess_review/results.rs:42, PB-Q-asset-play-51).
- */
+/** The questions this play missed, with their answers; those the bank no longer has are left out. */
 export function reviewItems(play: AssessReviewPlay, session: JigPlaySession): ReviewItem[] {
-  return questionsToReview(session).flatMap((id) => {
-    const found = play.data.bank.questions.find((question) => question.id === id);
+  const { questions } = play.data.bank;
+  return questionsToReview(session, (id) => questions.some((question) => question.id === id)).flatMap((id) => {
+    const found = questions.find((question) => question.id === id);
     return found === undefined ? [] : [{ question: found.question, answer: found.answer }];
   });
 }

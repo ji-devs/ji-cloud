@@ -14,23 +14,26 @@ export interface Timer {
   readonly time: Mutable<number>;
   /** While true a tick changes nothing. */
   paused: boolean;
+  /** Ends the countdown for good: it reports nothing any more. */
+  stop(): void;
 }
 
 /**
  * Starts counting at once.
- * The old timer began one second above `seconds`, but its stream signal ran once for its initial value too, which took
- * that second off before anything was shown (frontend/apps/crates/entry/asset/play/src/jig/timer.rs:15,25-35).
- * Legacy behavior: nothing stops the interval, so a timer the player has replaced goes on and still reports its end
- * (frontend/apps/crates/entry/asset/play/src/jig/timer.rs:22-43, PB-Q-asset-play-04), to whichever module is open by
- * then (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:432-437, PB-T070-play-timer-done-stray).
+ * The caller stops it when another module or another timer takes its place.
  * @param onDone called once, when the time reaches 0
  */
 export function startTimer(seconds: number, onDone: () => void): Timer {
-  const timer: Timer = { time: createMutable(seconds), paused: false };
-  if (seconds === 0) onDone();
-  setInterval(() => {
-    if (timer.paused || timer.time.get() === 0) return;
-    if (timer.time.update((time) => time - 1) === 0) onDone();
+  let interval: ReturnType<typeof setInterval> | undefined;
+  const timer: Timer = { time: createMutable(seconds), paused: false, stop: () => clearInterval(interval) };
+  if (seconds === 0) {
+    onDone();
+    return timer;
+  }
+  interval = setInterval(() => {
+    if (timer.paused || timer.time.update((time) => time - 1) !== 0) return;
+    timer.stop();
+    onDone();
   }, TICK_MS);
   return timer;
 }

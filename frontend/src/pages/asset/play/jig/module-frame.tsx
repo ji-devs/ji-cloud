@@ -8,7 +8,7 @@ import { routedOnSettled } from "../../../../lib/routed";
 import { resetVideoPlayback } from "./actions";
 import { moduleDeal } from "./assess-review";
 import type { JigPlayerState } from "./state";
-import { emptyModuleUrl, moduleUrl } from "./view";
+import { moduleUrl } from "./view";
 
 export interface ModuleFrameProps {
   /** Read once. */
@@ -18,9 +18,8 @@ export interface ModuleFrameProps {
 function frameUrl(state: JigPlayerState): string {
   const jig = state.jig.get();
   const active = state.activeModule.get();
-  if (jig === null) return emptyModuleUrl();
   // A JIG without a cover may not have the module.
-  const module = active === null ? undefined : jig.jigData.modules[active];
+  const module = active === null ? undefined : jig?.jigData.modules[active];
   if (module === undefined) return "";
   const { jigId, draftOrLive, videoSession } = state;
   return moduleUrl({ jigId, module, draftOrLive, videoSession, deal: moduleDeal(state.assessReview, module.stable_id) });

@@ -49,26 +49,28 @@ it("sends the reason without submitting the form, and says so", async () => {
   expect(page.container.querySelector("form")).toBeNull();
 });
 
-it("stays open when the request fails, and cancels a load of the player", async () => {
+it("stays open when the request fails, and leaves a load of the player alone", async () => {
   const finished = vi.fn();
   state.player.loader.load(async (run) => {
     await run(new Promise((resolve) => setTimeout(resolve, 0)));
     finished();
   });
-  state.reportType = "other";
   await openForm();
+  const select = find(page.container, "select") as HTMLSelectElement;
+  select.value = '"other"';
+  select.dispatchEvent(new Event("change", { bubbles: true }));
   await click(find(page.container, 'button[data-slot="button"]'));
   await harness.fail("jig.report.Create");
   await new Promise((resolve) => setTimeout(resolve, 5));
   await settle();
-  expect(finished).not.toHaveBeenCalled();
+  expect(finished).toHaveBeenCalled();
   expect(page.container.querySelector("form")).not.toBeNull();
 });
 
-it("keeps the reason of the form before, which the new form does not show", async () => {
+it("needs a reason, also when the form before had one", async () => {
   state.reportType = "spam";
   await openForm();
   expect((find(page.container, "select") as HTMLSelectElement).value).toBe("");
   await click(find(page.container, 'button[data-slot="button"]'));
-  expect(harness.requests).toMatchObject([{ key: "jig.report.Create", data: { reportType: "spam" } }]);
+  expect(harness.requests).toEqual([]);
 });

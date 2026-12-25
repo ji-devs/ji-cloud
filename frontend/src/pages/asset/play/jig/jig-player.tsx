@@ -6,14 +6,12 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { JigId, JigPlayerOptions, ModuleId } from "../../../../contract/index";
-import { index } from "../../../../lib/crash";
 import { isRtl } from "../../../../lib/direction";
 import { isInIframe, useIframeListener } from "../../../../lib/iframe";
 import { keyEventFromDom } from "../../../../lib/keyboard";
 import { onCapture, onWindowCapture } from "../../../../lib/listen";
 import { moduleKindHasScoring } from "../../../../lib/module-kind";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../lib/routed";
-import { ImgUi } from "../../../../ui/img-ui/img-ui";
 import { MainEmpty } from "../../../../ui/main-empty/main-empty";
 import {
   disposePlayer,
@@ -22,9 +20,10 @@ import {
   navigateBackOrHandle,
   navigateForwardOrHandle,
   navigateFromKeyboardEvent,
+  offerAssist,
   onModuleMessage,
+  playsBetween,
   setTimerPaused,
-  showAssist,
   skipsIndex,
   toggleBackgroundAudio,
   togglePaused,
@@ -46,9 +45,10 @@ import { Sidebar } from "./sidebar/sidebar";
 import { createJigPlayerState, type JigPlayerState } from "./state";
 import { TimeIndicator } from "./time-indicator";
 import { TimeUpDialog } from "./time-up-dialog";
-import { isLegacyJig, isModuleValid, progressPercent } from "./view";
+import { isLegacyModule, isModuleValid, progressPercent } from "./view";
 
 const STR_EMPTY = "Oops! Looks like you have some empty content in your deck!";
+const STR_LOAD_FAILED = "We couldn’t open this JIG. Please check your connection and the link, and try again.";
 
 export interface JigPlayerProps {
   /** Every prop is read once: the router makes a new player for another URL. */
@@ -69,31 +69,34 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
 
   // Both are new values whenever the JIG or the open module is set, also to the same one: the frame and the points
   // indicator are then made again, which starts the module again.
-  const frame = routedMemo(() => ({ isValid: isModuleValid(state.jig.signal(), state.activeModule.signal()) }));
+  const frame = routedMemo(() => ({
+    isValid: !state.loadFailed.signal() && isModuleValid(state.jig.signal(), state.activeModule.signal()),
+  }));
   const pointsIndicator = routedMemo(() => {
     if (!state.scoring.signal()) return undefined;
     const jig = state.jig.signal();
     const active = state.activeModule.signal();
-    // Legacy behavior: an open module that the JIG does not have crashes the page while scoring is on
-    // (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:509, PB-Q-asset-play-22).
-    return { hasScoring: jig !== null && active !== null && moduleKindHasScoring(index(jig.jigData.modules, active).kind) };
+    const module = active === null ? undefined : jig?.jigData.modules[active];
+    return { hasScoring: module !== undefined && moduleKindHasScoring(module.kind) };
   });
   const done = routedMemo(() => (state.done.signal() ? { isDone: true } : undefined));
   const isTimeUp = routedMemo(() => state.timer.signal()?.time.signal() === 0 && !state.done.signal());
   const progress = routedMemo(() => {
     state.assessReviewVersion.signal();
     const jig = state.jig.signal();
+    if (state.done.signal()) return 100;
     return jig === null ? 0 : progressPercent(jig.jigData.modules.length, state.activeModule.signal(), (at) => skipsIndex(state, at));
   });
-  // Legacy behavior: shown also when every module before the open one is skipped, and then it does nothing
-  // (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:444-453, PB-Q-asset-play-50).
-  const showsBack = (): boolean => state.jig.signal() !== null && (state.activeModule.signal() ?? 0) !== 0;
+  const showsBack = routedMemo(() => {
+    state.assessReviewVersion.signal();
+    return state.jig.signal() !== null && playsBetween(state, 0, state.activeModule.signal() ?? 0);
+  });
 
   return (
     <JigPlayLanding
       rtl={isRtl(state.direction.signal())}
       paused={state.paused.signal()}
-      isLegacy={isLegacyJig(state.jig.signal())}
+      isLegacy={isLegacyModule(state.jig.signal(), state.activeModule.signal())}
       inIframe={isInIframe()}
       sidebar={
         <Show when={!state.isStudent}>
@@ -126,7 +129,7 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
       }
       message={
         <Show when={emitted(frame)?.isValid === false}>
-          <MainEmpty message={STR_EMPTY} host={{ "data-slot": "message" }} />
+          <MainEmpty message={state.loadFailed.signal() ? STR_LOAD_FAILED : STR_EMPTY} host={{ "data-slot": "message" }} />
         </Show>
       }
       iframe={
@@ -144,19 +147,12 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
         </Show>
       }
       playPauseButton={
-        <>
-          {/* Legacy behavior: a large play button that no slot shows still loads its image
-              (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:426-428, PB-Q-asset-play-15, PB-AUD-008). */}
-          <span style={{ display: "none" }}>
-            <ImgUi path="entry/jig/play/play.svg" />
-          </span>
-          <JigPlayPlayPause mode={state.paused.signal() ? "play" : "pause"} host={{ ref: onCapture("click", () => togglePaused(state)) }} />
-        </>
+        <JigPlayPlayPause mode={state.paused.signal() ? "play" : "pause"} host={{ ref: onCapture("click", () => togglePaused(state)) }} />
       }
       back={
         <JigPlayMoveButton
           kind="back"
-          host={{ style: { display: showsBack() ? undefined : "none" }, ref: onCapture("click", () => navigateBackOrHandle(state)) }}
+          host={{ style: { display: emitted(showsBack) === true ? undefined : "none" }, ref: onCapture("click", () => navigateBackOrHandle(state)) }}
         />
       }
       progress={<JigPlayProgressBar percent={emitted(progress)} />}
@@ -207,7 +203,7 @@ function followState(state: JigPlayerState): void {
     // Another timer does not open it again.
     () => ({ assist: state.moduleAssist.signal(), hasTimer: hasTimer(), started: started() }),
     (now) => {
-      if (now.started && now.assist !== null) showAssist(state, true);
+      if (now.started && now.assist !== null) offerAssist(state);
       // It only ever opens here. Closing it here would race with the pause button.
       else dropAssistAudio(state);
     },

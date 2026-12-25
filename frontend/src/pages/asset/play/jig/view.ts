@@ -3,7 +3,7 @@
 // Consumers: jig-player and its parts. Cases: view.test.ts.
 import type { AssessReviewDeal, DraftOrLive, JigId, JigResponse, LiteModule } from "../../../../contract/index";
 import { assessReviewDealToParams } from "../../../../contract/index";
-import { REMOTE_TARGET, spaIframe, type RemoteTarget } from "../../../../lib/env";
+import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
 import { addJigPassTo } from "../../../../lib/jig-pass";
 import { routeToString } from "../../../../lib/routes";
@@ -11,16 +11,6 @@ import { parseUrl } from "./actions";
 import type { PlayModuleAssist } from "./state";
 
 export const STR_DEFAULT_INSTRUCTIONS = "1, 2, 3 Go!";
-
-/**
- * Legacy behavior: a local build shows this page while no JIG is there, also when the person may not play it
- * (frontend/apps/crates/entry/asset/play/src/debug.rs:8-15, PB-Q-asset-play-39).
- */
-const LOCAL_EMPTY_MODULE_URL = "http://localhost:4105/module/legacy/play/debug";
-
-export function emptyModuleUrl(target: RemoteTarget = REMOTE_TARGET): string {
-  return target === "local" ? LOCAL_EMPTY_MODULE_URL : "";
-}
 
 export interface ModuleFrame {
   readonly jigId: JigId;
@@ -56,33 +46,24 @@ export function isModuleValid(jig: JigResponse | null, activeModule: number | nu
   return module === undefined || module.is_complete || module.kind === "Legacy";
 }
 
-/**
- * Legacy behavior: the first module decides, not the open one
- * (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:138-147, PB-Q-asset-play-20).
- */
-export function isLegacyJig(jig: JigResponse | null): boolean {
-  return jig?.jigData.modules[0]?.kind === "Legacy";
+/** Whether the open module is a Legacy one. */
+export function isLegacyModule(jig: JigResponse | null, activeModule: number | null): boolean {
+  return activeModule !== null && jig?.jigData.modules[activeModule]?.kind === "Legacy";
 }
 
-/**
- * The bar's percentage. Modules this play skips do not count.
- * Legacy behavior: the open module counts as played, so the first is not 0 and the last is 100
- * (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:559-592, PB-Q-asset-play-16).
- */
+/** The bar's percentage: the modules before the open one, out of those this play does not skip. */
 export function progressPercent(moduleCount: number, activeModule: number | null, isSkipped: (index: number) => boolean): number {
   if (activeModule === null) return 0;
   const played = Array.from({ length: moduleCount }, (_, index) => index).filter((index) => !isSkipped(index));
   const length = Math.max(played.length, 1);
   const found = played.findIndex((index) => index >= activeModule);
   const position = found === -1 ? length - 1 : found;
-  // Single precision, as the percentage was always worked out.
-  const step = Math.fround(100 / length);
-  return Math.round(Math.fround(Math.fround(position * step) + step));
+  return Math.round((position / length) * 100);
 }
 
-/** The done popup's percentage; undefined without points to earn. Points a module reports twice can take it over 100. */
+/** The done popup's percentage; undefined without points to earn. Never above 100, also when a module reports points twice. */
 export function scorePercentage(points: number, maxPoints: number): number | undefined {
-  return maxPoints > 0 ? Math.round((points / maxPoints) * 100) : undefined;
+  return maxPoints > 0 ? Math.min(100, Math.round((points / maxPoints) * 100)) : undefined;
 }
 
 /** The assist popup's text; undefined leaves it empty. */

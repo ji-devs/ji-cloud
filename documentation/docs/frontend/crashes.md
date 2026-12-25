@@ -24,7 +24,7 @@ They are in `frontend/src/lib/crash.ts`:
 |---|---|---|
 | `panic(message)` | this cannot happen | a crash; `PanicError` stops the caller |
 | `unwrapSome(v)`, `expectSome(v, message)` | the value must be there | a crash when it is `null` or `undefined` |
-| `unwrapOk(r)`, `expectOk(r, message)` | the result must be a success | a crash when it is an error |
+| `expectOk(r, message)` | the result must be a success | a crash when it is an error |
 | `index(items, i)` | the index must be in range | a crash when it is not |
 | `unwrapJi`, `expectJi`, `unwrapOkJi`, `expectOkJi` | as above, for cases that report themselves differently | local and sandbox: a crash. Release: an ordinary error, `UnwrapJiError` |
 | `repanic()` | code that runs again after its task crashed | a crash with its own message |

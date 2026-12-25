@@ -23,7 +23,7 @@ import { PlaylistMain } from "../playlist/playlist-main";
 import { ResourceLink } from "../playlist/resource-link";
 import { resourceTypeName } from "../playlist/state";
 import styles from "./course-landing.module.css";
-import { playFirstUnit, playUnit, type CoursePlayerState } from "./state";
+import { playUnit, type CoursePlayerState } from "./state";
 
 const STR_UNITS = "Units";
 const STR_SHARE_COURSE = "Share course";
@@ -70,15 +70,17 @@ export function CourseLanding(props: CourseLandingProps): JSX.Element {
         <TypedResourceLink resource={resource} />
       ))}
       play={
-        <div
-          data-slot="play"
-          ref={onCapture("click", () => {
-            readMore.isOpen.set(false);
-            playFirstUnit(state);
-          })}
-        >
-          <FaButton icon="fa-solid fa-circle-play" host={{ class: styles["faButton"] }} />
-        </div>
+        <Show when={data.units.length > 0}>
+          <div
+            data-slot="play"
+            ref={onCapture("click", () => {
+              readMore.isOpen.set(false);
+              playUnit(state, 0);
+            })}
+          >
+            <FaButton icon="fa-solid fa-circle-play" host={{ class: styles["faButton"] }} />
+          </div>
+        </Show>
       }
       share={
         <ShareAsset
@@ -155,8 +157,7 @@ function Unit(props: { state: CoursePlayerState; unit: CourseUnit; at: number; r
   );
 }
 
-// Legacy behavior: the old element name was not defined, so this is an inline element that only the class styles
-// (frontend/apps/crates/entry/asset/play/src/course/player_main/dom.rs:210-239, PB-Q-asset-play-30).
+/** The whole description of a unit, over the list. */
 function UnitInfo(props: { unit: CourseUnit; readMore: ReadMore }): JSX.Element {
   const { unit, readMore } = props;
   logWarn(`poup: ${unit.displayName}`);

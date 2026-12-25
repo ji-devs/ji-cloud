@@ -11,6 +11,7 @@ import { emitted, routedMemo } from "../../../../lib/routed";
 import { ButtonEmpty } from "../../../../ui/button-empty/button-empty";
 import { FaButton } from "../../../../ui/fa-button/fa-button";
 import { FaIcon } from "../../../../ui/fa-icon/fa-icon";
+import { MainEmpty } from "../../../../ui/main-empty/main-empty";
 import { ModuleThumbnail } from "../../../../ui/module-thumbnail/module-thumbnail";
 import { PlayerPopup } from "../../../../ui/player-popup/player-popup";
 import { ShareAsset } from "../../../../ui/share-asset/share-asset";
@@ -20,6 +21,7 @@ import { ResourceLink } from "./resource-link";
 import { createPlaylistPlayerState, donePlayingJig, loadData, playFirstJig, playJig, resourceTypeName, type PlaylistPlayerState } from "./state";
 
 const STR_JIGS = "JIGs";
+const STR_LOAD_FAILED = "We couldn’t open this playlist. Please check your connection and the link, and try again.";
 const STR_SHARE_PLAYLIST = "Share playlist";
 
 export interface PlaylistPlayerProps {
@@ -38,6 +40,9 @@ export function PlaylistPlayer(props: PlaylistPlayerProps): JSX.Element {
   });
   return (
     <div>
+      <Show when={state.loadFailed.signal()}>
+        <MainEmpty message={STR_LOAD_FAILED} />
+      </Show>
       <Show when={state.playlist.signal()} keyed>
         {(playlist) => <Landing state={state} playlist={playlist} />}
       </Show>
@@ -70,10 +75,7 @@ function Landing(props: { state: PlaylistPlayerState; playlist: PlaylistResponse
       thumbnail={<ModuleThumbnail assetId={{ jigId: jig.id }} module={jig.jigData.modules[0]} fallback="Asset" draftOrLive={draftOrLive} host={{ "data-slot": "thumbnail" }} />}
       playButton={<FaButton icon="fa-solid fa-play" host={{ "data-slot": "play-button" }} />}
       host={{
-        ref: onCapture("click", () => {
-          playJig(state, jig.id);
-          state.jigsDone.update((done) => new Set([...done, jig.id]));
-        }),
+        ref: onCapture("click", () => playJig(state, jig.id)),
       }}
     />
   );
@@ -88,12 +90,7 @@ function Landing(props: { state: PlaylistPlayerState; playlist: PlaylistResponse
       hasAdditionalResources={data.additionalResources.length > 0}
       thumbnail={<ModuleThumbnail assetId={{ playlistId: playlist.id }} module={data.cover} fallback="Asset" draftOrLive={draftOrLive} highRes host={{ "data-slot": "thumbnail" }} />}
       items={
-        <>
-          <For each={state.jigs.signal()}>{(jig, at) => item(jig, at())}</For>
-          {/* Legacy behavior: the id of the open JIG is in the page, where no slot shows it
-              (frontend/apps/crates/entry/asset/play/src/playlist/dom.rs:108-114, PB-Q-asset-play-14). */}
-          <Show when={state.activeJig.signal()}>{(jigId) => <div style={{ display: "none" }}>{jigId()}</div>}</Show>
-        </>
+        <For each={state.jigs.signal()}>{(jig, at) => item(jig, at())}</For>
       }
       additionalResources={data.additionalResources.map((resource) => (
         <ResourceLink resource={resource} typeName={resourceTypeName(state.resourceTypes.signal(), resource.resourceTypeId)} />

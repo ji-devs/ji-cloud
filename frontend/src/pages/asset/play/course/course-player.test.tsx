@@ -52,10 +52,10 @@ it("opens a unit with the buttons of its page, marks it, and goes back to the la
   expect(all('[data-component="PlaylistItem"]').flatMap((item, at) => ("done" in item.dataset ? [at] : []))).toEqual([10, 11]);
 });
 
-it("opens the unit of the address at once, over the first page of buttons, unmarked", async () => {
+it("opens the unit of the address at once, over its page of buttons", async () => {
   await open(units(21), makeUnit(14).id);
   expect(get("dialog i", HTMLElement).textContent).toBe(makeUnit(14).id);
-  expect(numbers()).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  expect(numbers()).toEqual(["11", "12", "13", "14", "15*+", "16", "17", "18", "19", "20"]);
 });
 
 it("shows the full description of a unit in the popup and on the landing", async () => {

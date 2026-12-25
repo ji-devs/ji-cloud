@@ -1,31 +1,32 @@
 import { expect, it } from "vitest";
 import { takeJigPass } from "../../../../lib/jig-pass";
 import { JIG_ID, makeJig, makeModule, moduleId } from "./testing";
-import { assistText, emptyModuleUrl, isLegacyJig, isModuleValid, moduleUrl, progressPercent, scorePercentage } from "./view";
+import { assistText, isLegacyModule, isModuleValid, moduleUrl, progressPercent, scorePercentage } from "./view";
 
 const never = (): boolean => false;
 
-it("shows the open module as played", () => {
-  expect([0, 1, 2].map((active) => progressPercent(3, active, never))).toEqual([33, 67, 100]);
+it("shows how much comes before the open module", () => {
+  expect([0, 1, 2].map((active) => progressPercent(3, active, never))).toEqual([0, 33, 67]);
   expect(progressPercent(3, null, never)).toBe(0);
-  expect(progressPercent(3, 9, never)).toBe(100);
-  expect(progressPercent(0, 0, never)).toBe(100);
+  expect(progressPercent(3, 9, never)).toBe(67);
+  expect(progressPercent(0, 0, never)).toBe(0);
 });
 
-it("leaves skipped modules out of the progress; an open one counts as the next", () => {
+it("leaves skipped modules out of the progress", () => {
   const skipped = (index: number): boolean => index === 1;
-  expect([0, 1, 2].map((active) => progressPercent(3, active, skipped))).toEqual([50, 100, 100]);
+  expect([0, 1, 2].map((active) => progressPercent(3, active, skipped))).toEqual([0, 50, 50]);
 });
 
-it("works out the percentage only with points to earn, and lets it pass 100", () => {
-  expect([scorePercentage(1, 3), scorePercentage(4, 2), scorePercentage(4, 0)]).toEqual([33, 200, undefined]);
+it("works out the percentage only with points to earn, and never above 100", () => {
+  expect([scorePercentage(1, 3), scorePercentage(4, 2), scorePercentage(4, 0)]).toEqual([33, 100, undefined]);
 });
 
 it("takes a module as valid unless it is there and incomplete; Legacy always is", () => {
   const jig = makeJig([], { modules: [makeModule("Memory", 0, false), makeModule("Legacy", 1, false), makeModule("Memory", 2)] });
   expect([0, 1, 2, 3, null].map((active) => isModuleValid(jig, active))).toEqual([false, true, true, true, true]);
   expect(isModuleValid(null, 0)).toBe(true);
-  expect([isLegacyJig(jig), isLegacyJig(makeJig(["Legacy", "Cover"])), isLegacyJig(null)]).toEqual([false, true, false]);
+  expect([0, 1, null].map((active) => isLegacyModule(jig, active))).toEqual([false, true, false]);
+  expect(isLegacyModule(null, 0)).toBe(false);
 });
 
 it("builds the module's URL with the draft, the video session and the deal, in that order", () => {
@@ -45,11 +46,6 @@ it("hands the pass of a student's JIG on, after every other parameter", () => {
   takeJigPass();
   const passed = new URL(moduleUrl({ jigId: JIG_ID, module: makeModule("Memory", 0), draftOrLive: "draft", videoSession: "0.5", deal: { question_ids: [], seed: 9n } }));
   expect([passed.search, passed.hash]).toEqual(["?draft_or_live=draft&video_playback_session=0.5&ar_deal=&ar_seed=9&is_student=true", "#pass=P1"]);
-});
-
-it("has a page for an empty player only in a local build", () => {
-  expect(emptyModuleUrl("local")).toBe("http://localhost:4105/module/legacy/play/debug");
-  expect([emptyModuleUrl("sandbox"), emptyModuleUrl("release")]).toEqual(["", ""]);
 });
 
 it("falls back to a text only for instructions", () => {

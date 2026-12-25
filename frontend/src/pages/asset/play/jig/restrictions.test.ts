@@ -48,12 +48,12 @@ it("writes nothing for a person without an account at the start", () => {
   expect(localStorage.length).toBe(0);
 });
 
-it("crashes on a corrupt count", async () => {
+it("takes a count that cannot be read as none", async () => {
   localStorage.setItem(WITHOUT_LOGIN, "two");
-  expect(() => playRestricted()).toThrow();
+  expect(playRestricted()).toBeUndefined();
   await signIn(freeUser);
   localStorage.setItem(TODAY_FREE, "{}");
-  expect(() => playRestricted()).toThrow();
+  expect(playRestricted()).toBeUndefined();
 });
 
 it("names the limit in the dialog, which shows the empty first and last line", () => {
