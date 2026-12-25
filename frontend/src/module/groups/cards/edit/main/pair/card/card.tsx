@@ -31,6 +31,8 @@ import { pairIndex, type MainCard } from "./state";
 
 /** The longest text that the players' cards were measured with (longTextScale). */
 const CARD_TEXT_LIMIT = 80;
+/** How much the left card covers of the right one, in px; .host[data-side="right"] keeps the text clear of it. */
+const COVERED_WIDTH = 18;
 /** The largest size of a text in the editor; a longer text gets smaller until it fits. */
 const TEXT_FONT_SIZE = getCardFontSize(0, null);
 
@@ -95,7 +97,7 @@ export function Card<RawData extends CardsRawData, Extra>(props: CardProps<RawDa
                 maxLength={CARD_TEXT_LIMIT}
                 editing={state.editingActive.signal()}
                 clickMode="none"
-                constrainWidth={CARD_TEXT_LIMIT_WIDTH}
+                constrainWidth={state.side === "right" ? CARD_TEXT_LIMIT_WIDTH - COVERED_WIDTH : CARD_TEXT_LIMIT_WIDTH}
                 constrainHeight={CARD_TEXT_LIMIT_HEIGHT}
                 testId="cards.cardTextarea"
                 onInput={({ value }) => {

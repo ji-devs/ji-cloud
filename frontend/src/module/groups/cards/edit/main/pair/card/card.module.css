@@ -77,6 +77,11 @@
   }
 }
 
+/* the left card covers this edge */
+.host[data-side="right"] textarea {
+  margin-left: 18px;
+}
+
 .menu {
   position: absolute;
   top: -16px;

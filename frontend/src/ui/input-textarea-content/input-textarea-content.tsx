@@ -72,6 +72,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
     measureLine.style.fontSize = field.style.fontSize;
     return { width, height: height + measureLine.getBoundingClientRect().height };
   };
+  const textWidth = (): number => (props.constrainWidth ?? 0) - 2;
   const isLimited = (): boolean => (props.constrainWidth ?? 0) !== 0 && (props.constrainHeight ?? 0) !== 0;
   const isFitting = (field: HTMLTextAreaElement): boolean => {
     const size = resize(field);
@@ -87,7 +88,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
     const hasWholeWords = (): boolean => {
       if (measureWords === undefined) return true;
       measureWords.style.fontSize = field.style.fontSize;
-      return measureWords.getBoundingClientRect().width < (props.constrainWidth ?? 0);
+      return measureWords.getBoundingClientRect().width <= textWidth();
     };
     if (measureWords !== undefined) measureWords.textContent = field.value.replace(/\s+/g, "\n");
     let fontSize = Number.parseFloat(getComputedStyle(field).fontSize);
@@ -164,7 +165,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
         dir={DIR_AUTO}
         maxlength={props.maxLength}
         form=""
-        style={{ width: isLimited() ? `${(props.constrainWidth ?? 0) - 2}px` : undefined }}
+        style={{ width: isLimited() ? `${textWidth()}px` : undefined }}
         onInput={onInput}
         onBlur={onBlur}
         onFocus={() => toggleEditing(true)}
