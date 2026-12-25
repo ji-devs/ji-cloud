@@ -7,7 +7,7 @@
 //
 // Legacy behavior: every blur reports a change, also without an edit (textarea-content.ts:126-136, PB-Q-memory-08).
 import type { JSX } from "@solidjs/web";
-import { onWindow } from "../../lib/listen";
+import { resizeInfo } from "../../lib/stage";
 import { routedEffect, routedMemo, routedOnSettled } from "../../lib/routed";
 import { DIR_AUTO } from "../direction";
 import { elementProperty } from "../element-property";
@@ -28,6 +28,10 @@ export interface InputTextareaContentProps {
   constrainWidth?: number | undefined;
   constrainHeight?: number | undefined;
   clickMode?: ClickMode | undefined;
+  /** The most characters one can type; a longer text of the caller stays. */
+  maxLength?: number | undefined;
+  /** The CSS font of the text, which the caller sets around it: a new one is measured again. */
+  fontFamily?: string | undefined;
   /** CSS font size, the largest one if the size is limited. */
   fontSize?: string | undefined;
   onInput?: ((detail: { value: string }) => void) | undefined;
@@ -64,10 +68,15 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
     field.style.height = `${field.scrollHeight}px`;
     const { width, height } = field.getBoundingClientRect();
     // The empty line after a last line break has no height of its own in the measure.
-    const emptyLine = /[\n\r]$/.test(field.value) ? (measureLine?.getBoundingClientRect().height ?? 0) : 0;
-    return { width, height: height + emptyLine };
+    if (measureLine === undefined || !/[\n\r]$/.test(field.value)) return { width, height };
+    measureLine.style.fontSize = field.style.fontSize;
+    return { width, height: height + measureLine.getBoundingClientRect().height };
   };
   const isLimited = (): boolean => (props.constrainWidth ?? 0) !== 0 && (props.constrainHeight ?? 0) !== 0;
+  const isFitting = (field: HTMLTextAreaElement): boolean => {
+    const size = resize(field);
+    return size.width < (props.constrainWidth ?? 0) && size.height < (props.constrainHeight ?? 0);
+  };
   /** Gives the text the largest size in which it fits without breaking a word. Returns whether it fits, in the smallest size also with a broken word. */
   const fit = (field: HTMLTextAreaElement): boolean => {
     field.style.fontSize = props.fontSize ?? "16px";
@@ -75,27 +84,41 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
       resize(field);
       return true;
     }
-    const maxWidth = props.constrainWidth ?? 0;
-    const isFitting = (): boolean => {
-      const size = resize(field);
-      return size.width < maxWidth && size.height < (props.constrainHeight ?? 0);
-    };
     const hasWholeWords = (): boolean => {
       if (measureWords === undefined) return true;
       measureWords.style.fontSize = field.style.fontSize;
-      return measureWords.getBoundingClientRect().width < maxWidth;
+      return measureWords.getBoundingClientRect().width < (props.constrainWidth ?? 0);
     };
     if (measureWords !== undefined) measureWords.textContent = field.value.replace(/\s+/g, "\n");
     let fontSize = Number.parseFloat(getComputedStyle(field).fontSize);
-    while (!isFitting() || !hasWholeWords()) {
-      if (!(fontSize > MIN_FONT_SIZE)) return isFitting();
+    while (!isFitting(field) || !hasWholeWords()) {
+      if (!(fontSize > MIN_FONT_SIZE)) return isFitting(field);
       fontSize = Math.max(MIN_FONT_SIZE, fontSize - 1);
       field.style.fontSize = `${fontSize}px`;
     }
     return true;
   };
+  /** Cuts the end that does not fit in the smallest size, which the field has now. */
+  const cut = (field: HTMLTextAreaElement): void => {
+    const text = field.value;
+    let length = 0;
+    let tooLong = text.length;
+    while (tooLong - length > 1) {
+      const middle = Math.floor((length + tooLong) / 2);
+      field.value = text.substring(0, middle);
+      if (isFitting(field)) length = middle;
+      else tooLong = middle;
+    }
+    field.value = text.substring(0, length);
+    fit(field);
+  };
   const refit = (): void => {
     if (textarea !== undefined) fit(textarea);
+  };
+  /** Now, and again when a font that is still loading has come. */
+  const refitWithFont = (): void => {
+    refit();
+    void document.fonts?.ready.then(refit);
   };
   const toggleEditing = (next: boolean): void => {
     editing.setNeq(next);
@@ -103,7 +126,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
   };
   const onInput = (event: { readonly currentTarget: HTMLTextAreaElement }): void => {
     const field = event.currentTarget;
-    while (!fit(field) && field.value !== "") field.value = field.value.substring(0, field.value.length - 1);
+    if (!fit(field)) cut(field);
     props.onInput?.({ value: field.value });
   };
   const onBlur = (event: { readonly currentTarget: HTMLTextAreaElement; readonly relatedTarget: EventTarget | null }): void => {
@@ -120,17 +143,16 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
 
   routedOnSettled(() => {
     if (textarea === undefined) return;
-    fit(textarea);
+    refitWithFont();
     if (editing.get()) textarea.focus();
-    // The theme's font may come later, and the size of the text may follow the window.
-    void document.fonts?.ready.then(refit);
   });
-  onWindow("resize", refit);
   routedEffect(() => props.fontSize, refit, { defer: true });
+  // The size of a rem follows the stage.
+  routedEffect(() => resizeInfo().scale, refit, { defer: true });
+  routedEffect(() => props.fontFamily, refitWithFont, { defer: true });
   const isEditing = routedMemo(() => editing.signal());
   routedEffect(() => isEditing(), (now) => { if (now) textarea?.focus(); }, { defer: true });
 
-  const style = (): JSX.CSSProperties => ({ "font-size": props.fontSize ?? "16px" });
   return (
     <span {...root}>
       {/* The white space at the edges of the old template (elements/src/core/inputs/primitives/textarea-content.ts:173-184). */}
@@ -140,6 +162,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
         ref={attach}
         class={styles["textarea"]}
         dir={DIR_AUTO}
+        maxlength={props.maxLength}
         form=""
         style={{ width: isLimited() ? `${(props.constrainWidth ?? 0) - 2}px` : undefined }}
         onInput={onInput}
@@ -147,7 +170,7 @@ export function InputTextareaContent(props: InputTextareaContentProps): JSX.Elem
         onFocus={() => toggleEditing(true)}
         data-testid={props.testId}
       />
-      <span ref={(element) => { measureLine = element; }} class={styles["measure"]} style={style()}>&nbsp;</span>
+      <span ref={(element) => { measureLine = element; }} class={styles["measure"]}>&nbsp;</span>
       <span ref={(element) => { measureWords = element; }} class={styles["measure"]} />
       {" "}
     </span>

@@ -88,11 +88,12 @@ export function placeOverlay(anchorElement: HTMLElement, overlayElement: HTMLEle
   const left = leftOf(x, anchor, overlay);
   // An overlay that lies along its anchor needs the room of neither side alone: it moves up as far as it has to.
   const isAlong = y === "top-in" || y === "bottom-in";
-  const top = isAlong && fitY.scrollbar ? Math.max(WINDOW_MARGIN, window.innerHeight - overlay.height - WINDOW_MARGIN) : topOf(y, anchor, overlay);
+  const lowest = window.innerHeight - overlay.height - WINDOW_MARGIN;
+  const top = isAlong && fitY.scrollbar ? Math.max(WINDOW_MARGIN, Math.min(topOf(y, anchor, overlay), lowest)) : topOf(y, anchor, overlay);
   overlayElement.style.setProperty("top", `${top}px`);
   overlayElement.style.setProperty("left", `${left}px`);
   if (fitX.scrollbar || fitY.scrollbar) {
-    const maxHeight = isAlong ? window.innerHeight - top - WINDOW_MARGIN : y === "top-out" ? space.top : space.bottom;
+    const maxHeight = isAlong ? window.innerHeight - (fitY.scrollbar ? top : WINDOW_MARGIN) - WINDOW_MARGIN : y === "top-out" ? space.top : space.bottom;
     overlayElement.style.setProperty("max-height", `${maxHeight}px`);
     overlayElement.style.setProperty("max-width", `${window.innerWidth - left}px`);
   }

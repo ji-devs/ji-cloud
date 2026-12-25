@@ -36,6 +36,6 @@ it("limits the size where neither side has room", () => {
 
 it("moves an overlay along its anchor to where the window has room, and limits it to the window", () => {
   const anchor = new DOMRect(0, 600, 100, 50);
-  expect(place(anchor, 60, 700, "right-out", "top-in")).toEqual({ top: "92px", left: "100px", maxHeight: "700px", maxWidth: "900px" });
+  expect(place(anchor, 60, 700, "right-out", "top-in")).toEqual({ top: "8px", left: "100px", maxHeight: "784px", maxWidth: "900px" });
   expect(place(anchor, 60, 900, "right-out", "top-in")).toEqual({ top: "8px", left: "100px", maxHeight: "784px", maxWidth: "900px" });
 });
