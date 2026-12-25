@@ -81,7 +81,6 @@ it("has one for a selected area of the tab's kind, saved with the area", () => {
   deleteAudio();
   expect(last()?.questions[1]).toMatchObject({ correct_audio: AUDIO, traces: [{ audio: null }, { kind: "Wrong" }] });
   clickTab("Incorrect");
-  applyTo(1);
   expect(document.body.textContent).toContain("Trace an incorrect area to add specific feedback");
   select(0);
   expect(hasAudio()).toBe(false);
@@ -89,9 +88,9 @@ it("has one for a selected area of the tab's kind, saved with the area", () => {
   expect(hasAudio()).toBe(true);
 });
 
-it("starts again with all the answers for a click on the open tab", () => {
+it("keeps the choice for a click on the open tab", () => {
   open();
   applyTo(1);
   clickTab("Correct");
-  expect(hint()).toContain("Feedback for ALL correct answers.");
+  expect(hint()).toContain("Feedback for specific correct answers.");
 });

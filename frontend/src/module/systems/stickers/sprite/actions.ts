@@ -4,7 +4,7 @@
 // The white pixels are lib/image-effects' part. Consumers: ./sprite.tsx, ./sprite-raw.tsx, ./menu/menu.tsx.
 // Cases: sprite.test.tsx.
 import type { Image as LibraryImage, SpriteEffect } from "../../../../contract/index";
-import { handleCrash, unwrapJi } from "../../../../lib/crash";
+import { handleCrash } from "../../../../lib/crash";
 import { createImageEffect } from "../../../../lib/image-effects";
 import { moduleImageUrl } from "../../../../lib/path";
 import { routedEffect, routedOnCleanup } from "../../../../lib/routed";
@@ -45,13 +45,19 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
  * Legacy behavior: with an effect it goes through a canvas and stands still on its first frame
  * (frontend/apps/crates/components/src/stickers/sprite/actions.rs:35, PB-Q-shared-board-509).
  */
-export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[]): Promise<RenderedSprite> {
+export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[], onLoadFailed?: () => void): Promise<RenderedSprite> {
   if (image.kind === "gif" && effects.length === 0) {
     const src = moduleImageUrl(image.lib, image.kind, "Resized", image.id);
-    const { naturalWidth, naturalHeight } = unwrapJi(await loadImage(src));
+    const loaded = await loadImage(src);
+    if (loaded === null) {
+      onLoadFailed?.();
+      // Like any other picture that does not load, it just never appears.
+      return new Promise<never>(() => undefined);
+    }
+    const { naturalWidth, naturalHeight } = loaded;
     return { src, size: [naturalWidth, naturalHeight] };
   }
-  const effect = await createImageEffect(image);
+  const effect = await createImageEffect(image, { onLoadFailed });
   for (const kind of effects) {
     switch (kind) {
       case "remove_white":

@@ -39,11 +39,14 @@ it("moves a question and closes the open one; a place that is not there is nothi
   expect([titles(base), last()?.questions.map(({ title }) => title), base.currentQuestion.get()]).toEqual([["c", "b", "a"], ["c", "b", "a"], null]);
 });
 
-it("leaves the number of the open question when it is deleted, so the next one is open", () => {
+it("closes the open question when it is deleted, and keeps it open when one before it is", () => {
   const { base, last } = createTestBase({ questions: THREE });
   toggleQuestion(base, 1);
   deleteQuestion(base, 1);
-  expect([titles(base), last()?.questions.map(({ title }) => title), base.currentQuestion.get()]).toEqual([["a", "c"], ["a", "c"], 1]);
+  expect([titles(base), last()?.questions.map(({ title }) => title), base.currentQuestion.get()]).toEqual([["a", "c"], ["a", "c"], null]);
+  toggleQuestion(base, 1);
+  deleteQuestion(base, 0);
+  expect([titles(base), base.currentQuestion.get()]).toEqual([["c"], 0]);
 });
 
 it("gives the sticker its own text back with the last question, and lets it be deleted again", () => {
@@ -55,7 +58,8 @@ it("gives the sticker its own text back with the last question, and lets it be d
   text.rendererRef.set(handle(shown));
   text.measurerRef.set(handle(measured));
   text.canDelete.set(false);
-  base.questionStickerText.set("Own");
+  base.questionStickerText.set({ sticker: text, value: "Own" });
+  toggleQuestion(base, 1);
   deleteQuestion(base, 0);
   expect([shown.mock.calls, text.canDelete.get()]).toEqual([[], false]);
   deleteQuestion(base, 0);

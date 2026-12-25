@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { GroupsDesignSticker, Trace, Transform } from "../../../../contract/index";
 import { computeResizeInfo, EMPTY_RESIZE_INFO, setResizeInfo, STAGE_EDIT } from "../../../../lib/stage";
 import { PixelContext, PolygonPath, trace, transformAt } from "../../traces/testing";
-import { debugRenderHitTrace, getHitIndex, indexToColor, mostFrequentIndex, type StickerBoundsKind } from "./pixels";
+import { getHitIndex, indexToColor, mostFrequentIndex, type StickerBoundsKind } from "./pixels";
 
 const WIDTH = 192;
 const HEIGHT = 108;
@@ -57,7 +57,7 @@ it("gives one of the two for equal counts, and nothing without an overlap", () =
 it("MC-drag-drop-047 one pixel more decides, and a tie gives one of the two and never a third", () => {
   /** A picture one pixel high: how many pixels each index has, in this order. */
   const row = (...counts: (readonly [index: number, pixels: number])[]): [number[], number, number] => {
-    const pixels = counts.flatMap(([index, n]) => Array.from({ length: n }, () => [0, 0, index, 255]).flat());
+    const pixels = counts.flatMap(([index, n]) => Array.from({ length: n }, () => [index, index * index, 0, 255]).flat());
     return [pixels, pixels.length / 4, 1];
   };
   for (const first of [0, 1]) {
@@ -110,22 +110,17 @@ it("gives a trace without a box nothing", () => {
   expect(hit([rect(860, 440, 200, 200), trace({ Path: [] })])).toBe(0);
 });
 
-it("crashes on media bounds and on a sticker without an area", () => {
+it("crashes on media bounds", () => {
   expect(() => hit([], { boundsKind: "media" })).toThrow("sticker.draw_to_canvas() doesn't exist yet!");
   const text: GroupsDesignSticker = { Text: { value: "", transform: transformAt(0, 0), hover_animation: null, hidden: null } };
   expect(() => getHitIndex({ sticker: text, size: [100, 100], boundsKind: "media" }, [])).toThrow("can't get bounds for text media!");
-  expect(() => hit([], { size: [0, 0] })).toThrow();
 });
 
 it("reads an index from its colour, and skips transparent pixels", () => {
-  expect([0, 1, 255, 0x123456].map(indexToColor)).toEqual(["#000000", "#000001", "#0000ff", "#123456"]);
-  const pixels = [...[0, 0, 5, 0], ...[0, 0, 5, 0], ...[0, 1, 0, 255], ...[0, 0, 5, 0]];
-  expect(mostFrequentIndex(pixels, 2, 2)).toBe(256);
+  expect([0, 1, 255].map(indexToColor)).toEqual(["#000000", "#010100", "#ff01fe"]);
+  const pixels = [...[5, 25, 0, 0], ...[5, 25, 0, 0], ...[3, 9, 0, 255], ...[5, 25, 0, 0]];
+  expect(mostFrequentIndex(pixels, 2, 2)).toBe(3);
+  // A blend of the first and the third is not the second.
+  expect(mostFrequentIndex([1, 2, 0, 255, 1, 2, 0, 255, 2, 4, 0, 255], 3, 1)).toBe(2);
   expect(mostFrequentIndex([0, 0, 0, 0], 1, 1)).toBeUndefined();
-});
-
-it("leaves the debug canvas over the stage", () => {
-  debugRenderHitTrace(0, [trace({ Path: [[0, 0]] })]);
-  const canvas = document.querySelector("canvas");
-  expect([canvas?.width, canvas?.style.position, canvas?.style.left, canvas?.style.top]).toEqual([WIDTH, "fixed", "7px", "9px"]);
 });

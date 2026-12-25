@@ -57,24 +57,31 @@ export function removeWhitePixels(data: Uint8ClampedArray): void {
 }
 
 /** ImageEffect::new, on the resized picture of the library image. */
-export function createImageEffect(image: LibraryImage, canvas?: HTMLCanvasElement): Promise<ImageEffect> {
-  return createImageEffectFromUrl(moduleImageUrl(image.lib, image.kind, "Resized", image.id), canvas);
+export function createImageEffect(image: LibraryImage, options?: ImageEffectOptions): Promise<ImageEffect> {
+  return createImageEffectFromUrl(moduleImageUrl(image.lib, image.kind, "Resized", image.id), options);
+}
+
+export interface ImageEffectOptions {
+  /** Drawn on; default: a new one. */
+  readonly canvas?: HTMLCanvasElement | undefined;
+  readonly onLoadFailed?: (() => void) | undefined;
 }
 
 /** ImageEffect::new_url. */
-export async function createImageEffectFromUrl(url: string, target?: HTMLCanvasElement): Promise<ImageEffect> {
+export async function createImageEffectFromUrl(url: string, options: ImageEffectOptions = {}): Promise<ImageEffect> {
   let image: HTMLImageElement;
   try {
     image = await loadImage(url);
   } catch (error) {
     rethrowIfCrash(error);
+    options.onLoadFailed?.();
     // Legacy behavior: a picture that does not load just never appears; the page would crash ten days later
     // (frontend/apps/crates/utils/src/image_effects.rs:33, PB-Q-shared-board-510).
     await new Promise((resolve) => setTimeout(resolve, LOAD_FAILURE_DELAY_MS));
     return panic("could not load image!");
   }
   const { naturalWidth: width, naturalHeight: height } = image;
-  const canvas = target ?? document.createElement("canvas");
+  const canvas = options.canvas ?? document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = unwrapJi(canvas.getContext("2d"));

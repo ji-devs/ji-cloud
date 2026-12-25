@@ -29,13 +29,12 @@ export interface Base extends PlayBase {
   readonly settings: DragDropPlaySettings;
   readonly backgrounds: Backgrounds;
   readonly items: readonly Item[];
-  /**
-   * Where each item belongs. Legacy behavior: play/src/base/game/playing/actions.rs:90-99 (PB-Q-drag-drop-02): the older
-   * target_transform of an item does not count, so in a body that has only that every drop is wrong.
-   */
-  readonly itemTargets: readonly TargetTransform[];
+  /** Every item has a place of its own on the area, also when others fit there too. */
+  readonly buildsText: boolean;
+  /** Where each item belongs. In an older body, which has only the target_transform of the items, setTargets finds it. */
+  readonly itemTargets: TargetTransform[];
   readonly targetAreas: readonly TargetArea[];
-  /** The failed tries of every item that can be dragged, also of one that belongs nowhere (PB-Q-drag-drop-12). */
+  /** The failed tries of every item that belongs somewhere. */
   readonly playReport: { readonly stable_module_id: StableModuleId; readonly items: Map<number, JigPlaySessionDragDropItem> };
 }
 
@@ -58,7 +57,8 @@ export function createBase(args: InitFromRawArgs<RawData>): Base {
     settings: content.play_settings,
     backgrounds: content.backgrounds,
     items: content.items,
-    itemTargets: content.item_targets ?? [],
+    buildsText: content.mode === "WordBuilder" || content.mode === "SentenceBuilder",
+    itemTargets: (content.item_targets ?? []).filter(({ trace_idx }) => trace_idx < content.target_areas.length),
     targetAreas: content.target_areas,
     playReport: { stable_module_id: stableModuleId, items },
     getModuleAssist: () => content.instructions,

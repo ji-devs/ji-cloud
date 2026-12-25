@@ -79,7 +79,7 @@ it("shows an answer that was found, and a wrong area until the question's audio 
   expect([looks()[0] !== hidden[0], looks()[1] === hidden[1]]).toEqual([true, true]);
 });
 
-it("does not count a tap on an area as one beside it, and counts one on the board, the banner and a bubble", () => {
+it("counts a tap on the board, and none on an area, the question or a label", () => {
   const base = open({ questions: [question({ question_text: "Where?", traces: [ellipse({ text: "Cat" }), ellipse()] })], play_settings: settings(null) });
   clickOn(shapes()[0]);
   expect(tries(base)).toEqual([0]);
@@ -87,11 +87,11 @@ it("does not count a tap on an area as one beside it, and counts one on the boar
   expect(bubbles()).toEqual(["Cat"]);
   // The arrow of the bubble is a path, too.
   clickOn(get('[data-testid="traces.bubble"] path', SVGElement));
-  expect(tries(base)).toEqual([1]);
   clickOn(get('[data-testid="findAnswer.questionBanner"] section', HTMLElement));
+  expect(tries(base)).toEqual([0]);
   clickOn(get('[data-testid="traces.layer"]', SVGElement));
   beside();
-  expect(tries(base)).toEqual([4]);
+  expect(tries(base)).toEqual([2]);
 });
 
 it("does nothing more once every answer is found", () => {
@@ -115,7 +115,8 @@ it("highlights the answers for half a second after as many wrong tries as the te
 });
 
 it("takes no pointer with the highlight, which lies under the areas", () => {
-  open({ questions: [question()], play_settings: settings(0) });
+  open({ questions: [question()], play_settings: settings(1) });
+  beside();
   const layers = [...document.querySelectorAll('[data-traces="masks"]')].map((shade) => shade.closest<HTMLElement>("span")?.style.pointerEvents);
   expect(layers).toEqual(["none"]);
 });
@@ -129,15 +130,17 @@ it("counts the tries during a highlight for the next one, which follows it at on
   expect(hints()).toBe(0);
 });
 
-it("never highlights without a limit, and always with a limit of none", () => {
+it("never highlights without a limit, and takes a limit of none as one", () => {
   open({ questions: [question()], play_settings: settings(null) });
   for (let taps = 0; taps < 9; taps++) beside();
   expect(hints()).toBe(0);
   unmountAll();
   open({ questions: [question()], play_settings: settings(0) });
+  expect(hints()).toBe(0);
+  beside();
   expect(hints()).toBe(1);
-  wait(1750);
-  expect(hints()).toBe(1);
+  wait(500);
+  expect(hints()).toBe(0);
 });
 
 it("does not go on with a highlight after its question", () => {

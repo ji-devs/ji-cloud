@@ -8,14 +8,15 @@ import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { createElement, type FocusEvent } from "react";
 import { render as reactRender, unmountComponentAtNode } from "react-dom";
-import { Node, Point, Transforms, type BaseSelection, type Descendant } from "slate";
+import { Node, Point, Range, Transforms, type BaseSelection, type Descendant } from "slate";
 import { ReactEditor } from "slate-react";
 import { createWysiwygValue, rethrowIfCrash, type ThemeId, type WysiwygElementType } from "../../../../contract/index";
-import { onWindowCapture } from "../../../../lib/listen";
+import { onCapture, onWindowCapture } from "../../../../lib/listen";
 import { routedEffect, routedOnSettled } from "../../../../lib/routed";
 import { themeConfig, wysiwygThemeVars } from "../../../../lib/themes";
 import { registerKeyboardTarget } from "../../../../ui/hebrew-buttons/keyboard-target";
 import { hostAttrs, type HostProps } from "../../../../ui/host";
+import { notice } from "../../../../ui/toasts/toasts";
 import type { WysiwygHandle } from "../state";
 import { DEFAULT_CONTROLLER_STATE, DEFAULT_ELEMENT, isElementType, isSameControl, keyLevel, type ControlName, type ControlsChange, type ControlsReport } from "../types";
 import { EditorBackbone } from "./editor-backbone";
@@ -31,6 +32,8 @@ export interface SlateEditorProps {
   elementDefault: WysiwygElementType;
   /** The editor is in the page and has not rendered: the value set here is the one it shows. */
   onMount: (handle: WysiwygHandle) => void;
+  /** Read once. Text that is only styled: all of it is selected, and this is said to who writes in it. */
+  lockedNotice?: string | null | undefined;
   onUnmount: () => void;
   /** At each change in Slate, also of the selection alone. */
   onControlsChange: (report: ControlsReport) => void;
@@ -66,6 +69,14 @@ function dispatch(listener: () => void): void {
 export function SlateEditor(props: SlateEditorProps): JSX.Element {
   const root = hostAttrs("SlateEditor", styles["host"], () => props.host);
   const backbone = new EditorBackbone();
+  const lockedNotice = untrack(() => props.lockedNotice) ?? null;
+  let isNoticeShown = false;
+  const refuse = (): void => {
+    if (lockedNotice === null || isNoticeShown) return;
+    isNoticeShown = true;
+    notice(lockedNotice);
+  };
+  if (lockedNotice !== null) backbone.lockLetters(refuse);
   // Not what an empty value set later is: this first one has no element type (wysiwyg-base.ts:86-87, before
   // elementDefault is assigned).
   let value: StoredValue = createWysiwygValue("");
@@ -156,6 +167,8 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
     if (isAlive && !(target instanceof Element && target.closest(KEEPS_EDITING) !== null)) dispatch(() => props.onBlur());
   };
 
+  const isCaret = (): boolean => backbone.editor.selection === null || Range.isCollapsed(backbone.editor.selection);
+
   const reFocus = (): void => {
     if (!blurSelection) return;
     const element = editable();
@@ -192,6 +205,8 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
     },
     setControlValue: ({ key, value: chosen }: ControlsChange) => {
       reFocus();
+      // At a caret, a format waits for letters that are never typed.
+      if (lockedNotice !== null && isCaret()) backbone.selectAll();
       if (keyLevel(key) === "root") {
         setValue({ ...value, [key]: chosen });
         triggerValueChange();
@@ -203,6 +218,13 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
         backbone.setValue(key, key !== "align" && isThemeDefault(key, chosen) ? undefined : chosen);
       }
     },
+  };
+
+  // Before the browser puts the letters in the page by itself.
+  const refuseInput = (event: Event): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    refuse();
   };
 
   routedOnSettled(() => {
@@ -224,6 +246,7 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
       isAlive = true;
       editable()?.setAttribute("data-testid", "moduleEditor.textEditor");
       editable()?.focus();
+      if (lockedNotice !== null) backbone.selectAll();
       triggerControlsChange();
     } catch (error) {
       rethrowIfCrash(error);
@@ -256,12 +279,14 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
   });
 
   function setTextAtSelection(text: string): void {
+    if (lockedNotice !== null) return refuse();
     if (!backbone.editor.selection) return;
     if (text === "\n") backbone.editor.insertBreak();
     else backbone.editor.insertText(text);
   }
 
   function triggerBackspace(): void {
+    if (lockedNotice !== null) return refuse();
     const { selection } = backbone.editor;
     if (!selection) return;
     if (Point.equals(selection.anchor, selection.focus)) backbone.editor.deleteBackward("character");
@@ -269,7 +294,13 @@ export function SlateEditor(props: SlateEditorProps): JSX.Element {
   }
 
   return (
-    <span {...root} ref={(element) => { host = element; }} data-testid="text.editor">
+    <span
+      {...root}
+      ref={(element) => {
+        host = element;
+        if (lockedNotice !== null) onCapture("beforeinput", refuseInput, { passive: false })(element);
+      }}
+      data-testid="text.editor">
       <div ref={(element) => { editorRoot = element; }} />
     </span>
   );

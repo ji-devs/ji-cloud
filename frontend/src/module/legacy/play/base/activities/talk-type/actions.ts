@@ -8,24 +8,29 @@ import type { HintLetters, TalkType, TalkTypeItem } from "./state";
 
 export function start({ base, raw }: TalkType): void {
   allowStageClick(base);
-  if (raw.audio_filename !== undefined) playClipOnEnded(base.audio, activityMediaUrl(base, raw.audio_filename), () => undefined);
+  if (raw.audio_filename !== undefined) playClip(base.audio, activityMediaUrl(base, raw.audio_filename));
 }
 
-function evaluateAll({ base, raw, items }: TalkType): void {
-  if (!items.every(({ phase }) => phase.get() === "Correct")) return;
+/** After the last right answer the slide goes on once its sound has ended. */
+function praise({ base, raw, items }: TalkType): void {
+  if (!items.every(({ phase }) => phase.get() === "Correct")) {
+    playClip(base.audio, randomPositiveUrl());
+    return;
+  }
   logInfo("all finished!");
-  jump(base, raw.jump_index);
+  playClipOnEnded(base.audio, randomPositiveUrl(), () => jump(base, raw.jump_index));
 }
 
-/** Enter in a field. A field without a list of answers does nothing. */
+const plain = (text: string): string => text.trim().toLowerCase();
+
+/** Enter in a field. A field that has no answers of its own takes any. */
 export function evaluate(state: TalkType, item: TalkTypeItem): void {
-  const { texts } = item.raw;
-  if (texts === undefined) return;
-  const value = item.value.get().toLowerCase();
-  if (texts.some((text) => text.toLowerCase() === value)) {
+  const value = plain(item.value.get());
+  if (value === "" || item.phase.get() === "Correct") return;
+  const answers = (item.raw.texts ?? []).map(plain).filter((text) => text !== "");
+  if (answers.length === 0 || answers.includes(value)) {
     item.phase.set("Correct");
-    playClip(item.base.audio, randomPositiveUrl());
-    evaluateAll(state);
+    praise(state);
     return;
   }
   revealLetter(item.hint);
@@ -33,9 +38,9 @@ export function evaluate(state: TalkType, item: TalkTypeItem): void {
   playClip(item.base.audio, randomNegativeUrl());
 }
 
-/** Typing takes the colour away. */
-// Legacy behavior: entry/module/legacy/play/src/base/activities/talk_type/dom.rs:73-76 (PB-Q-legacy-13): also that of a right answer, which then counts no more.
+/** Typing takes the colour of a wrong answer away. A right one stays. */
 export function type(item: TalkTypeItem, value: string): void {
+  if (item.phase.get() === "Correct") return;
   item.phase.setNeq("Input");
   item.value.setNeq(value);
 }

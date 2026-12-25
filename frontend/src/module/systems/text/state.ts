@@ -43,6 +43,8 @@ export interface TextEditor {
   readonly wysiwygRef: Mutable<WysiwygHandle | null>;
   /** What the next editor to mount shows. */
   readonly value: { current: string | null };
+  /** The next editor to mount only styles its text, and says this to who writes in it. null: the text can be written. */
+  readonly lockedNotice: { current: string | null };
   /** Reactive. */
   readonly themeId: () => ThemeId;
   readonly colorState: ColorState;
@@ -56,6 +58,7 @@ export function createTextEditor(themeId: () => ThemeId, value: string | null, c
     controls: createMutable(INITIAL_CONTROLS),
     wysiwygRef: createMutable<WysiwygHandle | null>(null),
     value: { current: value },
+    lockedNotice: { current: null },
     themeId,
     colorState: { selectFor, picker: createColorSelector(themeId, null, undefined, (color) => onColorSelected(editor, color)) },
     callbacks,

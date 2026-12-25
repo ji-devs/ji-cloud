@@ -35,8 +35,9 @@ export function openTab(state: Step3State, kind: Step3TabKind): void {
   state.tab.set({ kind });
 }
 
-/** What the stage shows for a tab. Select and Audio have the same stage, and it stays when one follows the other. */
+/** What the stage shows for a tab. Select and Audio have the same stage, which stays when one follows the other. */
 export function showOnStage({ sidebar }: Step3State, { kind }: Step3Tab): void {
+  sidebar.base.choosesItems.setNeq(kind === "select");
   switch (kind) {
     case "select":
     case "audio":

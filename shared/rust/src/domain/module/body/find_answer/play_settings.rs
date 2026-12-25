@@ -8,6 +8,7 @@ pub const DEFAULT_ATTEMPTS_LIMIT: u32 = 3;
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "ts", ts(rename = "FindAnswerPlaySettings"))]
+#[serde(default)]
 pub struct PlaySettings {
     /// Question ordering
     pub ordering: Ordering,

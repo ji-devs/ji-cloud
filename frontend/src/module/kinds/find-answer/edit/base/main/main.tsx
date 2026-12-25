@@ -9,11 +9,11 @@ import { routedEffect } from "../../../../../../lib/routed";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import { Backgrounds } from "../../../../../systems/backgrounds/backgrounds";
 import { EDITOR_EMBED_TAGS } from "../../../../../systems/stickers/embed/tags";
-import { getAsText } from "../../../../../systems/stickers/state";
+import { raiseToTop } from "../../../../../systems/stickers/actions";
+import { getAsText, type TextSticker } from "../../../../../systems/stickers/state";
 import { Stickers } from "../../../../../systems/stickers/stickers";
-import { getTextValue } from "../../../../../systems/stickers/text/state";
 import { TracesEdit } from "../../../../../systems/traces/edit/edit";
-import { addQuestion } from "../actions";
+import { addQuestion, markQuestionSticker } from "../actions";
 import type { Base, Phase } from "../state";
 import styles from "./main.module.css";
 
@@ -25,26 +25,34 @@ export interface MainProps {
 export function Main(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
   const { questionField, stickers, questions, currentQuestion } = base;
-  // Legacy behavior: edit/src/base/main/dom.rs:27-34 (PB-Q-find-answer-13): a sticker that is no longer the question's keeps its
-  // mark, and still cannot be deleted.
+  let marked: TextSticker | null = null;
   routedEffect(
     () => questionField.signal(),
     (field) => {
-      if (!("Text" in field)) return;
-      const text = unwrapJi(getAsText(stickers, field.Text));
-      text.canDelete.setNeq(false);
-      text.highlight.setNeq(true);
+      const text = "Text" in field ? unwrapJi(getAsText(stickers, field.Text)) : null;
+      if (marked !== null && marked !== text) markQuestionSticker(base, marked, false);
+      if (text !== null && marked !== text) markQuestionSticker(base, text, true);
+      marked = text;
     },
   );
-  // Legacy behavior: edit/src/base/main/dom.rs:35-51 (PB-Q-find-answer-14): while there is no question, a text that is selected in
-  // the third step becomes the first one.
+  // The question's sticker stays on top once the author changes the stickers; to open an activity changes nothing.
+  let hasOpened = false;
+  routedEffect(
+    () => ({ last: stickers.list.signal().length - 1, field: questionField.signal() }),
+    ({ last, field }) => {
+      if (hasOpened && "Text" in field && field.Text < last) raiseToTop(stickers, field.Text);
+      hasOpened = true;
+    },
+  );
+  // While there is no question, a click on the question's sticker in the third step makes the first one.
   routedEffect(
     () => ({ selected: stickers.selectedIndex.signal() }),
     ({ selected }) => {
       if (base.step.get() !== "Three" || questions.get().length > 0 || selected === null) return;
-      const text = getAsText(stickers, selected);
-      if (text === null) return;
-      addQuestion(base, getTextValue(text));
+      const field = questionField.get();
+      if (!("Text" in field) || field.Text !== selected) return;
+      markQuestionSticker(base, unwrapJi(getAsText(stickers, selected)), true);
+      addQuestion(base, null);
       currentQuestion.set(0);
     },
   );

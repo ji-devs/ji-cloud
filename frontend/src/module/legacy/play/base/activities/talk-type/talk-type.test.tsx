@@ -73,23 +73,27 @@ it("the fields stand on their areas, and sound at the start and at the focus", (
   expect(sounds.map(({ file }) => file)).toEqual(["activity/intro.mp3", "activity/i.mp3"]);
 });
 
-it("goes on when all answers are right, whatever their case", () => {
+it("goes on after the sound of the last right answer, whatever its case", () => {
   startPlay(show([item(), item()], { jump_index: 2 }));
   enter(0, "DOG");
   expect(colors()).toEqual(["green", undefined]);
   expect(messages).toEqual([]);
-  enter(1, "cat");
+  enter(1, " cat ");
+  expect(messages).toEqual([]);
+  sounds.at(-1)?.end();
   expect(messages).toEqual([{ JumpToIndex: 2 }]);
   expect(sounds.every(({ file }) => file.includes("feedback-positive"))).toBe(true);
 });
 
-it("typing takes back a right answer", () => {
+it("a right answer stays, whatever is typed after it", () => {
   startPlay(show([item(), item()]));
   enter(0, "cat");
+  expect(inputs()[0]?.readOnly).toBe(true);
   write(0, "cats");
-  expect(colors()).toEqual([undefined, undefined]);
+  expect(colors()).toEqual(["green", undefined]);
   enter(1, "cat");
-  expect(messages).toEqual([]);
+  sounds.at(-1)?.end();
+  expect(messages).toEqual(["Next"]);
 });
 
 it("each wrong answer shows one letter more of the first answer, for three seconds", () => {
@@ -106,31 +110,31 @@ it("each wrong answer shows one letter more of the first answer, for three secon
   }
 });
 
-it("the wait of a wrong answer runs on, and takes the colour of a right one away", () => {
+it("a right answer keeps its colour when the wait of a wrong one before it is over", () => {
   startPlay(show([item(), item()]));
   enter(0, "x");
   wait(1000);
   enter(0, "cat");
-  expect(colors()[0]).toBe("green");
   wait(2000);
-  expect(colors()[0]).toBeUndefined();
+  expect(colors()[0]).toBe("green");
 });
 
-it("without hints there is only the colour, and without answers nothing", () => {
+it("without hints there is only the colour, and without answers anything is right", () => {
   startPlay(show([item(), { answer_kind: "audio", hotspot: area(0.1, 0.2, 0.3, 0.4) }], { show_hints: false }));
   enter(0, "x");
   enter(1, "x");
-  expect([colors(), hints()]).toEqual([["red", undefined], []]);
-  expect(sounds).toHaveLength(1);
+  expect([colors(), hints()]).toEqual([["red", "green"], []]);
+  enter(1, "");
+  expect(sounds).toHaveLength(2);
 });
 
-it("a resize makes the field anew with its text", () => {
+it("a resize leaves the field and its text", () => {
   show([item()]);
   write(0, "ca");
   const [before] = inputs();
   resize(500);
   const [after] = inputs();
-  expect(after).not.toBe(before);
+  expect(after).toBe(before);
   expect([after?.value, after?.style.left]).toEqual(["ca", "50px"]);
 });
 

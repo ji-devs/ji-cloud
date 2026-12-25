@@ -160,7 +160,7 @@ it("deletes only after a yes", () => {
   expect([hasComponent("ModalConfirm"), titles(), saves.at(-1)?.questions.map(({ title }) => title)]).toEqual([false, ["a", "c"], ["a", "c"]]);
 });
 
-it("opens the question that takes the place of a deleted open one, and gives the sticker its own text after the last", async () => {
+it("closes a deleted question that was open, and gives the sticker its own text", async () => {
   openSidebar("Three", { questions: THREE.slice(0, 2) });
   const own = shown();
   clickId("questionToggle", 0);
@@ -171,7 +171,7 @@ it("opens the question that takes the place of a deleted open one, and gives the
     await settleText();
   };
   await remove();
-  expect([textField().value, shown()]).toEqual(["Text b", "Text b"]);
+  expect([document.querySelectorAll('[data-testid="findAnswer.questionText"]').length, shown()]).toEqual([0, own]);
   await remove();
   expect([byId("questionsEmpty").length, shown()]).toEqual([1, own]);
 });

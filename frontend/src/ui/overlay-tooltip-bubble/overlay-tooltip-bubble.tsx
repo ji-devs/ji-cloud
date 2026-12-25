@@ -12,6 +12,8 @@ export interface OverlayTooltipBubbleProps extends TooltipPlacement {
   minWidth?: number | undefined;
   /** rem; default 1000, -1 for none. */
   maxWidth?: number | undefined;
+  /** rem; default 30. */
+  fontSize?: number | undefined;
   /** Default "green". */
   color?: TooltipColor | undefined;
   /** Every mousedown outside the bubble. */
@@ -31,7 +33,7 @@ export function OverlayTooltipBubble(props: OverlayTooltipBubbleProps): JSX.Elem
     <span {...host}>
       <TooltipFrame placement={props} color={props.color ?? "green"} tooltipRef={(element) => (tooltip = element)}>
         <article class={styles["article"]}>
-          <div class={styles["body"]} style={{ "min-width": rem(props.minWidth ?? 200), "max-width": rem(props.maxWidth ?? 1000) }}>
+          <div class={styles["body"]} style={{ "min-width": rem(props.minWidth ?? 200), "max-width": rem(props.maxWidth ?? 1000), "font-size": rem(props.fontSize ?? 30) }}>
             {props.children}
           </div>
         </article>

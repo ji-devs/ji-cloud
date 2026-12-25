@@ -34,6 +34,7 @@ export function StickerRaw(props: StickerRawProps): JSX.Element {
       data-theme={props.themeId}
       data-embedtags={Object.entries(props.embedTags).filter(([, isDrawn]) => isDrawn).map(([tag]) => tag).join(" ")}
       data-at={effectiveTransform(stickerTransform(sticker), opts).translation.slice(0, 2).join(" ")}
+      data-raised={opts?.raised === undefined ? undefined : String(opts.raised())}
       style={opts?.mixin?.style}
       ref={[keepSize, opts?.mixin?.ref]}
     >

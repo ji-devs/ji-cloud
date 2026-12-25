@@ -15,7 +15,7 @@ import { BoxOutline } from "../../../../../../../ui/box-outline/box-outline";
 import { ButtonIcon } from "../../../../../../../ui/button-icon/button-icon";
 import { AudioPlayerButton } from "../../../../../../../ui/player-button/player-button";
 import { EDITOR_EMBED_TAGS } from "../../../../../../systems/stickers/embed/tags";
-import { STICKER_BUTTON_STYLE, type StickerMixin } from "../../../../../../systems/stickers/render-options";
+import { STICKER_BUTTON_STYLE, stickerButtonStyle, type StickerMixin } from "../../../../../../systems/stickers/render-options";
 import { stickerToRaw, stickerTransformState } from "../../../../../../systems/stickers/state";
 import { StickerRaw } from "../../../../../../systems/stickers/stickers-raw";
 import { setDragItemDeselected, setDragItemSelected } from "../../actions";
@@ -41,7 +41,7 @@ export function MainSelectView(props: { readonly state: MainSelect }): JSX.Eleme
           <Show when={item.item.kind.signal()} keyed>
             {(kind) =>
               kind === "Static" ? (
-                <StickerRaw sticker={stickerToRaw(item.item.sticker)} themeId={themeId} embedTags={EDITOR_EMBED_TAGS} opts={{ mixin: clickMixin(state, item.index) }} />
+                <StickerRaw sticker={stickerToRaw(item.item.sticker)} themeId={themeId} embedTags={EDITOR_EMBED_TAGS} opts={{ mixin: staticMixin(state, item.index) }} />
               ) : (
                 <InteractiveItem state={state} themeId={themeId} item={item} data={kind} />
               )
@@ -51,6 +51,18 @@ export function MainSelectView(props: { readonly state: MainSelect }): JSX.Eleme
       </For>
     </span>
   );
+}
+
+/** In the Audio tab an item that cannot be dragged stays as it is. */
+function staticMixin({ base }: MainSelect, index: number): StickerMixin {
+  return {
+    get style(): JSX.CSSProperties {
+      return stickerButtonStyle(base.choosesItems.signal());
+    },
+    ref: onCapture("click", () => {
+      if (base.choosesItems.get()) setDragItemSelected(base, index);
+    }),
+  };
 }
 
 function clickMixin(state: MainSelect, index: number): StickerMixin {
@@ -64,10 +76,14 @@ function InteractiveItem(props: ItemProps & { readonly data: Interactive }): JSX
   const size = createMutable<Pair | null>(null);
   const { transform } = stickerTransformState(item.item.sticker);
 
-  // Legacy behavior: select/dom.rs:98-110 (PB-Q-drag-drop-22): every pointer counts, not only the primary one.
-  onWindowCapture("pointerup", () => tryEndDrag(item));
-  onWindowCapture("pointercancel", () => tryEndDrag(item));
-  onWindowCapture("pointermove", (event) => tryMoveDrag(item, event.clientX, event.clientY));
+  const endDrag = (event: PointerEvent): void => {
+    if (event.isPrimary) tryEndDrag(item);
+  };
+  onWindowCapture("pointerup", endDrag);
+  onWindowCapture("pointercancel", endDrag);
+  onWindowCapture("pointermove", (event) => {
+    if (event.isPrimary) tryMoveDrag(item, event.clientX, event.clientY);
+  });
 
   const thick = (): boolean => isItemSelected(state, index);
   return (
@@ -86,6 +102,7 @@ function InteractiveItem(props: ItemProps & { readonly data: Interactive }): JSX
           ref: [
             noSelection,
             onCapture("pointerdown", (event) => {
+              if (!event.isPrimary) return;
               setDragItemSelected(base, index);
               startDrag(item, event.clientX, event.clientY);
             }),

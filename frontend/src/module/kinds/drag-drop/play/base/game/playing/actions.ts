@@ -3,30 +3,28 @@
 // Owns: entry/module/drag-drop/play/src/base/game/playing/actions.rs. A drop counts for the trace that the item's box
 // covers most (systems/collision; PB-Q-drag-drop-05), not for the one under the pointer.
 // Consumers: playing.tsx. Cases: actions.test.ts.
-import type { TargetTransform, Trace } from "../../../../../../../contract/index";
+import type { TargetTransform, Trace, Transform } from "../../../../../../../contract/index";
 import { audioMixer, audioPathCdn, audioPathLib, audioPathPositive } from "../../../../../../../lib/audio";
-import { unwrapJi } from "../../../../../../../lib/crash";
+import { handleCrash } from "../../../../../../../lib/crash";
 import { Drag } from "../../../../../../../lib/drag";
-import { PANIC_MODE } from "../../../../../../../lib/env";
 import { postToJigPlayer } from "../../../../../../../lib/iframe";
 import { addTranslation2d, getTranslation2d, setTranslation2d } from "../../../../../../../lib/math/transform";
 import { moduleAssistHasContent } from "../../../../../../../lib/module-body/body";
 import { stickerTransform } from "../../../../../../../lib/module-body/design";
 import { getPxNormalized, getResizeInfo } from "../../../../../../../lib/stage";
+import { wait } from "../../../../../../../lib/wait";
 import { error as toastError } from "../../../../../../../ui/toasts/toasts";
 import { setPlayPhase } from "../../../../../../shell/play/entry/state";
 import { logInfo } from "../../../../../../shell/play/log";
 import { MAX_POINTS_PER_ITEM } from "../../../../../../shell/play/scoring";
-import { debugRenderHitTrace, getHitIndex } from "../../../../../../systems/collision/stickers-traces/pixels";
-import { DRAG_MOVE_THRESHOLD_PX } from "../../../../config";
+import { getHitIndex } from "../../../../../../systems/collision/stickers-traces/pixels";
+import { DRAG_MOVE_THRESHOLD_PX, END_DELAY, GLIDE_TIME } from "../../../../config";
 import type { Base } from "../../state";
-import { getHitSource, interactiveItems, type InteractiveItem, type PlayState } from "./state";
+import type { Game } from "../state";
+import { getHitSource, type InteractiveItem, type PlayState } from "./state";
 
-/** The sounds of a drop: the item stays (Correct) or slides back (Wrong). */
+/** The sounds of a drop: the item stays (Correct) or goes back (Wrong). */
 const AUDIO_EFFECT = { Correct: "module/drag-drop/correct.mp3", Wrong: "module/drag-drop/wrong.mp3" } as const;
-
-/** DEBUGGING_EVALUATION_RESULT (play/src/debug.rs:27-35): true in the build that stands for the unoptimized one. */
-const SHOW_HIT_TRACE = PANIC_MODE === "overlay";
 
 const STR_SAVE_ERROR = "Error saving progress";
 
@@ -35,32 +33,49 @@ function tracesOf(base: Base): Trace[] {
 }
 
 /**
- * Legacy behavior: playing/actions.rs:21-44 (PB-Q-drag-drop-03): looks up the trace under each item's older target. Nothing
- * reads the answer; the lookup stays because it can crash, and the items show only after it.
+ * Once the items are measured. An older body says only where the teacher put each item: it belongs to the area it lies on
+ * there. The report leaves out the items that belong nowhere.
  */
 export function setTargets(state: PlayState): void {
-  const traces = tracesOf(state.game.base);
-  for (const item of interactiveItems(state)) getHitIndex(unwrapJi(getHitSource(item, "Target")), traces);
+  const { base } = state.game;
+  if (base.itemTargets.length === 0) {
+    const traces = tracesOf(base);
+    state.items.forEach((item, sticker_idx) => {
+      const transform = item.kind === "Interactive" ? item.item.targetTransform : null;
+      if (item.kind === "Static" || transform === null) return;
+      const source = getHitSource(item.item, transform);
+      const trace_idx = source === undefined ? undefined : getHitIndex(source, traces);
+      if (trace_idx !== undefined) base.itemTargets.push({ sticker_idx, trace_idx, transform });
+    });
+  }
+  for (const at of base.playReport.items.keys()) if (!hasTarget(base, at)) base.playReport.items.delete(at);
 }
 
-/** Whether every item that belongs somewhere is placed; an item without a target does not count. */
+function hasTarget({ itemTargets }: Base, itemIndex: number): boolean {
+  return itemTargets.some(({ sticker_idx }) => sticker_idx === itemIndex);
+}
+
+/** Whether every item that belongs somewhere is placed; one without a target, or without its picture, does not count. */
 export function evaluateAllCompleted(state: PlayState): boolean {
-  const { itemTargets } = state.game.base;
-  return state.items.every((item, at) => item.kind === "Static" || !itemTargets.some((target) => target.sticker_idx === at) || item.item.completed.get());
+  return state.items.every(
+    (item, at) => item.kind === "Static" || item.item.loadFailed.get() || !hasTarget(state.game.base, at) || item.item.completed.get(),
+  );
 }
 
 /** The trace the item was dropped on, when the item belongs there. */
 function findTarget(state: PlayState, itemIndex: number, item: InteractiveItem): TargetTransform | undefined {
   const { base } = state.game;
-  const source = getHitSource(item, "Current");
-  if (source === undefined) return undefined;
-  const traces = tracesOf(base);
-  const hit = getHitIndex(source, traces);
-  if (hit === undefined) return undefined;
-  // Legacy behavior: playing/actions.rs:101-105 (PB-Q-drag-drop-24): a local build leaves the area that was hit in red on
-  // the page, whether the item belongs there or not.
-  if (SHOW_HIT_TRACE) debugRenderHitTrace(hit, traces);
+  const source = getHitSource(item, item.currTransform.get());
+  const hit = source === undefined ? undefined : getHitIndex(source, tracesOf(base));
   return base.itemTargets.find((target) => target.sticker_idx === itemIndex && target.trace_idx === hit);
+}
+
+/** Whether the middle of the item is on the area, and not only its edge. */
+function isWellOn({ base }: Game, item: InteractiveItem, traceIdx: number): boolean {
+  const source = getHitSource(item, item.currTransform.get());
+  if (source === undefined) return false;
+  const [width, height] = source.size;
+  return getHitIndex({ ...source, size: [width / 4, height / 4] }, tracesOf(base)) === traceIdx;
 }
 
 /** PlayState::evaluate: runs in the next microtask, as a spawned future. */
@@ -69,41 +84,63 @@ export function evaluate(state: PlayState, itemIndex: number, item: InteractiveI
 }
 
 function evaluateNow(state: PlayState, itemIndex: number, item: InteractiveItem): void {
-  const { base } = state.game;
+  const { game } = state;
+  const { base } = game;
+  const tries = base.playReport.items.get(itemIndex);
   const target = findTarget(state, itemIndex, item);
   if (target === undefined) {
-    // Legacy behavior: playing/actions.rs:110-114 (PB-Q-drag-drop-08): the item jumps back at once.
-    moveBackToOrigin(item);
+    glideTo(item, stickerTransform(item.sticker));
+    game.interactiveAudio.set(undefined);
     audioMixer.playOneshot(audioPathCdn(AUDIO_EFFECT.Wrong));
-    unwrapJi(base.playReport.items.get(itemIndex)).failed_tries += 1;
+    if (tries !== undefined) tries.failed_tries += 1;
     return;
   }
 
-  // Where only one item belongs, it goes to the teacher's position; where several do, it stays where it was dropped.
-  if (base.itemTargets.filter(({ trace_idx }) => trace_idx === target.trace_idx).length === 1) {
-    item.currTransform.update((t) => setTranslation2d(t, ...getTranslation2d(target.transform)));
+  // Where several items belong, one stays where it was dropped, unless every item has its own place there.
+  const isShared = base.itemTargets.filter(({ trace_idx }) => trace_idx === target.trace_idx).length > 1;
+  if (!isShared || base.buildsText || !isWellOn(game, item, target.trace_idx)) {
+    glideTo(item, setTranslation2d(item.currTransform.get(), ...getTranslation2d(target.transform)));
   }
   item.completed.setNeq(true);
 
-  // Legacy behavior: playing/actions.rs:146-158 (PB-Q-drag-drop-11): no points are sent too.
-  postToJigPlayer({ AddPoints: calculatePointCount(unwrapJi(base.playReport.items.get(itemIndex)).failed_tries) });
+  const points = calculatePointCount(tries?.failed_tries ?? 0);
+  if (points > 0) postToJigPlayer({ AddPoints: points });
 
-  if (!evaluateAllCompleted(state)) {
-    audioMixer.playOneshot(audioPathCdn(AUDIO_EFFECT.Correct));
-    return;
+  if (evaluateAllCompleted(state)) {
+    sendReport(base);
+    void endGame(game).then(undefined, handleCrash);
+  } else {
+    void playCorrect(game).then(undefined, handleCrash);
   }
-  // Legacy behavior: playing/actions.rs:160-166 (PB-Q-drag-drop-10): the last item has only the feedback sound of the JIG.
-  audioMixer.playOneshotOnEnded(audioPathPositive(audioMixer.getRandomPositive()), () => endGame(base));
 }
 
-/** After the sound, so that it does not play over the audio of the feedback. */
-function endGame(base: Base): void {
-  if (!postToJigPlayer({ AddCodeSessionInfo: { DragDrop: base.playReport } }).ok) {
-    toastError(STR_SAVE_ERROR);
-    logInfo(STR_SAVE_ERROR);
+/** After the item's own audio; not at all when another item was pressed meanwhile. */
+async function playCorrect(game: Game): Promise<void> {
+  if ((await game.itemAudioEnded) === "ended") audioMixer.playOneshot(audioPathCdn(AUDIO_EFFECT.Correct));
+}
+
+function sendReport({ playReport }: Base): void {
+  if (postToJigPlayer({ AddCodeSessionInfo: { DragDrop: playReport } }).ok) return;
+  toastError(STR_SAVE_ERROR);
+  logInfo(STR_SAVE_ERROR);
+}
+
+/** Every sound is heard to its end: the item's audio, the drop, the one of the JIG and then the feedback. */
+async function endGame(game: Game): Promise<void> {
+  const { base } = game;
+  await game.itemAudioEnded;
+  for (const path of [audioPathCdn(AUDIO_EFFECT.Correct), audioPathPositive(audioMixer.getRandomPositive())]) {
+    const { handle, ended } = audioMixer.playUntilEnded(path);
+    game.interactiveAudio.set(handle);
+    // Dropped: the page is gone, as when the time of the JIG is up.
+    if ((await ended) === "dropped") return;
   }
-  if (moduleAssistHasContent(base.endFeedback)) base.feedback.set(base.endFeedback);
-  else setPlayPhase(base.playPhase, { Ending: "Next" });
+  if (moduleAssistHasContent(base.endFeedback)) {
+    base.feedback.set(base.endFeedback);
+    return;
+  }
+  await wait(END_DELAY);
+  setPlayPhase(base.playPhase, { Ending: "Next" });
 }
 
 /** Two points, less one for every failed try, and never below none. */
@@ -111,10 +148,18 @@ export function calculatePointCount(triedCount: number): number {
   return Math.max(0, MAX_POINTS_PER_ITEM - triedCount);
 }
 
-/** Legacy behavior: playing/actions.rs:223-246 (PB-Q-drag-drop-25): the item's audio plays for a press without a drag too. */
-export function startDrag(item: InteractiveItem, x: number, y: number): void {
+/** The item's audio plays for a press without a drag too, so that it can be heard again. */
+export function startDrag(game: Game, item: InteractiveItem, x: number, y: number): void {
   if (item.completed.get()) return;
-  if (item.audio !== null) item.audioSlot.set(audioMixer.play(audioPathLib(item.audio), false));
+  item.stopGlide?.();
+  if (item.audio === null) {
+    game.itemAudioEnded = Promise.resolve("ended");
+    game.interactiveAudio.set(undefined);
+  } else {
+    const { handle, ended } = audioMixer.playUntilEnded(audioPathLib(item.audio));
+    game.itemAudioEnded = ended;
+    game.interactiveAudio.set(handle);
+  }
   item.dragMoved = false;
   item.dragMovementPx = [0, 0];
   item.drag = new Drag(x, y, 0, 0, true, null);
@@ -133,6 +178,7 @@ export function tryMoveDrag(item: InteractiveItem, x: number, y: number): void {
     movement = [diff.x, diff.y];
   } else if (accumulated[0] ** 2 + accumulated[1] ** 2 >= DRAG_MOVE_THRESHOLD_PX ** 2) {
     item.dragMoved = true;
+    item.dragging.setNeq(true);
     movement = accumulated;
   } else {
     return;
@@ -145,9 +191,30 @@ export function tryMoveDrag(item: InteractiveItem, x: number, y: number): void {
 export function tryEndDrag(item: InteractiveItem): boolean {
   if (item.drag === undefined) return false;
   item.drag = undefined;
+  item.dragging.setNeq(false);
   return item.dragMoved;
 }
 
-function moveBackToOrigin(item: InteractiveItem): void {
-  item.currTransform.set(stickerTransform(item.sticker));
+/** Moves the item there, at once for somebody who wants no motion. */
+function glideTo(item: InteractiveItem, to: Transform): void {
+  item.stopGlide?.();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    item.currTransform.set(to);
+    return;
+  }
+  const [[fromX, fromY], [toX, toY]] = [getTranslation2d(item.currTransform.get()), getTranslation2d(to)];
+  const start = performance.now();
+  let frame = 0;
+  const step = (): void => {
+    const part = Math.min(1, (performance.now() - start) / GLIDE_TIME);
+    if (part === 1) {
+      item.currTransform.set(to);
+      return;
+    }
+    const eased = 1 - (1 - part) ** 3;
+    item.currTransform.update((t) => setTranslation2d(t, fromX + (toX - fromX) * eased, fromY + (toY - fromY) * eased));
+    frame = requestAnimationFrame(step);
+  };
+  item.stopGlide = () => cancelAnimationFrame(frame);
+  step();
 }

@@ -4,6 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import { onCapture } from "../../../../lib/listen";
+import { routedOnSettled } from "../../../../lib/routed";
 import { clickStage } from "./actions";
 import { ActivityView } from "./activities/activities";
 import { checkActivity, createActivity } from "./activities/state";
@@ -11,17 +12,19 @@ import { DesignView } from "./design/design";
 import { parseHtml } from "./design/sticker/image/actions";
 import { drawnHtml } from "./design/sticker/image/state";
 import { createDesign } from "./design/state";
-import { designMediaUrl, type Base } from "./state";
+import { designMediaUrl, markShown, type Base } from "./state";
 import styles from "./styles.module.css";
+
+const STR_MISSING = "This page couldn't be loaded. You can go on to the next one.";
 
 /** What cannot be shown was found before this is made (checkRender below). */
 export function BaseView(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
   const { slide } = base;
-  // The stickers and the activity add their start listeners here. In the editor's preview the play has started by now, so
-  // nothing starts them.
+  // The stickers and the activity add their start listeners here.
   const design = slide.activity !== undefined && "puzzle" in slide.activity ? undefined : createDesign(base);
   const activity = createActivity(base);
+  routedOnSettled(() => markShown(base));
   return (
     <div
       ref={onCapture("click", ({ clientX, clientY }) => clickStage(base, { x: Math.trunc(clientX), y: Math.trunc(clientY) }))}
@@ -32,7 +35,9 @@ export function BaseView(props: { readonly base: Base }): JSX.Element {
       data-slot="main"
       data-testid="legacy.main"
     >
-      <img class={styles["fullStage"]} src={designMediaUrl(base, slide.image_full)} data-testid="legacy.fullImage" />
+      <Show when={!base.isMissing} fallback={<p class={styles["missing"]} data-testid="legacy.missing">{STR_MISSING}</p>}>
+        <img class={styles["fullStage"]} src={designMediaUrl(base, slide.image_full)} data-testid="legacy.fullImage" />
+      </Show>
       <Show when={design}>{(shown) => <DesignView design={shown()} />}</Show>
       <ActivityView activity={activity} />
     </div>

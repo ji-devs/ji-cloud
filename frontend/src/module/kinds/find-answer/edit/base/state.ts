@@ -6,7 +6,7 @@
 // Cases: state.test.ts.
 import type { Audio, FindAnswerPlaySettings, FindAnswerQuestion, ModuleAssist, Ordering, QuestionField, ThemeId, Trace, TraceKind } from "../../../../../contract/index";
 import { panic, unwrapJi } from "../../../../../lib/crash";
-import { DEFAULT_ATTEMPTS_LIMIT } from "../../../../../lib/module-body/find-answer";
+import { DEFAULT_ATTEMPTS_LIMIT, textFieldOf } from "../../../../../lib/module-body/find-answer";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
@@ -16,7 +16,7 @@ import { createBackgrounds, type Backgrounds } from "../../../../systems/backgro
 import { ImageTag } from "../../../../systems/image-search/tag";
 import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import type { StickerIndexChange } from "../../../../systems/stickers/callbacks";
-import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Sticker, type Stickers } from "../../../../systems/stickers/state";
+import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Sticker, type Stickers, type TextSticker } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
 import { createTracesEditState, type TracesEditState } from "../../../../systems/traces/edit/state";
 import { findAnswerBody, type Mode, type RawData, type Step } from "../../body";
@@ -36,7 +36,7 @@ export interface Base extends BaseExt<Step>, DesignExt {
   /** The text sticker that shows the question, or Dynamic: a banner does. */
   readonly questionField: Mutable<QuestionField>;
   /** The own text of that sticker, kept before a question's text is first written over it. */
-  readonly questionStickerText: Mutable<string | null>;
+  readonly questionStickerText: Mutable<{ readonly sticker: TextSticker; readonly value: string } | null>;
   /** The open question. */
   readonly currentQuestion: Mutable<number | null>;
   readonly textEditor: TextEditor;
@@ -103,10 +103,10 @@ export function questionFromRaw(raw: FindAnswerQuestion): Question {
 
 export type IsValid = { readonly kind: "Valid" } | { readonly kind: "Empty" } | { readonly kind: "Index"; readonly index: number };
 
-/** is_valid: there are questions, and each has an area; else the first one without. */
+/** There are questions, and each has an answer that can be found; else the first one without. */
 export function isValid(questions: readonly Question[]): IsValid {
   if (questions.length === 0) return { kind: "Empty" };
-  const index = questions.findIndex(({ traces }) => traces.get().length === 0);
+  const index = questions.findIndex(({ traces }) => !traces.get().some(({ kind }) => kind === "Correct"));
   return index === -1 ? { kind: "Valid" } : { kind: "Index", index };
 }
 
@@ -167,7 +167,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     onBlur: () => leaveCurrentText(stickers),
   });
 
-  const questionField = createMutable(content.question_field);
+  const questionField = createMutable(textFieldOf(content.question_field, content.base.stickers));
   const stickers: Stickers<Sticker> = createPlainStickers(textEditor, {
     onChange: (list) => modifyContent(history, (raw) => void (raw.base.stickers = list.map(stickerToRaw))),
     onIndexChange: (change) => {
@@ -196,7 +196,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     stickers,
     questions: createMutable<readonly Question[]>(content.questions.map(questionFromRaw)),
     questionField,
-    questionStickerText: createMutable<string | null>(null),
+    questionStickerText: createMutable<{ readonly sticker: TextSticker; readonly value: string } | null>(null),
     currentQuestion: createMutable<number | null>(null),
     textEditor,
     playSettings: createPlaySettings(content.play_settings),
