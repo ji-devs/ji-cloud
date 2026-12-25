@@ -35,7 +35,9 @@
 }
 
 .image.hidden,
-.hidden {
+.hidden,
+.icon:not(:hover) > .image.onHover,
+.icon:hover > .image.offHover {
   display: none;
 }
 
