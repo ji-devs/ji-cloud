@@ -14,15 +14,15 @@ What concerns Memory, Matching, Flashcards and Card Quiz (called Multiple choice
 ## Other GitHub issues: bugs and tasks
 
 - [x] **[#2434](https://github.com/ji-devs/ji-cloud/issues/2434)** Card games: opens on Preview after the list was cleared. **Value: 3**<br>Related: [PB-Q-memory-02](memory.md) in Memory, [PB-Q-card-quiz-02](card-quiz.md) in Card Quiz, [PB-Q-flashcards-02](flashcards.md) in Flashcards, [PB-Q-matching-02](matching.md) in Matching
-- [ ] **[#3170](https://github.com/ji-devs/ji-cloud/issues/3170)** Card games: Hebrew keyboard opens partly off the screen. **Value: 3**<br>Related: [PB-T070-ui-content-anchor-rt](shared-page-parts.md) in Shared page parts
-- [ ] **[#1835](https://github.com/ji-devs/ji-cloud/issues/1835)** Card games: example words in the list don't match the type of game. **Value: 2**
-- [ ] **[#3303](https://github.com/ji-devs/ji-cloud/issues/3303)** Printing Matching, Multiple choice and Memory cards: the middle shows two dotted lines instead of one. **Value: 2**
-- [ ] **[#3383](https://github.com/ji-devs/ji-cloud/issues/3383)** Card games - Hebrew tools appearing on Design stage, when should not be editing the text. **Value: 2**
-- [ ] **[#2350](https://github.com/ji-devs/ji-cloud/issues/2350)** Card games: icons of disabled tabs should be grey like their text. **Value: 1**
+- [x] **[#3170](https://github.com/ji-devs/ji-cloud/issues/3170)** Card games: Hebrew keyboard opens partly off the screen. **Value: 3**<br>Related: [PB-T070-ui-content-anchor-rt](shared-page-parts.md) in Shared page parts
+- [x] **[#1835](https://github.com/ji-devs/ji-cloud/issues/1835)** Card games: example words in the list don't match the type of game. **Value: 2**
+- [x] **[#3303](https://github.com/ji-devs/ji-cloud/issues/3303)** Printing Matching, Multiple choice and Memory cards: the middle shows two dotted lines instead of one. **Value: 2**
+- [x] **[#3383](https://github.com/ji-devs/ji-cloud/issues/3383)** Card games - Hebrew tools appearing on Design stage, when should not be editing the text. **Value: 2**
+- [x] **[#2350](https://github.com/ji-devs/ji-cloud/issues/2350)** Card games: icons of disabled tabs should be grey like their text. **Value: 1**
 
 ## Feature requests
 
-- [ ] **[#1552](https://github.com/ji-devs/ji-cloud/issues/1552)** Card games: paste a list of words into the word list. **Value: 4** *(wanted, decided December 2026; uploading a list is done, pasting is left)*
+- [x] **[#1552](https://github.com/ji-devs/ji-cloud/issues/1552)** Card games: paste a list of words into the word list. **Value: 4** *(wanted, decided December 2026; uploading a list is done, pasting is left)*
 - [ ] **[#3492](https://github.com/ji-devs/ji-cloud/issues/3492)** Card games: allow longer text in the word list. **Value: 4**
 - [ ] **[#1125](https://github.com/ji-devs/ji-cloud/issues/1125)** Card games: keep the word list visible and editable after the cards are made. **Value: 3**
 - [ ] **[#3160](https://github.com/ji-devs/ji-cloud/issues/3160)** Card games: let teachers change the font, size and color of card text. **Value: 3**

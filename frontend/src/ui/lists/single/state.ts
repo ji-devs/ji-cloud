@@ -9,7 +9,7 @@ import { trim } from "../../../lib/trim";
 
 export const STR_DONE = "Generate";
 export const STR_CLEAR = "Clear";
-export const STR_NUM_WORDS = "We recommend at least 2 pairs to create a memory game. Add more words to your list.";
+export const STR_NUM_WORDS = "We recommend at least 2 pairs. Add more words to your list.";
 
 export interface SingleListOptions {
   /** Number of rows to show. */
@@ -54,13 +54,9 @@ function hasText(value: string): boolean {
   return trim(value) !== "";
 }
 
-/**
- * The rows with text, or null when there are fewer than `minValid`.
- * Legacy behavior: components/src/lists/single/state.rs:58-72 (PB-Q-memory-10): a word keeps its leading and trailing
- * spaces; the two-column list trims them.
- */
+/** The rows with text, trimmed, or null when there are fewer than `minValid`. */
 export function deriveSingleList(state: SingleListState): string[] | null {
-  const list = state.list.map((value) => value.get()).filter(hasText);
+  const list = state.list.map((value) => trim(value.get())).filter((word) => word !== "");
   return list.length < state.opts.minValid ? null : list;
 }
 

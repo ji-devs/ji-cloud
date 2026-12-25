@@ -14,7 +14,7 @@ import { ConfirmDeleteList } from "../confirm-delete-list";
 import { SidebarWidgetSingleList } from "../sidebar-widget-single-list";
 import { SidebarWidgetSingleListInput } from "../sidebar-widget-single-list-input";
 import { UploadButton } from "../upload/upload-button";
-import { uploadFile } from "./actions";
+import { pasteWords, uploadFile } from "./actions";
 import { clearSingleList, deriveSingleList, isSingleListValid, STR_CLEAR, STR_DONE, STR_NUM_WORDS, type SingleListState } from "./state";
 
 /** The row the error tooltip points at. */
@@ -76,7 +76,7 @@ export function SingleList(props: { state: SingleListState }): JSX.Element {
             host={{
               // The confirm dialog's holder is a further child, so the last row has a line under it while it is open.
               "data-last-child": row() === state.list.length - 1 && !state.confirmClear.signal() ? "" : undefined,
-              ref: [onCapture("focus", () => state.isPlaceholder.setNeq(false)), (element: HTMLElement) => {
+              ref: [onCapture("focus", () => state.isPlaceholder.setNeq(false)), onCapture("paste", (event) => pasteWords(state, event), { passive: false }), (element: HTMLElement) => {
                 if (state.list.indexOf(value) === ERROR_ROW) state.errorElement = element;
               }],
             }}

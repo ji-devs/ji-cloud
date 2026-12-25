@@ -10,7 +10,7 @@ import { trim } from "../../../lib/trim";
 
 export const STR_DONE = "Generate";
 export const STR_CLEAR = "Clear";
-export const STR_NUM_WORDS = "We recommend at least 2 pairs to create a memory game. Add more words to your list.";
+export const STR_NUM_WORDS = "We recommend at least 2 pairs. Add more words to your list.";
 
 export type { ListSide as ColumnSide };
 

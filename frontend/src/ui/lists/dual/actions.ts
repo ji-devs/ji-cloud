@@ -1,22 +1,55 @@
-// Filling the two-column word list from a file.
+// Filling the two-column word list from a file or a paste.
 //
 // Owns: components/src/lists/dual/actions.rs.
 // Consumers: ui/lists/dual/dual-list.tsx.
 // Cases: ../lists.test.tsx, ../upload/upload.test.ts.
 import { unwrapJi } from "../../../lib/crash";
+import type { Mutable } from "../../../lib/mutable";
 import { trim } from "../../../lib/trim";
-import { parsePairs, type Pairs } from "../upload/parse";
-import { incompleteMessage, joinMessages, leftOutMessage, readFile, shorten, shortenedMessage, STR_EXTRA_ITEMS, STR_NO_WORDS } from "../upload/upload";
-import type { DualListState } from "./state";
+import { parseColumn, parsePairs, type Pairs } from "../upload/parse";
+import { incompleteMessage, joinMessages, leftOutMessage, pastedList, readFile, shorten, shortenedMessage, STR_EXTRA_ITEMS, STR_NO_WORDS } from "../upload/upload";
+import type { ColumnSide, DualListState } from "./state";
 
 /** Adds the pairs in the file to the list, and opens the tooltip when there is something to say about it. */
 export async function uploadFile(state: DualListState, file: File): Promise<void> {
-  const { setTooltipError } = state.callbacks;
-  setTooltipError(null);
+  state.callbacks.setTooltipError(null);
   const read = await readFile(file);
   const message = read.ok ? addPairs(state, parsePairs(read.text, state.opts.hasSentences && !read.isCsv)) : read.message;
-  if (message === null) return;
-  setTooltipError({ target: unwrapJi(state.errorElement), body: message, onClose: () => setTooltipError(null) });
+  tell(state, message);
+}
+
+function tell(state: DualListState, message: string | null): void {
+  const { setTooltipError } = state.callbacks;
+  if (message !== null) setTooltipError({ target: unwrapJi(state.errorElement), body: message, onClose: () => setTooltipError(null) });
+}
+
+/**
+ * A pasted list fills the empty rows; a single word goes into the field as usual. A list with one word per line fills the
+ * empty fields of the pasted column, from that row on. A sentence, such as a riddle, can have lines of its own.
+ */
+export function pasteList(state: DualListState, event: ClipboardEvent, side: ColumnSide, row: number): void {
+  const text = pastedList(event, state.opts.hasSentences);
+  if (text === null) return;
+  state.callbacks.setTooltipError(null);
+  const parsed = parsePairs(text, state.opts.hasSentences);
+  const isColumn = parsed.pairs.every(([, right]) => right === "");
+  tell(state, isColumn ? addColumn(state[side].slice(row), parseColumn(text), state) : addPairs(state, parsed));
+}
+
+function addColumn(cells: readonly Mutable<string>[], words: readonly string[], state: DualListState): string | null {
+  if (words.length === 0) return STR_NO_WORDS;
+  const empty = cells.filter((cell) => trim(cell.get()) === "");
+  let shortened = 0;
+  empty.forEach((cell, at) => {
+    const word = words[at];
+    if (word === undefined) return;
+    const { text, isShortened } = shorten(word, state.opts.charLimit);
+    if (isShortened) shortened += 1;
+    cell.set(text);
+  });
+  state.isPlaceholder.setNeq(false);
+  const leftOut = words.length - empty.length;
+  return joinMessages([leftOut > 0 && leftOutMessage(leftOut, state.opts.maxRows, "word"), shortened > 0 && shortenedMessage(shortened)]);
 }
 
 /** Fills the empty rows and keeps what the teacher typed. Gives a message if there is something to know, or null. */
