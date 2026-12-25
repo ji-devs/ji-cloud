@@ -7,7 +7,7 @@ import { KidZones } from "./kidzones";
 import { button, CLASS_ID, CREATION_ID, DAN, endpointsOf, JIG_ID, makeClass, makeCreation, makeGiven, NOA, press, Refused, settle, textOf, type, type FakeApi } from "./testing";
 
 const fake = vi.hoisted((): FakeApi => ({ calls: [], answers: {} }));
-const mock = vi.hoisted(() => ({ confirm: vi.fn(), writeText: vi.fn() }));
+const mock = vi.hoisted(() => ({ confirm: vi.fn(), writeText: vi.fn(() => Promise.resolve(true)) }));
 vi.mock("../../../lib/async-loader", async () => (await import("./testing")).loaderOf(fake));
 vi.mock("../../../ui/confirm/confirm", () => ({ confirm: mock.confirm }));
 vi.mock("../../../lib/clipboard", () => ({ writeText: mock.writeText }));
@@ -159,7 +159,7 @@ describe("the list", () => {
     expect(button("New KidZone").style.display).toBe("none");
     expect(() => button("Try again")).toThrow();
     unmountAll();
-    fake.answers["class.List"] = new Refused(401);
+    fake.answers["class.List"] = new Refused(500);
     await show("List");
     fake.answers["class.List"] = { classes: [makeClass()] };
     await press("Try again");

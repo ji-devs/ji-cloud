@@ -5,15 +5,18 @@
 // Cases: actions.test.ts.
 import type { Client } from "../../../contract/index";
 import { createAsyncLoader } from "../../../lib/async-loader";
+import { writeText } from "../../../lib/clipboard";
 import { confirm, type ConfirmOptions } from "../../../ui/confirm/confirm";
 import { refusalMessage, type Refusal } from "./api";
 import type { KidZonesDialog, KidZonesState } from "./state";
 
 /** Nothing behind the window can take focus until it's gone. */
-const CLOSE_FOCUS_MS = 50;
+export const CLOSE_FOCUS_MS = 50;
 /** After a list is drawn again. */
 const REFOCUS_MS = 100;
 const TOAST_MS = 5_000;
+
+const STR_NOT_COPIED = "Your browser didn’t allow copying.";
 
 /** What a request does after its last answer. */
 export type LastStep = () => void;
@@ -55,9 +58,13 @@ export function closeDialog(state: KidZonesState): void {
   if (opener === undefined) return;
   state.opener = undefined;
   setTimeout(() => {
-    if (opener.isConnected) opener.focus();
+    // The page may have been drawn again behind the window: the same button is another element now.
+    const button = opener.isConnected ? opener : [...document.querySelectorAll("button")].find((other) => nameOf(other) === nameOf(opener));
+    button?.focus();
   }, CLOSE_FOCUS_MS);
 }
+
+const nameOf = (element: HTMLElement): string => element.getAttribute("aria-label") ?? element.textContent;
 
 /** After a list is drawn again: a button in it that had focus is gone, so its heading gets it. */
 export function refocus(heading: HTMLElement | undefined): void {
@@ -75,20 +82,40 @@ export function say(state: KidZonesState, message: string): void {
   }, TOAST_MS);
 }
 
-/**
- * Runs one request at a time. The last step and the end of `busy` are one synchronous piece, before anything is drawn:
- * drawing Manage again removes the field the teacher is typing in, the browser sends "focusout" (the KidZone's name)
- * or "change" (a student's name) for it, and the save that follows must find nothing running.
- * Legacy behavior: a second one meanwhile is dropped without a word
- * (frontend/apps/crates/entry/classroom/src/kidzones/actions.rs:114-130, PB-Q-classroom-kidzones-07).
- */
+/** Runs one request at a time: the buttons that start one are off meanwhile, and a second click does nothing. */
 export function runRequest(state: KidZonesState, request: (client: Client) => Promise<LastStep>): void {
   if (state.busy.replace(true)) return;
   spawn(async (client) => {
     const lastStep = await request(client);
+    // One piece: whatever is drawn or saved after it finds nothing running.
     lastStep();
     state.busy.set(false);
+    state.waiting.shift()?.();
   });
+}
+
+/** For what is saved as soon as it is changed: a change that is made while another request runs waits for it. */
+export function queueRequest(state: KidZonesState, request: (client: Client) => Promise<LastStep>): void {
+  if (state.busy.get()) state.waiting.push(() => runRequest(state, request));
+  else runRequest(state, request);
+}
+
+/** `copied` is the message once the text is on the clipboard. */
+export async function copy(state: KidZonesState, text: string, copied: string): Promise<void> {
+  say(state, (await writeText(text)) ? copied : STR_NOT_COPIED);
+}
+
+let messageOfLastPage: string | undefined;
+
+/** For an action that leaves the page, whose own toast goes with it. */
+export function sayOnNextPage(message: string): void {
+  messageOfLastPage = message;
+}
+
+/** A new page says what the last one left for it. */
+export function sayLastMessage(state: KidZonesState): void {
+  if (messageOfLastPage !== undefined) say(state, messageOfLastPage);
+  messageOfLastPage = undefined;
 }
 
 /** Asks first, and does it only after a yes. */

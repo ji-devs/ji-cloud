@@ -47,6 +47,8 @@ export interface Picker {
   readonly query: Mutable<string>;
   readonly found: Mutable<Load<readonly JigResponse[]>>;
   readonly more: Mutable<boolean>;
+  /** The words of the results that show; the box can hold others by now. */
+  searched: string;
   nextPage: number;
   /** The latest search, so an earlier one that answers late is ignored. */
   latest: number;
@@ -102,6 +104,8 @@ export interface KidZonesState {
   opener: HTMLElement | undefined;
   /** A request is running, so buttons that would send another are off. */
   readonly busy: Mutable<boolean>;
+  /** Changes that wait for the one that is running. */
+  readonly waiting: (() => void)[];
   readonly toast: Mutable<string | undefined>;
   toastCount: number;
 }
@@ -127,6 +131,7 @@ export function createKidZonesState(page: KidZonesPage): KidZonesState {
     dialog: createMutable<KidZonesDialog | undefined>(undefined),
     opener: undefined,
     busy: createMutable(false),
+    waiting: [],
     toast: createMutable<string | undefined>(undefined),
     toastCount: 0,
   };
@@ -149,6 +154,7 @@ export function createPicker(classId: ClassId): Picker {
     query: createMutable(""),
     found: createMutable<Load<readonly JigResponse[]>>(LOADING),
     more: createMutable(false),
+    searched: "",
     nextPage: 0,
     latest: 0,
   };
@@ -173,7 +179,7 @@ export function cardsDialog(classroom: Class): KidZonesDialog {
   return { kind: "Cards", class: classroom };
 }
 
-/** The class page's student, by id; "" when they are gone (creations.rs:287-298). */
+/** The class page's student, by id; "" when they are gone. */
 export function studentName(state: KidZonesState, id: StudentId): string {
   const loaded = state.class.get();
   return loaded.kind === "Ready" ? (loaded.value.students.find((student) => student.id === id)?.name ?? "") : "";

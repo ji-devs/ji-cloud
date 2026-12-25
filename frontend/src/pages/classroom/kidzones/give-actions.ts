@@ -32,19 +32,18 @@ export function startGiving(state: KidZonesState, id: ClassId): void {
 
 /**
  * Looks again from the start, or with `isMore` adds the next page to what was found.
- * Legacy behavior: "See more" asks for the words in the box, also when they were not searched for yet
- * (frontend/apps/crates/entry/classroom/src/kidzones/give.rs:89-120, PB-Q-classroom-kidzones-14).
  */
 export function searchJigs(state: KidZonesState, picker: Picker, isMore: boolean): void {
   picker.latest += 1;
   const { latest } = picker;
   if (!isMore) {
     picker.nextPage = 0;
+    picker.searched = picker.query.get();
     picker.more.setNeq(false);
     picker.found.set(LOADING);
   }
   spawn(async (client) => {
-    const answer = await api.findJigs(client, picker.source.get(), picker.query.get(), picker.nextPage);
+    const answer = await api.findJigs(client, picker.source.get(), picker.searched, picker.nextPage);
     if (picker.latest !== latest) return;
     if (answer.ok) {
       const found = picker.found.get();

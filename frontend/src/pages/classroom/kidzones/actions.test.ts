@@ -4,13 +4,14 @@ import { approveCreation, deleteCreation, deleteFeedback, sendFeedback, stopShar
 import { giveJig, newGivenCode, saveInstructions, searchJigs, startGiving, takeBack } from "./give-actions";
 import { createCreateForm, createFeedbackForm, createKidZonesState, createPicker, manageDialog, type KidZonesPage, type KidZonesState, type Manage } from "./state";
 import { CLASS_ID, CREATION_ID, DAN, endpointsOf, GIVEN_ID, JIG_ID, makeClass, makeCreation, makeGiven, makeJig, NOA, Refused, settle, type FakeApi } from "./testing";
-import { closeDialog, openDialog, refocus, say } from "./window";
+import { closeDialog, openDialog, refocus, say, sayLastMessage } from "./window";
 
 const fake = vi.hoisted((): FakeApi => ({ calls: [], answers: {} }));
-const mock = vi.hoisted(() => ({ confirm: vi.fn(), dialogLimit: vi.fn(), goToUrl: vi.fn(), isPro: true }));
+const mock = vi.hoisted(() => ({ confirm: vi.fn(), dialogLimit: vi.fn(), goToUrl: vi.fn(), redirect: vi.fn(), isPro: true }));
 vi.mock("../../../lib/async-loader", async () => (await import("./testing")).loaderOf(fake));
 vi.mock("../../../ui/confirm/confirm", () => ({ confirm: mock.confirm }));
 vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogLimit: mock.dialogLimit }));
+vi.mock("../../../lib/return-page", () => ({ redirectToNoAuth: mock.redirect }));
 vi.mock("../../../lib/paywall", () => ({ canCreateClasses: () => mock.isPro }));
 vi.mock("../../../lib/routes", async (original) => ({ ...(await original<object>()), goToUrl: mock.goToUrl }));
 
@@ -71,7 +72,6 @@ describe("loading", () => {
     [409, "Archived"],
     [412, "Changed"],
     [400, "Failed"],
-    [401, "Failed"],
     [0, "Failed"],
   ])("a class answered with %i is refused as %s, and nothing else is asked", async (status, refusal) => {
     fake.answers["class.Get"] = new Refused(status);
@@ -80,6 +80,25 @@ describe("loading", () => {
     await settle();
     expect(state.class.get()).toEqual({ kind: "Refused", refusal });
     expect(fake.calls).toEqual([["class.Get", CLASS_PATH]]);
+  });
+
+  it("leads to the login when nobody is signed in", async () => {
+    fake.answers["class.Get"] = new Refused(401);
+    actions.refresh(createKidZonesState({ classId: CLASS_ID }), true);
+    await settle();
+    expect(mock.redirect).toHaveBeenCalledWith(401);
+  });
+
+  it("shows everyone's creations again when the chosen student is gone", async () => {
+    const state = createKidZonesState({ classId: CLASS_ID });
+    state.onlyStudent.set(DAN.id);
+    actions.refresh(state, false);
+    await settle();
+    expect(state.onlyStudent.get()).toBe(DAN.id);
+    fake.answers["class.Get"] = makeClass({ students: [NOA] });
+    actions.refresh(state, false);
+    await settle();
+    expect(state.onlyStudent.get()).toBeUndefined();
   });
 
   it("asks for the given JIGs and the creations after the class", async () => {
@@ -104,11 +123,11 @@ describe("creating", () => {
     };
     expect(errorAfter()).toBe("Give your KidZone a name.");
     expect(errorAfter(() => form.name.set(" Class  Alef "))).toBe("Choose how old the students are.");
-    expect(errorAfter(() => form.age.set("upToSix"))).toBe("Add at least one student name.");
+    expect(errorAfter(() => form.age.set("upToSix"))).toBe("Leave at least one activity on.");
+    expect(errorAfter(() => form.modules.set(["Memory"]))).toBe("Add at least one student name.");
     expect(errorAfter(() => form.students.set("a".repeat(61)))).toMatch(/is too long/);
     expect(fake.calls).toEqual([]);
     form.students.set("Noa Example\nDan Sample");
-    form.modules.set(["Memory"]);
     fake.answers["class.Create"] = makeClass();
     expect(errorAfter()).toBeUndefined();
     await settle();
@@ -129,6 +148,10 @@ describe("creating", () => {
     dialog.form.age.set("upToSix");
     dialog.form.students.set("B");
     fake.answers["class.Create"] = new Refused(400);
+    dialog.form.modules.set([]);
+    actions.createClass(state, dialog.form);
+    expect([dialog.form.error.get(), fake.calls]).toEqual(["Leave at least one activity on.", []]);
+    dialog.form.modules.set(["Memory"]);
     actions.createClass(state, dialog.form);
     await settle();
     expect(dialog.form.error.get()).toBe(FAILED);
@@ -137,12 +160,15 @@ describe("creating", () => {
     expect(endpointsOf(fake)).toEqual(["class.Create"]);
   });
 
-  it("closes the introduction and shows the limit to a teacher without Pro", () => {
+  it("closes the introduction and then shows the limit to a teacher without Pro", () => {
+    vi.useFakeTimers();
     mock.isPro = false;
     const state = createKidZonesState("List");
     openDialog(state, { kind: "Create", form: createCreateForm() });
     actions.startCreate(state);
     expect(state.dialog.get()).toBeUndefined();
+    expect(mock.dialogLimit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(50);
     expect(mock.dialogLimit).toHaveBeenCalledWith("KidZones are part of our Pro and school plans.\nUpgrade now to give your students their own place to play and create.");
     startGiving(state, CLASS_ID);
     expect(state.dialog.get()).toBeUndefined();
@@ -176,12 +202,16 @@ describe("Manage", () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it("drops a second change while the first is being saved (PB-Q-classroom-kidzones-07)", async () => {
+  it("saves a second change after the first, and then loads the class once", async () => {
     const { state, manage } = onClass();
     actions.setAge(state, manage, "sevenToNine");
     actions.setModules(state, manage, ["Memory"]);
     await settle();
-    expect(fake.calls.filter(([key]) => key === "class.Update")).toEqual([["class.Update", CLASS_PATH, { name: null, ageRange: "sevenToNine", modules: null }]]);
+    expect(fake.calls.slice(0, 2)).toEqual([
+      ["class.Update", CLASS_PATH, { name: null, ageRange: "sevenToNine", modules: null }],
+      ["class.Update", CLASS_PATH, { name: null, ageRange: null, modules: ["Memory"] }],
+    ]);
+    expect(endpointsOf(fake).slice(2)).toEqual(RELOAD);
   });
 
   it("loads the class also after a refused change, and says the refusal", async () => {
@@ -258,6 +288,14 @@ describe("archive and delete", () => {
     await settle();
     expect(mock.goToUrl.mock.calls).toEqual([["/classroom/kidzones"]]);
     expect(endpointsOf(fake)).toEqual(["class.Delete"]);
+    // The next page says it, once.
+    expect(state.toast.get()).toBeUndefined();
+    const next = createKidZonesState("List");
+    sayLastMessage(next);
+    expect(next.toast.get()).toBe("KidZone deleted.");
+    const later = createKidZonesState("List");
+    sayLastMessage(later);
+    expect(later.toast.get()).toBeUndefined();
     actions.deleteClass(createKidZonesState("List"), makeClass());
     await settle();
     expect(endpointsOf(fake)).toEqual(["class.Delete", "class.Delete", "class.List"]);
@@ -272,6 +310,18 @@ describe("archive and delete", () => {
 });
 
 describe("giving", () => {
+  it.each([
+    [404, "This JIG can’t be given. It may have been deleted."],
+    [400, "The class has this JIG already."],
+    [500, FAILED],
+  ])("says why a JIG was refused with %i", async (status, message) => {
+    const { state } = onClass();
+    fake.answers["class.Give"] = new Refused(status);
+    giveJig(state, CLASS_ID, makeJig(JIG_ID, "Colors"));
+    await settle();
+    expect(state.toast.get()).toBe(message);
+  });
+
   const picker = createPicker(CLASS_ID);
 
   it("asks for each source and page, and ignores an earlier search that answers late", async () => {
@@ -287,6 +337,7 @@ describe("giving", () => {
     await settle();
     expect(picker.found.get()).toMatchObject({ kind: "Ready", value: [{ id: JIG_ID }] });
     expect(picker.more.get()).toBe(true);
+    // Typed, but not searched for yet.
     picker.query.set("sha");
     searchJigs(state, picker, true);
     await settle();
@@ -299,7 +350,7 @@ describe("giving", () => {
     expect(fake.calls).toEqual([
       ["jig.Browse", {}, { isPublished: true, authorId: "me", draftOrLive: "live", page: 0 }],
       ["jig.Search", {}, { ...all, page: 0 }],
-      ["jig.Search", {}, { ...all, q: "sha", page: 1 }],
+      ["jig.Search", {}, { ...all, page: 1 }],
       ["jig.Search", {}, { q: "sha", page: 0, isPublished: true, authorId: "me" }],
     ]);
   });
@@ -422,9 +473,9 @@ describe("what cannot be undone asks first, and sends exactly one thing", () => 
   const listed = [["class.ListCreations", CLASS_PATH]];
   const loaded = [["class.Get", CLASS_PATH], ["class.ListGiven", CLASS_PATH], ...listed];
   type Act = (state: KidZonesState, manage: Manage) => void;
-  const cases: readonly [name: string, act: Act, title: string, confirmText: string, calls: unknown[][], toast: string][] = [
+  const cases: readonly [name: string, act: Act, title: string, confirmText: string, calls: unknown[][], toast: string | undefined][] = [
     ["archiveClass", (state) => actions.archiveClass(state, makeClass()), "Archive Class Alef?", "Archive", [["class.Archive", CLASS_PATH], ...loaded], "KidZone archived."],
-    ["deleteClass", (state) => actions.deleteClass(state, makeClass()), "Delete Class Alef?", "Delete", [["class.Delete", CLASS_PATH]], "KidZone deleted."],
+    ["deleteClass", (state) => actions.deleteClass(state, makeClass()), "Delete Class Alef?", "Delete", [["class.Delete", CLASS_PATH]], undefined],
     [
       "newPassword",
       (state, manage) => actions.newPassword(state, manage, DAN),
@@ -488,6 +539,18 @@ describe("focus and toast", () => {
     expect(document.activeElement).toBe(second);
     vi.advanceTimersByTime(1);
     expect(document.activeElement).toBe(first);
+  });
+
+  it("gives focus back to the same button when the page was drawn again meanwhile", () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = "<button>a</button><button>b</button>";
+    const state = createKidZonesState("List");
+    document.querySelectorAll("button")[1]?.focus();
+    openDialog(state, { kind: "Create", form: createCreateForm() });
+    document.body.innerHTML = "<button>a</button><button>b</button>";
+    closeDialog(state);
+    vi.advanceTimersByTime(50);
+    expect(document.activeElement).toBe(document.querySelectorAll("button")[1]);
   });
 
   it("moves focus to the heading only when nothing has it", () => {

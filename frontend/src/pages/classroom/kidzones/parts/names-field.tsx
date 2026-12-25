@@ -14,12 +14,12 @@ const STR_PLACEHOLDER = "One name on each line";
 export interface NamesFieldProps {
   label: string;
   names: Mutable<string>;
-  /** The names already in the class. Read once. */
+  /** The names already in the class. */
   existing: readonly string[];
 }
 
 export function NamesField(props: NamesFieldProps): JSX.Element {
-  const { names, existing } = props;
+  const { names } = props;
   let area: HTMLTextAreaElement | undefined;
   return (
     <div>
@@ -41,7 +41,7 @@ export function NamesField(props: NamesFieldProps): JSX.Element {
         />
       </label>
       <p class={styles["note"]} role="status">
-        {parseNames(names.signal(), existing).note ?? ""}
+        {parseNames(names.signal(), props.existing).note ?? ""}
       </p>
     </div>
   );

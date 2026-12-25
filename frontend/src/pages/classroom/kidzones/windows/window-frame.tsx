@@ -49,7 +49,9 @@ export function WindowFrame(props: WindowFrameProps): JSX.Element {
   routedOnSettled(() => element?.showModal());
   const cancel = (event: Event): void => {
     event.preventDefault();
-    closeDialog(state);
+    // The player lies over the window.
+    if (state.playing.get() !== undefined) state.playing.set(undefined);
+    else closeDialog(state);
   };
   return (
     <dialog
