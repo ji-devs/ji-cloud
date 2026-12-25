@@ -102,6 +102,13 @@ describe("drop zones", () => {
     expect(log).toEqual(["enter a", "drop a module"]);
   });
 
+  it("a cancelled drag leaves the zone it was on", () => {
+    const log: string[] = [];
+    under = zone("a", log);
+    new Drag(0, 0, 0, 0, true, null).cancel();
+    expect(log).toEqual(["enter a", "leave a"]);
+  });
+
   it("a zone can refuse a point, which is then on the zone around it", () => {
     const log: string[] = [];
     const a = zone("a", log, (hit) => hit.tagName !== "SPAN");

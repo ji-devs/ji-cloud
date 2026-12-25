@@ -15,9 +15,8 @@ import { uploadUserImage } from "../../../lib/image-upload";
 import { error as toastError } from "../../../ui/toasts/toasts";
 import { generatedMode, RECENT_COUNT, stickerMode, webMode, type ImageSearchState } from "./state";
 import { ImageTag } from "./tag";
-import { webToImage } from "./types";
+import { STR_WEB_IMAGE_FAILED, webToImage } from "./types";
 
-const STR_WEB_IMAGE_FAILED = "We couldn’t add this image. It may be too large, or its website doesn’t allow it. Please try another one.";
 const STR_UPLOAD_FAILED = "We couldn’t upload this image. Please try again, or try another one.";
 
 /** log::info! and log::error!: builds with a logger only. */
@@ -212,7 +211,8 @@ export function uploadFile(state: ImageSearchState, file: File): void {
     else if (uploaded.error === "Aborted") logInfo("aborted!");
     else {
       logError("got error!", uploaded.error);
-      toastError(STR_UPLOAD_FAILED);
+      // A file that is too large has had its message.
+      if (uploaded.error !== "TooLarge") toastError(STR_UPLOAD_FAILED);
     }
   });
 }

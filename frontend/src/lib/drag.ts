@@ -128,6 +128,12 @@ export class Drag<T> {
     current?.onDragEnter?.(this.data);
   }
 
+  /** The drag ends without a drop. */
+  cancel(): void {
+    this.hovered?.onDragLeave?.();
+    this.hovered = undefined;
+  }
+
   /** trigger_drop_event: hands `data` to the zone under the point, if there is one. No leave event comes first. */
   triggerDropEvent(x: number, y: number, data: string): void {
     zoneFromPoint(Math.trunc(x), Math.trunc(y))?.onDrop?.(data);
