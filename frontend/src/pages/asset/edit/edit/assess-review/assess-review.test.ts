@@ -7,7 +7,7 @@ import { editorWith, JIG, jigResponse, module, Q1, Q2, questionBank, settle, spo
 import { createPublishForm, prefilledTag } from "../publish/state";
 import { buildStatus } from "../../ai-creator/testing";
 import {
-  addRow, answerProposal, cancelEdit, editRow, finishEdit, isUnsaved, leaveQuestionBank, openQuestionBank, typeInRow, bankNotice, bankReady, bankRows, createQuestionBank, currentQuestions, deleteRow, dropWordPuzzles, hasChanges, kicker,
+  addRow, answerProposal, cancelEdit, editRow, finishEdit, hasUnsavedBank, isUnsaved, leaveQuestionBank, openQuestionBank, typeInRow, bankNotice, bankReady, bankRows, createQuestionBank, currentQuestions, deleteRow, dropWordPuzzles, hasChanges, kicker,
   loadBank, regenerate, saveBank, saveRow, shorten, sourceLine, toggleVoiceover, type QuestionBankState, type Review,
 } from "./question-bank";
 import { STR_UNAVAILABLE, saveFailedText, statusText } from "./requests";
@@ -277,10 +277,13 @@ describe("the open forms", () => {
     expect(openQuestionBank(state.editor)).not.toBe(state);
     saveRow(state, Q1, { question: "New?", answer: "Eight" });
     leaveQuestionBank(state);
-    expect(openQuestionBank(state.editor)).toBe(state);
-    await loadBank(state);
-    expect(texts(state)[0]).toBe("New?");
-    expect(isUnsaved(state)).toBe(true);
+    expect(hasUnsavedBank()).toBe(true);
+    // Also in another visit to the editor.
+    const again = openQuestionBank(editor());
+    expect(hasUnsavedBank()).toBe(false);
+    await loadBank(again);
+    expect(texts(again)[0]).toBe("New?");
+    expect(isUnsaved(again)).toBe(true);
   });
 
   it("a bank that cannot be loaded says so", async () => {

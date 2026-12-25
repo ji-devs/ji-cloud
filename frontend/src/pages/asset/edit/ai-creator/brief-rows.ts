@@ -31,7 +31,7 @@ const STR_HEADING_ASSESS_REVIEW = "Assess & Review brief";
 const STR_NOTE = "The rest of the brief depends on the kind of JIG. Pick one to see what's needed.";
 const STR_COMPLETE = "Everything needed is here";
 const STR_EXPIRED = "Your file has expired. Add it again, or let me write it all for you.";
-const STR_ADD_AGAIN = "Add your file again";
+const STR_WAITING_FOR_FILE = "Waiting for your file";
 const STR_PICK_TYPE = "Pick a JIG type to start";
 
 const LANGUAGES: readonly Option[] = [
@@ -141,7 +141,7 @@ export function briefView(state: AiCreatorState): BriefView {
   const isReady = missing.length === 0 && !isExpired;
   if (brief.jig_type === null) return { heading: STR_HEADING, note: STR_NOTE, banner: undefined, buttonLabel: STR_PICK_TYPE, isReady };
   if (isExpired && missing.length === 0) {
-    return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: false, text: STR_EXPIRED }, buttonLabel: STR_ADD_AGAIN, isReady };
+    return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: false, text: STR_EXPIRED }, buttonLabel: STR_WAITING_FOR_FILE, isReady };
   }
   const text = isReady ? STR_COMPLETE : `Still missing: ${missing.map((field) => FIELD_LABELS[field]).join(", ")}`;
   const buttonLabel = isReady

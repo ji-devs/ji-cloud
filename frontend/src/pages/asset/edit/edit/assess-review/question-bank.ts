@@ -2,7 +2,7 @@
 //
 // Owns: the rows as the teacher has them, the AI's proposals for them, and saving. The bank is the source of truth:
 // saving it rewrites every activity. Also the recorder of one question's voiceover. Consumers: question-bank-page.tsx, ../ai-panel. Cases: assess-review.test.ts.
-import type { AiCreatorJobId, ApiResult, Audio, EmptyError, LiteModule, ModuleKind, ProposedBank, QuestionBankResponse, QuestionId, QuestionInput } from "../../../../../contract/index";
+import type { AiCreatorJobId, ApiResult, Audio, EmptyError, JigId, LiteModule, ModuleKind, ProposedBank, QuestionBankResponse, QuestionId, QuestionInput } from "../../../../../contract/index";
 import { ACTIVITY_KINDS, bankWordLanguage, computeFits, MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, minQuestionsFor, tooLong } from "../../../../../lib/assess-review";
 import { SUGGESTION_LENGTH_LIMITS } from "../../../../../lib/module-body/word-puzzles/validation";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
@@ -115,14 +115,18 @@ export function createQuestionBank(editor: AssetEditState, review?: Review): Que
   };
 }
 
-/** The banks that were left with something unsaved, until their page opens again. */
-const kept = new WeakMap<AssetEditState, QuestionBankState>();
+/** The banks that were left with something unsaved, until their page opens again, also in a later visit to the editor. */
+const kept = new Map<JigId, QuestionBankState>();
+
+/** Whether a bank that was left has something unsaved, which goes with the browser's page. */
+export const hasUnsavedBank = (): boolean => [...kept.values()].some(isUnsaved);
 
 /** The bank of a built JIG, as it was left when something in it is not saved yet. */
 export function openQuestionBank(editor: AssetEditState): QuestionBankState {
-  const state = kept.get(editor) ?? createQuestionBank(editor);
-  kept.delete(editor);
-  return state;
+  const left = kept.get(editor.jigId);
+  kept.delete(editor.jigId);
+  // The same parts, so that an upload or a save that is under way still arrives.
+  return left === undefined ? createQuestionBank(editor) : { ...left, editor };
 }
 
 /** The page goes: what is not saved waits for the next visit, and the recorder lets go of the microphone. */
@@ -132,7 +136,7 @@ export function leaveQuestionBank(state: QuestionBankState): void {
   closeVoiceover(state);
   // The voiceover that is being uploaded becomes a change.
   if (state.review !== undefined || (audio !== "Uploading" && !isUnsaved(state))) return;
-  kept.set(state.editor, state);
+  kept.set(state.editor.jigId, state);
   // A save that is under way goes on.
   if (!state.busy.get()) notice(STR_NOT_SAVED);
 }
@@ -140,14 +144,13 @@ export function leaveQuestionBank(state: QuestionBankState): void {
 /** Unsaved questions stay as they are; only what is saved is read again. */
 export async function loadBank(state: QuestionBankState): Promise<void> {
   const { editor, review } = state;
-  const wasUnsaved = isUnsaved(state);
   state.isLoadFailed.set(false);
   const data = await (review === undefined ? fetchBank : loadDraftBank)(editor);
   if (data === undefined) {
     state.isLoadFailed.set(state.data.get() === null && !editor.aiUnfinished.get());
     return;
   }
-  if (!wasUnsaved) {
+  if (!isUnsaved(state)) {
     state.rows.set(
       data.bank.questions.map(({ id, question, answer, source_ref, audio }) => ({ id, question, answer, sourceRef: source_ref, audio, proposal: null })),
     );
