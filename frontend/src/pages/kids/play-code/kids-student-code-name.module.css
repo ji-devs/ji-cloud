@@ -14,7 +14,22 @@
 }
 
 @layer slotted {
+    .header > [data-slot="back"] {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px 0 14px;
+        border: 2px solid var(--main-blue);
+        border-radius: 30px;
+        background-color: transparent;
+        color: var(--main-blue);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
     .center > [data-slot="input"] {
+        font-family: inherit;
         width: 100%;
         box-sizing: border-box;
         border-radius: 14px;
@@ -29,6 +44,7 @@
         color: var(--light-gray-4);
     }
     .center > [data-slot="clear"] {
+        font-family: inherit;
         justify-self: end;
         background-color: transparent;
         width: 100px;
@@ -45,8 +61,12 @@
         justify-content: space-evenly;
         margin-top: 32px;
     }
-    /* Legacy behavior: this button does not change under the pointer or while pressed. Its rules were ::slotted() with
-       :hover or :active after it, which no browser accepts (name.ts:78-82, 94-97, PB-Q-kids-18). */
+    .center > [data-slot="clear"]:hover {
+        color: var(--dark-blue-4);
+    }
+    .center > [data-slot="clear"]:active {
+        opacity: 0.7;
+    }
     .center > [data-slot="clear"]::before {
         content: "";
         display: inline-block;
@@ -80,7 +100,8 @@
     height: 88px;
     display: grid;
     align-items: center;
-    justify-content: start;
+    grid-auto-flow: column;
+    justify-content: space-between;
     padding: 0 25px;
 }
 

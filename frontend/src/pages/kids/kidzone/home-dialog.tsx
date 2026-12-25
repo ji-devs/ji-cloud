@@ -11,6 +11,7 @@ import { Icon } from "./icon";
 import { ListenButton } from "./listen-button";
 import { Said } from "./said";
 import { Speaker } from "./speaker";
+import { spawn } from "./spawn";
 import styles from "./styles.module.css";
 import { clear, CODE_DIGITS, withError } from "./actions";
 import { deleteMine, startGiven } from "./home-actions";
@@ -35,6 +36,7 @@ const STR_LINK_TEXT = "Scan this with a phone, or copy the link.";
 const STR_QR = "QR code with your link";
 const STR_COPY = "Copy my link";
 const STR_COPIED = "Copied!";
+const STR_NOT_COPIED = "It couldn’t be copied. Scan the picture instead.";
 const STR_CLOSE = "Close";
 
 export interface HomeDialogProps {
@@ -162,14 +164,18 @@ function Delete(props: { readonly zone: KidZone; readonly home: Home; readonly j
   );
 }
 
+function copiedText(isCopied: boolean | null): string {
+  if (isCopied === null) return "";
+  return isCopied ? STR_COPIED : STR_NOT_COPIED;
+}
+
 function Link(props: { readonly home: Home; readonly token: FamilyToken; readonly titleId: string }): JSX.Element {
   const { home } = props;
   const url = familyUrl(props.token);
-  // Legacy behavior: "Copied!" does not wait for the clipboard, so a refused copy says it too
-  // (frontend/apps/crates/entry/kids/src/kidzone/home.rs:596-599, PB-Q-kids-kidzone-11).
   const copy = (): void => {
-    writeText(url);
-    home.copied.setNeq(true);
+    spawn(async () => {
+      home.copied.set(await writeText(url));
+    });
   };
   return (
     <>
@@ -179,7 +185,7 @@ function Link(props: { readonly home: Home; readonly token: FamilyToken; readonl
         <Icon name="fa-regular fa-copy" />
         {STR_COPY}
       </button>
-      <p role="status">{home.copied.signal() ? STR_COPIED : ""}</p>
+      <p role="status">{copiedText(home.copied.signal())}</p>
     </>
   );
 }

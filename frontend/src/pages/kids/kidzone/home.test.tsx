@@ -238,15 +238,19 @@ it("opens the studio when there is", async () => {
   expect([hasButton("Sign out"), hasButton("My JIGs"), queryAll("dialog").length]).toEqual([false, true, 0]);
 });
 
-it("shows and copies the family's link, and says so without waiting (PB-Q-kids-kidzone-11)", async () => {
-  const writeText = vi.fn(() => new Promise<void>(() => undefined));
+it.each([
+  [() => Promise.resolve(), "Copied!"],
+  [() => Promise.reject(new DOMException("no", "NotAllowedError")), "It couldn’t be copied. Scan the picture instead."],
+])("shows and copies the family's link, and says how it went (%#)", async (copying, message) => {
+  const writeText = vi.fn(copying);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   await open([], [makeMine({ state: "approved", familyToken: id(60) })]);
   press("Get my link: My animals");
   expect(find('[aria-label="QR code with your link"] svg').getAttribute("viewBox")).toBe("0 0 200 200");
   expect(dialogText().at(-1)).toBe("");
   press("Copy my link");
-  expect([writeText.mock.calls, dialogText().at(-1)]).toEqual([[[`${window.location.origin}/kids/family#${id(60)}`]], "Copied!"]);
+  await settle();
+  expect([writeText.mock.calls, dialogText().at(-1)]).toEqual([[[`${window.location.origin}/kids/family#${id(60)}`]], message]);
   press("Close");
   press("Get my link: My animals");
   expect(dialogText().at(-1)).toBe("");

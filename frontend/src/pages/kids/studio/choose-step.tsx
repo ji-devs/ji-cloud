@@ -10,6 +10,7 @@ import { Heading } from "../kidzone/heading";
 import { Said } from "../kidzone/said";
 import styles from "../kidzone/styles.module.css";
 import { choose, displayName } from "./actions";
+import { ErrorLine } from "./error-line";
 import type { Studio } from "./state";
 
 const STR_TITLE = "What do you want to make?";
@@ -37,6 +38,7 @@ export function ChooseStep(props: { studio: Studio }): JSX.Element {
       <Said words={spoken}>
         <Heading>{STR_TITLE}</Heading>
       </Said>
+      <ErrorLine studio={studio} />
       <ul class={styles["activities"]}>
         <For each={studio.modules}>
           {(kind) => (

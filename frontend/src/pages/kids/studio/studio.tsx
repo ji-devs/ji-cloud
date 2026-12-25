@@ -16,6 +16,7 @@ import { ChooseStep } from "./choose-step";
 import { LeaveWindow } from "./leave-window";
 import { MakeStep } from "./make-step";
 import { PictureWindow } from "./pictures/picture-window";
+import { ReplaceWindow } from "./replace-window";
 import { SayStep } from "./say-step";
 import { isBusy, leaveStudio, type Step, type Studio, type StudioWindow } from "./state";
 
@@ -84,12 +85,12 @@ export function StudioPage(props: StudioPageProps): JSX.Element {
   );
 }
 
-// Legacy behavior: a window is taken away without being closed, so the focus is lost
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/dom.rs:74, PB-Q-kids-studio-23).
 function windowOf(studio: Studio, shown: StudioWindow): JSX.Element {
   switch (shown.type) {
     case "Leave":
       return <LeaveWindow studio={studio} />;
+    case "Replace":
+      return <ReplaceWindow studio={studio} kind={shown.kind} />;
     case "Picture":
       return <PictureWindow studio={studio} picker={shown.picker} />;
     case "Play":

@@ -36,6 +36,8 @@ import { apiUrl, REMOTE_TARGET } from "../../../lib/env";
 export type Refusal =
   /** Wrong code, password or card, or signed out */
   | "Wrong"
+  /** One of the student's own JIGs that was deleted meanwhile */
+  | "Gone"
   /** Too many wrong passwords for this student */
   | "StudentWait"
   /** Too many wrong tries from this network */
@@ -60,10 +62,17 @@ const REFUSALS: ReadonlyMap<number, Refusal> = new Map<number, Refusal>([
 
 const refused = (error: Refusal): { ok: false; error: Refusal } => ({ ok: false, error });
 
-/** The macro call!: an answer that cannot be read is a crash (lib/api), any other failure a refusal by its status. */
-async function call<K extends EndpointKey>(key: K, path: PathParams<K>, req?: Req<K>, client: Client = api): Promise<Result<Res<K>, Refusal>> {
-  const { result, status } = await client.noAuthWithCredentialsStatus(key, path, req);
+/** Every failure is a refusal, by its status. */
+async function call<K extends EndpointKey>(key: K, path: PathParams<K>, req?: Req<K>): Promise<Result<Res<K>, Refusal>> {
+  const { result, status } = await api.noAuthWithCredentialsStatus(key, path, req);
   return result.ok ? result : refused(REFUSALS.get(status) ?? "Failed");
+}
+
+/** For a JIG of the student's own. */
+async function callMine<K extends "student.SaveJig" | "student.SubmitJig" | "student.PlayJig">(key: K, path: PathParams<K>, req?: Req<K>, client: Client = api): Promise<Result<Res<K>, Refusal>> {
+  const { result, status } = await client.noAuthWithCredentialsStatus(key, path, req);
+  if (result.ok) return result;
+  return refused(status === 404 ? "Gone" : (REFUSALS.get(status) ?? "Failed"));
 }
 
 function mapped<T, U>(result: Result<T, Refusal>, take: (value: T) => U): Result<U, Refusal> {
@@ -114,7 +123,7 @@ export async function createJig(req: StudentJigSaveRequest): Promise<Result<JigI
 }
 
 export function saveJig(id: JigId, req: StudentJigSaveRequest): Promise<Result<null, Refusal>> {
-  return call("student.SaveJig", { jig_id: id }, req);
+  return callMine("student.SaveJig", { jig_id: id }, req);
 }
 
 export function deleteJig(id: JigId): Promise<Result<null, Refusal>> {
@@ -122,12 +131,12 @@ export function deleteJig(id: JigId): Promise<Result<null, Refusal>> {
 }
 
 export function submitJig(id: JigId): Promise<Result<null, Refusal>> {
-  return call("student.SubmitJig", { jig_id: id });
+  return callMine("student.SubmitJig", { jig_id: id });
 }
 
 /** `client` is that of the task that asks, when it can be cancelled. */
 export function playJig(id: JigId, client?: Client): Promise<Result<StudentJigPlay, Refusal>> {
-  return call("student.PlayJig", { jig_id: id }, undefined, client);
+  return callMine("student.PlayJig", { jig_id: id }, undefined, client);
 }
 
 /** One page of Jigzi's pictures, from 0. */

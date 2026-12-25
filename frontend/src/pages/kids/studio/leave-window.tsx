@@ -3,7 +3,7 @@
 // Consumer: studio.tsx. Cases: studio.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../lib/listen";
-import { routedOnSettled } from "../../../lib/routed";
+import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
 import { Said } from "../kidzone/said";
 import styles from "../kidzone/styles.module.css";
 import { ActionButton } from "./action-button";
@@ -21,6 +21,8 @@ export function LeaveWindow(props: { studio: Studio }): JSX.Element {
   let dialog: HTMLDialogElement | undefined;
   const close = (): void => studio.window.set(null);
   routedOnSettled(() => dialog?.showModal());
+  // Closing it, not only removing it, puts the focus back where it was.
+  routedOnCleanup(() => dialog?.close());
   return (
     <dialog class={styles["window"]} aria-labelledby="window-title" ref={[(element) => (dialog = element), onCapture("cancel", close)]}>
       <Said words={() => STR_SPOKEN}>

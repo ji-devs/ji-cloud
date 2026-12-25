@@ -9,10 +9,9 @@ import { routedEffect, routedOnCleanup } from "../../../lib/routed";
 /** On the field that the Hebrew keyboard types into: the last one that was used. */
 const TYPING = "typing";
 
-// Legacy behavior: there is none until a field was used, nor after its row was made anew
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/dom.rs:293, PB-Q-kids-studio-16).
+/** The first box while none was used, or the one that was used is gone. */
 export function typingField(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`.${TYPING}`);
+  return document.querySelector<HTMLElement>(`.${TYPING}`) ?? document.querySelector<HTMLElement>('input[data-slot="box"], textarea');
 }
 
 /** The ref that marks the field when it's used. */
@@ -28,9 +27,6 @@ const FOCUS_DELAY_MS = 50;
 /**
  * Moves to the first box of a row that was just added. `added` counts them. Call it in a component body; it gives the
  * ref of the list.
- *
- * Legacy behavior: after one row was added, the list moves there again each time it is shown
- * (frontend/apps/crates/entry/kids/src/kidzone/studio/dom.rs:318, PB-Q-kids-studio-21).
  */
 export function focusNew(added: Mutable<number>): (list: HTMLElement) => void {
   let list: HTMLElement | undefined;
@@ -46,11 +42,12 @@ export function focusNew(added: Mutable<number>): (list: HTMLElement) => void {
       if (isDue) wait();
     }, FOCUS_DELAY_MS);
   };
+  let seen = added.get();
   routedEffect(
-    // Boxed: the same number counts again when the list is shown again.
-    () => ({ count: added.signal() }),
-    ({ count }) => {
-      if (count === 0) return;
+    () => added.signal(),
+    (count) => {
+      if (count === seen) return;
+      seen = count;
       if (timer === undefined) wait();
       else isDue = true;
     },
