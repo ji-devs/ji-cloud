@@ -107,7 +107,7 @@ it("more of a section puts the page back where it was", async () => {
 it("a kind that cannot be loaded is one message beside the others; without any, the search failed", async () => {
   delete fake.answers["playlist.Search"];
   const partly = (await searched(PARAMS)).mode.get();
-  expect([partly?.loading.get(), partly?.failed.get(), partly?.jigs.total.get()]).toEqual([false, false, 2]);
+  expect([partly?.loading.get(), partly?.failed.get(), partly?.jigs.total.get()]).toEqual([false, true, 2]);
   expect(mock.toast).toHaveBeenCalledTimes(1);
   fake.answers = {};
   const failed = (await searched(PARAMS)).mode.get();

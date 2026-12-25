@@ -11,7 +11,8 @@ const U32_MAX = 4_294_967_295;
 export function search(state: SearchState, query: RouteImageSearchQuery): void {
   state.loader.load(async (run, client) => {
     // The page's own first search is the one of the address it was opened with.
-    const showAddress = state.response.get() === null ? replaceAddress : pushState;
+    const showAddress = state.isFirstSearch ? replaceAddress : pushState;
+    state.isFirstSearch = false;
     showAddress({ Admin: { ImageSearch: query } });
     const answer = await run(client.withAuth("image.Search", {}, toSearchRequest(query)));
     // Legacy behavior: a failed search is a crash (search/actions.rs:21-23, PB-Q-admin-media-06).

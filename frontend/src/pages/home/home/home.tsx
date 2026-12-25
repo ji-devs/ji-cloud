@@ -8,7 +8,7 @@ import type { Asset, AssetId, SearchQueryParams } from "../../../contract/index"
 import { defaultJigPlayerOptions, defaultPlayerOptionsFromId, type AssetPlayerOptions } from "../../../lib/asset";
 import { getUserId, isUserSet } from "../../../lib/auth";
 import type { Mutable } from "../../../lib/mutable";
-import { emitted, routedMemo } from "../../../lib/routed";
+import { emitted, routedMemo, routedOnCleanup } from "../../../lib/routed";
 import { aiCreatorAvailable, openAiCreator } from "../../../ui/ai-creator/ai-creator";
 import { AiCreatorHomeButton } from "../../../ui/ai-creator/ai-creator-home-button";
 import { AssetSearchBar } from "../../../ui/asset-search-bar/asset-search-bar";
@@ -33,6 +33,7 @@ export interface HomeProps {
 
 export function Home(props: HomeProps): JSX.Element {
   const state = createHome(props.search);
+  routedOnCleanup(() => state.loader.cancel());
   // In the order of the old tasks: the searches of the page go out before the public user and the question of the AI Creator.
   fetchData(state);
   loadSelectedUser(state);

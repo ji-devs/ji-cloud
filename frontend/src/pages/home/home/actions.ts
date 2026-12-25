@@ -10,7 +10,7 @@ import { getUser, isUserSet } from "../../../lib/auth";
 import { handleCrash } from "../../../lib/crash";
 import { getAgeRanges } from "../../../lib/metadata";
 import { beforeNextFrame } from "../../../lib/request-animation-frame";
-import { pushState, replaceAddress } from "../../../lib/routes";
+import { pushState, replaceAddress, routeToString } from "../../../lib/routes";
 import { toastOnErr } from "../../../ui/toasts/toasts";
 import { createSearchResults, searchQuery, setFromProfile, toQueryParams, type FoundPage, type Home, type HomeSearchSelected, type SearchResults, type SearchSection } from "./state";
 
@@ -51,7 +51,9 @@ export function search(state: Home): void {
     const results = createSearchResults(state.selected);
     state.mode.set(results);
     const params = toQueryParams(state.selected);
-    pushState({ Home: { Search: params } });
+    const route = { Home: { Search: params } };
+    // The same search again is the same page of the history.
+    if (routeToString(route) !== `${window.location.pathname}${window.location.search}`) pushState(route);
     return fill(results, params, state, run, client);
   });
 }
@@ -115,7 +117,7 @@ async function fill(results: SearchResults, params: SearchQueryParams, state: Ho
   // One message is enough, whatever failed.
   const failed = answers.filter((answer) => !answer.ok);
   if (failed[0] !== undefined) toastOnErr(failed[0]);
-  results.failed.set(failed.length === answers.length);
+  results.failed.set(failed.length > 0);
   results.loading.set(false);
   await trackSearch(params, run);
 }

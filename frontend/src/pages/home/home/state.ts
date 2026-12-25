@@ -43,7 +43,7 @@ export interface SearchSection {
 /** One search, from the click to the next search. */
 export interface SearchResults {
   readonly loading: Mutable<boolean>;
-  /** Nothing could be loaded. */
+  /** Something could not be loaded; the page says so where nothing else was found. */
   readonly failed: Mutable<boolean>;
   /** As searched for, whatever is typed later. */
   readonly query: string;

@@ -14,10 +14,11 @@ export interface SearchState {
   readonly query: Mutable<RouteImageSearchQuery>;
   readonly response: Mutable<ImageSearchResponse | null>;
   readonly loader: AsyncLoader;
+  isFirstSearch: boolean;
 }
 
 export function createSearchState(query: RouteImageSearchQuery | null): SearchState {
-  return { query: createMutable(query ?? emptyQuery()), response: createMutable<ImageSearchResponse | null>(null), loader: createAsyncLoader() };
+  return { query: createMutable(query ?? emptyQuery()), response: createMutable<ImageSearchResponse | null>(null), loader: createAsyncLoader(), isFirstSearch: true };
 }
 
 export const imagesOf = (state: SearchState): ImageMetadata[] => (state.response.signal()?.images ?? []).map(({ metadata }) => metadata);
