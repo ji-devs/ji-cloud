@@ -216,9 +216,7 @@ describe("one seam for the outcome of a plain panic", () => {
 
   // lib/overflow, for Card Quiz and Matching: a stored number of choices of 0 less 1 overflows, which only the local build
   // checks (the release build wraps).
-  // The AI edit of an image: the released build compares less of a session,
-  // as it compiled the debug forms in its key to nothing (PB-Q-admin-media-60).
-  it("no other product file reads the panic mode, but for a debug canvas, the overflows of the players and one place of admin", () => {
+  it("no other product file reads the panic mode, but for a debug canvas, and the overflows of the players", () => {
     const readers: string[] = [];
     const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -231,7 +229,7 @@ describe("one seam for the outcome of a plain panic", () => {
       }
     };
     walk(path.resolve(__dirname, ".."));
-    expect(readers.sort()).toEqual(["lib/build-globals.d.ts", "lib/crash.ts", "lib/env.ts", "lib/overflow.ts", "module/kinds/drag-drop/play/base/game/playing/actions.ts", "pages/admin/images/meta/sections/ai-edit/actions.ts"]);
+    expect(readers.sort()).toEqual(["lib/build-globals.d.ts", "lib/crash.ts", "lib/env.ts", "lib/overflow.ts", "module/kinds/drag-drop/play/base/game/playing/actions.ts"]);
   });
 
   it("no other product file writes the overlay markup", () => {

@@ -60,7 +60,7 @@ function Reply(props: { state: AiEditState; session: ImageAiSession; run: ImageA
           data-slot="results"
           src={urlOf(state, variation)}
           title={variation.label}
-          ref={[onCapture("click", () => void setCurrent(state, variation.id)), onCapture("error", ({ currentTarget }) => void refreshUrls(state, variation.id, currentTarget))]}
+          ref={[onCapture("click", () => void setCurrent(state, variation.id)), onCapture("error", () => void refreshUrls(state, variation.id))]}
         />
       )}
     </For>
@@ -78,7 +78,7 @@ function Reply(props: { state: AiEditState; session: ImageAiSession; run: ImageA
       lines={lines}
       actions={
         <Show when={isLast}>
-          <ButtonRect kind="text" color="blue" disabled={state.pending.signal() !== null} testId={ACTION} host={{ "data-slot": "actions", ref: onCapture("click", () => tryAgain(state, run.message)) }}>
+          <ButtonRect kind="text" color="blue" disabled={state.pending.signal() !== null} testId={ACTION} host={{ "data-slot": "actions", ref: onCapture("click", () => tryAgain(state, run)) }}>
             {STR_TRY_AGAIN}
           </ButtonRect>
         </Show>

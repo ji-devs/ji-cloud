@@ -3,7 +3,6 @@
 // Cases: ai-edit.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { unwrapSome } from "../../../../../../lib/crash";
 import { onCapture } from "../../../../../../lib/listen";
 import { routedEffect } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
@@ -29,20 +28,10 @@ export function ImageAiEditChat(props: { state: AiEditState }): JSX.Element {
     const session = state.session.signal();
     return session === null ? "" : strSpend(session.spend_micro_usd);
   };
-  // To the end with each new session or message, also when the admin had scrolled up. Legacy behavior: when the cost in the
-  // header changes with it, the end is measured while the new bubbles are still empty, so a long chat opens at its first
-  // message (ai-edit-parts.ts:206-211, ai_edit/dom.rs:506-512, PB-Q-admin-media-61).
-  let shownSpend = "";
+  // To the end with each new session, message or problem, also when the admin had scrolled up.
   routedEffect(
-    () => ({ key: state.scrollKey.signal(), cost: spend() }),
-    ({ cost }) => {
-      if (messages === undefined) return;
-      const unmeasured = unwrapSome(styles["unmeasured"]);
-      messages.classList.toggle(unmeasured, cost !== shownSpend);
-      shownSpend = cost;
-      messages.scrollTop = messages.scrollHeight;
-      messages.classList.remove(unmeasured);
-    },
+    () => state.scrollKey.signal(),
+    () => { if (messages !== undefined) messages.scrollTop = messages.scrollHeight; },
   );
   routedEffect(
     () => ({ text: state.text.signal() }),
