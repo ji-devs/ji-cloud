@@ -19,15 +19,15 @@ export interface DragPoint {
 }
 
 export interface DropZone {
-  /** custom-drag-enter: the pointer came onto this zone. */
-  onDragEnter?: () => void;
+  /** custom-drag-enter: the pointer came onto this zone, with what is dragged. */
+  onDragEnter?: (dragged: unknown) => void;
   /** custom-drag-leave: the pointer left it for another zone or for none. */
   onDragLeave?: () => void;
   /** custom-drop, with the string the dragging side sent. */
   onDrop?: (data: string) => void;
   /**
-   * Whether a point whose topmost element is `hit` counts as on this zone (default: always). The events did not
-   * bubble, so a zone whose light-DOM children covered it got none over them; such a zone says so here.
+   * Whether a point whose topmost element is `hit` counts as on this zone (default: always). If not, it can be on a zone
+   * around this one.
    */
   accepts?: (hit: Element) => boolean;
 }
@@ -46,7 +46,7 @@ function zoneFromPoint(x: number, y: number): DropZone | undefined {
   const hit = document.elementFromPoint(x, y);
   for (let element = hit; element !== null; element = element.parentElement) {
     const zone = zones.get(element);
-    if (zone !== undefined) return hit !== null && zone.accepts?.(hit) === false ? undefined : zone;
+    if (zone !== undefined && hit !== null && zone.accepts?.(hit) !== false) return zone;
   }
   return undefined;
 }
@@ -125,7 +125,7 @@ export class Drag<T> {
     if (previous === current) return;
     this.hovered = current;
     previous?.onDragLeave?.();
-    current?.onDragEnter?.();
+    current?.onDragEnter?.(this.data);
   }
 
   /** trigger_drop_event: hands `data` to the zone under the point, if there is one. No leave event comes first. */

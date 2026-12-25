@@ -102,9 +102,10 @@ describe("drop zones", () => {
     expect(log).toEqual(["enter a", "drop a module"]);
   });
 
-  it("a zone can refuse the points its children cover", () => {
+  it("a zone can refuse a point, which is then on the zone around it", () => {
     const log: string[] = [];
     const a = zone("a", log, (hit) => hit.tagName !== "SPAN");
+    zone("around", log).append(a);
     const drag = new Drag(0, 0, 0, 0, true, null);
     under = a.firstElementChild;
     drag.update(1, 0);
@@ -112,6 +113,6 @@ describe("drop zones", () => {
     under = a;
     drag.update(2, 0);
     drag.triggerDropEvent(2, 0, "x");
-    expect(log).toEqual(["enter a", "drop a x"]);
+    expect(log).toEqual(["enter around", "drop around x", "leave around", "enter a", "drop a x"]);
   });
 });

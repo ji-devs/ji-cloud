@@ -4,6 +4,7 @@
 // listening to the module editors' messages. Consumer: ../asset-edit.tsx. Cases: sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import { dropZoneRef } from "../../../../../lib/drag";
 import { useIframeListener } from "../../../../../lib/iframe";
 import { onCapture } from "../../../../../lib/listen";
 import { createReorder } from "../../../../../lib/reorder";
@@ -20,9 +21,9 @@ import { EditSidebarPublish } from "./edit-sidebar-publish";
 import { Header } from "./header/header";
 import { onJigEditorMessage } from "./jig/actions";
 import { ProblemTooltip } from "./problem-tooltip";
-import { moveTo } from "./spot/actions";
+import { dropOnPanel, moveTo } from "./spot/actions";
 import { SidebarSpot } from "./spot/sidebar-spot";
-import { createSpotState, rebuildRows, type SpotState } from "./spot/state";
+import { createSpotState, emptySpotFor, rebuildRows, type SpotState } from "./spot/state";
 import { createSidebar } from "./state";
 
 // Legacy behavior: a playlist and a course are called a JIG too (entry/asset/edit/src/edit/sidebar/dom.rs:138,
@@ -70,10 +71,20 @@ export function Sidebar(props: SidebarProps): JSX.Element {
   const rows = routedMemo<readonly SpotState[]>((previous) => rebuildRows(sidebar, previous, editor.spots.signal()));
   const isAssessReview = routedMemo(() => asset.kind === "jig" && asset.assessReview.signal() !== null);
   let publishElement: HTMLElement | undefined;
+  // An activity can be dropped anywhere on the panel, not only on the empty window.
+  const panelZone = dropZoneRef({
+    onDragEnter: (dragged) => sidebar.dropTarget.set(emptySpotFor(editor.spots.get(), dragged === "Cover") ?? null),
+    onDragLeave: () => sidebar.dropTarget.setNeq(null),
+    onDrop: (data) => {
+      sidebar.dropTarget.setNeq(null);
+      dropOnPanel(sidebar, data);
+    },
+  });
 
   return (
     <EditSidebar
       host={{ "data-slot": "sidebar" }}
+      panelRef={panelZone}
       assetType={asset.kind}
       collapsed={collapsed.signal()}
       isModulePage={isLandingRoute(editor.route.signal())}
