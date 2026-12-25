@@ -56,14 +56,13 @@ it("is no Tab stop, so Tab in a card's text does not end up in the row", () => {
   expect(buttons.map((button) => button.tabIndex)).toEqual([-1, -1, -1]);
 });
 
-it("opens again on a click on the open helper, and closes with its button", () => {
+it("closes on a click on the open helper, and with its button", () => {
   mount({});
   click(action("dicta"));
-  const first = document.querySelector("iframe");
+  expect(document.querySelector("iframe")).not.toBeNull();
   click(action("dicta"));
-  const second = document.querySelector("iframe");
-  expect(second).not.toBeNull();
-  expect(second).not.toBe(first);
+  expect(document.querySelector("iframe")).toBeNull();
+  click(action("dicta"));
   click(document.querySelector('[data-component="HebrewInputsClosablePopup"] > button'));
   expect(document.querySelector("iframe")).toBeNull();
 });
