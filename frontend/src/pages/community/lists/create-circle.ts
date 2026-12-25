@@ -6,7 +6,10 @@ import { createAsyncLoader, type AsyncLoader, type Run } from "../../../lib/asyn
 import { unwrapJi } from "../../../lib/crash";
 import { uploadUserImage } from "../../../lib/image-upload";
 import { createMutable, type Mutable } from "../../../lib/mutable";
-import { orTodo } from "../or-todo";
+import { error as toastError } from "../../../ui/toasts/toasts";
+import { acting, orFail } from "../request-failed";
+
+const STR_NOT_JOINED = "Your circle was made, but we couldn’t add you to it. Open it and press Join.";
 
 export interface CreateCircleState {
   readonly loader: AsyncLoader;
@@ -28,20 +31,17 @@ export function canSave(state: CreateCircleState): boolean {
   return !state.loader.isLoading() && state.name.signal() !== null && state.image.signal() !== undefined;
 }
 
-/**
- * Creates and joins the circle. Legacy behavior: when only the last two requests fail the circle exists, and the page
- * crashes (circle_list/create_circle/actions.rs:36-58, PB-Q-community-27).
- */
-async function createCircle(state: CreateCircleState, run: Run, client: Client): Promise<Circle> {
+/** Creates and joins the circle. Undefined when it was made but couldn't be loaded; the maker can still join it then. */
+async function createCircle(state: CreateCircleState, run: Run, client: Client): Promise<Circle | undefined> {
   // Legacy behavior: the picture is stored as a user's picture (create_circle/actions.rs:61-65, PB-Q-community-24).
-  const image = orTodo(await run(uploadUserImage("UserProfile", unwrapJi(state.image.get()), null, client)));
-  const { id } = orTodo(await run(client.withAuth("circle.Create", {}, { displayName: state.name.get() ?? "", description: state.description.get() ?? "", image })));
+  const image = orFail(await run(uploadUserImage("UserProfile", unwrapJi(state.image.get()), null, client)));
+  const { id } = orFail(await run(client.withAuth("circle.Create", {}, { displayName: state.name.get() ?? "", description: state.description.get() ?? "", image })));
   const [circle, joined] = await run(Promise.all([client.withAuth("circle.Get", { circle_id: id }), client.withAuth("circle.JoinCircle", { circle_id: id })]));
-  orTodo(joined);
-  return orTodo(circle);
+  if (!joined.ok) toastError(STR_NOT_JOINED);
+  return circle.ok ? circle.value : undefined;
 }
 
 /** Not cancelled when the popup closes: the task holds the state, so the new card still appears (PB-Q-community-26). */
-export function saveCircle(state: CreateCircleState, onCreate: (circle: Circle) => void): void {
-  state.loader.load(async (run, client) => onCreate(await createCircle(state, run, client)));
+export function saveCircle(state: CreateCircleState, onCreate: (circle: Circle | undefined) => void): void {
+  state.loader.load(acting(async (run, client) => onCreate(await createCircle(state, run, client))));
 }

@@ -2,16 +2,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getUser } from "../../../lib/user";
 import { click, component, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { createCommunityState, type CommunityState } from "../state";
-import { button, CIRCLE, hasCrashed, makeCircle, makeMember, makeProfile, ME, MIRA, settle, signIn, textOf, textsOf, type, uuid, type FakeClient } from "../testing";
+import { button, CIRCLE, makeCircle, makeMember, makeProfile, ME, MIRA, settle, signIn, textOf, textsOf, type, type FakeClient } from "../testing";
 import { CircleDetails } from "./circle-details";
 
-const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, questions: [] as unknown[], answer: (_isSure: boolean): void => undefined }));
-const { fake } = mocks;
+const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, toastError: vi.fn(), questions: [] as unknown[], answer: (_isSure: boolean): void => undefined }));
+const { fake, toastError } = mocks;
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(mocks.fake));
 vi.mock("../../../lib/api", async (original) => ({
   ...(await original<object>()),
   api: { withAuth: async (key: string, ...rest: unknown[]) => (await import("../testing")).answerOf(mocks.fake, key, ...rest) },
 }));
+vi.mock("../../../ui/toasts/toasts", () => ({ error: mocks.toastError }));
 vi.mock("../../../ui/confirm/confirm", () => ({
   confirm: (question: unknown) => {
     mocks.questions.push(question);
@@ -48,6 +49,7 @@ beforeEach(async () => {
   stubBrowser();
   await signIn(makeProfile());
   mocks.questions.length = 0;
+  toastError.mockClear();
   fake.calls.length = 0;
   fake.answers = {
     "user.public_user.BrowsePublicUser": { users: MEMBERS, pages: 1, totalUserCount: 2 },
@@ -76,11 +78,19 @@ it("a visitor of the circle joins and leaves; the members stay (PB-Q-community-4
   expect(requests()).toEqual([["circle.JoinCircle", { circle_id: CIRCLE }], ["circle.LeaveCircle", { circle_id: CIRCLE }]]);
 });
 
-it("leaving a circle the profile does not have is a crash after the request (PB-Q-community-46)", async () => {
+it("leaves a circle that was joined from its card, which the profile does not have", async () => {
   await open({ joined: true });
   click(button("Member"));
   await settle();
-  expect([requests().length, hasCrashed()]).toEqual([1, true]);
+  expect(textOf(button("Join"))).toBe("Join");
+});
+
+it("says that joining did not work, and stays as it was", async () => {
+  await open();
+  delete fake.answers["circle.JoinCircle"];
+  click(button("Join"));
+  await settle();
+  expect([toastError.mock.calls.length, textOf(button("Join"))]).toEqual([1, "Join"]);
 });
 
 it("copies the page's address once and for all (PB-Q-community-47)", async () => {
@@ -98,8 +108,16 @@ it("the admin removes a member, but not themself", async () => {
   const [menu, ...others] = kebabs();
   if (menu === undefined) throw new Error("no menu");
   expect(others).toEqual([]);
-  click(get('[data-component="MenuLine"]', HTMLElement, menu));
-  await settle();
+  const remove = async (isSure: boolean): Promise<void> => {
+    click(get('[data-component="MenuLine"]', HTMLElement, menu));
+    mocks.answer(isSure);
+    await settle();
+  };
+  await remove(false);
+  expect(requests()).toEqual([]);
+  expect(mocks.questions.splice(0)).toMatchObject([{ title: "Remove Mira Master?" }]);
+  await remove(true);
+  mocks.questions.length = 0;
   expect(requests()).toEqual([["circle.RemoveMember", { circle_id: CIRCLE, user_id: MIRA }]]);
   expect(names()).toEqual(["Uma One"]);
   click(button("Delete circle"));
@@ -108,32 +126,13 @@ it("the admin removes a member, but not themself", async () => {
   expect(mocks.questions).toHaveLength(1);
 });
 
-it("a member removed twice leaves a circle that still asks before it is deleted", async () => {
-  await open({ createdBy: ME, memberCount: 1 });
-  const line = component("MenuLine");
-  line.click();
-  line.click();
-  await settle();
-  expect(requests()).toHaveLength(2);
-  click(button("Delete circle"));
-  await settle();
-  expect([mocks.questions.length, requests().length]).toEqual([1, 2]);
-});
-
-it("a member removed while the question before deleting is open is a crash (PB-Q-community-48)", async () => {
-  let removed: (value: unknown) => void = () => undefined;
-  fake.answers["circle.RemoveMember"] = () => new Promise((resolve) => (removed = resolve));
+it("keeps a member who could not be removed", async () => {
   await open({ createdBy: ME });
+  delete fake.answers["circle.RemoveMember"];
   click(component("MenuLine"));
-  click(button("Delete circle"));
+  mocks.answer(true);
   await settle();
-  const crash = vi.fn();
-  process.once("unhandledRejection", crash);
-  removed(null);
-  await settle();
-  expect(hasCrashed()).toBe(true);
-  await vi.waitFor(() => expect(crash).toHaveBeenCalled());
-  expect(String(crash.mock.calls[0]?.[0])).toContain("rwlock locked for reading");
+  expect([toastError.mock.calls.length, names().length]).toEqual([1, 2]);
 });
 
 it.each([
@@ -151,7 +150,7 @@ it.each([
   expect(window.location.pathname).toBe(isDeleted ? "/community/circles" : `/community/circles/${CIRCLE}`);
 });
 
-it("edits the name, the description and keeps the picture, each saved with all three (PB-Q-community-51)", async () => {
+it("edits the name, the description and keeps the picture, each saved on its own", async () => {
   await open({ createdBy: ME });
   popup(1);
   const name = get("dialog input", HTMLInputElement);
@@ -162,8 +161,8 @@ it("edits the name, the description and keeps the picture, each saved with all t
   expect(get("dialog input", HTMLInputElement).value).toBe("Readers");
   type(get("dialog input", HTMLInputElement), "Writers");
   click(button("Save"));
-  expect(document.querySelector("dialog")).toBeNull();
   await settle();
+  expect(document.querySelector("dialog")).toBeNull();
   popup(2);
   type(get("dialog textarea", HTMLTextAreaElement), "We write");
   click(button("Save"));
@@ -172,11 +171,10 @@ it("edits the name, the description and keeps the picture, each saved with all t
   expect(textsOf("dialog h3")).toEqual(["Profile picture"]);
   click(button("Save"));
   await settle();
-  const image = uuid(90);
+  // Nothing is sent for a picture that is the same.
   expect(requests().map((call) => (call as unknown[])[2])).toEqual([
-    { displayName: "Writers", description: "We read", image },
-    { displayName: "Writers", description: "We write", image },
-    { displayName: "Writers", description: "We write", image },
+    { displayName: "Writers" },
+    { description: "We write" },
   ]);
   expect([textsOf("h1"), textOf(document.querySelector("section p"))]).toEqual([["Writers"], "We write"]);
 });

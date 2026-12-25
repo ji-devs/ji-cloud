@@ -5,11 +5,12 @@ import { CirclesList } from "./circles-list";
 import { CoursesList } from "./courses-list";
 import { MembersList } from "./members-list";
 
-const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, isPaid: true, limits: [] as string[] }));
+const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, toastError: vi.fn(), isPaid: true, limits: [] as string[] }));
 const { fake } = mocks;
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(mocks.fake));
 vi.mock("../../../lib/paywall", async (original) => ({ ...(await original<object>()), canCreateCircle: () => mocks.isPaid }));
 vi.mock("../../../lib/image-upload", () => ({ uploadUserImage: (size: string) => Promise.resolve({ ok: true, value: `${size} image` }) }));
+vi.mock("../../../ui/toasts/toasts", () => ({ error: mocks.toastError }));
 vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogLimit: (text: string) => mocks.limits.push(text) }));
 vi.mock("../../../ui/player-popup/player-popup", () => ({ PlayerPopup: (props: { assetId: object; onClose: () => void }) => <s onClick={() => props.onClose()}>{JSON.stringify(props.assetId)}</s> }));
 vi.mock("../cards/asset-tile", () => ({ AssetTile: (props: { onClick: () => void }) => <b onClick={() => props.onClick()}>course</b> }));
@@ -23,6 +24,7 @@ beforeEach(async () => {
   fake.answers = {};
   mocks.isPaid = true;
   mocks.limits.length = 0;
+  mocks.toastError.mockClear();
 });
 afterEach(unmountAll);
 
@@ -97,6 +99,37 @@ it("creates a circle, joins it and puts its card first; the numbers stay (PB-Q-c
   expect(document.querySelector("dialog")).toBeNull();
   expect(textsOf('[data-component="CircleCard"] p')).toEqual(["New", "Old"]);
   expect(textOf(document.querySelector("h1 + span"))).toBe("1");
+});
+
+it("says when the maker could not join the new circle, and shows it", async () => {
+  fake.answers = {
+    "circle.Browse": { circles: [], pages: 1, totalCircleCount: 0 },
+    "circle.Create": { id: CIRCLE },
+    "circle.Get": makeCircle({ displayName: "New" }),
+  };
+  mount(() => <CirclesList />);
+  await settle();
+  click(button("Start a circle"));
+  click(get("u", HTMLElement));
+  type(get("dialog input", HTMLInputElement), "New");
+  click(button("Create"));
+  await settle();
+  expect(mocks.toastError.mock.calls).toEqual([["Your circle was made, but we couldn’t add you to it. Open it and press Join."]]);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(textsOf('[data-component="CircleCard"] p')).toEqual(["New"]);
+});
+
+it("keeps the popup with its text when the circle could not be made", async () => {
+  fake.answers = { "circle.Browse": { circles: [], pages: 1, totalCircleCount: 0 } };
+  mount(() => <CirclesList />);
+  await settle();
+  click(button("Start a circle"));
+  click(get("u", HTMLElement));
+  type(get("dialog input", HTMLInputElement), "New");
+  click(button("Create"));
+  await settle();
+  expect([get("dialog input", HTMLInputElement).value, button("Create").querySelector("button")?.disabled]).toEqual(["New", false]);
+  expect(mocks.toastError).toHaveBeenCalledTimes(1);
 });
 
 it("tells a free user about the paid plans instead", async () => {

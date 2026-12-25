@@ -1,11 +1,14 @@
 import type { JSX } from "@solidjs/web";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { click, get, mount, unmountAll } from "../../../ui/overlay/testing";
-import { button, CIRCLE, makeCircle, makeMember, ME, MIRA, textOf, textsOf, type FakeClient } from "../testing";
+import { button, CIRCLE, makeCircle, makeMember, ME, MIRA, settle, textOf, textsOf, type FakeClient } from "../testing";
 import { CircleCard } from "./circle-card";
 import { MemberCard } from "./member-card";
 
-const fake = vi.hoisted((): FakeClient => ({ calls: [], answers: { "user.public_user.Follow": null, "user.public_user.Unfollow": null, "circle.JoinCircle": null, "circle.LeaveCircle": null } }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("../../../ui/toasts/toasts", () => ({ error: toastError }));
+const ANSWERS = { "user.public_user.Follow": null, "user.public_user.Unfollow": null, "circle.JoinCircle": null, "circle.LeaveCircle": null };
+const fake = vi.hoisted((): FakeClient => ({ calls: [], answers: {} }));
 vi.mock("../../../lib/api", async (original) => ({
   ...(await original<object>()),
   api: { withAuth: async (key: string, ...rest: unknown[]) => (await import("../testing")).answerOf(fake, key, ...rest) },
@@ -15,10 +18,11 @@ beforeEach(() => {
   window.scrollTo = () => undefined;
   window.history.replaceState(null, "", "/community");
   fake.calls.length = 0;
+  fake.answers = ANSWERS;
 });
 afterEach(unmountAll);
 
-it("a member's card follows and unfollows without opening the page (PB-Q-community-11)", async () => {
+it("a member's card follows and unfollows without opening the page", async () => {
   mount(() => <MemberCard member={makeMember({ totalAssetCount: 12, languagesSpoken: ["en", "he"], countryShort: "IL", countryLong: "Israel" })} currentUserId={ME} />);
   expect(get("a", HTMLElement).getAttribute("href")).toBe(`/community/members/${MIRA}`);
   expect(textsOf("a span").filter((text) => text !== "")).toEqual(expect.arrayContaining(["IL", "Creations", "12", "Languages", "English, Hebrew"]));
@@ -30,6 +34,20 @@ it("a member's card follows and unfollows without opening the page (PB-Q-communi
   expect(window.location.pathname).toBe("/community");
   click(get("a", HTMLElement));
   expect(window.location.pathname).toBe(`/community/members/${MIRA}`);
+});
+
+it("turns Follow and Join back when they did not work", async () => {
+  fake.answers = {};
+  mount(() => (
+    <>
+      <MemberCard member={makeMember()} currentUserId={ME} />
+      <CircleCard circle={makeCircle()} />
+    </>
+  ));
+  click(button("Follow"));
+  click(button("Join"));
+  await settle();
+  expect([textOf(button("Follow")), textOf(button("Join")), toastError.mock.calls.length]).toEqual(["Follow", "Join", 2]);
 });
 
 it("the own card has no button, and none made is no number (PB-Q-community-08)", () => {

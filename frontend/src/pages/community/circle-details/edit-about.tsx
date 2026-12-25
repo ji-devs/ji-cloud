@@ -27,7 +27,7 @@ export function EditAbout(props: EditCircleProps): JSX.Element {
             <InputWrapper host={{ class: styles["text"] }}>
               <textarea placeholder="" dir="auto" value={description.signal()} ref={(element) => onCapture("input", () => description.set(element.value))(element)} />
             </InputWrapper>
-            <ButtonRect host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, description: description.get() })) }}>{STR_SAVE}</ButtonRect>
+            <ButtonRect disabled={props.isSaving} host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, description: description.get() })) }}>{STR_SAVE}</ButtonRect>
           </div>
         </div>
       }

@@ -6,7 +6,7 @@ import { For, Show } from "solid-js";
 import { getUserId } from "../../../lib/user";
 import type { PublicUser } from "../../../contract/index";
 import { MemberCard } from "../cards/member-card";
-import { orTodo } from "../or-todo";
+import { orFail } from "../request-failed";
 import { CommunityPagination } from "./community-pagination";
 import styles from "./members-list.module.css";
 import { createPagedList } from "./paged-list";
@@ -18,7 +18,7 @@ export function MembersList(): JSX.Element {
   const list = createPagedList<PublicUser>({
     clearsWhileLoading: true,
     browse: async (paging, run, client) => {
-      const { users, totalUserCount } = orTodo(await run(client.withAuth("user.public_user.BrowsePublicUser", {}, { ...paging, orderBy: "assetCount" })));
+      const { users, totalUserCount } = orFail(await run(client.withAuth("user.public_user.BrowsePublicUser", {}, { ...paging, orderBy: "assetCount" })));
       return { items: users, total: totalUserCount };
     },
   });

@@ -4,7 +4,7 @@
 import type { Circle, Client, CommunitySearchQuery, PublicUser } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader, type Run } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
-import { orTodo } from "../or-todo";
+import { acting, loading, orFail } from "../request-failed";
 
 const SEARCH_PAGE_LIMIT = 6;
 
@@ -44,19 +44,21 @@ function request(state: CommunitySearchState, page: number): { q?: string; page:
 }
 
 async function searchMembers(state: CommunitySearchState, page: number, run: Run, client: Client): Promise<void> {
-  const answer = orTodo(await run(client.withAuth("user.public_user.SearchPublicUser", {}, request(state, page))));
+  const answer = orFail(await run(client.withAuth("user.public_user.SearchPublicUser", {}, request(state, page))));
   add(state.members, answer.users, answer.totalUserCount);
 }
 
 async function searchCircles(state: CommunitySearchState, page: number, run: Run, client: Client): Promise<void> {
-  const answer = orTodo(await run(client.withAuth("circle.Search", {}, request(state, page))));
+  const answer = orFail(await run(client.withAuth("circle.Search", {}, request(state, page))));
   add(state.circles, answer.circles, answer.totalCircleCount);
 }
 
 export function search(state: CommunitySearchState): void {
-  state.loader.load(async (run, client) => {
-    await run(Promise.all([searchMembers(state, 0, run, client), searchCircles(state, 0, run, client)]));
-  });
+  state.loader.load(
+    loading(async (run, client) => {
+      await run(Promise.all([searchMembers(state, 0, run, client), searchCircles(state, 0, run, client)]));
+    }),
+  );
 }
 
 /**
@@ -66,9 +68,9 @@ export function search(state: CommunitySearchState): void {
 const nextPage = (results: Results<unknown>): number => Math.floor(results.items.get().length / SEARCH_PAGE_LIMIT);
 
 export function loadMoreMembers(state: CommunitySearchState): void {
-  state.loader.load((run, client) => searchMembers(state, nextPage(state.members), run, client));
+  state.loader.load(acting((run, client) => searchMembers(state, nextPage(state.members), run, client)));
 }
 
 export function loadMoreCircles(state: CommunitySearchState): void {
-  state.loader.load((run, client) => searchCircles(state, nextPage(state.circles), run, client));
+  state.loader.load(acting((run, client) => searchCircles(state, nextPage(state.circles), run, client)));
 }
