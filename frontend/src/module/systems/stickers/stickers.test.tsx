@@ -90,3 +90,18 @@ it("keeps a text that is being edited or that may not be deleted", async () => {
   press("Delete");
   expect(calls).toEqual(["save 1", "remove 1"]);
 });
+
+it("keeps the selected sticker when Delete is pressed in a field", async () => {
+  const { stickers, calls } = createBoard([picture("a")]);
+  await show(stickers);
+  stickers.selectedIndex.set(0);
+  flush();
+  const field = document.body.appendChild(document.createElement("input"));
+  const editor = document.body.appendChild(document.createElement("div"));
+  editor.setAttribute("contenteditable", "true");
+  for (const element of [field, editor]) element.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+  expect(calls).toEqual([]);
+  editor.setAttribute("contenteditable", "false");
+  editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+  expect(calls).toEqual(["save 0", "remove 0"]);
+});

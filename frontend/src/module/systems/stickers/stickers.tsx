@@ -5,7 +5,7 @@
 // Cases: stickers.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
-import { isDeleteKey, keyEventFromDom } from "../../../lib/keyboard";
+import { isDeleteKey, isForField, keyEventFromDom } from "../../../lib/keyboard";
 import { onWindowCapture } from "../../../lib/listen";
 import { deleteIndex } from "./actions";
 import { StickerEmbed } from "./embed/embed";
@@ -39,7 +39,7 @@ function StickerRow<T>(props: { stickers: StickersState<T>; index: () => number;
   const sticker = stickers.as.sticker(props.item);
   const opts = options === undefined ? undefined : { base: options };
   onWindowCapture("keydown", (event) => {
-    if (!isDeleteKey(keyEventFromDom(event))) return;
+    if (!isDeleteKey(keyEventFromDom(event)) || isForField(event)) return;
     const selected = stickers.selectedIndex.get();
     if (selected === null || stickers.list.get()[selected] !== props.item) return;
     const text = getAsText(stickers, selected);
