@@ -13,7 +13,7 @@ import { dialogPlay } from "../../../../ui/paywall-dialog/paywall-dialog";
 import { isInFrame } from "../jig/in-frame";
 
 export const UNITS_PER_PAGE = 10;
-const MAX_DESCRIPTION_BYTES = 100;
+const MAX_DESCRIPTION_LETTERS = 100;
 
 const STR_PREMIUM = `
                                 Looking to view a premium course?
@@ -127,17 +127,9 @@ export function unitAt(course: CourseResponse, unit: number): CourseUnit {
   return index(course.courseData.units, unit);
 }
 
-/**
- * The description as the popup shows it, and whether it is cut.
- * Legacy behavior: the length is counted in bytes, so a Hebrew text is cut after about 50 letters, and a letter that
- * lies across the limit crashes (frontend/apps/crates/entry/asset/play/src/course/player_popup/dom.rs:47-51,
- * PB-Q-asset-play-08). A text of exactly the limit counts as cut.
- */
+/** The description as the popup shows it, and whether it is cut. */
 export function shortDescription(text: string): { readonly text: string; readonly isCut: boolean } {
-  const bytes = new TextEncoder().encode(text);
-  if (bytes.length < MAX_DESCRIPTION_BYTES) return { text, isCut: false };
-  const next = bytes[MAX_DESCRIPTION_BYTES];
-  // A byte 10xxxxxx continues a letter.
-  if (next !== undefined && (next & 0xc0) === 0x80) return panic(`byte index ${MAX_DESCRIPTION_BYTES} is not a char boundary`);
-  return { text: new TextDecoder().decode(bytes.subarray(0, MAX_DESCRIPTION_BYTES)), isCut: true };
+  const letters = [...text];
+  if (letters.length <= MAX_DESCRIPTION_LETTERS) return { text, isCut: false };
+  return { text: letters.slice(0, MAX_DESCRIPTION_LETTERS).join(""), isCut: true };
 }

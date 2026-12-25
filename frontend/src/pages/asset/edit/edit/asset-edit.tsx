@@ -31,7 +31,7 @@ export function AssetEdit(props: AssetEditProps): JSX.Element {
   const editor = createAssetEditState(routeAssetIdToAssetId(props.assetId), props.route);
   // A load that fails is a crash of the page, which the page's backstop shows.
   routedOnSettled(() => void loadData(editor));
-  useIframeListener("asset-editor", (message) => onAssetEditorMessage(editor, message));
+  useIframeListener("asset-editor", () => editor.moduleFrame, (message) => onAssetEditorMessage(editor, message));
   const showsOnboarding = (): AssetEditRoute | undefined => {
     const route = editor.route.signal();
     const page = jigEditRoute(route);

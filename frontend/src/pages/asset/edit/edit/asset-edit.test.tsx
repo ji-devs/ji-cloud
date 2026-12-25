@@ -55,8 +55,9 @@ function click(element: HTMLElement | undefined): void {
   element.click();
   flush();
 }
-const post = async (data: unknown): Promise<void> => {
-  window.dispatchEvent(new MessageEvent("message", { data: { data } }));
+/** A message as the open module's editor posts it. */
+const post = async (data: unknown, source = document.querySelector("iframe")?.contentWindow ?? null): Promise<void> => {
+  window.dispatchEvent(new MessageEvent("message", { data: { data }, source }));
   await settle();
 };
 
@@ -76,6 +77,11 @@ it("a click on a module opens its frame, and Next brings the picker back", async
   expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${MEMORY.id}`);
   expect(all("iframe")).toHaveLength(1);
   expect(testId("moduleOption")).toHaveLength(0);
+  for (const other of [window, null]) {
+    await post("Next", other);
+    await post("Publish", other);
+  }
+  expect(all("iframe"), "another window is not heard").toHaveLength(1);
   await post("Next");
   expect(all("iframe")).toHaveLength(0);
   expect(testId("moduleOption")).toHaveLength(13);
@@ -89,6 +95,8 @@ it("a click on publish points out the incomplete module, until its editor report
   await settle();
   expect(incomplete()).toBe(1);
   expect(document.body.textContent).toContain("needs attention");
+  click(testId("spot")[0]);
+  await settle();
   await post({ Complete: [POSTER.id, true] });
   expect(incomplete()).toBe(0);
 });
@@ -120,6 +128,8 @@ it.each(["QuestionBank", "AssessReview"] as const)("the %s page opens on its ban
   // The introduction does not cover these pages.
   expect(testId("introVideo")).toHaveLength(0);
   expect(document.body.textContent).toContain(page === "QuestionBank" ? "How many nights is Chanukah?" : "Multiple Choice");
+  click(testId("spot")[0]);
+  await settle();
   await post("Next");
   expect(testId("moduleOption")).toHaveLength(13);
 });

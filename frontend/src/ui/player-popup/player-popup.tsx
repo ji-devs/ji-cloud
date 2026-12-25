@@ -3,8 +3,6 @@
 // Owns: components/src/player_popup and elements/src/core/player-popup/player-popup.ts. Consumers: the gallery, the
 // module editor's preview, the asset cards, the playlist and course players. Cases: player-popup.test.tsx.
 // External contract: the frame's AssetPlayerToPlayerPopup messages (contract/wire/iframe "player-popup").
-// Legacy behavior: components/src/player_popup/dom.rs:52-66 (PB-Q-asset-play-32): the messages are taken from any
-// window and origin.
 import type { JSX } from "@solidjs/web";
 import { createSignal, Show } from "solid-js";
 import type { AssetId, CourseUnitId, ModuleId } from "../../contract/index";
@@ -83,11 +81,22 @@ function Popup(props: PlayerPopupProps & { size: PopupSize; options: AssetPlayer
 }
 
 function PlayerFrame(props: { url: string; onClose: () => void; onCloseShown: (shown: boolean) => void }): JSX.Element {
-  useIframeListener("player-popup", (message) => {
+  let frame: HTMLIFrameElement | undefined;
+  useIframeListener("player-popup", () => frame, (message) => {
     if (message === "Close") props.onClose();
     else props.onCloseShown(message.CloseButtonShown);
   });
-  return <iframe data-slot="iframe" style={{ border: "0" }} allow="autoplay; fullscreen" src={iframeSignedUrl(props.url, SETTINGS.remoteTarget)} />;
+  return (
+    <iframe
+      ref={(element) => {
+        frame = element;
+      }}
+      data-slot="iframe"
+      style={{ border: "0" }}
+      allow="autoplay; fullscreen"
+      src={iframeSignedUrl(props.url, SETTINGS.remoteTarget)}
+    />
+  );
 }
 
 let stylesheet: HTMLStyleElement | undefined;

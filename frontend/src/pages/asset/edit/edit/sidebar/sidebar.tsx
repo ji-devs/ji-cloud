@@ -45,7 +45,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     if (spot !== undefined) moveTo(createSpotState(sidebar, spots, from, spot), to);
   });
 
-  useIframeListener("jig-editor-sidebar", (message) => onJigEditorMessage(sidebar, message));
+  useIframeListener("jig-editor-sidebar", () => editor.moduleFrame, (message) => onJigEditorMessage(sidebar, message));
   routedOnSettled(() => reorder.listen());
   routedEffect(
     () => loader.isLoading() || collapsed.signal(),

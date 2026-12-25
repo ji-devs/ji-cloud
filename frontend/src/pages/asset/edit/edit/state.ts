@@ -94,6 +94,8 @@ export interface AssetEditState {
   readonly aiUnfinished: Mutable<boolean>;
   /** Counts the requests of a page to open the sidebar; sidebar.tsx opens it on a change. */
   readonly sidebarRequests: Mutable<number>;
+  /** The frame of the last opened module editor, the only window whose messages count. */
+  moduleFrame: HTMLIFrameElement | null;
 }
 
 const PANIC_OTHER_TYPE = "explicit panic";
@@ -132,6 +134,7 @@ export function createAssetEditState(assetId: AssetId, route: AssetEditRoute, de
     openThemePicker: createMutable(false),
     aiUnfinished: createMutable(false),
     sidebarRequests: createMutable(0),
+    moduleFrame: null,
   };
 }
 

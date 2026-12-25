@@ -1,7 +1,6 @@
 import { flush } from "solid-js";
 import { expect, it } from "vitest";
 import type { CourseResponse } from "../../../../contract/index";
-import { PanicError } from "../../../../lib/crash";
 import { makeCourse, makeUnit } from "../testing";
 import { closeUnit, createCoursePlayerState, lastUnit, nextUnit, playFirstUnit, playUnit, previousUnit, shortDescription, type CoursePlayerState } from "./state";
 
@@ -47,14 +46,10 @@ it("takes the last unit of a course without units for a very large number", () =
 });
 
 it.each([
-  ["99 letters stay", "a".repeat(99), "a".repeat(99), false],
-  ["100 letters count as cut", "a".repeat(100), "a".repeat(100), true],
+  ["100 letters stay", "a".repeat(100), "a".repeat(100), false],
   ["120 letters are cut", "a".repeat(120), "a".repeat(100), true],
-  ["60 Hebrew letters are cut after 50", "א".repeat(60), "א".repeat(50), true],
-])("shortens a description by bytes: %s", (_what, full, text, isCut) => {
+  ["100 Hebrew letters stay", "א".repeat(100), "א".repeat(100), false],
+  ["mixed letters are cut", `a${"א".repeat(120)}`, `a${"א".repeat(99)}`, true],
+])("shortens a description by letters: %s", (_what, full, text, isCut) => {
   expect(shortDescription(full)).toEqual({ text, isCut });
-});
-
-it("crashes when a letter lies across the limit", () => {
-  expect(() => shortDescription(`a${"א".repeat(60)}`)).toThrow(PanicError);
 });
