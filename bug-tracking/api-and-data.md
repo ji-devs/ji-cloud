@@ -4,7 +4,7 @@
 
 ## Fix first
 
-- [ ] **PB-Q-_shared-chrome-83** The mail about a reported JIG links to /jig/play/{id}, an old address that is redirected to /asset/play/jig/{id} without a signature: 403 'Invalid or missing signature'. The mail about a reported resource links to /resource/play/{id}, which is the 404 page. **Effect:** Whoever gets a report cannot open the reported JIG or resource from the mail.<br>Code: [report.rs:80](../backend/api/src/http/endpoints/jig/report.rs#L80), [report.rs:84](../backend/api/src/http/endpoints/resource/report.rs#L84)
+- [x] **PB-Q-_shared-chrome-83** The mail about a reported JIG links to /jig/play/{id}, an old address that is redirected to /asset/play/jig/{id} without a signature: 403 'Invalid or missing signature'. The mail about a reported resource links to /resource/play/{id}, which is the 404 page. **Effect:** Whoever gets a report cannot open the reported JIG or resource from the mail.<br>Code: [report.rs:80](../backend/api/src/http/endpoints/jig/report.rs#L80), [report.rs:84](../backend/api/src/http/endpoints/resource/report.rs#L84)
 
 ## Other GitHub issues: bugs and tasks
 
