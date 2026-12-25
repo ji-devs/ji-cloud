@@ -230,20 +230,20 @@ describe("completeLogin (login/actions.rs do_success)", () => {
     expect(assigned).toEqual(["http://localhost:4104"]);
   });
 
-  it("Legacy behavior: decoded twice, appended unchecked (PB-Q-user-auth-01)", () => {
-    const twice = at("?redirect=%252Fhome");
-    auth.completeLogin(twice.env, "t");
-    expect(twice.assigned).toEqual(["http://localhost:4104/home"]);
-    const host = at("?redirect=@example.test");
-    auth.completeLogin(host.env, "t");
-    expect(host.assigned).toEqual(["http://localhost:4104@example.test"]);
-  });
+  it.each(["@example.test", ".example.test", ":80", "//example.test", "/\\example.test", "https://example.test", "%252Fhome", "%25E0%25A4%25A"])(
+    "a redirect that is not a path of this site goes to the bare origin: %s",
+    (redirect) => {
+      const { env, assigned } = at(`?redirect=${redirect}`);
+      auth.completeLogin(env, "t");
+      expect(localStorage.getItem("X-CSRF")).toBe("t");
+      expect(assigned).toEqual(["http://localhost:4104"]);
+    },
+  );
 
-  it("Legacy behavior: a malformed escape crashes after the token was saved (PB-Q-user-auth-01)", () => {
-    const { env, assigned } = at("?redirect=%25E0%25A4%25A");
-    expect(() => auth.completeLogin(env, "kept")).toThrow(PanicError);
-    expect(localStorage.getItem("X-CSRF")).toBe("kept");
-    expect(assigned).toEqual([]);
+  it("a stray % in a path stays as it is", () => {
+    const { env, assigned } = at("?redirect=%2Fhome%3Fq%3D100%25");
+    auth.completeLogin(env, "t");
+    expect(assigned).toEqual(["http://localhost:4104/home?q=100%"]);
   });
 });
 

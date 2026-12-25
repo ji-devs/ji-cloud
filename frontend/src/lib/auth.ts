@@ -11,7 +11,7 @@
 import { createSignal, type Accessor } from "solid-js";
 import type { Client, PlanTier, PlanType, Route, SchoolId, SubscriptionStatus, UserId, UserProfile } from "../contract/index";
 import { api } from "./api";
-import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "./crash";
+import { rethrowIfCrash, unwrapJi } from "./crash";
 import { routeToString } from "./routes";
 import { deleteCsrfToken, saveCsrfToken } from "./storage";
 
@@ -151,28 +151,14 @@ export function withUser<T>(f: (user: UserProfile) => T): T | undefined {
 
 // ---------- session flows ----------
 
-/**
- * do_success (entry/user/src/login/actions.rs:56-70): keep the token, then go to `?redirect=` of the current URL
- * on this origin (the bare origin when there is none).
- */
+/** Keeps the token, then goes to `?redirect=` of the current URL when that is a page of this site, else to the home page. */
 export function completeLogin(env: Pick<AuthEnv, "location" | "assign">, csrf: string): void {
   saveCsrfToken(csrf);
   const { origin, search } = env.location();
-  const param = new URLSearchParams(search).get("redirect") ?? "";
-  // Legacy behavior: the value is decoded a second time and a malformed escape is unwrap_ji'd after the token was
-  // saved; the redirect is appended to the origin unchecked (actions.rs:64-69, PB-Q-user-auth-01).
-  const url = unwrapOkJi(decodeOnce(param));
-  env.assign(`${origin}${url}`);
-}
-
-/** js_sys::decode_uri_component: a URIError is the Err. */
-function decodeOnce(value: string): { ok: true; value: string } | { ok: false; error: string } {
-  try {
-    return { ok: true, value: decodeURIComponent(value) };
-  } catch (error) {
-    rethrowIfCrash(error);
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
+  const redirect = new URLSearchParams(search).get("redirect") ?? "";
+  // Only a path: text right behind the origin could otherwise make it another host.
+  const isPath = /^\/(?![/\\])/.test(redirect);
+  env.assign(isPath ? `${origin}${redirect}` : origin);
 }
 
 /** navigate_to_login (utils/src/window.rs:3-18): the login page, coming back to the current path and query. */
