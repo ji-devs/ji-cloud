@@ -3,7 +3,6 @@
 // Consumer: add-unit-value.tsx. Cases: ../unit-editor.test.tsx.
 import type { JSX } from "@solidjs/web";
 import type { AsyncLoader } from "../../../../../../../lib/async-loader";
-import { expectJi } from "../../../../../../../lib/crash";
 import { onCapture } from "../../../../../../../lib/listen";
 import type { UnitEditorState } from "../state";
 
@@ -19,15 +18,10 @@ function parse(text: string): string | undefined {
   return /^(?:https?|wss?|ftp):$/.test(url.protocol) && url.hostname.includes("%") ? undefined : url.href;
 }
 
-/**
- * Url::from_str, with "https://" put before a text without a scheme; undefined for an address that cannot be read.
- * Legacy behavior: a text without a scheme that still is no address, such as an emptied field, crashes the page
- * (frontend/apps/crates/entry/asset/edit/src/edit/course/unit_editor/add_unit_value/add_link/dom.rs:82-87,
- * PB-T108-unit-link-empty-crash).
- */
+/** Url::from_str, with "https://" put before a text without a scheme; undefined for an address that cannot be read. */
 export function readLink(text: string): string | undefined {
   const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(text.replace(/[\t\n\r]/g, ""));
-  return hasScheme ? parse(text) : expectJi(parse(HTTPS + text), "called `Result::unwrap()` on an `Err` value");
+  return parse(hasScheme ? text : HTTPS + text);
 }
 
 export interface AddLinkProps {

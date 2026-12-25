@@ -6,14 +6,23 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AdditionalResource } from "../../../../../../contract/index";
 import { resetPortingDefects } from "../../../../../../lib/crash";
 import { byText, get, unmountAll } from "../../../../../../ui/overlay/testing";
-import { crashingDeps, JIG, jigResponse, module, resourceResponse, settle, uuid, type Server } from "../../testing";
+import { JIG, jigResponse, module, resourceResponse, settle, uuid, type Server } from "../../testing";
 import { byTestId, click, editorWithAsset, has, openPublish, optionOf, publishServer, RESOURCE_TYPE, textsOf, type } from "../testing";
+
+const toasts = vi.hoisted(() => new Array<string>());
+vi.mock("../../../../../../ui/toasts/toasts", async (original) => {
+  const module_ = await original<typeof import("../../../../../../ui/toasts/toasts")>();
+  return { ...module_, error: (msg: string) => toasts.push(msg), toastOnErr: (answer: { ok: boolean }) => { if (!answer.ok) toasts.push("refused"); return answer; } };
+});
 
 const CREATE = "POST /v1/additional-resource/draft";
 const REMOVE = `DELETE /v1/additional-resource/${uuid(40)}/draft`;
 const LINK: AdditionalResource = { id: uuid(40), displayName: "The page", resourceTypeId: RESOURCE_TYPE, link: "https://example.org/a" };
 
-beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => undefined));
+beforeEach(() => {
+  toasts.length = 0;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
 afterEach(async () => {
   unmountAll();
   await settle();
@@ -99,28 +108,39 @@ it("a delete takes the line away once the server agrees", async () => {
   expect(lines()).toEqual([]);
 });
 
-it("a refused delete crashes (PB-Q-asset-edit-46)", async () => {
-  const asset = { jig: jigResponse([module(1, "Cover")], { additionalResources: [LINK] }) };
-  publishServer(asset);
-  const { deps, lastTask } = crashingDeps();
-  await openPublish(editorWithAsset(asset, deps));
-  byTestId("resourceDelete").click();
-  await expect(lastTask()).rejects.toThrow("not yet implemented");
+it("a refused delete is told and leaves the line", async () => {
+  const server = await open([LINK]);
+  server.on(REMOVE, { status: 500 });
+  await click(byTestId("resourceDelete"));
+  expect(toasts).toEqual(["refused"]);
+  expect(lines()).toHaveLength(1);
 });
 
-it("an emptied address crashes (PB-T108-publish-link-empty-crash)", async () => {
+it("a failed upload is told, and the add button comes back", async () => {
+  const server = await open();
+  await click(byTestId("addResource"));
+  await click(byTestId("addFile"));
+  const input = get('[data-component="EditPublishResourceAddFile"] input[type="file"]', HTMLInputElement);
+  Object.defineProperty(input, "files", { value: [new NodeFile(["1"], "a.pdf", { type: "application/pdf" })] });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle();
+  await pickType();
+  server.on("POST /v1/user/me/pdf", { status: 500 });
+  await click(byTestId("resourceSave"));
+  expect(toasts).toEqual(["The file could not be uploaded. Please try again."]);
+  expect(has('[data-component="ProgressBar"]')).toBe(false);
+  expect(has('[data-testid="publish.addResource"]')).toBe(true);
+});
+
+it("an emptied address cannot be saved", async () => {
   await open();
   await click(byTestId("addResource"));
   await click(byTestId("addLink"));
-  const errors: string[] = [];
-  const listen = (event: ErrorEvent): void => {
-    event.preventDefault();
-    errors.push(event.message);
-  };
-  window.addEventListener("error", listen);
+  await pickType();
+  await type("resourceLink", "example.com", "change");
+  expect(byTestId("resourceSave")).toHaveProperty("disabled", false);
   await type("resourceLink", "", "change");
-  window.removeEventListener("error", listen);
-  expect(errors).toHaveLength(1);
+  expect(byTestId("resourceSave")).toHaveProperty("disabled", true);
 });
 
 it("a resource shows its first one only, at the top, and has the add button without any (PB-Q-asset-edit-34)", async () => {
