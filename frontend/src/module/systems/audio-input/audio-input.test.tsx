@@ -6,7 +6,7 @@ import { uploadAudio } from "../../../lib/audio-upload";
 import { createMutable } from "../../../lib/mutable";
 import { stubBrowser } from "../../../ui/overlay/testing";
 import { AudioInput } from "./audio-input";
-import { createAudioInput, type AudioInputOptions } from "./state";
+import { chooseMethod, createAudioInput, type AudioInputOptions } from "./state";
 
 vi.mock("../../../lib/audio-upload");
 const recorder = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), close: vi.fn() }));
@@ -18,6 +18,8 @@ const onDelete = vi.fn();
 
 let dispose: (() => void) | undefined;
 afterEach(() => {
+  // The choice outlives an input.
+  chooseMethod(createAudioInput({}), "Record");
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = "";
@@ -81,7 +83,7 @@ it("asks before the other method replaces the audio, and Add audio opens the fil
   };
   const isChecked = (value: string): boolean => one(`input[value="${value}"]`).matches(":checked");
   press('input[value="upload"]');
-  expect(one("dialog").textContent).toContain("Uploading a file replaces your recording.");
+  expect(one("dialog").textContent).toContain("Uploading a file replaces the audio you have now.");
   dialogButton("Cancel").click();
   await settle();
   expect(onDelete).not.toHaveBeenCalled();
@@ -97,6 +99,11 @@ it("asks before the other method replaces the audio, and Add audio opens the fil
   press('[data-slot="main-action"] button');
   expect(opened).toHaveBeenCalledTimes(1);
   expect(action()).toBe("Add audio");
+  // An editor that makes a new input for the removed audio keeps the choice.
+  dispose?.();
+  mount(null);
+  expect([action(), isChecked("upload")]).toEqual(["Add audio", true]);
+  press('input[value="record"]');
 });
 
 it("changes the method at once when there is no audio to lose", () => {

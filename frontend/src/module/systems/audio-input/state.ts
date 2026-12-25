@@ -42,13 +42,24 @@ export interface AudioInputState {
   isAborterHeld: boolean;
 }
 
+/**
+ * What the teacher chose last. Some editors make a new input when an audio is removed, and choosing the other method
+ * removes it: the new one must start with that choice.
+ */
+let lastChosen: AudioInputAddMethod = "Record";
+
+export function chooseMethod(state: AudioInputState, addMethod: AudioInputAddMethod): void {
+  lastChosen = addMethod;
+  state.addMethod.set(addMethod);
+}
+
 /** AudioInput::new. */
 export function createAudioInput(options: AudioInputOptions): AudioInputState {
   return {
     options,
     onNoMicrophone: options.onNoMicrophone ?? toastError,
     mode: createMutable<AudioInputMode>({ kind: "Empty" }),
-    addMethod: createMutable<AudioInputAddMethod>("Record"),
+    addMethod: createMutable<AudioInputAddMethod>(lastChosen),
     recorder: createAudioRecorder(),
     aborter: new AbortController(),
     isAborterHeld: false,
