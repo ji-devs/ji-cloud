@@ -124,12 +124,11 @@ it("still takes a pasted code while it is open", async () => {
   expect([isOpen(), textOf("h1")]).toEqual([false, "Welcome!"]);
 });
 
-it("keeps the camera on when the page is left with the window open (PB-Q-kids-kidzone-21)", async () => {
+it("turns the camera off when the page is left with the window open", async () => {
   press("Scan my card");
   await forward(5);
   unmountAll();
-  await forward(1000);
-  expect(stop).not.toHaveBeenCalled();
+  expect(stop).toHaveBeenCalled();
 });
 
 it.each([

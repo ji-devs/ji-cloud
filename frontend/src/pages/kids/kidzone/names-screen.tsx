@@ -1,8 +1,5 @@
 // "Find your name": the students of a class (frontend/apps/crates/entry/kids/src/kidzone/dom.rs:137-220).
 // Consumers: kid-zone-page. Cases: kidzone.test.tsx.
-//
-// Legacy behavior: the search stays with the class although its box is drawn empty
-// (frontend/apps/crates/entry/kids/src/kidzone/dom.rs:160-176, PB-Q-kids-kidzone-04).
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { onCapture } from "../../../lib/listen";
@@ -57,7 +54,8 @@ export function NamesScreen(props: NamesScreenProps): JSX.Element {
                 dir="auto"
                 placeholder={STR_SEARCH}
                 aria-label={STR_FIND}
-                ref={(input) => onCapture("input", () => door.search.set(trim(typedText(input)).toLowerCase()))(input)}
+                value={door.search.signal()}
+                ref={(input) => onCapture("input", () => door.search.set(typedText(input)))(input)}
               />
               <Icon name="fa-regular fa-magnifying-glass" />
             </label>
@@ -72,7 +70,7 @@ export function NamesScreen(props: NamesScreenProps): JSX.Element {
 function NameList(props: NamesScreenProps): JSX.Element {
   const { zone, door } = props;
   const { students } = door.class;
-  const found = () => students.map((student, place) => ({ student, place })).filter(({ student }) => student.name.toLowerCase().includes(door.search.signal()));
+  const found = () => students.map((student, place) => ({ student, place })).filter(({ student }) => student.name.toLowerCase().includes(trim(door.search.signal()).toLowerCase()));
   return (
     <Show
       when={found().length > 0}

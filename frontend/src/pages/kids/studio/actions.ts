@@ -7,10 +7,11 @@ import { MODULE_KIND_STR } from "../../../lib/module-kind";
 import { trimText } from "../../../lib/module-body/word-puzzles/domain";
 import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../ui/module-kind/module-kind";
 import { createJig, playJig, saveJig, submitJig } from "../kidzone/api";
+import { spawn } from "../kidzone/spawn";
 import { isCardActivity } from "./cards/state";
-import { newEditor } from "./editor";
+import { newEditor, type Editor } from "./editor";
 import { instructionsOf } from "./instructions";
-import { holdStudio, refuse, type Studio } from "./state";
+import { refuse, type Studio } from "./state";
 
 const STR_LEGACY = "Legacy";
 
@@ -19,16 +20,39 @@ export function displayName(kind: ModuleKind): string {
   return moduleKindText(STR_MODULE_DISPLAY_NAME, MODULE_KIND_STR[kind]) ?? STR_LEGACY;
 }
 
-// Legacy behavior: taking another activity throws away what was made, without a question
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/mod.rs:161, PB-Q-kids-studio-14).
 export function choose(studio: Studio, kind: ModuleKind): void {
   const old = studio.kind.get();
   // The four card activities share what was made so far
   const isSame = old !== null && (old === kind || (isCardActivity(old) && isCardActivity(kind)));
-  if (!isSame) studio.editor.set(newEditor(kind, studio.age));
+  if (isSame) openActivity(studio, kind);
+  else if (old !== null && hasMade(studio, old)) studio.window.set({ type: "Replace", kind });
+  else replaceActivity(studio, kind);
+}
+
+/** Whether the activity is more than it was when it was new. */
+function hasMade(studio: Studio, kind: ModuleKind): boolean {
+  const written = (editor: Editor | null): string => JSON.stringify(editor?.write(kind, null)) ?? "";
+  return written(studio.editor.get()) !== written(newEditor(kind, studio.age));
+}
+
+/** Takes another activity, without what was made in the last one. */
+export function replaceActivity(studio: Studio, kind: ModuleKind): void {
+  studio.window.setNeq(null);
+  studio.editor.set(newEditor(kind, studio.age));
+  studio.changed.setNeq(studio.title.get() !== "" || studio.instructions.get() !== "" || studio.said.audio.get() !== null);
+  openActivity(studio, kind);
+}
+
+function openActivity(studio: Studio, kind: ModuleKind): void {
   studio.kind.set(kind);
   studio.error.set(null);
   studio.step.set("Make");
+}
+
+/** On to telling people what to do. */
+export function next(studio: Studio): void {
+  studio.error.setNeq(null);
+  studio.step.set("Say");
 }
 
 /** The name of a JIG that isn't given one. Numbered, so that no two look the same. */
@@ -86,8 +110,7 @@ async function save(studio: Studio): Promise<JigId | undefined> {
 /** Does one thing at a time, with the buttons off meanwhile. */
 function run(studio: Studio, job: () => Promise<void>): void {
   if (studio.busy.replace(true)) return;
-  void holdStudio(studio, async () => {
-    // After a crash in the job the buttons stay off.
+  spawn(async () => {
     await job();
     studio.busy.set(false);
   });
@@ -103,11 +126,9 @@ export function tryIt(studio: Studio): void {
   });
 }
 
-// Legacy behavior: when this fails on step Choose nothing says so, because that step has no line for it
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/mod.rs:301, PB-Q-kids-studio-01).
 export function saveAndLeave(studio: Studio): void {
   run(studio, async () => {
-    if ((await save(studio)) !== undefined) studio.exits.resume();
+    if ((await save(studio)) !== undefined && !studio.left) studio.exits.resume();
   });
 }
 
@@ -116,6 +137,7 @@ export function showTeacher(studio: Studio): void {
     const id = await save(studio);
     if (id === undefined) return;
     const result = await submitJig(id);
+    if (studio.left) return;
     if (result.ok) studio.exits.resumeAfterShowing();
     else refuse(studio, result.error);
   });

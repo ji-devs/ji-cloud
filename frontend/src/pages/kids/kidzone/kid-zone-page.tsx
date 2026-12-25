@@ -4,7 +4,7 @@
 // Owns: which screen is shown, and the scanner above it. Consumers: pages/kids/router.
 // Cases: kidzone.test.tsx, home.test.tsx, scanner.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { onWindowCapture } from "../../../lib/listen";
+import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { routedOnCleanup } from "../../../lib/routed";
 import { PlayCodeView } from "../play-code/play-code";
 import { StudioPage } from "../studio/studio";
@@ -12,11 +12,20 @@ import styles from "./styles.module.css";
 import { Swap } from "./swap";
 import { closeScanner, leave, resume, start } from "./actions";
 import { CodeScreen } from "./code-screen";
+import { Heading } from "./heading";
 import { HomeScreen } from "./home-screen";
+import { Icon } from "./icon";
+import { Logo } from "./logo";
 import { NamesScreen } from "./names-screen";
 import { PasswordScreen } from "./password-screen";
+import { Said } from "./said";
 import { ScannerDialog } from "./scanner-dialog";
 import { createKidZone, type KidZone, type Screen } from "./state";
+
+const STR_LOADING = "Loading";
+const STR_FAILED = "That didn’t work";
+const STR_FAILED_TEXT = "Check the internet and try again.";
+const STR_TRY_AGAIN = "Try again";
 
 export interface KidZonePageProps {
   /** The code in the address as it is written there, as in a class's QR code; null without one. Read once. */
@@ -46,13 +55,13 @@ function ScreenView(props: { /** Both read once. */ readonly zone: KidZone; read
   const { zone, screen } = props;
   switch (screen.kind) {
     case "Loading":
-      // Legacy behavior: the bar has no name for screen readers
-      // (frontend/apps/crates/entry/kids/src/kidzone/dom.rs:41-44, PB-Q-kids-kidzone-15).
       return (
         <main class={styles["start"]}>
-          <progress />
+          <progress aria-label={STR_LOADING} />
         </main>
       );
+    case "Failed":
+      return <FailedScreen onRetry={() => resume(zone)} />;
     case "Code":
       return <CodeScreen zone={zone} />;
     case "Name":
@@ -66,4 +75,20 @@ function ScreenView(props: { /** Both read once. */ readonly zone: KidZone; read
     case "Play":
       return <PlayCodeView play={screen.play} onClose={() => resume(zone)} />;
   }
+}
+
+function FailedScreen(props: { readonly onRetry: () => void }): JSX.Element {
+  return (
+    <main class={styles["start"]}>
+      <Logo />
+      <Said words={() => `${STR_FAILED}. ${STR_FAILED_TEXT}`}>
+        <Heading>{STR_FAILED}</Heading>
+      </Said>
+      <p>{STR_FAILED_TEXT}</p>
+      <button class={styles["button"]} type="button" ref={onCapture("click", () => props.onRetry())}>
+        <Icon name="fa-solid fa-arrow-rotate-right" />
+        {STR_TRY_AGAIN}
+      </button>
+    </main>
+  );
 }

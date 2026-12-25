@@ -7,7 +7,7 @@ import { onCapture } from "../../../lib/listen";
 import { Heading } from "../kidzone/heading";
 import { Said } from "../kidzone/said";
 import styles from "../kidzone/styles.module.css";
-import { displayName, usualTitle } from "./actions";
+import { displayName, next, usualTitle } from "./actions";
 import { EditorView } from "./editor-view";
 import { ErrorLine } from "./error-line";
 import { change, isReady, type Studio } from "./state";
@@ -48,7 +48,7 @@ export function MakeStep(props: { studio: Studio }): JSX.Element {
       <ErrorLine studio={studio} />
       <div class={styles["actions"]}>
         {/* Leaving the step would leave a recording going */}
-        <button class={styles["button"]} type="button" disabled={!isReady(studio) || studio.recording.signal()} ref={onCapture("click", () => studio.step.set("Say"))}>
+        <button class={styles["button"]} type="button" disabled={!isReady(studio) || studio.recording.signal()} ref={onCapture("click", () => next(studio))}>
           {STR_NEXT}
         </button>
         <p class={styles["tip"]}>{isReady(studio) ? "" : need}</p>

@@ -22,7 +22,6 @@ type Recorded = { request: Request; init: RequestInit; body: string | null };
 function setup(answer: (request: Request) => Promise<Response> | Response, over: Partial<ClientEnv> = {}) {
   const sent: Recorded[] = [];
   const redirect = vi.fn();
-  const expectMessages: string[] = [];
   const env: ClientEnv = {
     apiUrl: API,
     authOverride: undefined,
@@ -32,11 +31,6 @@ function setup(answer: (request: Request) => Promise<Response> | Response, over:
     unwrapOkJi: <T, E>(result: Result<T, E>): T => {
       if (result.ok) return result.value;
       throw new Crash("`unwrap_ji` failed");
-    },
-    expectOkJi: <T, E>(result: Result<T, E>, message: string): T => {
-      if (result.ok) return result.value;
-      expectMessages.push(message);
-      throw new Crash(message);
     },
     panic: (message: string): never => {
       throw new Crash(message);
@@ -49,7 +43,7 @@ function setup(answer: (request: Request) => Promise<Response> | Response, over:
     },
     ...over,
   };
-  return { client: createClient(env), sent, redirect, expectMessages, env };
+  return { client: createClient(env), sent, redirect, env };
 }
 
 const json = (status: number, value: unknown) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
@@ -212,8 +206,8 @@ describe("responses (res_to_json, error_response_to_err)", () => {
 
   it("an empty 204 for a non-`()` result is Parse (VerifyEmail, flag emptySuccessBody)", async () => {
     const { client } = setup(() => text(204, ""));
-    const answer = await client.noAuthWithCredentialsStatus("user.VerifyEmail", {}, { verify: { token: "t" } } as never).catch((e: unknown) => e);
-    expect(answer).toBeInstanceOf(Crash);
+    const answer = await client.noAuthWithCredentialsStatus("user.VerifyEmail", {}, { verify: { token: "t" } } as never);
+    expect(answer).toEqual({ result: { ok: false, error: { kind: "Parse" } }, status: 204 });
   });
 
   it("error bodies decode as ApiError<E> or fail with Parse, as serde's untagged enum did (PB-AUD-013)", async () => {
@@ -288,11 +282,10 @@ describe("status side effects and failures", () => {
     expect(await setup(offline).client.withBasicToken("a", "b", "session.Create", {})).toEqual({ ok: false, error: { kind: "Connection" } });
   });
 
-  it("login helpers expect_ji an unreadable success body", async () => {
-    const { client, expectMessages } = setup(() => text(200, "not json"));
-    await expect(client.noAuthWithCredentials("session.Create", {})).rejects.toBeInstanceOf(Crash);
-    await expect(client.withBasicToken("a", "b", "session.Create", {})).rejects.toBeInstanceOf(Crash);
-    expect(expectMessages).toEqual(["couldn't deserialize ok in fetch", "couldn't deserialize ok in fetch"]);
+  it("login helpers fail on an unreadable success body", async () => {
+    const { client } = setup(() => text(200, "not json"));
+    expect(await client.noAuthWithCredentials("session.Create", {})).toEqual({ ok: false, error: { kind: "Parse" } });
+    expect(await client.withBasicToken("a", "b", "session.Create", {})).toEqual({ ok: false, error: { kind: "Parse" } });
   });
 
   it("abort: the token path reports Aborted; the CSRF path ignores the signal (PB-Q-_shared-chrome-10)", async () => {

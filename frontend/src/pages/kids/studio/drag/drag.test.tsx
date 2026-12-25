@@ -56,9 +56,9 @@ it("puts things on the picture, moves them and takes them away", async () => {
   press("Remove the one I chose");
   expect(positions("thing")).toEqual(["30% 28%"]);
   expect(hasButton("Remove the one I chose")).toBe(false);
-  // PB-Q-kids-studio-11: by the number of things
+  // The first free place
   await takePictureBy("Add a thing");
-  expect(positions("thing")[1]).toBe("30% 30%");
+  expect(positions("thing")[1]).toBe("17% 30%");
   for (let count = 2; count < 6; count++) await takePictureBy("Add a thing");
   expect(things()).toHaveLength(6);
   expect(hasButton("Add a thing")).toBe(false);

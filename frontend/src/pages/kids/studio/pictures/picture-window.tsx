@@ -6,7 +6,7 @@ import { For, Show } from "solid-js";
 import type { Image } from "../../../../contract/index";
 import { onCapture } from "../../../../lib/listen";
 import { moduleImageUrl } from "../../../../lib/path";
-import { routedOnSettled } from "../../../../lib/routed";
+import { routedOnCleanup, routedOnSettled } from "../../../../lib/routed";
 import { typedText } from "../../../../ui/kidzone/typed-text";
 import { Icon } from "../../kidzone/icon";
 import { Said } from "../../kidzone/said";
@@ -45,6 +45,8 @@ export function PictureWindow(props: PictureWindowProps): JSX.Element {
     onCapture("input", () => picker.words.set(typedText(input)))(input);
   };
   routedOnSettled(() => dialog?.showModal());
+  // Closing it, not only removing it, puts the focus back where it was.
+  routedOnCleanup(() => dialog?.close());
   return (
     <dialog class={[styles["window"], styles["picker"]]} aria-labelledby="window-title" ref={[(element) => (dialog = element), onCapture("cancel", close)]}>
       <Said words={() => STR_SPOKEN}>

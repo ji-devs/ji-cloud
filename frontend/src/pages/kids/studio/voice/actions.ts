@@ -5,8 +5,9 @@ import { rethrowIfCrash } from "../../../../lib/crash";
 import { createAudioRecorder, type AudioRecorder } from "../../../../module/systems/audio-input/recorder";
 import { stopSpeech } from "../../kidzone/aloud";
 import { uploadRecording } from "../../kidzone/api";
+import { spawn } from "../../kidzone/spawn";
 import type { Audio } from "../../../../contract/index";
-import { change, holdStudio, type Studio } from "../state";
+import { change, type Studio } from "../state";
 import type { Voice } from "./state";
 
 /** Longest recording (voice.rs:21) */
@@ -23,15 +24,27 @@ function recorderOf(studio: Studio): AudioRecorder {
 
 const second = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000));
 
-// Legacy behavior: a recording that plays elsewhere on the screen goes on, and into this one
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/voice.rs:96, PB-Q-kids-studio-13).
+/** Plays the recording. One at a time: another one stops. */
+export function play(voice: Voice, studio: Studio): void {
+  stopPlaying(studio);
+  studio.playing = voice;
+  voice.doing.set("Playing");
+}
+
+export function stopPlaying(studio: Studio): void {
+  const { playing } = studio;
+  studio.playing = null;
+  if (playing?.doing.get() === "Playing") playing.doing.set("Nothing");
+}
+
 export function startRecording(voice: Voice, studio: Studio): void {
   if (studio.recording.replace(true)) return;
   studio.error.set(null);
   // Or it would be in the recording
   stopSpeech();
+  stopPlaying(studio);
   voice.doing.set("Starting");
-  void holdStudio(studio, async () => {
+  spawn(async () => {
     if (!(await didStart(studio))) {
       voice.doing.set("Nothing");
       studio.recording.set(false);
@@ -43,7 +56,7 @@ export function startRecording(voice: Voice, studio: Studio): void {
     voice.doing.set("Recording");
     while (voice.seconds.get() < SECONDS) {
       await second();
-      if (voice.stopped !== stopped) return;
+      if (voice.stopped !== stopped || studio.left) return;
       voice.seconds.set(voice.seconds.get() + 1);
     }
     stopRecording(voice, studio);
@@ -63,7 +76,7 @@ async function didStart(studio: Studio): Promise<boolean> {
 export function stopRecording(voice: Voice, studio: Studio): void {
   if (voice.doing.replace("Saving") !== "Recording") return;
   voice.stopped += 1;
-  void holdStudio(studio, async () => {
+  spawn(async () => {
     const audio = await saveRecording(studio);
     if (audio === undefined) {
       studio.error.set(STR_NOT_SAVED);
@@ -93,7 +106,7 @@ export function deleteRecording(voice: Voice, studio: Studio): void {
   change(studio);
 }
 
-export function failPlaying(voice: Voice, studio: Studio): void {
-  voice.doing.set("Nothing");
+export function failPlaying(studio: Studio): void {
+  stopPlaying(studio);
   studio.error.set(STR_NOT_PLAYED);
 }
