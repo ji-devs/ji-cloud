@@ -37,15 +37,23 @@ export function setDefaultPairs(base: Base): void {
   base.extra.settings.pairsToDisplay.setNeq(Math.max(MIN_LIST_WORDS, Math.min(MAX_LIST_WORDS, base.pairs.get().length)));
 }
 
-export function toggleUseDefaultPairs(base: Base): void {
-  const { showAllPairs, pairsToDisplay } = base.extra.settings;
-  const showAll = !showAllPairs.get();
-  showAllPairs.setNeq(showAll);
-  if (showAll) setDefaultPairs(base);
+export function showAll(base: Base): void {
+  const { showAllPairs } = base.extra.settings;
+  if (showAllPairs.get()) return;
+  showAllPairs.set(true);
+  setDefaultPairs(base);
   pushSettings(base, (settings) => {
-    settings.pairs_to_display = showAll ? null : pairsToDisplay.get();
+    settings.pairs_to_display = null;
   });
   refreshPerPlay(base);
+}
+
+/** Saves the number that the button shows. */
+export function showSome(base: Base): void {
+  const { showAllPairs, pairsToDisplay } = base.extra.settings;
+  if (!showAllPairs.get()) return;
+  setDefaultPairs(base);
+  setPairsToDisplay(base, pairsToDisplay.get());
 }
 
 /** Returns whether the teacher asked for more pairs than a play can show and there are that many. */
@@ -54,7 +62,7 @@ export function setPairsToDisplay(base: Base, value: number): boolean {
   const wanted = clampPerPlay(base, value);
   const count = base.pairs.get().length;
   const isMoreThanMax = wanted > MAX_LIST_WORDS && count > MAX_LIST_WORDS;
-  // Legacy behavior: settings/sidebar/actions.rs:76-101 (PB-Q-memory-29): with fewer than two pairs the number is 2.
+  // Legacy behavior: settings/sidebar/actions.rs:76-101 (PB-Q-memory-34): with fewer than two pairs the number is 2.
   const pairs = Math.max(MIN_LIST_WORDS, Math.min(MAX_LIST_WORDS, wanted, count));
   showAllPairs.setNeq(false);
   pairsToDisplay.setNeq(pairs);

@@ -136,7 +136,8 @@ function OtherMain<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Secti
   let isSent = false;
   onWindowCapture("message", (event) => {
     if (isSent || event.source !== frame.contentWindow) return;
-    if (readIframeMessage("editor-preview-ready", event) === undefined) {
+    // Any object can be read as the empty "ready", also what the player says of its own accord, such as a key press.
+    if (readIframeMessage("editor-preview-ready", event) === undefined || Object.keys(event.data.data).length > 0) {
       logInfo("hmmm got other iframe message...");
       return;
     }

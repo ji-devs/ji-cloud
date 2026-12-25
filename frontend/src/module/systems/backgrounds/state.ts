@@ -1,4 +1,4 @@
-// The two layers over the theme's picture while a board is edited.
+// The two layers of a background, the first in place of the theme's picture, while a board is edited.
 //
 // Owns: components/src/backgrounds/state.rs. Consumers: ./actions.ts, ./backgrounds.tsx, the design kinds' bases and
 // their background dialog. Cases: backgrounds.test.tsx.
