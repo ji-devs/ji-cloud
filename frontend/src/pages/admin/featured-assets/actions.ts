@@ -29,13 +29,14 @@ interface Found {
   readonly total: number;
 }
 
+/** Without the account: everybody sees the list, so only what everybody can find belongs in it. */
 async function find(state: FeaturedState, run: Run, client: Client): Promise<Found | null> {
   const query = { ...state.searched.query, page: state.nextPage.get() };
   if (state.kind === "Jigs") {
-    const answer = toastOnErr(await run(client.withAuth("jig.Search", {}, query)));
+    const answer = toastOnErr(await run(client.noAuth("jig.Search", {}, query)));
     return answer.ok ? { assets: answer.value.jigs.map((jig) => ({ jig })), total: answer.value.totalJigCount } : null;
   }
-  const answer = toastOnErr(await run(client.withAuth("playlist.Search", {}, query)));
+  const answer = toastOnErr(await run(client.noAuth("playlist.Search", {}, query)));
   return answer.ok ? { assets: answer.value.playlists.map((playlist) => ({ playlist })), total: answer.value.totalPlaylistCount } : null;
 }
 
@@ -88,18 +89,21 @@ function updateFeatured(state: FeaturedState): void {
   if (saves.isRunning) return;
   saves.isRunning = true;
   spawn(async (run, client) => {
-    while (saves.isBehind) {
-      saves.isBehind = false;
-      const assets = state.featuredAssets.get();
-      const ids = assets.map(featuredId);
-      const answer = await run(state.kind === "Jigs" ? client.withAuth("jig.FeaturedUpdate", {}, { jigs: ids }) : client.withAuth("playlist.FeaturedUpdate", {}, { playlists: ids }));
-      if (answer.ok) saves.saved = assets;
-      else if (!saves.isBehind) {
-        state.featuredAssets.set(saves.saved);
-        error(STR_NOT_SAVED);
+    try {
+      while (saves.isBehind) {
+        saves.isBehind = false;
+        const assets = state.featuredAssets.get();
+        const ids = assets.map(featuredId);
+        const answer = await run(state.kind === "Jigs" ? client.withAuth("jig.FeaturedUpdate", {}, { jigs: ids }) : client.withAuth("playlist.FeaturedUpdate", {}, { playlists: ids }));
+        if (answer.ok) saves.saved = assets;
+        else if (!saves.isBehind) {
+          state.featuredAssets.set(saves.saved);
+          error(STR_NOT_SAVED);
+        }
       }
+    } finally {
+      saves.isRunning = false;
     }
-    saves.isRunning = false;
   });
 }
 

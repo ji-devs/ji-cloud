@@ -157,6 +157,17 @@ it("changes the privacy alone, and publishes it", async () => {
   expect(cell(1, "Last published").textContent).toBe(formatDay(new Date().toISOString()));
 });
 
+it("takes the privacy out of the draft again when it could not be published", async () => {
+  await openJigs();
+  answerSaves();
+  server.answers[`PUT ${JIG}/draft/publish`] = new Answer(500, null);
+  const select = get("select", HTMLSelectElement, cell(1, "Privacy"));
+  const before = select.value;
+  await choose(select, "Unlisted");
+  expect(takeSent(server).map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([`PATCH ${JIG}`, `PUT ${JIG}/draft/publish`, `PATCH ${JIG}`]);
+  expect([get("select", HTMLSelectElement, cell(1, "Privacy")).value, toastTexts().at(-1)]).toEqual([before, expect.stringContaining("couldn’t be saved")]);
+});
+
 it("turns a change back that could not be saved, and saves one after the other", async () => {
   await openJigs();
   await press(titled("Visible"));

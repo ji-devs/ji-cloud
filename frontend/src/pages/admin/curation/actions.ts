@@ -98,11 +98,17 @@ export function changeAdminData<A extends EditableAsset, O extends string, T>(st
 
 /** The privacy is part of the draft, which has to be published. The table has the live texts, so nothing else is sent. */
 export function changePrivacy<A extends EditableAsset, O extends string>(state: CurationState<A, O>, asset: A, value: ReturnType<A["privacyLevel"]["get"]>): void {
+  const before = asset.privacyLevel.get();
   change(state, asset.privacyLevel, value, async () => {
     const saved = await state.kind.savePrivacy(api, asset);
     if (!saved.ok) return saved;
     const published = await state.kind.publish(api, asset);
     if (published.ok) asset.publishedAt.set(new Date().toISOString());
+    else if (asset.privacyLevel.get() === value) {
+      // Otherwise the author's next publish would bring it out after all.
+      asset.privacyLevel.set(before);
+      await state.kind.savePrivacy(api, asset);
+    }
     return published;
   });
 }
