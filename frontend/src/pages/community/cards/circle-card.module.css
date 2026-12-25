@@ -47,7 +47,19 @@
   height: 8px;
   border-top-right-radius: 8px;
   border-top-left-radius: 8px;
+  background-color: var(--light-blue-3);
+}
+.colorIndicator[data-mine] {
   background-color: var(--green-4);
+}
+.admin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dark-gray-6);
 }
 .name {
   margin: 0;

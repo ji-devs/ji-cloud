@@ -38,6 +38,9 @@
   display: grid;
   height: 188px;
 }
+.progress {
+  grid-column: 1 / -1;
+}
 .submit {
   grid-area: submit;
   justify-self: center;

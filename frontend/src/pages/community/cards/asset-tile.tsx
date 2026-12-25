@@ -9,16 +9,14 @@ import { AssetCard } from "../../../ui/asset-card/asset-card";
 
 export interface AssetTileProps {
   asset: Asset;
-  /** A click anywhere on the card, also on the author's link. */
-  onClick: () => void;
+  /** A click anywhere on the card, also on the author's link. Without it the card is not one to click. */
+  onClick?: (() => void) | undefined;
 }
 
 export function AssetTile(props: AssetTileProps): JSX.Element {
   return (
-    <div data-component="AssetTile" style={{ cursor: "pointer" }} ref={onCapture("click", () => props.onClick())}>
-      {/* Legacy behavior: this bundle does not define the element of the ages, so the card has an empty box in their place
-          (elements/src/_bundles/community/imports.ts:1-27, PB-Q-community-56). */}
-      <AssetCard asset={props.asset} bottomIndicator="Author" dense emptyAges />
+    <div data-component="AssetTile" style={{ cursor: props.onClick === undefined ? "default" : "pointer" }} ref={onCapture("click", () => props.onClick?.())}>
+      <AssetCard asset={props.asset} bottomIndicator="Author" dense />
     </div>
   );
 }

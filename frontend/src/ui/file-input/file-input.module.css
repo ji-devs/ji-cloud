@@ -23,6 +23,10 @@
   justify-items: center;
 }
 
+.input[data-dragged] {
+  background-color: var(--light-blue-3);
+}
+
 .input.error {
   border-color: var(--red-alert);
 }

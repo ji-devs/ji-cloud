@@ -31,12 +31,15 @@
   }
 }
 
-/* Legacy behavior: Chromium and WebKit keep the up and down buttons and their room beside the number; the rules against them
-   do not reach the box (members_list/dom.rs:77-87, PB-Q-community-59). */
 .box {
   font: inherit;
   color: inherit;
   width: 30px;
   text-align: right;
-  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.box::-webkit-inner-spin-button,
+.box::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }

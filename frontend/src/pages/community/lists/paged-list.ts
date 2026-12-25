@@ -18,8 +18,6 @@ export interface Paging {
 export interface PagedListOptions<T> {
   /** One page and the number of all items. */
   readonly browse: (paging: Paging, run: Run, client: Client) => Promise<{ readonly items: readonly T[]; readonly total: number }>;
-  /** Shows the progress bar again while another page loads. */
-  readonly clearsWhileLoading: boolean;
 }
 
 export interface PagedList<T> {
@@ -32,6 +30,8 @@ export interface PagedList<T> {
   readonly totalCount: Mutable<number | null>;
   /** Loads the active page. */
   load(): void;
+  /** Puts a new item first. */
+  add(item: T): void;
 }
 
 /** page_count: in f32, as the Rust computes it. */
@@ -47,21 +47,23 @@ export function createPagedList<T>(options: PagedListOptions<T>): PagedList<T> {
   const totalCount = createMutable<number | null>(null);
   // The page shown last, to go back to when another one can't load.
   let loaded: { readonly page: number; readonly items: readonly T[] } | undefined;
+  const setTotal = (total: number): void => {
+    totalPages.set(pageCount(total, ITEMS_PER_PAGE));
+    totalCount.set(total);
+  };
   return {
     items,
     activePage,
     totalPages,
     totalCount,
     load: () => {
-      if (options.clearsWhileLoading) items.set(null);
+      items.set(null);
       const page = activePage.get();
       const browse: LoaderTask = async (run, client) => {
-        // Legacy behavior: page 0 asks for page 4294967295, u32 arithmetic (members_list/dom.rs:95-103, PB-Q-community-15).
-        const answer = await options.browse({ page: (page - 1) >>> 0, pageLimit: ITEMS_PER_PAGE }, run, client);
+        const answer = await options.browse({ page: page - 1, pageLimit: ITEMS_PER_PAGE }, run, client);
         loaded = { page, items: answer.items };
         items.set(answer.items);
-        totalPages.set(pageCount(answer.total, ITEMS_PER_PAGE));
-        totalCount.set(answer.total);
+        setTotal(answer.total);
       };
       const last = loaded;
       if (last === undefined) loader.load(loading(browse));
@@ -72,6 +74,15 @@ export function createPagedList<T>(options: PagedListOptions<T>): PagedList<T> {
             items.set(last.items);
           }),
         );
+    },
+    add: (item) => {
+      const shown = items.get();
+      // While a page loads, that page brings it.
+      if (shown === null) return;
+      const more = [item, ...shown].slice(0, ITEMS_PER_PAGE);
+      loaded = { page: activePage.get(), items: more };
+      items.set(more);
+      setTotal((totalCount.get() ?? 0) + 1);
     },
   };
 }

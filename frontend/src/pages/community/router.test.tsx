@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { goToUrl } from "../../lib/routes";
+import { setUser } from "../../lib/user";
 import { click, get, mount, unmountAll } from "../../ui/overlay/testing";
 import { pageFailure } from "./request-failed";
 import { CommunityRouter } from "./router";
@@ -28,7 +29,7 @@ beforeEach(() => {
 });
 afterEach(unmountAll);
 
-it("shows the page of each URL, and which part of the navigation it belongs to (PB-Q-community-02, -54)", async () => {
+it("shows the page of each URL, and which part of the navigation it belongs to", async () => {
   await signIn(makeProfile());
   open("/community");
   mount(() => <CommunityRouter />);
@@ -43,12 +44,12 @@ it("shows the page of each URL, and which part of the navigation it belongs to (
     [`member ${ME}`, "UOMy profile"],
     ["circles", "Circles"],
     [`circle ${CIRCLE}`, "Circles"],
-    ["courses"],
+    ["courses", "Courses"],
     [undefined],
   ]);
 });
 
-it("searches by the button and by Enter; the box is empty on other pages (PB-Q-community-04)", async () => {
+it("searches by the button and by Enter; the box is empty on other pages, and an empty search is none", async () => {
   await signIn(makeProfile());
   open("/community/search?q=torah");
   mount(() => <CommunityRouter />);
@@ -58,11 +59,11 @@ it("searches by the button and by Enter; the box is empty on other pages (PB-Q-c
   type(box(), "hebrew");
   click(get('[data-slot="search-button"]', HTMLElement));
   expect(page()).toBe("search hebrew");
-  type(box(), "");
+  type(box(), " ");
   const submit = new Event("submit", { cancelable: true });
   get("form", HTMLFormElement).dispatchEvent(submit);
   flush();
-  expect([submit.defaultPrevented, page()]).toEqual([true, "search "]);
+  expect([submit.defaultPrevented, page()]).toEqual([true, "search hebrew"]);
 });
 
 it("sends a visitor's My profile to the login page", async () => {
@@ -84,4 +85,27 @@ it("offers to try again when a page could not load, and forgets it on the next p
   flush();
   open("/community/circles");
   expect(page()).toBe("circles");
+});
+
+it("opens the page anew at a link to it, without a step in the history", async () => {
+  await signIn(makeProfile());
+  open("/community/members");
+  mount(() => <CommunityRouter />);
+  const before = document.querySelector("b");
+  const length = window.history.length;
+  const link = [...document.querySelectorAll<HTMLElement>('[data-component="CommunityNavItem"] a')].find((each) => textOf(each) === "Members");
+  if (link === undefined) throw new Error("no link");
+  click(link);
+  expect([page(), document.querySelector("b") === before, window.history.length]).toEqual(["members", false, length]);
+});
+
+it("shows a new picture of the user in the menu at once", async () => {
+  await signIn(makeProfile());
+  open("/community");
+  mount(() => <CommunityRouter />);
+  const picture = (): Element | null => document.querySelector('[data-component="CommunityNavItem"] img');
+  expect(picture()).toBeNull();
+  setUser(makeProfile({ profile_image: MIRA }));
+  flush();
+  expect(picture()).not.toBeNull();
 });

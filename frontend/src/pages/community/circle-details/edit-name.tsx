@@ -23,7 +23,6 @@ export interface EditCircleProps {
   onClose: () => void;
 }
 
-// Legacy behavior: an empty name can be saved (circle_details/edit_name/dom.rs:52-60, PB-Q-community-50).
 export function EditName(props: EditCircleProps): JSX.Element {
   const { circle } = props;
   const displayName = createMutable(circle.displayName);
@@ -35,7 +34,7 @@ export function EditName(props: EditCircleProps): JSX.Element {
       body={
         <div data-slot="body">
           <div class={styles["body"]}>
-            <InputWrapper host={{ class: styles["line"] }}>
+            <InputWrapper label={STR_NAME_PLACEHOLDER} host={{ class: styles["line"] }}>
               <input
                 placeholder={STR_NAME_PLACEHOLDER}
                 dir="auto"
@@ -43,7 +42,7 @@ export function EditName(props: EditCircleProps): JSX.Element {
                 ref={(element) => onCapture("input", () => displayName.set(element.value))(element)}
               />
             </InputWrapper>
-            <ButtonRect disabled={props.isSaving} host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, displayName: displayName.get() })) }}>{STR_SAVE}</ButtonRect>
+            <ButtonRect disabled={props.isSaving || displayName.signal().trim() === ""} host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, displayName: displayName.get().trim() })) }}>{STR_SAVE}</ButtonRect>
           </div>
         </div>
       }

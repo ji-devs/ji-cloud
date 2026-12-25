@@ -60,8 +60,6 @@ export interface AssetCardProps {
   readonly menu?: JSX.Element;
   /** A badge in the card's middle indicator, for JIGs (which have none of their own). */
   readonly jigBadge?: string;
-  /** Leaves the place of the ages empty, though it still waits for the metadata. Default false. */
-  readonly emptyAges?: boolean;
   /** AssetCardConfig.slot is `host={{ "data-slot": "..." }}`. */
   readonly host?: HostProps;
 }
@@ -113,7 +111,7 @@ export function AssetCard(props: AssetCardProps): JSX.Element {
         </div>
         <div class={styles["agesLanguage"]}>
           <Show when={!("course" in props.asset)}>
-            <Ages asset={props.asset} empty={props.emptyAges === true} />
+            <Ages asset={props.asset} />
           </Show>
           <div class={styles["language"]}>
             <FaIcon icon="fa-light fa-globe" /> <span>{assetLanguage(props.asset)}</span>
@@ -176,7 +174,7 @@ function MiddleIndicator(props: { asset: Asset; jigBadge: string | undefined }):
   );
 }
 
-function Ages(props: { asset: Asset; empty: boolean }): JSX.Element {
+function Ages(props: { asset: Asset }): JSX.Element {
   const [ages, setAges] = createSignal<readonly AgeRangeMeta[] | undefined>(undefined);
   routedOnSettled(() => {
     void getAgeRanges().then((ranges) => setAges(ranges));
@@ -184,7 +182,6 @@ function Ages(props: { asset: Asset; empty: boolean }): JSX.Element {
   return (
     <Show when={ages()}>
       {(ranges) => {
-        if (props.empty) return <span data-slot="ages" />;
         const range = () => ageRange(ranges(), assetAgeRanges(props.asset));
         return <AgeRange icon="entry/jig/play/sidebar/age.svg" from={range()[0]} to={range()[1]} host={{ "data-slot": "ages" }} />;
       }}

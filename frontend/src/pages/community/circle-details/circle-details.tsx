@@ -5,7 +5,6 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { Circle, CircleId, PublicUser, UserId } from "../../../contract/index";
-import { writeText } from "../../../lib/clipboard";
 import { unwrapJi } from "../../../lib/crash";
 import { onCapture } from "../../../lib/listen";
 import { emitted, routedMemo } from "../../../lib/routed";
@@ -17,11 +16,13 @@ import { ImgJi } from "../../../ui/img-ji/img-ji";
 import { MenuKebab } from "../../../ui/menu-kebab/menu-kebab";
 import { MenuLine } from "../../../ui/menu-line/menu-line";
 import { ModalDialog } from "../../../ui/modal-dialog/modal-dialog";
+import { copyWithToast } from "../../../ui/toasts/copy";
 import { MemberCard } from "../cards/member-card";
 import { EditImage } from "../edit-image";
 import type { CommunityState } from "../state";
 import { PerEmission } from "../per-emission";
 import { deleteCircle, joinCircle, leaveCircle, loadData, removeMember, saveCircleChanges } from "./actions";
+import { SeeMore } from "../see-more";
 import styles from "./circle-details.module.css";
 import { EditAbout } from "./edit-about";
 import { EditName } from "./edit-name";
@@ -34,6 +35,9 @@ const STR_DELETE_CIRCLE = "Delete circle";
 const STR_JOIN = "Join";
 const STR_ABOUT = "About";
 const STR_MEMBERS = "Members";
+const STR_EDIT_ABOUT = "Edit the description";
+const STR_EDIT_IMAGE = "Change the picture";
+const STR_EDIT_NAME = "Edit the name";
 
 export interface CircleDetailsProps {
   community: CommunityState;
@@ -57,8 +61,7 @@ export function CircleDetails(props: CircleDetailsProps): JSX.Element {
                 <div class={styles["sectionHeader"]}>
                   <h3 class={styles["sectionTitle"]}>{STR_ABOUT}</h3>
                   <Show when={isAdmin}>
-                    {/* The button's text "about" is not shown: it has only an icon. */}
-                    <EditButton state={state} popup="About" />
+                    <EditButton state={state} popup="About" label={STR_EDIT_ABOUT} />
                   </Show>
                 </div>
                 <p class={styles["description"]} dir="auto">
@@ -68,8 +71,9 @@ export function CircleDetails(props: CircleDetailsProps): JSX.Element {
               <section class={[styles["section"], styles["members"]]}>
                 <h3 class={[styles["sectionTitle"], styles["membersTitle"]]}>{STR_MEMBERS}</h3>
                 <div class={styles["cards"]}>
-                  <For each={state.members.signal()}>{(member) => <Member state={state} member={member} circle={circle} isAdmin={isAdmin} currentUserId={getUserId()} />}</For>
+                  <For each={state.members.shown.signal()?.items}>{(member) => <Member state={state} member={member} circle={circle} isAdmin={isAdmin} currentUserId={getUserId()} />}</For>
                 </div>
+                <SeeMore listing={state.members} class={styles["seeMore"]} />
               </section>
             </>
           );
@@ -86,33 +90,28 @@ export function CircleDetails(props: CircleDetailsProps): JSX.Element {
   );
 }
 
-function EditButton(props: { state: CircleDetailsState; popup: ActivePopup; class?: string | undefined }): JSX.Element {
-  return <FaButton icon="fa-light fa-pen" host={{ class: props.class, dir: props.popup === "About" ? "auto" : undefined, ref: onCapture("click", () => props.state.activePopup.set(props.popup)) }} />;
+function EditButton(props: { state: CircleDetailsState; popup: ActivePopup; label: string; class?: string | undefined }): JSX.Element {
+  return <FaButton icon="fa-light fa-pen" label={props.label} host={{ class: props.class, dir: props.popup === "About" ? "auto" : undefined, ref: onCapture("click", () => props.state.activePopup.set(props.popup)) }} />;
 }
 
 function Header(props: { state: CircleDetailsState; circle: Circle; isAdmin: boolean }): JSX.Element {
   const { circle, state } = props;
-  // Legacy behavior: the button never says again what it does (circle_details/dom.rs:121-134, PB-Q-community-47).
-  const copyUrl = (): void => {
-    writeText(window.location.href);
-    state.urlCopied.set(true);
-  };
   return (
     <div class={styles["header"]}>
       <ImgJi lib="user" id={circle.image} host={{ class: styles["image"] }} />
       <Show when={props.isAdmin}>
-        <EditButton state={state} popup="Image" class={styles["editImage"]} />
+        <EditButton state={state} popup="Image" label={STR_EDIT_IMAGE} class={styles["editImage"]} />
       </Show>
       <div class={styles["name"]}>
         <h1 class={styles["title"]}>{circle.displayName}</h1>
         <Show when={props.isAdmin}>
-          <EditButton state={state} popup="Name" />
+          <EditButton state={state} popup="Name" label={STR_EDIT_NAME} />
         </Show>
       </div>
       <hr class={styles["line"]} />
       <div class={styles["actions"]}>
-        <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", copyUrl) }}>
-          {state.urlCopied.signal() ? STR_COPIED : STR_INVITE}
+        <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => void copyWithToast(window.location.href, STR_COPIED)) }}>
+          {STR_INVITE}
         </ButtonRect>
         <Show when={props.isAdmin} fallback={<Membership state={state} />}>
           <ButtonRect kind="outline" color="red" host={{ ref: onCapture("click", () => deleteCircle(state)) }}>

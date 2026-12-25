@@ -40,7 +40,7 @@ export function DraggedAsset(props: DraggedAssetProps): JSX.Element {
         transform: drag.transformSignal(),
       }}
     >
-      <AssetCard asset={drag.data} bottomIndicator="Author" dense emptyAges />
+      <AssetCard asset={drag.data} bottomIndicator="Author" dense />
     </div>
   );
 }

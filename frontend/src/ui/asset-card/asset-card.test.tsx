@@ -101,17 +101,13 @@ it("counts a playlist's items as units and names a resource's type once the meta
   expect(slot(card, "middle-indicator")[0]?.textContent).toBe("Lesson plan");
 });
 
-it("shows the ages with their icon, or their empty place, once the metadata is in", async () => {
-  for (const emptyAges of [false, true]) {
-    const card = show({ jig: { ...JIG, jigData: { ...JIG.jigData, ageRanges: [] } } }, { emptyAges });
-    expect(slot(card, "ages")).toHaveLength(0);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    flush();
-    expect(slot(card, "ages")).toHaveLength(1);
-    expect([slot(card, "ages")[0]?.textContent.trim(), card.querySelectorAll('[data-slot="ages"] img').length]).toEqual(emptyAges ? ["", 0] : ["All Ages", 1]);
-    dispose?.();
-    document.body.innerHTML = "";
-  }
+it("shows the ages with their icon once the metadata is in", async () => {
+  const card = show({ jig: { ...JIG, jigData: { ...JIG.jigData, ageRanges: [] } } });
+  expect(slot(card, "ages")).toHaveLength(0);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flush();
+  expect(slot(card, "ages")).toHaveLength(1);
+  expect([slot(card, "ages")[0]?.textContent.trim(), card.querySelectorAll('[data-slot="ages"] img').length]).toEqual(["All Ages", 1]);
 });
 
 it("has a middle indicator for a JIG only with a badge", () => {

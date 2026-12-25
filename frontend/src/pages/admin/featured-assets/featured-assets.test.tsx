@@ -145,8 +145,7 @@ it("adds a page of results with See more, until all are there", async () => {
   await press(buttonOf("See more"));
   expect(new URLSearchParams(server.sent[0]?.split("?")[1]).get("page")).toBe("1");
   expect(cards()).toHaveLength(3);
-  // PB-Q-admin-curation-64
-  expect(cards().map((card) => card.querySelector('[data-slot="ages"]')?.childElementCount)).toEqual([0, 0, 0]);
+  expect(cards().map((card) => card.querySelector('[data-slot="ages"]')?.textContent.trim())).toEqual(["All Ages", "All Ages", "All Ages"]);
   expect(() => buttonOf("See more")).toThrow();
 });
 

@@ -28,6 +28,8 @@
   grid-column: 1;
   align-self: start;
   justify-self: end;
+  /* Above the box of the round picture. */
+  z-index: 1;
 }
 .name {
   font-size: 40px;
@@ -147,6 +149,14 @@
   font-size: 14px;
   color: #383838;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.itemText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seeMore {
+  align-self: center;
 }
 .itemsContainer {
   display: grid;

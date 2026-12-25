@@ -10,7 +10,7 @@ vi.mock("../../../ui/toasts/toasts", () => ({ error: toastError }));
 const fake = vi.hoisted((): FakeClient => ({ calls: [], answers: {} }));
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(fake));
 vi.mock("../../../ui/player-popup/player-popup", () => ({ PlayerPopup: (props: { assetId: object; playerOptions?: object }) => <i>{JSON.stringify([props.assetId, props.playerOptions])}</i> }));
-vi.mock("../cards/asset-tile", () => ({ AssetTile: (props: { asset: object; onClick: () => void }) => <b onClick={() => props.onClick()}>{Object.keys(props.asset)[0]}</b> }));
+vi.mock("../cards/asset-tile", () => ({ AssetTile: (props: { asset: object; onClick?: () => void }) => <b onClick={() => props.onClick?.()}>{Object.keys(props.asset)[0]}</b> }));
 
 const HAIFA = JSON.stringify({ input: "Haifa", place: { address_components: [{ long_name: "Israel", short_name: "IL", types: ["country"] }] } });
 
@@ -52,37 +52,47 @@ beforeEach(async () => {
 });
 afterEach(unmountAll);
 
-it("asks for the member, then the creations, then the network (PB-Q-community-32), and leaves out what is empty (PB-Q-community-44)", async () => {
+it("one slow answer holds up nothing else, and what is empty is left out", async () => {
   let answerJigs: (value: unknown) => void = () => undefined;
   fake.answers["jig.Browse"] = () => new Promise((resolve) => (answerJigs = resolve));
-  fake.answers["circle.Browse"] = { circles: [makeCircle()], pages: 1, totalCircleCount: 9 };
+  fake.answers["circle.Browse"] = { circles: [makeCircle()], pages: 1, totalCircleCount: 1 };
   await open(MIRA);
-  const query = { authorId: MIRA, draftOrLive: "live" };
-  const first = [
+  const page = { page: 0, pageLimit: 20 };
+  const query = { authorId: MIRA, draftOrLive: "live", ...page };
+  expect(fake.calls).toEqual([
     ["user.public_user.Get", { user_id: MIRA }],
     ["jig.Browse", {}, query],
     ["playlist.Browse", {}, query],
     ["resource.Browse", {}, query],
     ["course.Browse", {}, query],
-  ];
-  expect(fake.calls).toEqual(first);
-  expect(document.querySelectorAll("progress")).toHaveLength(4);
-  answerJigs({ jigs: [makeJig()], pages: 1, totalJigCount: 3 });
-  await settle();
-  expect(fake.calls.slice(5)).toEqual([
-    ["circle.Browse", {}, { users: MIRA }],
-    ["user.public_user.BrowseFollowing", { user_id: MIRA }, {}],
-    ["user.public_user.BrowseFollowers", { user_id: MIRA }, {}],
+    ["circle.Browse", {}, { users: MIRA, ...page }],
+    ["user.public_user.BrowseFollowing", { user_id: MIRA }, page],
+    ["user.public_user.BrowseFollowers", { user_id: MIRA }, page],
   ]);
+  expect(document.querySelectorAll("progress")).toHaveLength(1);
+  answerJigs({ jigs: [makeJig()], pages: 1, totalJigCount: 1 });
+  await settle();
   expect(document.querySelectorAll("progress")).toHaveLength(0);
-  expect(textsOf("h4")).toEqual(["JIGs (3)", "Circles (9)"]);
+  expect(textsOf("h4")).toEqual(["JIGs (1)", "Circles (1)"]);
   expect(pens()).toHaveLength(0);
 });
 
-it("shows only the lines a member has (PB-Q-community-34)", async () => {
+it("adds the next JIGs at See more, and keeps the cards that are there", async () => {
+  const jigs = Array.from({ length: 23 }, (_, at) => ({ ...makeJig(), id: uuid(300 + at) }));
+  fake.answers["jig.Browse"] = (_path: unknown, { page }: { page: number }) => ({ jigs: jigs.slice(page * 20, page * 20 + 20), pages: 2, totalJigCount: 23 });
+  await open(MIRA);
+  const first = get("b", HTMLElement);
+  expect([textsOf("h4"), document.querySelectorAll("b").length]).toEqual([["JIGs (23)"], 20]);
+  click(button("See more"));
+  await settle();
+  expect([get("b", HTMLElement) === first, document.querySelectorAll("b").length]).toEqual([true, 23]);
+  expect(() => button("See more")).toThrow();
+});
+
+it("shows only the lines a member has", async () => {
   fake.answers = answers({ badge: "masterTeacher", countryLong: "Israel", organization: "", persona: ["Teacher", "Tutor"], languagesSpoken: [], bio: "Hi" });
   await open(MIRA);
-  expect(textsOf("p")).toEqual(["Israel", "", "Teacher, Tutor", "Hi"]);
+  expect(textsOf("p")).toEqual(["Israel", "Teacher, Tutor", "Hi"]);
   expect(textsOf("h3")).toEqual(["About", "Bio", "Jigzi creationsAll creations", "Mira Master's network"]);
   expect(textOf(document.body)).toContain("Master Teacher");
 });
@@ -97,7 +107,7 @@ it("turns Follow and Following with the answer", async () => {
   expect(fake.calls.slice(-2)).toEqual([["user.public_user.Follow", { user_id: MIRA }], ["user.public_user.Unfollow", { user_id: MIRA }]]);
 });
 
-it("plays a JIG with the daily quota, and opens a resource's link if it has one (PB-Q-community-43)", async () => {
+it("plays a JIG with the daily quota, and opens a resource's link if it has one", async () => {
   const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
   fake.answers["jig.Browse"] = { jigs: [makeJig()], pages: 1, totalJigCount: 1 };
   fake.answers["resource.Browse"] = { resources: [makeResource(["https://example.org/a", "https://example.org/b"]), makeResource([])], pages: 1, totalResourceCount: 2 };
@@ -112,9 +122,9 @@ it("plays a JIG with the daily quota, and opens a resource's link if it has one 
   expect(JSON.parse(textOf(get("i", HTMLElement)))).toEqual([{ jigId: uuid(40) }, { Jig: expect.objectContaining({ quota: true }) as object }]);
 });
 
-it("saves a bio with the whole profile and shows what is private (PB-Q-community-35, -39)", async () => {
+it("saves only the bio, and shows only what is public", async () => {
   fake.answers = answers({ id: ME, givenName: "Uma", familyName: "One" });
-  await signIn(makeProfile({ location: HAIFA, organization: "Acme" }));
+  await signIn(makeProfile({ location: HAIFA, organization: "Acme", organization_public: false }));
   await open(ME);
   expect(pens()).toHaveLength(3);
   expect(textsOf("p")).toEqual([]);
@@ -122,21 +132,16 @@ it("saves a bio with the whole profile and shows what is private (PB-Q-community
   const bio = get("dialog textarea", HTMLTextAreaElement);
   expect(bio.value).toBe("my bio");
   type(bio, "new bio");
+  click(get('[data-component="CommunityPrivatePublicSwitch"] button:last-child', HTMLElement));
   click(button("Save"));
   await settle();
   expect(document.querySelector("dialog")).toBeNull();
-  expect(lastRequest()).toEqual({
-    username: "teacher",
-    ...{ given_name: "Uma", family_name: "One", profile_image: null, bio: "new bio", language_app: "en", language_emails: "en" },
-    ...{ languages_spoken: ["en", "he"], languages_spoken_public: false, timezone: expect.any(String) as string, opt_into_edu_resources: true },
-    ...{ organization_public: false, persona_public: false, location_public: false, bio_public: false, organization: "Acme", persona: [] },
-    ...{ subjects: [uuid(51)], age_ranges: [uuid(71)], affiliations: [uuid(72)], location: HAIFA },
-  });
+  expect(lastRequest()).toEqual({ bio: "new bio", bio_public: true });
   expect(getUser()?.bio).toBe("new bio");
-  expect(textsOf("p")).toEqual(["Israel", "Acme", "", "English, Hebrew", "new bio"]);
+  expect(textsOf("p")).toEqual(["new bio"]);
 });
 
-it("saves the details: a cleared work is an empty text (PB-Q-community-38), and languages turn with every event", async () => {
+it("saves the details: a cleared work is taken away, and languages turn with every event", async () => {
   fake.answers = answers({ id: ME });
   await signIn(makeProfile({ location: HAIFA, organization: "Acme", persona: ["Teacher"] }));
   await open(ME);
@@ -155,9 +160,11 @@ it("saves the details: a cleared work is an empty text (PB-Q-community-38), and 
   click(button("Save"));
   await settle();
   expect(lastRequest()).toMatchObject({
-    ...{ location: HAIFA, organization: "", persona: ["Tutor"], languages_spoken: ["he", "fr"] },
-    ...{ location_public: true, organization_public: true, persona_public: true, languages_spoken_public: true, bio_public: false },
+    ...{ location: HAIFA, organization: null, persona: ["Tutor"], languages_spoken: ["he", "fr"] },
+    ...{ location_public: true, organization_public: true, persona_public: true, languages_spoken_public: true },
   });
+  expect(lastRequest()).not.toHaveProperty("bio");
+  expect(textsOf("p")).toEqual(["Israel", "Tutor", "Hebrew, French"]);
 });
 
 it("a pencil used again behind its popup makes the popup again from the user", async () => {
@@ -211,5 +218,17 @@ it("the X closes a popup, and a click beside it", async () => {
 it("makes a public user of a profile without a place", () => {
   const user = profileToPublicUser(makeProfile());
   expect("countryShort" in user || "organization" in user).toBe(false);
-  expect([user.following, user.languagesSpoken]).toEqual([false, ["en", "he"]]);
+  expect([user.following, user.languagesSpoken]).toEqual([false, undefined]);
+});
+
+it("keeps a place that was only typed, and takes an emptied one away", async () => {
+  fake.answers = answers({ id: ME });
+  await open(ME);
+  for (const [text, location] of [["Israel", JSON.stringify({ input: "Israel", place: { address_components: [] } })], ["", null]] as const) {
+    openPopup(1);
+    type(get("dialog input", HTMLInputElement), text);
+    click(button("Save"));
+    await settle();
+    expect(lastRequest()).toMatchObject({ location });
+  }
 });

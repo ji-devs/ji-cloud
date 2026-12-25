@@ -109,9 +109,7 @@ export function MemberCard(props: MemberCardProps): JSX.Element {
           <hr class={styles["line"]} />
           <div class={styles["keyValues"]}>
             <span class={styles["key"]}>{STR_CREATIONS}</span>
-            {/* Legacy behavior: none is an empty text here and "0" on the landing page (member_card/dom.rs:126-129,
-                PB-Q-community-08). */}
-            <span class={styles["value"]}>{member.totalAssetCount === 0 ? "" : String(member.totalAssetCount)}</span>
+            <span class={styles["value"]}>{member.totalAssetCount}</span>
             <span class={styles["key"]}>{STR_LANGUAGES}</span>
             <span class={styles["value"]} title={languages}>
               {languages}

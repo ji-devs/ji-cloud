@@ -47,7 +47,7 @@ export function SearchResult(props: SearchResultProps): JSX.Element {
     >
       {/* Legacy behavior: this bundle does not define the element of the ages, so the card has an empty box in their place
           (elements/src/_bundles/admin/imports.ts, PB-Q-admin-curation-64). */}
-      <AssetCard asset={asset} bottomIndicator="Author" dense emptyAges menu={menu()} />
+      <AssetCard asset={asset} bottomIndicator="Author" dense menu={menu()} />
     </div>
   );
 }

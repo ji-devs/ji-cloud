@@ -53,14 +53,14 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
         style={{
           "border-style": "none",
           padding: "0",
-          margin: "0",
+          // In the middle without a transform, by which the lists of its fields would be placed.
+          inset: "0",
+          margin: "auto",
+          width: "fit-content",
+          height: "fit-content",
           "border-radius": "16px",
           "box-shadow": "0 3px 6px 0 rgba(0, 0, 0, 0.16)",
           position: "fixed",
-          top: "50%",
-          left: "50%",
-          right: "auto",
-          transform: "translate(-50%, -50%)",
           "z-index": "1",
         }}
         onClick={(event) => props.onClick?.(event)}

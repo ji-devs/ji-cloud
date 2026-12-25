@@ -18,7 +18,6 @@ const STR_COURSES = "Courses";
 export function CoursesList(): JSX.Element {
   const playCourse = createMutable<CourseId | null>(null);
   const list = createPagedList<CourseResponse>({
-    clearsWhileLoading: true,
     browse: async (paging, run, client) => {
       const { courses, totalCourseCount } = orFail(await run(client.withAuth("course.Browse", {}, { ...paging, orderBy: "playCount", draftOrLive: "live" })));
       return { items: courses, total: totalCourseCount };
