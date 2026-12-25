@@ -1,7 +1,7 @@
 /* components/src/editable_profile_image/styles.css */
 .image {
-  height: auto;
-  width: auto;
+  height: 96px;
+  width: 96px;
   border-radius: 50%;
   grid-row: 1;
   grid-column: 1;

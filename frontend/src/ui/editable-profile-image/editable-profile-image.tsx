@@ -23,6 +23,7 @@ const STR_HEADING = "Profile picture";
 const STR_SAVE = "Save";
 const STR_UPLOADING = "Uploading…";
 const STR_FAILED = "We couldn’t upload this picture. Please try again in a moment.";
+const STR_IMAGE_HINT = "It is shown in a circle. Max 5 MB.";
 const STR_DELETE = "Delete";
 
 export interface EditableProfileImageProps {
@@ -93,7 +94,7 @@ function EditPopup(props: EditPopupProps): JSX.Element {
             <Show
               when={props.image.signal()}
               keyed
-              fallback={<FileInput onChange={(file) => props.image.setNeq(file ?? null)} accept="image/*" previewImages testId="editableProfileImage.file" />}
+              fallback={<FileInput onChange={(file) => props.image.setNeq(file ?? null)} accept="image/*" labelSecondary={STR_IMAGE_HINT} previewImages testId="editableProfileImage.file" />}
             >
               {(chosen) => (
                 <div class={styles["hasImage"]}>

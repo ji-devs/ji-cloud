@@ -62,7 +62,11 @@ export function loadMore(section: LikedSectionState): void {
   section.loader.load(async (run: Run, client) => addPage(section, await run(fetchPage(section, client))));
 }
 
+/** A second click while it is sent, on the menu that is still open, does nothing. */
 export function unlike(section: LikedSectionState, asset: Asset): void {
+  const uuid = uuidOf(asset);
+  if (uuid === undefined || section.unliking.has(uuid)) return;
+  section.unliking.add(uuid);
   const send = async (): Promise<void> => {
     const id = assetId(asset);
     let answer: Result<null, FetchError<EmptyError>> | undefined;
@@ -70,10 +74,12 @@ export function unlike(section: LikedSectionState, asset: Asset): void {
     else if ("resourceId" in id) answer = await api.withAuth("resource.Unlike", { resource_id: id.resourceId });
     else if ("playlistId" in id) answer = await api.withAuth("playlist.Unlike", { playlist_id: id.playlistId });
     if (answer !== undefined && !toastOnErr(answer).ok) return;
-    section.list.update((list) => list.filter((liked) => uuidOf(liked) !== uuidOf(asset)));
+    section.list.update((list) => list.filter((liked) => uuidOf(liked) !== uuid));
     section.total.update((total) => total - 1);
     // The server's list is shorter by one: the page with the first asset that is not loaded yet comes earlier.
     section.nextPage.set(Math.floor(section.list.get().length / Math.max(section.pageSize.get(), 1)));
   };
-  void send().then(undefined, handleCrash);
+  void send()
+    .finally(() => section.unliking.delete(uuid))
+    .then(undefined, handleCrash);
 }

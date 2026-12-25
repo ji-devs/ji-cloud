@@ -115,6 +115,7 @@ it("marks the link of the section the scroll has reached", async () => {
   await open();
   const main = document.querySelector<HTMLElement>("main");
   Object.defineProperty(document.querySelector('[data-section="jigzi-filters"]'), "offsetTop", { value: 400 });
+  Object.defineProperties(main, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 } });
   const active = (): string[] => [...document.querySelectorAll('nav a[data-active="true"]')].map((link) => link.getAttribute("href") ?? "");
   const scroll = (top: number): string[] => {
     Object.defineProperty(main, "scrollTop", { configurable: true, value: top });
@@ -142,6 +143,19 @@ it("a name is saved when its field is left or the typing pauses: the whole profi
   ]);
   // The header shows the new name.
   expect(getUser()).toMatchObject({ given_name: "Um", family_name: "Two" });
+});
+
+it("a first name that is left empty goes back to the saved one", async () => {
+  await open();
+  type("settings.givenName", "U");
+  type("settings.givenName", "");
+  leave("settings.givenName");
+  await settle();
+  expect([input("settings.givenName").value, patches()]).toEqual(["Uma", []]);
+  type("settings.familyName", "");
+  leave("settings.familyName");
+  await settle();
+  expect(patches()).toHaveLength(1);
 });
 
 it("a failed save says so", async () => {
