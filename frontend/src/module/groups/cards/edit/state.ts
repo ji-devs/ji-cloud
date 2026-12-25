@@ -116,11 +116,13 @@ export function createCardsBase<RawData extends CardsRawData, Extra>(
   // module can be edited.
   const jigId = "jigId" in assetId ? assetId.jigId : panic("explicit panic");
 
-  // Legacy behavior: state.rs:186 (PB-Q-memory-03, PB-Q-memory-32): Continue is off until a sidebar step sets it, and the
-  // design step never does.
+  // The sidebar's steps set it.
   const canContinue = createMutable(false);
   const continueNextFn: ContinueNextFn = createMutable<(() => boolean) | undefined>(undefined);
   const pairs = createMutable<readonly Pair[]>(content.pairs.map(([left, right]) => [cardFromRaw(left), cardFromRaw(right)]));
+
+  // Without enough cards there is nothing to design or to preview, whatever step was saved last.
+  if (!assessReview && !isValid(pairs.get())) step.set("One");
 
   const isStepLocked = (locked: CardsStep): boolean => assessReview && locked === "One";
   const base: CardsBase<RawData, Extra> = {

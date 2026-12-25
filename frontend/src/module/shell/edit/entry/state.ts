@@ -15,7 +15,7 @@ import { panic, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { DEFAULT_THEME_ID } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { createHistoryState, type HistoryState } from "../history/state";
-import { changePhaseBase, changePhaseChoose, resetFromHistory, saveHistory } from "./actions";
+import { changePhaseBase, changePhaseChoose, keepSteps, resetFromHistory, saveHistory } from "./actions";
 import { createBaseInitFromRawArgs, type AppBase } from "./base/state";
 import type { Choose } from "./choose/state";
 import type { BaseExt, InitSource, ModuleEditStrategy, StateOpts } from "./strategy";
@@ -138,6 +138,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       raw,
       saveHistory(opts.skipSaveForDebug, { body, screenshotLoader, saveLoader, assetId, moduleId }),
       resetFromHistory(state),
+      keepSteps(body),
     );
     state.history = history;
 

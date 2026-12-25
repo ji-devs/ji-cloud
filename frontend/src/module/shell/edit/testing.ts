@@ -80,7 +80,7 @@ export const RAW: Raw = memoryBodyExt.newWithModeAndTheme("Lettering", "Chalkboa
 /** A module that was just added. */
 export const EMPTY: Raw = { content: null };
 
-export const JIG_ASSET = { jig: { id: ASSET, jigData: { theme: "Jigzi", modules: [] } } } as never;
+export const JIG_ASSET = { jig: { id: ASSET, publishedAt: null, jigData: { theme: "Jigzi", modules: [] } } } as never;
 
 export interface ApiRequest {
   readonly method: string;

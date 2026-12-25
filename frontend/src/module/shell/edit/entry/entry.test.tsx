@@ -157,20 +157,32 @@ it("Continue moves on, and is disabled while the kind says so", async () => {
 
 it("canContinueNext that reads the step runs Continue once per click", async () => {
   const continueNext = vi.fn(() => false);
-  const { state } = await mount(RAW, {
+  await mount(RAW, {
     base: (args) => ({ continueNext, canContinueNext: () => args.step.signal() !== "Four" }),
   });
   click(byId("moduleEditor.continue"));
   expect(continueNext).toHaveBeenCalledTimes(1);
   expect(steps()).toBe("C A - -");
-  unwrapJi(state.history).undo();
+});
+
+it("undo takes the last edit back and leaves the author on the step", async () => {
+  const { state } = await mount();
+  const history = unwrapJi(state.history);
+  history.pushModify((raw) => {
+    if (raw.content !== null) raw.content.base.instructions.text = "typed";
+  });
+  click(`${byId("moduleEditor.stepNav")}:nth-of-type(3)`);
+  await settle();
+  history.undo();
   await settle();
   flush();
-  expect(steps()).toBe("A - - -");
+  expect(history.getCurrent().content?.base.instructions.text).not.toBe("typed");
+  expect(steps()).toBe("C - A -");
 });
 
 it("the preview step plays the JIG's module; Done opens the post-preview page, which undo leaves", async () => {
   const { state } = await mount();
+  unwrapJi(state.history).pushModify(() => undefined);
   click(byId("moduleEditor.preview"));
   expect(page()).toBe("ModulePagePreview");
   expect(getResizeInfo().scale).toBe(-1);
@@ -189,7 +201,7 @@ it("the preview step plays the JIG's module; Done opens the post-preview page, w
   unwrapJi(state.history).undo();
   await settle();
   flush();
-  expect(page()).toBe("ModulePageGridResize");
+  expect(page()).toBe("ModulePagePreview");
 });
 
 it("another asset's preview is a frame, and Done goes to the publish page", async () => {
@@ -200,14 +212,16 @@ it("another asset's preview is a frame, and Done goes to the publish page", asyn
   expect(posted).toEqual(["Publish"]);
 });
 
-it("answers every message of the preview frame with the content of the editor, in the wasm form", async () => {
+it("answers the first message of the preview frame, and only it, with the content of the editor, in the wasm form", async () => {
   await mount(RAW, {}, { id: { resourceId: ASSET }, asset: { resource: { id: ASSET } } as never });
   click(byId("moduleEditor.preview"));
   const frame = el("iframe") as HTMLIFrameElement;
   const send = vi.fn();
-  Object.defineProperty(frame, "contentWindow", { configurable: true, value: { postMessage: send } });
-  const receive = (data: unknown): void => void window.dispatchEvent(new MessageEvent("message", { data }));
+  Object.defineProperty(frame, "contentWindow", { configurable: true, value: window });
+  vi.spyOn(window, "postMessage").mockImplementation(send);
+  const receive = (data: unknown, source: Window | null = window): void => void window.dispatchEvent(new MessageEvent("message", { data, source }));
   receive("text");
+  receive({ data: {} }, null);
   expect(send).not.toHaveBeenCalled();
   receive({ data: {} });
   expect(send).toHaveBeenCalledTimes(1);
@@ -215,13 +229,8 @@ it("answers every message of the preview frame with the content of the editor, i
   expect(origin).toBe(frame.getAttribute("src"));
   expect(message.data.content.base).toMatchObject({ mode: "Lettering", instructions: { always_show: false }, background: undefined });
   expect(message.data.content.base).not.toHaveProperty("question_ids");
-  // Any other object message counts as the frame's too.
   receive({ data: { Complete: ["x", true] } });
-  expect(send).toHaveBeenCalledTimes(2);
-  Object.defineProperty(frame, "contentWindow", { configurable: true, value: null });
-  receive({ data: {} });
-  expect(send).toHaveBeenCalledTimes(2);
-  expect(console.info).toHaveBeenLastCalledWith("unable to get window for sending iframe msg!");
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("a module without content shows the choose page", async () => {
