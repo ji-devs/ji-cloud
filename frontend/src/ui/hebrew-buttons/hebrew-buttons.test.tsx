@@ -94,6 +94,13 @@ it("types into the focused field and erases from it", () => {
   field.setSelectionRange(0, 0);
   click(key("Erase"));
   expect(input).toHaveBeenCalledTimes(3);
+  field.value = "a\u{1f600}\u05d1\u05b8";
+  field.setSelectionRange(5, 5);
+  click(key("Erase"));
+  expect(field.value).toBe("a\u{1f600}\u05d1");
+  field.setSelectionRange(3, 3);
+  click(key("Erase"));
+  expect(field.value).toBe("a\u05d1");
   const button = key("Alef");
   button?.focus();
   expect(document.activeElement).toBe(field);
