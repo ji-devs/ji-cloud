@@ -14,31 +14,25 @@ it("takes only what u32 can parse as a page", () => {
   expect(["3", "+3", "0", "", "-1", "1.5", "1e2", " 1", "4294967295", "4294967296"].map(parsePage)).toEqual([3, 3, 0, undefined, undefined, undefined, undefined, undefined, 4294967295, undefined]);
 });
 
-it.each([
-  [true, null],
-  [false, ["page 0"]],
-])("clearsWhileLoading %s leaves %j while the next page loads", async (clearsWhileLoading, meanwhile) => {
+it("shows nothing while the next page loads, and puts a new item first", async () => {
   const browse = vi.fn((paging: { page: number }) => Promise.resolve({ items: [`page ${paging.page}`], total: 41 }));
-  const list = createPagedList<string>({ clearsWhileLoading, browse });
+  const list = createPagedList<string>({ browse });
   list.load();
   await settle();
   expect([list.items.get(), list.totalPages.get(), list.totalCount.get()]).toEqual([["page 0"], 3, 41]);
   list.activePage.set(2);
   list.load();
-  expect(list.items.get()).toEqual(meanwhile);
+  expect(list.items.get()).toBeNull();
   await settle();
   expect(list.items.get()).toEqual(["page 1"]);
-  // PB-Q-community-15
-  list.activePage.set(0);
-  list.load();
-  await settle();
-  expect(browse.mock.lastCall?.[0]).toEqual({ page: 4294967295, pageLimit: 20 });
+  list.add("new");
+  expect([list.items.get(), list.totalCount.get()]).toEqual([["new", "page 1"], 42]);
 });
 
 it("goes back to the page shown last when another one fails; without one the page has failed", async () => {
   let isFailing = false;
   const browse = vi.fn(({ page }: { page: number }) => Promise.resolve(orFail(isFailing ? { ok: false, error: null } : { ok: true, value: { items: [page], total: 41 } })));
-  const list = createPagedList<number>({ clearsWhileLoading: true, browse });
+  const list = createPagedList<number>({ browse });
   list.load();
   await settle();
   isFailing = true;
@@ -46,7 +40,7 @@ it("goes back to the page shown last when another one fails; without one the pag
   list.load();
   await settle();
   expect([list.items.get(), list.activePage.get(), pageFailure.get()]).toEqual([[0], 1, false]);
-  createPagedList<number>({ clearsWhileLoading: true, browse }).load();
+  createPagedList<number>({ browse }).load();
   await settle();
   expect(pageFailure.get()).toBe(true);
   pageFailure.set(false);

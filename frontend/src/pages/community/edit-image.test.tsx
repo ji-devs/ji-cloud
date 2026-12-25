@@ -29,16 +29,15 @@ it.each([
   expect(onSave.mock.calls).toEqual([["UserProfile moon.png"]]);
 });
 
-it("saves the same picture without an upload, and none", async () => {
+it("has nothing to save until the picture is another one, or none", async () => {
   const onSave = vi.fn();
   const onClose = vi.fn();
   mount(() => <EditImage of="member" imageId={uuid(90)} onSave={onSave} onClose={onClose} />);
-  click(button("Save"));
-  await settle();
+  expect(isOff()).toBe(true);
   click(button("Delete"));
   click(button("Save"));
   await settle();
-  expect(onSave.mock.calls).toEqual([[uuid(90)], [null]]);
+  expect(onSave.mock.calls).toEqual([[null]]);
   click(component("FaButton"));
   expect(onClose).toHaveBeenCalledOnce();
 });

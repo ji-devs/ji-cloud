@@ -17,10 +17,8 @@ export function createCommunityState(): CommunityState {
   return { q: createMutable(""), user: createMutable(getUser()) };
 }
 
-/**
- * Legacy behavior: an empty search is run too (frontend/apps/crates/entry/community/src/actions.rs:8-13,
- * PB-Q-community-04), and the search already shown is not run again (actions.rs:12, PB-Q-community-05).
- */
+/** Nothing to search for is no search. */
 export function onSearchClick(state: CommunityState): void {
-  goTo({ Community: { Search: { q: state.q.get() } } });
+  const q = state.q.get().trim();
+  if (q !== "") goTo({ Community: { Search: { q } } });
 }

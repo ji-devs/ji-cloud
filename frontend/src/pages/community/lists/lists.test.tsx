@@ -1,3 +1,4 @@
+import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { click, component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { button, CIRCLE, makeCircle, makeCourse, makeMember, makeProfile, settle, signIn, textOf, textsOf, type, uuid, type FakeClient } from "../testing";
@@ -29,13 +30,18 @@ beforeEach(async () => {
 afterEach(unmountAll);
 
 const box = (): HTMLInputElement => get('input[type="number"]', HTMLInputElement);
+const enter = (page: string): void => {
+  box().value = page;
+  box().dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+};
 const slot = (name: string): HTMLElement => get(`[data-slot="${name}"]`, HTMLElement);
 const pages = (): string => textOf(component("CommunityPagination"));
 
-it("shows members by page: the arrows, a typed page, and what the box refuses (PB-Q-community-16)", async () => {
+it("shows members by page: the arrows, a typed page, and what the box refuses", async () => {
   fake.answers = { "user.public_user.BrowsePublicUser": { users: [makeMember()], pages: 3, totalUserCount: 45 } };
   mount(() => <MembersList />);
-  expect(pages()).toBe("/ 0 Pages");
+  expect(hasComponent("CommunityPagination")).toBe(false);
   expect(document.querySelector("progress")).not.toBeNull();
   await settle();
   expect([textOf(document.querySelector("span")), pages(), box().value]).toEqual(["45", "/ 3 Pages", "1"]);
@@ -43,9 +49,12 @@ it("shows members by page: the arrows, a typed page, and what the box refuses (P
   click(slot("forward"));
   await settle();
   expect(box().value).toBe("2");
-  type(box(), "9");
-  expect(box().value).toBe("9");
-  type(box(), "3");
+  for (const refused of ["9", "0", "1.5", ""]) {
+    enter(refused);
+    expect(box().value).toBe("2");
+  }
+  enter("2");
+  enter("3");
   await settle();
   click(slot("back"));
   await settle();
@@ -64,7 +73,7 @@ it("plays a course in a popup", async () => {
   expect(textsOf("s")).toEqual([]);
 });
 
-it("creates a circle, joins it and puts its card first; the numbers stay (PB-Q-community-23, -25)", async () => {
+it("creates a circle, joins it and puts its card first; the number follows", async () => {
   fake.answers = {
     "circle.Browse": { circles: [makeCircle({ id: uuid(31), displayName: "Old" })], pages: 1, totalCircleCount: 1 },
     "circle.Create": { id: CIRCLE },
@@ -80,9 +89,9 @@ it("creates a circle, joins it and puts its card first; the numbers stay (PB-Q-c
   expect(isOff()).toBe(true);
   const name = get("dialog input", HTMLInputElement);
   type(name, "x");
-  type(name, "");
-  expect(isOff()).toBe(false);
-  // The button behind the popup is in reach of the keyboard, and makes the popup again (PB-Q-community-53).
+  type(name, " ");
+  expect(isOff()).toBe(true);
+  // The button behind the popup is in reach of the keyboard, and makes the popup again.
   type(name, "gone");
   click(button("Start a circle"));
   expect([get("dialog input", HTMLInputElement).value, isOff(), document.querySelectorAll("dialog").length]).toEqual(["", true, 1]);
@@ -93,12 +102,12 @@ it("creates a circle, joins it and puts its card first; the numbers stay (PB-Q-c
   await settle();
   expect(fake.calls.slice(1)).toEqual([
     ["circle.Create", {}, { displayName: "New", description: "About it", image: "UserProfile image" }],
-    ["circle.Get", { circle_id: CIRCLE }],
     ["circle.JoinCircle", { circle_id: CIRCLE }],
+    ["circle.Get", { circle_id: CIRCLE }],
   ]);
   expect(document.querySelector("dialog")).toBeNull();
   expect(textsOf('[data-component="CircleCard"] p')).toEqual(["New", "Old"]);
-  expect(textOf(document.querySelector("h1 + span"))).toBe("1");
+  expect(textOf(document.querySelector("h1 + span"))).toBe("2");
 });
 
 it("says when the maker could not join the new circle, and shows it", async () => {
@@ -140,4 +149,23 @@ it("tells a free user about the paid plans instead", async () => {
   click(button("Start a circle"));
   expect(hasComponent("CommunityCreateCircle")).toBe(false);
   expect(mocks.limits.map((text) => text.trim().split(/\n\s*/))).toEqual([["Looking to create a circle?", "Upgrade now for UNLIMITED community features."]]);
+});
+
+it("stays open while the circle is saved, and tells so", async () => {
+  let answer: (value: unknown) => void = () => undefined;
+  fake.answers = { "circle.Browse": { circles: [], pages: 0, totalCircleCount: 0 }, "circle.Create": () => new Promise((resolve) => (answer = resolve)), "circle.JoinCircle": null, "circle.Get": makeCircle() };
+  mount(() => <CirclesList />);
+  await settle();
+  click(button("Start a circle"));
+  click(get("u", HTMLElement));
+  type(get("dialog input", HTMLInputElement), "New");
+  click(button("Create"));
+  await settle();
+  expect([hasComponent("ProgressBar"), button("Creating…").querySelector("button")?.disabled]).toEqual([true, true]);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  flush();
+  expect(document.querySelector("dialog")).not.toBeNull();
+  answer({ id: CIRCLE });
+  await settle();
+  expect(document.querySelector("dialog")).toBeNull();
 });

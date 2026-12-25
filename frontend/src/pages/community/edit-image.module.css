@@ -1,11 +1,8 @@
-.circle {
+.host {
   display: grid;
   row-gap: 24px;
   max-width: 400px;
   width: 90vw;
-}
-.member {
-  display: block;
 }
 .body {
   padding: 30px;
@@ -22,9 +19,6 @@
   height: 120px;
   width: 120px;
   border-radius: 50%;
-}
-.circle .profileImage,
-.circle .file {
   object-fit: cover;
 }
 .delete {

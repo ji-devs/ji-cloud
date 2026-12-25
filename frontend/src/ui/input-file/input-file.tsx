@@ -1,7 +1,7 @@
 // A drop zone that also opens the file chooser (elements/src/core/inputs/primitives/file.ts). Consumer: ui/file-input,
 // which checks the type.
 import type { JSX } from "@solidjs/web";
-import { createUniqueId } from "solid-js";
+import { createSignal, createUniqueId } from "solid-js";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./input-file.module.css";
 
@@ -29,14 +29,20 @@ export function InputFile(props: InputFileProps): JSX.Element {
     // Choosing the same file again fires another change.
     input.value = "";
   };
+  const [isDragged, setIsDragged] = createSignal(false);
+  const onDragLeave = (event: DragEvent & { readonly currentTarget: HTMLElement }): void => {
+    // Not when it only comes over something in the box.
+    if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setIsDragged(false);
+  };
   const onDrop = (event: DragEvent): void => {
     event.preventDefault();
+    setIsDragged(false);
     const file = event.dataTransfer?.files[0];
     if (file !== undefined) props.onFile?.(file);
   };
   return (
-    <span {...root}>
-      <label for={id} class={[styles["wrapper"], props.wrapperClass]} onDrop={onDrop} onDragOver={(event) => event.preventDefault()}>
+    <span {...root} data-dragged={isDragged()}>
+      <label for={id} class={[styles["wrapper"], props.wrapperClass]} onDrop={onDrop} onDragEnter={() => setIsDragged(true)} onDragLeave={onDragLeave} onDragOver={(event) => event.preventDefault()}>
         {props.children}
         <input data-shadow id={id} class={styles["input"]} type="file" form="" onChange={onChange} accept={props.accept ?? ""} data-testid={props.testId} />
       </label>

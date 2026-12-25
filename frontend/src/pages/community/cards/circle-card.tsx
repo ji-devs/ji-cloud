@@ -7,6 +7,7 @@ import type { Circle, CircleId, Route } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { createMutable } from "../../../lib/mutable";
 import { goTo, routeToString } from "../../../lib/routes";
+import { getUserId } from "../../../lib/user";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ImgJi } from "../../../ui/img-ji/img-ji";
@@ -16,6 +17,7 @@ import styles from "./circle-card.module.css";
 
 const STR_MEMBER = "Member";
 const STR_JOIN = "Join";
+const STR_ADMIN = "Admin";
 
 export interface CircleCardProps {
   /** Read once: a card shows one circle for its lifetime. */
@@ -32,13 +34,20 @@ async function sendJoin(circleId: CircleId, join: boolean): Promise<boolean> {
 export function CircleCard(props: CircleCardProps): JSX.Element {
   const { circle } = props;
   const joined = createMutable(circle.joined);
+  const memberCount = createMutable(circle.memberCount);
+  // Who runs a circle does not leave it.
+  const isAdmin = circle.createdBy === getUserId();
   const route: Route = { Community: { Circles: { Circle: circle.id } } };
   const setJoined = (event: Event, join: boolean): void => {
     event.preventDefault();
     event.stopPropagation();
-    joined.set(join);
+    const show = (isIn: boolean): void => {
+      joined.set(isIn);
+      memberCount.update((count) => count + (isIn ? 1 : -1));
+    };
+    show(join);
     void sendJoin(circle.id, join).then((isDone) => {
-      if (!isDone) joined.set(!join);
+      if (!isDone) show(!join);
     });
   };
   return (
@@ -54,32 +63,39 @@ export function CircleCard(props: CircleCardProps): JSX.Element {
         <div class={styles["logo"]}>
           <ImgJi lib="user" id={circle.image} host={{ class: styles["logoImage"] }} />
         </div>
-        {/* Legacy behavior: green for every circle, joined or not (circle_card/dom.rs:36-39, PB-Q-community-13). */}
-        <div class={styles["colorIndicator"]} />
+        <div class={styles["colorIndicator"]} data-mine={isAdmin || joined.signal()} />
         <div class={styles["main"]}>
           <p class={styles["name"]} title={circle.displayName}>
             {circle.displayName}
           </p>
           <hr class={styles["line"]} />
           <div class={styles["bottomLine"]}>
-            {/* Legacy behavior: joining does not change the number (circle_card/dom.rs:55, PB-Q-community-12). */}
             <div class={styles["memberCount"]}>
               <ImgUi path="entry/community/circle-icon.svg" />
-              {String(circle.memberCount)}
+              {memberCount.signal()}
             </div>
-            {/* Legacy behavior: the circle's creator can leave it here (circle_card/dom.rs:57-89, PB-Q-community-14). */}
             <Show
-              when={joined.signal()}
+              when={!isAdmin}
               fallback={
-                <ButtonRect kind="outline" color="grey" host={{ onClick: (event) => setJoined(event, true) }}>
-                  {STR_JOIN}
-                </ButtonRect>
+                <span class={styles["admin"]}>
+                  <ImgUi path="entry/community/circle-admin-icon.svg" />
+                  {STR_ADMIN}
+                </span>
               }
             >
-              <ButtonRect kind="outline" color="green" host={{ onClick: (event) => setJoined(event, false) }}>
-                <FaIcon icon="fa-regular fa-check" />
-                {STR_MEMBER}
-              </ButtonRect>
+              <Show
+                when={joined.signal()}
+                fallback={
+                  <ButtonRect kind="outline" color="grey" host={{ onClick: (event) => setJoined(event, true) }}>
+                    {STR_JOIN}
+                  </ButtonRect>
+                }
+              >
+                <ButtonRect kind="outline" color="green" host={{ onClick: (event) => setJoined(event, false) }}>
+                  <FaIcon icon="fa-regular fa-check" />
+                  {STR_MEMBER}
+                </ButtonRect>
+              </Show>
             </Show>
           </div>
         </div>

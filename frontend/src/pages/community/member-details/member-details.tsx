@@ -27,11 +27,13 @@ import { MemberCard } from "../cards/member-card";
 import { EditImage } from "../edit-image";
 import scroller from "../scroller.module.css";
 import { PerEmission } from "../per-emission";
-import { loadData, saveProfileChanges, setFollowing } from "./actions";
+import type { Listed, Listing } from "../listing";
+import { SeeMore } from "../see-more";
+import { loadData, saveProfileChange, setFollowing, type ProfileChange } from "./actions";
 import { EditAbout } from "./edit-about";
 import { EditBio } from "./edit-bio";
 import styles from "./member-details.module.css";
-import { createMemberDetailsState, type ActivePopup, type Listing, type MemberDetailsState } from "./state";
+import { createMemberDetailsState, type ActivePopup, type MemberDetailsState } from "./state";
 
 const STR_FOLLOWING = "Following";
 const STR_FOLLOW = "Follow";
@@ -40,6 +42,9 @@ const STR_NETWORK = "Network";
 const STR_ALL_CREATIONS = "All creations";
 const STR_ABOUT = "About";
 const STR_BIO = "Bio";
+const STR_EDIT_IMAGE = "Change your picture";
+const STR_EDIT_ABOUT = "Edit your details";
+const STR_EDIT_BIO = "Edit your bio";
 const STR_JIGS = "JIGs";
 const STR_PLAYLISTS = "Playlists";
 const STR_RESOURCES = "Resources";
@@ -78,16 +83,16 @@ export function MemberDetails(props: MemberDetailsProps): JSX.Element {
             {STR_ALL_CREATIONS}
           </ButtonRect>
         </h3>
-        <Items listing={state.jigs.signal()} title={STR_JIGS} kind="jigs" view={(jig) => <Creation state={state} asset={{ jig }} />} />
-        <Items listing={state.playlists.signal()} title={STR_PLAYLISTS} kind="playlists" view={(playlist) => <Creation state={state} asset={{ playlist }} />} />
-        <Items listing={state.resources.signal()} title={STR_RESOURCES} kind="resources" view={(resource) => <Creation state={state} asset={{ resource }} />} />
-        <Items listing={state.courses.signal()} title={STR_COURSES} kind="courses" view={(course) => <Creation state={state} asset={{ course }} />} />
+        <Items listing={state.jigs} title={STR_JIGS} kind="jigs" view={(jig) => <Creation state={state} asset={{ jig }} />} />
+        <Items listing={state.playlists} title={STR_PLAYLISTS} kind="playlists" view={(playlist) => <Creation state={state} asset={{ playlist }} />} />
+        <Items listing={state.resources} title={STR_RESOURCES} kind="resources" view={(resource) => <Creation state={state} asset={{ resource }} />} />
+        <Items listing={state.courses} title={STR_COURSES} kind="courses" view={(course) => <Creation state={state} asset={{ course }} />} />
       </section>
       <section ref={network} data-section="network" class={[styles["section"], styles["network"], scroller["scroller"]]}>
         <h3 class={styles["heading"]}>{networkTitle(state.member.signal())}</h3>
-        <Items listing={state.circles.signal()} title={STR_CIRCLES} kind="circles" view={(circle) => <CircleCard circle={circle} />} />
-        <Items listing={state.following.signal()} title={STR_FOLLOWING} kind="following" view={(member) => <MemberCard member={member} currentUserId={getUserId()} />} />
-        <Items listing={state.followers.signal()} title={STR_FOLLOWERS} kind="followers" view={(member) => <MemberCard member={member} currentUserId={getUserId()} />} />
+        <Items listing={state.circles} title={STR_CIRCLES} kind="circles" view={(circle) => <CircleCard circle={circle} />} />
+        <Items listing={state.following} title={STR_FOLLOWING} kind="following" view={(member) => <MemberCard member={member} currentUserId={getUserId()} />} />
+        <Items listing={state.followers} title={STR_FOLLOWERS} kind="followers" view={(member) => <MemberCard member={member} currentUserId={getUserId()} />} />
       </section>
       <PerEmission of={state.activePopup}>
         {(popup) => (
@@ -123,10 +128,8 @@ interface HeaderProps {
   network: () => HTMLElement | undefined;
 }
 
-// Legacy behavior: the texts "Image", "about" and "Bio" given to the edit buttons are not shown, as the button has only an
-// icon (member_details/dom.rs:80-87, 174-180, 246-252, PB-Q-community-33).
-function EditButton(props: { state: MemberDetailsState; popup: ActivePopup; class?: string | undefined }): JSX.Element {
-  return <FaButton icon="fa-light fa-pen" host={{ class: props.class, ref: onCapture("click", () => props.state.activePopup.set(props.popup)) }} />;
+function EditButton(props: { state: MemberDetailsState; popup: ActivePopup; label: string; class?: string | undefined }): JSX.Element {
+  return <FaButton icon="fa-light fa-pen" label={props.label} host={{ class: props.class, ref: onCapture("click", () => props.state.activePopup.set(props.popup)) }} />;
 }
 
 function Header(props: HeaderProps): JSX.Element {
@@ -135,7 +138,7 @@ function Header(props: HeaderProps): JSX.Element {
     <div class={styles["header"]}>
       <ProfileImage imageId={member.profileImage ?? undefined} givenName={member.givenName} familyName={member.familyName} host={{ class: styles["profileImage"] }} />
       <Show when={props.isCurrentUser}>
-        <EditButton state={state} popup="Image" class={styles["editImage"]} />
+        <EditButton state={state} popup="Image" label={STR_EDIT_IMAGE} class={styles["editImage"]} />
       </Show>
       <span class={styles["name"]}>{`${member.givenName} ${member.familyName}`}</span>
       <span class={styles["badge"]}>{member.badge === null ? "" : STR_BADGES[member.badge]}</span>
@@ -178,25 +181,23 @@ function AboutLine(props: { icon: string; text: string }): JSX.Element {
 
 function About(props: { state: MemberDetailsState; member: PublicUser; isCurrentUser: boolean }): JSX.Element {
   const { member, state } = props;
-  // Legacy behavior: an empty organization or persona is a line without text, while empty languages have none
-  // (member_details/dom.rs:183-235, PB-Q-community-34).
   const languages = member.languagesSpoken ?? [];
   return (
     <section class={[styles["section"], styles["about"], scroller["scroller"]]}>
       <div class={styles["headerWithEdit"]}>
         <h3 class={styles["editTitle"]}>{STR_ABOUT}</h3>
         <Show when={props.isCurrentUser}>
-          <EditButton state={state} popup="About" />
+          <EditButton state={state} popup="About" label={STR_EDIT_ABOUT} />
         </Show>
       </div>
       <div class={styles["iconLabel"]}>
         <Show when={member.countryLong !== undefined}>
           <AboutLine icon="location" text={member.countryLong ?? ""} />
         </Show>
-        <Show when={member.organization !== undefined}>
+        <Show when={(member.organization ?? "").trim() !== ""}>
           <AboutLine icon="organization" text={member.organization ?? ""} />
         </Show>
-        <Show when={member.persona !== undefined}>
+        <Show when={(member.persona ?? []).length > 0}>
           <AboutLine icon="persona" text={member.persona?.join(", ") ?? ""} />
         </Show>
         <Show when={languages.length > 0}>
@@ -208,7 +209,7 @@ function About(props: { state: MemberDetailsState; member: PublicUser; isCurrent
         <div class={styles["headerWithEdit"]}>
           <h3 class={styles["editTitle"]}>{STR_BIO}</h3>
           <Show when={props.isCurrentUser}>
-            <EditButton state={state} popup="Bio" />
+            <EditButton state={state} popup="Bio" label={STR_EDIT_BIO} />
           </Show>
         </div>
       </Show>
@@ -231,36 +232,29 @@ interface ItemsProps<T> {
 
 /** A row of cards; the progress bar until it has loaded, and nothing when there are none. */
 function Items<T extends object>(props: ItemsProps<T>): JSX.Element {
+  const shown = (): Listed<T> | null => props.listing.shown.signal();
   return (
-    <Show when={props.listing} keyed fallback={<progress />}>
-      {(listing) => (
-        <Show when={listing.items.length > 0}>
-          <div class={styles["itemsContainer"]} data-items={props.kind}>
-            <h4 class={styles["itemsTitle"]}>
-              {props.title}
-              {` (${listing.count})`}
-            </h4>
-            <div class={[styles["items"], scroller["scroller"]]}>
-              <For each={listing.items}>{(item) => props.view(item)}</For>
-            </div>
+    <Show when={shown() !== null} fallback={<progress />}>
+      <Show when={(shown()?.items.length ?? 0) > 0}>
+        <div class={styles["itemsContainer"]} data-items={props.kind}>
+          <h4 class={styles["itemsTitle"]}>
+            {props.title} ({shown()?.count})
+          </h4>
+          <div class={[styles["items"], scroller["scroller"]]}>
+            <For each={shown()?.items}>{(item) => props.view(item)}</For>
+            <SeeMore listing={props.listing} class={styles["seeMore"]} />
           </div>
-        </Show>
-      )}
+        </div>
+      </Show>
     </Show>
   );
 }
 
 function Creation(props: { state: MemberDetailsState; asset: Asset }): JSX.Element {
   const { asset, state } = props;
-  const open = (): void => {
-    if (!("resource" in asset)) {
-      state.playAsset.set(assetId(asset));
-      return;
-    }
-    // Legacy behavior: a resource without a file or link does nothing (member_details/dom.rs:430-439, PB-Q-community-43).
-    const resource = firstResource(asset);
-    if (resource !== undefined) window.open(getLink(resource));
-  };
+  // A resource can be without a file or link.
+  const resource = "resource" in asset ? firstResource(asset) : undefined;
+  const open = "resource" in asset ? resource && ((): void => void window.open(getLink(resource))) : (): void => state.playAsset.set(assetId(asset));
   return <AssetTile asset={asset} onClick={open} />;
 }
 
@@ -274,14 +268,14 @@ function EditProfile(props: { state: MemberDetailsState; popup: ActivePopup }): 
   const { popup, state } = props;
   // The profile as the popup opens.
   const user = routedMemo<UserProfile>(() => unwrapJi(getUser()));
-  const save = (profile: UserProfile): void => saveProfileChanges(state, profile);
+  const save = (change: ProfileChange): void => saveProfileChange(state, change);
   const close = (): void => closePopup(state.activePopup);
   return (
     <Show when={emitted(user)} keyed>
       {(profile) => {
-        if (popup === "About") return <EditAbout user={profile} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
-        if (popup === "Bio") return <EditBio user={profile} isSaving={state.loader.isLoading()} onSave={save} onClose={close} />;
-        return <EditImage of="member" imageId={profile.profile_image} onSave={(imageId) => save({ ...profile, profile_image: imageId })} onClose={close} />;
+        if (popup === "About") return <EditAbout user={profile} isSaving={state.saveLoader.isLoading()} onSave={save} onClose={close} />;
+        if (popup === "Bio") return <EditBio user={profile} isSaving={state.saveLoader.isLoading()} onSave={save} onClose={close} />;
+        return <EditImage of="member" imageId={profile.profile_image} onSave={(imageId) => save({ profile_image: imageId })} onClose={close} />;
       }}
     </Show>
   );

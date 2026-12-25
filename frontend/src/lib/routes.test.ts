@@ -476,7 +476,7 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     dispose();
   });
 
-  it("go_to the current URL pushes and scrolls but the signal does not fire (PB-Q-community-05)", async () => {
+  it("go_to the current URL scrolls and counts as a repeat, without a step in the history", async () => {
     const { routes, solid } = await load("/home/search");
     const signal = routes.routerUrlSignal();
     let runs = 0;
@@ -493,9 +493,10 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     const length = window.history.length;
     routes.goTo(SEARCH);
     solid.flush();
-    expect(window.history.length).toBe(length + 1);
+    expect(window.history.length).toBe(length);
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
     expect(runs).toBe(1);
+    expect(routes.routerRepeatSignal()()).toBe(1);
     dispose();
   });
 
@@ -575,9 +576,10 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     expect(order).toEqual(["push", "scroll"]);
     vi.mocked(window.scrollTo).mockClear();
     failPush(new DOMException("The operation is insecure.", "SecurityError"));
-    expect(() => routes.goTo(SEARCH, "release")).toThrow(DOMException);
+    const other: Route = { Home: "Help" };
+    expect(() => routes.goTo(other, "release")).toThrow(DOMException);
     document.body.innerHTML = PAGE;
-    expect(() => routes.goTo(SEARCH, "local")).toThrow();
+    expect(() => routes.goTo(other, "local")).toThrow();
     expect(window.scrollTo).toHaveBeenCalledTimes(0);
   });
 

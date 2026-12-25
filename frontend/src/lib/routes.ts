@@ -1685,6 +1685,8 @@ interface RouterUrlState {
   isBehind: boolean;
   read: Accessor<string>;
   write: Setter<string>;
+  readonly readRepeats: Accessor<number>;
+  readonly repeat: () => void;
 }
 
 let routerUrlState: RouterUrlState | null = null;
@@ -1700,7 +1702,8 @@ function routerUrlOf(): RouterUrlState {
   // handler), and a Solid signal read returns the new value only after the flush. ownedWrite: dominator let
   // go_to_url run anywhere, also while a component or computation runs, where Solid dev otherwise throws.
   const [read, write] = createSignal(initial, { ownedWrite: true, equals: false });
-  const state: RouterUrlState = { current: initial, isBehind: false, read, write };
+  const [readRepeats, writeRepeats] = createSignal(0, { ownedWrite: true });
+  const state: RouterUrlState = { current: initial, isBehind: false, read, write, readRepeats, repeat: () => writeRepeats((count) => count + 1) };
   routerUrlState = state;
   window.addEventListener("popstate", () => changeUrl(state));
   return state;
@@ -1723,6 +1726,11 @@ export function routerUrl(): string {
 /** `dominator::routing::url().signal_cloned()`: the router URL for page routers; updates after the flush. */
 export function routerUrlSignal(): Accessor<string> {
   return routerUrlOf().read;
+}
+
+/** Counts how often goToUrl was asked for the page that is shown, for a page router that then opens it anew. */
+export function routerRepeatSignal(): Accessor<number> {
+  return routerUrlOf().readRepeats;
 }
 
 // ---------- current-URL parameters and navigation ----------
@@ -1797,14 +1805,20 @@ function jsValueDebug(value: unknown): string {
 
 /**
  * `dominator::routing::go_to_url` (dominator 0.5.31 routing.rs:63-71, bindings.rs:36-40): pushState, then the
- * router URL. Legacy behavior: the push happens even for the URL already current, but the router URL and its
- * signal change only when location.href differs, so nothing re-renders (PB-Q-community-05).
+ * router URL. The URL that is shown already makes no step in the history: only routerRepeatSignal tells of it.
  * A failing pushState (a cross-origin URL) goes through unwrap_js (utils.rs:135-165): with debug_assertions (the
  * local profile, frontend/apps/rollup.local.mjs:66-68) a panic with the error's message (`{:?}` for a non-Error),
  * otherwise the JS error itself is rethrown; the router URL is not touched.
  */
 export function goToUrl(url: string, target: RemoteTarget = REMOTE_TARGET): void {
+  const state = routerUrlOf();
+  const before = window.location.href;
   try {
+    if (new URL(url, before).href === before) {
+      changeUrl(state);
+      state.repeat();
+      return;
+    }
     window.history.pushState(null, "", url);
   } catch (error) {
     rethrowIfCrash(error);
@@ -1813,7 +1827,7 @@ export function goToUrl(url: string, target: RemoteTarget = REMOTE_TARGET): void
     if (target === "local") panic(error instanceof Error || error instanceof DOMException ? error.message : jsValueDebug(error));
     throw error;
   }
-  changeUrl(routerUrlOf());
+  changeUrl(state);
 }
 
 /**

@@ -14,13 +14,13 @@ beforeEach(async () => {
 });
 afterEach(unmountAll);
 
-it("counts what it found and adds six more at a time (PB-Q-community-28)", async () => {
+it("counts what it found and adds six more at a time", async () => {
   fake.answers = {
     "user.public_user.SearchPublicUser": (_path: unknown, { page }: { page: number }) => ({ users: members(page * 6, page === 0 ? 6 : 2), pages: 2, totalUserCount: 8 }),
     "circle.Search": { circles: [makeCircle()], pages: 1, totalCircleCount: 1 },
   };
   mount(() => <CommunitySearch query={{ q: "torah" }} />);
-  expect(textsOf("h2")).toEqual(["We found 0 Members and 0 Circles for torah"]);
+  expect([textsOf("h2"), document.querySelectorAll("progress").length]).toEqual([[], 1]);
   await settle();
   expect(textsOf("h2, h4")).toEqual(["We found 8 Members and 1 Circles for torah", "Members (8)", "Circles (1)"]);
   click(button("See more"));
@@ -34,7 +34,7 @@ it("counts what it found and adds six more at a time (PB-Q-community-28)", async
   ]);
 });
 
-it("one search under way turns both buttons off (PB-Q-community-29)", async () => {
+it("one search under way leaves the other button on", async () => {
   fake.answers = {
     "user.public_user.SearchPublicUser": { users: members(0, 6), pages: 2, totalUserCount: 8 },
     "circle.Search": { circles: [makeCircle()], pages: 2, totalCircleCount: 8 },
@@ -47,15 +47,16 @@ it("one search under way turns both buttons off (PB-Q-community-29)", async () =
   fake.answers["circle.Search"] = () => new Promise((resolve) => (answer = resolve));
   click(button("See more", document.querySelectorAll("section")[1]));
   await settle();
-  expect(off()).toEqual([true, true]);
-  answer({ circles: [makeCircle()], pages: 2, totalCircleCount: 8 });
+  expect(off()).toEqual([false, true]);
+  answer({ circles: [makeCircle({ id: uuid(31) })], pages: 2, totalCircleCount: 8 });
   await settle();
   expect(off()).toEqual([false, false]);
 });
 
-it("asks without words for an empty search (PB-Q-community-04)", async () => {
+it("asks without words for an empty search", async () => {
   fake.answers = { "user.public_user.SearchPublicUser": { users: [], pages: 0, totalUserCount: 0 }, "circle.Search": { circles: [], pages: 0, totalCircleCount: 0 } };
   mount(() => <CommunitySearch query={{ q: "" }} />);
   await settle();
+  expect(textsOf("h2")).toEqual(["We found 0 Members and 0 Circles"]);
   expect(fake.calls.map((call) => call[2])).toEqual([{ page: 0, pageLimit: 6 }, { page: 0, pageLimit: 6 }]);
 });

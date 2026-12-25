@@ -11,6 +11,7 @@ import styles from "../edit-popup.module.css";
 import type { EditCircleProps } from "./edit-name";
 
 const STR_ABOUT = "About";
+const STR_DESCRIPTION = "Description";
 const STR_SAVE = "Save";
 
 export function EditAbout(props: EditCircleProps): JSX.Element {
@@ -24,7 +25,7 @@ export function EditAbout(props: EditCircleProps): JSX.Element {
       body={
         <div data-slot="body">
           <div class={styles["body"]}>
-            <InputWrapper host={{ class: styles["text"] }}>
+            <InputWrapper label={STR_DESCRIPTION} host={{ class: styles["text"] }}>
               <textarea placeholder="" dir="auto" value={description.signal()} ref={(element) => onCapture("input", () => description.set(element.value))(element)} />
             </InputWrapper>
             <ButtonRect disabled={props.isSaving} host={{ class: styles["centered"], ref: onCapture("click", () => props.onSave({ ...circle, description: description.get() })) }}>{STR_SAVE}</ButtonRect>

@@ -10,7 +10,7 @@ import { createMutable, type Mutable } from "../../../lib/mutable";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ImgUi } from "../../../ui/img-ui/img-ui";
-import { InputLocation } from "../../../ui/input-location/input-location";
+import { InputLocation, typedLocation } from "../../../ui/input-location/input-location";
 import { InputSelect } from "../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
@@ -38,13 +38,11 @@ const STR_PERSONA_OPTIONS = [
   "Content manager",
 ] as const;
 
-// Legacy behavior: in a dialog the lists of the two selects open away from their field, moved by the dialog's own place
-// (utils/src/quick_elements.rs:46, PB-Q-community-57).
 export function EditAbout(props: EditProfileProps): JSX.Element {
   const { user } = props;
   const location = createMutable<unknown>(user.location ?? null);
   const locationPublic = createMutable(user.location_public);
-  const organization = createMutable<string | null>(user.organization ?? null);
+  const organization = createMutable(user.organization ?? "");
   const organizationPublic = createMutable(user.organization_public);
   const persona = createMutable<readonly string[]>(user.persona ?? []);
   const personaPublic = createMutable(user.persona_public);
@@ -61,13 +59,11 @@ export function EditAbout(props: EditProfileProps): JSX.Element {
     if (persona.get().includes(name) !== selected) toggle(persona, name);
   };
   const save = (): void => {
-    const work = organization.get();
+    const work = organization.get().trim();
     props.onSave({
-      ...user,
       location: location.get(),
       location_public: locationPublic.get(),
-      // Legacy behavior: a cleared field is saved as an empty text (edit_about/dom.rs:94-98, PB-Q-community-38).
-      ...(work === null ? {} : { organization: work }),
+      organization: work === "" ? null : work,
       organization_public: organizationPublic.get(),
       persona: [...persona.get()],
       persona_public: personaPublic.get(),
@@ -86,12 +82,17 @@ export function EditAbout(props: EditProfileProps): JSX.Element {
           <div data-slot="body" class={styles["fieldGrid"]}>
             <FaIcon icon="fa-solid fa-location-dot" host={{ class: styles["icon"] }} />
             <InputWrapper label={STR_LOCATION} icon={pencil()}>
-              <InputLocation locationAsString={locationAsString()} onGoogleLocation={({ rawJson }) => location.set(rawJson)} />
+              <InputLocation
+                locationAsString={locationAsString()}
+                onInput={({ value }) => location.set(typedLocation(value))}
+                // Google did not give the place: the text stays.
+                onGoogleLocation={({ rawJson }) => location.set(rawJson ?? location.get())}
+              />
             </InputWrapper>
             <VisibilitySwitch isPublic={locationPublic} />
             <FaIcon icon="fa-solid fa-briefcase" host={{ class: styles["icon"] }} />
             <InputWrapper label={STR_ORGANIZATION} icon={pencil()}>
-              <input value={organization.signal() ?? ""} ref={(element) => onCapture("input", () => organization.set(element.value))(element)} />
+              <input value={organization.signal()} ref={(element) => onCapture("input", () => organization.set(element.value))(element)} />
             </InputWrapper>
             <VisibilitySwitch isPublic={organizationPublic} />
             <FaIcon icon="fa-regular fa-id-card-clip" host={{ class: styles["icon"] }} />

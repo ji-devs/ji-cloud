@@ -9,6 +9,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { CommunityPrivatePublicSwitch } from "../community-private-public-switch";
 import { EditPopup } from "../edit-popup";
+import type { ProfileChange } from "./actions";
 import styles from "../edit-popup.module.css";
 
 const STR_BIO = "Bio";
@@ -19,7 +20,7 @@ const STR_SAVE = "Save";
 export interface EditProfileProps {
   /** The profile as the popup opens; read once. */
   user: UserProfile;
-  onSave: (user: UserProfile) => void;
+  onSave: (change: ProfileChange) => void;
   /** Turns off Save while a request runs. */
   isSaving: boolean;
   onClose: () => void;
@@ -29,7 +30,7 @@ export function EditBio(props: EditProfileProps): JSX.Element {
   const { user } = props;
   const bio = createMutable(user.bio);
   const bioPublic = createMutable(user.bio_public);
-  const save = (): void => props.onSave({ ...user, bio: bio.get(), bio_public: bioPublic.get() });
+  const save = (): void => props.onSave({ bio: bio.get(), bio_public: bioPublic.get() });
   return (
     <EditPopup
       name="EditBio"

@@ -43,14 +43,20 @@ export function dialogImageTheme(msg: string): void {
   showDialog(msg, "paywall-popups/illustration-image-theme.webp", "limit");
 }
 
+let closeOpen: (() => void) | undefined;
+
+/** One at a time: another one takes the place of the one that is open. */
 function showDialog(msg: string, img: string, actions: Actions): void {
+  closeOpen?.();
   const container = document.createElement("div");
   document.body.appendChild(container);
   let dispose: (() => void) | undefined;
   const close = () => {
     dispose?.();
     container.remove();
+    closeOpen = undefined;
   };
+  closeOpen = close;
   dispose = render(() => <PaywallDialog msg={msg} img={img} actions={actions} onClose={close} />, container);
 }
 

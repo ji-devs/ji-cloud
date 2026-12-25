@@ -7,6 +7,7 @@ import type { LoaderTask } from "../../../lib/async-loader";
 import { unwrapJi } from "../../../lib/crash";
 import { goTo } from "../../../lib/routes";
 import { confirm } from "../../../ui/confirm/confirm";
+import { addToListing, takeFromListing } from "../listing";
 import { acting, loading, orFail, sayFailed } from "../request-failed";
 import type { CircleDetailsState } from "./state";
 
@@ -19,32 +20,26 @@ function act(state: CircleDetailsState, task: LoaderTask): void {
 }
 
 export function loadData(state: CircleDetailsState): void {
+  state.members.load();
   state.loader.load(loading(async (run, client) => {
-    const circle = async (): Promise<void> => {
-      const answer = orFail(await run(client.withAuth("circle.Get", { circle_id: state.circleId })));
-      state.joined.set(answer.joined);
-      state.circle.set(answer);
-    };
-    // Legacy behavior: only the first page of members is asked for (actions.rs:52-68, PB-Q-community-49).
-    const members = async (): Promise<void> => {
-      const answer = orFail(await run(client.withAuth("user.public_user.BrowsePublicUser", {}, { circles: state.circleId, pageLimit: null })));
-      state.members.update((shown) => [...shown, ...answer.users]);
-    };
-    await run(Promise.all([circle(), members()]));
+    const answer = orFail(await run(client.withAuth("circle.Get", { circle_id: state.circleId })));
+    state.joined.set(answer.joined);
+    state.circle.set(answer);
   }, () => state.activePopup.get() !== null));
 }
 
-/** Legacy behavior: the list of members does not change (actions.rs:70-85, PB-Q-community-45). */
+/** The user as the others see them; without an answer the list is as it was until the page is loaded again. */
 export function joinCircle(state: CircleDetailsState): void {
   act(state, async (run, client) => {
     orFail(await run(client.withAuth("circle.JoinCircle", { circle_id: state.circleId })));
     const user = unwrapJi(state.community.user.get());
     state.community.user.set({ ...user, circles: [...(user.circles ?? []), state.circleId] });
     state.joined.set(true);
+    const member = await run(client.withAuth("user.public_user.Get", { user_id: user.id }));
+    if (member.ok) addToListing(state.members, member.value);
   });
 }
 
-/** Legacy behavior: the list of members does not change (actions.rs:87-103, PB-Q-community-45). */
 export function leaveCircle(state: CircleDetailsState): void {
   act(state, async (run, client) => {
     orFail(await run(client.withAuth("circle.LeaveCircle", { circle_id: state.circleId })));
@@ -52,6 +47,7 @@ export function leaveCircle(state: CircleDetailsState): void {
     // A circle joined from its card isn't in the profile yet.
     state.community.user.set({ ...user, circles: (user.circles ?? []).filter((id) => id !== state.circleId) });
     state.joined.set(false);
+    takeFromListing(state.members, user.id);
   });
 }
 
@@ -91,12 +87,13 @@ export async function removeMember(state: CircleDetailsState, member: PublicUser
     cancelText: "Cancel",
   };
   if (!(await confirm(question))) return;
+  // Removed meanwhile, by a second click.
+  if (state.members.shown.get()?.items.some(({ id }) => id === member.id) !== true) return;
   const { ok } = await api.withAuth("circle.RemoveMember", { circle_id: state.circleId, user_id: member.id });
   if (!ok) {
     sayFailed();
     return;
   }
-  if (!state.members.get().some(({ id }) => id === member.id)) return;
-  state.members.update((members) => members.filter(({ id }) => id !== member.id));
+  if (!takeFromListing(state.members, member.id)) return;
   state.circle.update((circle) => (circle === null ? null : { ...circle, memberCount: Math.max(0, circle.memberCount - 1) }));
 }

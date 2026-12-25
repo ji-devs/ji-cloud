@@ -7,6 +7,7 @@ import { event as analyticsEvent } from "../../lib/analytics";
 import { onCapture } from "../../lib/listen";
 import { currentPage } from "../../lib/return-page";
 import { onClickGoTo, routeToString } from "../../lib/routes";
+import { userSignalOf } from "../../lib/auth";
 import { getUser } from "../../lib/user";
 import { FaIcon } from "../../ui/fa-icon/fa-icon";
 import { ProfileImage } from "../../ui/profile-image/profile-image";
@@ -32,9 +33,9 @@ export interface CommunityNavProps {
 }
 
 export function CommunityNav(props: CommunityNavProps): JSX.Element {
-  // Legacy behavior: the user is read once, so a new picture shows after a reload only
-  // (frontend/apps/crates/entry/community/src/dom.rs:131-141, PB-Q-community-07).
   const user = getUser();
+  // Another picture shows as soon as it is saved.
+  const shownUser = userSignalOf();
   const isIn = (section: "Circles" | "Members"): boolean => typeof props.route === "object" && section in props.route;
   // Legacy behavior: another member's page is under Members, the user's own under My profile only (dom.rs:210-215,
   // PB-Q-community-54).
@@ -52,18 +53,18 @@ export function CommunityNav(props: CommunityNavProps): JSX.Element {
         href={routeToString(profile)}
         active={isOwnPage()}
         // Signed out, the link loads the login page.
-        host={{ ref: user === null ? track(STR_MY_PROFILE) : [onClickGoTo(profile), track(STR_MY_PROFILE)] }}
+        linkRef={user === null ? undefined : onClickGoTo(profile)}
+        host={{ ref: track(STR_MY_PROFILE) }}
       >
-        {user === null ? icon("fa-thin fa-user-tie-hair") : <ProfileImage imageId={user.profile_image ?? undefined} givenName={user.given_name} familyName={user.family_name} />}
+        {user === null ? icon("fa-thin fa-user-tie-hair") : <ProfileImage imageId={shownUser()?.profile_image ?? undefined} givenName={user.given_name} familyName={user.family_name} />}
       </CommunityNavItem>
-      <CommunityNavItem label={STR_CIRCLES} href={routeToString(CIRCLES)} active={isIn("Circles")} host={{ ref: [track(STR_CIRCLES), onClickGoTo(CIRCLES)] }}>
+      <CommunityNavItem label={STR_CIRCLES} href={routeToString(CIRCLES)} active={isIn("Circles")} linkRef={onClickGoTo(CIRCLES)} host={{ ref: track(STR_CIRCLES) }}>
         {icon("fa-thin fa-circle-nodes")}
       </CommunityNavItem>
-      <CommunityNavItem label={STR_MEMBERS} href={routeToString(MEMBERS)} active={isIn("Members") && !isOwnPage()} host={{ ref: [track(STR_MEMBERS), onClickGoTo(MEMBERS)] }}>
+      <CommunityNavItem label={STR_MEMBERS} href={routeToString(MEMBERS)} active={isIn("Members") && !isOwnPage()} linkRef={onClickGoTo(MEMBERS)} host={{ ref: track(STR_MEMBERS) }}>
         {icon("fa-thin fa-people-group")}
       </CommunityNavItem>
-      {/* Legacy behavior: this one is never shown as active (dom.rs:195-208, PB-Q-community-02). */}
-      <CommunityNavItem label={STR_COURSES} href={routeToString(COURSES)} host={{ ref: [track(STR_COURSES), onClickGoTo(COURSES)] }}>
+      <CommunityNavItem label={STR_COURSES} href={routeToString(COURSES)} active={props.route === "Courses"} linkRef={onClickGoTo(COURSES)} host={{ ref: track(STR_COURSES) }}>
         {icon("fa-thin fa-clapperboard-play")}
       </CommunityNavItem>
     </nav>

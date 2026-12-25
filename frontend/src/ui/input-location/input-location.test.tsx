@@ -42,7 +42,7 @@ afterEach(() => {
   delete window.google;
 });
 
-it("suggests places but no countries, and gives the chosen one in the saved shape", async () => {
+it("suggests places and countries, and gives the chosen one in the saved shape", async () => {
   const fetchSuggestions = google();
   const onGoogleLocation = vi.fn();
   const onInput = vi.fn();
@@ -51,12 +51,11 @@ it("suggests places but no countries, and gives the chosen one in the saved shap
   await write("Par");
   expect(lines()).toEqual(["Loading..."]);
   await settle();
-  expect(lines()).toEqual(["Paris, France", "Paris, TX"]);
+  expect(lines()).toEqual(["Paris, France", "France", "Paris, TX"]);
   expect(fetchSuggestions.mock.calls).toEqual([[{ input: "Par", includedPrimaryTypes: ["geocode"] }]]);
   expect(onInput.mock.calls).toEqual([[{ value: "Par" }]]);
-  press("ArrowDown");
-  press("ArrowDown");
-  press("ArrowDown");
+  for (let presses = 0; presses < 4; presses += 1) press("ArrowDown");
+  press("ArrowUp");
   press("ArrowUp");
   expect(press("Enter")).toBe(true);
   await settle();
@@ -85,14 +84,14 @@ it("closes the list by Escape, an empty text and leaving the field; ArrowDown as
   expect(lines()).toEqual([]);
   expect(press("ArrowDown")).toBe(true);
   await settle();
-  expect(lines()).toHaveLength(2);
+  expect(lines()).toHaveLength(3);
   await write(" ");
   expect(lines()).toEqual([]);
   expect(press("ArrowDown")).toBe(false);
   await write("Par");
   await settle();
   field().dispatchEvent(new FocusEvent("blur"));
-  expect(lines()).toHaveLength(2);
+  expect(lines()).toHaveLength(3);
   await vi.waitFor(() => {
     flush();
     expect(lines()).toEqual([]);

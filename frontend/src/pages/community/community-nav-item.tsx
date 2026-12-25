@@ -9,6 +9,8 @@ export interface CommunityNavItemProps {
   label?: string | undefined;
   /** The picture: a ProfileImage or a FaIcon. */
   children?: JSX.Element;
+  /** Of the link itself. */
+  linkRef?: ((element: HTMLElement) => void) | undefined;
   host?: HostProps | undefined;
 }
 
@@ -16,7 +18,7 @@ export function CommunityNavItem(props: CommunityNavItemProps): JSX.Element {
   const root = hostAttrs("CommunityNavItem", undefined, () => props.host);
   return (
     <span {...root} data-active={props.active ?? false}>
-      <a class={styles["link"]} href={props.href ?? ""}>
+      <a class={styles["link"]} href={props.href ?? ""} ref={(element) => props.linkRef?.(element)}>
         {props.children}
         <span class={styles["label"]}>{props.label}</span>
       </a>

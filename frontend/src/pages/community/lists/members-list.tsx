@@ -16,7 +16,6 @@ const STR_MEMBERS = "Members";
 export function MembersList(): JSX.Element {
   const currentUserId = getUserId();
   const list = createPagedList<PublicUser>({
-    clearsWhileLoading: true,
     browse: async (paging, run, client) => {
       const { users, totalUserCount } = orFail(await run(client.withAuth("user.public_user.BrowsePublicUser", {}, { ...paging, orderBy: "assetCount" })));
       return { items: users, total: totalUserCount };

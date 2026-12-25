@@ -34,6 +34,8 @@
   grid-row: 1;
   align-self: start;
   justify-self: end;
+  /* Above the box of the round picture. */
+  z-index: 1;
 }
 .name {
   display: flex;
@@ -103,6 +105,7 @@
 }
 .description {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .members {
   display: grid;
@@ -112,6 +115,10 @@
 }
 .membersTitle {
   grid-column: 1 / -1;
+}
+.seeMore {
+  grid-column: 1 / -1;
+  justify-self: center;
 }
 .cards {
   display: contents;

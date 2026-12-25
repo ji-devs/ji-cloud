@@ -10,7 +10,7 @@ import { unwrapSome } from "../../lib/crash";
 import { init } from "../../lib/init";
 import { onCapture } from "../../lib/listen";
 import { emitted, routedEffect, routedMemo } from "../../lib/routed";
-import { linkProps, routeFromUrl, routerUrlSignal } from "../../lib/routes";
+import { linkProps, routeFromUrl, routerRepeatSignal, routerUrlSignal } from "../../lib/routes";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { FaButton } from "../../ui/fa-button/fa-button";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
@@ -48,8 +48,10 @@ export function CommunityRouter(): JSX.Element {
   analyticsEvent("Community Loaded");
   const state = createCommunityState();
   const url = routerUrlSignal();
-  // Boxed: every URL change mounts a new page.
+  const repeats = routerRepeatSignal();
+  // Boxed: every URL change mounts a new page, and so does a link to the page that is shown.
   const page = routedMemo<CommunityPage | undefined>(() => {
+    repeats();
     const route = routeFromUrl(url());
     return typeof route === "object" && "Community" in route ? { route: route.Community } : undefined;
   });

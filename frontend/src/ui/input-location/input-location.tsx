@@ -27,6 +27,12 @@ export interface LocationData {
   readonly place: { readonly address_components: readonly { readonly long_name: string; readonly short_name: string; readonly types: readonly string[] }[] };
 }
 
+/** A place that was only typed, as JSON; null for none. Nobody knows its country. */
+export function typedLocation(text: string): string | null {
+  const data: LocationData = { input: text, place: { address_components: [] } };
+  return text.trim() === "" ? null : JSON.stringify(data);
+}
+
 export interface InputLocationProps {
   /** The saved place, a LocationData as JSON; its `input` is the text shown. Empty: no text. */
   locationAsString?: string | undefined;
@@ -84,10 +90,7 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
       const { suggestions } = await placesLibrary().AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: text, includedPrimaryTypes: ["geocode"] });
       if (question !== asked) return;
       predictions.set(
-        suggestions.flatMap(({ placePrediction }) =>
-          // Countries have no second part, and are left out.
-          placePrediction?.secondaryText ? [{ description: placePrediction.text.text, placeId: placePrediction.placeId }] : [],
-        ),
+        suggestions.flatMap(({ placePrediction }) => (placePrediction ? [{ description: placePrediction.text.text, placeId: placePrediction.placeId }] : [])),
       );
     } catch (error) {
       rethrowIfCrash(error);
@@ -122,6 +125,8 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
   const select = async (prediction: Prediction): Promise<void> => {
     value.set(prediction.description);
     closeList();
+    // Until the place is there, and if it never comes, this is what stands in the field.
+    props.onInput?.({ value: prediction.description });
     props.onGoogleLocation?.({ rawJson: await placeOf(prediction) });
   };
 

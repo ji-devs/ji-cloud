@@ -2,10 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getUser } from "../../../lib/user";
 import { click, component, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { createCommunityState, type CommunityState } from "../state";
-import { button, CIRCLE, makeCircle, makeMember, makeProfile, ME, MIRA, settle, signIn, textOf, textsOf, type, type FakeClient } from "../testing";
+import { button, CIRCLE, makeCircle, makeMember, makeProfile, ME, MIRA, settle, signIn, textOf, textsOf, type, type FakeClient, uuid } from "../testing";
 import { CircleDetails } from "./circle-details";
 
-const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, toastError: vi.fn(), questions: [] as unknown[], answer: (_isSure: boolean): void => undefined }));
+const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, toastError: vi.fn(), copy: vi.fn(), questions: [] as unknown[], answer: (_isSure: boolean): void => undefined }));
 const { fake, toastError } = mocks;
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(mocks.fake));
 vi.mock("../../../lib/api", async (original) => ({
@@ -13,6 +13,7 @@ vi.mock("../../../lib/api", async (original) => ({
   api: { withAuth: async (key: string, ...rest: unknown[]) => (await import("../testing")).answerOf(mocks.fake, key, ...rest) },
 }));
 vi.mock("../../../ui/toasts/toasts", () => ({ error: mocks.toastError }));
+vi.mock("../../../ui/toasts/copy", () => ({ copyWithToast: mocks.copy }));
 vi.mock("../../../ui/confirm/confirm", () => ({
   confirm: (question: unknown) => {
     mocks.questions.push(question);
@@ -28,8 +29,8 @@ async function open(circle: object = {}): Promise<CommunityState> {
   mount(() => <CircleDetails community={community} circleId={CIRCLE} />);
   await settle();
   expect(fake.calls.splice(0)).toEqual([
+    ["user.public_user.BrowsePublicUser", {}, { circles: CIRCLE, page: 0, pageLimit: 20 }],
     ["circle.Get", { circle_id: CIRCLE }],
-    ["user.public_user.BrowsePublicUser", {}, { circles: CIRCLE, pageLimit: null }],
   ]);
   return community;
 }
@@ -62,20 +63,23 @@ beforeEach(async () => {
 });
 afterEach(unmountAll);
 
-it("a visitor of the circle joins and leaves; the members stay (PB-Q-community-45)", async () => {
+it("a visitor of the circle joins and leaves, and is among the members", async () => {
+  fake.answers["user.public_user.BrowsePublicUser"] = { users: [makeMember()], pages: 1, totalUserCount: 1 };
+  fake.answers["user.public_user.Get"] = MEMBERS[0];
   const community = await open();
   expect(textsOf("h1, h3")).toEqual(["Readers", "About", "Members"]);
-  expect(names()).toEqual(["Uma One", "Mira Master"]);
-  expect(textOf(document.querySelectorAll('[data-component="MemberCard"]')[1])).toContain("Admin");
+  expect(names()).toEqual(["Mira Master"]);
+  expect(textOf(component("MemberCard"))).toContain("Admin");
   expect([kebabs().length, document.querySelectorAll('[data-component="FaButton"]').length]).toEqual([0, 0]);
   click(button("Join"));
   await settle();
   expect(community.user.get()?.circles).toEqual([CIRCLE]);
+  expect(names()).toEqual(["Uma One", "Mira Master"]);
   click(button("Member"));
   await settle();
-  expect([community.user.get()?.circles, getUser()?.circles, names().length]).toEqual([[], [], 2]);
+  expect([community.user.get()?.circles, getUser()?.circles, names().length]).toEqual([[], [], 1]);
   expect(textOf(button("Join"))).toBe("Join");
-  expect(requests()).toEqual([["circle.JoinCircle", { circle_id: CIRCLE }], ["circle.LeaveCircle", { circle_id: CIRCLE }]]);
+  expect(requests()).toEqual([["circle.JoinCircle", { circle_id: CIRCLE }], ["user.public_user.Get", { user_id: ME }], ["circle.LeaveCircle", { circle_id: CIRCLE }]]);
 });
 
 it("leaves a circle that was joined from its card, which the profile does not have", async () => {
@@ -93,14 +97,30 @@ it("says that joining did not work, and stays as it was", async () => {
   expect([toastError.mock.calls.length, textOf(button("Join"))]).toEqual([1, "Join"]);
 });
 
-it("copies the page's address once and for all (PB-Q-community-47)", async () => {
-  const writeText = vi.fn(() => Promise.resolve());
-  vi.stubGlobal("navigator", { ...window.navigator, clipboard: { writeText } });
+it("copies the page's address and says so each time", async () => {
   await open();
   click(button("Copy link to invite"));
-  click(button("Invite link copied!"));
-  expect(writeText.mock.calls).toEqual([[window.location.href], [window.location.href]]);
-  vi.unstubAllGlobals();
+  click(button("Copy link to invite"));
+  expect(mocks.copy.mock.calls).toEqual(Array.from({ length: 2 }, () => [window.location.href, "Invite link copied!"]));
+});
+
+it("shows more members, also when one was removed meanwhile", async () => {
+  const members = Array.from({ length: 25 }, (_, at) => makeMember({ id: uuid(200 + at) }));
+  let there = members;
+  fake.answers["user.public_user.BrowsePublicUser"] = (_path: unknown, { page }: { page: number }) => ({ users: there.slice(page * 20, page * 20 + 20), pages: 2, totalUserCount: there.length });
+  await open({ createdBy: ME });
+  expect(names()).toHaveLength(20);
+  there = members.slice(1);
+  click(get('[data-component="MenuLine"]', HTMLElement));
+  mocks.answer(true);
+  await settle();
+  expect(names()).toHaveLength(19);
+  click(button("See more"));
+  await settle();
+  click(button("See more"));
+  await settle();
+  expect(names()).toHaveLength(24);
+  expect(() => button("See more")).toThrow();
 });
 
 it("the admin removes a member, but not themself", async () => {
@@ -168,10 +188,8 @@ it("edits the name, the description and keeps the picture, each saved on its own
   click(button("Save"));
   await settle();
   popup(0);
-  expect(textsOf("dialog h3")).toEqual(["Profile picture"]);
-  click(button("Save"));
-  await settle();
-  // Nothing is sent for a picture that is the same.
+  expect(textsOf("dialog h3")).toEqual(["Circle picture"]);
+  expect(button("Save").querySelector("button")?.disabled).toBe(true);
   expect(requests().map((call) => (call as unknown[])[2])).toEqual([
     { displayName: "Writers" },
     { description: "We write" },

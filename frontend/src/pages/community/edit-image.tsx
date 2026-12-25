@@ -16,8 +16,8 @@ import { acting, orFail } from "./request-failed";
 import styles from "./edit-image.module.css";
 import { EditPopup } from "./edit-popup";
 
-// Legacy behavior: a circle's popup has this heading too (circle_details/edit_image/dom.rs:10, PB-Q-community-50).
-const STR_HEADING = "Profile picture";
+const STR_PROFILE_PICTURE = "Profile picture";
+const STR_CIRCLE_PICTURE = "Circle picture";
 const STR_SAVE = "Save";
 const STR_DELETE = "Delete";
 const STR_IMAGE_HINT = "For best results, use a square image. Max 5 MB.";
@@ -46,11 +46,9 @@ export function EditImage(props: EditImageProps): JSX.Element {
   return (
     <EditPopup
       name="EditImage"
-      heading={STR_HEADING}
+      heading={isCircle ? STR_CIRCLE_PICTURE : STR_PROFILE_PICTURE}
       onClose={props.onClose}
-      // Legacy behavior: the rule for the size of the member's popup names a class that does not exist
-      // (member_details/edit_image/styles.css:1, PB-Q-community-41).
-      class={isCircle ? styles["circle"] : styles["member"]}
+      class={styles["host"]}
       body={
         <div data-slot="body" class={styles["body"]}>
           <Show
@@ -71,8 +69,8 @@ export function EditImage(props: EditImageProps): JSX.Element {
               </div>
             )}
           </Show>
-          {/* A member without a picture can be saved, a circle not (circle_details/edit_image/dom.rs:120-125). */}
-          <ButtonRect disabled={loader.isLoading() || (isCircle && image.signal() === null)} host={{ ref: onCapture("click", save) }}>
+          {/* Something else than before; a circle has a picture always. */}
+          <ButtonRect disabled={loader.isLoading() || image.signal() === props.imageId || (isCircle && image.signal() === null)} host={{ ref: onCapture("click", save) }}>
             {STR_SAVE}
           </ButtonRect>
         </div>
