@@ -90,13 +90,13 @@
 }
 
 .triPath {
-  stroke-width: 3;
+  stroke-width: var(--tooltip-border-width);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .triRepaintPath {
-  stroke-width: 3;
+  stroke-width: var(--tooltip-border-width);
   stroke-linejoin: round;
   stroke-linecap: round;
 }

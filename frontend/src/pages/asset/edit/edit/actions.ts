@@ -19,11 +19,13 @@ import {
   type PlaylistEditRoute,
   type PlaylistResponse,
   type ResourceEditRoute,
+  type Route,
 } from "../../../../contract/index";
+import { assetIdUuid, routeAssetIdToAssetId } from "../../../../lib/asset-id";
 import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
-import { pushState } from "../../../../lib/routes";
+import { pushState, replaceWith, routeFromUrl, routeToString } from "../../../../lib/routes";
 import { getLocalStorage } from "../../../../lib/storage";
-import { createItemSpot, createSpot, type AssetEditState } from "./state";
+import { createItemSpot, createSpot, editedAsset, type AssetEditState } from "./state";
 
 // ---------- load ----------
 
@@ -99,15 +101,29 @@ export async function loadData(state: AssetEditState): Promise<void> {
 
 // ---------- routes ----------
 
-/** Route::push_state of a page of the editor: the URL changes, without a load. */
+/** The URL changes, without a load. A page that is already open gets no second step in the browser's history. */
 export function pushRoute(route: AssetEditRoute): void {
-  pushState({ Asset: { Edit: route } });
+  const next: Route = { Asset: { Edit: route } };
+  if (routeToString(next) !== window.location.pathname) pushState(next);
 }
 
 /** The page and the URL change, in the order every caller has them. */
 export function goToRoute(state: AssetEditState, route: AssetEditRoute): void {
   state.route.set(route);
   pushRoute(route);
+}
+
+/** The same in place of the open page, which is gone: Back does not return to it. */
+export function replaceRoute(state: AssetEditState, route: AssetEditRoute): void {
+  state.route.set(route);
+  replaceWith({ Asset: { Edit: route } });
+}
+
+/** Back or Forward in the browser: the page of the URL opens, without a load. */
+export function onBrowserStep(state: AssetEditState): void {
+  const route = routeFromUrl(window.location.href);
+  if (typeof route !== "object" || !("Asset" in route) || typeof route.Asset !== "object" || !("Edit" in route.Asset)) return;
+  if (assetIdUuid(routeAssetIdToAssetId(editedAsset(route.Asset.Edit))) === state.asset.id) state.route.set(route.Asset.Edit);
 }
 
 /** set_route_jig: the page changes, the URL does not. Like the other three, a crash for an asset of another type. */

@@ -3,12 +3,12 @@
 // Owns: finding out the module's kind, which its editor's URL needs. The frame's messages go to the top window and are
 // read by ../asset-edit.tsx and ../sidebar/sidebar.tsx. Consumer: ../edit-main.tsx. Cases: module-iframe.test.tsx.
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { bodyToBodyByKind, type AssetId, type ModuleId, type ModuleKind } from "../../../../../contract/index";
 import { assetIdToRouteAssetId, assetIdType } from "../../../../../lib/asset-id";
 import type { AsyncLoader } from "../../../../../lib/async-loader";
 import { REMOTE_TARGET, spaIframe } from "../../../../../lib/env";
 import { createMutable } from "../../../../../lib/mutable";
-import { routedOnSettled } from "../../../../../lib/routed";
 import { routeToString } from "../../../../../lib/routes";
 import { error } from "../../../../../ui/toasts/toasts";
 
@@ -32,28 +32,20 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
     if (response.ok) kind.set(bodyToBodyByKind(response.value.module.body).kind);
     else error(STR_NOT_OPENED);
   });
-  let frame: HTMLIFrameElement | undefined;
-  // Legacy behavior: the empty URL is set once the frame is in the page (entry/asset/edit/src/edit/module_iframe/dom.rs:22,
-  // PB-T070-edit-frame-back). That loads an empty document, so the module's URL is a second entry in the browser's
-  // history: the first Back empties the frame, the next one leaves the module.
-  routedOnSettled(() => {
-    if (kind.get() === null) frame?.setAttribute("src", "");
-  });
-  const src = (): string | undefined => {
-    const moduleKind = kind.signal();
-    if (moduleKind === null) return undefined;
-    return spaIframe(REMOTE_TARGET, routeToString({ Module: { Edit: [moduleKind, assetIdToRouteAssetId(assetId), moduleId] } }));
-  };
+  const src = (moduleKind: ModuleKind): string =>
+    spaIframe(REMOTE_TARGET, routeToString({ Module: { Edit: [moduleKind, assetIdToRouteAssetId(assetId), moduleId] } }));
+  // The frame comes into the page with its URL: a URL it got later would be a step of its own in the browser's history.
   return (
-    <iframe
-      ref={(element) => {
-        frame = element;
-        onFrame?.(element);
-      }}
-      data-slot="main"
-      allow="autoplay; fullscreen"
-      style={{ width: "100%", height: "100%", "border-style": "none" }}
-      src={src()}
-    />
+    <Show when={kind.signal()} fallback={<span data-slot="main" />}>
+      {(moduleKind) => (
+        <iframe
+          ref={(element) => onFrame?.(element)}
+          data-slot="main"
+          allow="autoplay; fullscreen"
+          style={{ width: "100%", height: "100%", "border-style": "none" }}
+          src={src(moduleKind())}
+        />
+      )}
+    </Show>
   );
 }

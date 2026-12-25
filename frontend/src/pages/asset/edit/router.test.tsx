@@ -285,13 +285,16 @@ it("plays the draft", async () => {
   expect(find('[data-testid="popup"]').textContent).toContain('"draft_or_live":"Draft"');
 });
 
-it("opens the editor in place and mounts it again on every URL change", async () => {
+it("opens the editor in place, which stays for its own pages and goes for another asset", async () => {
   replies[BROWSE] = [browsed([jig(0)], 1)];
   await open(JIGS);
   await menu("Edit");
   const editor = find('[data-testid="edit"]');
   expect(editor.textContent).toBe(JSON.stringify({ Jig: [ids[0], "Landing"] }));
-  goToUrl(`${window.location.pathname}?x=1`);
+  goToUrl(`${window.location.pathname}/publish`);
+  flush();
+  expect(find('[data-testid="edit"]')).toBe(editor);
+  goToUrl(`/asset/edit/jig/${ids[1]}`);
   flush();
   expect(find('[data-testid="edit"]')).not.toBe(editor);
 });

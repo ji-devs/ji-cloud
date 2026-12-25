@@ -17,6 +17,7 @@ let server: Server;
 let dispose = (): void => undefined;
 beforeEach(async () => {
   server = stubServer();
+  for (const n of [1, 2, 3, 4, 9]) server.on(`GET /v1/jig/module/draft/${uuid(n)}`, { body: moduleDraft(n) });
   await signIn();
   Element.prototype.scrollIntoView = () => undefined;
   vi.stubGlobal("ResizeObserver", class {
@@ -247,4 +248,17 @@ it("a click on the menu inside the publish window goes to the publish window fir
   });
   click(menu);
   expect(highlightedBefore).toBe(true);
+});
+
+it("Back and Forward in the browser open the pages of the editor again", async () => {
+  window.history.replaceState(null, "", `/asset/edit/jig/${JIG}`);
+  await open([COVER, MEMORY], { Module: MEMORY.id });
+  expect(document.querySelector("iframe")).not.toBeNull();
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  await settle();
+  expect(document.querySelector("iframe")).toBeNull();
+  window.history.replaceState(null, "", `/asset/edit/jig/${JIG}/${MEMORY.id}`);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  await settle();
+  expect(document.querySelector("iframe")).not.toBeNull();
 });

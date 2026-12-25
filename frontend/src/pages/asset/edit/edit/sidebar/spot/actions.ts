@@ -11,7 +11,7 @@ import { panic, unwrapJi, unwrapOkJi } from "../../../../../../lib/crash";
 import { newBody } from "../../../../../../lib/module-body/index";
 import { moduleKindFromStr } from "../../../../../../lib/module-kind";
 import { notice, toastOnErr } from "../../../../../../ui/toasts/toasts";
-import { goToRoute, goToRouteJig, pushRouteJig, setRouteJig } from "../../actions";
+import { goToRoute, goToRouteJig, pushRouteJig, replaceRoute, setRouteJig } from "../../actions";
 import { courseEditRoute, createSpot, landingRoute, routeModuleId, type AssetEditState, type SidebarSpot, type SpotItem } from "../../state";
 import { setHighlight } from "../actions";
 import type { Sidebar } from "../state";
@@ -138,17 +138,16 @@ export function deleteSpot(state: SpotState): void {
     }
     editor.spots.update((spots) => spots.filter((other) => other !== spot));
     if (editor.asset.kind === "playlist") await savePlaylist(editor, run, client);
-    if (isOpen(editor, item)) goToRoute(editor, landingRoute(editor));
+    if (isOpen(editor, item)) replaceRoute(editor, landingRoute(editor));
   });
 }
 
 /** assign_module_to_empty_spot: undefined when the spot is the cover's and the kind is not. */
-async function createModuleForSpot(state: SpotState, kind: ModuleKind, run: Run, client: Client): Promise<LiteModule | undefined> {
-  if (state.index === 0 && kind !== "Cover") {
+async function createModuleForSpot({ sidebar }: SpotState, index: number, kind: ModuleKind, run: Run, client: Client): Promise<LiteModule | undefined> {
+  if (index === 0 && kind !== "Cover") {
     notice(STR_COVER_ONLY);
     return undefined;
   }
-  const { sidebar, index } = state;
   setHighlight(sidebar, null);
   const { jigId, spots } = sidebar.editor;
   const place = itemsBefore(spots.get(), index);
@@ -161,10 +160,10 @@ async function createModuleForSpot(state: SpotState, kind: ModuleKind, run: Run,
 }
 
 /** The new spot for what a drop carries; undefined when it carries nothing of use. */
-async function spotForDrop(state: SpotState, data: string, run: Run, client: Client): Promise<SidebarSpot | undefined> {
+async function spotForDrop(state: SpotState, index: number, data: string, run: Run, client: Client): Promise<SidebarSpot | undefined> {
   const kind = moduleKindFromStr(data);
   if (kind === undefined) return spotFromAssetJson(data);
-  const module = await createModuleForSpot(state, kind, run, client);
+  const module = await createModuleForSpot(state, index, kind, run, client);
   return module && createSpot(module);
 }
 
@@ -173,11 +172,13 @@ async function spotForDrop(state: SpotState, data: string, run: Run, client: Cli
  * picker as JSON. A module is saved before its spot is in the list, a playlist after.
  */
 export function assignToEmptySpot(state: SpotState, data: string): void {
-  const { sidebar, spot, index } = state;
+  const { sidebar, spot } = state;
   const { editor } = sidebar;
   sidebar.loader.load(async (run, client) => {
-    if (spot.item !== null) return;
-    const filled = await spotForDrop(state, data, run, client);
+    // What was dropped or deleted before it is done by now: the spot can have moved, or be gone.
+    const index = editor.spots.get().indexOf(spot);
+    if (index === -1 || spot.item !== null) return;
+    const filled = await spotForDrop(state, index, data, run, client);
     if (filled === undefined) return;
     const next = spliced(editor.spots.get(), index, 1, filled);
     // The spot was the empty one at the end: a new one follows, but not in a course.

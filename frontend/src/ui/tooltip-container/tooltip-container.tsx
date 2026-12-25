@@ -7,7 +7,7 @@ import { For, Show } from "solid-js";
 import { emitted, routedMemo } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import type { Anchor, UsedContentAnchor } from "../overlay-content/position";
-import { BOX_HEIGHT, BOX_WIDTH, getArrow, getArrowAnchor, OUTLINE_PATHS, TRIANGLE_PATH, type Arrow } from "./arrow";
+import { arrowShape, getArrow, getArrowAnchor, type Arrow, type ArrowShape } from "./arrow";
 import styles from "./tooltip-container.module.css";
 
 export type TooltipColor = "blue" | "dark-blue" | "red" | "green" | "light-orange";
@@ -27,8 +27,10 @@ export interface TooltipContainerProps {
 
 export function TooltipContainer(props: TooltipContainerProps): JSX.Element {
   const arrowAnchor = routedMemo(() => getArrowAnchor(props.contentAnchor ?? "oppositeH", props.targetAnchor ?? "tr"));
+  // As thick as --tooltip-border-width of the color.
+  const shape = (): ArrowShape => arrowShape((props.color ?? "blue") === "blue" ? 1 : 3);
   const arrow = routedMemo(() => {
-    const value = getArrow(arrowAnchor(), props.arrowNudge ?? 0);
+    const value = getArrow(arrowAnchor(), props.arrowNudge ?? 0, shape());
     // Legacy behavior: elements/src/core/overlays/tooltip/container.ts:344 (PB-Q-_shared-chrome-57): logged in every build.
     if (value !== undefined) console.log(arrowAnchor(), value.style);
     return value;
@@ -45,23 +47,23 @@ export function TooltipContainer(props: TooltipContainerProps): JSX.Element {
       data-color={props.color ?? "blue"}
       data-arrowanchor={emitted(arrowAnchor)}
     >
-      <Show when={arrowAt(true)}>{(value) => <TooltipArrow arrow={value()} />}</Show>
+      <Show when={arrowAt(true)}>{(value) => <TooltipArrow arrow={value()} shape={shape()} />}</Show>
       <div class={styles["main"]}>{props.children}</div>
-      <Show when={arrowAt(false)}>{(value) => <TooltipArrow arrow={value()} />}</Show>
+      <Show when={arrowAt(false)}>{(value) => <TooltipArrow arrow={value()} shape={shape()} />}</Show>
     </span>
   );
 }
 
-function TooltipArrow(props: { arrow: Arrow }): JSX.Element {
+function TooltipArrow(props: { arrow: Arrow; shape: ArrowShape }): JSX.Element {
   return (
     <div style={props.arrow.containerStyle}>
       <div style={props.arrow.style}>
-        <svg xmlns="http://www.w3.org/2000/svg" version="1.1" class={styles["tri"]} width={BOX_WIDTH} height={BOX_HEIGHT}>
-          <path class={styles["triPath"]} d={TRIANGLE_PATH} />
+        <svg xmlns="http://www.w3.org/2000/svg" version="1.1" class={styles["tri"]} width={props.shape.width} height={props.shape.height}>
+          <path class={styles["triPath"]} d={props.shape.triangle} />
         </svg>
-        <For each={OUTLINE_PATHS}>
+        <For each={props.shape.outlines}>
           {(path) => (
-            <svg xmlns="http://www.w3.org/2000/svg" version="1.1" class={styles["triRepaint"]} width={BOX_WIDTH} height={BOX_HEIGHT}>
+            <svg xmlns="http://www.w3.org/2000/svg" version="1.1" class={styles["triRepaint"]} width={props.shape.width} height={props.shape.height}>
               <path class={styles["triRepaintPath"]} d={path} />
             </svg>
           )}

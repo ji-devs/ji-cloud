@@ -4,18 +4,22 @@ import { createClient, fixtures, type Asset, type AssetType } from "../../../../
 import type { LoaderTask } from "../../../../lib/async-loader";
 import { createApiEnv } from "../../../../lib/api";
 import { createCourse } from "../../../../lib/asset";
-import { createClicked, deleteAsset, loadFirstPage, loadMore, searchChanged } from "./actions";
+import { canCreateJig } from "../../../../lib/paywall";
+import { createClicked, deleteAsset, duplicateClicked, loadFirstPage, loadMore, searchChanged } from "./actions";
+import { signIn } from "../ai-creator/testing";
 import { createGalleryState, type GalleryState } from "./state";
 import { error } from "../../../../ui/toasts/toasts";
 import { assetId } from "../../../../ui/asset-card/asset-fields";
 
 vi.mock(import("../../../../lib/asset"), { spy: true });
+vi.mock(import("../../../../lib/paywall"), { spy: true });
 vi.mock(import("../../../../ui/toasts/toasts"), { spy: true });
 
 let sent: string[] = [];
 let task: Promise<void> = Promise.resolve();
 
-beforeEach(() => {
+beforeEach(async () => {
+  await signIn();
   sent = [];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -66,6 +70,12 @@ it("reads the user again and tells when a delete fails; the card stays", async (
   expect(error).toHaveBeenCalledWith("That couldn’t be deleted. Please check your connection and try again.");
   expect(sent).toEqual([`DELETE /v1/jig/${fixtures.jigResponse.id}`, "GET /v1/user/me/profile"]);
   expect(state.assets.get()).toEqual([asset]);
+});
+
+it("does not copy a course beyond the plan's limit", () => {
+  vi.mocked(canCreateJig).mockReturnValueOnce(false);
+  duplicateClicked(gallery("course"), { courseId: fixtures.jigResponse.id });
+  expect(sent).toEqual([]);
 });
 
 it("makes a course with New Course", () => {

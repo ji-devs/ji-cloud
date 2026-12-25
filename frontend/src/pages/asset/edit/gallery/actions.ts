@@ -16,6 +16,7 @@ import type { GalleryState } from "./state";
 
 const STR_LOAD_FAILED = "We couldn’t load your content. Please check your connection and try again.";
 const STR_DELETE_FAILED = "That couldn’t be deleted. Please check your connection and try again.";
+const STR_COURSE_LIMIT = "Looking to create a course? Upgrade now for UNLIMITED access to Jigzi Studio.";
 const STR_JIG_LIMIT = `
                         Wanting to create more than 3 JIGs?
                         Upgrade to Pro to create UNLIMITED JIGs.
@@ -77,8 +78,7 @@ function canCreate(state: GalleryState): boolean {
     case "playlist":
       return allowed(canCreatePlaylist(), STR_PLAYLIST_LIMIT);
     case "course":
-      // createCourse checks its own limit.
-      return true;
+      return allowed(canCreateJig(withUser((user) => user.course_count) ?? 0), STR_COURSE_LIMIT);
   }
 }
 

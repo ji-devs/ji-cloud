@@ -15,6 +15,7 @@ import { OverlayContainer } from "../../../ui/overlay-container/overlay-containe
 import { OldBuildLink } from "./edit/ai-panel/old-build-link";
 import { StartPage } from "./edit/ai-panel/start-page";
 import { AssetEdit } from "./edit/asset-edit";
+import { editedAsset } from "./edit/state";
 import { Gallery } from "./gallery/gallery";
 import { Studio } from "./studio/studio";
 
@@ -24,13 +25,6 @@ interface View {
   readonly aiCreator?: { readonly debug: boolean };
   readonly oldBuild?: { readonly jobId: AiCreatorJobId };
   readonly edit?: { readonly assetId: RouteAssetId; readonly route: AssetEditRoute };
-}
-
-function routeAssetId(route: AssetEditRoute): RouteAssetId {
-  if ("Jig" in route) return { JigId: route.Jig[0] };
-  if ("Resource" in route) return { ResourceId: route.Resource[0] };
-  if ("Playlist" in route) return { PlaylistId: route.Playlist[0] };
-  return { CourseId: route.Course[0] };
 }
 
 /** The page of a route, always a new object; one without members is an empty page. */
@@ -49,7 +43,7 @@ function viewOf(route: Route): View {
     case "Studio":
       return { studio: true };
   }
-  if ("Edit" in asset) return { edit: { assetId: routeAssetId(asset.Edit), route: asset.Edit } };
+  if ("Edit" in asset) return { edit: { assetId: editedAsset(asset.Edit), route: asset.Edit } };
   if ("AiCreator" in asset) {
     const page = asset.AiCreator;
     return typeof page === "object" ? { oldBuild: { jobId: page.Job } } : { aiCreator: { debug: page === "Debug" } };
@@ -59,8 +53,12 @@ function viewOf(route: Route): View {
 
 export function AssetEditRouter(): JSX.Element {
   const url = routerUrlSignal();
-  // Every URL change mounts the page again. The steps inside an editor only push their address, which is none.
-  const view = routedMemo(() => viewOf(routeFromUrl(url())));
+  // Every URL change mounts the page again, but for a step to another page of the open editor, which follows it itself.
+  const view = routedMemo<View>((before) => {
+    const next = viewOf(routeFromUrl(url()));
+    const isSameEditor = before?.edit !== undefined && JSON.stringify(before.edit.assetId) === JSON.stringify(next.edit?.assetId);
+    return isSameEditor ? before : next;
+  });
   return (
     <main>
       <Switch>

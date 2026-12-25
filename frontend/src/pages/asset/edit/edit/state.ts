@@ -20,6 +20,7 @@ import {
   type PlaylistEditRoute,
   type PlaylistId,
   type ResourceId,
+  type RouteAssetId,
 } from "../../../../contract/index";
 import { api } from "../../../../lib/api";
 import type { AssetPlayerOptions } from "../../../../lib/asset";
@@ -157,6 +158,14 @@ export function playlistEditRoute(route: AssetEditRoute): PlaylistEditRoute | un
 
 export function courseEditRoute(route: AssetEditRoute): CourseEditRoute | undefined {
   return "Course" in route ? route.Course[1] : undefined;
+}
+
+/** The asset whose editor a route opens. */
+export function editedAsset(route: AssetEditRoute): RouteAssetId {
+  if ("Jig" in route) return { JigId: route.Jig[0] };
+  if ("Resource" in route) return { ResourceId: route.Resource[0] };
+  if ("Playlist" in route) return { PlaylistId: route.Playlist[0] };
+  return { CourseId: route.Course[0] };
 }
 
 /** The editor's first page. */

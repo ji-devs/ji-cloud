@@ -64,6 +64,21 @@ describe("a drop from the picker", () => {
     expect(editor.spots.get()[2]?.isIncomplete.get()).toBe(true);
   });
 
+  it("two quick drops on one spot fill it once, and a deleted row above moves the place", async () => {
+    server.on(CREATE, { body: CREATED });
+    server.on("PATCH", { status: 204 });
+    server.on("DELETE", { status: 204 });
+    const sidebar = sidebarOf(COVER, A, null);
+    const empty = rowAt(sidebar, 2);
+    deleteSpot(rowAt(sidebar, 1));
+    assignToEmptySpot(empty, "flashcards");
+    assignToEmptySpot(empty, "memory");
+    await settle();
+    expect(server.sent).toEqual([`DELETE /v1/module/draft/${A.id}`, CREATE, patch(CREATED)]);
+    expect(server.bodies.at(-1)).toMatchObject({ index: 1 });
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, CREATED.id, null]);
+  });
+
   it("a spot between modules is filled without another empty one", async () => {
     server.on(CREATE, { body: CREATED });
     server.on(patch(CREATED), { status: 204 });
