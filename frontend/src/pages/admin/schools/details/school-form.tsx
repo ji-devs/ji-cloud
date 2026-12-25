@@ -1,4 +1,4 @@
-// The fields of a school (frontend/apps/crates/entry/admin/src/schools/details/dom.rs:117-216).
+// The fields of a school.
 //
 // Consumers: school-details. Cases: ../schools.test.tsx.
 import type { JSX } from "@solidjs/web";

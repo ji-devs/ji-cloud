@@ -7,7 +7,6 @@ import { onCapture } from "../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../lib/routed";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputSearch } from "../../../ui/input-search/input-search";
-import { lessOne } from "../tables/less-one";
 import { PageControls } from "../tables/page-controls";
 import { goToPage, loadData, searchImages, toggleAll } from "./actions";
 import { AdminTableImage } from "./admin-table-image";
@@ -63,10 +62,9 @@ export function ImageTablePage(): JSX.Element {
   const isNextDisabled = routedMemo(() => {
     const total = state.totalPages.signal();
     const active = state.activePage.signal();
-    return total === null || active === lessOne(total);
+    return total === null || active + 1 >= total;
   });
-  // Boxed: 0 pages have a select too, and Next works there (image_table/dom.rs:103, PB-Q-admin-media-28); each set of
-  // massEditing is a dialog of its own.
+  // Boxed: 0 pages have a select too; each set of massEditing is a dialog of its own.
   const pages = routedMemo(() => {
     const count = state.totalPages.signal();
     return count === null ? null : { count };
@@ -90,7 +88,7 @@ export function ImageTablePage(): JSX.Element {
               activePage={state.activePage.signal()}
               pages={emitted(pages) ?? undefined}
               isNextDisabled={emitted(isNextDisabled) ?? false}
-              onGoToPrevious={() => goToPage(state, lessOne(state.activePage.get()))}
+              onGoToPrevious={() => goToPage(state, Math.max(state.activePage.get() - 1, 0))}
               onGoToNext={() => goToPage(state, state.activePage.get() + 1)}
               onGoToPage={(page) => goToPage(state, page)}
             />

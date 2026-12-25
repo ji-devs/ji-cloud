@@ -1,27 +1,41 @@
-// The table of the schools and the answer to an import (frontend/apps/crates/entry/admin/src/schools/table/state.rs).
+// The table of the schools and the answer to an import.
 //
-// Consumers: school-table. Cases: ../schools.test.tsx.
+// Consumers: schools, school-table. Cases: ../schools.test.tsx.
 import type { AdminSchool } from "../../../../contract/index";
+import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
-import type { SchoolsState } from "../state";
+import { createTasks, type Tasks } from "../../tasks";
+
+export type VerifiedFilter = "All" | "Verified" | "Unverified";
 
 export type TableView = "Table" | { readonly existingNames: readonly string[] };
 
 export interface SchoolTableState {
-  readonly parent: SchoolsState;
+  readonly query: Mutable<string>;
+  readonly verified: Mutable<VerifiedFilter>;
+  /** Counted from 0. */
+  readonly activePage: Mutable<number>;
   readonly schools: Mutable<readonly AdminSchool[]>;
+  readonly hasFailed: Mutable<boolean>;
   /** null until the first answer. */
   readonly totalPages: Mutable<number | null>;
   readonly view: Mutable<TableView>;
-  readonly uploading: Mutable<boolean>;
+  /** Reads the list. */
+  readonly loader: AsyncLoader;
+  /** The import, and the verification of a school. */
+  readonly tasks: Tasks;
 }
 
-export function createSchoolTableState(parent: SchoolsState): SchoolTableState {
+export function createSchoolTableState(): SchoolTableState {
   return {
-    parent,
+    query: createMutable(""),
+    verified: createMutable<VerifiedFilter>("Unverified"),
+    activePage: createMutable(0),
     schools: createMutable<readonly AdminSchool[]>([]),
+    hasFailed: createMutable(false),
     totalPages: createMutable<number | null>(null),
     view: createMutable<TableView>("Table"),
-    uploading: createMutable(false),
+    loader: createAsyncLoader(),
+    tasks: createTasks(),
   };
 }

@@ -1,152 +1,166 @@
-// The table of the schools with the search, the filter, the pages and the import of names
-// (frontend/apps/crates/entry/admin/src/schools/table/dom.rs).
+// The table of the schools with the search, the filter, the pages and the import of names.
 //
 // Consumers: schools. Cases: ../schools.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { AdminSchool } from "../../../../contract/index";
-import { handleCrash, unwrapJi } from "../../../../lib/crash";
 import { onCapture } from "../../../../lib/listen";
-import { emitted, routedEffect, routedMemo } from "../../../../lib/routed";
+import { createMutable } from "../../../../lib/mutable";
+import { emitted, routedMemo } from "../../../../lib/routed";
 import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
 import { InputSearch } from "../../../../ui/input-search/input-search";
 import { InputSelect } from "../../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
+import { PageFailed } from "../../../../ui/page-message/page-message";
 import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
+import { ask } from "../../ask";
+import { RouteLink } from "../../route-link";
 import { PageControls } from "../../tables/page-controls";
 import { PeopleTable } from "../../tables/people-table";
 import { TableLine } from "../../tables/table-line";
-import { navigateTo } from "../actions";
-import { setQuery, setVerifiedFilter, type SchoolsState, type VerifiedFilter } from "../state";
-import { goToPage, loadData, setVerified, uploadSchoolImportCsv } from "./actions";
-import { createSchoolTableState, type SchoolTableState } from "./state";
+import { filterSchools, goToPage, importSchoolNames, loadSchools, searchSchools, setVerified } from "./actions";
+import type { SchoolTableState, VerifiedFilter } from "./state";
 
 const STR_HEADERS = ["Name", "Internal Name", "Verified"];
 const STR_SEARCH = "Search...";
 const STR_FILTERS: Readonly<Record<VerifiedFilter, string>> = { All: "All schools", Verified: "Verified", Unverified: "Unverified" };
 const STR_IMPORT = "Import schools";
 const STR_EXISTING_NAMES = "Duplicate/existing names";
+const STR_ALL_IMPORTED = "All names were imported";
 const STR_BACK = "Back";
+const STR_NO_NAME = "School without a name";
+export const STR_UNVERIFY = {
+  title: "Take the verification back",
+  message: "Are you sure that this school should no longer be verified?",
+  confirmText: "Take back",
+  cancelText: "Cancel",
+};
 
 const VERIFIED_FILTERS = ["All", "Verified", "Unverified"] as const;
 
 export interface SchoolTableProps {
-  schools: SchoolsState;
+  table: SchoolTableState;
 }
 
 export function SchoolTable(props: SchoolTableProps): JSX.Element {
-  const state = createSchoolTableState(props.schools);
-  const { loader, searchFilters } = props.schools;
-  // Legacy behavior: the list is requested twice, because the watch on the filters starts with a first change that no one
-  // made; it drops the first request on its way (schools/table/dom.rs:15-23, PB-Q-admin-people-32).
-  loadData(state);
-  Promise.resolve()
-    .then(() => loadData(state))
-    .then(undefined, handleCrash);
-  routedEffect(() => ({ change: searchFilters.changes.signal() }), () => loadData(state), { defer: true });
+  const { table } = props;
+  loadSchools(table);
   return (
     <span data-component="SchoolTable">
-      <WindowLoaderBlock visible={loader.isLoading()} />
-      <Show when={state.view.signal()} keyed>
-        {(view) => (view === "Table" ? <Schools table={state} /> : <ImportAnswer table={state} existingNames={view.existingNames} />)}
+      <WindowLoaderBlock visible={table.loader.isLoading() || table.tasks.isRunning()} />
+      <Show when={table.view.signal()} keyed>
+        {(view) => (view === "Table" ? <Schools table={table} /> : <ImportAnswer table={table} existingNames={view.existingNames} />)}
       </Show>
     </span>
   );
 }
 
-/** Legacy behavior: Back shows the list as it was before the import (schools/table/dom.rs:43-48, PB-Q-admin-people-36). */
 function ImportAnswer(props: { table: SchoolTableState; existingNames: readonly string[] }): JSX.Element {
+  const goBack = (): void => {
+    props.table.view.set("Table");
+    loadSchools(props.table);
+  };
   return (
     <div>
-      <h3>{STR_EXISTING_NAMES}</h3>
-      <button ref={onCapture("click", () => props.table.view.set("Table"))}>{STR_BACK}</button>
+      <h3>{props.existingNames.length === 0 ? STR_ALL_IMPORTED : STR_EXISTING_NAMES}</h3>
+      <button ref={onCapture("click", goBack)}>{STR_BACK}</button>
       <For each={props.existingNames}>{(name) => <div>{name}</div>}</For>
     </div>
   );
 }
 
-function Schools(props: { table: SchoolTableState }): JSX.Element {
+function Schools(props: SchoolTableProps): JSX.Element {
   const { table } = props;
-  const filters = table.parent.searchFilters;
   // Boxed: the list of pages is made anew with every answer.
   const pages = routedMemo(() => {
     const count = table.totalPages.signal();
     return count === null ? undefined : { count };
   });
-  const isNextDisabled = (): boolean => {
-    const count = table.totalPages.signal();
-    return count === null || filters.activePage.signal() === Math.max(count - 1, 0);
-  };
+  const isNextDisabled = (): boolean => table.activePage.signal() + 1 >= (table.totalPages.signal() ?? 0);
   let fileInput: HTMLInputElement | undefined;
   const importNames = (): void => {
-    const file = unwrapJi(fileInput?.files).item(0);
-    if (file !== null) uploadSchoolImportCsv(table, file);
+    const file = fileInput?.files?.item(0) ?? null;
+    if (fileInput === undefined || file === null) return;
+    importSchoolNames(table, file);
+    // So that choosing the same file again counts as a change
+    fileInput.value = "";
   };
-  // Legacy behavior: after a visit to a school the search still applies but its box is empty (schools/table/dom.rs:68-74, PB-Q-admin-people-33).
   return (
-    <PeopleTable
-      headers={STR_HEADERS}
-      hasBar
-      search={<InputSearch placeholder={STR_SEARCH} onSearch={({ query }) => setQuery(filters, query)} />}
-      controls={
-        <>
-          <InputSelect value={STR_FILTERS[filters.verified.signal()]}>
-            <For each={VERIFIED_FILTERS}>
-              {(filter) => (
-                <InputSelectOption
-                  selected={filters.verified.signal() === filter}
-                  onSelected={({ selected }) => {
-                    if (selected) setVerifiedFilter(filters, filter);
-                  }}
-                >
-                  {STR_FILTERS[filter]}
-                </InputSelectOption>
-              )}
-            </For>
-          </InputSelect>
-          <PageControls
-            activePage={filters.activePage.signal()}
-            pages={emitted(pages)}
-            isNextDisabled={isNextDisabled()}
-            onGoToPrevious={() => goToPage(table, Math.max(filters.activePage.get() - 1, 0))}
-            onGoToNext={() => goToPage(table, filters.activePage.get() + 1)}
-            onGoToPage={(page) => goToPage(table, page)}
-          />
-          <InputWrapper label={STR_IMPORT}>
-            <input
-              type="file"
-              disabled={table.uploading.signal()}
-              accept="text/csv"
-              ref={[(element: HTMLInputElement) => { fileInput = element; }, onCapture("change", importNames)]}
+    <>
+      <PeopleTable
+        headers={STR_HEADERS}
+        hasBar
+        search={<InputSearch placeholder={STR_SEARCH} value={table.query.get()} onSearch={({ query }) => searchSchools(table, query)} />}
+        controls={
+          <>
+            <InputSelect value={STR_FILTERS[table.verified.signal()]}>
+              <For each={VERIFIED_FILTERS}>
+                {(filter) => (
+                  <InputSelectOption
+                    selected={table.verified.signal() === filter}
+                    onSelected={({ selected }) => {
+                      if (selected) filterSchools(table, filter);
+                    }}
+                  >
+                    {STR_FILTERS[filter]}
+                  </InputSelectOption>
+                )}
+              </For>
+            </InputSelect>
+            <PageControls
+              activePage={table.activePage.signal()}
+              pages={emitted(pages)}
+              isNextDisabled={isNextDisabled()}
+              onGoToPrevious={() => goToPage(table, Math.max(table.activePage.get() - 1, 0))}
+              onGoToNext={() => goToPage(table, table.activePage.get() + 1)}
+              onGoToPage={(page) => goToPage(table, page)}
             />
-          </InputWrapper>
-        </>
-      }
-    >
-      <For each={table.schools.signal()}>{(school, at) => <SchoolRow table={table} school={school} even={at() % 2 === 1} />}</For>
-    </PeopleTable>
+            <InputWrapper label={STR_IMPORT}>
+              <input
+                type="file"
+                disabled={table.tasks.isRunning()}
+                accept="text/csv"
+                ref={[(element: HTMLInputElement) => { fileInput = element; }, onCapture("change", importNames)]}
+              />
+            </InputWrapper>
+          </>
+        }
+      >
+        <For each={table.schools.signal()}>{(school, at) => <SchoolRow table={table} school={school} even={at() % 2 === 1} />}</For>
+      </PeopleTable>
+      <Show when={table.hasFailed.signal()}>
+        <PageFailed onRetry={() => loadSchools(table)} />
+      </Show>
+    </>
   );
 }
 
-/** `even`: of all children of the old table, where four controls came before the rows. */
 function SchoolRow(props: { table: SchoolTableState; school: AdminSchool; even: boolean }): JSX.Element {
   const { table, school } = props;
+  // Boxed: a change that doesn't come about shows the box anew.
+  const shown = createMutable({ isVerified: school.verified });
+  const showSaved = (): void => shown.set({ isVerified: school.verified });
+  const toggle = (isVerified: boolean): void => {
+    shown.set({ isVerified });
+    if (isVerified) setVerified(table, school.id, true, showSaved);
+    else
+      ask(STR_UNVERIFY, (isConfirmed) => {
+        if (isConfirmed) setVerified(table, school.id, false, showSaved);
+        else showSaved();
+      });
+  };
   return (
     <TableLine even={props.even}>
-      <a dir="auto" ref={onCapture("click", () => navigateTo(table.parent, { School: school.id }))}>
-        {school.school_name}
-      </a>
+      <div>
+        <RouteLink route={{ Schools: { School: school.id } }}>{school.school_name === "" ? STR_NO_NAME : school.school_name}</RouteLink>
+      </div>
       <Show when={school.internal_school_name} fallback={<div />} keyed>
         {(internalName) => <div dir="auto">{internalName.name}</div>}
       </Show>
-      <InputCheckbox
-        checked={school.verified}
-        disabled={school.verified}
-        onToggle={({ value }) => {
-          if (!school.verified) setVerified(table, school.id, value);
-        }}
-      />
+      <Show when={shown.signal()} keyed>
+        {({ isVerified }) => <InputCheckbox checked={isVerified} onToggle={({ value }) => toggle(value)} />}
+      </Show>
     </TableLine>
   );
 }

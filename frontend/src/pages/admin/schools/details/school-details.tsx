@@ -1,5 +1,4 @@
-// One school: the bar of buttons over the form, or over the internal name editor
-// (frontend/apps/crates/entry/admin/src/schools/details/dom.rs, elements/src/entry/admin/schools/school-details.ts).
+// One school: the bar of buttons over the form, or over the internal name editor.
 //
 // Consumers: schools. Cases: ../schools.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -8,16 +7,18 @@ import type { SchoolId } from "../../../../contract/index";
 import { onCapture } from "../../../../lib/listen";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
+import { PageFailed, PageNotFound } from "../../../../ui/page-message/page-message";
 import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
+import { ask } from "../../ask";
 import { navigateTo } from "../actions";
-import type { SchoolsState } from "../state";
-import { loadData, saveSchool, setVerified } from "./actions";
+import { STR_UNVERIFY } from "../table/school-table";
+import { loadSchool, saveSchool, setVerified } from "./actions";
 import { Members } from "./members";
 import styles from "./school-details.module.css";
 import { SchoolForm } from "./school-form";
-import { createSchoolName, updateSchoolName } from "./school-name/actions";
+import { saveName } from "./school-name/actions";
 import { SchoolNameEditor } from "./school-name/school-name-editor";
-import { createSchoolNameState, isNameChanged, type SchoolNameState } from "./school-name/state";
+import { createSchoolNameState, nameChange, type SchoolNameState } from "./school-name/state";
 import { createSchoolDetailsState, isSchoolChanged, type EditableAdminSchool, type SchoolDetailsState } from "./state";
 
 const STR_DETAILS = "School Details";
@@ -32,18 +33,23 @@ const STR_MEMBERS = "Members";
 const STR_CUSTOMER_ID = "Stripe Customer ID";
 
 export interface SchoolDetailsProps {
-  schools: SchoolsState;
+  /** Read once. */
   schoolId: SchoolId;
 }
 
 export function SchoolDetails(props: SchoolDetailsProps): JSX.Element {
-  const state = createSchoolDetailsState(props.schools, props.schoolId);
-  loadData(state);
-  // Legacy behavior: until the first answer the page is empty, without a spinner (schools/details/dom.rs:19-29, PB-Q-admin-people-37).
+  const state = createSchoolDetailsState(props.schoolId);
+  loadSchool(state);
   return (
-    <Show when={state.school.signal()} keyed>
-      {(school) => <School details={state} school={school} />}
-    </Show>
+    <>
+      <WindowLoaderBlock visible={state.loader.isLoading() || state.tasks.isRunning()} />
+      <Show when={state.problem.signal()} keyed>
+        {(problem) => (problem === "NotFound" ? <PageNotFound /> : <PageFailed onRetry={() => loadSchool(state)} />)}
+      </Show>
+      <Show when={state.school.signal()} keyed>
+        {(school) => <School details={state} school={school} />}
+      </Show>
+    </>
   );
 }
 
@@ -87,7 +93,6 @@ function School(props: { details: SchoolDetailsState; school: EditableAdminSchoo
       <Section details={details} title={STR_MEMBERS}>
         <Members details={details} />
       </Section>
-      <WindowLoaderBlock visible={details.parent.loader.isLoading()} />
     </span>
   );
 }
@@ -107,19 +112,25 @@ function Section(props: { details: SchoolDetailsState; title: string; children: 
 
 function SchoolButtons(props: { details: SchoolDetailsState; school: EditableAdminSchool }): JSX.Element {
   const { details, school } = props;
+  const verify = (): void => {
+    if (school.verified)
+      ask(STR_UNVERIFY, (isConfirmed) => {
+        if (isConfirmed) setVerified(details, false);
+      });
+    else setVerified(details, true);
+  };
   const editName = (): void => details.editingName.set(createSchoolNameState(details, school.internalSchoolName));
   return (
     <div class={styles["buttons"]}>
-      <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => navigateTo(details.parent, "Table")) }}>
+      <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => navigateTo(null)) }}>
         {STR_CANCEL}
       </ButtonRect>
-      <ButtonRect kind="outline" color="blue" disabled={school.verified} host={{ ref: onCapture("click", () => setVerified(details)) }}>
-        {STR_VERIFY}
+      <ButtonRect kind="outline" color="blue" host={{ ref: onCapture("click", verify) }}>
+        {school.verified ? STR_UNVERIFY.title : STR_VERIFY}
       </ButtonRect>
       <ButtonRect kind="outline" color="blue" host={{ ref: onCapture("click", editName) }}>
         {STR_CHANGE_NAME}
       </ButtonRect>
-      {/* Legacy behavior: it stays enabled when a field has its old text again (schools/details/dom.rs:101, PB-Q-admin-people-39). */}
       <ButtonRect kind="filled" color="blue" disabled={!isSchoolChanged(school)} host={{ ref: onCapture("click", () => saveSchool(details)) }}>
         {STR_SAVE}
       </ButtonRect>
@@ -130,15 +141,15 @@ function SchoolButtons(props: { details: SchoolDetailsState; school: EditableAdm
 function NameButtons(props: { details: SchoolDetailsState; name: SchoolNameState }): JSX.Element {
   const { details, name } = props;
   const save = (): void => {
-    if (name.newName.get() === null) updateSchoolName(name);
-    else createSchoolName(name);
+    const change = nameChange(name);
+    if (change !== null) saveName(name, change);
   };
   return (
     <div class={styles["buttons"]}>
       <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => details.editingName.set(null)) }}>
         {STR_CANCEL}
       </ButtonRect>
-      <ButtonRect kind="filled" color="blue" disabled={!isNameChanged(name)} host={{ ref: onCapture("click", save) }}>
+      <ButtonRect kind="filled" color="blue" disabled={nameChange(name) === null} host={{ ref: onCapture("click", save) }}>
         {STR_SAVE_NAME}
       </ButtonRect>
     </div>

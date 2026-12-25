@@ -1,36 +1,46 @@
-// The editor of a school's internal name (frontend/apps/crates/entry/admin/src/schools/details/school_name/state.rs).
+// The editor of a school's internal name.
 //
 // Consumers: school-details, school-name-editor. Cases: ../../schools.test.tsx.
-import type { SchoolName } from "../../../../../contract/index";
-import { createNullableEditableField, type EditableField } from "../../../../../lib/editable-field";
+import type { SchoolName, SchoolNameId } from "../../../../../contract/index";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
+import { trim } from "../../../../../lib/trim";
 import type { SchoolDetailsState } from "../state";
 
 export interface SchoolNameState {
   readonly parent: SchoolDetailsState;
-  readonly newName: EditableField<string | null, string | null>;
   /** null: the school has no internal name. */
-  readonly currentName: EditableField<SchoolName | null, SchoolName | null>;
+  readonly saved: SchoolName | null;
+  /** The two fields; what is typed in one puts the other back. */
+  readonly newName: Mutable<string>;
+  readonly currentName: Mutable<string>;
+  /** A new name that was made, but could not be given to the school yet. */
+  made: { readonly id: SchoolNameId; readonly name: string } | null;
   readonly filter: Mutable<string>;
   /** null until the answer. */
   readonly schoolNames: Mutable<readonly SchoolName[] | null>;
+  readonly hasFailed: Mutable<boolean>;
 }
 
-export function createSchoolNameState(parent: SchoolDetailsState, currentName: SchoolName | null): SchoolNameState {
+export function createSchoolNameState(parent: SchoolDetailsState, saved: SchoolName | null): SchoolNameState {
   return {
     parent,
-    newName: createNullableEditableField<string>(),
-    currentName: createNullableEditableField(currentName),
+    saved,
+    newName: createMutable(""),
+    currentName: createMutable(saved?.name ?? ""),
+    made: null,
     filter: createMutable(""),
     schoolNames: createMutable<readonly SchoolName[] | null>(null),
+    hasFailed: createMutable(false),
   };
 }
 
-/**
- * The tracked read.
- * Legacy behavior: a new name that was emptied again still counts, and an empty current name too
- * (schools/details/school_name/state.rs:29-41, PB-Q-admin-people-44, PB-Q-admin-people-50).
- */
-export function isNameChanged(state: SchoolNameState): boolean {
-  return state.newName.signal() !== null || state.currentName.changedSignal();
+export type NameChange = { readonly kind: "New"; readonly name: string } | { readonly kind: "Correct"; readonly id: SchoolNameId; readonly name: string };
+
+/** What Save does; null for nothing. A tracked read. */
+export function nameChange(state: SchoolNameState): NameChange | null {
+  const newName = trim(state.newName.signal());
+  const currentName = trim(state.currentName.signal());
+  if (newName !== "") return { kind: "New", name: newName };
+  if (state.saved === null || currentName === "" || currentName === state.saved.name) return null;
+  return { kind: "Correct", id: state.saved.id, name: currentName };
 }

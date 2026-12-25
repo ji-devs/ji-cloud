@@ -1,11 +1,10 @@
-// The move between the table and one school (frontend/apps/crates/entry/admin/src/schools/actions.rs).
+// The move between the table and one school.
 //
 // Consumers: the table, the details and the internal name editor. Cases: schools.test.tsx.
-import type { AdminSchoolsRoute } from "../../../contract/index";
-import { pushState } from "../../../lib/routes";
-import type { SchoolsState } from "./state";
+import type { SchoolId } from "../../../contract/index";
+import { goToUrl, routeToString } from "../../../lib/routes";
 
-export function navigateTo(state: SchoolsState, route: AdminSchoolsRoute): void {
-  state.route.set(route);
-  pushState({ Admin: { Schools: route } });
+/** One school, or the table. */
+export function navigateTo(id: SchoolId | null): void {
+  goToUrl(routeToString({ Admin: { Schools: id === null ? "Table" : { School: id } } }));
 }

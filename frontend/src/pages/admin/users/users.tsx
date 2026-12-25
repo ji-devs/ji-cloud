@@ -1,33 +1,40 @@
-// The users (frontend/apps/crates/entry/admin/src/users/dom.rs).
+// The users: the table of all, or the same table with one of them.
 //
 // Consumers: pages/admin/router. Cases: users.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import type { AdminUsersRoute } from "../../../contract/index";
-import { panic } from "../../../lib/crash";
+import type { AdminUsersRoute, UserId } from "../../../contract/index";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
-import { loadData } from "./actions";
-import { createUsersState } from "./state";
+import { loadUsers } from "./actions";
+import { createUsersState, type UsersState } from "./state";
 import { UsersTable } from "./table/users-table";
 
 export interface UsersPageProps {
-  /** Read once: the router makes a new page for another URL. */
   route: AdminUsersRoute;
 }
 
+/** The table keeps its search, filter and page while one user is open. */
 export function UsersPage(props: UsersPageProps): JSX.Element {
-  const state = createUsersState(props.route);
-  loadData(state);
-  // Legacy behavior: the page of one user was never written, so its URL and a click on a username are a crash, after the
-  // request for the list (frontend/apps/crates/entry/admin/src/users/dom.rs:29, PB-Q-admin-people-01).
-  const isTable = routedMemo<true>(() => state.route.signal() === "Table" || panic("not yet implemented"));
+  const all = createUsersState(null);
+  // Boxed: undefined would be no page.
+  const shown = routedMemo((): { readonly userId: UserId | null } => ({ userId: props.route === "Table" ? null : props.route.User }));
   return (
     <span data-component="UsersPage">
-      <WindowLoaderBlock visible={state.loader.isLoading()} />
-      <Show when={emitted(isTable)}>
-        <UsersTable users={state} />
+      <Show when={emitted(shown)} keyed>
+        {({ userId }) => <Users state={userId === null ? all : createUsersState(userId)} />}
       </Show>
     </span>
+  );
+}
+
+function Users(props: { state: UsersState }): JSX.Element {
+  const { state } = props;
+  loadUsers(state);
+  return (
+    <>
+      <WindowLoaderBlock visible={state.loader.isLoading() || state.tasks.isRunning()} />
+      <UsersTable state={state} />
+    </>
   );
 }

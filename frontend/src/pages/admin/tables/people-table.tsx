@@ -1,5 +1,4 @@
-// The grid of the users, schools and members tables: a header line, then the rows. The controls stand above the first two
-// (elements/src/entry/admin/users/table.ts, schools/school-table.ts, schools/school-user-table.ts).
+// The grid of the users, schools and members tables: a header line, then the rows. The controls stand above the first two.
 //
 // Consumers: users-table, school-table, school-details. A row is a TableLine.
 import type { JSX } from "@solidjs/web";
