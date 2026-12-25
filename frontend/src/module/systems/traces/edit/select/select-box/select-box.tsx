@@ -42,8 +42,6 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
 
   // Both memos give a new object whenever the selection is set or the trace moves in the list, and what they show is
   // then built again.
-  // Legacy behavior: components/src/traces/edit/select/select_box/dom.rs:48 (PB-T107-trace-selection-stops-audio): so a
-  // trace gets a new play button when another trace is selected, and its sound plays on without one to stop it.
   const menu = routedMemo(() => {
     const pos = box.menuPos.signal();
     return parent.selectedIndex.signal() === props.index && pos !== null ? { pos } : null;
@@ -111,7 +109,7 @@ function SelectedOutline(props: SelectedOutlineProps): JSX.Element {
   const box = trace.selectBox;
   onWindowCapture("pointermove", (event) => tryMoveDrag(box, event.clientX, event.clientY));
   onWindowCapture("pointerup", () => {
-    const transform = tryEndDrag(box);
+    const transform = tryEndDrag(box, trace.transform);
     if (transform !== undefined) onMoved(transform);
   });
   const openMenu = (): void => {

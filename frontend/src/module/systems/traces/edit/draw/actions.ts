@@ -2,7 +2,7 @@
 // Cases: draw.test.ts.
 import { Drag } from "../../../../../lib/drag";
 import { setTranslation2d } from "../../../../../lib/math/transform";
-import { getPosNormalized, getPosPx, getResizeInfo, getSizeFull } from "../../../../../lib/stage";
+import { getPosNormalized, getResizeInfo, getSizeFull } from "../../../../../lib/stage";
 import { resetTransform } from "../../../transform/state";
 import { MIN_HEIGHT_THRESHOLD, MIN_WIDTH_THRESHOLD } from "../config";
 import type { DrawState } from "./state";
@@ -12,11 +12,7 @@ import { drawTraceBounds, drawTraceToRaw } from "./trace/state";
 export function startDrawing(state: DrawState, x: number, y: number): void {
   resetTransform(state.trace.transform);
   const info = getResizeInfo();
-  // Legacy behavior: components/src/traces/edit/draw/actions.rs:12,53 (PB-Q-shared-board-503): the drag starts in px of
-  // the stage and moves in px of the window. The stage's offset so counts as movement: the first move starts the drag,
-  // and the point of the move that starts it is lost.
-  const [posX, posY] = getPosPx(info, x, y);
-  state.drag.set(new Drag(posX, posY, 0, 0, false, undefined));
+  state.drag.set(new Drag(x, y, 0, 0, true, undefined));
   state.drawPoints.set([getPosNormalized(info, x, y)]);
   state.menu.set(null);
   state.displayTrace.setNeq(false);

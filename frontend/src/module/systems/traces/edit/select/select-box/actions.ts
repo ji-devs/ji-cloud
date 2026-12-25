@@ -23,9 +23,8 @@ export function tryMoveDrag(state: SelectBoxState, x: number, y: number): void {
   state.transformOverride.update((transform) => addTranslation2d(transform, -diffX, -diffY));
 }
 
-/** try_end_drag: the transform the drag ended with, undefined when there was no drag. */
-// Legacy behavior: components/src/traces/edit/select/select_box/actions.rs:40-47 (PB-Q-shared-board-515): a click without a
-// move gives a transform too, so it counts as a change.
-export function tryEndDrag(state: SelectBoxState): Transform | undefined {
-  return state.drag.replace(null) === null ? undefined : state.transformOverride.get();
+/** try_end_drag: the transform the drag ended with, undefined when nothing was moved from `start`. */
+export function tryEndDrag(state: SelectBoxState, start: Transform): Transform | undefined {
+  const transform = state.transformOverride.get();
+  return state.drag.replace(null) === null || transform === start ? undefined : transform;
 }

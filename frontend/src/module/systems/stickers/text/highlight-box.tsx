@@ -26,11 +26,9 @@ export function HighlightBox(props: HighlightBoxProps): JSX.Element {
       <line class={styles["rectLine"]} x1="0" y1={middle} x2={`${props.width}px`} y2={middle} />
     </svg>
   );
-  // Legacy behavior: elements/src/module/_common/edit/widgets/transform/highlight.ts:97-109 (PB-T106-highlight-side-length): the side lines
-  // are as long as the box is wide, so on a box higher than wide they stop short.
   const vertical = (left: string): JSX.Element => (
     <svg class={styles["svg"]} width={`${RECT_STROKE_SIZE}px`} height={`${props.height}px`} style={{ left, top: before }}>
-      <line class={styles["rectLine"]} y1="0" x1={middle} y2={`${props.width}px`} x2={middle} />
+      <line class={styles["rectLine"]} y1="0" x1={middle} y2={`${props.height}px`} x2={middle} />
     </svg>
   );
   return (

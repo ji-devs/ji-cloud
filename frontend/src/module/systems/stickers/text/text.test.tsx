@@ -226,8 +226,8 @@ test("MC-text-045 a change of the editor is written to the sticker selected now,
   expect(text(1).value.get()).toBe(stored("new"));
 });
 
-test("the side lines of the highlight are as long as the box is wide (PB-T106-highlight-side-length)", () => {
+test("the side lines of the highlight are as long as the box is high", () => {
   mount(() => <HighlightBox width={40} height={90} />);
   const lines = [...document.querySelectorAll('[data-testid="board.highlightBox"] line')];
-  expect(lines.slice(2).map((side) => [side.getAttribute("y2"), side.closest("svg")?.getAttribute("height")])).toEqual([["40px", "90px"], ["40px", "90px"]]);
+  expect(lines.slice(2).map((side) => [side.getAttribute("y2"), side.closest("svg")?.getAttribute("height")])).toEqual([["90px", "90px"], ["90px", "90px"]]);
 });
