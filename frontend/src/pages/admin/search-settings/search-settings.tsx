@@ -4,7 +4,6 @@
 // Consumers: pages/admin/router. Cases: search-settings.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { emitted, routedMemo } from "../../../lib/routed";
 import { ModalConfirm } from "../../../ui/modal-confirm/modal-confirm";
 import { load, resetCharsUsed } from "./actions";
 import styles from "./search-settings.module.css";
@@ -17,14 +16,15 @@ const STR_CONFIRM_RESET_TITLE = "Reset characters used?";
 const STR_CONFIRM_RESET_CONTENT =
   "The count of characters sent to Google Translate goes back to zero, so the full character budget can be spent again.";
 const STR_CONFIRM_RESET = "Reset";
+const STR_CONFIRM_ENABLE_TITLE = "Turn on translation?";
+const STR_CONFIRM_ENABLE_CONTENT =
+  "Once you save, the text of published activities is sent to Google Translate. This costs money, up to the character budget.";
+const STR_CONFIRM_ENABLE = "Turn on";
 const STR_CANCEL = "Cancel";
 
 export function SearchSettingsPage(): JSX.Element {
   const state = createSearchSettingsState();
   load(state);
-  // Boxed. Legacy behavior: every answer of the server makes the whole form again (search_settings/dom.rs:73,
-  // PB-Q-admin-curation-59).
-  const form = routedMemo<{ readonly isLoaded: boolean }>(() => ({ isLoaded: state.loaded.signal() !== null }));
   return (
     <div data-component="SearchSettingsPage">
       <div class={styles["main"]}>
@@ -32,16 +32,15 @@ export function SearchSettingsPage(): JSX.Element {
         <Show when={state.loadError.signal() !== null}>
           <p class={[styles["text"], styles["error"]]}>{state.loadError.signal()}</p>
         </Show>
-        <Show when={emitted(form)} keyed>
-          {({ isLoaded }) =>
-            isLoaded ? (
-              <SettingsForm state={state} />
-            ) : (
-              // Legacy behavior: it stays below the message of a failed load. visible_signal hides it with a class of the
-              // document, which does not reach into a shadow root (search_settings/dom.rs:67-70, PB-Q-admin-curation-65).
+        <Show
+          when={state.loaded.signal() !== null}
+          fallback={
+            <Show when={state.loadError.signal() === null}>
               <p class={styles["text"]}>{STR_LOADING}</p>
-            )
+            </Show>
           }
+        >
+          <SettingsForm state={state} />
         </Show>
       </div>
       <Show when={state.confirmReset.signal()}>
@@ -56,6 +55,19 @@ export function SearchSettingsPage(): JSX.Element {
             state.confirmReset.set(false);
             resetCharsUsed(state);
           }}
+        />
+      </Show>
+      <Show when={state.confirmEnable.signal()}>
+        <ModalConfirm
+          title={STR_CONFIRM_ENABLE_TITLE}
+          content={STR_CONFIRM_ENABLE_CONTENT}
+          cancelText={STR_CANCEL}
+          confirmText={STR_CONFIRM_ENABLE}
+          onCancel={() => {
+            state.confirmEnable.set(false);
+            state.enabled.set(false);
+          }}
+          onConfirm={() => state.confirmEnable.set(false)}
         />
       </Show>
     </div>

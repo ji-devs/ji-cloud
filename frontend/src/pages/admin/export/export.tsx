@@ -13,6 +13,7 @@ import { assetsExportUrl, createExportState, type ExportType } from "./state";
 import { UsersExport } from "./users-export";
 
 const STR_DATA = "Data to export";
+const STR_CHOOSE = "Choose what to export";
 const STR_EXPORT = "Export";
 const STR_TYPES: readonly (readonly [ExportType, string])[] = [
   ["Users", "Users"],
@@ -24,11 +25,10 @@ export function ExportPage(): JSX.Element {
   const state = createExportState();
   // Boxed: every choice, also of the same type, makes the controls again.
   const shown = routedMemo<{ readonly type: ExportType | null }>(() => ({ type: state.exportType.signal() }));
-  // Legacy behavior: a space for no choice, so the select shows nothing (export/dom.rs:30, PB-Q-admin-curation-45).
   return (
     <div data-component="ExportPage">
       <div class={styles["main"]}>
-        <ChoiceSelect label={STR_DATA} options={STR_TYPES} value={state.exportType} none=" " />
+        <ChoiceSelect label={STR_DATA} options={STR_TYPES} value={state.exportType} placeholder={STR_CHOOSE} />
         <Show when={emitted(shown)} keyed>
           {({ type }) => {
             if (type === null) return undefined;

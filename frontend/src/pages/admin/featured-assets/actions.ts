@@ -12,6 +12,9 @@ import { jigSearchQuery } from "../../../ui/asset-search-bar/search-selected";
 import { error, toastOnErr } from "../../../ui/toasts/toasts";
 import { STR_KIND, type FeaturedState } from "./state";
 
+const STR_NOT_SAVED = "The list couldn’t be saved. Please try again.";
+const STR_NOT_LOADED = "Wait until the list is loaded";
+
 /** spawn_local: a task that nothing replaces or cancels. */
 function spawn(task: LoaderTask): void {
   createAsyncLoader().load(task);
@@ -26,23 +29,18 @@ interface Found {
   readonly total: number;
 }
 
-// Legacy behavior: the search goes out without the account, and one that does not reach the server is a crash
-// (featured_assets/actions.rs:40,56, PB-Q-admin-curation-51).
 async function find(state: FeaturedState, run: Run, client: Client): Promise<Found | null> {
-  const query = jigSearchQuery(state.selected, state.nextPage.get());
-  state.activeQuery.set(state.selected.query.get());
+  const query = { ...state.searched.query, page: state.nextPage.get() };
   if (state.kind === "Jigs") {
-    const answer = toastOnErr(await run(client.noAuth("jig.Search", {}, query)));
+    const answer = toastOnErr(await run(client.withAuth("jig.Search", {}, query)));
     return answer.ok ? { assets: answer.value.jigs.map((jig) => ({ jig })), total: answer.value.totalJigCount } : null;
   }
-  const answer = toastOnErr(await run(client.noAuth("playlist.Search", {}, query)));
+  const answer = toastOnErr(await run(client.withAuth("playlist.Search", {}, query)));
   return answer.ok ? { assets: answer.value.playlists.map((playlist) => ({ playlist })), total: answer.value.totalPlaylistCount } : null;
 }
 
-/** The next page of what the bar says now, added to the results. */
-// Legacy behavior: "See more" too takes the words, ages and language of the bar as they are, searched for or not
-// (featured_assets/actions.rs:34-38, PB-Q-admin-curation-56).
-export function search(state: FeaturedState): void {
+/** The next page of what was searched for, added to the results. */
+export function searchMore(state: FeaturedState): void {
   state.loader.load(async (run, client) => {
     const found = await find(state, run, client);
     if (found === null) return;
@@ -52,39 +50,56 @@ export function search(state: FeaturedState): void {
   });
 }
 
-/** The bar's own search: from the first page. */
+/** What the bar says now, from the first page. */
 export function searchAnew(state: FeaturedState): void {
+  state.searched.query = jigSearchQuery(state.selected, 0);
+  state.activeQuery.set(state.selected.query.get());
   state.nextPage.set(0);
   state.searchResults.set([]);
-  search(state);
+  searchMore(state);
 }
 
-// Legacy behavior: the loaded assets are added behind what was dropped before they came
-// (featured_assets/actions.rs:97, PB-Q-admin-curation-53).
+/** Until the list is there nothing can be added to it: what is saved replaces the whole list. */
 export function loadFeatured(state: FeaturedState): void {
+  state.hasListFailed.set(false);
   spawn(async (run, client) => {
-    if (state.kind === "Jigs") {
-      const answer = toastOnErr(await run(client.withAuth("jig.Featured", {})));
-      if (answer.ok) state.featuredAssets.update((assets) => [...assets, ...answer.value.jigs.map((jig) => ({ jig }))]);
-    } else {
-      const answer = toastOnErr(await run(client.withAuth("playlist.Featured", {})));
-      if (answer.ok) state.featuredAssets.update((assets) => [...assets, ...answer.value.playlists.map((playlist) => ({ playlist }))]);
-    }
+    const assets = await loadList(state, run, client);
+    state.hasListFailed.set(assets === null);
+    if (assets === null) return;
+    state.saves.saved = assets;
+    state.featuredAssets.set(assets);
+    state.isListLoaded.set(true);
   });
 }
 
-// Legacy behavior: a list that could not be saved stays on the page, and quick changes are saved side by side, in any
-// order (featured_assets/actions.rs:101-145, PB-Q-admin-curation-49).
+async function loadList(state: FeaturedState, run: Run, client: Client): Promise<readonly Asset[] | null> {
+  if (state.kind === "Jigs") {
+    const answer = await run(client.withAuth("jig.Featured", {}));
+    return answer.ok ? answer.value.jigs.map((jig) => ({ jig })) : null;
+  }
+  const answer = await run(client.withAuth("playlist.Featured", {}));
+  return answer.ok ? answer.value.playlists.map((playlist) => ({ playlist })) : null;
+}
+
+/** Saves the list as it is now. One save at a time: what changes meanwhile is saved after it. */
 function updateFeatured(state: FeaturedState): void {
+  const { saves } = state;
+  saves.isBehind = true;
+  if (saves.isRunning) return;
+  saves.isRunning = true;
   spawn(async (run, client) => {
-    const assets = state.featuredAssets.get();
-    if (!assets.every((asset) => isOfKind(state, asset))) {
-      error(STR_KIND[state.kind].invalidError);
-      return;
+    while (saves.isBehind) {
+      saves.isBehind = false;
+      const assets = state.featuredAssets.get();
+      const ids = assets.map(featuredId);
+      const answer = await run(state.kind === "Jigs" ? client.withAuth("jig.FeaturedUpdate", {}, { jigs: ids }) : client.withAuth("playlist.FeaturedUpdate", {}, { playlists: ids }));
+      if (answer.ok) saves.saved = assets;
+      else if (!saves.isBehind) {
+        state.featuredAssets.set(saves.saved);
+        error(STR_NOT_SAVED);
+      }
     }
-    const ids = assets.map(featuredId);
-    if (state.kind === "Jigs") toastOnErr(await run(client.withAuth("jig.FeaturedUpdate", {}, { jigs: ids })));
-    else toastOnErr(await run(client.withAuth("playlist.FeaturedUpdate", {}, { playlists: ids })));
+    saves.isRunning = false;
   });
 }
 
@@ -124,6 +139,10 @@ function parseAsset(state: FeaturedState, data: string): Asset | undefined {
 export function dropOnList(state: FeaturedState, data: unknown): void {
   state.isDraggingOverList.set(false);
   if (typeof data !== "string") return;
+  if (!state.isListLoaded.get()) {
+    error(STR_NOT_LOADED);
+    return;
+  }
   const asset = parseAsset(state, data);
   if (asset === undefined) {
     error(STR_KIND[state.kind].invalidError);
@@ -137,7 +156,7 @@ export function dropOnList(state: FeaturedState, data: unknown): void {
   updateFeatured(state);
 }
 
-/** on_pointer_down: `element` is what the pointer is on, which the dragged card keeps under the pointer. */
+/** `element` is the card, which keeps its place under the pointer. */
 export function startDrag(state: FeaturedState, asset: Asset, element: Element, x: number, y: number): void {
   state.drag.set(Drag.newAnchorElementResize(x, y, element, true, asset));
 }

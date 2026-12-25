@@ -11,8 +11,7 @@ const RATINGS: readonly JigRating[] = ["one", "two", "three"];
 
 export interface RatingProps {
   asset: EditableAsset;
-  /** After the change. */
-  onRate?: (() => void) | undefined;
+  onRate: (rating: JigRating) => void;
 }
 
 export function Rating(props: RatingProps): JSX.Element {
@@ -20,9 +19,5 @@ export function Rating(props: RatingProps): JSX.Element {
     const value = props.asset.rating.signal();
     return value === null ? 0 : RATINGS.indexOf(value) + 1;
   };
-  const rate = (number: number): void => {
-    props.asset.rating.set(unwrapJi(RATINGS[number - 1]));
-    props.onRate?.();
-  };
-  return <StarRating rating={rating()} onNumber={({ number }) => rate(number)} />;
+  return <StarRating rating={rating()} onNumber={({ number }) => props.onRate(unwrapJi(RATINGS[number - 1]))} />;
 }

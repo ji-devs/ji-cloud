@@ -12,16 +12,15 @@ import { PlaylistTable } from "./playlist-table";
 import { PLAYLIST_CURATION } from "./state";
 
 export interface PlaylistCurationPageProps {
-  /** Read once: the router makes a new page for another URL. */
   route: AdminPlaylistCurationRoute;
 }
 
 export function PlaylistCurationPage(props: PlaylistCurationPageProps): JSX.Element {
-  const { route } = props;
-  const state = createCurationState(PLAYLIST_CURATION, route === "Table" ? null : route.Playlist, "none");
+  const state = createCurationState(PLAYLIST_CURATION, "none");
   return (
     <CurationPage
       state={state}
+      openId={props.route === "Table" ? null : props.route.Playlist}
       table={() => <PlaylistTable state={state} />}
       details={(id) => (
         <OpenAsset state={state} id={id}>

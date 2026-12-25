@@ -8,16 +8,9 @@ const STR_REQUIRES_SIGNATURE = "Requires signature";
 
 export interface SignatureCheckboxProps {
   value: Mutable<boolean>;
-  /** After the change. */
-  onToggle?: (() => void) | undefined;
+  onToggle: (isRequired: boolean) => void;
 }
 
 export function SignatureCheckbox(props: SignatureCheckboxProps): JSX.Element {
-  // Legacy behavior: a toggle turns the stored value around, whatever the box shows
-  // (jig_curation/table/dom.rs:150, PB-Q-admin-curation-30).
-  const toggle = (): void => {
-    props.value.update((value) => !value);
-    props.onToggle?.();
-  };
-  return <InputCheckbox checked={props.value.signal()} onToggle={toggle} host={{ title: STR_REQUIRES_SIGNATURE }} />;
+  return <InputCheckbox checked={props.value.signal()} onToggle={({ value }) => props.onToggle(value)} host={{ title: STR_REQUIRES_SIGNATURE }} />;
 }

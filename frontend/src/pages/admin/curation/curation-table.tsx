@@ -4,7 +4,6 @@
 // Consumers: pages/admin/*-curation. Cases: curation.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
-import { createAsyncLoader } from "../../../lib/async-loader";
 import type { EditableAsset } from "../../../lib/editable-asset";
 import { InputSearch } from "../../../ui/input-search/input-search";
 import { TableLine } from "../tables/table-line";
@@ -25,13 +24,10 @@ export interface CurationTableProps<A extends EditableAsset, O extends string> {
 }
 
 export function CurationTable<A extends EditableAsset, O extends string>(props: CurationTableProps<A, O>): JSX.Element {
-  // Legacy behavior: the search is empty again each time the table opens, also when the list is still that of a search
-  // (jig_curation/table/dom.rs:28-34, PB-Q-admin-curation-15).
-  const loader = createAsyncLoader();
   return (
     <span data-component="CurationTable">
       <div class={styles["controls"]}>
-        <InputSearch placeholder={STR_SEARCH} onSearch={({ query }) => searchAssets(props.state, loader, query)} />
+        <InputSearch placeholder={STR_SEARCH} value={props.state.query.get() ?? ""} onSearch={({ query }) => searchAssets(props.state, query)} />
         <div class={styles["filterControls"]}>{props.controls}</div>
       </div>
       <div class={styles["table"]} style={{ "grid-template-columns": `repeat(${props.headers.length}, 1fr)` }}>

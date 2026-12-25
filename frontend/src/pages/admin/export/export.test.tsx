@@ -2,7 +2,6 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { ExportPage } from "./export";
-import { createExportState, setDate } from "./state";
 
 const link = (): string => get("a", HTMLAnchorElement).href.replace(/^https?:\/\/[^/]+/, "");
 const choose = (name: string): void => {
@@ -49,19 +48,23 @@ it("puts the filters of the users into the link, in the API's own order", () => 
   expect(link()).not.toContain("blocked");
 });
 
-it("keeps the dates when the controls are made again, though the inputs are empty (PB-Q-admin-curation-46)", () => {
+it("shows the dates again when the controls are made again, and takes one away", () => {
   mount(() => <ExportPage />);
   choose("Users");
   setDateInput(0, "2024-01-31");
   choose("JIGs");
   choose("Users");
-  expect(get('input[type="date"]', HTMLInputElement).value).toBe("");
+  expect(get('input[type="date"]', HTMLInputElement).value).toBe("2024-01-31");
   expect(link()).toContain("from_date=2024-01-31T00:00:00Z");
+  setDateInput(0, "");
+  expect(link()).not.toContain("from_date");
 });
 
-it("throws for a cleared date and keeps the old one (PB-Q-admin-curation-46)", () => {
-  const { fromDate } = createExportState();
-  setDate(fromDate, "2024-01-31");
-  expect(() => setDate(fromDate, "")).toThrow(RangeError);
-  expect(fromDate.get()).toBe("2024-01-31T00:00:00Z");
+it("has no file for dates in the wrong order", () => {
+  mount(() => <ExportPage />);
+  choose("Users");
+  setDateInput(0, "2024-02-01");
+  setDateInput(1, "2024-01-01");
+  expect(get("a", HTMLAnchorElement).hasAttribute("href")).toBe(false);
+  expect(document.querySelector('[role="alert"]')?.textContent.trim()).toBe("The first date is later than the second one.");
 });

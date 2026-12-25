@@ -29,10 +29,12 @@ export function createExportState(): ExportState {
 /** The largest year of a chrono date. */
 const MAX_YEAR = 262_142;
 
-/** set_date: `value` is that of a date input. */
-// Legacy behavior: a cleared date throws in the listener and the old one stays (export/actions.rs:9-20,
-// PB-Q-admin-curation-46).
+/** `value` is that of a date input: empty when it has no whole date. */
 export function setDate(date: Mutable<string | null>, value: string): void {
+  if (value === "") {
+    date.set(null);
+    return;
+  }
   const parsed = new Date(value);
   const text = parsed.toISOString();
   if (parsed.getUTCFullYear() > MAX_YEAR) return;
@@ -40,9 +42,13 @@ export function setDate(date: Mutable<string | null>, value: string): void {
   date.set(text.replace(/\.\d+Z$/, "Z").replace(/^\+0/, "+"));
 }
 
-// External contract: the API's own names, written by hand and not encoded; nothing checks that the dates are in order
-// (backend/api/src/http/endpoints/admin.rs).
-// Legacy behavior: export/dom.rs:150-164 (PB-Q-admin-curation-47).
+/** The API gives an empty file for these. */
+export function areDatesReversed(state: ExportState): boolean {
+  const [from, to] = [state.fromDate.signal(), state.toDate.signal()];
+  return from !== null && to !== null && Date.parse(from) > Date.parse(to);
+}
+
+// External contract: the API's own names, written by hand and not encoded (backend/api/src/http/endpoints/admin.rs).
 export function usersExportUrl(state: ExportState): string {
   const params = [`date_filter_type=${state.dateFilterType.signal()}`];
   const from = state.fromDate.signal();

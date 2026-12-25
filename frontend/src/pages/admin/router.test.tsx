@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type UserScope } from "../../contract/index";
 import { goToUrl } from "../../lib/routes";
-import { click, component, get, mount, stubBrowser } from "../../ui/overlay/testing";
+import { click, component, mount, stubBrowser } from "../../ui/overlay/testing";
 import { AdminRouter, startAdmin } from "./router";
 import { sidebarItems } from "./sidebar/state";
 import { Answer, cleanUp, settle, startServer, type FakeServer } from "./users/testing";
@@ -59,8 +59,8 @@ afterEach(() => {
 it("shows the page of each URL to an admin", async () => {
   signIn("Admin");
   await open("/admin");
+  expect([window.location.pathname, page()]).toEqual(["/admin/featured-jigs", "featured Jigs"]);
   const urls = {
-    "/admin": undefined,
     "/admin/features-jigs": "featured Jigs",
     "/admin/featured-playlists": "featured Playlists",
     "/admin/images": "images",
@@ -98,14 +98,29 @@ it("offers another try when the profile could not be asked for", async () => {
   expect(page()).toBe("export");
 });
 
-it.each([401, 403])("locks everything for a visitor whom the server answers %i", async (status) => {
+it.each([401, 403])("leads a visitor whom the server answers %i to the login", async (status) => {
   server.answers[PROFILE] = new Answer(status, {});
   await open("/admin/export");
+  expect([page(), items()]).toEqual(["Not Authorized", []]);
+  expect(component("ButtonRect").querySelector("a")?.getAttribute("href")).toContain("redirect=%2Fadmin%2Fexport");
+});
+
+it("opens nothing to a user without a right", async () => {
+  signIn();
+  await open("/admin");
   expect(page()).toBe("Not Authorized");
-  const item = items()[0];
-  if (item === undefined) throw new Error("no items");
-  click(item);
-  expect(window.location.pathname).toBe("/admin/export");
+  click(items()[0] ?? document.body);
+  expect(window.location.pathname).toBe("/admin");
+});
+
+it("keeps the page of a table while one of its assets is open", async () => {
+  signIn("Admin");
+  await open("/admin/jig-curation");
+  const table = document.querySelector("b");
+  go(`/admin/jig-curation/${ID}`);
+  expect([document.querySelector("b") === table, page()]).toEqual([true, `jigs {"Jig":"${ID}"}`]);
+  go("/admin/jig-curation");
+  expect(page()).toBe('jigs "Table"');
 });
 
 it("opens to each scope its own pages", async () => {
@@ -125,12 +140,15 @@ it("marks the page's item, that of the image search for one image", () => {
   expect([selected("Landing"), selected({ JigCuration: { Jig: ID } }), selected({ ImageMeta: [ID, false] })]).toEqual([[], ["Jig curation"], ["Edit images"]]);
 });
 
-it("goes to a page by its item; the folded sidebar opens again on the next page (PB-Q-admin-curation-06)", async () => {
+it("goes to a page by its item; the folded sidebar stays folded on the next page", async () => {
   signIn("Admin");
   await open("/admin/export");
-  click(get('[data-component="ImgUi"]', HTMLElement, component("AdminSidebar")));
+  const fold = (): void => click(component("AdminSidebar").querySelector<HTMLElement>('[data-component="ImgUi"], section > div') ?? document.body);
+  fold();
   expect([items().length, component("AdminSidebar").textContent]).toEqual([0, ">>"]);
   go("/admin/locale");
+  expect([items().length, page()]).toEqual([0, "locale"]);
+  fold();
   expect(items()).toHaveLength(17);
   const schools = items().find((item) => item.textContent.trim() === "Schools");
   if (schools === undefined) throw new Error("no Schools");

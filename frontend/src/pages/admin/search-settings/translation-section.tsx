@@ -1,6 +1,7 @@
 // Whether the text of activities is translated (frontend/apps/crates/entry/admin/src/search_settings/dom.rs:152-203).
 // Consumers: settings-form.tsx. Cases: search-settings.test.tsx.
 import type { JSX } from "@solidjs/web";
+import { InputSwitch } from "../../../ui/input-switch/input-switch";
 import styles from "./search-settings.module.css";
 import type { SearchSettingsState } from "./state";
 
@@ -22,15 +23,17 @@ export function TranslationSection(props: TranslationSectionProps): JSX.Element 
     if (loaded === null) return "";
     return loaded.contentTranslationEnabled ? STR_SAVED_ON : STR_SAVED_OFF;
   };
+  const toggle = (isOn: boolean): void => {
+    props.state.enabled.set(isOn);
+    // Nothing to ask when it is on already, and the switch only goes back to that
+    if (isOn && props.state.loaded.get()?.contentTranslationEnabled !== true) props.state.confirmEnable.set(true);
+  };
   return (
     <section class={styles["section"]}>
       <h2 class={styles["heading"]}>{STR_HEADING}</h2>
       <p class={[styles["text"], styles["warning"]]}>{STR_WARNING}</p>
       <div class={styles["switchRow"]}>
-        {/* Legacy behavior: the place of a switch that never showed, as the page did not load its element, so nobody could
-            turn the translation on or off here, and its question never opened (search_settings/dom.rs:159-178,
-            elements/src/_bundles/admin/imports.ts, PB-Q-admin-curation-63). */}
-        <span />
+        <InputSwitch label={STR_HEADING} enabled={props.state.enabled.signal()} onToggle={({ value }) => toggle(value)} />
         <span>{props.state.enabled.signal() ? STR_ON : STR_OFF}</span>
       </div>
       <p class={[styles["text"], styles["hint"]]}>{saved()}</p>

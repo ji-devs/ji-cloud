@@ -16,6 +16,7 @@ export const COURSE_CURATION: CurationKind<EditableCourse, CourseOrderBy> = {
     return answer.ok ? { assets: answer.value.courses.map(EditableCourse.fromResponse), totalPages: answer.value.pages } : null;
   },
   saveDraft: (client, course) => client.withAuth("course.UpdateDraftData", { course_id: course.id }, course.toUpdateRequest()),
+  savePrivacy: (client, course) => client.withAuth("course.UpdateDraftData", { course_id: course.id }, { privacyLevel: course.privacyLevel.get() }),
   saveAdminData: (client, course) => client.withAuth("course.CourseAdminDataUpdate", { course_id: course.id }, course.toUpdateAdminDataRequest()),
   publish: (client, course) => client.withAuth("course.Publish", { course_id: course.id }),
   route: (id) => ({ CourseCuration: id === null ? "Table" : { Course: id } }),

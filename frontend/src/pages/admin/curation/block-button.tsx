@@ -11,20 +11,15 @@ const STR_VISIBLE = "Visible";
 
 export interface BlockButtonProps {
   asset: EditableAsset;
-  /** After the switch. */
-  onToggle?: (() => void) | undefined;
+  onToggle: (isBlocked: boolean) => void;
 }
 
 export function BlockButton(props: BlockButtonProps): JSX.Element {
   const isBlocked = (): boolean => props.asset.blocked.signal();
-  const toggle = (): void => {
-    props.asset.blocked.update((blocked) => !blocked);
-    props.onToggle?.();
-  };
   return (
     <FaButton
       icon={isBlocked() ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"}
-      host={{ style: { color: isBlocked() ? "red" : "green" }, title: isBlocked() ? STR_BLOCKED : STR_VISIBLE, ref: onCapture("click", toggle) }}
+      host={{ style: { color: isBlocked() ? "red" : "green" }, title: isBlocked() ? STR_BLOCKED : STR_VISIBLE, ref: onCapture("click", () => props.onToggle(!props.asset.blocked.get())) }}
     />
   );
 }

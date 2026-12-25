@@ -21,7 +21,6 @@ function spawn(task: LoaderTask): void {
   createAsyncLoader().load(task);
 }
 
-// Legacy behavior: a refusal with a JSON body reads "EmptyError" (search_settings/actions.rs:28, PB-Q-admin-curation-60).
 export function load(state: SearchSettingsState): void {
   spawn(async (run, client) => {
     const answer = whole(await run(client.withAuth("admin.GetSearchSettings", {})), isSettings);
@@ -34,12 +33,19 @@ export function load(state: SearchSettingsState): void {
   });
 }
 
-/** Shows `settings` as saved and resets the form to them. */
-// Legacy behavior: also what was typed while the save ran (search_settings/actions.rs:35-43, PB-Q-admin-curation-58).
-function applyResponse(state: SearchSettingsState, settings: SearchSettingsResponse): void {
-  state.enabled.set(settings.contentTranslationEnabled);
-  state.languages.set(new Set(settings.contentTranslationLanguages));
-  state.charBudget.set(String(settings.contentTranslationCharBudget));
+interface Form {
+  readonly enabled: boolean;
+  readonly languages: ReadonlySet<string>;
+  readonly charBudget: string;
+}
+
+const formOf = (state: SearchSettingsState): Form => ({ enabled: state.enabled.get(), languages: state.languages.get(), charBudget: state.charBudget.get() });
+
+/** Shows `settings` as saved. What was changed in the form since it was `sent` stays. */
+function applyResponse(state: SearchSettingsState, settings: SearchSettingsResponse, sent: Form = formOf(state)): void {
+  if (state.enabled.get() === sent.enabled) state.enabled.set(settings.contentTranslationEnabled);
+  if (state.languages.get() === sent.languages) state.languages.set(new Set(settings.contentTranslationLanguages));
+  if (state.charBudget.get() === sent.charBudget) state.charBudget.set(String(settings.contentTranslationCharBudget));
   state.loaded.set(settings);
 }
 
@@ -74,10 +80,11 @@ export function save(state: SearchSettingsState): void {
   }
   state.saving.set(true);
   state.saveError.set(null);
+  const sent = formOf(state);
   spawn(async (run, client) => {
     const answer = whole(await run(client.withAuth("admin.UpdateSearchSettings", {}, request)), isSettings);
     if (answer.ok) {
-      applyResponse(state, answer.value);
+      applyResponse(state, answer.value, sent);
       success(STR_SAVED);
     } else {
       state.saveError.set(STR_SAVE_FAILED + fetchErrorMessage(answer.error));

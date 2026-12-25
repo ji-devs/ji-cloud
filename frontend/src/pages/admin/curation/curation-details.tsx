@@ -8,8 +8,7 @@ import { Show } from "solid-js";
 import type { EditableAsset } from "../../../lib/editable-asset";
 import { onCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
-import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
-import { navigateTo, saveAndPublish } from "./actions";
+import { adminDataOf, navigateTo, saveAndPublish } from "./actions";
 import { BlockButton } from "./block-button";
 import styles from "./curation-details.module.css";
 import { Rating } from "./rating";
@@ -22,6 +21,7 @@ const STR_SAVE = "Save and republish";
 
 export interface CurationDetailsProps<A extends EditableAsset, O extends string> {
   state: CurationState<A, O>;
+  /** Read once. */
   asset: A;
   /** The player, or a resource's Open link. */
   sideTop: JSX.Element;
@@ -32,6 +32,7 @@ export interface CurationDetailsProps<A extends EditableAsset, O extends string>
 }
 
 export function CurationDetails<A extends EditableAsset, O extends string>(props: CurationDetailsProps<A, O>): JSX.Element {
+  const savedAdminData = { current: adminDataOf(props.asset) };
   const close = (): void => navigateTo(props.state, null);
   return (
     <span class={styles["host"]} data-component="CurationDetails">
@@ -47,8 +48,7 @@ export function CurationDetails<A extends EditableAsset, O extends string>(props
             <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", close) }}>
               {STR_CANCEL}
             </ButtonRect>
-            {/* Legacy behavior: nothing checks the fields (jig_curation/details/dom/mod.rs:120-127, PB-Q-admin-curation-43). */}
-            <ButtonRect kind="filled" color="blue" host={{ ref: onCapture("click", () => saveAndPublish(props.state, props.asset)) }}>
+            <ButtonRect kind="filled" color="blue" host={{ ref: onCapture("click", () => saveAndPublish(props.state, props.asset, savedAdminData)) }}>
               {STR_SAVE}
             </ButtonRect>
           </div>
@@ -59,13 +59,10 @@ export function CurationDetails<A extends EditableAsset, O extends string>(props
       </div>
       <div class={styles["rightSide"]}>
         {props.sideTop}
-        <Rating asset={props.asset} />
-        <BlockButton asset={props.asset} />
+        <Rating asset={props.asset} onRate={(rating) => props.asset.rating.set(rating)} />
+        <BlockButton asset={props.asset} onToggle={(isBlocked) => props.asset.blocked.set(isBlocked)} />
         <Show when={props.thumbnails}>{(thumbnails) => <div class={styles["thumbnails"]}>{thumbnails().content}</div>}</Show>
       </div>
-      {/* Legacy behavior: the details have a loader that never loads, an empty last item of the grid
-          (jig_curation/details/dom/mod.rs:73-76, PB-Q-admin-curation-34). */}
-      <WindowLoaderBlock visible={false} />
     </span>
   );
 }

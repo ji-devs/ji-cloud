@@ -11,13 +11,15 @@ export interface SearchSettingsState {
   readonly saveError: Mutable<string | null>;
   /** A request is in flight. */
   readonly saving: Mutable<boolean>;
-  /** Nothing on the page changes it (PB-Q-admin-curation-63). */
+  /** In the form. */
   readonly enabled: Mutable<boolean>;
   /** The chosen target languages, as Google codes. */
   readonly languages: Mutable<ReadonlySet<string>>;
   /** The character budget as typed. */
   readonly charBudget: Mutable<string>;
   readonly confirmReset: Mutable<boolean>;
+  /** Whether to ask about the costs of the translation. */
+  readonly confirmEnable: Mutable<boolean>;
 }
 
 export function createSearchSettingsState(): SearchSettingsState {
@@ -30,5 +32,6 @@ export function createSearchSettingsState(): SearchSettingsState {
     languages: createMutable<ReadonlySet<string>>(new Set()),
     charBudget: createMutable(""),
     confirmReset: createMutable(false),
+    confirmEnable: createMutable(false),
   };
 }

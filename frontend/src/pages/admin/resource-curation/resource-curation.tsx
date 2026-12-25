@@ -12,16 +12,15 @@ import { ResourceTable } from "./resource-table";
 import { RESOURCE_CURATION } from "./state";
 
 export interface ResourceCurationPageProps {
-  /** Read once: the router makes a new page for another URL. */
   route: AdminResourceCurationRoute;
 }
 
 export function ResourceCurationPage(props: ResourceCurationPageProps): JSX.Element {
-  const { route } = props;
-  const state = createCurationState(RESOURCE_CURATION, route === "Table" ? null : route.Resource, "publishedAt");
+  const state = createCurationState(RESOURCE_CURATION, "publishedAt");
   return (
     <CurationPage
       state={state}
+      openId={props.route === "Table" ? null : props.route.Resource}
       table={() => <ResourceTable state={state} />}
       details={(id) => (
         <OpenAsset state={state} id={id}>

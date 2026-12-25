@@ -96,6 +96,7 @@ function ToastView(props: { toast: Toast }): JSX.Element {
   );
 }
 
+const STR_REFUSED = "The server couldn’t do that. Please try again.";
 const STR_CONFIG_ERROR: readonly (readonly [string, string])[] = [
   ["JsonPayloadError", "Invalid JSON body"],
   ["QueryPayloadError", "Invalid query"],
@@ -113,13 +114,13 @@ export function fetchErrorMessage(failure: FetchError<ToastableError>): string {
     case "Parse":
       return "Error parsing server response";
     case "Response":
-      return `Error: ${responseErrorMessage(failure.error)}`;
+      return responseErrorMessage(failure.error);
   }
 }
 
 function responseErrorMessage(body: ToastableError | ConfigError): string {
-  for (const [name, message] of STR_CONFIG_ERROR) if (name in body) return message;
-  return "kind" in body && "media_group_kind" in body ? "Metadata not found" : "EmptyError";
+  for (const [name, message] of STR_CONFIG_ERROR) if (name in body) return `Error: ${message}`;
+  return "kind" in body && "media_group_kind" in body ? "Error: Metadata not found" : STR_REFUSED;
 }
 
 /** ErrorExt::toast_on_err: shows the error of a failed answer and hands the answer back. */

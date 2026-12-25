@@ -31,7 +31,7 @@ function isScreenshotResponse(value: unknown): boolean {
 }
 
 /**
- * call_screenshot_service: queues a screenshot; every failure is only logged. An aborted `signal` stands for the
+ * Asks for a screenshot, which comes later. A failure is logged and gives false. An aborted `signal` stands for the
  * dropped future: the request is cancelled and nothing is logged.
  */
 export async function callScreenshotService(
@@ -40,7 +40,7 @@ export async function callScreenshotService(
   kind: ModuleKind,
   draftOrLive: DraftOrLive,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<boolean> {
   const url =
     `${screenshotUrl(SETTINGS.remoteTarget)}?asset=${assetIdUuid(assetId)}&asset_type=${assetIdType(assetId)}` +
     `&module=${moduleId}&kind=${MODULE_KIND_STR[kind]}&draft_or_live=${draftOrLive}`;
@@ -49,17 +49,18 @@ export async function callScreenshotService(
     response = await fetch(url, signal === undefined ? {} : { signal });
   } catch (error) {
     rethrowIfCrash(error);
-    if (signal?.aborted === true) return;
+    if (signal?.aborted === true) return false;
     logError("Couldn't save screenshot!");
-    return;
+    return false;
   }
   // An error status is not looked at: its body is just not a screenshot answer (awsm_web fetch_url).
   try {
     const body: unknown = JSON.parse(await response.text());
-    if (isScreenshotResponse(body)) return;
+    if (isScreenshotResponse(body)) return true;
   } catch (error) {
     rethrowIfCrash(error);
-    if (signal?.aborted === true) return;
+    if (signal?.aborted === true) return false;
   }
   logError("Couldn't deserialize screenshot response!");
+  return false;
 }

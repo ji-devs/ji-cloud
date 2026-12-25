@@ -35,11 +35,8 @@
   border-radius: 12px;
   border: solid 2px #e6f0ff;
 }
-/* Legacy behavior: the two high rows are not those of the two text areas in every details page
-   (frontend/elements/src/entry/admin/jig-curation/jig-details.ts:42-46, PB-Q-admin-curation-36). */
 .inputs {
   display: grid;
-  grid-template-rows: repeat(5, auto) 200px 200px;
   gap: 24px 0;
 }
 .rightSide {

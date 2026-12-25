@@ -20,6 +20,7 @@ export const JIG_CURATION: CurationKind<EditableJig, AssetOrderBy> = {
     return answer.ok ? EditableJig.fromResponse(answer.value) : null;
   },
   saveDraft: (client, jig) => client.withAuth("jig.UpdateDraftData", { jig_id: jig.id }, jig.toUpdateRequest()),
+  savePrivacy: (client, jig) => client.withAuth("jig.UpdateDraftData", { jig_id: jig.id }, { privacyLevel: jig.privacyLevel.get() }),
   saveAdminData: (client, jig) => client.withAuth("jig.JigAdminDataUpdate", { jig_id: jig.id }, jig.toUpdateAdminDataRequest()),
   publish: (client, jig) => client.withAuth("jig.Publish", { jig_id: jig.id }),
   route: (id) => ({ JigCuration: id === null ? "Table" : { Jig: id } }),

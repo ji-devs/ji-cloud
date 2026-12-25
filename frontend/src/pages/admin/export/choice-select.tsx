@@ -12,14 +12,14 @@ export interface ChoiceSelectProps<T> {
   options: readonly (readonly [T, string])[];
   value: Mutable<T | null> | Mutable<T>;
   /** Shown while nothing is chosen. */
-  none?: string | undefined;
+  placeholder?: string | undefined;
 }
 
 export function ChoiceSelect<T>(props: ChoiceSelectProps<T>): JSX.Element {
   const isChosen = (option: T): boolean => props.value.signal() === option;
-  const text = (): string | undefined => props.options.find(([option]) => isChosen(option))?.[1] ?? props.none;
+  const text = (): string | undefined => props.options.find(([option]) => isChosen(option))?.[1];
   return (
-    <InputSelect label={props.label} multiple={false} value={text()}>
+    <InputSelect label={props.label} placeholder={props.placeholder} multiple={false} value={text()}>
       <For each={props.options}>
         {([option, name]) => (
           // Whatever the option says: an event is a choice.

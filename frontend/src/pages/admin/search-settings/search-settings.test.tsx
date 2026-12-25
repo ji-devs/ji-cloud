@@ -25,6 +25,7 @@ const language = (name: string): HTMLInputElement => {
   const box = [...document.querySelectorAll('[data-component="InputCheckbox"]')].find((each) => each.textContent.trim() === name);
   return get("input", HTMLInputElement, box);
 };
+const translation = (): HTMLInputElement => get('[role="switch"]', HTMLInputElement);
 const open = async (): Promise<void> => {
   mount(() => <SearchSettingsPage />);
   await settle();
@@ -47,8 +48,7 @@ it("shows the saved settings, what was used of the budget, and the estimate", as
   await settle();
   expect(server.sent).toEqual([LOAD]);
   expect([budget().value, language("Hebrew").checked, language("French").checked]).toEqual(["2000000", true, false]);
-  // The switch of the translation never showed (PB-Q-admin-curation-63).
-  expect(document.querySelector('[data-component="InputSwitch"]')).toBeNull();
+  expect(translation().checked).toBe(false);
   expect(texts()).toContain("Saved setting: off");
   expect(texts()).toContain("2,000,000 characters, about $40.00 at $20 per million characters");
   // 125,000 of 2,000,000 is 6.25%, which Rust writes with an even last digit.
@@ -56,13 +56,12 @@ it("shows the saved settings, what was used of the budget, and the estimate", as
   expect([...document.querySelectorAll("dd")].map((value) => value.textContent)).toEqual(["1,200", "2,500,000", "$50.50"]);
 });
 
-it.each([["a refusal", undefined], ["an answer without the settings", {}]])("says why the settings did not load, above the word that they load: %s (PB-Q-admin-curation-65)", async (_, answer) => {
+it.each([["a refusal", undefined], ["an answer without the settings", {}]])("says why the settings did not load: %s", async (_, answer) => {
   server.answers = answer === undefined ? {} : { [LOAD]: answer };
   mount(() => <SearchSettingsPage />);
   await settle();
   expect(texts()).toContain("Couldn't load the search settings: ");
-  const loading = [...document.querySelectorAll("p")].find((text) => text.textContent === "Loading…");
-  expect(loading?.style.display).toBe("");
+  expect(texts()).not.toContain("Loading…");
 });
 
 it("saves only what changed, and shows the answer", async () => {
@@ -104,8 +103,36 @@ it("shows a failed save under the form, and can save again", async () => {
   await type("5");
   server.answers[SAVE] = new Answer(500, {});
   await press(buttonOf("Save"));
-  expect(texts()).toContain("Couldn't save the search settings: ");
+  expect(texts()).toContain("Couldn't save the search settings: The server couldn’t do that. Please try again.");
   takeSent(server);
   await press(buttonOf("Save"));
   expect(server.sent).toHaveLength(1);
+});
+
+it("turns the translation on after a question about the costs", async () => {
+  await open();
+  await press(translation());
+  await press(buttonOf("Cancel"));
+  expect([translation().checked, document.querySelector('[data-component="ModalConfirm"]')]).toEqual([false, null]);
+  await press(translation());
+  await press(buttonOf("Turn on"));
+  expect([translation().checked, server.sent]).toEqual([true, []]);
+  server.answers[SAVE] = { ...SETTINGS, contentTranslationEnabled: true };
+  await press(buttonOf("Save"));
+  expect(server.sent).toEqual([`${SAVE} {"contentTranslationEnabled":true}`]);
+  await press(translation());
+  expect([translation().checked, document.querySelector('[data-component="ModalConfirm"]')]).toEqual([false, null]);
+});
+
+it("keeps what is typed while a save runs, and the field itself", async () => {
+  await open();
+  await type("5");
+  let answer = (): void => undefined;
+  server.answers[SAVE] = new Answer(200, { ...SETTINGS, contentTranslationCharBudget: 5 }, new Promise((resolve) => { answer = resolve; }));
+  await press(buttonOf("Save"));
+  const field = budget();
+  await type("6");
+  answer();
+  await settle();
+  expect([budget() === field, budget().value]).toEqual([true, "6"]);
 });

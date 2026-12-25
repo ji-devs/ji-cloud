@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => goToUrl("/"));
 
-const call = (signal?: AbortSignal): Promise<void> => callScreenshotService({ jigId: JIG }, MODULE, "CardQuiz", "draft", signal);
+const call = (signal?: AbortSignal): Promise<boolean> => callScreenshotService({ jigId: JIG }, MODULE, "CardQuiz", "draft", signal);
 const answer = (body: string, status = 200): ReturnType<typeof vi.fn> => {
   const fetch = vi.fn(() => Promise.resolve(new Response(body, { status })));
   vi.stubGlobal("fetch", fetch);

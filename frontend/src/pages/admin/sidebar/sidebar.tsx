@@ -3,7 +3,7 @@
 //
 // Consumers: pages/admin/router. Cases: router.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import type { AdminRoute, UserProfile } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
 import { createMutable } from "../../../lib/mutable";
@@ -17,7 +17,6 @@ import { sidebarItems, type SidebarItem } from "./state";
 const STR_OPEN = ">>";
 
 export interface AdminSidebarProps {
-  /** Both read once: the router makes a new sidebar for every URL. */
   route: AdminRoute;
   profile: UserProfile | null;
 }
@@ -25,7 +24,7 @@ export interface AdminSidebarProps {
 export function AdminSidebar(props: AdminSidebarProps): JSX.Element {
   const root = hostAttrs("AdminSidebar", undefined, () => undefined);
   const closed = createMutable(false);
-  const items = sidebarItems(props.route, props.profile);
+  const items = createMemo(() => sidebarItems(props.route, props.profile));
   const toggle = (): void => closed.set(!closed.get());
   const onClick = (item: SidebarItem): void => {
     if (!item.locked) goToUrl(routeToString({ Admin: item.route }));
@@ -38,7 +37,7 @@ export function AdminSidebar(props: AdminSidebarProps): JSX.Element {
           <section class={styles["open"]}>
             <ImgUi path="core/buttons/icon/x.svg" host={{ class: styles["closeButton"], onClick: toggle }} />
             <ImgUi path="entry/admin/sidebar/logo-ji-blue.svg" host={{ class: styles["logo"] }} />
-            <For each={items}>
+            <For each={items()}>
               {(item) => <AdminSidebarItem label={item.label} locked={item.locked} selected={item.selected} host={{ ref: onCapture("click", () => onClick(item)) }} />}
             </For>
           </section>
