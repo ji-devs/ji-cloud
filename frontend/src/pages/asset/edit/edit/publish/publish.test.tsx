@@ -166,6 +166,13 @@ describe("publishing", () => {
     expect(textsOf('[data-component="PostPublishAction"]')).toEqual(actions);
   });
 
+  it("a course that was made unlisted stays so", async () => {
+    const course = courseResponse([]);
+    const server = await open({ course: { ...course, courseData: { ...course.courseData, privacyLevel: "unlisted" } } });
+    await typeInto('[data-field="hours"]', "1");
+    expect(server.bodies.at(-1)).toMatchObject({ privacyLevel: "unlisted" });
+  });
+
   it("a course is published without age ranges, with its duration", async () => {
     const server = await open({ course: courseResponse([]) });
     await typeInto('[data-field="hours"]', "1");

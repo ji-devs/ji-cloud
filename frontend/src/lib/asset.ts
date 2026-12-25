@@ -277,11 +277,12 @@ export function createPlaylist(dialogLimit: DialogLimit): void {
   });
 }
 
-/** create_course: creates an empty course, without a cover, and opens its editor. */
+/** create_course: creates an empty course, public and without a cover, and opens its editor. */
 export function createCourse(dialogLimit: DialogLimit): void {
   if (!checkLimit((user) => user.course_count, dialogLimit, STR_LIMIT_COURSE)) return;
   spawn(async () => {
     const { id } = unwrapOkJi(await api.withAuth("course.Create", {}, { displayName: "", description: "", language: "" }));
+    unwrapOkJi(await api.withAuth("course.UpdateDraftData", { course_id: id }, { privacyLevel: "public" }));
     goToUrl(routeToString({ Asset: { Edit: { Course: [id, "Landing"] } } }));
   });
 }

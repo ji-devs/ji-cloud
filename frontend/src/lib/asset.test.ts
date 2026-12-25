@@ -169,10 +169,13 @@ describe("creating", () => {
     expect(window.location.pathname).toBe(path);
   });
 
-  it("a course gets no cover", async () => {
+  it("a course starts public and gets no cover", async () => {
     createCourse(() => undefined);
     await settle();
-    expect(vi.mocked(api.withAuth).mock.calls).toEqual([["course.Create", {}, { displayName: "", description: "", language: "" }]]);
+    expect(vi.mocked(api.withAuth).mock.calls).toEqual([
+      ["course.Create", {}, { displayName: "", description: "", language: "" }],
+      ["course.UpdateDraftData", { course_id: ID }, { privacyLevel: "public" }],
+    ]);
     expect(window.location.pathname).toBe(`/asset/edit/course/${ID}`);
   });
 
