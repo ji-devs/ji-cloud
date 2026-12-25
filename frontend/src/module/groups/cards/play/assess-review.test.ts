@@ -17,9 +17,12 @@ it("gives the dealt pairs in deal order and ignores ids the module does not have
 
 it("reads the deal of the URL; no deal is undefined, not empty", () => {
   setUrl("");
-  expect(dealtPairIndices([id(1)])).toBeUndefined();
+  const pair: CardPair = [{ audio: null, card_content: { Text: "a" } }, { audio: null, card_content: { Text: "b" } }];
+  expect(dealtPairIndices([id(1)], [pair])).toBeUndefined();
   setUrl(`?${ASSESS_REVIEW_DEAL_PARAM}=${id(2)}&${ASSESS_REVIEW_SEED_PARAM}=5`);
-  expect(dealtPairIndices([id(1), id(2)])).toEqual([1]);
+  expect(dealtPairIndices([id(1), id(2)], [pair, pair])).toEqual([1]);
+  // An id that has no pair.
+  expect(dealtPairIndices([id(1), id(2)], [pair])).toEqual([]);
 });
 
 it("compares answers trimmed and lowercased; an image has no key", () => {

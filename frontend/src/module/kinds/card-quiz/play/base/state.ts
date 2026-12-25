@@ -55,10 +55,15 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
   const questionIds = content.question_ids ?? [];
   // Differs from matching: entry/module/card-quiz/play/src/base/state.rs:67-72: an Assess & Review JIG plays one round per
   // dealt pair.
-  const dealt = dealtPairIndices(questionIds);
+  const dealt = dealtPairIndices(questionIds, content.pairs);
   const settings = dealt === undefined ? player_settings : { ...player_settings, n_rounds: dealt.length };
+  const isEmpty = content.pairs.length === 0 || dealt?.length === 0;
   const { playPhase } = args;
   const phase = createMutable<Phase<Game>>({ kind: "Init" });
+  const end = (): void => {
+    phase.set({ kind: "Ending" });
+    setPlayPhase(playPhase, { Ending: "Next" });
+  };
   const base: Base = {
     moduleId: args.moduleId,
     stableModuleId: args.stableModuleId,
@@ -77,14 +82,13 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
     playReport: newJigPlaySessionCardQuiz(args.stableModuleId),
     getModuleAssist: () => content.instructions,
     handleModuleAssistEnded: (type) => {
-      if (type !== "Feedback") return;
-      phase.set({ kind: "Ending" });
-      setPlayPhase(playPhase, { Ending: "Next" });
+      if (type === "Feedback") end();
+    },
+    play: () => {
+      if (isEmpty) end();
     },
     getModuleConfig: () => ({ ...DEFAULT_MODULE_CONFIG, timer: settings.time_limit }),
   };
-  // Legacy behavior: entry/module/card-quiz/play/src/base/state.rs:94 (PB-C10-cardquiz-nrounds0): a game without rounds is
-  // over inside createGame, and this puts it back on the page: an empty stage stays.
-  phase.set({ kind: "Playing", game: createGame(base, random) });
+  if (!isEmpty) phase.set({ kind: "Playing", game: createGame(base, random) });
   return base;
 }

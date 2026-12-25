@@ -5,18 +5,12 @@ import { next } from "./actions";
 import type { Round } from "./state";
 
 vi.mock("../../../../../../lib/audio");
-const env = vi.hoisted(() => ({ mode: "trap" as "trap" | "overlay" }));
-vi.mock(import("../../../../../../lib/env"), async (original) => {
-  const actual = await original();
-  return Object.defineProperty({ ...actual }, "PANIC_MODE", { get: () => env.mode });
-});
 
 beforeEach(() => {
   vi.spyOn(window, "postMessage").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {
-  env.mode = "trap";
   setDeal();
   document.body.innerHTML = "";
 });
@@ -58,20 +52,9 @@ it("shuffles the deck, then for every round the wrong choices and all of the cho
 it.each([
   [6, 4],
   [1, 1],
-  // Taking one off zero wraps around in the release build.
-  [0, 4],
+  [0, 1],
 ])("a setting of %i choices shows %i of the four pairs", (n_choices, expected) => {
   expect(createTestGame({ settings: { n_choices } }).game.current.get()?.others).toHaveLength(expected);
-});
-
-it("crashes on zero choices in the local build", () => {
-  env.mode = "overlay";
-  expect(() => createTestGame({ settings: { n_choices: 0 } })).toThrow("attempt to subtract with overflow");
-});
-
-it("crashes without pairs, unless there are no rounds either", () => {
-  expect(() => createTestGame({ count: 0 })).toThrow();
-  expect(createTestGame({ count: 0, settings: { n_rounds: 0 } }).game.current.get()).toBeUndefined();
 });
 
 it("asks the dealt pairs in deal order whatever the random source gives, with choices from every pair", () => {

@@ -8,3 +8,6 @@ export const DEFAULT_TIME_LIMIT = 20;
 
 /** The shortest time a right answer stays on the page before the next round, in ms (play/src/config.rs:1). */
 export const SUCCESS_TIME = 3000;
+
+/** How long a wrong answer shows red before its card turns over, in ms. */
+export const WRONG_TIME = 600;

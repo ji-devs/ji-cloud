@@ -8,7 +8,6 @@ import type { AsyncLoader } from "../../../../../../lib/async-loader";
 import { index, unwrapJi } from "../../../../../../lib/crash";
 import type { Mutable } from "../../../../../../lib/mutable";
 import { createMutable } from "../../../../../../lib/mutable";
-import { subtractOne } from "../../../../../../lib/overflow";
 import type { Random } from "../../../../../../lib/random";
 import { answerKey } from "../../../../../groups/cards/play/assess-review";
 import type { Side } from "../../../../../groups/cards/lookup";
@@ -26,15 +25,17 @@ export interface CardId {
   readonly pairId: number;
 }
 
-export type CurrentPhase = "Waiting" | { readonly correct: number } | { readonly wrong: number };
+export type CurrentPhase = "Waiting" | { readonly correct: number };
 
 /** Current: one round. */
 export interface Round {
   readonly target: CardId;
   /** The choices, the right one among them, in the order of the page. */
   readonly others: readonly CardId[];
-  /** The pairs of the wrong answers so far. */
-  readonly incorrectChoices: number[];
+  /** The pairs of the wrong answers so far; they cannot be chosen again. */
+  readonly wrong: Mutable<readonly number[]>;
+  /** Those of them that have turned over already. */
+  readonly turned: Mutable<readonly number[]>;
   /** The target's side; the choices show the other one. */
   readonly side: Side;
   readonly phase: Mutable<CurrentPhase>;
@@ -55,14 +56,12 @@ export interface Game {
 }
 
 /**
- * Current::new: takes the next target off the deck.
- * Legacy behavior: entry/module/card-quiz/play/src/base/game/state.rs:127-134 (PB-Q-card-quiz-29): the wrong choices of an
- * ordinary game are from the whole deck, also the pairs that were targets before.
+ * Takes the next target off the deck. The wrong choices of an ordinary game are from the whole deck, also the pairs that
+ * were targets before, so that every round has its full number of choices.
  */
 export function createRound(game: Game): Round {
   const { rawPairs, settings, dealt } = game.base;
   const { random, remaining, used } = game;
-  const amount = Math.min(settings.n_choices, rawPairs.length);
   const target = unwrapJi(remaining.pop());
 
   let others: CardPairId[];
@@ -76,16 +75,15 @@ export function createRound(game: Game): Round {
       .filter(({ pair, pairId }) => pairId !== target.pairId && (targetAnswer === undefined || answerKey(pair) !== targetAnswer));
     random.shuffle(others);
   }
-  // Legacy behavior: entry/module/card-quiz/play/src/base/game/state.rs:125, 133 (PB-C10-cardquiz-nchoices0): with a stored
-  // number of 0, every pair is a choice; the local build crashes.
-  others = random.shuffle([...others.slice(0, subtractOne(amount)), target]);
+  others = random.shuffle([...others.slice(0, Math.max(settings.n_choices, 1) - 1), target]);
   used.push(target);
 
   const [targetSide, otherSide] = settings.swap ? ([1, 0] as const) : ([0, 1] as const);
   return {
     target: { card: target.pair[targetSide], pairId: target.pairId },
     others: others.map(({ pair, pairId }) => ({ card: pair[otherSide], pairId })),
-    incorrectChoices: [],
+    wrong: createMutable<readonly number[]>([]),
+    turned: createMutable<readonly number[]>([]),
     side: settings.swap ? "right" : "left",
     phase: createMutable<CurrentPhase>("Waiting"),
   };

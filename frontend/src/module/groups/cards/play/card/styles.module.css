@@ -105,6 +105,11 @@
   animation: positive 0.35s ease-in-out;
 }
 
+/* A wrong answer, before its card turns over. */
+.host[data-effect="negative"] .front {
+  box-shadow: 0 0 0 6px var(--red-alert);
+}
+
 .front,
 .back {
   position: absolute;
