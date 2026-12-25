@@ -1,6 +1,5 @@
 // One row of the sidebar: the spot's window, its drag handle, menu, add button and the "delete" question
 // (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/spot/dom.rs). Consumer: ../sidebar.tsx.
-// The tooltip "Only the cover can be dragged here." of the old file is left out: nothing ever opened it.
 // Cases: spot.test.ts, asset-spots.test.ts.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
@@ -132,6 +131,7 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
               incomplete={spot.isIncomplete.signal() && sidebar.highlight.signal() !== null}
               activeModuleKind={kind}
               coverOnly={index === 0}
+              isDropTarget={sidebar.dropTarget.signal() === spot}
               onDrop={(data) => assignToEmptySpot(state, data)}
               thumbnail={
                 <Show when={emitted(thumbnailFor)} keyed>

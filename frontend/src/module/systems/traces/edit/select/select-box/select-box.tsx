@@ -20,8 +20,8 @@ import { resetBounds, startDrag, tryEndDrag, tryMoveDrag } from "./actions";
 import { SelectBoxMenu } from "./menu/menu";
 import type { SelectBoxState } from "./state";
 
-/** px between the kebab button's corner and the menu. */
-const MENU_OFFSET_X = 32;
+/** px between the left of the kebab button and the menu, which opens on the button's left where the right has no room. */
+const MENU_TARGET_WIDTH = 33;
 
 export interface SelectBoxProps {
   parent: TracesEditState;
@@ -61,7 +61,7 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
         {({ pos }) => (
           <span>
             <OverlayHandle>
-              <OverlayDrag target={new DOMRect(pos[0] + MENU_OFFSET_X, pos[1], 1, 1)} onClose={() => box.menuPos.set(null)}>
+              <OverlayDrag keepInside target={new DOMRect(pos[0], pos[1], MENU_TARGET_WIDTH, 1)} onClose={() => box.menuPos.set(null)}>
                 <MenuContainer>
                   <SelectBoxMenu state={parent} index={props.index} />
                 </MenuContainer>

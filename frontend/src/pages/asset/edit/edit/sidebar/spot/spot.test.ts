@@ -3,12 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiteModule } from "../../../../../../contract/index";
 import { isLandingRoute } from "../actions";
+import { notice } from "../../../../../../ui/toasts/toasts";
 import { duplicateAsKinds, menuLines } from "../jig/menu/menu-items";
 import { createSidebar, type Sidebar } from "../state";
 import { crashingDeps, editorWith, JIG, module, settle, spotIds, stubServer, uuid, type Server } from "../../testing";
 import { createSpot, routeModuleId, type SidebarSpot } from "../../state";
-import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, moveIndex, moveTo, onSpotClick } from "./actions";
+import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, dropOnPanel, moveIndex, moveTo, onSpotClick } from "./actions";
 import { createSpotState, movableIndex, rebuildRows, windowState, type SpotState } from "./state";
+
+vi.mock("../../../../../../ui/toasts/toasts", () => ({ notice: vi.fn() }));
 
 let server: Server;
 beforeEach(() => {
@@ -75,6 +78,7 @@ describe("a drop from the picker", () => {
     sidebar.highlight.set({ kind: "Publish" });
     assignToEmptySpot(rowAt(sidebar, 0), "memory");
     await settle();
+    expect(vi.mocked(notice).mock.calls).toEqual([["The first spot is for the cover. Drop the activity below it."]]);
     assignToEmptySpot(rowAt(sidebar, 1), "memory");
     await settle();
     assignToEmptySpot(rowAt(sidebar, 2), "{}");
@@ -87,6 +91,18 @@ describe("a drop from the picker", () => {
     await settle();
     expect(server.bodies.at(-1)).toMatchObject({ index: 0 });
     expect(spotIds(sidebar.editor)).toEqual([uuid(9), A.id, null]);
+  });
+
+  it("a drop beside the windows fills the first empty spot that takes it", async () => {
+    server.on(CREATE, { body: CREATED });
+    server.on("PATCH", { status: 204 });
+    const sidebar = sidebarOf(null, A, null);
+    dropOnPanel(sidebar, "flashcards");
+    await settle();
+    expect(spotIds(sidebar.editor)).toEqual([null, A.id, CREATED.id, null]);
+    dropOnPanel(sidebar, "cover");
+    await settle();
+    expect(server.bodies.at(-1)).toMatchObject({ index: 0 });
   });
 
   it("a refused creation, or a refused place, crashes the page and leaves the list", async () => {
