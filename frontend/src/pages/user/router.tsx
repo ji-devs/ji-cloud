@@ -7,15 +7,19 @@ import { unwrapSome } from "../../lib/crash";
 import { init } from "../../lib/init";
 import { emitted, routedMemo } from "../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../lib/routes";
+import { loadCsrfToken } from "../../lib/storage";
+import { getUser } from "../../lib/user";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../ui/overlay-container/overlay-container";
 import { SendEmailConfirmationPage } from "./email/confirmation/confirmation";
+import { validEmail } from "./email-handler";
 import { VerifyEmailPage } from "./email/verify/verify";
 import { LikesPage } from "./likes/likes";
 import { LoginPage } from "./login/login";
+import { NoPage } from "./no-page";
 import { OauthPage } from "./oauth/oauth";
-import { RegisterPage } from "./register/register";
+import { RegisterPage, RegisterStepsPage } from "./register/register";
 import { PasswordResetPage } from "./reset-password/reset-password";
 import { SchoolEndPage } from "./school-end/school-end";
 import { SchoolStartPage } from "./school-start/school-start";
@@ -26,16 +30,16 @@ import { Subscribe2Page } from "./subscribe2/subscribe2";
 import { WelcomePage } from "./welcome/welcome";
 
 interface ShownPage {
-  readonly route: UserRoute;
+  /** undefined for an address that is no page. */
+  readonly route: UserRoute | undefined;
 }
 
 export function UserRouter(): JSX.Element {
   const url = routerUrlSignal();
   // Boxed: every URL change mounts a new page, also when the route is the same.
-  // Legacy behavior: a URL under /user that is no route leaves the page empty (router.rs:75-79, PB-Q-user-auth-48).
-  const page = routedMemo<ShownPage | undefined>(() => {
+  const page = routedMemo<ShownPage>(() => {
     const route = routeFromUrl(url());
-    return typeof route === "object" && "User" in route ? { route: route.User } : undefined;
+    return typeof route === "object" && "User" in route ? { route: route.User } : { route: undefined };
   });
   return (
     <main>
@@ -47,7 +51,11 @@ export function UserRouter(): JSX.Element {
   );
 }
 
-function pageOf(route: UserRoute): JSX.Element {
+/** A registration goes on with the session that the server gave; without one, or with an account, there is nothing to go on with. */
+const isSignedInAtAll = (): boolean => getUser() !== null || loadCsrfToken() !== undefined;
+
+function pageOf(route: UserRoute | undefined): JSX.Element {
+  if (route === undefined) return <NoPage />;
   switch (route) {
     case "NoAuth":
       return <LoginPage basicTriedOauth={false} />;
@@ -58,20 +66,20 @@ function pageOf(route: UserRoute): JSX.Element {
     case "SchoolEnd":
       return <SchoolEndPage />;
   }
-  if ("Register" in route) return <RegisterPage step={{ kind: "start" }} query={route.Register} />;
+  if ("Register" in route) return <RegisterPage query={route.Register} />;
   if ("RegisterOauth" in route) return <OauthPage data={route.RegisterOauth} redirectKind="register" />;
   if ("LoginOauth" in route) return <OauthPage data={route.LoginOauth} redirectKind="login" />;
   if ("Login" in route) return <LoginPage basicTriedOauth={route.Login.basic_tried_oauth} redirect={route.Login.redirect} />;
   if ("ContinueRegistration" in route) {
-    return <RegisterPage step={{ kind: "one", oauthProfile: route.ContinueRegistration }} query={{ login_before_register: false }} />;
+    return isSignedInAtAll() ? <RegisterStepsPage oauthProfile={route.ContinueRegistration} /> : <LoginPage basicTriedOauth={false} />;
   }
-  if ("SendEmailConfirmation" in route) return <SendEmailConfirmationPage email={route.SendEmailConfirmation} />;
+  if ("SendEmailConfirmation" in route) return !validEmail(route.SendEmailConfirmation) ? <NoPage /> : <SendEmailConfirmationPage email={route.SendEmailConfirmation} />;
   if ("VerifyEmail" in route) return <VerifyEmailPage token={route.VerifyEmail} />;
   if ("PasswordReset" in route) return <PasswordResetPage token={route.PasswordReset} />;
   if ("SchoolStart" in route) return <SchoolStartPage planType={route.SchoolStart[0]} promo={route.SchoolStart[1]} />;
   if ("Subscribe1" in route) return <Subscribe1Page planType={route.Subscribe1[0]} promo={route.Subscribe1[1]} />;
   if ("Subscribe2" in route) return <Subscribe2Page planType={route.Subscribe2[0]} params={route.Subscribe2[1]} promo={route.Subscribe2[2]} />;
-  return <WelcomePage subscribed={route.Welcome.subscribed} />;
+  return !isSignedInAtAll() ? <LoginPage basicTriedOauth={false} /> : <WelcomePage subscribed={route.Welcome.subscribed} />;
 }
 
 /** The bundle's start (lib.rs main_js): #root stays empty until the user is known. */

@@ -28,8 +28,7 @@
 }
 
 .contact {
-    position: absolute;
-    bottom: 20px;
+    margin-top: auto;
 }
 
 .contactText {

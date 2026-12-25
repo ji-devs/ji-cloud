@@ -10,7 +10,6 @@ export interface Step1Data {
 }
 
 export interface Step2Data {
-  readonly step1: Step1Data;
   /** The chosen place as JSON text. */
   readonly locationJson: string;
   /** A code of EMAIL_LANGUAGES. */
@@ -19,9 +18,3 @@ export interface Step2Data {
   readonly organization: string | null;
   readonly marketing: boolean;
 }
-
-export type Step =
-  | { readonly kind: "start" }
-  | { readonly kind: "one"; readonly oauthProfile: RouteOAuthUserProfile | null }
-  | { readonly kind: "two"; readonly step1: Step1Data }
-  | { readonly kind: "three"; readonly step2: Step2Data };

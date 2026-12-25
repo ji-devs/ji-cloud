@@ -3,35 +3,34 @@
 import { unwrapJi } from "../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { trim } from "../../../../lib/trim";
-import type { Step1Data, Step2Data } from "../state";
+import type { Step2Data } from "../state";
 
 const STR_REQUIRED = "Required";
+const STR_CHOOSE_PLACE = "Please choose a place from the list";
 
 export interface Step2State {
-  readonly step1: Step1Data;
   readonly locationJson: Mutable<string | null>;
-  readonly locationError: Mutable<boolean>;
+  /** The errors are empty while there is none. */
+  readonly locationError: Mutable<string>;
   readonly language: Mutable<string | null>;
-  readonly languageError: Mutable<boolean>;
+  readonly languageError: Mutable<string>;
   /** In the order of the clicks. */
   readonly persona: Mutable<readonly string[]>;
-  readonly personaError: Mutable<boolean>;
+  readonly personaError: Mutable<string>;
   readonly organization: Mutable<string | null>;
   readonly terms: Mutable<boolean>;
-  /** Empty: no error. */
   readonly termsError: Mutable<string>;
   readonly marketing: Mutable<boolean>;
 }
 
-export function createStep2State(step1: Step1Data): Step2State {
+export function createStep2State(): Step2State {
   return {
-    step1,
     locationJson: createMutable<string | null>(null),
-    locationError: createMutable(false),
+    locationError: createMutable(""),
     language: createMutable<string | null>(null),
-    languageError: createMutable(false),
+    languageError: createMutable(""),
     persona: createMutable<readonly string[]>([]),
-    personaError: createMutable(false),
+    personaError: createMutable(""),
     organization: createMutable<string | null>(null),
     terms: createMutable(false),
     termsError: createMutable(""),
@@ -44,17 +43,14 @@ function nonEmpty(text: string): string | null {
   return trim(text) || null;
 }
 
-/**
- * Typing in the location field.
- * Legacy behavior: only an empty text drops the chosen place; an edited one keeps it (dom.rs:47-51,
- * PB-Q-user-auth-33).
- */
-export function typeLocation(state: Step2State, text: string): void {
-  if (nonEmpty(text) === null) state.locationJson.set(null);
+/** Typing in the location field: the place that was chosen before is not what stands there any more. */
+export function typeLocation(state: Step2State): void {
+  state.locationJson.set(null);
 }
 
 export function chooseLocation(state: Step2State, rawJson: string | null): void {
   state.locationJson.set(rawJson === null ? null : nonEmpty(rawJson));
+  evaluateLocationError(state);
 }
 
 export function chooseLanguage(state: Step2State, code: string): void {
@@ -77,27 +73,30 @@ export function setTerms(state: Step2State, accepted: boolean): void {
   evaluateTermsError(state);
 }
 
+function evaluateLocationError(state: Step2State): void {
+  state.locationError.setNeq(state.locationJson.get() === null ? STR_CHOOSE_PLACE : "");
+}
+
 function evaluateTermsError(state: Step2State): void {
   state.termsError.setNeq(state.terms.get() ? "" : STR_REQUIRED);
 }
 
 function evaluateLanguageError(state: Step2State): void {
-  state.languageError.setNeq(state.language.get() === null);
+  state.languageError.setNeq(state.language.get() === null ? STR_REQUIRED : "");
 }
 
 function evaluatePersonaError(state: Step2State): void {
-  state.personaError.setNeq(state.persona.get().length === 0);
+  state.personaError.setNeq(state.persona.get().length === 0 ? STR_REQUIRED : "");
 }
 
 export function submit(state: Step2State, onNext: (data: Step2Data) => void): void {
   evaluateTermsError(state);
   evaluateLanguageError(state);
   evaluatePersonaError(state);
+  evaluateLocationError(state);
   const locationJson = state.locationJson.get();
-  state.locationError.setNeq(locationJson === null);
-  if (state.termsError.get() !== "" || state.languageError.get() || state.personaError.get() || locationJson === null) return;
+  if (state.termsError.get() !== "" || state.languageError.get() !== "" || state.personaError.get() !== "" || locationJson === null) return;
   onNext({
-    step1: state.step1,
     locationJson,
     language: unwrapJi(state.language.get()),
     persona: state.persona.get(),

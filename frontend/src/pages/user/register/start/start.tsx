@@ -66,7 +66,6 @@ export function RegisterStart(props: { /** Read once. */ readonly loginBeforeReg
                   testId="register.password"
                 />
                 <PasswordStrength strength={state.password.strength()} />
-                {/* Legacy behavior: on a narrow screen the word is outside the page (start.ts:71-75, PB-Q-user-auth-18). */}
                 <div class={styles["strength"]}>
                   <p>{STR_STRENGTH[state.password.strength()]}</p>
                 </div>

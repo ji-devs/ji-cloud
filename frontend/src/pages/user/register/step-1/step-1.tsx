@@ -8,8 +8,10 @@ import { ButtonRectIcon } from "../../../../ui/button-rect-icon/button-rect-icon
 import { hostAttrs } from "../../../../ui/host";
 import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
+import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { AuthPage } from "../../auth-page";
 import { trim } from "../../../../lib/trim";
+import { RegisterFooter } from "../footer";
 import type { Step1Data } from "../state";
 import { createStep1State, setField, submit, type NameField } from "./state";
 import styles from "./step-1.module.css";
@@ -48,6 +50,7 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
   };
   return (
     <span {...root}>
+      <WindowLoaderBlock visible={state.usernameTakenLoader.isLoading()} />
       <AuthPage img="entry/user/side/step-1.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>
@@ -65,6 +68,7 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
             {STR_NEXT}
           </ButtonRectIcon>
         </div>
+        <RegisterFooter />
       </AuthPage>
     </span>
   );

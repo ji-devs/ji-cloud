@@ -41,3 +41,10 @@
     top: 33%;
     right: -76px;
 }
+
+/* Beside the field it would be outside of a narrow screen. */
+@media (max-width: 519px) {
+    .strength {
+        position: static;
+    }
+}

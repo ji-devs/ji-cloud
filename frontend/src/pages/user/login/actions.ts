@@ -32,10 +32,10 @@ export function signinEmail(state: LoginState): void {
       completeLogin(createBrowserAuthEnv(), result.value.login.csrf);
       return;
     }
-    // Legacy behavior: needs_email_verification is not looked at here (actions.rs:28-32, PB-Q-user-auth-15).
-    const { csrf, oauth_profile: profile } = result.value.register;
+    const { csrf, oauth_profile: profile, needs_email_verification: needsVerification } = result.value.register;
     saveCsrfToken(csrf);
-    goToUrl(routeToString({ User: { ContinueRegistration: profile == null ? null : oAuthUserProfileToRoute(profile) } }));
+    if (needsVerification === true) goToUrl(routeToString({ User: { SendEmailConfirmation: state.email.getValue() } }));
+    else goToUrl(routeToString({ User: { ContinueRegistration: profile == null ? null : oAuthUserProfileToRoute(profile) } }));
   });
 }
 

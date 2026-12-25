@@ -42,7 +42,7 @@ function getError(email: string): string | null {
   return validEmail(email) ? null : STR_EMAIL_INVALID;
 }
 
-// Legacy behavior: "@" alone is valid, and so is a tab inside (email_handler.rs:65-67, PB-Q-user-auth-05).
-function validEmail(email: string): boolean {
-  return email.includes("@") && !email.includes(" ");
+/** Something before the @ and a site with a dot after it. The email that is sent there is the real check. */
+export function validEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email);
 }
