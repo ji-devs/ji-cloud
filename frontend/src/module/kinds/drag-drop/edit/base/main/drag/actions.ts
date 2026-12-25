@@ -50,9 +50,9 @@ export function tryEndDrag(state: MainDrag, item: DragItem, at: number, size: Pa
     // An item is on an area only once: the copy that came second goes, the one that is there stays.
     if (item.isPlacedItem) removePlaced(state, at);
   } else if (item.isPlacedItem) {
-    // Legacy behavior: drag/actions.rs:127-134 (PB-Q-drag-drop-15, PB-Q-drag-drop-16): a placed item is not centred on its new
-    // area, and base.stickerTargets keeps the old one, so the Place tab shows the old place when it opens again.
+    // Legacy behavior: drag/actions.rs:127-134 (PB-Q-drag-drop-16): a placed item is not centred on its new area.
     item.traceIdx.setNeq(hit);
+    rememberPlace(state, item, at, hit);
   } else {
     place(state, item, hit, snapToTrace(state, hit, transform));
   }
@@ -89,6 +89,13 @@ function snapToTrace(state: MainDrag, traceIdx: number, transform: Transform): T
   if (trace === undefined || state.placedItems.get().some((placed) => placed.traceIdx.get() === traceIdx)) return transform;
   const [centerX, centerY] = middle(unwrapJi(traceBounds(trace, false)));
   return setTranslation2d(transform, ...getTranslation2d(addTranslation2d(trace.transform, centerX - 0.5, centerY - 0.5)));
+}
+
+/** For the next time the Place tab opens. */
+function rememberPlace({ base }: MainDrag, item: DragItem, at: number, traceIdx: number): void {
+  const transform = getTargetTransform(item).get();
+  const copy: Item = { sticker: item.item.sticker, kind: createMutable({ audio: getInteractiveUnchecked(item.item).audio, targetTransform: createMutable(transform) }) };
+  base.stickerTargets.update((targets) => targets.map((target, index) => (index === at ? { ...target, traceIdx, item: copy } : target)));
 }
 
 /** Two copies, each with its own target: one on the stage, one for the next time the Place tab opens. */
