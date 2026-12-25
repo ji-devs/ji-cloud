@@ -1,0 +1,46 @@
+.top {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: solid 1px #e5e7ef;
+  padding-bottom: 29px;
+  margin-bottom: 29px;
+}
+.left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 300;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.28;
+  letter-spacing: -0.18px;
+  text-align: left;
+  color: #000;
+}
+.tab {
+  cursor: pointer;
+}
+.tabSelected {
+  color: var(--main-blue);
+}
+.title {
+  font-size: 24px;
+  font-weight: 300;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.24px;
+  text-align: left;
+  color: #000000;
+  margin-right: 10px;
+}
+.right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}

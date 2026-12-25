@@ -1,0 +1,16 @@
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  font-family: Poppins, sans-serif;
+  color: var(--dark-blue-8, #192150);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}

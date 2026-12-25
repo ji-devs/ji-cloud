@@ -1,0 +1,42 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    align-items: center;
+    column-gap: 36px;
+    font-size: 16px;
+    font-weight: 500;
+    color: #383838;
+  }
+}
+
+@layer slotted {
+  .host > [data-component="FaButton"] {
+    width: 36px;
+    height: 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.08);
+    border: solid 1px var(--light-gray-2);
+    text-align: center;
+    color: #3558af;
+    display: inline-grid;
+    place-content: center;
+  }
+  .host > [data-component="FaButton"][data-disabled] {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+}
+
+/* Legacy behavior: Chromium and WebKit keep the up and down buttons and their room beside the number; the rules against them
+   do not reach the box (members_list/dom.rs:77-87, PB-Q-community-59). */
+.box {
+  font: inherit;
+  color: inherit;
+  width: 30px;
+  text-align: right;
+  -moz-appearance: textfield;
+}

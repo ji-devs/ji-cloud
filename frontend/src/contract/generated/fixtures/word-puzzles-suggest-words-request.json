@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "age": "Ages4To6",
+    "count": 5,
+    "exclude": [
+      "אסתר"
+    ],
+    "language": "Hebrew",
+    "topic": "Purim"
+  }
+}

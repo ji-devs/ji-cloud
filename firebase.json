@@ -1,21 +1,6 @@
 {
   "hosting": [
     {
-      "target": "ji-cloud-sandbox-storybook",
-      "public": "frontend/storybook/dist/storybook-build",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "rewrites": [
-        {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ]
-    },
-    {
       "target": "ji-cloud-sandbox-docs",
       "public": "temp-docs",
       "ignore": [
@@ -32,52 +17,42 @@
       "redirects": [
         {
           "source": "/book/frontend/elements-and-stories.html",
-          "destination": "/book/frontend/elements/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/checklist.html",
-          "destination": "/book/frontend/elements/checklist/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/code-style-elements.html",
-          "destination": "/book/frontend/elements/code-style/",
-          "type": 301
-        },
-        {
-          "source": "/book/frontend/elements-and-stories/code-style-stories.html",
-          "destination": "/book/frontend/storybook/code-style/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/directory-structure.html",
-          "destination": "/book/frontend/elements/directory-structure/",
+          "destination": "/book/frontend/layout/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/element-composition.html",
-          "destination": "/book/frontend/elements/composition/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/images.html",
-          "destination": "/book/frontend/elements/images/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/overview.html",
-          "destination": "/book/frontend/elements/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/use-the-platform.html",
-          "destination": "/book/frontend/elements/platform/",
-          "type": 301
-        },
-        {
-          "source": "/book/frontend/elements-and-stories/writing-stories.html",
-          "destination": "/book/frontend/storybook/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
@@ -283,21 +258,6 @@
       ]
     },
     {
-      "target": "ji-cloud-storybook",
-      "public": "frontend/storybook/dist/storybook-build",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "rewrites": [
-        {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ]
-    },
-    {
       "target": "ji-cloud-docs",
       "public": "temp-docs",
       "ignore": [
@@ -314,52 +274,42 @@
       "redirects": [
         {
           "source": "/book/frontend/elements-and-stories.html",
-          "destination": "/book/frontend/elements/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/checklist.html",
-          "destination": "/book/frontend/elements/checklist/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/code-style-elements.html",
-          "destination": "/book/frontend/elements/code-style/",
-          "type": 301
-        },
-        {
-          "source": "/book/frontend/elements-and-stories/code-style-stories.html",
-          "destination": "/book/frontend/storybook/code-style/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/directory-structure.html",
-          "destination": "/book/frontend/elements/directory-structure/",
+          "destination": "/book/frontend/layout/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/element-composition.html",
-          "destination": "/book/frontend/elements/composition/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/images.html",
-          "destination": "/book/frontend/elements/images/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/overview.html",
-          "destination": "/book/frontend/elements/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {
           "source": "/book/frontend/elements-and-stories/use-the-platform.html",
-          "destination": "/book/frontend/elements/platform/",
-          "type": 301
-        },
-        {
-          "source": "/book/frontend/elements-and-stories/writing-stories.html",
-          "destination": "/book/frontend/storybook/",
+          "destination": "/book/frontend/components/",
           "type": 301
         },
         {

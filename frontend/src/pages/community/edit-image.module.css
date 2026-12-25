@@ -1,0 +1,32 @@
+.circle {
+  display: grid;
+  row-gap: 24px;
+  max-width: 400px;
+  width: 90vw;
+}
+.member {
+  display: block;
+}
+.body {
+  padding: 30px;
+  display: grid;
+  row-gap: 20px;
+}
+.hasImage {
+  display: grid;
+  justify-content: center;
+  row-gap: 10px;
+}
+.profileImage,
+.file {
+  height: 120px;
+  width: 120px;
+  border-radius: 50%;
+}
+.circle .profileImage,
+.circle .file {
+  object-fit: cover;
+}
+.delete {
+  justify-self: center;
+}

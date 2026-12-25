@@ -1,0 +1,98 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "deal": [
+      {
+        "question_ids": [
+          "00000000-0000-4000-8000-0000000009e1",
+          "00000000-0000-4000-8000-0000000009e5"
+        ],
+        "stable_module_id": "00000000-0000-4000-8000-00000000005b"
+      },
+      {
+        "question_ids": [],
+        "stable_module_id": "00000000-0000-4000-8000-00000000005f"
+      }
+    ],
+    "modules": [
+      {
+        "DragDrop": {
+          "items": {
+            "4294967303": {
+              "failed_tries": 2
+            }
+          },
+          "stable_module_id": "00000000-0000-4000-8000-00000000005a"
+        }
+      },
+      {
+        "CardQuiz": {
+          "rounds": [
+            {
+              "card_index": 4294967303,
+              "failed_tries": 1,
+              "question_id": "00000000-0000-4000-8000-0000000009e1"
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-00000000005b"
+        }
+      },
+      {
+        "Matching": {
+          "rounds": [
+            {
+              "3": {
+                "failed_tries": 1,
+                "question_id": "00000000-0000-4000-8000-0000000009e2"
+              }
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-00000000005c"
+        }
+      },
+      {
+        "Tracing": {
+          "items": [
+            {
+              "best_score": 92,
+              "item_id": "00000000-0000-4000-8000-00000000071a",
+              "tries": 3
+            },
+            {
+              "best_score": null,
+              "item_id": "00000000-0000-4000-8000-00000000071b",
+              "tries": 0
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-00000000005d"
+        }
+      },
+      {
+        "WordPuzzles": {
+          "best_score": 63,
+          "best_words": [
+            {
+              "found": true,
+              "hinted": true,
+              "word_id": "00000000-0000-4000-8000-0000000009e3"
+            },
+            {
+              "found": false,
+              "hinted": false,
+              "word_id": "00000000-0000-4000-8000-0000000009e4"
+            }
+          ],
+          "best_words_found": 1,
+          "hints_used_on_best": 1,
+          "stable_module_id": "00000000-0000-4000-8000-00000000005e",
+          "words_total": 2
+        }
+      }
+    ],
+    "seed": 3735928559,
+    "visited": [
+      "00000000-0000-4000-8000-00000000005a"
+    ]
+  }
+}

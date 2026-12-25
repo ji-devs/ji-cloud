@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "index": 2,
+    "name": "text",
+    "parent_id": "00000000-0000-4000-8000-000000000001",
+    "user_scopes": [
+      "Admin"
+    ]
+  }
+}

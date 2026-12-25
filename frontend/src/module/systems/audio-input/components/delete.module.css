@@ -1,0 +1,18 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    justify-self: start;
+  }
+}
+
+.button:focus-within {
+  outline: 2px solid var(--dark-blue-3);
+  border-radius: 8px;
+}
+.content {
+  display: flex;
+  align-items: center;
+  column-gap: 3px;
+}

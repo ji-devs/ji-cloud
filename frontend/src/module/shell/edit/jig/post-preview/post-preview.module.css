@@ -1,0 +1,117 @@
+@layer host, slotted;
+
+.container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+@layer host {
+  .host {
+    width: 90%;
+    max-width: 740px;
+    display: grid;
+    grid-template-rows: 1fr;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+    border-radius: 32px;
+    overflow: auto;
+    margin: 20px 0;
+  }
+}
+
+@media screen and (max-width: 1280px) {
+  .bottomSection .actionHeader,
+  .bottomSectionCentered .actionHeader {
+    font-size: 24px;
+  }
+  .bottomSection .message,
+  .bottomSectionCentered .message {
+    font-size: 20px;
+  }
+}
+
+.message {
+  text-align: center;
+  line-height: 1.18;
+  font-size: 22px;
+  font-weight: 500;
+  color: #fd7076;
+  margin: 0;
+}
+
+.bottomSection {
+  background-color: var(--white);
+  display: grid;
+  align-items: center;
+  align-content: center;
+  padding: 40px 0;
+}
+.bottomSection .actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  grid-gap: 15px;
+}
+.bottomSection .actions .middlePlane {
+  background-color: var(--light-orange-1);
+  height: 220px;
+  padding-bottom: 12px;
+}
+.bottomSection .actions > .row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 116px);
+  justify-content: center;
+  column-gap: 48px;
+}
+
+.bottomSectionCentered .actions {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  column-gap: 48px;
+}
+.bottomSectionCentered {
+  background-color: var(--white);
+  display: grid;
+  justify-content: center;
+  align-items: center;
+  padding: 50px 0;
+}
+
+.actionHeader {
+  color: #fd7076;
+  font-size: 22px;
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 0;
+  margin-bottom: 30px;
+  font-weight: 900;
+}
+
+.actionUseInHeader {
+  grid-column: 1 / span 3;
+  text-align: center;
+  color: #4a4a4a;
+  margin: auto;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+/* Legacy behavior: elements/src/module/_common/edit/post-preview/post-preview.ts:124-138 (PB-T070-shell-post-preview-css): an unclosed rule made the columns of the print, publish
+   and continue buttons invalid, so those buttons stand in their order. */
+@layer slotted {
+  .bottomSection .actions .middlePlane > [data-slot="module-1"] {
+    grid-column: 1;
+  }
+  .bottomSection .actions .middlePlane > [data-slot="module-2"] {
+    grid-column: 2;
+  }
+  .bottomSection .actions .middlePlane > [data-slot="module-3"] {
+    grid-column: 3;
+  }
+}

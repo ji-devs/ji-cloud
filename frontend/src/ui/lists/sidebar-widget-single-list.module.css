@@ -1,0 +1,64 @@
+@layer host, slotted;
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@layer slotted {
+  .header > [data-slot="upload"] {
+    display: flex;
+    padding-top: 10px;
+  }
+}
+.inputButtons {
+  padding: 10px 0;
+  display: flex;
+  justify-content: flex-end;
+}
+.header {
+  top: 0;
+  position: sticky;
+  background-color: #e9eff8;
+  font-size: 14px;
+}
+.list {
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: solid 2px var(--light-blue-4);
+  background-color: var(--white);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  max-height: calc(100% - 150px);
+  scrollbar-color: #d3d4dd transparent;
+  scrollbar-width: thin;
+}
+.list::-webkit-scrollbar {
+  width: 6px;
+}
+.list::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+.list::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: #d3d4dd;
+}
+.list::-webkit-scrollbar-button {
+  background-color: transparent;
+  height: 8px;
+}
+@layer slotted {
+  /* ::slotted(*:not(:last-child)); the caller marks the last child of the element with data-last-child */
+  .list > :not([data-slot]):not([data-last-child]) {
+    border-bottom: solid 1px var(--light-blue-4);
+  }
+}
+.doneBtn {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0;
+  bottom: 0;
+  position: sticky;
+  background-color: #e9eff8;
+}

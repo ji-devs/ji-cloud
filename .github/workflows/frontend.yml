@@ -10,19 +10,17 @@ on:
       - '.github/workflows/frontend.yml'
       - 'shared/**'
       - 'frontend/config/**'
-      - 'frontend/apps/crates/components/**'
-      - 'frontend/apps/crates/utils/**'
-      - 'frontend/apps/crates/entry/admin/**'
-      - 'frontend/apps/crates/entry/home/**'
-      - 'frontend/apps/crates/entry/asset/**'
-      - 'frontend/apps/crates/entry/user/**'
-      - 'frontend/apps/crates/entry/community/**'
-      - 'frontend/apps/crates/entry/kids/**'
-      - 'frontend/apps/crates/entry/classroom/**'
-      - 'frontend/apps/crates/entry/module/**'
-      - 'frontend/ts-utils/**'
-      - 'frontend/elements/**'
-      - 'frontend/apps/static/**'
+      - 'frontend/src/**'
+      - 'frontend/static/**'
+      # What else decides the contents of a bundle.
+      - 'frontend/build-utils/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'frontend/tsconfig.json'
+      - 'frontend/vite.config.ts'
+      - 'Taskfile.yml'
+      - 'taskfiles/frontend.yml'
+      - 'taskfiles/config.yml'
 
 # One deploy at a time per branch, so an older one can't finish last and
 # overwrite a newer one. Of the runs that are waiting, GitHub keeps only the
@@ -41,25 +39,6 @@ jobs:
       - name: Get branch from ref
         id: branch
         run: echo "value=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
-
-  check-and-test:
-    needs: [prepare]
-    name: "[${{ needs.prepare.outputs.branch }}] Check"
-    runs-on: ubuntu-latest
-    env:
-      RUSTFLAGS: -D warnings
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: nightly
-          components: rustfmt,rust-src
-          targets: wasm32-unknown-unknown
-
-      - run: cargo check --all --manifest-path frontend/apps/Cargo.toml
-      - run: cargo fmt --all --manifest-path frontend/apps/Cargo.toml --check
-      # - run: cargo test --all --manifest-path frontend/apps/Cargo.toml
 
   build-app:
     needs: [prepare]
@@ -93,32 +72,22 @@ jobs:
         run: echo "value=\"[${{needs.prepare.outputs.branch}} - module/${{ matrix.app }} - app]\"" >> $GITHUB_OUTPUT
         id: extract_label
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/setup-node@v4
         with:
-          toolchain: nightly
-          components: rust-src
-          targets: wasm32-unknown-unknown
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - uses: davidB/rust-cargo-make@main
-
-      - name: install node
-        uses: actions/setup-node@v4
+      - uses: arduino/setup-task@v2
         with:
-          node-version: '20'
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: install npm deps
-        run: npm ci
-        working-directory: "./frontend/apps"
-
-      - name: install npm deps (build-utils)
-        run: npm ci
-        working-directory: "./frontend/build-utils"
+      - run: task frontend:install
 
       - name: build
-        run: cargo make ${{ env.ENVIRONMENT }} "${{ matrix.app }}"
-        working-directory: "./frontend/apps"
+        run: task frontend:build ENV=${{ env.ENVIRONMENT }} APP="${{ matrix.app }}"
         env:
-          LOCAL_CDN_FRONTEND_DIR: ${{ github.workspace }}/frontend
           MIXPANEL_PROJECT_TOKEN: ${{ env.MIXPANEL_PROJECT_TOKEN }}
 
       - id: 'auth'
@@ -130,8 +99,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v1
 
       - name: deploy to google cloud
-        # run: gsutil -m rsync -d -r frontend/apps/dist/${{ matrix.app }}/js gs://${{ env.STORAGE_BUCKET }}/${{ matrix.app }}/js
-        run: gsutil -m cp -Z -r frontend/apps/dist/${{ matrix.app }}/js gs://${{ env.STORAGE_BUCKET }}/${{ matrix.app }}
+        run: gsutil -m cp -Z -r frontend/dist/${{ matrix.app }}/js gs://${{ env.STORAGE_BUCKET }}/${{ matrix.app }}
 
   build-module:
     needs: [prepare]
@@ -166,32 +134,22 @@ jobs:
         run: echo "value=\"[${{needs.prepare.outputs.branch}} - module/${{ matrix.app }}/${{ matrix.mode }} - app]\"" >> $GITHUB_OUTPUT
         id: extract_label
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/setup-node@v4
         with:
-          toolchain: nightly
-          components: rust-src
-          targets: wasm32-unknown-unknown
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - uses: davidB/rust-cargo-make@main
-
-      - name: install node
-        uses: actions/setup-node@v4
+      - uses: arduino/setup-task@v2
         with:
-          node-version: '20'
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: install npm deps
-        run: npm ci
-        working-directory: "./frontend/apps"
-
-      - name: install npm deps (build-utils)
-        run: npm ci
-        working-directory: "./frontend/build-utils"
+      - run: task frontend:install
 
       - name: build
-        run: cargo make ${{ env.ENVIRONMENT }} "module/${{ matrix.app }}/${{ matrix.mode }}"
-        working-directory: "./frontend/apps"
+        run: task frontend:build ENV=${{ env.ENVIRONMENT }} APP="module/${{ matrix.app }}/${{ matrix.mode }}"
         env:
-          LOCAL_CDN_FRONTEND_DIR: ${{ github.workspace }}/frontend
           MIXPANEL_PROJECT_TOKEN: ${{ env.MIXPANEL_PROJECT_TOKEN }}
 
       - id: 'auth'
@@ -203,7 +161,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v1
 
       - name: deploy to google cloud
-        run: gsutil -m rsync -d -r frontend/apps/dist/module/${{ matrix.app }}/${{ matrix.mode }}/js gs://${{ env.STORAGE_BUCKET }}/module/${{ matrix.app }}/${{ matrix.mode }}/js
+        run: gsutil -m rsync -d -r frontend/dist/module/${{ matrix.app }}/${{ matrix.mode }}/js gs://${{ env.STORAGE_BUCKET }}/module/${{ matrix.app }}/${{ matrix.mode }}/js
 
   copy-static:
     needs: [prepare]
@@ -217,12 +175,10 @@ jobs:
         run: |
           if [[ ${BRANCH} == 'master' ]]; then
             echo "ENVIRONMENT=release" >> $GITHUB_ENV
-            echo "MIXPANEL_PROJECT_TOKEN=${{ secrets.MIXPANEL_PROJECT_TOKEN_RELEASE }}" >> $GITHUB_ENV
             echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}" >> $GITHUB_ENV
             echo "STORAGE_BUCKET=ji-cloud-frontend-origin-eu-001" >> $GITHUB_ENV
           else
             echo "ENVIRONMENT=sandbox" >> $GITHUB_ENV
-            echo "MIXPANEL_PROJECT_TOKEN=${{ secrets.MIXPANEL_PROJECT_TOKEN_SANDBOX }}" >> $GITHUB_ENV
             echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}" >> $GITHUB_ENV
             echo "STORAGE_BUCKET=ji-cloud-sandbox-frontend-origin-eu-001" >> $GITHUB_ENV
           fi
@@ -234,94 +190,21 @@ jobs:
         run: echo "value=\"[${{needs.prepare.outputs.branch}} - copy-static]\"" >> $GITHUB_OUTPUT
         id: extract_label
 
-      - id: 'auth'
-        uses: 'google-github-actions/auth@v1'
+      - uses: actions/setup-node@v4
         with:
-          credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: install google cloud sdk
-        uses: google-github-actions/setup-gcloud@v1
-
-      - name: deploy to google cloud
-        run: gsutil -m rsync -d -r frontend/apps/static gs://${{ env.STORAGE_BUCKET }}/static
-
-  # test:
-  #   needs: [prepare]
-  #   name: "[${{ needs.prepare.outputs.branch }}] Test"
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-
-  #     - name: Extract label
-  #       shell: bash
-  #       run: echo "value=\"[${{needs.prepare.outputs.branch}} - test - elements]\"" >> $GITHUB_OUTPUT
-  #       id: extract_label
-
-  #     - name: install node
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: '20'
-
-  #     - name: install npm deps
-  #       run: npm ci
-  #       working-directory: "./frontend/elements"
-  #       env:
-  #         FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
-
-  #     - name: test elements
-  #       run: npm run test
-  #       working-directory: "./frontend/elements"
-  #       env:
-  #         FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
-
-  build-module-elements:
-    runs-on: ubuntu-latest
-    name: "[${{ needs.prepare.outputs.branch }}] Build - Module - Elements (${{matrix.app}}, ${{matrix.mode}})"
-    needs: [prepare]
-
-    strategy:
-      matrix:
-        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, find-answer, legacy, tracing, word-puzzles]
-        mode: [edit, play]
-    steps:
-      - name: "Set environment"
-        env:
-          BRANCH: ${{ needs.prepare.outputs.branch }}
-        run: |
-          if [[ ${BRANCH} == 'master' ]]; then
-            echo "ENVIRONMENT=release" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}" >> $GITHUB_ENV
-            echo "STORAGE_BUCKET=ji-cloud-frontend-origin-eu-001" >> $GITHUB_ENV
-          else
-            echo "ENVIRONMENT=sandbox" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}" >> $GITHUB_ENV
-            echo "STORAGE_BUCKET=ji-cloud-sandbox-frontend-origin-eu-001" >> $GITHUB_ENV
-          fi
-
-      - uses: actions/checkout@v4
-
-      - name: Extract label
-        shell: bash
-        run: echo "value=\"[${{needs.prepare.outputs.branch}} - module/${{ matrix.app }}/${{ matrix.mode }} - elements]\"" >> $GITHUB_OUTPUT
-        id: extract_label
-
-      - name: install node
-        uses: actions/setup-node@v4
+      - uses: arduino/setup-task@v2
         with:
-          node-version: '20'
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: install npm deps
-        run: npm ci
-        working-directory: "./frontend/elements"
-        env:
-          FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
+      - run: task frontend:install
 
-      - name: build elements
-        run: npm run build:${{ env.ENVIRONMENT }}
-        working-directory: "./frontend/elements"
-        env:
-          APP_NAME: "module/${{ matrix.app }}/${{ matrix.mode }}"
-          FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
+      - name: write the static files
+        run: task frontend:static
 
       - id: 'auth'
         uses: 'google-github-actions/auth@v1'
@@ -332,63 +215,4 @@ jobs:
         uses: google-github-actions/setup-gcloud@v1
 
       - name: deploy to google cloud
-        run: gsutil -m rsync -d -r frontend/elements/dist/module/${{ matrix.app }}/${{ matrix.mode }} gs://${{ env.STORAGE_BUCKET }}/module/${{ matrix.app }}/${{ matrix.mode }}/elements
-
-  build-entry-elements:
-    needs: [prepare]
-    name: "[${{ needs.prepare.outputs.branch }}] Build - Entry - Elements (${{matrix.app}})"
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        app: [admin, home, asset/edit, asset/play, community, user, kids, classroom]
-    steps:
-      - name: "Set environment"
-        env:
-          BRANCH: ${{ needs.prepare.outputs.branch }}
-        run: |
-          if [[ ${BRANCH} == 'master' ]]; then
-            echo "ENVIRONMENT=release" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}" >> $GITHUB_ENV
-            echo "STORAGE_BUCKET=ji-cloud-frontend-origin-eu-001" >> $GITHUB_ENV
-          else
-            echo "ENVIRONMENT=sandbox" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}" >> $GITHUB_ENV
-            echo "STORAGE_BUCKET=ji-cloud-sandbox-frontend-origin-eu-001" >> $GITHUB_ENV
-          fi
-
-      - uses: actions/checkout@v4
-
-      - name: Extract label
-        shell: bash
-        run: echo "value=\"[${{needs.prepare.outputs.branch}} - module/${{ matrix.app }} - elements]\"" >> $GITHUB_OUTPUT
-        id: extract_label
-
-      - name: install node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: install npm deps
-        run: npm ci
-        working-directory: "./frontend/elements"
-        env:
-          FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
-
-      - name: build elements
-        run: npm run build:${{ env.ENVIRONMENT }}
-        working-directory: "./frontend/elements"
-        env:
-          APP_NAME: "${{ matrix.app }}"
-          FONTAWESOME_NPM_AUTH_TOKEN: ${{ secrets.FONTAWESOME_NPM_AUTH_TOKEN }}
-
-      - id: 'auth'
-        uses: 'google-github-actions/auth@v1'
-        with:
-          credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
-
-      - name: install google cloud sdk
-        uses: google-github-actions/setup-gcloud@v1
-
-      - name: deploy to google cloud
-        run: gsutil -m rsync -d -r frontend/elements/dist/${{ matrix.app }} gs://${{ env.STORAGE_BUCKET }}/${{ matrix.app }}/elements
+        run: gsutil -m rsync -d -r frontend/dist/static gs://${{ env.STORAGE_BUCKET }}/static

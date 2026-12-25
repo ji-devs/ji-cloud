@@ -12,6 +12,7 @@ make_path_parts!(UserImageCreatePath => "/v1/user/me/image");
 
 /// Request for creating a user image profile
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserImageCreateRequest {
     /// The size of the image. Most relevant for uploading user profile images
     pub size: ImageSize,
@@ -23,15 +24,18 @@ make_path_parts!(UserImageListPath => "/v1/user/me/image");
 ///
 /// * `kind` field must match the case as represented in the returned json body (`PascalCase`?).
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserImageListQuery {
     /// Optionally filter by image kind. If included it will only return results of the corresponding
     /// kinds listed.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub kind: Option<ImageSize>,
 }
 
 /// Response for listing.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserImageListResponse {
     /// the images returned.
     pub images: Vec<UserImageResponse>,
@@ -39,6 +43,7 @@ pub struct UserImageListResponse {
 
 /// Response for getting a single image.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserImageResponse {
     /// The image metadata.
     pub metadata: UserImage,
@@ -46,6 +51,7 @@ pub struct UserImageResponse {
 
 /// Over the wire representation of an image's metadata.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserImage {
     /// The image's ID.
     pub id: ImageId,

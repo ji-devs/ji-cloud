@@ -16,18 +16,14 @@ What's in each top-level folder of the repo.
 
 * `documentation`: this book ([Zensical](https://zensical.org); see the [Welcome page](../index.md#about-this-book))
 
-* `frontend`: the browser side
-    - `apps`: the SPAs, written in Rust with [dominator](https://github.com/Pauan/rust-dominator) and compiled to Wasm
-        - `crates/entry`: one crate per app (`home`, `user`, `asset/edit`, `module/memory/play`, ...)
-        - `crates/components`: UI components shared between apps
-        - `crates/utils`: shared utilities (routes, API helpers, settings, themes, ...)
-    - `elements`: custom elements ("web components") written with lit-element, bundled per app
-    - `build-utils`: dev-time tools (writes each app's dev `index.html`, local media server, CORS configs)
-    - `config`: frontend config shared by Rust and TypeScript (`themes.json`, `fonts.json`, `constants.js`)
-    - `ts-utils`: TypeScript utilities used by `elements` and `storybook`
-    - `playwright`: end-to-end tests (untouched since 2022)
-    - `storybook`: Storybook for the elements (not maintained, see [Elements and Stories](../frontend/elements/index.md))
-    - `available-app.mjs`: the list of valid app names
+* `frontend`: the browser side, one TypeScript project ([Layout and build](../frontend/layout.md) has the details)
+    - `src`: the pages, the module editors and players, and what they share (SolidJS)
+    - `static`: files served as they are (icons, `manifest.json`, ...)
+    - `config`: themes and fonts (`themes.json`, `fonts.json`)
+    - `dev`: the dev server and the module page
+    - `build-utils`: the build and check scripts, and the CORS settings of the buckets
+
+* `taskfiles`: the tasks behind `Taskfile.yml`, one file per area
 
 * `shared`: code shared between frontend and backend
     - `rust`: the `shared` crate (API endpoints, request/response types, domain types, config)

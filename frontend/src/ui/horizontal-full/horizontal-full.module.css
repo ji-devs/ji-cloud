@@ -1,0 +1,13 @@
+.line {
+  height: 100%;
+  width: 2px;
+  background-color: #707070;
+  margin-left: 14px;
+  margin-right: 14px;
+}
+.black {
+  background-color: #e5e7ef;
+}
+.blue {
+  background-color: #5590fc;
+}

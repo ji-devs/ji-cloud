@@ -8,6 +8,7 @@ use actix_web::{body::BoxBody, HttpResponse, ResponseError};
 
 #[allow(missing_docs)]
 #[derive(Debug, Error, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ServiceError {
     #[cfg_attr(feature = "backend", error(transparent))]
     #[cfg_attr(not(feature = "backend"), error("Internal server error"))]
@@ -48,6 +49,7 @@ impl From<anyhow::Error> for ServiceError {
 
 #[allow(missing_docs)]
 #[derive(Debug, Copy, Clone, Display, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ServiceKindError {
     #[strum(serialize = "Algolia")]
     Algolia,

@@ -1,0 +1,136 @@
+// A saved embed, in a player, a preview or a thumbnail.
+//
+// Owns: render_sticker_embed_raw and render_vimeo of components/src/stickers/embed/dom.rs:404-697. A video tells the JIG
+// player when it plays, so that the background music pauses; the other pages tell nothing.
+// Consumers: stickers/sticker-raw.tsx, the video and embed players.
+// An embed that cannot be shown is one crash and leaves nothing on the board.
+// Cases: embed.test.tsx, vimeo-protocol.test.ts.
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import type { Embed, YoutubeEmbed } from "../../../../contract/index";
+import { VideoPlaybackReporter } from "../../../../lib/iframe";
+import { onCapture, onWindowCapture } from "../../../../lib/listen";
+import { aabbNoRotationTransformPx } from "../../../../lib/math/bounds";
+import { rotationMatrixString } from "../../../../lib/math/transform";
+import { createMutable } from "../../../../lib/mutable";
+import { emitted, routedMemo, routedOnCleanup, routedOnSettled } from "../../../../lib/routed";
+import { isScreenshotUrl } from "../../../../lib/screenshot";
+import { resizeInfo, type Pair } from "../../../../lib/stage";
+import { VideoYoutubePlayer } from "../../../../ui/video-youtube-player/video-youtube-player";
+import { VideoYoutubeThumbnail } from "../../../../ui/video-youtube-thumbnail/video-youtube-thumbnail";
+import { px } from "../../transform/state";
+import { effectiveTransform, type BaseRawRenderOptions } from "../render-options";
+import { YOUTUBE_EMBED_HEIGHT, YOUTUBE_EMBED_WIDTH } from "./config";
+import { HOST_NAMES } from "./frame-url";
+import { shownHost, type ShownHost } from "./shown-host";
+import type { EmbedTags } from "./tags";
+import { connectVimeo } from "./vimeo-protocol";
+
+const COORDS_IN_CENTER = true;
+const FILL = { display: "block", width: "100%", height: "100%" } as const;
+
+export interface EmbedRawRenderOptions {
+  readonly base?: BaseRawRenderOptions | undefined;
+  /** A YouTube video reached its end; also at each round of a loop. */
+  readonly onEnded?: (() => void) | undefined;
+}
+
+export interface StickerEmbedRawProps {
+  /** This and `opts` are read once; the option's transformOverride and mixin style are reactive. */
+  embed: Embed;
+  /** What the kind can draw of a YouTube embed. Read once. */
+  embedTags: EmbedTags;
+  opts?: EmbedRawRenderOptions | undefined;
+}
+
+export function StickerEmbedRaw(props: StickerEmbedRawProps): JSX.Element {
+  const { embed, embedTags } = props;
+  const base = props.opts?.base;
+  const size = base?.size ?? createMutable<Pair | null>(null);
+  size.set([YOUTUBE_EMBED_WIDTH, YOUTUBE_EMBED_HEIGHT]);
+  const transform = () => effectiveTransform(embed.transform, base);
+  const box = () => aabbNoRotationTransformPx(COORDS_IN_CENTER, transform(), size.signal(), resizeInfo());
+  const host = routedMemo<ShownHost>(() => shownHost(embed.host));
+  return (
+    <Show when={emitted(host)} keyed>
+      {(shown) => (
+        <span
+          {...base?.mixin}
+          data-testid="board.sticker"
+          data-sticker="embed"
+          style={{
+            position: "absolute",
+            transform: rotationMatrixString(transform()),
+            left: px(box().x),
+            top: px(box().y),
+            width: px(box().width),
+            height: px(box().height),
+            ...base?.mixin?.style,
+          }}
+        >
+          <Host shown={shown} embedTags={embedTags} onEnded={props.opts?.onEnded} />
+        </span>
+      )}
+    </Show>
+  );
+}
+
+function Host(props: { shown: ShownHost; embedTags: EmbedTags; onEnded: (() => void) | undefined }): JSX.Element {
+  const { shown, embedTags } = props;
+  if ("youtube" in shown) {
+    if (isScreenshotUrl()) return <Thumbnail videoId={shown.videoId} isDrawn={embedTags.thumbnail} />;
+    if (!embedTags.player) return <span data-testid="board.embedPlayer" data-host={HOST_NAMES.Youtube} style={FILL} />;
+    return <Youtube youtube={shown.youtube} videoId={shown.videoId} onEnded={props.onEnded} />;
+  }
+  if (shown.kind === "Vimeo") return <Vimeo src={shown.src} />;
+  return <iframe data-testid="board.embedPlayer" data-host={HOST_NAMES[shown.kind]} src={shown.src} style={FILL} />;
+}
+
+/** A screenshot does not wait for YouTube. */
+function Thumbnail(props: { videoId: string; isDrawn: boolean }): JSX.Element {
+  const host = { "data-testid": "board.embedThumbnail", "data-host": HOST_NAMES.Youtube, style: { width: "100%", height: "100%" } } as const;
+  return props.isDrawn ? <VideoYoutubeThumbnail videoId={props.videoId} host={host} /> : <span {...host} />;
+}
+
+function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() => void) | undefined }): JSX.Element {
+  const { youtube } = props;
+  const playback = new VideoPlaybackReporter();
+  const isLooping = youtube.done_action === "Loop";
+  routedOnCleanup(() => playback.setPlaying(false));
+  return (
+    <VideoYoutubePlayer
+      videoId={props.videoId}
+      autoplay={youtube.autoplay}
+      loop={isLooping}
+      captions={youtube.captions}
+      muted={youtube.muted}
+      start={youtube.start_at}
+      end={youtube.end_at}
+      onYoutubePlaying={() => playback.setPlaying(true)}
+      onYoutubePaused={() => playback.setPlaying(false)}
+      onYoutubeEnded={() => {
+        if (!isLooping) playback.setPlaying(false);
+        props.onEnded?.();
+      }}
+      host={{ "data-testid": "board.embedPlayer", "data-host": HOST_NAMES.Youtube, style: FILL }}
+    />
+  );
+}
+
+function Vimeo(props: { src: string }): JSX.Element {
+  let frame: HTMLIFrameElement | undefined;
+  const playback = new VideoPlaybackReporter();
+  const connection = connectVimeo(() => frame, playback);
+  onWindowCapture("message", (event) => connection.onMessage(event));
+  routedOnSettled(() => connection.ping());
+  routedOnCleanup(() => playback.setPlaying(false));
+  return (
+    <iframe
+      data-testid="board.embedPlayer"
+      data-host={HOST_NAMES.Vimeo}
+      src={props.src}
+      style={FILL}
+      ref={[(element: HTMLIFrameElement) => { frame = element; }, onCapture("load", () => connection.ping())]}
+    />
+  );
+}

@@ -1,0 +1,34 @@
+@layer host, slotted;
+
+.host[data-side="left"] > .header {
+  border-top-left-radius: 16px;
+}
+.host[data-side="right"] > .header {
+  border-top-right-radius: 16px;
+}
+.host[data-side="left"] > .list {
+  border-bottom-left-radius: 16px;
+}
+.host[data-side="right"] > .list {
+  border-bottom-right-radius: 16px;
+}
+.header {
+  background-color: var(--light-blue-2);
+  text-align: center;
+  color: var(--main-blue);
+  font-weight: 500;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.list {
+  border: solid 2px var(--light-blue-4);
+  background-color: var(--white);
+  display: flex;
+  flex-direction: column;
+}
+@layer slotted {
+  /* ::slotted(*:not(:last-child)); the caller marks the last child of the element with data-last-child */
+  .list > :not([data-slot]):not([data-last-child]) {
+    border-bottom: solid 1px var(--light-blue-4);
+  }
+}

@@ -1,0 +1,284 @@
+// The publish page in jsdom: what the form saves and when, who may publish, and what follows.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Asset, JigData } from "../../../../../contract/index";
+import * as analytics from "../../../../../lib/analytics";
+import { api } from "../../../../../lib/api";
+import { initUser, setUser } from "../../../../../lib/auth";
+import { resetPortingDefects } from "../../../../../lib/crash";
+import { byText, get, unmountAll } from "../../../../../ui/overlay/testing";
+import { courseResponse, crashingDeps, JIG, jigResponse, module, playlistResponse, resourceResponse, settle, stubServer, type Server } from "../testing";
+import { AFFILIATION, AGES, byTestId, CHANUKAH, choose, click, editorWithAsset, has, HOLIDAYS, openPublish, publishServer, textsOf, type } from "./testing";
+
+const LOAD = ["GET /v1/category", "GET /v1/metadata"];
+const PATCH = `PATCH /v1/jig/${JIG}`;
+const PROFILE = "GET /v1/user/me/profile";
+const PUBLISH = `PUT /v1/jig/${JIG}/draft/publish`;
+const DRAFT = `GET /v1/jig/${JIG}/draft`;
+const submit = (): HTMLElement => byTestId("submit");
+
+// The entry does this before any page; signed out.
+beforeAll(async () => {
+  stubServer();
+  await initUser({ client: api });
+});
+beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => undefined));
+afterEach(async () => {
+  unmountAll();
+  await settle();
+  setUser(null);
+  resetPortingDefects();
+  vi.restoreAllMocks();
+});
+
+function jig(data: Partial<JigData> = {}, publishedAt: string | null = null): Asset {
+  return { jig: { ...jigResponse([module(1, "Cover")], data), publishedAt } };
+}
+
+async function open(asset: Asset, jigs = 0): Promise<Server> {
+  const server = publishServer(asset, jigs);
+  await openPublish(editorWithAsset(asset));
+  return server;
+}
+
+describe("the load", () => {
+  it("waits for both answers, then saves the draft of an unpublished JIG without its age ranges (PB-Q-asset-edit-02)", async () => {
+    const asset = jig({ ageRanges: [AGES[0]], affiliations: [], privacyLevel: "unlisted" });
+    const server = publishServer(asset);
+    const release = server.hold("GET /v1/metadata", { status: 500 });
+    await openPublish(editorWithAsset(asset));
+    expect(server.sent).toEqual(LOAD);
+    expect(has('[data-component="WindowLoaderBlock"]')).toBe(true);
+    expect(has('[data-component="EditPublish"]')).toBe(false);
+    unmountAll();
+    release();
+    const other = await open(asset);
+    expect(other.sent).toEqual([...LOAD, PATCH]);
+    expect(other.bodies.at(-1)).toMatchObject({ displayName: "Aleph Bet", ageRanges: [], affiliations: [AFFILIATION], privacyLevel: "public" });
+    expect(byTestId("name")).toHaveProperty("value", "Aleph Bet");
+  });
+
+  it("leaves the choices of a published JIG alone", async () => {
+    const server = await open(jig({ ageRanges: [AGES[0]], privacyLevel: "unlisted" }, "2024-05-01T12:30:00Z"));
+    expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [AGES[0]], affiliations: [], privacyLevel: "unlisted" });
+    expect(byTestId("age").textContent).toContain("Ages 3-4");
+  });
+
+  it("a course loads the same and saves nothing", async () => {
+    expect((await open({ course: courseResponse([]) })).sent).toEqual(LOAD);
+    expect(has('[data-slot="age"]')).toBe(false);
+    expect(has('[data-slot="catagories-select"]')).toBe(false);
+    expect(has('[data-component="InputHoursMinutes"]')).toBe(true);
+  });
+});
+
+describe("publishing", () => {
+  it("without an age range marks the field, says so and sends nothing", async () => {
+    const server = await open(jig({ displayName: "", language: "" }));
+    await click(submit());
+    expect(server.sent).toEqual([...LOAD, PATCH]);
+    expect(byTestId("error").textContent).toBe("Please fill in the missing information.");
+    for (const slot of ["name", "language", "age"]) expect(has(`[data-slot="${slot}"][data-error], [data-slot="${slot}"] [data-error]`), slot).toBe(true);
+    expect(has('[data-slot="description"][data-error]')).toBe(false);
+  });
+
+  it("a JIG: profile, draft, publication, profile, draft, and the draft again (PB-T108-publish-saves-again); then the page after it", async () => {
+    const event = vi.spyOn(analytics, "event");
+    const server = await open(jig());
+    await choose("age", "Ages 5-6");
+    await click(submit());
+    expect(event.mock.calls).toEqual([["Jig Edit Publish"]]);
+    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT, PATCH]);
+    expect(server.bodies[4]).toMatchObject({ ageRanges: [AGES[1]] });
+    expect(byTestId("done").textContent).toContain("Your JIG is live!");
+    expect(textsOf('[data-component="PostPublishAction"]')).toEqual(["Share JIG", "Create a new JIG", "Play JIG"]);
+  });
+
+  it("an account at its limit gets the dialog before anything is saved", async () => {
+    const server = await open(jig(), 3);
+    await choose("age", "Ages 5-6");
+    await click(submit());
+    expect(server.sent.slice(3)).toEqual([PROFILE]);
+    expect(byText("Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
+    expect(has('[data-component="EditPublish"]')).toBe(true);
+  });
+
+  it("a JIG that is live already passes the limit", async () => {
+    const server = await open(jig({ ageRanges: [AGES[0]] }, "2024-05-01T12:30:00Z"), 3);
+    await click(submit());
+    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT, PATCH]);
+  });
+
+  it("a refusal by the server gets the same dialog, after the draft is saved (PB-Q-asset-edit-40)", async () => {
+    const server = await open(jig());
+    server.on(PUBLISH, { status: 402, body: {} });
+    await choose("age", "Ages 5-6");
+    await click(submit());
+    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH]);
+    expect(byText("Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
+    expect(has('[data-component="EditPublish"]')).toBe(true);
+  });
+
+  it("the button is off with an unfinished module or without a cover, and stays so (PB-Q-asset-edit-04)", async () => {
+    const asset: Asset = { jig: jigResponse([module(1, "Cover"), module(2, "Memory", false)]) };
+    publishServer(asset);
+    const editor = editorWithAsset(asset);
+    await openPublish(editor);
+    expect(submit()).toHaveProperty("disabled", true);
+    if (editor.asset.kind === "jig") editor.asset.modules.set([module(1, "Cover")]);
+    await settle();
+    expect(submit()).toHaveProperty("disabled", true);
+    unmountAll();
+    const playlist = playlistResponse([]);
+    await open({ playlist: { ...playlist, playlistData: { ...playlist.playlistData, cover: null } } });
+    expect(submit()).toHaveProperty("disabled", true);
+  });
+
+  it.each([
+    ["playlist", { playlist: playlistResponse([]) }, "Your Playlist is live!", ["Share playlist", "Create a new playlist", "Play playlist"]],
+    ["resource", { resource: resourceResponse() }, "Your Resource is live!", ["Create a new resource", "View my resources"]],
+  ] as const)("a %s: profile, draft, publication, draft, and the draft again", async (kind, asset, title, actions) => {
+    const server = await open(asset);
+    await choose("age", "Ages 3-4");
+    await click(submit());
+    const path = `/v1/${kind}/${JIG}`;
+    expect(server.sent.slice(3)).toEqual([PROFILE, `PATCH ${path}`, `PUT ${path}/draft/publish`, `GET ${path}/draft`, `PATCH ${path}`]);
+    expect(byTestId("done").textContent).toContain(title);
+    expect(textsOf('[data-component="PostPublishAction"]')).toEqual(actions);
+  });
+
+  it("a course with a name crashes (PB-Q-asset-edit-01)", async () => {
+    const errors: string[] = [];
+    const listen = (event: ErrorEvent): void => {
+      event.preventDefault();
+      errors.push(event.message);
+    };
+    window.addEventListener("error", listen);
+    const server = await open({ course: courseResponse([]) });
+    await click(submit());
+    window.removeEventListener("error", listen);
+    expect(errors).toHaveLength(1);
+    expect(server.sent).toEqual(LOAD);
+  });
+
+  it("a course without a name is told to fill it in", async () => {
+    const server = await open({ course: courseResponse([]) });
+    await type("name", "");
+    await click(submit());
+    expect(byTestId("error")).toBeTruthy();
+    expect(server.sent).toEqual([...LOAD, `PATCH /v1/course/${JIG}`]);
+  });
+
+  it("a refused save crashes", async () => {
+    const asset = jig();
+    const server = publishServer(asset);
+    server.on(PATCH, { status: 500 });
+    const { deps, lastTask } = crashingDeps();
+    await openPublish(editorWithAsset(asset, deps));
+    await expect(lastTask()).rejects.toThrow();
+  });
+});
+
+describe("the fields", () => {
+  it("the public switch saves unlisted, never private, and leaves an empty titled box (PB-Q-asset-edit-35, PB-AUD-001)", async () => {
+    const server = await open(jig());
+    await click(byTestId("public"));
+    expect(server.bodies.at(-1)).toMatchObject({ privacyLevel: "unlisted" });
+    expect(byTestId("publicPopup").title).toBe("Sharing is Caring!");
+    expect(byTestId("publicPopup").textContent).toBe("");
+    await click(byTestId("public"));
+    expect(server.bodies.at(-1)).toMatchObject({ privacyLevel: "public" });
+    expect(has('[data-testid="publish.publicPopup"]')).toBe(false);
+  });
+
+  it("only a JIG has the switches for direction and scoring", async () => {
+    const server = await open(jig());
+    await click(byTestId("scoring"));
+    expect(server.bodies.at(-1)).toMatchObject({ defaultPlayerSettings: { direction: "ltr", scoring: false } });
+    unmountAll();
+    await open({ playlist: playlistResponse([]) });
+    expect(document.querySelectorAll('[data-slot="public"]')).toHaveLength(1);
+  });
+
+  it("name, description and language save the whole draft each time", async () => {
+    const server = await open(jig());
+    await type("name", "A");
+    await type("name", "AB");
+    await type("description", "D");
+    await choose("language", "Hebrew");
+    expect(server.sent.slice(3)).toEqual([PATCH, PATCH, PATCH, PATCH]);
+    expect(server.bodies.slice(3)).toMatchObject([{ displayName: "A" }, { displayName: "AB" }, { displayName: "AB", description: "D" }, { language: "he", description: "D" }]);
+  });
+
+  it("an age range is not saved until something else is (PB-Q-asset-edit-05)", async () => {
+    const server = await open(jig());
+    await choose("age", "Ages 3-4");
+    await choose("age", "Ages 5-6");
+    expect(server.sent.slice(3)).toEqual([]);
+    expect(byTestId("age").textContent).toContain("Ages 3-4, Ages 5-6");
+    await type("name", "A");
+    expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [...AGES] });
+  });
+
+  it("keywords show with their parents, the field counts them, and a removal saves", async () => {
+    const server = await open(jig({ categories: [HOLIDAYS, CHANUKAH] }));
+    expect(textsOf('[data-component="PillClose"]')).toEqual(["Holidays ×", "Holidays/Chanukah ×"]);
+    expect(byTestId("categories")).toHaveProperty("value", "Holidays +1");
+    await click(get('[data-component="PillCloseDelete"]', HTMLElement));
+    expect(server.bodies.at(-1)).toMatchObject({ categories: [CHANUKAH] });
+    expect(byTestId("categories")).toHaveProperty("value", "Holidays/Chanukah");
+  });
+
+  it("an Assess & Review JIG keeps its age ranges and marks the filled-in fields", async () => {
+    const server = await open(jig({ ageRanges: [AGES[0]], assessReview: { reshuffle_every_play: true, topic: "Colors" } }));
+    expect(server.bodies.at(-1)).toMatchObject({ ageRanges: [AGES[0]] });
+    expect(document.body.textContent).toContain("✓ Saved to My JIGs as a draft");
+    expect(document.body.textContent).toContain("from your brief");
+  });
+});
+
+describe("the ways out", () => {
+  it("Publish later goes to the editor's landing page; a resource to the gallery", async () => {
+    await open(jig());
+    await click(get('[data-slot="publish-later"]', HTMLElement));
+    expect(location.pathname).toBe(`/asset/edit/jig/${JIG}`);
+    unmountAll();
+    await open({ resource: resourceResponse() });
+    await click(get('[data-slot="publish-later"]', HTMLElement));
+    expect(location.pathname).toBe("/asset/edit/resource-gallery");
+  });
+
+  it("the pen opens the cover and leaves the address (PB-Q-asset-edit-14)", async () => {
+    const asset = jig();
+    publishServer(asset);
+    const editor = editorWithAsset(asset);
+    await openPublish(editor);
+    const address = location.pathname;
+    await click(get('[data-slot="edit-cover"]', HTMLElement));
+    expect(editor.route.get()).toEqual({ Jig: [JIG, { Module: module(1, "Cover").id }] });
+    expect(location.pathname).toBe(address);
+  });
+
+  it("a publication ends after its form is gone, and the draft is not saved again", async () => {
+    const asset = jig();
+    const server = publishServer(asset);
+    await openPublish(editorWithAsset(asset));
+    await choose("age", "Ages 5-6");
+    const release = server.hold(PUBLISH, { status: 204 });
+    await click(submit());
+    unmountAll();
+    release();
+    await settle();
+    expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH, PROFILE, DRAFT]);
+  });
+
+  it("Play after publishing plays the asset with the default options", async () => {
+    const asset = { playlist: playlistResponse([]) };
+    publishServer(asset);
+    const editor = editorWithAsset(asset);
+    await openPublish(editor);
+    await choose("age", "Ages 3-4");
+    await click(submit());
+    await click(byText("Play playlist"));
+    expect(editor.playJig.get()).not.toBeNull();
+  });
+});

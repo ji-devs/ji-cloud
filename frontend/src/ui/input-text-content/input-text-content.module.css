@@ -1,0 +1,28 @@
+.input,
+.text,
+.measure {
+  font-family: Poppins;
+  font-size: 16px;
+  display: none;
+}
+.text,
+.measure {
+  white-space: pre;
+}
+.input {
+  outline: 0;
+  border: none;
+  padding: 0;
+}
+.input.visible {
+  display: inline-block;
+}
+.measure,
+.text.visible {
+  display: inline;
+}
+.measure {
+  position: absolute;
+  left: -10000px;
+  bottom: 10000px;
+}

@@ -1,0 +1,111 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+}
+.drop {
+  border: 2px dashed var(--ai-border-2);
+  border-radius: 14px;
+  background-color: var(--ai-fill-2);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+.host[data-dragging] .drop {
+  border-color: var(--ai-blue);
+  background-color: var(--ai-fill);
+}
+.buttons {
+  display: flex;
+  gap: 12px;
+}
+.option {
+  border: 1px solid var(--ai-border-2);
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 10px 16px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+.optionTitle {
+  display: block;
+  font-size: 14px;
+}
+.optionHint {
+  font-size: 12px;
+  color: #6b7590;
+}
+.form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.linkInput {
+  flex: 1;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--ai-border-2);
+  padding: 0 14px;
+  font-family: inherit;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--ai-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.meta {
+  font-size: 12px;
+  color: #6b7590;
+}
+.status {
+  font-size: 12px;
+  font-weight: 600;
+}
+.status.read {
+  color: var(--ai-green);
+}
+.status.error {
+  color: var(--ai-red);
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.link {
+  background: none;
+  border: none;
+  color: var(--ai-link);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0;
+}

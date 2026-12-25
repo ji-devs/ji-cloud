@@ -1,0 +1,102 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: inline-grid;
+    /* A drag to the sidebar selects no text. In the old page it highlighted a few labels on its way; that is not kept. */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .host[data-overlayshown] {
+    transform: perspective(1px);
+    animation: shake 0.15s linear infinite;
+  }
+}
+@layer slotted {
+  .top > [data-slot="stationery"] {
+    max-width: 110px;
+    max-height: 110px;
+  }
+  .top > [data-slot="stationery"] {
+    cursor: grab;
+  }
+  .bottom > [data-slot="extra-right"] {
+    display: inline-block;
+    position: absolute;
+    right: 0;
+    margin-right: 12px;
+  }
+  .bottom > [data-slot="extra-left"] {
+    display: inline-block;
+    position: absolute;
+    left: 0;
+    margin-left: 12px;
+  }
+}
+@keyframes shake {
+  50% {
+    transform: translateX(3px) rotate(2deg);
+  }
+  100% {
+    transform: translateX(-3px) rotate(-2deg);
+  }
+}
+.section {
+  grid-row: 1;
+  grid-column: 1;
+  width: 188px;
+  height: 174px;
+  border-radius: 16px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  background-color: var(--white);
+  display: grid;
+  grid-template-rows: 1fr 32px;
+  cursor: grab;
+}
+.bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 14px;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  font-weight: 500;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: var(--dark-gray-6);
+  background-color: var(--light-blue-2);
+  position: relative;
+}
+.host[data-module="cover"] .bottom {
+  background-color: var(--light-orange-1);
+}
+/* the attribute raises the specificity above the previous rule */
+.host[data-module] .top:hover + .bottom {
+  color: white;
+  background-color: var(--dark-blue-5);
+}
+.top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.overlay {
+  display: none;
+}
+.host[data-overlayshown] .overlay {
+  grid-row: 1;
+  grid-column: 1;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  border-radius: 16px;
+  background-color: rgba(32, 64, 163, 0.9);
+}
+.overlayText {
+  margin: 0;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: bold;
+}

@@ -1,0 +1,19 @@
+/* The thin scrollbar of the landing and member pages (landing/styles.css:183-204, member_details/styles.css:192-212). */
+.scroller {
+  scrollbar-color: var(--light-gray-2) transparent;
+  scrollbar-width: thin;
+}
+.scroller::-webkit-scrollbar {
+  height: 6px;
+}
+.scroller::-webkit-scrollbar-track {
+  background: transparent;
+  margin-inline: 24px;
+}
+.scroller::-webkit-scrollbar-thumb {
+  background-color: var(--light-gray-2);
+  border-radius: 3px;
+}
+.scroller::-webkit-scrollbar-thumb:hover {
+  background-color: var(--light-gray-3);
+}

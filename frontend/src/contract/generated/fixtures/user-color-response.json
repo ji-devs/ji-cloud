@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "colors": [
+      {
+        "a": 255,
+        "b": 3,
+        "g": 2,
+        "r": 1
+      }
+    ]
+  }
+}

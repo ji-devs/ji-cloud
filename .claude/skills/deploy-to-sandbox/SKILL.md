@@ -10,7 +10,7 @@ https://sandbox.jigzi.org. Asking to deploy to sandbox is permission to do every
 step below, including the merge. If they only asked for a pull request, or want
 someone to look first, stop after step 5 and give them the link.
 
-Never deploy by hand with the `cargo make sandbox-*` tasks. If they want the
+Never deploy by hand with the `task deploy:sandbox-*` tasks. If they want the
 live site, explain that it's updated by merging `sandbox` into `master` on
 GitHub, which is a separate decision.
 
@@ -87,7 +87,7 @@ already has one. Write the description in plain language:
 
 - Find the workflows started by the merge commit with
   `gh run list --branch sandbox --commit <merge sha>`, and wait for them in the
-  background. The frontend usually takes about 4 minutes, and the API and pages
+  background. The frontend usually takes a few minutes, and the API and pages
   servers up to about 11. Changes outside the deployed code start none.
 - Deploys of the same part take turns, so one may wait for an earlier merge. If
   yours is cancelled, a newer merge replaced it and will deploy your change too:

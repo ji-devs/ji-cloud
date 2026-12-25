@@ -65,6 +65,7 @@ pub const PLAN_PRICE_ANNUAL_SCHOOL_UNLIMITED: u32 = 3_000_00;
 
 /// Stripe customer ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct CustomerId(String);
 
@@ -99,10 +100,12 @@ impl fmt::Display for CustomerId {
 
 /// Stripe payment method ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct StripePaymentMethodId(String);
 
 /// Last 4 digits of a card number
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Last4(String);
 
 impl fmt::Display for Last4 {
@@ -113,6 +116,7 @@ impl fmt::Display for Last4 {
 
 /// Payment network associated with a [Card]
 #[derive(Debug, Serialize, Deserialize, Clone, Display, EnumString)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "lowercase")]
 pub enum PaymentNetwork {
@@ -150,6 +154,7 @@ impl Default for PaymentNetwork {
 
 /// A display-only representation of a card
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "BillingCard"))]
 pub struct Card {
     /// The last 4 digits of the card
     pub last4: Last4,
@@ -178,6 +183,7 @@ impl From<stripe::CardDetails> for Card {
 ///
 /// Note: Only the [PaymentMethodType::Card] variant has any display details.
 #[derive(Debug, Serialize, Deserialize, Clone, Display)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum PaymentMethodType {
     /// Apple Pay
     #[strum(serialize = "Apple Pay")]
@@ -202,6 +208,7 @@ wrap_uuid! {
 
 /// Payment method
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PaymentMethod {
     /// The Stripe payment method ID
     pub stripe_payment_method_id: StripePaymentMethodId, // Stripe payment method ID
@@ -239,6 +246,7 @@ impl From<stripe::PaymentMethod> for PaymentMethod {
 
 /// The tier a subscription is on. This would apply to any [`SubscriptionType`]
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum SubscriptionTier {
@@ -250,6 +258,7 @@ pub enum SubscriptionTier {
 
 /// Stripe subscription ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct StripeSubscriptionId(String);
 
@@ -271,6 +280,7 @@ impl TryFrom<StripeSubscriptionId> for stripe::SubscriptionId {
 
 /// Stripe invoice ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct StripeInvoiceId(String);
 
@@ -290,11 +300,13 @@ impl From<&stripe::InvoiceId> for StripeInvoiceId {
 
 /// Stripe product ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct StripeProductId(String);
 
 /// Stripe price ID
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct StripePriceId(String);
 
@@ -306,6 +318,7 @@ impl From<StripePriceId> for String {
 
 /// The subscriptions billing interval
 #[derive(Debug, Display, Serialize, Deserialize, Clone, Copy)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum BillingInterval {
@@ -352,6 +365,7 @@ impl From<&BillingInterval> for &str {
 
 /// Status of a subscription
 #[derive(Copy, Debug, Display, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum SubscriptionStatus {
@@ -425,6 +439,7 @@ wrap_uuid! {
 
 /// An existing subscription for a customer
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Subscription {
     /// The local subscription ID
     pub subscription_id: SubscriptionId,
@@ -455,26 +470,31 @@ pub struct Subscription {
     /// When the subscription was last updated.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub updated_at: Option<DateTime<Utc>>,
 }
 
 /// Details of a coupon applied to a subscription
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AppliedCoupon {
     /// Name of the coupon applied when the subscription was created
     pub coupon_name: String,
     /// If a coupon was applied, this would indicate the discount percent
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub coupon_percent: Option<Percent>,
     /// Date the coupon is valid from on this subscription
     pub coupon_from: DateTime<Utc>,
     /// Date this coupon is valid until on this subscription
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub coupon_to: Option<DateTime<Utc>>,
 }
 
 /// Data used to create a new subscription record
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg(feature = "backend")]
 pub struct CreateSubscriptionRecord {
     /// The Stripe subscription ID
@@ -498,11 +518,13 @@ pub struct CreateSubscriptionRecord {
 
 /// Data used to update a new subscription record
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg(feature = "backend")]
 pub struct UpdateSubscriptionRecord {
     /// The Stripe subscription ID
     pub stripe_subscription_id: StripeSubscriptionId,
     /// The subscription plan ID
+    #[cfg_attr(feature = "ts", ts(as = "Option<PlanId>"))]
     pub subscription_plan_id: UpdateNonNullable<PlanId>,
     /// The subscription status
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
@@ -654,6 +676,7 @@ impl TryFrom<stripe::Subscription> for UpdateSubscriptionRecord {
 
 /// The limit of how many accounts can be associated with the subscription. [None] means unlimited.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct AccountLimit(i64);
 
@@ -665,6 +688,7 @@ impl From<i64> for AccountLimit {
 
 /// The type of subscription
 #[derive(Debug, Display, Serialize, Deserialize, Clone, Copy)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum SubscriptionType {
@@ -689,6 +713,7 @@ pub enum SubscriptionType {
     PartialEq,
     Eq,
 )]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum PlanTier {
@@ -705,6 +730,7 @@ pub enum PlanTier {
 #[derive(
     Debug, Serialize, Deserialize, Clone, Copy, Eq, Ord, PartialOrd, PartialEq, Hash, EnumIter,
 )]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
@@ -1209,6 +1235,7 @@ impl TryFrom<&str> for PlanType {
 
 /// The type of account
 #[derive(Debug, Display, Serialize, Deserialize, Clone, Copy)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum AccountType {
@@ -1247,11 +1274,13 @@ impl From<SubscriptionType> for AccountType {
 
 /// Stripe invoice number
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct InvoiceNumber(String);
 
 /// Represents an amount in cents
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct AmountInCents(i64);
 
@@ -1281,6 +1310,7 @@ impl Display for AmountInCents {
 
 /// Represents a trial period length
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type), sqlx(transparent))]
 pub struct TrialPeriod(i64);
 
@@ -1327,6 +1357,7 @@ wrap_uuid! {
 ///
 /// In Stripe this would correspond to a Price within a Product.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::FromRow))]
 pub struct SubscriptionPlan {
     /// Local ID of the subscription plan
@@ -1345,6 +1376,7 @@ make_path_parts!(SubscriptionPlanPath => "/v1/plans");
 
 /// Request to create or update a subscription plans
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateSubscriptionPlansRequest {
     /// Map of price ids
     #[serde(flatten)]
@@ -1356,6 +1388,7 @@ pub struct UpdateSubscriptionPlansRequest {
 /// If no payment method information is passed with, then the system will attempt to use the
 /// users existing payment method. Otherwise, a payment method will be saved.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CreateSubscriptionRequest {
     /// Optional setup intent ID if a payment method was created prior to subscribing. Setting this
     /// mark the payment method as the default payment method.
@@ -1370,6 +1403,7 @@ make_path_parts!(CreateSubscriptionPath => "/v1/billing/subscribe");
 
 /// Create subscription response.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CreateSubscriptionResponse {
     /// The *Stripe* subscription ID
     pub subscription_id: StripeSubscriptionId,
@@ -1385,6 +1419,7 @@ pub struct CreateSubscriptionResponse {
 /// If no payment method information is passed with, then the system will attempt to use the
 /// users existing payment method. Otherwise, a payment method will be saved.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CreateSetupIntentRequest {
     /// Plan to create the subscription for
     pub plan_type: PlanType,
@@ -1399,6 +1434,7 @@ wrap_uuid! {
 
 /// A billing account
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Account {
     /// Account ID
     pub account_id: AccountId,
@@ -1407,20 +1443,24 @@ pub struct Account {
     /// The customer ID on stripe
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub stripe_customer_id: Option<CustomerId>,
     /// Stripe payment method, if any
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub payment_method: Option<PaymentMethod>,
     /// _Current_ subscription if any
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub subscription: Option<Subscription>,
     /// When the account was created.
     pub created_at: DateTime<Utc>,
     /// When the account was last updated.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub updated_at: Option<DateTime<Utc>>,
 }
 
@@ -1429,6 +1469,7 @@ pub struct Account {
 /// In the case that the user is a member of a school account, the subscription tier would be
 /// `None` for a free account, or `Pro`.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserAccountSummary {
     /// Account ID
     pub account_id: Option<AccountId>,
@@ -1460,6 +1501,7 @@ wrap_uuid! {
 
 /// A school profile.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct School {
     /// The school's id.
     pub id: SchoolId,
@@ -1470,6 +1512,7 @@ pub struct School {
     /// The school's location
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "unknown"))]
     pub location: Option<Value>,
 
     /// The school's email address
@@ -1478,21 +1521,25 @@ pub struct School {
     /// Description for school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// ID to the school's profile image in the user image library.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub profile_image: Option<ImageId>,
 
     /// Website for the school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub website: Option<String>,
 
     /// Organization type
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub organization_type: Option<String>,
 
     /// The school's account ID
@@ -1504,11 +1551,13 @@ pub struct School {
     /// When the school was last updated.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub updated_at: Option<DateTime<Utc>>,
 }
 
 /// Same as [`School`] but includes internal fields
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AdminSchool {
     /// The school's id.
     pub id: SchoolId,
@@ -1525,6 +1574,7 @@ pub struct AdminSchool {
     /// The school's location
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "unknown"))]
     pub location: Option<Value>,
 
     /// The school's email address
@@ -1533,21 +1583,25 @@ pub struct AdminSchool {
     /// Description for school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// ID to the school's profile image in the user image library.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub profile_image: Option<ImageId>,
 
     /// Website for the school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub website: Option<String>,
 
     /// Organization type
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub organization_type: Option<String>,
 
     /// The school's account ID
@@ -1559,11 +1613,13 @@ pub struct AdminSchool {
     /// When the school was last updated.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub updated_at: Option<DateTime<Utc>>,
 }
 
 /// A user associated with an account
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AccountUser {
     /// The associated user
     pub user: UserProfile,
@@ -1581,6 +1637,7 @@ wrap_uuid! {
 
 /// A known school name
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SchoolName {
     /// The id of a school name
     pub id: SchoolNameId,
@@ -1590,6 +1647,7 @@ pub struct SchoolName {
 
 /// Representation of a school name value
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(transparent)]
 pub struct SchoolNameValue(String);
 
@@ -1619,6 +1677,7 @@ impl AsRef<str> for SchoolNameValue {
 
 /// Whether the user is creating a new school name or chosen an existing name that we know about
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum SchoolNameRequest {
     /// Attempt to create a new name
     Value(SchoolNameValue),
@@ -1630,6 +1689,7 @@ make_path_parts!(CreateSchoolAccountPath => "/v1/schools");
 
 /// Request to create a new school account
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CreateSchoolAccountRequest {
     /// School name
     pub name: String,
@@ -1640,26 +1700,31 @@ pub struct CreateSchoolAccountRequest {
     /// School location
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "unknown"))]
     pub location: Option<Value>,
 
     /// Description for school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// ID to the school's profile image in the user image library.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub profile_image: Option<ImageId>,
 
     /// Website for the school
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub website: Option<String>,
 
     /// Organization type
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub organization_type: Option<String>,
 }
 
@@ -1667,6 +1732,7 @@ make_path_parts!(SchoolAccountPath => "/v1/schools/{}" => SchoolId);
 
 /// Request to create a new school account
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GetSchoolAccountResponse {
     /// School name
     pub school: School,
@@ -1678,6 +1744,7 @@ pub struct GetSchoolAccountResponse {
 
 /// A school account only if the user requesting the account is a system admin or an account admin.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[allow(clippy::large_enum_variant)]
 #[serde(untagged)]
 pub enum AccountIfAuthorized {
@@ -1689,6 +1756,7 @@ pub enum AccountIfAuthorized {
 
 /// Request to update a school profile.
 #[derive(Debug, Default, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpdateSchoolAccountRequest {
     /// The school's email address
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
@@ -1700,6 +1768,7 @@ pub struct UpdateSchoolAccountRequest {
 
     /// The school's location
     #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    #[cfg_attr(feature = "ts", ts(type = "unknown"))]
     pub location: UpdateNullable<Value>,
 
     /// Description for school
@@ -1723,6 +1792,7 @@ make_path_parts!(IndividualAccountPath => "/v1/user/me/account");
 
 /// Individual account response
 #[derive(Debug, Default, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct IndividualAccountResponse {
     /// The users account, if any
     pub account: Option<Account>,
@@ -1730,6 +1800,7 @@ pub struct IndividualAccountResponse {
 
 /// Set a subscriptions cancellation status
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 pub enum CancellationStatus {
     /// Cancel a subscription at the period end
@@ -1742,6 +1813,7 @@ pub enum CancellationStatus {
 
 /// Whether to cancel a subscription at period end or to remove a cancellation status.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SubscriptionCancellationStatusRequest {
     /// Set the cancellation status of a subscription
     pub status: CancellationStatus,
@@ -1751,6 +1823,7 @@ make_path_parts!(UpdateSubscriptionCancellationPath => "/v1/billing/subscription
 
 /// Whether a subscription is paused
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SubscriptionPauseRequest {
     /// Set the cancellation status of a subscription
     pub paused: bool,
@@ -1760,17 +1833,20 @@ make_path_parts!(UpdateSubscriptionPausedPath => "/v1/billing/subscription/pause
 
 /// Request to upgrade a subscription plan
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UpgradeSubscriptionPlanRequest {
     /// The plan type to upgrade to
     pub plan_type: PlanType,
     /// Promotion code
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub promotion_code: Option<String>,
 }
 
 /// Request to upgrade a subscription plan
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AdminUpgradeSubscriptionPlanRequest {
     /// The plan type to upgrade to
     pub plan_type: PlanType,

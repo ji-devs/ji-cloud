@@ -9,6 +9,7 @@ use super::BodyConvert;
 
 /// The body for [`Video`](crate::domain::module::ModuleKind::Video) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "VideoModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -97,6 +98,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Video`](crate::domain::module::ModuleKind::Video) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "VideoContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -110,6 +112,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "VideoEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -119,6 +122,7 @@ pub struct EditorState {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "VideoMode"))]
 /// The mode
 pub enum Mode {
     /// Introduction
@@ -168,6 +172,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "VideoStep"))]
 pub enum Step {
     /// Step 1
     One,

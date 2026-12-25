@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+.options {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: space-between;
+  row-gap: 14px;
+}
+
+.topLine {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 30px;
+}
+
+.header {
+  margin: 0px;
+  font-family: Poppins;
+  font-weight: normal;
+  font-size: 14px;
+}

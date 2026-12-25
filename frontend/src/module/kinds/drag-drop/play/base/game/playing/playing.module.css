@@ -1,0 +1,5 @@
+/* A block, or touch-action would not count. */
+.playing {
+  display: block;
+  touch-action: none;
+}

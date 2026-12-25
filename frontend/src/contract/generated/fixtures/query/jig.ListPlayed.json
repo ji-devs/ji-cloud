@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "jig.ListPlayed",
+  "query": "page=0&pageLimit=6",
+  "type": "ListPlayedRequest",
+  "value": {
+    "page": 0,
+    "pageLimit": 6
+  }
+}

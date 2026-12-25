@@ -1,0 +1,18 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    /* minmax(0, 1fr): the body overflows inside instead of growing the container. */
+    grid-template-rows: 40px minmax(0, 1fr);
+    height: 100%;
+  }
+}
+
+.tabsWrapper {
+  display: flex;
+}
+.body {
+  background-color: #e9eff8;
+  padding-top: 20px;
+}

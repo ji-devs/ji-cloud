@@ -1,0 +1,237 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --fading-phase-duration: 0.2s;
+    --collapsing-phase-duration: 0.3s;
+  }
+}
+@layer slotted {
+  .reorder > [data-slot="reorder"] {
+    margin-block: 4px;
+  }
+  .window > [data-slot="window"] {
+    height: 96px;
+    border-radius: 16px;
+  }
+}
+
+/* What only the open sidebar shows fades out before the box shrinks, and in after it has grown. */
+@keyframes hide {
+  from {
+  }
+  to {
+    overflow: hidden;
+  }
+}
+@keyframes show {
+  from {
+    overflow: hidden;
+  }
+  to {
+  }
+}
+.openOnly {
+  transition-property: opacity;
+  transition-delay: var(--collapsing-phase-duration);
+  transition-duration: var(--fading-phase-duration);
+  transition-timing-function: linear;
+
+  animation-name: show;
+  animation-fill-mode: forwards;
+  animation-delay: 0s;
+  animation-duration: 0s;
+  animation-timing-function: linear;
+
+  opacity: 1;
+}
+.host[data-collapsed] .openOnly {
+  transition-delay: 0s;
+  animation-name: hide;
+  animation-delay: var(--fading-phase-duration);
+  opacity: 0;
+}
+
+.section.dragging {
+  transform: rotate(-5deg);
+}
+.dragging .menu,
+.dragging .decorations,
+.addContainer.dragging {
+  display: none;
+}
+
+.dragOverlay,
+.section {
+  height: 128px;
+  padding: 14px 0;
+  transition-property: height, width;
+  transition-duration: var(--collapsing-phase-duration);
+  transition-timing-function: linear;
+}
+.dragOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  cursor: grabbing;
+}
+.section {
+  display: flex;
+  cursor: pointer;
+  box-sizing: border-box;
+  border: solid 1px transparent;
+  border-left: solid 4px transparent;
+  border-bottom: solid 2px transparent;
+}
+.host[data-selected] .section {
+  border-color: #e7f0fd;
+  background-color: #f8f9fd;
+  border-left-color: var(--main-blue);
+}
+.host[data-collapsed] .section {
+  height: 106px;
+  width: 58px;
+  transition-delay: var(--fading-phase-duration);
+  border-bottom-color: #e7f0fd;
+}
+.gridContainer {
+  display: grid;
+  grid-template-columns: 98px auto auto;
+}
+
+.left {
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  width: 0;
+  transition-property: padding-left, width;
+  transition-duration: var(--collapsing-phase-duration);
+  transition-timing-function: linear;
+}
+.host[data-collapsed] .left {
+  width: 50px;
+  padding-left: 0;
+  transition-delay: var(--fading-phase-duration);
+}
+
+.right {
+  margin-left: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1;
+}
+.reorder {
+  line-height: 0;
+}
+.host[data-collapsed] .reorder {
+  display: none;
+}
+
+.titleContainer {
+  display: grid;
+  text-align: left;
+  transition-timing-function: linear;
+  text-overflow: ellipsis;
+  grid-template-rows: auto 75px;
+}
+.title {
+  grid-row: 1;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.5;
+  color: var(--main-blue);
+}
+.subtitle {
+  grid-row: 2;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: justify;
+  max-width: 10ch;
+  line-height: 1.3;
+  color: #4a4a4a;
+  transition-property: font-size, opacity;
+  transition-duration: var(--collapsing-phase-duration), var(--fading-phase-duration);
+  transition-delay: 0s, var(--collapsing-phase-duration);
+}
+.host[data-collapsed] .subtitle {
+  font-size: 0px;
+  opacity: 0;
+  transition-delay: var(--collapsing-phase-duration), 0s;
+}
+
+.icon {
+  margin-top: 6px;
+}
+.iconImage {
+  width: 28px;
+}
+.window {
+  position: relative;
+  z-index: 1;
+  width: 170px;
+  overflow: hidden;
+}
+.decorations {
+  pointer-events: none;
+  position: relative;
+  top: 0;
+  left: 0;
+  scale: 75%;
+  translate: -18px;
+}
+
+.addContainer {
+  position: relative;
+  top: 0px;
+  left: 0px;
+  z-index: 1;
+}
+.add {
+  position: absolute;
+  top: -15px;
+  left: calc(324px - (30px + 17px));
+}
+
+.armLeft,
+.armRight,
+.neck,
+.head,
+.torsoColumns,
+.torsoGears,
+.torsoSpring,
+.feetSpring,
+.feetRollers {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.armLeft {
+  transform: translate(-35px, -10px);
+}
+.armRight {
+  transform: translate(190px, -110px);
+}
+.neck {
+  transform: translate(92px, -60px);
+}
+.head {
+  transform: translate(40px, -200px);
+}
+.torsoColumns {
+  transform: translate(61px, 110px);
+}
+.torsoGears {
+  transform: translate(60px, 120px);
+}
+.torsoSpring {
+  transform: translate(86px, 110px);
+}
+.feetSpring {
+  transform: translate(92px, 90px);
+}
+.feetRollers {
+  transform: translate(49px, 150px);
+}

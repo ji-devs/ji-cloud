@@ -1,0 +1,19 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "deal": [
+      {
+        "question_ids": [
+          "00000000-0000-4000-8000-000000000001"
+        ],
+        "stable_module_id": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "modules": [],
+    "seed": 3735928559,
+    "visited": [
+      "00000000-0000-4000-8000-000000000002"
+    ]
+  }
+}

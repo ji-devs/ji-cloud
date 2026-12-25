@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 20px) min-content minmax(0, 30px) min-content;
+  }
+}
+
+.input {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  font: inherit;
+}
+.input:focus {
+  outline: 0;
+}
+.hours {
+  text-align: right;
+}
+.minutes {
+  text-align: left;
+}
+.input::-webkit-outer-spin-button,
+.input::-webkit-inner-spin-button {
+  appearance: none;
+}

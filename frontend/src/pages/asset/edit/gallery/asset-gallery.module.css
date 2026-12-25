@@ -1,0 +1,106 @@
+@layer host, slotted;
+
+/* elements/src/entry/asset/gallery/gallery.ts */
+
+@layer host {
+    .host {
+        display: grid;
+        min-height: 100dvh;
+        grid-template-rows: auto 1fr;
+    }
+}
+
+.widthHolder {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.topSection {
+    background-color: var(--light-blue-6);
+    display: grid;
+}
+
+.topSection .widthHolder {
+    grid-row: 1;
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    align-items: center;
+    padding: 60px 40px 20px 40px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.title {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--main-yellow);
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.titleIcon {
+    max-height: 70px;
+    max-width: 70px;
+}
+
+/* The background image is set inline: its URL depends on the build target. */
+.bottomSection {
+    grid-column: 1 / -1;
+    background-size: 100%;
+}
+
+.bottomSection .widthHolder {
+    padding: 40px;
+    display: grid;
+    row-gap: 48px;
+}
+
+.recentTopLine {
+    display: grid;
+    grid-template-columns: auto auto 224px;
+    column-gap: 32px;
+    align-items: center;
+}
+
+.recentItems {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 216px);
+    gap: 34px;
+    justify-content: space-between;
+}
+
+.loadMore {
+    display: grid;
+    grid-template-columns: auto;
+    justify-content: center;
+}
+
+@layer slotted {
+    .topSection > [data-slot="back"] {
+        grid-row: 1;
+        grid-column: 1;
+        margin: 40px;
+        place-self: start;
+        z-index: 1;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--light-blue-3);
+        text-decoration: none;
+        display: flex;
+        column-gap: 8px;
+    }
+
+    .recentTopLine > [data-slot="filters"] {
+        justify-self: end;
+        min-width: 300px;
+        --background-color: #ffffff;
+    }
+
+    .recentItems > a[data-slot="recent-items"] {
+        text-decoration: none;
+        color: inherit;
+    }
+}

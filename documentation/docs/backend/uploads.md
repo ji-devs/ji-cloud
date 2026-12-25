@@ -17,17 +17,17 @@ Users upload images, audio, animations and PDFs to the API, which processes them
 Students in KidZone have their own routes (`backend/api/src/http/endpoints/student_picture.rs`), because a teacher's uploads are reused across that teacher's JIGs and a student's must not be.
 
 - `POST /v1/kids/pictures` takes files up to 10 MB. The student's browser first shrinks the picture and turns it the right way up, because the API ignores a photo's rotation note. The API draws every picture again as PNG, which also removes the place and time a phone stores in photos.
-- `POST /v1/kids/recordings` takes MP3 files up to 3 MB. The studio records them in the browser with `vmsg`, for a minute at most. Its encoder, `frontend/apps/static/vmsg.wasm`, comes from Jigzi's own file server and must match the `vmsg` version in `frontend/apps/package.json`. The teachers' recorder uses the same file.
+- `POST /v1/kids/recordings` takes MP3 files up to 3 MB. The studio records them in the browser with `vmsg`, for a minute at most. Its encoder, `static/vmsg.wasm`, comes from Jigzi's own file server. The build copies it out of the same `vmsg` package, so the two always match. The teachers' recorder uses the same file.
 - `student_media` records which student a file belongs to, and which JIG uses it. Saving a JIG that names another student's file is refused.
 - Files are deleted when their JIG, student or class is. The `media-clean` job deletes those that weren't used in a JIG within a day.
-- A teacher's recorded instructions for a JIG they give to a class (`class_given_jig.instructions_audio`) are an ordinary teacher's upload, not one of these.
 - Until then, anyone who has a file's address can open it, as with every upload. The address contains a random id and is only given to people who can open the JIG.
+- A teacher's recorded instructions for a JIG they give to a class (`class_given_jig.instructions_audio`) are an ordinary teacher's upload, not one of these.
 
 ## Where it is in the code
 
 | | |
 |---|---|
-| Frontend | `upload_user_image` in `frontend/apps/crates/components/src/image/upload.rs`; `api_upload_file_with_auth_abortable` in `frontend/apps/crates/utils/src/fetch.rs` |
+| Frontend | `uploadUserImage` in `frontend/src/lib/image-upload.ts`; `uploadFileWithAuthAbortable` in `frontend/src/contract/client.ts` |
 | API | `backend/api/src/http/endpoints/image/user.rs`, `backend/api/src/service/upload.rs`, `backend/api/src/image_ops.rs` |
 | Limits | `backend/ji_core/src/config.rs` |
 | Storage paths | `media_key` in `shared/rust/src/media.rs` |

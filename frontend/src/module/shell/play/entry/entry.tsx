@@ -1,0 +1,251 @@
+// The page of a module player, from the empty shell to the end of the play, and the messages to and from the frame
+// around it.
+//
+// Owns: render_page_body, render_iframe_wait_raw and render_player (components/src/module/_common/play/entry/dom.rs).
+// External contract: the messages and their order. On mount: the ready message (IframeInit with no data) to the JIG
+// player, ModuleAssist with nothing, and once playback starts Start, then ModuleAssist with the instructions. The
+// editor's preview gets one ready message and answers with the module data.
+// Consumers: kind/router.tsx. Cases: entry.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { createSignal, Match, Show, Switch, untrack } from "solid-js";
+import type { ModuleAssist, ModuleAssistUi, ModuleConfig, ModuleToJigPlayerMessage, WasmForm, WasmModuleAssist } from "../../../../contract/index";
+import { audioMixer } from "../../../../lib/audio";
+import { unwrapOkJi } from "../../../../lib/crash";
+import { postReadyToPlayer, postToJigPlayer, readIframeMessage } from "../../../../lib/iframe";
+import { isMoveKey, keyEventFromDom } from "../../../../lib/keyboard";
+import { onCapture, onWindowCapture } from "../../../../lib/listen";
+import { moduleAssistHasContent } from "../../../../lib/module-body/body";
+import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../lib/routed";
+import { isScreenshotUrl } from "../../../../lib/screenshot";
+import { setResizeInfo } from "../../../../lib/stage";
+import { ModulePageIframe } from "../../../../ui/module-page-iframe/module-page-iframe";
+import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
+import { logInfo } from "../log";
+import { Ending } from "./ending/ending";
+import styles from "./entry.module.css";
+import { LoadingBlock } from "./loading/loading";
+import { ModulePlayButton } from "./module-play-button";
+import { ModulePreload } from "./module-preload";
+import { DEFAULT_MODULE_CONFIG, setPlayPhase, startPlayback, type GenericState, type ModuleEnding, type PlayBase, type PlayKind, type Ready } from "./state";
+
+const LOG_OTHER_MESSAGE = "hmmm got other iframe message...";
+
+export interface PageBodyProps<RawData, Mode, Step, Base extends PlayBase> {
+  /** Read once. */
+  readonly state: GenericState<RawData, Mode, Step, Base>;
+}
+
+export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: PageBodyProps<RawData, Mode, Step, Base>): JSX.Element {
+  const { kind, opts, phase } = untrack(() => props.state);
+  const waiting = () => {
+    const now = phase.signal();
+    return now.kind === "WaitingIframeRaw" ? now : undefined;
+  };
+  const ready = () => {
+    const now = phase.signal();
+    return now.kind === "Ready" ? now.ready : undefined;
+  };
+
+  // Legacy behavior: components/src/module/_common/play/entry/dom.rs:35-45 (PB-Q-shared-board-126): arrow keys go to
+  // the parent window whether or not a JIG player is there, while the module loads too.
+  onWindowCapture("keyup", (event) => {
+    const keyEvent = keyEventFromDom(event);
+    if (isMoveKey(keyEvent.key)) postToJigPlayer({ KeyEvent: keyEvent });
+  });
+
+  return (
+    <Switch
+      fallback={
+        // Legacy behavior: components/src/module/_common/play/entry/dom.rs:28 (PB-AUD-009): the page kind of the
+        // loading screen has no element in the players, so its shell is an unstyled inline element.
+        <span>
+          <Show when={waiting()} fallback={<LoadingBlock />}>
+            {(now) => <IframeWaitRaw decodeRaw={kind.decodeRaw} onRaw={now().onRaw} />}
+          </Show>
+          <OverlayContainer host={{ "data-slot": "overlay" }} />
+        </span>
+      }
+    >
+      <Match when={ready()}>
+        {(now) => <PlayerPage kind={kind} ready={now()} skipPlay={opts.skipPlay === true} />}
+      </Match>
+    </Switch>
+  );
+}
+
+interface IframeWaitRawProps<RawData> {
+  readonly decodeRaw: PlayKind<RawData, never, never, PlayBase>["decodeRaw"];
+  readonly onRaw: (raw: RawData) => void;
+}
+
+/** Shows nothing while the frame waits for the module data from its parent. */
+function IframeWaitRaw<RawData>(props: IframeWaitRawProps<RawData>): JSX.Element {
+  onWindowCapture("message", (event: MessageEvent<unknown>) => {
+    const message = event.data;
+    // Any other message, the parent's audio answers included, is ignored.
+    const raw = typeof message === "object" && message !== null ? props.decodeRaw(Reflect.get(message, "data")) : undefined;
+    if (raw?.ok !== true) {
+      logInfo(LOG_OTHER_MESSAGE);
+      return;
+    }
+    logInfo("got iframe data!");
+    props.onRaw(raw.value);
+  });
+  routedOnSettled(() => {
+    unwrapOkJi(postReadyToPlayer());
+  });
+  return <span />;
+}
+
+interface PlayerPageProps<RawData, Mode, Step, Base extends PlayBase> {
+  readonly kind: PlayKind<RawData, Mode, Step, Base>;
+  readonly ready: Ready<Base>;
+  readonly skipPlay: boolean;
+}
+
+function PlayerPage<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPageProps<RawData, Mode, Step, Base>): JSX.Element {
+  const [hasResizedOnce, setHasResizedOnce] = createSignal(false);
+  const canRender = routedMemo(() => {
+    if (!hasResizedOnce()) return false;
+    props.kind.checkRender?.(props.ready.base);
+    return true;
+  });
+  return (
+    <ModulePageIframe
+      host={{ "data-testid": "player.modulePage" }}
+      legacy={props.kind.body.isLegacy}
+      onModuleResize={(info) => {
+        setResizeInfo(info);
+        setHasResizedOnce(true);
+      }}
+      main={
+        <Show when={emitted(canRender)}>
+          <Player kind={props.kind} ready={props.ready} skipPlay={props.skipPlay} />
+        </Show>
+      }
+      overlay={<OverlayContainer host={{ "data-slot": "overlay" }} />}
+    />
+  );
+}
+
+/** The module and the messages of its play (render_player). */
+function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPageProps<RawData, Mode, Step, Base>): JSX.Element {
+  const { View, base, jigPlayer, skipPlay } = untrack(() => ({ View: props.kind.View, ...props.ready, skipPlay: props.skipPlay }));
+
+  if (jigPlayer) {
+    onWindowCapture("message", (event) => {
+      const message = readIframeMessage("module-player-action", event);
+      if (message === undefined) {
+        logInfo(LOG_OTHER_MESSAGE);
+        // Legacy behavior: components/src/module/_common/play/entry/dom.rs:162-167 (PB-Q-memory-19): the module keeps
+        // running when the player's time is up.
+      } else if (message === "Play" || message === "Pause" || message === "TimerDone") {
+        return;
+      } else if (typeof message === "object" && "ModuleAssistDone" in message) {
+        // The instructions are done: the play begins. Later assistance is the kind's own.
+        if (base.playPhase.get() === "PreStart") setPlayPhase(base.playPhase, "Playing");
+        else base.handleModuleAssistEnded?.(message.ModuleAssistDone);
+      } else {
+        base.handleNavigation?.(message);
+      }
+    });
+    // The ready message goes out first (after_inserted), then what the effects below post: effects apply in the order
+    // they are made, and before any onSettled when the player is made by a later update than the page's first.
+    routedEffect(
+      () => undefined,
+      () => {
+        unwrapOkJi(postReadyToPlayer());
+      },
+    );
+  }
+
+  // Legacy behavior: components/src/module/_common/play/entry/dom.rs:153-156 (PB-Q-memory-17, PB-Q-shared-board-118):
+  // the message goes out once at mount without any feedback, for kinds that have none too.
+  routedEffect(
+    () => base.feedback?.signal() ?? null,
+    (feedback) => {
+      postToJigPlayer(moduleAssistMessage(feedback, "Feedback"));
+    },
+  );
+
+  return (
+    <span class={styles["contents"]} data-slot="main">
+      <View base={base} />
+      {/* Legacy behavior: components/src/module/_common/play/entry/dom.rs:199 (PB-Q-base-19): a page that is being
+          photographed never starts, so it posts no Start. */}
+      <Show when={!isScreenshotUrl()}>
+        <PhaseLayer base={base} jigPlayer={jigPlayer} skipPlay={skipPlay} />
+      </Show>
+    </span>
+  );
+}
+
+interface PhaseLayerProps {
+  readonly base: PlayBase;
+  readonly jigPlayer: boolean;
+  readonly skipPlay: boolean;
+}
+
+/** What each phase shows over the module, and the Start of the play. */
+function PhaseLayer(props: PhaseLayerProps): JSX.Element {
+  const { base, jigPlayer, skipPlay } = untrack(() => ({ ...props }));
+  // The instructions as they were when the player was made (dom.rs:145).
+  const moduleAssist = base.getModuleAssist?.() ?? null;
+
+  routedEffect(
+    () => base.playPhase.signal(),
+    (phase) => {
+      // Legacy behavior: components/src/module/_common/play/entry/dom.rs:220-240 (PB-Q-base-21, PB-Q-memory-18,
+      // PB-Q-shared-board-102): without a JIG player the module stays in PreStart unless the kind moves on itself.
+      if (phase !== "PreStart" || !jigPlayer) return;
+      unwrapOkJi(postToJigPlayer({ Start: [moduleConfigMessage(base.getModuleConfig?.() ?? DEFAULT_MODULE_CONFIG), base.stableModuleId] }));
+      if (moduleAssist !== null && moduleAssistHasContent(moduleAssist)) postToJigPlayer(moduleAssistMessage(moduleAssist, "Instructions"));
+      else setPlayPhase(base.playPhase, "Playing");
+    },
+  );
+
+  const ending = (): { readonly Ending: ModuleEnding | null } | undefined => {
+    const phase = base.playPhase.signal();
+    return typeof phase === "object" ? phase : undefined;
+  };
+  return (
+    <Switch>
+      <Match when={base.playPhase.signal() === "Preload"}>
+        <ModulePreload />
+      </Match>
+      <Match when={base.playPhase.signal() === "Init"}>
+        <PlayButtonLayer base={base} skipPlay={skipPlay} />
+      </Match>
+      <Match when={ending()} keyed>
+        {(phase) => <Ending kind={phase.Ending} />}
+      </Match>
+    </Switch>
+  );
+}
+
+function PlayButtonLayer(props: { readonly base: PlayBase; readonly skipPlay: boolean }): JSX.Element {
+  const canStart = (): boolean => untrack(() => audioMixer.contextAvailable() || props.skipPlay);
+  routedOnSettled(() => {
+    // Legacy behavior: components/src/module/_common/play/entry/dom.rs:212-216 (PB-Q-base-24): only an answer that is
+    // already here starts the module; one that comes later leaves the button.
+    if (canStart()) startPlayback(props.base);
+  });
+  // The old <module-play-button> of a module that starts at once was gone before it rendered: its icons are not loaded.
+  if (canStart()) return null;
+  return <ModulePlayButton host={{ ref: onCapture("click", () => startPlayback(props.base)) }} />;
+}
+
+/** ModuleConfig as the wasm build writes it. */
+function moduleConfigMessage(config: ModuleConfig): WasmForm<ModuleConfig> {
+  return { navigation_handler: config.navigation_handler, timer: config.timer ?? undefined };
+}
+
+function moduleAssistMessage(assist: ModuleAssist | ModuleAssistUi | null, type: "Instructions" | "Feedback"): ModuleToJigPlayerMessage {
+  if (assist === null) return { ModuleAssist: undefined };
+  const value: WasmModuleAssist = {
+    text: assist.text ?? undefined,
+    audio: assist.audio ?? undefined,
+    always_show: "always_show" in assist ? assist.always_show : false,
+  };
+  return { ModuleAssist: [value, type] };
+}

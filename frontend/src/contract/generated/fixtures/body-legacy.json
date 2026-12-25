@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "legacy": {
+      "game_id": "web-stories-1",
+      "slide_id": "0"
+    }
+  }
+}

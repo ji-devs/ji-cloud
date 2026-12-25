@@ -1,0 +1,53 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+  }
+}
+
+.button {
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+}
+
+.speaker {
+  width: 75rem;
+  height: 75rem;
+  border-radius: 50%;
+  border: 0;
+  background: #2565d5;
+  color: white;
+  display: grid;
+  place-content: center;
+}
+
+.hint {
+  height: 75rem;
+  padding: 0 29rem;
+  border-radius: 37rem;
+  border: 3rem solid #2565d5;
+  background: white;
+  color: #2565d5;
+  font-size: 21rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 11rem;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.speaker .icon {
+  width: 35rem;
+  height: 35rem;
+}

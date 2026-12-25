@@ -17,6 +17,7 @@ make_path_parts!(PublicUserGetPath => "/v1/user/{}/public" => UserId);
 
 /// A lite profile for other Users to view
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PublicUser {
     /// User Id
@@ -40,6 +41,7 @@ pub struct PublicUser {
     /// Bio of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub bio: Option<String>, // only here if bio_public is true
 
     /// Badge associated with User
@@ -49,26 +51,31 @@ pub struct PublicUser {
     /// Language spoken of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub languages_spoken: Option<Vec<String>>, // only here if languages_spoken_public is true
 
     /// Organization of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub organization: Option<String>, // only here if organization_public is true
 
     /// Persona of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub persona: Option<Vec<String>>, // only here if persona_public is true
 
     /// Country of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub country_short: Option<String>, // only here if country_public is true
 
     /// Country of User
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub country_long: Option<String>, // only here if country_public is true
 
     /// Circles associated with User
@@ -100,11 +107,14 @@ make_path_parts!(PublicUserBrowsePath => "/v1/user/public/browse");
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "PublicUserUserBrowseQuery"))]
 #[serde(rename_all = "camelCase")]
 pub struct UserBrowseQuery {
     /// The page number
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
@@ -115,11 +125,13 @@ pub struct UserBrowseQuery {
     #[serde(serialize_with = "csv_encode_uuids")]
     #[serde(deserialize_with = "from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub circles: Vec<CircleId>,
 
     /// Order by sort
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub order_by: Option<OrderBy>,
 
     /// Optional filter for user badges
@@ -128,11 +140,13 @@ pub struct UserBrowseQuery {
     #[serde(serialize_with = "to_csv")]
     #[serde(deserialize_with = "from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub badge: Vec<UserBadge>,
 }
 
 /// A lite profile for other Users to view
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserResponse {
     /// User Id
@@ -147,6 +161,7 @@ make_path_parts!(PublicUserSearchPath => "/v1/user/public");
 
 /// Query for [`Browse`](crate::api::endpoints::user::Search).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SearchPublicUserQuery {
     /// The query string.
@@ -157,51 +172,61 @@ pub struct SearchPublicUserQuery {
     /// The page number of the Circles to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally filter by User's Id
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub user_id: Option<UserOrMe>,
 
     /// Optionally filter by the user's username
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub username: Option<String>,
 
     /// Optionally filter by the user's name
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub name: Option<String>,
 
     /// Optionally filter by the user's spoken language(s)
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub languages_spoken: Option<Vec<String>>,
 
     /// Optionally filter by the user's organization
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub organization: Option<String>,
 
     /// Optionally filter by the user's persona(s)
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub persona: Option<Vec<String>>,
 
     /// Optionally filter by the user's bio
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub bio: Option<String>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// A lite profile for other Users to view
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SearchPublicUserResponse {
     /// User Id
@@ -216,16 +241,19 @@ make_path_parts!(BrowsePublicUserJigsPath => "/v1/user/{}/public/jig/browse" => 
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::BrowseUserJigs).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserJigsQuery {
     /// The page number of the User Jigs to fetch.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
@@ -233,21 +261,25 @@ make_path_parts!(BrowsePublicUserResourcesPath => "/v1/user/{}/public/resource/b
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::BrowseUserResources).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserResourcesQuery {
     /// The page number of the User Resources to fetch.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// Response for Browsing a User's Additional Resources
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserResourcesResponse {
     /// The Additional Resources returned
@@ -264,16 +296,19 @@ make_path_parts!(BrowsePublicUserPlaylistsPath => "/v1/user/{}/public/playlist/b
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::BrowseUserPlaylists).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserPlaylistsQuery {
     /// The page number of the User Playlists to fetch.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
@@ -281,21 +316,25 @@ make_path_parts!(BrowsePublicUserFollowersPath => "/v1/user/{}/public/follower/b
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::BrowseFollowers).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserFollowersQuery {
     /// The page number of the User Followers to fetch.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// Browse User's followers
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserFollowersResponse {
     /// The follower profiles returned
@@ -312,21 +351,25 @@ make_path_parts!(BrowsePublicUserFollowingPath => "/v1/user/{}/public/following/
 
 /// Query for [`Browse`](crate::api::endpoints::user::public_user::BrowseFollowing).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserFollowingsQuery {
     /// The page number of the Public User Followers to fetch.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// Browse User's followings
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct BrowsePublicUserFollowingResponse {
     /// The Public User Profiles of followings
@@ -345,6 +388,7 @@ make_path_parts!(PublicUserUnfollowPath => "/v1/user/{}/unfollow" => UserId);
 
 /// Sort browse results by timestamp
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug, Display)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PublicUserOrderBy"))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]

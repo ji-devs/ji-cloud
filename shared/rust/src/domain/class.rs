@@ -51,6 +51,7 @@ pub const STUDENT_MODULES: [ModuleKind; 10] = [
 
 /// The code students type at `/kids` to find their class. Always shown as six digits.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[cfg_attr(feature = "backend", sqlx(transparent))]
 pub struct ClassCode(pub i32);
@@ -63,6 +64,7 @@ impl fmt::Display for ClassCode {
 
 /// How old the students in a class are.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
@@ -203,6 +205,7 @@ pub fn display_names(names: &[String]) -> Vec<String> {
 
 /// One class in the teacher's list.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassSummary {
     /// The class's id
@@ -223,6 +226,7 @@ pub struct ClassSummary {
 
 /// A class with its students. Only its teacher ever gets this: it holds passwords.
 #[derive(Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Class {
     /// The class itself
@@ -237,6 +241,7 @@ pub struct Class {
 /// A student, as their teacher sees them.
 // No `Debug`: the password and card token must not end up in a log line.
 #[derive(Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Student {
     /// The student's id
@@ -253,6 +258,7 @@ pub struct Student {
 
 /// List the signed-in teacher's classes.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassListResponse {
     /// Newest first, archived ones included
@@ -261,6 +267,7 @@ pub struct ClassListResponse {
 
 /// Create a class.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassCreateRequest {
     /// Its name
@@ -276,6 +283,7 @@ pub struct ClassCreateRequest {
 
 /// Change a class. Missing fields stay as they are.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassUpdateRequest {
     /// New name
@@ -291,6 +299,7 @@ pub struct ClassUpdateRequest {
 
 /// Add students to the end of a class.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentsAddRequest {
     /// Full names, in card order
@@ -299,6 +308,7 @@ pub struct StudentsAddRequest {
 
 /// Rename a student.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentUpdateRequest {
     /// New full name
@@ -307,6 +317,7 @@ pub struct StudentUpdateRequest {
 
 /// Let a teacher use ClassMate before it opens to everyone, or stop them.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassEarlyAccessRequest {
     /// Whether the teacher can use ClassMate
@@ -335,6 +346,7 @@ pub const MAX_INSTRUCTIONS_CHARS: usize = 400;
 
 /// A JIG the teacher gave to a class.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GivenJig {
     /// The ID of this giving, not of the JIG
@@ -358,6 +370,7 @@ pub struct GivenJig {
 
 /// Enough of a JIG to show its picture.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GivenJigPreview {
     /// The JIG's ID
@@ -370,6 +383,7 @@ make_path_parts!(ClassGivenListPath => "/v1/class/{}/given" => ClassId);
 
 /// The JIGs given to a class, newest first.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GivenJigListResponse {
     /// The JIGs
@@ -380,6 +394,7 @@ make_path_parts!(ClassGivePath => "/v1/class/{}/given" => ClassId);
 
 /// Request to give a JIG to a class.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GiveJigRequest {
     /// The teacher's own published JIG, or any public one
@@ -390,6 +405,7 @@ make_path_parts!(ClassGivenUpdatePath => "/v1/class/{}/given/{}" => ClassId, Giv
 
 /// Request to change the instructions for a given JIG.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GivenJigUpdateRequest {
     /// The new instructions, up to [`MAX_INSTRUCTIONS_CHARS`]. Empty removes them.

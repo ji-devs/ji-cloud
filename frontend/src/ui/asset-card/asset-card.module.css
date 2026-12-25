@@ -1,0 +1,209 @@
+@layer host, slotted;
+
+/* elements/src/core/asset/asset-card.ts */
+
+@layer host {
+    .host {
+        display: grid;
+        background-color: white;
+        width: 280px;
+        height: 246px;
+        grid-template-rows: auto 0px 1fr;
+        position: relative;
+        /* Prevents clickable elements on the front from being clicked when the card is flipped in Chrome */
+        backface-visibility: hidden;
+    }
+
+    .host:not([data-borderless]) {
+        border-radius: 20px;
+        box-shadow: 2px 3px 10px 0 rgba(215, 215, 215, 0.5);
+    }
+
+    .host[data-dense] {
+        width: 216px;
+    }
+
+    .host[data-show-bottom-indicator] {
+        height: 278px;
+        grid-template-rows: auto 0px 1fr 32px;
+    }
+}
+
+/* Stands for the <slot name="menu"> that carries the menu's click and pointerdown handlers. */
+.slotMenu {
+    display: contents;
+}
+
+@layer slotted {
+    .slotMenu > [data-slot="menu"] {
+        grid-row: 1;
+        grid-column: 1;
+        justify-self: end;
+        align-self: start;
+        margin: 8px;
+        border-radius: 50%;
+        z-index: 1;
+    }
+
+    .host > [data-slot="image"] {
+        grid-row: 1;
+        grid-column: 1;
+        aspect-ratio: 16 / 9;
+    }
+
+    .host:not([data-borderless]) > [data-slot="image"] {
+        border-radius: 20px 20px 0 0;
+    }
+}
+
+.middle {
+    height: 30px;
+    translate: 0 -50%;
+    display: grid;
+    grid-template-columns: 30px auto 30px;
+    column-gap: 8px;
+    justify-content: center;
+}
+
+.host[data-kind="jig"] .middle {
+    /* jig doesn't have a middle indicator */
+    grid-template-columns: 30px;
+}
+
+.host[data-kind="jig"][data-has-middle-indicator] .middle {
+    /* except a badge, e.g. "ASSESS & REVIEW" on the post-publish screen */
+    grid-template-columns: 30px auto 30px;
+}
+
+@layer slotted {
+    .middle > [data-slot="middle-indicator"] {
+        grid-column: 2;
+        box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+        background-color: #fee13c;
+        border-radius: 15px;
+        font-size: 12px;
+        font-weight: bold;
+        text-align: center;
+        color: var(--dark-gray-5);
+        padding: 0 8px;
+        line-height: 30px;
+    }
+}
+
+.whiteSection {
+    padding: 6px;
+    line-height: 1em;
+    display: grid;
+    align-content: space-between;
+}
+
+.host[data-has-middle-indicator] .whiteSection {
+    /* add top padding when middle-indicator is present */
+    padding-top: 16px;
+}
+
+.name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #555;
+    text-align: center;
+    margin: 0;
+
+    /* max 2 lines */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playedLiked {
+    font-size: 13px;
+    color: var(--dark-gray-5);
+    display: flex;
+    justify-content: center;
+    column-gap: 8px;
+}
+
+.playedLiked .count {
+    font-weight: 800;
+}
+
+.playedLiked .playedLikedDivider {
+    width: 2px;
+    height: 16px;
+    background-color: var(--dark-gray-5);
+}
+
+.agesLanguage {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+}
+
+.language {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--dark-gray-3);
+    grid-column: 2;
+}
+
+.bottomIndicator {
+    display: none;
+}
+
+.host[data-show-bottom-indicator] .bottomIndicator {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: 18px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.host[data-show-bottom-indicator]:not([data-borderless]) .bottomIndicator {
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+}
+
+@layer slotted {
+    .bottomIndicator > [data-slot="bottom-indicator"] {
+        color: var(--dark-gray-5);
+        text-decoration: none;
+    }
+
+    .bottomIndicator > .share[data-slot="bottom-indicator"] {
+        aspect-ratio: 1 / 1;
+        display: inline-grid;
+        place-content: center;
+        width: 30px;
+        border-radius: 50%;
+    }
+
+    .bottomIndicator > .share[data-slot="bottom-indicator"]:hover {
+        background-color: #00000020;
+    }
+}
+
+.premium {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    width: 100%;
+    top: -26px;
+    pointer-events: none;
+}
+
+/* Legacy behavior: a course has no tint (asset-card.ts:187-195, PB-Q-_shared-chrome-36). */
+.host[data-kind="jig"] .bottomIndicator {
+    background-color: #fff6d9;
+}
+
+.host[data-kind="resource"] .bottomIndicator {
+    background-color: #e3f5fd;
+}
+
+.host[data-kind="playlist"] .bottomIndicator {
+    background-color: #e9fae5;
+}

@@ -16,6 +16,7 @@ make_path_parts!(SuggestWordsPath => "/v1/word-puzzles/suggest-words");
 
 /// Request for suggested words.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestWordsRequest {
     /// The topic, at most 60 characters
     pub topic: String,
@@ -32,6 +33,7 @@ pub struct SuggestWordsRequest {
 
 /// Suggested words.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestWordsResponse {
     /// The words, valid and without duplicates; possibly fewer than asked for
     pub words: Vec<String>,
@@ -41,6 +43,7 @@ make_path_parts!(SuggestCluesPath => "/v1/word-puzzles/suggest-clues");
 
 /// Request for suggested crossword clues.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestCluesRequest {
     /// The topic, at most 60 characters
     pub topic: String,
@@ -54,6 +57,7 @@ pub struct SuggestCluesRequest {
 
 /// A suggested clue.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestedClue {
     /// The word, as sent
     pub word: String,
@@ -63,6 +67,7 @@ pub struct SuggestedClue {
 
 /// Suggested crossword clues.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestCluesResponse {
     /// One clue per word that got one
     pub clues: Vec<SuggestedClue>,

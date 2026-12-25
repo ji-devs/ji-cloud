@@ -1,0 +1,38 @@
+.title {
+  margin: 20px 0 10px;
+  font-size: 18px;
+  color: var(--dark-gray-6);
+}
+.table {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(200px, 3fr) minmax(120px, 1fr) auto auto;
+  background-color: #ffffff;
+  border-radius: 8px;
+  --border: solid 1px #00000010;
+  border: var(--border);
+  color: #00000080;
+}
+.header,
+.question {
+  display: contents;
+}
+.cell {
+  box-sizing: border-box;
+  border-bottom: var(--border);
+  padding: 10px;
+}
+.header .cell {
+  font-size: 12px;
+  text-align: center;
+}
+.question .cell {
+  font-size: 14px;
+  text-align: start;
+}
+.question .cell.number {
+  text-align: center;
+}
+.cell.divided {
+  border-left: var(--border);
+}

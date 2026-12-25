@@ -1,0 +1,45 @@
+/* components/src/editable_profile_image/styles.css */
+.image {
+  height: auto;
+  width: auto;
+  border-radius: 50%;
+  grid-row: 1;
+  grid-column: 1;
+}
+.edit {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: end;
+  align-self: start;
+  min-width: 30px;
+  min-height: 30px;
+}
+.popup {
+  display: grid;
+  max-width: 400px;
+  width: 90vw;
+  border-radius: 16px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+}
+.close {
+  justify-self: end;
+  font-size: 18px;
+}
+.body {
+  padding: 30px;
+  display: grid;
+  row-gap: 20px;
+}
+.hasImage {
+  display: grid;
+  justify-content: center;
+  row-gap: 10px;
+}
+.picture {
+  height: 120px;
+  width: 120px;
+  border-radius: 50%;
+}
+.delete {
+  justify-self: center;
+}

@@ -1,0 +1,84 @@
+// The login page, at /user/login and /user/no-auth: email and password, Google, the password reset dialog, and the
+// way to registration (frontend/apps/crates/entry/user/src/login/dom.rs).
+// Consumers: pages/user/router.tsx.
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import type { LoginQuery } from "../../../contract/index";
+import { onCapture } from "../../../lib/listen";
+import { routedOnCleanup } from "../../../lib/routed";
+import { ButtonRect } from "../../../ui/button-rect/button-rect";
+import { ButtonRectIcon } from "../../../ui/button-rect-icon/button-rect-icon";
+import { InputPassword } from "../../../ui/input-password/input-password";
+import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
+import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
+import { ButtonGoogle } from "../button-google";
+import { STR_CONTINUE, STR_EMAIL_LABEL, STR_PASSWORD_FORGOTTEN, STR_PASSWORD_LABEL, STR_PASSWORD_PLACEHOLDER, STR_REGISTER } from "../strings";
+import { goRegister, signinEmail, signinGoogle } from "./actions";
+import { SendResetLink } from "./send-reset-link/send-reset-link";
+import { createLoginState, showEmailError } from "./state";
+import { UserLogin } from "./user-login";
+
+const STR_GOOGLE_LABEL = "Log in with Google";
+const STR_BASIC_TRIED_OAUTH = "Looks like you didn't sign up with Google, try logging in with a password";
+
+export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: LoginQuery["basic_tried_oauth"] }): JSX.Element {
+  const state = createLoginState({ basic_tried_oauth: props.basicTriedOauth });
+  // The email task holds the page's state and outlives it; Google's does not (login/actions.rs:9-47).
+  routedOnCleanup(() => {
+    if (state.endsWithPage.get()) state.loader.cancel();
+  });
+  return (
+    <span>
+      {/* The callback's parameter is what makes <Show> build a new dialog for each new object. */}
+      <Show when={state.resetPasswordPopup.signal()} keyed>
+        {(_popup) => <SendResetLink onClose={() => state.resetPasswordPopup.set(null)} />}
+      </Show>
+      <WindowLoaderBlock visible={state.loader.isLoading()} />
+      <UserLogin
+        alert={state.basicTriedOauth ? <p data-slot="alert">{STR_BASIC_TRIED_OAUTH}</p> : null}
+        email={
+          <InputWrapper
+            label={STR_EMAIL_LABEL}
+            hint={showEmailError(state) ?? undefined}
+            error={showEmailError(state) !== null}
+            host={{ "data-slot": "email" }}
+          >
+            <input
+              type="email"
+              autocomplete="email"
+              data-testid="login.email"
+              ref={(element) => onCapture("input", () => state.email.updateValue(element.value))(element)}
+            />
+          </InputWrapper>
+        }
+        password={
+          <InputPassword
+            label={STR_PASSWORD_LABEL}
+            placeholder={STR_PASSWORD_PLACEHOLDER}
+            hint={state.passwordError.signal() ?? undefined}
+            error={state.passwordError.signal() !== null}
+            onInput={({ value }) => state.password.set(value)}
+            testId="login.password"
+            host={{ "data-slot": "password" }}
+          />
+        }
+        google={<ButtonGoogle label={STR_GOOGLE_LABEL} host={{ "data-slot": "google", ref: onCapture("click", () => signinGoogle(state)) }} />}
+        passwordForgot={
+          <ButtonRect kind="text" color="blue" host={{ "data-slot": "password-forgot", ref: onCapture("click", () => state.resetPasswordPopup.set({ open: true })) }}>
+            {STR_PASSWORD_FORGOTTEN}
+          </ButtonRect>
+        }
+        submit={
+          <ButtonRectIcon color="red" size="regular" iconAfter="arrow" testId="login.submit" host={{ "data-slot": "submit", ref: onCapture("click", () => signinEmail(state)) }}>
+            {STR_CONTINUE}
+          </ButtonRectIcon>
+        }
+        register={
+          <ButtonRect kind="text" color="blue" host={{ "data-slot": "register", ref: onCapture("click", goRegister) }}>
+            {STR_REGISTER}
+          </ButtonRect>
+        }
+      />
+    </span>
+  );
+}

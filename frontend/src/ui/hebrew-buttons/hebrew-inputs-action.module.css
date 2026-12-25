@@ -1,0 +1,20 @@
+@layer host, slotted;
+
+.button {
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  height: 34px;
+}
+.img {
+  display: none;
+  height: 20px;
+}
+.host:not([data-active]):not(:hover) .default,
+.host:not([data-active]):hover .hover,
+.host[data-active] .active {
+  display: block;
+}

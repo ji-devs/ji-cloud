@@ -1,0 +1,148 @@
+// The settings page's state (frontend/apps/crates/entry/user/src/settings/state.rs).
+//
+// The unused is_trial of the plan and the cancellation of a subscription have no counterpart: nothing shows or sends them
+// (plan_info.rs:104-134, elements/src/entry/user/profile/landing.ts:425-433, PB-Q-user-account-12, -13).
+import type {
+  Account,
+  AffiliationId,
+  AgeRangeId,
+  AppliedCoupon,
+  ImageId,
+  MetadataResponse,
+  PatchProfileRequest,
+  PaymentMethodType,
+  SubjectId,
+  SubscriptionStatus,
+  UserProfile,
+} from "../../../contract/index";
+import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
+import { createMutable, type Mutable } from "../../../lib/mutable";
+
+export interface PlanInfo {
+  readonly owner: "individual" | "school";
+  readonly status: SubscriptionStatus;
+  readonly autoRenew: boolean;
+  /** Of the free trial; an active trial cannot be paused. */
+  readonly isTrial: boolean;
+  readonly paymentMethodType: PaymentMethodType | null;
+  /** In cents. */
+  readonly price: number;
+  readonly coupon: AppliedCoupon | null;
+  readonly currentPeriodEnd: string;
+}
+
+/** Null without a subscription, or for a member who may not see the school's account (the TryFrom of actions.rs). */
+export function planInfoOf(account: Account | null, owner: PlanInfo["owner"]): PlanInfo | null {
+  const subscription = account?.subscription;
+  if (subscription == null) return null;
+  return {
+    owner,
+    status: subscription.status,
+    autoRenew: subscription.auto_renew,
+    isTrial: subscription.is_trial,
+    paymentMethodType: account?.payment_method?.payment_method_type ?? null,
+    price: subscription.price,
+    coupon: subscription.applied_coupon,
+    currentPeriodEnd: subscription.current_period_end,
+  };
+}
+
+export interface SettingsUser {
+  readonly username: Mutable<string>;
+  readonly email: Mutable<string>;
+  readonly isOauth: Mutable<boolean>;
+  readonly givenName: Mutable<string>;
+  readonly familyName: Mutable<string>;
+  readonly profileImage: Mutable<ImageId | null>;
+  readonly languageApp: Mutable<string>;
+  readonly languageEmails: Mutable<string>;
+  readonly location: Mutable<unknown>;
+  readonly organization: Mutable<string | null>;
+  readonly subjects: Mutable<readonly SubjectId[]>;
+  readonly ageRanges: Mutable<readonly AgeRangeId[]>;
+  readonly affiliations: Mutable<readonly AffiliationId[]>;
+  readonly persona: Mutable<readonly string[]>;
+}
+
+export type ActivePopup = "affiliations" | "subjects" | "ageRanges";
+export type ResetPasswordStatus = "ready" | "loading" | "sent";
+
+export interface SettingsState {
+  readonly user: SettingsUser;
+  readonly activePopup: Mutable<ActivePopup | null>;
+  readonly resetPasswordStatus: Mutable<ResetPasswordStatus>;
+  /**
+   * Legacy behavior: one loader for every request of the page but the password reset, so each cancels the one before:
+   * an edit cancels the save before it, and the portal link the page's first load (settings/state.rs:25,
+   * PB-Q-user-account-03, -23).
+   */
+  readonly loader: AsyncLoader;
+  readonly metadata: Mutable<MetadataResponse | null>;
+  readonly planInfo: Mutable<PlanInfo | null>;
+  readonly portalLink: Mutable<string | null>;
+  /** The running task holds no part of the page, so it ends with it. */
+  readonly endsWithPage: Mutable<boolean>;
+}
+
+export function createSettingsState(): SettingsState {
+  return {
+    user: {
+      username: createMutable(""),
+      email: createMutable(""),
+      isOauth: createMutable(false),
+      givenName: createMutable(""),
+      familyName: createMutable(""),
+      profileImage: createMutable<ImageId | null>(null),
+      languageApp: createMutable(""),
+      languageEmails: createMutable(""),
+      location: createMutable<unknown>(null),
+      organization: createMutable<string | null>(null),
+      subjects: createMutable<readonly SubjectId[]>([]),
+      ageRanges: createMutable<readonly AgeRangeId[]>([]),
+      affiliations: createMutable<readonly AffiliationId[]>([]),
+      persona: createMutable<readonly string[]>([]),
+    },
+    activePopup: createMutable<ActivePopup | null>(null),
+    resetPasswordStatus: createMutable<ResetPasswordStatus>("ready"),
+    loader: createAsyncLoader(),
+    metadata: createMutable<MetadataResponse | null>(null),
+    planInfo: createMutable<PlanInfo | null>(null),
+    portalLink: createMutable<string | null>(null),
+    endsWithPage: createMutable(false),
+  };
+}
+
+/** fill_from_user */
+export function fillFromUser(user: SettingsUser, profile: UserProfile): void {
+  user.username.set(profile.username);
+  user.email.set(profile.email);
+  user.isOauth.set(profile.is_oauth);
+  user.givenName.set(profile.given_name);
+  user.familyName.set(profile.family_name);
+  user.profileImage.set(profile.profile_image);
+  user.languageApp.set(profile.language_app);
+  user.languageEmails.set(profile.language_emails);
+  user.location.set(profile.location ?? null);
+  user.organization.set(profile.organization ?? null);
+  user.subjects.set(profile.subjects ?? []);
+  user.ageRanges.set(profile.age_ranges ?? []);
+  user.affiliations.set(profile.affiliations ?? []);
+  user.persona.set(profile.persona ?? []);
+}
+
+/** to_update: every save sends all of these fields, in the order of the API's type. */
+export function toUpdate(user: SettingsUser): PatchProfileRequest {
+  return {
+    given_name: user.givenName.get(),
+    family_name: user.familyName.get(),
+    profile_image: user.profileImage.get(),
+    language_app: user.languageApp.get(),
+    language_emails: user.languageEmails.get(),
+    organization: user.organization.get(),
+    persona: [...user.persona.get()],
+    subjects: [...user.subjects.get()],
+    age_ranges: [...user.ageRanges.get()],
+    affiliations: [...user.affiliations.get()],
+    location: user.location.get(),
+  };
+}

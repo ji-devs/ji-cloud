@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+/* elements/src/core/lists/list-vertical.ts */
+.list {
+    padding-left: 0;
+    margin: 0;
+    margin-top: 10px;
+}
+
+.label {
+    color: #5590fc;
+    font-weight: 500;
+    margin: 0;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.error .list {
+    border-right: solid 2px #e36486;
+}
+
+.error .label {
+    color: #e36486;
+}

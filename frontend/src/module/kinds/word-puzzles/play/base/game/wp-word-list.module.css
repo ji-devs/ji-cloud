@@ -1,0 +1,197 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: block;
+    width: 533rem;
+    box-sizing: border-box;
+    background: white;
+    border-radius: 32rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+    padding: 27rem 32rem;
+  }
+  .host[data-shows="pictures"],
+  .host[data-shows="sound"] {
+    width: 560rem;
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 11rem;
+}
+
+.heading {
+  font-size: 24rem;
+  font-weight: 700;
+  color: #5662a3;
+}
+
+.count {
+  font-size: 20rem;
+  font-weight: 600;
+  color: #2040a3;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16rem;
+  height: 64rem;
+}
+
+.tick {
+  width: 35rem;
+  height: 35rem;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 3rem solid #afcbf4;
+  display: grid;
+  place-content: center;
+  flex: none;
+  color: white;
+}
+
+.tick.on {
+  border: 0;
+  background: var(--c);
+}
+
+.tick .icon {
+  width: 21rem;
+  height: 21rem;
+}
+
+.word {
+  flex: 1;
+  font-size: 27rem;
+  font-weight: 600;
+  color: #192150;
+}
+
+/* clues are sentences: rows grow to fit them */
+.host[data-shows="clues"] .row {
+  height: auto;
+  min-height: 64rem;
+  padding: 8rem 0;
+}
+
+.host[data-shows="clues"] .word {
+  font-size: 22rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.host[data-shows="clues"] .found .word {
+  text-decoration: none;
+}
+
+.found .word {
+  color: #606060;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.speaker {
+  width: 53rem;
+  height: 53rem;
+  border-radius: 50%;
+  border: 0;
+  background: #e7f0fe;
+  color: #2565d5;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.speaker.playing {
+  background: var(--c);
+  color: white;
+}
+
+.speaker .icon {
+  width: 27rem;
+  height: 27rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 149rem);
+  gap: 21rem;
+}
+
+.item {
+  position: relative;
+}
+
+.tile {
+  width: 149rem;
+  height: 139rem;
+  border-radius: 24rem;
+  border: 3rem solid #d8e7fa;
+  background: white;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5rem;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 6rem;
+  box-sizing: border-box;
+}
+
+.found .tile {
+  border: 4rem solid var(--c);
+  background: #f3f8fe;
+  opacity: 0.6;
+}
+
+.tile .picture {
+  max-width: 110rem;
+  max-height: 80rem;
+  object-fit: contain;
+}
+
+.tile .label {
+  font-size: 22rem;
+  font-weight: 600;
+  color: #192150;
+}
+
+.tile .spk {
+  color: #2565d5;
+}
+
+.tile .spk .icon {
+  width: 27rem;
+  height: 27rem;
+}
+
+.badge {
+  position: absolute;
+  top: -11rem;
+  inset-inline-start: -11rem;
+  width: 37rem;
+  height: 37rem;
+  border-radius: 50%;
+  background: var(--c);
+  display: grid;
+  place-content: center;
+  border: 4rem solid white;
+  color: white;
+}
+
+.badge .icon {
+  width: 18rem;
+  height: 18rem;
+}

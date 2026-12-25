@@ -1,0 +1,162 @@
+@layer host, slotted;
+
+/* elements/src/core/page-footer/page-footer.ts and entry/home/home/styles.ts (width-holder) */
+
+@layer host {
+    .host {
+        background-color: var(--dark-blue-8);
+        display: block;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 76px 0 24px 0;
+    }
+}
+
+.widthHolder {
+    max-width: 1800px;
+    padding: 0 20px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 3fr auto 2fr;
+    column-gap: 38px;
+}
+
+.divider {
+    height: 210px;
+    width: 1px;
+    background-color: #63759d;
+    margin-top: 100px;
+}
+
+.title {
+    font-size: 36px;
+    font-weight: bold;
+    color: var(--light-blue-6);
+    margin: 0;
+    margin-bottom: 38px;
+}
+
+.list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.contactLine,
+.contacts {
+    margin: 0;
+}
+
+.contactPlace {
+    font-weight: 800;
+}
+
+.link {
+    color: inherit;
+    text-decoration: none;
+    line-height: 30px;
+}
+
+.link:hover,
+.link:active {
+    text-decoration: underline;
+}
+
+.columns {
+    display: grid;
+    column-gap: 38px;
+}
+
+.jiSection .columns {
+    grid-template-columns: repeat(3, auto) min-content;
+}
+
+.aboutSection .columns {
+    grid-template-columns: repeat(2, auto);
+}
+
+.social {
+    display: flex;
+    column-gap: 20px;
+    margin-top: 26px;
+}
+
+.socialIcon {
+    display: inline-block;
+    background-color: #6ba2fc;
+    height: 32px;
+    width: 32px;
+    border-radius: 50%;
+}
+
+.socialIcon:hover,
+.socialIcon:active {
+    background-color: #fff;
+}
+
+.donateLink {
+    display: inline-block;
+    margin-top: 48px;
+}
+
+.bottomSection {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    column-gap: 16px;
+}
+
+.horizontalSlider {
+    width: 87%;
+    margin: 30px auto 22px auto;
+    height: 0;
+    opacity: 0.35;
+    border: solid 1px var(--white);
+}
+
+.dedicationText {
+    font-family: Poppins;
+    font-size: 14px;
+    font-weight: 500;
+    font-stretch: normal;
+    font-style: normal;
+    line-height: 1.56;
+    letter-spacing: normal;
+    text-align: left;
+    color: var(--light-blue-3);
+}
+
+.dedicationTextContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+@media (max-width: 1023px) {
+    .widthHolder {
+        display: block;
+    }
+
+    .divider {
+        display: none;
+    }
+
+    .title {
+        margin: 20px 0;
+    }
+
+    .columns {
+        display: block;
+    }
+
+    .column {
+        margin: 10px 0;
+    }
+}

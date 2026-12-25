@@ -1,0 +1,37 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 11rem;
+    justify-content: center;
+  }
+}
+
+.key {
+  width: 69rem;
+  height: 69rem;
+  border-radius: 16rem;
+  border: 3rem solid #afcbf4;
+  background: white;
+  font-family: inherit;
+  font-size: 32rem;
+  font-weight: 700;
+  color: #192150;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #afcbf4;
+}
+
+.back {
+  width: 96rem;
+  background: #d8e7fa;
+  display: grid;
+  place-content: center;
+}
+
+.back .icon {
+  width: 29rem;
+  height: 29rem;
+}

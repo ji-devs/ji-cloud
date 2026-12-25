@@ -1,0 +1,38 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    cursor: pointer;
+    width: var(--button-width, 30px);
+    height: var(--button-height, 30px);
+  }
+  .host[data-size="x-small"] {
+    width: 16px;
+    height: 16px;
+  }
+  .host[data-size="small"] {
+    width: 24px;
+    height: 24px;
+  }
+  .host[data-size="medium"] {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: inherit;
+  height: inherit;
+}
+.image.visible {
+  display: inherit;
+}
+.image {
+  display: none;
+  width: inherit;
+  height: inherit;
+  object-fit: inherit;
+}

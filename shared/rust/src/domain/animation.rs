@@ -11,6 +11,7 @@ use sqlx::postgres::PgRow;
 
 /// Animation Kinds
 #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum AnimationKind {
@@ -40,6 +41,7 @@ make_path_parts!(AnimationGetPath => "/v1/animation/{}" => AnimationId);
 
 /// Response for getting a single animation file.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AnimationResponse {
     /// The animation's metadata.
     pub metadata: AnimationMetadata,
@@ -47,6 +49,7 @@ pub struct AnimationResponse {
 
 /// Over the wire representation of an animation's metadata.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AnimationMetadata {
     /// The animation's ID.
     pub id: AnimationId,
@@ -131,6 +134,7 @@ make_path_parts!(AnimationCreatePath => "/v1/animation");
 // todo: # errors doc section
 /// Request to create a new animation.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AnimationCreateRequest {
     /// The name of the animation.
     pub name: String,

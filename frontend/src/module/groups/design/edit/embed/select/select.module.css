@@ -1,0 +1,68 @@
+.main {
+  display: grid;
+  row-gap: 38px;
+}
+.selectWrapper {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 56px);
+  justify-content: center;
+  column-gap: 48px;
+}
+.title {
+  grid-column: 1 / -1;
+  font-size: 18px;
+  color: var(--dark-gray-6);
+  font-weight: normal;
+  margin: 0;
+}
+.optionsWrapper {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 56px);
+  grid-auto-rows: 82px;
+  justify-content: center;
+  column-gap: 48px;
+  row-gap: 24px;
+}
+.option {
+  display: grid;
+  gap: 5px;
+  cursor: pointer;
+  position: relative;
+}
+.optionImage {
+  background-color: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+}
+.optionName {
+  font-size: 13px;
+  color: var(--dark-gray-6);
+  margin: 0;
+  white-space: nowrap;
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  translate: -50%;
+}
+.radio {
+  display: none;
+}
+
+.host {
+  display: grid;
+  justify-items: start;
+}
+.hostImage {
+  height: 48px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.inputWrapper {
+  width: 100%;
+}
+.textarea {
+  height: 138px;
+}

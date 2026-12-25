@@ -1,9 +1,0 @@
-import "@elements/_bundles/_sub-bundles/module/play";
-import "@elements/_bundles/_sub-bundles/module/_groups/design/play";
-import "@elements/_bundles/_sub-bundles/all";
-import "@elements/module/tracing/board";
-import "@elements/module/tracing/play/cursor-picker";
-import "@elements/module/tracing/play/color-picker";
-import "@elements/module/tracing/play/stroke-counter";
-import "@elements/module/tracing/play/score-card";
-import "@elements/module/tracing/play/misc";

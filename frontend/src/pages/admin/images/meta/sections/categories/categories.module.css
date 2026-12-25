@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+}
+
+.categorySelect {
+  padding: 10px;
+  min-width: calc(100% / 2.5);
+}
+.header {
+  font-size: 16px;
+  font-weight: 500;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.16px;
+  text-align: left;
+  color: #5590fc;
+  margin-bottom: 10px;
+}
+.headerLine {
+  display: flex;
+}

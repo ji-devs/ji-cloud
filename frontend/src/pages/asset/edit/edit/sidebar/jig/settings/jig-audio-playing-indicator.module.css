@@ -1,0 +1,22 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: flex;
+    align-items: center;
+    column-gap: 2px;
+  }
+}
+.bar {
+  height: 14px;
+  width: 2px;
+  background-color: var(--dark-blue-2);
+  animation: line 500ms ease-in-out infinite alternate;
+}
+@keyframes line {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.5);
+  }
+}

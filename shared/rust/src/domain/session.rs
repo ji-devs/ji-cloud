@@ -49,6 +49,7 @@ make_path_parts!(CreateSessionPath => "/v1/session");
 /// 3. As a cookie, `X-AUTH=<token>` or `X-AUTH-SANDBOX=<token>` in sandbox. This token will also be
 /// authenticated against the CSRF-prevention header.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum CreateSessionResponse {
     /// A new session was successfully created and the user may use the api as normal.
@@ -87,6 +88,7 @@ pub enum CreateSessionResponse {
         response: NewSessionResponse,
         /// Oauth profile
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
         oauth_profile: Option<OAuthUserProfile>,
         /// Whether the user needs to verify their email before continuing
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -97,6 +99,7 @@ pub enum CreateSessionResponse {
 /// User's profile info fetched from the OAuth service. Returned as part of the identity claims
 /// to be used as defaults for populating a `PutProfile` request.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct OAuthUserProfile {
     /// The user's email
@@ -127,6 +130,7 @@ pub struct OAuthUserProfile {
 ///
 /// Note: This response *also* includes a cookie.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct NewSessionResponse {
     /// A transparent CSRF token to use for this Session.
@@ -135,6 +139,7 @@ pub struct NewSessionResponse {
 
 /// Which URL to use for OAuth callback.
 #[derive(Serialize, Deserialize, Debug, Copy, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum OAuthUrlKind {
     /// Get OAuth Url for login
@@ -153,6 +158,7 @@ impl PathPart for OAuthUrlKind {
 
 /// Which *service* to use for OAuth Url generation.
 #[derive(Serialize, Deserialize, Debug, Copy, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum GetOAuthUrlServiceKind {
@@ -169,6 +175,7 @@ impl PathPart for GetOAuthUrlServiceKind {
 
 /// OAuth provider for emails
 #[derive(Serialize, Deserialize, Debug, Copy, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum OAuthProvider {
     /// Google OAuth v2
@@ -188,6 +195,7 @@ make_path_parts!(GetOAuthPath => "/v1/session/oauth/url/{}/{}" => GetOAuthUrlSer
 
 /// Response for what URL to use for OAuth callback.
 #[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GetOAuthUrlResponse {
     ///  URL to use for OAuth callback
@@ -198,6 +206,7 @@ make_path_parts!(CreateSessionOAuthPath => "/v1/session/oauth");
 
 /// Request for Creating a Session / signing in via oauth.
 #[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum CreateSessionOAuthRequest {
@@ -214,6 +223,7 @@ pub enum CreateSessionOAuthRequest {
 
 /// Optional query used as the first option for authentication with the API
 #[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SessionTokenQuery {
     /// The token to be used for authentication
     pub access_token: Option<String>,

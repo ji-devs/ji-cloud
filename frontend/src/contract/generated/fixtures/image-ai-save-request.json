@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "copy_categories": false,
+    "copy_description": true,
+    "copy_premium": false,
+    "copy_styles_age_ranges": true,
+    "copy_tags": true,
+    "name": "Blue hat",
+    "variation_id": "00000000-0000-4000-8000-0000000000e1"
+  }
+}

@@ -1,0 +1,83 @@
+import { flush } from "solid-js";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { Audio, PosterNext } from "../../../../../contract/index";
+import { audioMixer, audioPathLib } from "../../../../../lib/audio";
+import { defaultDesignBaseContent, textFromStr } from "../../../../../lib/module-body/design";
+import { createMutable } from "../../../../../lib/mutable";
+import { mount, unmountAll } from "../../../../../ui/overlay/testing";
+import { applyThemeRootVars } from "../../../../../ui/styles/theme-vars";
+import { createBase } from "../../../../groups/design/play/kind/base/state-cover-poster";
+import type { ModulePlayPhase } from "../../../../shell/play/entry/state";
+import { PosterView } from "./base";
+
+vi.mock("../../../../../lib/audio/mixer");
+
+const ID = "00000000-0000-4000-8000-0000000000a0";
+const AUDIO: Audio = { id: ID, lib: "User" };
+
+// jsdom takes seconds for the first write of the themes' properties, so it is done outside the tests' time limit.
+beforeAll(() => applyThemeRootVars(), 60_000);
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe(): void {} disconnect(): void {} });
+});
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function open(audio: Audio | null, next: PosterNext) {
+  const handle = { drop: vi.fn() };
+  const play = vi.spyOn(audioMixer, "playOnEnded").mockReturnValue(handle as never);
+  const playPhase = createMutable<ModulePlayPhase>("Init");
+  const base = createBase({
+    assetId: { jigId: ID },
+    moduleId: ID,
+    stableModuleId: ID,
+    asset: {} as never,
+    raw: { content: { base: { ...defaultDesignBaseContent("Chalkboard"), stickers: [{ Text: textFromStr("Hello") }] }, audio, play_settings: { next } } },
+    source: "Load",
+    themeId: "Chalkboard",
+    playPhase,
+  });
+  mount(() => <PosterView base={base} />);
+  flush();
+  const goTo = (phase: ModulePlayPhase): void => {
+    playPhase.set(phase);
+    flush();
+  };
+  const end = (): void => {
+    play.mock.calls[0]?.[2]();
+    flush();
+  };
+  return { handle, play, playPhase, goTo, end };
+}
+
+it("shows the stickers, and is silent until it is played", () => {
+  const { play, goTo } = open(AUDIO, "AfterAudio");
+  expect(document.querySelectorAll('[data-testid="board.background"]')).toHaveLength(1);
+  expect(document.querySelector('[data-testid="board.sticker"]')?.textContent).toContain("Hello");
+  goTo("PreStart");
+  expect(play).not.toHaveBeenCalled();
+  goTo("Playing");
+  expect(play).toHaveBeenCalledTimes(1);
+  expect(play.mock.calls[0]?.slice(0, 2)).toEqual([audioPathLib(AUDIO), false]);
+});
+
+it.each<[PosterNext, ModulePlayPhase]>([
+  ["AfterAudio", { Ending: "Next" }],
+  ["ClickNext", "Playing"],
+])("after the audio, a poster with %s is in %o, and has let the audio go", (next, phase) => {
+  const { handle, playPhase, goTo, end } = open(AUDIO, next);
+  goTo("Playing");
+  end();
+  expect(playPhase.get()).toEqual(phase);
+  expect(handle.drop).toHaveBeenCalledTimes(1);
+});
+
+it("plays nothing and stays without audio", () => {
+  const { play, playPhase, goTo } = open(null, "AfterAudio");
+  goTo("Playing");
+  expect(play).not.toHaveBeenCalled();
+  expect(playPhase.get()).toBe("Playing");
+});

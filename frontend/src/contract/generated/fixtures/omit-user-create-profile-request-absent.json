@@ -1,0 +1,17 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "family_name": "text",
+    "given_name": "text",
+    "language_app": "text",
+    "language_emails": "text",
+    "languages_spoken": [
+      "text"
+    ],
+    "opt_into_edu_resources": true,
+    "over_18": true,
+    "timezone": "Asia/Jerusalem",
+    "username": "text"
+  }
+}

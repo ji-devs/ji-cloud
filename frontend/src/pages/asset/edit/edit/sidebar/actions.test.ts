@@ -1,0 +1,183 @@
+// The sidebar: publishing or pointing out what is missing, the requests for the name, and the modules that are
+// copied, pasted, converted or reported by a module editor. Bodies and order of the requests as the server gets them.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jigEditRoute, routeModuleId } from "../state";
+import { crashingDeps, editorWith, JIG, MEMORY_BODY, module, moduleDraft, settle, spotIds, stubServer, uuid, type Server } from "../testing";
+import { highlightProblems, isLandingRoute, onPublishClick, setHighlight, updateDisplayName } from "./actions";
+import { duplicateModule, getPlayerOptions, onJigEditorMessage, useModuleAs } from "./jig/actions";
+import { copyModule, pasteModule } from "./jig/copy-paste-module";
+import { canPublish, createSidebar } from "./state";
+
+let server: Server;
+beforeEach(() => {
+  server = stubServer();
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(async () => {
+  await settle();
+  localStorage.clear();
+});
+
+const COVER = module(1, "Cover");
+const MEMORY = module(2, "Memory");
+const POSTER = module(3, "Poster", false);
+const CREATED = module(9, "Memory");
+const CREATE = "POST /v1/module/draft";
+
+describe("publishing", () => {
+  it("needs a module, and no incomplete one; the cover counts (PB-Q-asset-edit-19)", () => {
+    expect(canPublish(createSidebar(editorWith([null, null])))).toBe(false);
+    expect(canPublish(createSidebar(editorWith([COVER, null])))).toBe(true);
+    expect(canPublish(createSidebar(editorWith([COVER, POSTER, null])))).toBe(false);
+  });
+
+  it("goes to the page with the sidebar collapsed", () => {
+    const editor = editorWith([COVER, null]);
+    const sidebar = createSidebar(editor);
+    onPublishClick(sidebar);
+    expect(sidebar.collapsed.get()).toBe(true);
+    expect(jigEditRoute(editor.route.get())).toBe("Publish");
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/publish`);
+  });
+
+  it("points out the first incomplete module, or the publish window of an empty JIG, and opens the sidebar", () => {
+    const editor = editorWith([COVER, MEMORY, POSTER, null]);
+    const sidebar = createSidebar(editor);
+    sidebar.collapsed.set(true);
+    onPublishClick(sidebar);
+    expect(sidebar.highlight.get()).toEqual({ kind: "Module", index: 2 });
+    expect(sidebar.collapsed.get()).toBe(false);
+    expect(isLandingRoute(editor.route.get())).toBe(true);
+    editor.spots.set([]);
+    highlightProblems(sidebar);
+    expect(sidebar.highlight.get()).toEqual({ kind: "Publish" });
+  });
+
+  it("an equal highlight is not a new one", () => {
+    const sidebar = createSidebar(editorWith([]));
+    setHighlight(sidebar, { kind: "Module", index: 1 });
+    const first = sidebar.highlight.get();
+    setHighlight(sidebar, { kind: "Module", index: 1 });
+    expect(sidebar.highlight.get()).toBe(first);
+    setHighlight(sidebar, { kind: "Module", index: 2 });
+    expect(sidebar.highlight.get()).not.toBe(first);
+  });
+});
+
+it("the name is sent on every input, without a delay, and the next one gives up the last", async () => {
+  const path = `PATCH /v1/jig/${JIG}`;
+  const release = server.hold(path, { status: 204 });
+  const editor = editorWith([]);
+  const sidebar = createSidebar(editor);
+  updateDisplayName(sidebar, "A");
+  // Replaced in the same turn: never sent.
+  updateDisplayName(sidebar, "Al");
+  await settle();
+  updateDisplayName(sidebar, "Ale");
+  await settle();
+  expect(server.sent).toEqual([path, path]);
+  expect(server.bodies).toEqual([{ displayName: "Al" }, { displayName: "Ale" }]);
+  expect(server.aborted).toEqual([path]);
+  expect(editor.jig.displayName.get()).toBe("Ale");
+  release();
+  await settle();
+  expect(sidebar.loader.isLoading()).toBe(false);
+});
+
+describe("copies", () => {
+  it("duplicate: reads, creates, inserts before the last spot and opens it, with the URL as it was", async () => {
+    server.on(`GET /v1/jig/module/draft/${MEMORY.id}`, { body: moduleDraft(2) });
+    server.on(CREATE, { body: CREATED });
+    const editor = editorWith([COVER, MEMORY, POSTER, null]);
+    duplicateModule(createSidebar(editor), MEMORY.id);
+    await settle();
+    expect(server.sent).toEqual([`GET /v1/jig/module/draft/${MEMORY.id}`, CREATE]);
+    expect(server.bodies[1]).toEqual({ jigId: JIG, body: MEMORY_BODY });
+    expect(spotIds(editor)).toEqual([COVER.id, MEMORY.id, POSTER.id, CREATED.id, null]);
+    expect(routeModuleId(editor.route.get())).toBe(CREATED.id);
+    expect(window.location.pathname).toBe("/start");
+  });
+
+  it("paste: before the last module, and the page stays (PB-Q-asset-edit-07)", async () => {
+    server.on("GET /v1/jig/module/draft/", { body: moduleDraft(2) });
+    server.on(CREATE, { body: CREATED });
+    const editor = editorWith([COVER, POSTER, null]);
+    const sidebar = createSidebar(editor);
+    pasteModule(sidebar);
+    await settle();
+    expect(server.sent).toEqual([]);
+    copyModule(sidebar, MEMORY.id);
+    expect(localStorage.getItem("COPY_MODULE")).toBe(`${JIG},${MEMORY.id}`);
+    pasteModule(sidebar);
+    await settle();
+    expect(server.sent).toEqual([`GET /v1/jig/module/draft/${MEMORY.id}`, CREATE]);
+    expect(spotIds(editor)).toEqual([COVER.id, CREATED.id, POSTER.id, null]);
+    expect(isLandingRoute(editor.route.get())).toBe(true);
+  });
+
+  it("a stored copy of another shape crashes (PB-T032-002)", () => {
+    const sidebar = createSidebar(editorWith([COVER, null]));
+    for (const stored of ["", "one", `${JIG},no-uuid`]) {
+      localStorage.setItem("COPY_MODULE", stored);
+      expect(() => pasteModule(sidebar)).toThrow();
+    }
+  });
+
+  it("use as: converts the content, keeps whether it was complete, and only logs a failure", async () => {
+    server.on(`GET /v1/jig/module/draft/${MEMORY.id}`, { body: moduleDraft(2, false) });
+    server.on(CREATE, { body: { ...CREATED, kind: "Memory", is_complete: true } });
+    const editor = editorWith([COVER, MEMORY, null]);
+    const sidebar = createSidebar(editor);
+    useModuleAs(sidebar, "Matching", MEMORY.id);
+    await settle();
+    expect(server.bodies[1]).toMatchObject({ jigId: JIG, body: { matching: { content: { base: {} } } } });
+    expect(editor.spots.get()[2]?.module).toEqual({ ...CREATED, kind: "Matching", is_complete: false });
+    server.on(CREATE, { status: 500 });
+    useModuleAs(sidebar, "Matching", MEMORY.id);
+    await settle();
+    expect(editor.spots.get()).toHaveLength(4);
+    expect(console.error).toHaveBeenLastCalledWith("request to create module failed!");
+    expect(sidebar.loader.isLoading()).toBe(false);
+  });
+
+  it("a duplicate that cannot be read crashes the page", async () => {
+    const { deps, lastTask } = crashingDeps();
+    duplicateModule(createSidebar(editorWith([COVER, null], "Landing", deps)), MEMORY.id);
+    await expect(lastTask()).rejects.toThrow();
+    expect(server.sent).toHaveLength(1);
+  });
+});
+
+describe("messages of the module editors", () => {
+  it("Complete changes the module's mark only, without a request", async () => {
+    const editor = editorWith([COVER, MEMORY, null]);
+    const sidebar = createSidebar(editor);
+    onJigEditorMessage(sidebar, { Complete: [MEMORY.id, false] });
+    expect(editor.spots.get().map((spot) => spot.isIncomplete.get())).toEqual([false, true, false]);
+    onJigEditorMessage(sidebar, { Complete: [MEMORY.id, true] });
+    onJigEditorMessage(sidebar, { Complete: [uuid(77), false] });
+    expect(editor.spots.get().some((spot) => spot.isIncomplete.get())).toBe(false);
+    await settle();
+    expect(server.sent).toEqual([]);
+  });
+
+  it("AppendModule opens the module; Next goes back to the picker with its URL", () => {
+    const editor = editorWith([COVER, null], { Module: COVER.id });
+    const sidebar = createSidebar(editor);
+    onJigEditorMessage(sidebar, { AppendModule: CREATED });
+    expect(spotIds(editor)).toEqual([COVER.id, CREATED.id, null]);
+    expect(routeModuleId(editor.route.get())).toBe(CREATED.id);
+    expect(window.location.pathname).toBe("/start");
+    onJigEditorMessage(sidebar, "Next");
+    expect(isLandingRoute(editor.route.get())).toBe(true);
+    expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
+  });
+});
+
+it("the preview plays the draft with the settings on the page", () => {
+  const editor = editorWith([]);
+  editor.jig.direction.set("rtl");
+  editor.jig.dragAssist.set(true);
+  const options = getPlayerOptions(editor.jig);
+  expect(options).toMatchObject({ draft_or_live: "Draft", direction: "RightToLeft", drag_assist: true, play_token: null, is_student: false, quota: false });
+});

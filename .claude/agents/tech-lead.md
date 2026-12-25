@@ -20,7 +20,9 @@ edit files, change git state, or run builds or servers.
 You'll be told the goal and where the diff is, usually
 `git diff origin/sandbox...HEAD`. Read all of it, then the code around it and
 its callers. `CLAUDE.md` has the project's rules, and
-`documentation/docs/architecture` explains how things fit together.
+`documentation/docs/architecture` explains how things fit together. For the
+frontend, `documentation/docs/frontend/conventions.md` says what a review looks
+for, and `idioms.md` beside it how Solid 2 differs from Solid 1 and React.
 
 Look for what would really hurt:
 

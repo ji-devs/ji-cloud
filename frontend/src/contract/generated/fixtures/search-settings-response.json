@@ -1,0 +1,18 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "contentTranslationCharBudget": 4294967303,
+    "contentTranslationCharsUsed": 125000,
+    "contentTranslationEnabled": true,
+    "contentTranslationLanguages": [
+      "en",
+      "iw"
+    ],
+    "estimate": {
+      "chars": 2500000,
+      "costUsd": 50.5,
+      "jigCount": 1200
+    }
+  }
+}

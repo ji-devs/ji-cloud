@@ -12,7 +12,7 @@ teachers do real work here.
 
 ## Color
 
-Defined in `frontend/apps/static/head.css`. Always use the variables.
+Defined in `frontend/src/ui/styles/tokens.css`. Always use the variables.
 
 | Use | Variables |
 |---|---|
@@ -30,7 +30,7 @@ Defined in `frontend/apps/static/head.css`. Always use the variables.
 - Coral means "do this", not "something is wrong". Errors use `--red-alert`.
 - **Contrast:** white on coral (2.8:1), `--main-blue` (3.1:1) or green (1.9:1) is
   hard to read. Keep it to short, bold labels at 16px or more, and never use it
-  for small text or sentences. Leave the existing `button-rect` labels as they
+  for small text or sentences. Leave the existing `ButtonRect` labels as they
   are. Safe for text on white: `--dark-gray-5`,
   `--dark-gray-6`, `--dark-blue-2`, `--dark-blue-4` and navy. `--dark-gray-3` and
   lighter are only for large text or decoration.
@@ -63,22 +63,22 @@ overflow.
 
 ## Components to reach for first
 
-In `frontend/elements/src/core`:
+In `frontend/src/ui`:
 
-| Need | Element |
+| Need | Component |
 |---|---|
-| Button or button-like link | `button-rect` (`color`, `kind`: filled, outline, text; `size`) |
-| Icon button | `fa-button`, `button-icon` |
-| Icon | `fa-icon` (Font Awesome Pro) |
-| Form field with label, hint and error | `input-wrapper` around the input |
-| Dropdown, checkbox, switch, search | `input-select`, `input-checkbox`, `input-switch`, `input-search` |
-| Popup | `popup-body` inside an overlay (`overlays/`) |
-| "Are you sure?" | `modal-confirm` |
-| Menu | `menu-kebab` with `menu-line` |
-| Tabs | `menu-tabs` |
-| Hints and errors next to something | `overlay-tooltip-info`, `overlay-tooltip-error` |
-| Waiting | `window-loader-block`, or the skeleton in `loaders/` |
-| Interface images | `img-ui`; images from the library use `img-ji` |
+| Button or button-like link | `ButtonRect` (`color`, `kind`: filled, outline, text; `size`) |
+| Icon button | `FaButton`, `ButtonIcon` |
+| Icon | `FaIcon` (Font Awesome Pro) |
+| Form field with label, hint and error | `InputWrapper` around the input |
+| Dropdown, checkbox, switch, search | `InputSelect`, `InputCheckbox`, `InputSwitch`, `InputSearch` |
+| Popup | `PopupBody` inside a `Dialog` |
+| "Are you sure?" | `confirm()` from `ui/confirm` |
+| Menu | `MenuKebab` with `MenuLine` |
+| Tabs | `MenuTabs` |
+| Hints and errors next to something | `OverlayTooltipInfo`, `OverlayTooltipError` |
+| Waiting | `WindowLoaderBlock` |
+| Interface images | `ImgUi`; images from the library use `ImgJi` |
 
 ## Words
 

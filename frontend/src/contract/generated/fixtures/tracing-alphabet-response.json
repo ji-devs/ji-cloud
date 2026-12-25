@@ -1,0 +1,48 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "alphabet": {
+      "created_at": "2024-05-01T12:30:00Z",
+      "created_by": "00000000-0000-4000-8000-00000000000e",
+      "direction": "ltr",
+      "glyphs": [
+        {
+          "case": "Upper",
+          "guide": {
+            "Outline": "M 500 100 L 200 780 L 800 780 Z"
+          },
+          "label": "А",
+          "lane_width": 120.5,
+          "order": 0,
+          "strokes": [
+            {
+              "path": "M 500 100 L 200 780"
+            }
+          ]
+        },
+        {
+          "case": null,
+          "guide": {
+            "Image": {
+              "id": "00000000-0000-4000-8000-00000000001a",
+              "kind": "gif",
+              "lib": "User"
+            }
+          },
+          "label": "bird",
+          "lane_width": 160.0,
+          "order": 1,
+          "strokes": []
+        }
+      ],
+      "has_case": true,
+      "hidden": false,
+      "id": "00000000-0000-4000-8000-0000000000ab",
+      "name": "Russian",
+      "source": "Font",
+      "updated_at": "2024-05-01T12:30:00Z"
+    },
+    "can_edit": true
+  }
+}

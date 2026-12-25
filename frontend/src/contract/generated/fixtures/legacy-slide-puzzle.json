@@ -1,0 +1,60 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "activity": {
+      "puzzle": {
+        "fly_back_to_origin": true,
+        "items": [
+          {
+            "hotspot": {
+              "shape": {
+                "Rect": [
+                  0.5,
+                  0.25
+                ]
+              }
+            }
+          }
+        ],
+        "jump_index": 4294967303,
+        "show_hints": false,
+        "show_preview": false,
+        "theme": "extrude"
+      }
+    },
+    "design": {
+      "bgs": [
+        "bg.png"
+      ],
+      "stickers": [
+        {
+          "filename": "s.png",
+          "hide": false,
+          "kind": {
+            "text": null
+          },
+          "transform_matrix": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "image_full": "full.jpg"
+  }
+}

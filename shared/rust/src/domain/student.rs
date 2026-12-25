@@ -31,6 +31,7 @@ pub fn student_cookie_name(remote_target: RemoteTarget) -> &'static str {
 
 /// A code typed at `/kids`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct EntryCodeRequest {
     /// The six digits, as a number
@@ -39,6 +40,7 @@ pub struct EntryCodeRequest {
 
 /// What a code typed at `/kids` opens.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum EntryCodeResponse {
     /// A class, where the student finds their name
@@ -49,6 +51,7 @@ pub enum EntryCodeResponse {
 
 /// All that someone with only a class code can see.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassDoor {
     /// The class's name
@@ -59,6 +62,7 @@ pub struct ClassDoor {
 
 /// A student on "Find your name". Never the full name.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentAtDoor {
     /// The student's id
@@ -72,6 +76,7 @@ pub struct StudentAtDoor {
 /// Sign in with a class code, a name and a password.
 // No `Debug` on either request: they hold secrets
 #[derive(Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentSignInRequest {
     /// The class code that was typed
@@ -84,6 +89,7 @@ pub struct StudentSignInRequest {
 
 /// Sign in with the QR code on a card.
 #[derive(Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CardSignInRequest {
     /// The secret in the QR code
@@ -92,6 +98,7 @@ pub struct CardSignInRequest {
 
 /// The signed-in student.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentMe {
     /// The student's id
@@ -109,6 +116,7 @@ pub struct StudentMe {
 /// Who is signed in, if anyone. Not being signed in isn't an error: most visitors to `/kids` only
 /// have a play code.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentMeResponse {
     /// The student
@@ -125,6 +133,7 @@ make_path_parts!(StudentGivenPath => "/v1/kids/given");
 
 /// The JIGs a student's teacher gave their class, newest first.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentGivenResponse {
     /// Only the ones that can be played now
@@ -133,6 +142,7 @@ pub struct StudentGivenResponse {
 
 /// A JIG from the teacher, as the student sees it.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentGivenJig {
     /// The ID to play it with
@@ -162,6 +172,7 @@ pub const MAX_STUDENT_JIG_TITLE_CHARS: usize = 60;
 
 /// Where a student's JIG is on its way to being shared.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
@@ -176,6 +187,7 @@ pub enum StudentJigState {
 
 /// A JIG a student made, in their list.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJigSummary {
     /// The JIG
@@ -210,6 +222,7 @@ wrap_uuid! {
 
 /// The stickers a teacher can give.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -254,6 +267,7 @@ impl FeedbackSticker {
 
 /// What a teacher said about a student's JIG: a sticker, a comment or both.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJigFeedback {
     /// The ID
@@ -278,6 +292,7 @@ pub fn validate_feedback(sticker: Option<FeedbackSticker>, comment: &str) -> Opt
 
 /// Say something about a student's JIG.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FeedbackRequest {
     /// The sticker
@@ -288,6 +303,7 @@ pub struct FeedbackRequest {
 
 /// A JIG that a student showed their teacher.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassCreation {
     /// The JIG
@@ -313,6 +329,7 @@ pub struct ClassCreation {
 
 /// The JIGs a class's students showed their teacher, the last one shown first.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClassCreationListResponse {
     /// The JIGs
@@ -321,6 +338,7 @@ pub struct ClassCreationListResponse {
 
 /// Approve a student's JIG.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ApproveCreationRequest {
     /// The version the teacher played, from [`StudentJigPlay`]
@@ -329,6 +347,7 @@ pub struct ApproveCreationRequest {
 
 /// Open a family link. The token is in the body so that it stays out of server logs.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FamilyLinkRequest {
     /// The secret from the link
@@ -337,6 +356,7 @@ pub struct FamilyLinkRequest {
 
 /// Everything the family page gets. Never add the surname, class, school or teacher.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FamilyJig {
     /// The JIG
@@ -417,6 +437,7 @@ pub fn is_finished(body: &ModuleBody) -> bool {
 
 /// A JIG a student made, to go on working on it.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJig {
     /// The JIG
@@ -428,6 +449,7 @@ pub struct StudentJig {
 
 /// The JIGs a student made, the last one they worked on first.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJigListResponse {
     /// The JIGs
@@ -442,6 +464,7 @@ pub struct StudentJigListResponse {
 
 /// What to look for
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentPictureQuery {
     /// The words the student typed
@@ -453,6 +476,7 @@ pub struct StudentPictureQuery {
 
 /// Pictures that can go straight into a JIG.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentPicturesResponse {
     /// The pictures
@@ -464,6 +488,7 @@ pub struct StudentPicturesResponse {
 
 /// Create or save a student's JIG. Saving makes it a draft again.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJigSaveRequest {
     /// What the student called it
@@ -474,6 +499,7 @@ pub struct StudentJigSaveRequest {
 
 /// Opens a student's JIG in the player.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StudentJigPlay {
     /// The player's address, ending in `#pass=`. The pass is after the `#` so that it stays out of

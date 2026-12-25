@@ -1,0 +1,24 @@
+# Pages server (namespace `pages`). Every task runs in backend/pages.
+version: '3'
+
+tasks:
+  test:
+    desc: Run the pages server tests.
+    dir: '{{.ROOT_DIR}}/{{.PAGES_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - cargo test
+
+  test-watch:
+    desc: Re-run the pages server tests when {{.PAGES_DIR}} or shared/rust changes (needs cargo-watch).
+    dir: '{{.ROOT_DIR}}/{{.PAGES_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - "cargo watch -w ../../shared/rust -w . -x 'test -- --nocapture'"
+
+  dev:
+    desc: Run the pages server locally with restart on change, on port {{.BACKEND_DEV_PORT}} (same port as api:dev; needs systemfd and cargo-watch).
+    dir: '{{.ROOT_DIR}}/{{.PAGES_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - "systemfd --no-pid -s http::{{.BACKEND_DEV_PORT}} -- cargo watch -w ../../shared/rust/src -w ../ji_core/src -w . -x 'run -- local'"

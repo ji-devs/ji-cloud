@@ -1,0 +1,200 @@
+# Frontend (namespace `frontend`): one npm project (package.json in FRONTEND_DIR),
+# built by Vite into one bundle per app. See documentation/docs/frontend/layout.md.
+# - check, test, client-meta: the source in frontend/src;
+# - bundles, build, static: a build that ends;
+# - dev, dev:iframe: one app with rebuild on change, on a port of its own;
+#   bundles:watch and bundles:serve are its two halves, for several apps at once;
+# - media-server: a local copy of the media.
+#
+# APP, BUNDLE and ONLY take the name of a directory of frontend/src/entries that
+# has an index.tsx, e.g. home, user, asset/edit, module/memory/edit. A name
+# without one stops the task and lists them all.
+#
+# Everything is written to FRONTEND_BUNDLES_DIR, where {bundle}/js/index.js and
+# static/ are the addresses the pages server uses (RemoteTarget::spa_url and
+# static_url in shared/rust/src/config.rs).
+version: '3'
+
+tasks:
+  install:
+    desc: Install the npm dependencies of {{.FRONTEND_DIR}} from the lockfile.
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    cmds:
+      - npm ci
+
+  check:
+    desc: 'Check the frontend - strict typecheck of the product code without Node types ({{.FRONTEND_DIR}}/{{.FRONTEND_TSCONFIG}}) and of the tests and build scripts with them ({{.FRONTEND_TSCONFIG_NODE}}), the source rules (import layers, comments, Solid 2 only, no any), that src has no unused file or export, and that the client metadata matches the generated contract (with its guards on Rust attributes the TypeScript output cannot carry).'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: &installed
+      - sh: test -f node_modules/vitest/package.json && test -f node_modules/typescript/package.json
+        msg: 'The frontend dependencies are not installed. Run: task frontend:install'
+    cmds:
+      # Merging an old branch can bring back files of the frontend that was replaced.
+      - cmd: 'test -z "$(git ls-files apps elements | head -1)" || { echo "{{.FRONTEND_DIR}}/apps and {{.FRONTEND_DIR}}/elements are gone: make the change in {{.FRONTEND_DIR}}/src instead"; exit 1; }'
+        silent: true
+      - npx tsc -p {{.FRONTEND_TSCONFIG}}
+      - npx tsc -p {{.FRONTEND_TSCONFIG_NODE}}
+      - node {{.FRONTEND_SOURCE_CHECK}}
+      - node {{.FRONTEND_UNUSED_CHECK}}
+      - node {{.FRONTEND_CLIENT_META}} --check
+
+  client-meta:
+    desc: Rewrite the typed client's metadata (src/contract/client-meta.ts) from the generated contract; run after contract:generate and commit it.
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    cmds:
+      - node {{.FRONTEND_CLIENT_META}}
+
+  test:
+    desc: 'Unit tests of the frontend. Usage - task frontend:test [-- <part of a path, or Vitest arguments>], e.g. task frontend:test -- kinds/memory, or -- --changed origin/sandbox for only what your branch affects'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *installed
+    cmds:
+      - npx vitest run {{.CLI_ARGS}}
+      # The tests of the check scripts, left out when a selection is asked for.
+      - cmd: node --test {{.FRONTEND_SOURCE_CHECK_TESTS}} {{.FRONTEND_UNUSED_CHECK_TESTS}} {{.FRONTEND_CLIENT_META_TESTS}}
+        if: '{{if .CLI_ARGS}}false{{else}}true{{end}}'
+
+  test:watch:
+    desc: 'Run the unit tests that a change affects, again on every save. Usage - task frontend:test:watch [-- <part of a path>]'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *installed
+    cmds:
+      - npx vitest watch {{.CLI_ARGS}}
+
+  bundles:
+    desc: 'Build bundles for one target into {{.FRONTEND_BUNDLES_DIR}} ({bundle}/js/index.js each, and static/). Usage - task frontend:bundles TARGET=local|sandbox|release [ONLY=<app>,<app>]'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    requires:
+      vars:
+        - name: TARGET
+          enum: [local, sandbox, release]
+    preconditions: *installed
+    env:
+      # Passed as data, never as shell text.
+      JI_ONLY: '{{.ONLY | default ""}}'
+    cmds:
+      - node {{.FRONTEND_BUNDLE_BUILD}} --target {{.TARGET}}
+
+  build:
+    desc: Build one app for sandbox or release into {{.FRONTEND_BUNDLES_DIR}}/<app>/js (what CI runs). Usage - task frontend:build ENV=sandbox|release APP=<app>
+    requires:
+      vars:
+        - name: ENV
+          enum: [sandbox, release]
+        - APP
+    cmds:
+      - task: :tasks:check-env
+      - task: build-one
+        vars: {APP: {ref: .APP}, TARGET: '{{.ENV}}'}
+
+  static:
+    desc: 'Write only {{.FRONTEND_BUNDLES_DIR}}/static - the files of {{.FRONTEND_DIR}}/static, head.css (from src/ui/styles/tokens.css) and vmsg.wasm (from the vmsg package). Every other build writes it too.'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *installed
+    cmds:
+      - node {{.FRONTEND_BUNDLE_BUILD}} --static-only
+
+  bundles:watch:
+    desc: 'Build one app for the local target and rebuild it on every change, without a server (run several, one per app, next to one frontend:bundles:serve). Usage - task frontend:bundles:watch BUNDLE=<app>'
+    requires:
+      vars: [BUNDLE]
+    cmds:
+      - task: :tasks:check-env
+      - task: build-one
+        vars: {APP: {ref: .BUNDLE}, TARGET: local}
+      - task: watch-one
+        vars: {APP: {ref: .BUNDLE}}
+
+  bundles:serve:
+    desc: 'Serve every app that is built in {{.FRONTEND_BUNDLES_DIR}} at http://localhost:{{.FRONTEND_PORT_MAIN}}, or on PORT; a page reloads when its app is rebuilt. Builds nothing itself. Usage - task frontend:bundles:serve [PORT={{.FRONTEND_PORT_IFRAME}}]'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    env:
+      # Passed as data, never as shell text.
+      JI_PORT: '{{.PORT | default .FRONTEND_PORT_MAIN}}'
+    cmds:
+      - node {{.FRONTEND_DEV_SERVER}}
+
+  dev:
+    desc: 'Run one app at http://localhost:{{.FRONTEND_PORT_MAIN}} against the API that .env names - built for the local target, rebuilt on change, and the page reloads by itself. Usage - task frontend:dev APP=<app> [MEDIA=true to also run the local media server]'
+    requires:
+      vars: [APP]
+    cmds:
+      - task: dev-app
+        vars: {APP: {ref: .APP}, PORT: '{{.FRONTEND_PORT_MAIN}}', MEDIA: '{{.MEDIA | default ""}}'}
+
+  dev:iframe:
+    desc: Same as frontend:dev on the iframe port {{.FRONTEND_PORT_IFRAME}}, for apps embedded in an iframe (players). Usage - task frontend:dev:iframe APP=<app> [MEDIA=true]
+    requires:
+      vars: [APP]
+    cmds:
+      - task: dev-app
+        vars: {APP: {ref: .APP}, PORT: '{{.FRONTEND_PORT_IFRAME}}', MEDIA: '{{.MEDIA | default ""}}'}
+
+  media-server:
+    desc: Run only the local media server (serves LOCAL_CDN_MEDIA_DIR, and LOCAL_CDN_LEGACY_DIR when it is set).
+    cmds:
+      - task: :tasks:check-env
+      - task: serve-media
+
+  # ---- internal steps ----
+
+  # A full build of the app first: it checks that APP has an entry and writes
+  # static/, which the watcher does not. Then the watcher, the server and the
+  # media server side by side; Ctrl-C, or an error in one, stops them all.
+  dev-app:
+    internal: true
+    preconditions:
+      # Decided in the template, so the value never becomes shell text.
+      - sh: '{{if or (eq .MEDIA "") (eq .MEDIA "true")}}true{{else}}false{{end}}'
+        msg: 'MEDIA must be "true" or left out.'
+    cmds:
+      - task: :tasks:check-env
+      - task: build-one
+        vars: {APP: {ref: .APP}, TARGET: local}
+      - task: '{{if eq .MEDIA "true"}}run-with-media{{else}}run-app{{end}}'
+        vars: {APP: {ref: .APP}, PORT: '{{.PORT}}'}
+
+  run-app:
+    internal: true
+    deps:
+      - task: watch-one
+        vars: {APP: {ref: .APP}}
+      - task: bundles:serve
+        vars: {PORT: '{{.PORT}}'}
+
+  run-with-media:
+    internal: true
+    deps:
+      - task: serve-media
+      - task: watch-one
+        vars: {APP: {ref: .APP}}
+      - task: bundles:serve
+        vars: {PORT: '{{.PORT}}'}
+
+  build-one:
+    internal: true
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *installed
+    env:
+      # Passed as data, never as shell text.
+      JI_APP: '{{.APP}}'
+    cmds:
+      - node {{.FRONTEND_BUNDLE_BUILD}} --target {{.TARGET}} --only "$JI_APP"
+
+  # The same Vite build as frontend:bundles (vite.config.ts with JI_BUNDLE),
+  # kept running by Vite's watcher. It rebuilds into {bundle}/js only.
+  watch-one:
+    internal: true
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *installed
+    env:
+      JI_TARGET: local
+      JI_BUNDLE: '{{.APP}}'
+    cmds:
+      - npx vite build --watch --mode production --logLevel warn
+
+  serve-media:
+    internal: true
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    cmds:
+      - node {{.FRONTEND_MEDIA_SERVER}}

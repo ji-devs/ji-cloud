@@ -1,0 +1,240 @@
+# Remote deploys (namespace `deploy`). Run from the repo root by CI, or by hand
+# with the Google Cloud SDK and Docker buildx installed and logged in.
+#
+# The eight public tasks refuse to run unless JI_DEPLOY_TARGET names their own
+# environment (release or sandbox), so a typo or a stray `task` call cannot
+# deploy. The steps they run are internal tasks and cannot be called directly.
+# All literals (projects, region, registry, names, buckets) live in config.yml.
+version: '3'
+
+x-env: &docker_env
+  DOCKER_BUILDKIT: '1'
+
+x-env-file-guard: &env_file_guard
+  # The confirmation has to come from the caller, never from the root .env that Task loads for every task
+  # Task's loader accepts several spellings and more than one assignment on a line, so any mention of the name in
+  # that file refuses, comments included.
+  sh: '! grep -qs JI_DEPLOY_TARGET "{{.ROOT_DIR}}/.env"'
+  msg: 'Refusing to deploy: the root .env mentions JI_DEPLOY_TARGET (even in a comment); remove it and set it on the command line instead.'
+
+x-release-guard: &release_guard
+  - *env_file_guard
+  - sh: '[ "${JI_DEPLOY_TARGET:-}" = release ]'
+    msg: 'Refusing to deploy to release: set JI_DEPLOY_TARGET=release in the environment to confirm.'
+
+x-sandbox-guard: &sandbox_guard
+  - *env_file_guard
+  - sh: '[ "${JI_DEPLOY_TARGET:-}" = sandbox ]'
+    msg: 'Refusing to deploy to sandbox: set JI_DEPLOY_TARGET=sandbox in the environment to confirm.'
+
+tasks:
+  gcloud-configure-docker:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud auth configure-docker --quiet {{.REGISTRY_HOST}}
+
+  # ---- pages server (Docker image -> Artifact Registry -> Cloud Run) ----
+
+  release-pages:
+    desc: 'REMOTE: build and push the pages server image, then deploy it to Cloud Run (release). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-release-pages
+      - task: deploy-release-pages
+
+  docker-build-release-pages:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.PAGES_DIR}}/Dockerfile --tag {{.REGISTRY_RELEASE}}/{{.PAGES_SERVICE_RELEASE}}:latest --push --target release .
+
+  deploy-release-pages:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.PAGES_SERVICE_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --region {{.GCP_REGION}} --image {{.REGISTRY_RELEASE}}/{{.PAGES_SERVICE_RELEASE}}:latest --platform managed
+
+  sandbox-pages:
+    desc: 'REMOTE: build and push the pages server image, then deploy it to Cloud Run (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-sandbox-pages
+      - task: deploy-sandbox-pages
+
+  docker-build-sandbox-pages:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.PAGES_DIR}}/Dockerfile --tag {{.REGISTRY_SANDBOX}}/{{.PAGES_SERVICE_SANDBOX}}:latest --push --target sandbox .
+
+  deploy-sandbox-pages:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.PAGES_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.PAGES_SERVICE_SANDBOX}}:latest --platform managed
+
+  # ---- API (Docker image -> Artifact Registry -> Cloud Run) ----
+
+  release-api:
+    desc: 'REMOTE: build and push the API image, then deploy it to Cloud Run (release). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-release-api
+      - task: deploy-release-api
+
+  docker-build-release-api:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.API_DIR}}/Dockerfile --tag {{.REGISTRY_RELEASE}}/{{.API_SERVICE_RELEASE}}:latest --push --target release .
+
+  deploy-release-api:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.API_SERVICE_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --region {{.GCP_REGION}} --image {{.REGISTRY_RELEASE}}/{{.API_SERVICE_RELEASE}}:latest --platform managed
+
+  sandbox-api:
+    desc: 'REMOTE: build and push the API image, then deploy it to Cloud Run (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-sandbox-api
+      - task: deploy-sandbox-api
+
+  docker-build-sandbox-api:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.API_DIR}}/Dockerfile --tag {{.REGISTRY_SANDBOX}}/{{.API_SERVICE_SANDBOX}}:latest --push --target sandbox .
+
+  deploy-sandbox-api:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.API_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.API_SERVICE_SANDBOX}}:latest --platform managed
+
+  # ---- Fastly purge (Cloud Functions triggered by bucket uploads) ----
+
+  release-fastly-purge:
+    desc: 'REMOTE: deploy the Fastly purge Cloud Functions (release; includes the shared media bucket). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    cmds:
+      - task: deploy-release-fastly-purge-frontend
+      - task: deploy-release-fastly-purge-uploads
+      - task: deploy-release-fastly-purge-media
+
+  deploy-release-fastly-purge-frontend:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_PURGE_FRONTEND_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --trigger-resource {{.BUCKET_FRONTEND_RELEASE}} --region {{.GCP_REGION}} --source {{.FASTLY_PURGE_DIR}} --runtime {{.FUNCTIONS_RUNTIME}} --trigger-event google.storage.object.finalize
+
+  deploy-release-fastly-purge-uploads:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_PURGE_UPLOADS_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --trigger-resource {{.BUCKET_UPLOADS_RELEASE}} --region {{.GCP_REGION}} --source {{.FASTLY_PURGE_DIR}} --runtime {{.FUNCTIONS_RUNTIME}} --trigger-event google.storage.object.finalize
+  # The media bucket is in the release project; release and sandbox both use it (media.jigzi.org).
+  deploy-release-fastly-purge-media:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_PURGE_MEDIA}} --project {{.GCP_PROJECT_RELEASE}} --trigger-resource {{.BUCKET_MEDIA}} --region {{.GCP_REGION}} --source {{.FASTLY_PURGE_DIR}} --runtime {{.FUNCTIONS_RUNTIME}} --trigger-event google.storage.object.finalize
+
+  sandbox-fastly-purge:
+    desc: 'REMOTE: deploy the Fastly purge Cloud Functions (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    cmds:
+      - task: deploy-sandbox-fastly-purge-frontend
+      - task: deploy-sandbox-fastly-purge-uploads
+
+  deploy-sandbox-fastly-purge-frontend:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_PURGE_FRONTEND_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --trigger-resource {{.BUCKET_FRONTEND_SANDBOX}} --region {{.GCP_REGION}} --source {{.FASTLY_PURGE_DIR}} --runtime {{.FUNCTIONS_RUNTIME}} --trigger-event google.storage.object.finalize
+
+  deploy-sandbox-fastly-purge-uploads:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_PURGE_UPLOADS_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --trigger-resource {{.BUCKET_UPLOADS_SANDBOX}} --region {{.GCP_REGION}} --source {{.FASTLY_PURGE_DIR}} --runtime {{.FUNCTIONS_RUNTIME}} --trigger-event google.storage.object.finalize
+
+  # ---- Screenshot (HTTP Cloud Functions) ----
+
+  release-screenshot:
+    desc: 'REMOTE: deploy the screenshot Cloud Functions (release). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    cmds:
+      - task: deploy-release-screenshot-save
+      - task: deploy-release-screenshot-show
+      - task: deploy-release-screenshot-queue
+
+  deploy-release-screenshot-save:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_SAVE_RELEASE}} --trigger-http --project={{.GCP_PROJECT_RELEASE}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --memory=1024MB --runtime={{.FUNCTIONS_RUNTIME}} --timeout=540s
+
+  deploy-release-screenshot-show:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_SHOW_RELEASE}} --trigger-http --project={{.GCP_PROJECT_RELEASE}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --memory=1024MB --runtime={{.FUNCTIONS_RUNTIME}} --timeout=540s
+
+  deploy-release-screenshot-queue:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_QUEUE_RELEASE}} --trigger-http --project={{.GCP_PROJECT_RELEASE}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --runtime={{.FUNCTIONS_RUNTIME}}
+
+  sandbox-screenshot:
+    desc: 'REMOTE: deploy the screenshot Cloud Functions (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    cmds:
+      - task: deploy-sandbox-screenshot-save
+      - task: deploy-sandbox-screenshot-show
+      - task: deploy-sandbox-screenshot-queue
+
+  deploy-sandbox-screenshot-save:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_SAVE_SANDBOX}} --trigger-http --project={{.GCP_PROJECT_SANDBOX}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --memory=1024MB --runtime={{.FUNCTIONS_RUNTIME}} --timeout=540s
+
+  deploy-sandbox-screenshot-show:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_SHOW_SANDBOX}} --trigger-http --project={{.GCP_PROJECT_SANDBOX}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --memory=1024MB --runtime={{.FUNCTIONS_RUNTIME}} --timeout=540s
+
+  deploy-sandbox-screenshot-queue:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud functions deploy {{.FN_SCREENSHOT_QUEUE_SANDBOX}} --trigger-http --project={{.GCP_PROJECT_SANDBOX}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --runtime={{.FUNCTIONS_RUNTIME}}

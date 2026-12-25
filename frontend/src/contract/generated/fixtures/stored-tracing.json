@@ -1,0 +1,166 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "base": {
+        "backgrounds": {
+          "layer_1": {
+            "Image": {
+              "id": "00000000-0000-4000-8000-00000000001a",
+              "kind": "gif",
+              "lib": "Global"
+            }
+          },
+          "layer_2": null
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Look closely"
+        },
+        "stickers": [
+          {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          },
+          {
+            "Text": {
+              "hidden": {
+                "OnClick": "FadeInTop"
+              },
+              "hover_animation": "Grow",
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+            }
+          }
+        ],
+        "theme": "Chalkboard"
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "items": [
+        {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "guide": {
+            "Outline": "M 380 380 L 620 380 L 620 780 L 380 780 Z"
+          },
+          "id": "00000000-0000-4000-8000-00000000071a",
+          "label": "а",
+          "lane_width": 120.5,
+          "strokes": [
+            {
+              "path": "M 600 400 C 450 350 350 500 400 700 Q 500 800 600 700"
+            },
+            {
+              "path": "M 600 400 L 600 780"
+            }
+          ]
+        },
+        {
+          "audio": null,
+          "guide": {
+            "Image": {
+              "id": "00000000-0000-4000-8000-00000000001a",
+              "kind": "gif",
+              "lib": "Global"
+            }
+          },
+          "id": "00000000-0000-4000-8000-00000000071b",
+          "label": "б",
+          "lane_width": 160.0,
+          "strokes": [
+            {
+              "path": "M 650 200 L 400 300 L 400 780"
+            }
+          ]
+        }
+      ],
+      "play_settings": {
+        "attempts": {
+          "Limited": 3
+        },
+        "out_of_order": "ContinueLosePoints",
+        "passing_score": 85,
+        "show_score": false,
+        "show_start": false,
+        "strictness": "Strict",
+        "student_picks_color": false,
+        "unlock_cursors": false
+      },
+      "selection": {
+        "Range": {
+          "from": "а",
+          "to": "б"
+        }
+      },
+      "source": {
+        "SharedAlphabet": {
+          "case": "Lower",
+          "id": "00000000-0000-4000-8000-0000000000ab"
+        }
+      }
+    }
+  }
+}

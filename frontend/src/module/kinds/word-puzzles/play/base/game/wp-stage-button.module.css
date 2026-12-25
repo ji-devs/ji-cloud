@@ -1,0 +1,30 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+  }
+}
+
+.button {
+  height: 64rem;
+  padding: 0 40rem;
+  border-radius: 32rem;
+  font-family: inherit;
+  font-size: 22rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 3rem solid #2565d5;
+  background: white;
+  color: #2565d5;
+}
+
+.host[data-filled] .button {
+  background: #2565d5;
+  color: white;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

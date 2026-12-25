@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    column-gap: 18px;
+  }
+}
+
+.label {
+  margin-top: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  color: var(--dark-gray-4);
+  font-size: 13px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

@@ -1,0 +1,35 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+    --translation-x: 0;
+    --translation-y: 0;
+  }
+  .host[data-effect="fade-in-top"] {
+    --translation-y: -200%;
+  }
+  .host[data-effect="fade-in-bottom"] {
+    --translation-y: 200%;
+  }
+  .host[data-effect="fade-in-left"] {
+    --translation-x: -200%;
+  }
+  .host[data-effect="fade-in-right"] {
+    --translation-x: 200%;
+  }
+}
+
+.wrapper {
+  display: inline-block;
+  transition: transform 0.2s, opacity 0.2s;
+}
+.host[data-visible] > .wrapper {
+  transform: translate(0%);
+  opacity: 1;
+}
+.host:not([data-visible]) > .wrapper {
+  transform: translate(var(--translation-x), var(--translation-y));
+  opacity: 0;
+  pointer-events: none;
+}

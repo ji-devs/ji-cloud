@@ -1,0 +1,1036 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "Video",
+  "cases": [
+    {
+      "name": "video-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-video.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              },
+              {
+                "Embed": {
+                  "host": {
+                    "Youtube": {
+                      "autoplay": false,
+                      "captions": false,
+                      "done_action": null,
+                      "end_at": null,
+                      "muted": false,
+                      "start_at": null,
+                      "url": "dQw4w9WgXcQ"
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    },
+    {
+      "name": "video-empty-object",
+      "expect": "served",
+      "since": "migration 20210609215604_module-body-remove-option.sql",
+      "source": "backend/api/migrations/20210609215604_module-body-remove-option.sql:4; column default '{}'",
+      "shape": "contents written as {} (null contents migrated to {}; the column default)",
+      "stored": {}
+    },
+    {
+      "name": "video-content-null",
+      "expect": "served",
+      "since": "module created, mode not chosen",
+      "source": "shared/rust/src/domain/module/body/video.rs ModuleData.content: Option<Content>",
+      "shape": "content null (module created before a mode was chosen)",
+      "stored": {
+        "content": null
+      }
+    },
+    {
+      "name": "video-before-feedback",
+      "expect": "served",
+      "since": "17f9f58cf 2022-08-22",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:18",
+      "shape": "base.feedback absent",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              },
+              {
+                "Embed": {
+                  "host": {
+                    "Youtube": {
+                      "autoplay": false,
+                      "captions": false,
+                      "done_action": null,
+                      "end_at": null,
+                      "muted": false,
+                      "start_at": null,
+                      "url": "dQw4w9WgXcQ"
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    },
+    {
+      "name": "video-stickers-before-hover-and-gif",
+      "expect": "served",
+      "since": "c86920cc9 2024-04-04 / e64d64dd3 2026-06-24",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:91,94,149,152; shared/rust/src/domain/module/body.rs:543",
+      "shape": "Sprite and Text without hover_animation and hidden; Image without kind",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Sprite": {
+                  "image": {
+                    "id": "00000000-0000-4000-8000-00000000001a",
+                    "lib": "Global"
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0.1,
+                      -0.2,
+                      0
+                    ]
+                  },
+                  "effects": [
+                    "remove_white"
+                  ],
+                  "flip_horizontal": true,
+                  "flip_vertical": false
+                }
+              },
+              {
+                "Text": {
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    },
+    {
+      "name": "video-theme-choice",
+      "expect": "rejected",
+      "since": "before 452ccbfa9 2022-01-25",
+      "source": "backend/api/migrations/20220203131055_default_module_theme.sql:60-75 (jig_data_module only)",
+      "shape": "ThemeChoice {\"Override\": ..}",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              },
+              {
+                "Embed": {
+                  "host": {
+                    "Youtube": {
+                      "autoplay": false,
+                      "captions": false,
+                      "done_action": null,
+                      "end_at": null,
+                      "muted": false,
+                      "start_at": null,
+                      "url": "dQw4w9WgXcQ"
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": {
+              "Override": "Chalkboard"
+            }
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    },
+    {
+      "name": "video-with-old-play-settings",
+      "expect": "served",
+      "since": "before 2a522a5a6 2023-04-24",
+      "source": "shared/rust/src/domain/module/body/video.rs (Content has no play_settings; unknown keys ignored); backend/api/migrations/20230510173700_video_to_embed.sql",
+      "shape": "removed content.play_settings still present beside an Embed sticker",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              },
+              {
+                "Embed": {
+                  "host": {
+                    "Youtube": {
+                      "autoplay": false,
+                      "captions": false,
+                      "done_action": null,
+                      "end_at": null,
+                      "muted": false,
+                      "start_at": null,
+                      "url": "dQw4w9WgXcQ"
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction",
+          "play_settings": {
+            "captions": true,
+            "muted": false,
+            "autoplay": true,
+            "done_action": "Next"
+          }
+        }
+      }
+    },
+    {
+      "name": "video-video-sticker",
+      "expect": "rejected",
+      "since": "70c76e7da 2022-09-12 .. ed27298f8 2023-04-03",
+      "source": "backend/api/migrations/20230510173700_video_to_embed.sql:1-60 (jig_data_module kind 7 only)",
+      "shape": "sticker variant \"Video\" with host Youtube {url}; migrated to Embed in jig_data_module kind 7 only",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Video": {
+                  "host": {
+                    "Youtube": {
+                      "url": "dQw4w9WgXcQ"
+                    }
+                  },
+                  "start_at": 3,
+                  "end_at": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction",
+          "play_settings": {
+            "captions": false,
+            "muted": false,
+            "autoplay": false,
+            "done_action": null
+          }
+        }
+      }
+    },
+    {
+      "name": "video-youtube-plain-string",
+      "expect": "rejected",
+      "since": "before 70c76e7da 2022-09-12",
+      "source": "backend/api/migrations/20220914090552_move-youtube-url.sql (jig_data_module kind 7 only)",
+      "shape": "\"Video\" sticker with host {\"Youtube\": \"<id>\"}",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Video": {
+                  "host": {
+                    "Youtube": "dQw4w9WgXcQ"
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction",
+          "play_settings": {
+            "captions": false,
+            "muted": false,
+            "autoplay": false,
+            "done_action": null
+          }
+        }
+      }
+    },
+    {
+      "name": "video-youtube-lowercase-host",
+      "expect": "served",
+      "since": "4b40c116c 2021-11-04 alias kept",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:193",
+      "shape": "embed host tag \"youtube\" (snake_case writer)",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Embed": {
+                  "host": {
+                    "youtube": {
+                      "url": "dQw4w9WgXcQ",
+                      "start_at": null,
+                      "end_at": 30,
+                      "captions": true,
+                      "muted": true,
+                      "autoplay": false,
+                      "done_action": "Loop"
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    },
+    {
+      "name": "video-embed-before-play-fields",
+      "expect": "rejected",
+      "since": "ed27298f8 2023-04-03 .. 2a522a5a6 2023-04-24",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:216-240 (captions, muted, autoplay required)",
+      "shape": "Youtube embed without captions/muted/autoplay (written in the three weeks before they moved into the host)",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Embed": {
+                  "host": {
+                    "Youtube": {
+                      "url": "dQw4w9WgXcQ",
+                      "start_at": null,
+                      "end_at": null
+                    }
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Introduction"
+        }
+      }
+    }
+  ]
+}

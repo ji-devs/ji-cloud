@@ -1,0 +1,47 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --ai-yellow: #fed657;
+    --ai-navy: #192150;
+    font-family: Poppins, sans-serif;
+    color: var(--ai-navy);
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    margin-top: 18px;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--ai-navy);
+  color: #fff;
+  padding: 10px 22px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(25, 33, 80, 0.25);
+}
+.icon {
+  color: var(--ai-yellow);
+  display: grid;
+}
+.new {
+  font-size: 10px;
+  font-weight: 800;
+  background-color: var(--ai-yellow);
+  color: var(--ai-navy);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.tagline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ai-navy);
+}

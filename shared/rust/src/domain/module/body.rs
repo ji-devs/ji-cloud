@@ -69,6 +69,7 @@ pub mod search_text;
 
 /// Body kinds for Modules.
 #[derive(Clone, Serialize, Deserialize, Debug, strum_macros::EnumTryAs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum Body {
@@ -480,6 +481,7 @@ impl StepExt for () {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Audio
 pub struct Audio {
     /// The Audio Id
@@ -490,6 +492,7 @@ pub struct Audio {
 
 /// Module-specific assistance during play.
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleAssist {
     /// Text displayed in banner
     pub text: Option<String>,
@@ -530,6 +533,7 @@ impl ModuleAssist {
 /// Type of assistance to be shown. This is only set during play and should never be
 /// persisted to the database.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ModuleAssistType {
     /// Instructions to be shown when an activity starts
     Instructions,
@@ -557,15 +561,21 @@ impl ModuleAssistType {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Background
 pub enum Background {
     /// Color
+    #[cfg_attr(
+        feature = "ts",
+        ts(type = "{ r: number, g: number, b: number, a: number } | null")
+    )]
     Color(Option<rgb::RGBA8>),
     /// Any other image
     Image(Image),
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Images need id and lib
 pub struct Image {
     /// The Image Id
@@ -578,6 +588,7 @@ pub struct Image {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 2 floats
 pub struct Vec2(pub [f64; 2]);
 
@@ -594,6 +605,7 @@ impl From<Vec2> for (f64, f64) {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 3 floats
 pub struct Vec3(pub [f64; 3]);
 
@@ -610,6 +622,7 @@ impl From<Vec3> for (f64, f64, f64) {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 4 floats, also used as a Quaternion
 pub struct Vec4(pub [f64; 4]);
 
@@ -626,6 +639,7 @@ impl From<Vec4> for (f64, f64, f64, f64) {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Visual Transform
 pub struct Transform {
     /// Translation
@@ -657,6 +671,7 @@ impl Default for Transform {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum HoverAnimation {
     Grow,
     Tilt,
@@ -685,12 +700,14 @@ impl HoverAnimation {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StickerHidden {
     OnClick(ShowHideAnimation),
     UntilClick(ShowHideAnimation),
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs, EnumIter, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ShowHideAnimation {
     #[default]
     Appear,
@@ -731,6 +748,7 @@ impl ShowHideAnimation {
 /// Theme Ids. Used in various modules
 /// See the frontend extension trait for more info
 #[derive(Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Debug, EnumIter, IntoStaticStr)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[allow(missing_docs)]

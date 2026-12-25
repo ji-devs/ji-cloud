@@ -42,6 +42,11 @@ pub const DEFAULT_COUNTDOWN_SECONDS: u16 = 180;
 
 /// The body for [`WordPuzzles`](crate::domain::module::ModuleKind::WordPuzzles) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(rename = "WordPuzzlesModuleData")
+)]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -145,6 +150,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The content of a word puzzles activity.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "WordPuzzlesContent"))]
 pub struct Content {
     /// The design group: theme, backgrounds, stickers (unused), instructions
     pub base: BaseContent,
@@ -178,11 +184,13 @@ pub struct Content {
     /// Set when the activity is part of an Assess & Review JIG: the words come from the JIG's
     /// question bank and each play deals some of them, so no layout is stored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub assess_review: Option<WordPuzzlesBankSettings>,
 }
 
 /// Word Puzzles settings in an Assess & Review JIG.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct WordPuzzlesBankSettings {
     /// How many words each play deals ([`MIN_WORDS`] to [`MAX_WORDS`])
     pub questions_per_play: u8,
@@ -241,6 +249,11 @@ impl Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(rename = "WordPuzzlesEditorState")
+)]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -251,6 +264,7 @@ pub struct EditorState {
 
 /// The two games.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "WordPuzzlesMode"))]
 pub enum Mode {
     /// Find the words hidden in a grid of letters
     #[default]
@@ -284,6 +298,7 @@ impl ModeExt for Mode {
 
 /// What the words are about.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(default)]
 pub struct Topic {
     /// The topic, at most [`MAX_TOPIC_CHARS`] characters
@@ -296,6 +311,7 @@ pub struct Topic {
 
 /// The students' age band.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum AgeBand {
     /// Ages 4–6
     Ages4To6,
@@ -336,6 +352,7 @@ impl AgeBand {
 
 /// The language of the words.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum WordLanguage {
     /// English: letters A–Z, read left to right
     #[default]
@@ -370,6 +387,7 @@ impl WordLanguage {
 
 /// Who wrote a word or a clue.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Origin {
     /// Suggested by the suggestions service
     Suggested,
@@ -380,6 +398,7 @@ pub enum Origin {
 
 /// One word of the list.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct WordItem {
     /// Stable id, used by layouts and reporting
     pub id: Uuid,
@@ -415,6 +434,7 @@ impl WordItem {
 
 /// A crossword clue.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(default)]
 pub struct Clue {
     /// The clue, at most [`MAX_CLUE_CHARS`] characters
@@ -429,6 +449,7 @@ pub struct Clue {
 
 /// A stored word search.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct WordSearchLayout {
     /// Rows and columns ([`MIN_GRID_SIZE`] to [`MAX_GRID_SIZE`])
     pub size: u8,
@@ -446,6 +467,7 @@ pub struct WordSearchLayout {
 
 /// The word search grid size the teacher picked.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum GridSize {
     /// Sized from the words
     #[default]
@@ -510,6 +532,7 @@ impl WordSearchLayout {
 
 /// Where a word sits in a word search.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Placement {
     /// The word
     pub word_id: Uuid,
@@ -524,6 +547,7 @@ pub struct Placement {
 /// The eight directions a word can read in, in logical order. In Hebrew, "Across" runs right
 /// to left on screen because renderers mirror the grid.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Direction {
     /// Along a row
     Across,
@@ -602,6 +626,7 @@ impl Direction {
 
 /// A stored crossword.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CrosswordLayout {
     /// Rows
     pub rows: u8,
@@ -674,6 +699,7 @@ impl CrosswordLayout {
 
 /// A placed crossword word.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CrosswordEntry {
     /// The word
     pub word_id: Uuid,
@@ -689,6 +715,11 @@ pub struct CrosswordEntry {
 
 /// Play settings.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(rename = "WordPuzzlesPlaySettings")
+)]
 #[serde(default)]
 pub struct PlaySettings {
     /// The directions words can run in (word search)
@@ -726,6 +757,7 @@ impl Default for PlaySettings {
 
 /// The directions words can run in, in a word search.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(default)]
 pub struct Directions {
     /// Along rows
@@ -780,6 +812,7 @@ impl Directions {
 
 /// What the word list shows, in a word search.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum WordListShows {
     /// The words
     #[default]
@@ -794,6 +827,7 @@ pub enum WordListShows {
 
 /// The timer.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Timer {
     /// No timer
     #[default]
@@ -816,6 +850,7 @@ impl Timer {
 
 /// How students type in a crossword.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum CrosswordInput {
     /// An on-screen keyboard (and the physical keyboard)
     #[default]
@@ -826,6 +861,7 @@ pub enum CrosswordInput {
 
 /// When a crossword's answers are checked.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum CheckAnswers {
     /// With the Check button, once every square is filled
     #[default]
@@ -836,6 +872,7 @@ pub enum CheckAnswers {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "WordPuzzlesStep"))]
 pub enum Step {
     /// Content
     #[default]

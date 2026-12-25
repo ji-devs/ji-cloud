@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    row-gap: 20px;
+    padding-top: 20px;
+  }
+}
+
+.mainContent {
+  border-radius: 16px;
+  background-color: var(--white);
+}
+
+.actions {
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+@layer slotted {
+  .actions > * {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .actions > [data-slot="main-action"] {
+    justify-self: center;
+  }
+}

@@ -1,0 +1,14 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    justify-self: start;
+  }
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  column-gap: 3px;
+}

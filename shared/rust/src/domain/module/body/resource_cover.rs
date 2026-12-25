@@ -7,6 +7,8 @@ use std::collections::HashSet;
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceCoverModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -97,6 +99,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ResourceCoverContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -107,6 +110,8 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceCoverEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -117,6 +122,7 @@ pub struct EditorState {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ResourceCoverStep"))]
 pub enum Step {
     /// Step 1
     One,

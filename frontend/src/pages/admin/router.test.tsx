@@ -1,0 +1,145 @@
+import { flush } from "solid-js";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fixtures, type UserScope } from "../../contract/index";
+import { goToUrl } from "../../lib/routes";
+import { click, component, get, hasComponent, mount, stubBrowser } from "../../ui/overlay/testing";
+import { AdminRouter, startAdmin } from "./router";
+import { sidebarItems } from "./sidebar/state";
+import { Answer, cleanUp, settle, startServer, type FakeServer } from "./users/testing";
+
+const firebase = vi.hoisted(() => ({ useFirebaseScreenshots: vi.fn() }));
+vi.mock("../../lib/firebase-sdk", () => firebase);
+vi.mock("../../ui/page-header/page-header", () => ({ PageHeader: () => <header>header</header> }));
+vi.mock("./categories/categories", () => ({ CategoriesPage: () => <b>categories</b> }));
+vi.mock("./course-curation/course-curation", () => ({ CourseCurationPage: () => <b>courses</b> }));
+vi.mock("./export/export", () => ({ ExportPage: () => <b>export</b> }));
+vi.mock("./featured-assets/featured-assets", () => ({ FeaturedAssetsPage: (props: { kind: string }) => <b>{`featured ${props.kind}`}</b> }));
+vi.mock("./image-generation/image-generation", () => ({ ImageGenerationPage: () => <b>AI images</b> }));
+vi.mock("./image-table/image-table", () => ({ ImageTablePage: () => <b>images</b> }));
+vi.mock("./images/add/add", () => ({ ImageAddPage: () => <b>add image</b> }));
+vi.mock("./images/meta/meta", () => ({ ImageMetaPage: (props: { id: string; isNew: boolean }) => <b>{`image ${props.id} ${props.isNew}`}</b> }));
+vi.mock("./images/search/search", () => ({ ImageSearchPage: () => <b>search images</b> }));
+vi.mock("./images/tags/tags", () => ({ ImageTagsPage: () => <b>tags</b> }));
+vi.mock("./jig-curation/jig-curation", () => ({ JigCurationPage: (props: { route: unknown }) => <b>{`jigs ${JSON.stringify(props.route)}`}</b> }));
+vi.mock("./locale/locale", () => ({ LocalePage: () => <b>locale</b> }));
+vi.mock("./playlist-curation/playlist-curation", () => ({ PlaylistCurationPage: () => <b>playlists</b> }));
+vi.mock("./resource-curation/resource-curation", () => ({ ResourceCurationPage: () => <b>resources</b> }));
+vi.mock("./schools/schools", () => ({ SchoolsPage: () => <b>schools</b> }));
+vi.mock("./search-settings/search-settings", () => ({ SearchSettingsPage: () => <b>settings</b> }));
+vi.mock("./users/users", () => ({ UsersPage: () => <b>users</b> }));
+
+const PROFILE = "GET /v1/user/me/profile";
+const ID = "00000000-0000-4000-8000-000000000001";
+
+let server: FakeServer;
+const page = (): string | undefined => document.querySelector("b, h1")?.textContent;
+const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-component="AdminSidebarItem"]')];
+const signIn = (...scopes: UserScope[]): void => {
+  server.answers[PROFILE] = { ...fixtures.userProfile, scopes };
+};
+const open = async (url: string): Promise<void> => {
+  goToUrl(url);
+  mount(() => <AdminRouter />);
+  await settle();
+};
+const go = (url: string): void => {
+  goToUrl(url);
+  flush();
+};
+
+beforeEach(() => {
+  stubBrowser();
+  server = startServer();
+});
+afterEach(() => {
+  cleanUp();
+  vi.unstubAllGlobals();
+});
+
+it("shows the page of each URL to an admin", async () => {
+  signIn("Admin");
+  await open("/admin");
+  const urls = {
+    "/admin": undefined,
+    "/admin/features-jigs": "featured Jigs",
+    "/admin/featured-playlists": "featured Playlists",
+    "/admin/images": "images",
+    "/admin/image-add": "add image",
+    "/admin/image-search": "search images",
+    [`/admin/image-meta/${ID}/true`]: `image ${ID} true`,
+    "/admin/image-tags": "tags",
+    "/admin/jig-curation": 'jigs "Table"',
+    [`/admin/jig-curation/${ID}`]: `jigs {"Jig":"${ID}"}`,
+    "/admin/resource-curation": "resources",
+    "/admin/course-curation": "courses",
+    "/admin/playlist-curation": "playlists",
+    "/admin/users": "users",
+    "/admin/schools": "schools",
+    "/admin/categories": "categories",
+    "/admin/locale": "locale",
+    "/admin/export": "export",
+    "/admin/search-settings": "settings",
+    "/admin/image-generation": "AI images",
+  };
+  const shown = Object.keys(urls).map((url) => {
+    go(url);
+    return [url, page()];
+  });
+  expect(shown).toEqual(Object.entries(urls));
+});
+
+it("shows the header alone until the profile comes, and for good after an error (PB-Q-admin-curation-03)", async () => {
+  server.answers[PROFILE] = new Answer(500, {});
+  await open("/admin/export");
+  expect([document.querySelector("header") !== null, hasComponent("AdminSidebar"), page()]).toEqual([true, false, undefined]);
+});
+
+it.each([401, 403])("locks everything for a visitor whom the server answers %i", async (status) => {
+  server.answers[PROFILE] = new Answer(status, {});
+  await open("/admin/export");
+  expect(page()).toBe("Not Authorized");
+  const item = items()[0];
+  if (item === undefined) throw new Error("no items");
+  click(item);
+  expect(window.location.pathname).toBe("/admin/export");
+});
+
+it("opens to each scope its own pages", async () => {
+  signIn("AdminAsset");
+  await open("/admin/jig-curation");
+  expect(page()).toBe('jigs "Table"');
+  go("/admin/export");
+  expect(page()).toBe("Not Authorized");
+  const openTo = (...scopes: UserScope[]): string[] => sidebarItems("Landing", { ...fixtures.userProfile, scopes }).flatMap((item) => (item.locked ? [] : item.label));
+  expect(openTo("AdminAsset")).toEqual(["Images", "Jig curation", "Resource curation", "Course curation", "Playlist curation"]);
+  expect(openTo("ManageImage")).toEqual(["Add image", "Edit images", "Image tags"]);
+  expect(openTo("ManageCategory")).toEqual(["Edit categories"]);
+});
+
+it("marks the page's item, that of the image search for one image", () => {
+  const selected = (route: Parameters<typeof sidebarItems>[0]): string[] => sidebarItems(route, null).flatMap((item) => (item.selected ? item.label : []));
+  expect([selected("Landing"), selected({ JigCuration: { Jig: ID } }), selected({ ImageMeta: [ID, false] })]).toEqual([[], ["Jig curation"], ["Edit images"]]);
+});
+
+it("goes to a page by its item; the folded sidebar opens again on the next page (PB-Q-admin-curation-06)", async () => {
+  signIn("Admin");
+  await open("/admin/export");
+  click(get('[data-component="ImgUi"]', HTMLElement, component("AdminSidebar")));
+  expect([items().length, component("AdminSidebar").textContent]).toEqual([0, ">>"]);
+  go("/admin/locale");
+  expect(items()).toHaveLength(17);
+  const schools = items().find((item) => item.textContent.trim() === "Schools");
+  if (schools === undefined) throw new Error("no Schools");
+  click(schools);
+  expect([window.location.pathname, page()]).toEqual(["/admin/schools", "schools"]);
+});
+
+it("starts with Firebase, which the pictures of the modules listen to", async () => {
+  signIn("Admin");
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.append(root);
+  await startAdmin();
+  expect(firebase.useFirebaseScreenshots).toHaveBeenCalledOnce();
+  root.remove();
+});

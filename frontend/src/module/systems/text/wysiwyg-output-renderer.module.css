@@ -1,0 +1,34 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+    padding: 0 5px;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+}
+
+.paragraph {
+  margin: 0px;
+}
+.run[type="H1"] {
+  color: var(--h1-color);
+  font-family: var(--h1-font);
+  font-size: var(--h1-font-size);
+}
+.run[type="H2"] {
+  color: var(--h2-color);
+  font-family: var(--h2-font);
+  font-size: var(--h2-font-size);
+}
+.run[type="P1"] {
+  color: var(--p1-color);
+  font-family: var(--p1-font);
+  font-size: var(--p1-font-size);
+}
+.run[type="P2"] {
+  color: var(--p2-color);
+  font-family: var(--p2-font);
+  font-size: var(--p2-font-size);
+}

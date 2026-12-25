@@ -1,0 +1,96 @@
+@layer host, slotted;
+
+/* elements/src/core/titles/ji.ts. */
+.text {
+    display: flex;
+    align-items: center;
+}
+
+.space {
+    font-weight: 500;
+    margin-right: 36px;
+}
+
+.text[data-weight="lighter"] {
+    font-weight: 300;
+}
+
+.text[data-weight="light"] {
+    font-weight: 400;
+}
+
+.text[data-weight="normal"] {
+    font-weight: 500;
+}
+
+.text[data-weight="bold"] {
+    font-weight: bold;
+}
+
+.text[data-weight="bolder"] {
+    font-weight: 800;
+}
+
+.text[data-weight="boldest"] {
+    font-weight: 900;
+}
+
+.link {
+    cursor: pointer;
+}
+
+.text[data-color="blue"] {
+    color: #5590fc;
+}
+
+.text[data-color="black"] {
+    color: #4a4a4a;
+}
+
+.text[data-color="lightgreen"] {
+    color: #9cddb2;
+}
+
+.text[data-color="white"] {
+    color: #ffffff;
+}
+
+.text[data-size="x-large"] {
+    font-size: 64px;
+}
+
+.text[data-size="title-medium"] {
+    font-size: 24px;
+}
+
+.text[data-size="large"] {
+    font-size: 32px;
+}
+
+.text[data-size="medium-large"] {
+    font-size: 18px;
+}
+
+.text[data-color="lightblue"] {
+    color: #e7f0fe;
+}
+
+.text[data-size="medium"] {
+    font-size: 16px;
+}
+
+.text[data-size="small"] {
+    font-size: 14px;
+}
+
+.text[data-size="title-large"] {
+    font-size: 40px;
+}
+
+.text[data-color="red"] {
+    color: #fd7076;
+}
+
+.text[data-color="darkblue"] {
+    color: #5662a3;
+}

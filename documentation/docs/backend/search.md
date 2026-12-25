@@ -5,7 +5,7 @@ Search uses [Algolia](https://www.algolia.com/), with one index each for media, 
 
 ## Searching
 
-The frontend calls the API's search endpoints, such as `GET /v1/jig?q=...`, and the API queries Algolia. The frontend also reports click and conversion events straight to Algolia Insights (`frontend/apps/crates/utils/src/algolia_events.rs`).
+The frontend calls the API's search endpoints, such as `GET /v1/jig?q=...`, and the API queries Algolia. The frontend also reports click and conversion events straight to Algolia Insights (`frontend/src/lib/algolia-events.ts`).
 
 `POST /v1/search/key` can hand out a 15-minute, per-user Algolia key derived from `ALGOLIA_FRONTEND_SEARCH_KEY`, but the frontend doesn't currently use it.
 

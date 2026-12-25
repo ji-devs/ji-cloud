@@ -1,0 +1,30 @@
+@layer host, slotted;
+
+@layer host {
+  .host[data-hidden] {
+    translate: 70%;
+    transition: translate 0.3s;
+  }
+  .host[data-hidden]:hover {
+    translate: 0%;
+  }
+  .host[data-pop] {
+    animation-name: pop;
+    /* ANIMATION_DURATION and ANIMATION_COUNT in jig-play-points-indicator.tsx */
+    animation-duration: 100ms;
+    animation-direction: alternate;
+    animation-iteration-count: 4;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.host:not([data-pop]) .gold,
+.host[data-pop] .blue {
+  display: none;
+}

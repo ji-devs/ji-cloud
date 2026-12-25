@@ -1,0 +1,32 @@
+.anchor {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+}
+.value {
+  color: var(--dark-gray-6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon {
+  width: 18px;
+  transition: transform 0.3s;
+}
+.host[data-open] .icon {
+  transform: rotate(180deg);
+}
+.baseSelect {
+  display: block;
+}
+.anchoredOverlay {
+  display: block;
+}
+.overlay {
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 4px 4px 0 rgba(0, 0, 0, 0.16);
+  background-color: white;
+  padding-bottom: 14px;
+}

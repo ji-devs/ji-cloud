@@ -1,0 +1,9 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    gap: 16rem;
+  }
+}

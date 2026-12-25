@@ -1,0 +1,61 @@
+[
+ {
+  "base": {
+   "theme": "Chalkboard",
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "stickers": [],
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   }
+  },
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "source": {
+   "BuiltIn": {
+    "set": "English",
+    "case": "Upper"
+   }
+  },
+  "selection": "Pick",
+  "items": [
+   {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "label": "A",
+    "strokes": [
+     {
+      "path": "M500 180 L290 780"
+     },
+     {
+      "path": "M500 180 L710 780"
+     },
+     {
+      "path": "M360 580 L640 580"
+     }
+    ],
+    "lane_width": 160,
+    "guide": null,
+    "audio": null
+   }
+  ],
+  "play_settings": {
+   "passing_score": 70,
+   "strictness": "Medium",
+   "attempts": "Unlimited",
+   "out_of_order": "StopAndShowStart",
+   "show_start": true,
+   "show_score": true,
+   "student_picks_color": true,
+   "unlock_cursors": true
+  }
+ }
+]

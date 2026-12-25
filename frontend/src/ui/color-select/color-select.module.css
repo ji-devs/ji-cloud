@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    row-gap: 32px;
+    padding-bottom: 32px;
+  }
+}
+
+.label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: normal;
+}
+.sections {
+  display: grid;
+  row-gap: 32px;
+}
+.line {
+  width: 100%;
+  margin: 0;
+  background: var(--light-gray-4);
+}

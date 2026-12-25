@@ -14,6 +14,8 @@ on:
     paths:
       - '.github/workflows/documentation.yml'
       - 'documentation/**'
+      # The book includes parts of this test.
+      - 'frontend/src/ui/solid-idioms.test.tsx'
       - 'shared/rust/**'
 
 permissions:
@@ -35,9 +37,13 @@ jobs:
           enable-cache: true
           cache-dependency-glob: documentation/uv.lock
 
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build the book
-        working-directory: documentation
-        run: uv run --locked zensical build --clean --strict
+        run: task docs:build
 
       - uses: dtolnay/rust-toolchain@master
         with:

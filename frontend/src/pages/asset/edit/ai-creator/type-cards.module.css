@@ -1,0 +1,59 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+button.pick {
+  cursor: pointer;
+  border: 2px solid var(--ai-blue);
+}
+button.pick:hover {
+  background-color: var(--ai-fill-2);
+}
+.card.disabled {
+  opacity: 0.6;
+}
+.badge {
+  justify-self: start;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #e3e6ee;
+  color: #6b7590;
+}
+.badge.green {
+  background-color: #dff5e7;
+  color: var(--ai-green);
+}
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+.text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.icons {
+  display: flex;
+  gap: 4px;
+}
+.icon {
+  width: 24px;
+  height: 24px;
+}

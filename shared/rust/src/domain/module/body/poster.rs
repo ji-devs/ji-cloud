@@ -9,6 +9,7 @@ use super::Audio;
 
 /// The body for [`Poster`](crate::domain::module::ModuleKind::Poster) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -97,6 +98,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Poster`](crate::domain::module::ModuleKind::Poster) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -114,6 +116,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -123,6 +126,7 @@ pub struct EditorState {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterMode"))]
 /// The mode
 pub enum Mode {
     /// Printables
@@ -195,6 +199,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterStep"))]
 pub enum Step {
     /// Step 1
     One,
@@ -255,6 +260,7 @@ impl StepExt for Step {
 
 /// Play settings
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterPlaySettings"))]
 pub struct PlaySettings {
     /// next style
     pub next: Next,
@@ -262,6 +268,7 @@ pub struct PlaySettings {
 
 /// Next
 #[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PosterNext"))]
 pub enum Next {
     /// After audio has played
     AfterAudio,

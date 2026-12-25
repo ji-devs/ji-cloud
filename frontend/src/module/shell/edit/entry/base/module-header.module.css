@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+.topRight {
+  position: absolute;
+  top: 21px;
+  right: 40px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.title {
+  margin-top: 90px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.32px;
+  text-align: left;
+  color: var(--dark-blue-4);
+}
+.host[data-subtitle] .title {
+  margin-top: 30px;
+}
+
+.subtitle {
+  margin: 10px 0 10px 0;
+  font-family: Poppins;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--dark-blue-4);
+}

@@ -1,0 +1,180 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    max-width: calc(100vw - 32px);
+  }
+  .white {
+    background-color: #ffffff;
+  }
+}
+
+@layer slotted {
+  .settings > [data-slot="settings"]:is(label) {
+    display: flex;
+    gap: 8px;
+  }
+  .studentsBody > [data-slot="name-input"] {
+    border: solid 1px var(--main-blue);
+    background-color: var(--white);
+    border-radius: 8px;
+    font-size: 20px;
+    padding: 10px;
+  }
+  .embedBody > [data-slot="copy"] {
+    place-self: end;
+  }
+}
+
+.popup {
+  border-radius: 16px;
+  box-shadow: rgb(0 0 0 / 25%) 0px 3px 16px 0px;
+  background-color: #ffffff;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.mainBody {
+  display: grid;
+  width: 305px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.settings {
+  background-color: var(--light-blue-2);
+  padding: 24px;
+  font-size: 14px;
+  display: grid;
+  gap: 12px;
+}
+.settingsText {
+  margin: 0;
+  margin-bottom: 10px;
+  color: var(--dark-gray-5);
+}
+.options {
+  padding: 10px 24px 24px 24px;
+  display: grid;
+  gap: 6px;
+}
+.divider {
+  background-color: #d5e4ff;
+  height: 1px;
+}
+
+.embedBody {
+  padding: 0 32px 32px 32px;
+  display: grid;
+  row-gap: 8px;
+  width: 420px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.label {
+  display: grid;
+}
+.embedCode {
+  background-color: var(--light-blue-2);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--dark-gray-6);
+  border: 0;
+  height: 200px;
+  resize: none;
+}
+
+.studentsBody {
+  padding: 0 32px 32px 32px;
+  display: grid;
+  row-gap: 8px;
+  width: 305px;
+  max-width: 100%;
+  min-height: 250px;
+  align-content: start;
+  box-sizing: border-box;
+}
+.label .or {
+  font-weight: 600;
+}
+.label .siteLink {
+  color: var(--main-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.field {
+  background-color: var(--light-blue-2);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--dark-gray-6);
+  border: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.fieldCode .field {
+  font-size: 32px;
+  font-weight: 300;
+  text-align: center;
+  padding-top: 32px;
+}
+.fieldCode .under {
+  display: flex;
+  justify-content: space-between;
+}
+.validUntil {
+  color: #4a4a4a;
+  font-size: 14px;
+}
+.codeIllustration {
+  display: grid;
+  position: relative;
+  justify-content: center;
+}
+.codeIllustrationLabel {
+  font-size: 13px;
+  font-weight: 600;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  background-color: var(--light-blue-4);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  padding: 2px 6px;
+}
+.fieldUrl .under {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.genCode {
+  display: block;
+}
+.genCodeButton {
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  height: 64px;
+  border-radius: 8px;
+  font-size: 16px;
+  background-color: var(--main-blue);
+  box-sizing: border-box;
+  color: #ffffff;
+  border: 0;
+}
+.genCodeIcon {
+  border: solid 1px #ffffff;
+  color: #ffffff;
+  height: 16px;
+  display: inline-block;
+  padding: 0 4px;
+}

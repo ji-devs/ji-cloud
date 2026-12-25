@@ -1,0 +1,43 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/register/pages/start.ts */
+
+@layer slotted {
+    .alert {
+        color: var(--dark-red-1);
+        background-color: var(--light-red-1);
+        border-radius: 3px;
+        margin: 0;
+        padding: 20px;
+        font-size: 16px;
+    }
+
+    .submit {
+        margin-top: 30px;
+        margin-bottom: 16px;
+    }
+}
+
+.insideWrapper {
+    width: 296px;
+}
+
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+}
+
+.spacer {
+    height: 16px;
+}
+
+.passwordWrapper {
+    position: relative;
+}
+
+.strength {
+    position: absolute;
+    top: 33%;
+    right: -76px;
+}

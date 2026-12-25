@@ -1,0 +1,235 @@
+// The settings page: the user's data, filters and plan (frontend/apps/crates/entry/user/src/settings/dom/mod.rs).
+//
+// Consumers: pages/user/router.tsx. Cases: settings.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
+import type { UserAccountSummary } from "../../../contract/index";
+import { getUser } from "../../../lib/auth";
+import { unwrapJi, unwrapSome } from "../../../lib/crash";
+import { codeToDisplayName, EMAIL_LANGUAGES } from "../../../lib/languages";
+import { onCapture } from "../../../lib/listen";
+import { createMutable, type Mutable } from "../../../lib/mutable";
+import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../lib/routed";
+import { ButtonRect } from "../../../ui/button-rect/button-rect";
+import { EditableProfileImage } from "../../../ui/editable-profile-image/editable-profile-image";
+import { ImgUi } from "../../../ui/img-ui/img-ui";
+import { InputSelect } from "../../../ui/input-select/input-select";
+import { InputSelectOption } from "../../../ui/input-select-option/input-select-option";
+import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
+import { PageHeader } from "../../../ui/page-header/page-header";
+import { PillClose } from "../../../ui/pill-close/pill-close";
+import { isIndividualPlan } from "../plans";
+import { loadInitialData, loadPortalLink, saveProfile, sendResetPassword } from "./actions";
+import { optionsOf } from "./options";
+import { OptionsPopup } from "./options-popup";
+import { FullPlan, PartialPlan } from "./plan-section";
+import { SettingsModals, type Modal } from "./settings-modals";
+import { createSettingsState, type ActivePopup, type SettingsState } from "./state";
+import { UserProfile } from "./user-profile";
+
+const STR_EDIT = " Edit";
+const STR_RESET = "Reset";
+const STR_RESET_PASSWORD_SENT = "Email sent to ";
+const STR_SWITCH_AUTH = "Switch to Email/Password Login";
+const STR_MY_PLAN = "My current plan";
+const STR_SCHOOL_PLAN = "School plan";
+
+const LOCK_ICON = "entry/user/profile/lock-blue.svg";
+const PENCIL_ICON = "core/inputs/pencil-blue-darker.svg";
+
+/**
+ * Legacy behavior: signed out, the page asks for its data and crashes; the requests then lead to the sign-in page
+ * (settings/dom/mod.rs:52-55, PB-Q-user-account-02).
+ */
+export function SettingsPage(): JSX.Element {
+  const state = createSettingsState();
+  loadInitialData(state);
+  routedOnCleanup(() => {
+    if (state.endsWithPage.get()) state.loader.cancel();
+  });
+  const account = routedMemo(() => ({ summary: unwrapSome(getUser()).account_summary ?? null }));
+  return (
+    <Show when={emitted(account)} keyed>
+      {({ summary }) => <Settings state={state} account={summary} />}
+    </Show>
+  );
+}
+
+function Settings(props: { readonly state: SettingsState; readonly account: UserAccountSummary | null }): JSX.Element {
+  const { state, account } = props;
+  const { user } = state;
+  const planType = account?.plan_type ?? null;
+  // A teacher of a school sees the plan's name alone.
+  const showsAll = planType !== null && (isIndividualPlan(planType) || account?.is_admin === true);
+  const modal = createMutable<Modal | null>(null);
+  if (showsAll) {
+    routedEffect(
+      () => ({ plan: state.planInfo.signal() }),
+      ({ plan }) => {
+        if (plan !== null) loadPortalLink(state);
+      },
+    );
+  }
+  // Legacy behavior: a plan without a subscription leaves the section without a title (settings/dom/mod.rs:317-324,
+  // PB-Q-user-account-14).
+  const planSectionTitle = (): string => {
+    const plan = state.planInfo.signal();
+    if (plan === null) return "";
+    return plan.owner === "individual" ? STR_MY_PLAN : STR_SCHOOL_PLAN;
+  };
+  return (
+    <>
+      <UserProfile
+        name={`${user.givenName.signal()} ${user.familyName.signal()}`}
+        emailAddress={user.email.signal()}
+        isOauth={user.isOauth.signal()}
+        showPlan={planType !== null}
+        planSectionTitle={planSectionTitle()}
+        pageHeader={<PageHeader host={{ "data-slot": "page-header" }} />}
+        profileImage={
+          <EditableProfileImage
+            imageId={user.profileImage.signal()}
+            givenName={user.givenName.signal()}
+            familyName={user.familyName.signal()}
+            onSave={(imageId) => {
+              user.profileImage.set(imageId);
+              saveProfile(state);
+            }}
+          />
+        }
+        email={
+          <InputWrapper
+            icon={<ImgUi path={LOCK_ICON} host={{ "data-slot": "icon", style: { width: "14px" } }} />}
+            host={{ "data-slot": "email", ref: onCapture("click", () => modal.set("changeEmail")) }}
+          >
+            <input value={user.email.signal()} readonly data-testid="settings.email" />
+          </InputWrapper>
+        }
+        switchAuth={
+          <div data-slot="switch-auth">
+            <ButtonRect kind="outline" color="blue" size="regular" host={{ ref: onCapture("click", () => modal.set("enablePassword")) }}>
+              {STR_SWITCH_AUTH}
+            </ButtonRect>
+          </div>
+        }
+        resetPassword={<ResetPassword state={state} />}
+        firstName={<NameInput state={state} slot="first-name" name={user.givenName} testId="settings.givenName" />}
+        familyName={<NameInput state={state} slot="family-name" name={user.familyName} testId="settings.familyName" />}
+        username={<Username username={user.username} />}
+        preferredLanguage={
+          <InputSelect value={codeToDisplayName(user.languageEmails.signal())} host={{ "data-slot": "preferred-language", "data-testid": "settings.language" }}>
+            <For each={EMAIL_LANGUAGES}>
+              {(language) => (
+                <InputSelectOption
+                  selected={user.languageEmails.signal() === language.code}
+                  // Whatever `selected` says (settings/dom/mod.rs:175-178).
+                  onSelected={() => {
+                    user.languageEmails.set(language.code);
+                    saveProfile(state);
+                  }}
+                >
+                  {language.displayName}
+                </InputSelectOption>
+              )}
+            </For>
+          </InputSelect>
+        }
+        ageGroups={<Pills state={state} kind="ageRanges" slot="age-groups" />}
+        ageGroupsEdit={<EditButton state={state} kind="ageRanges" slot="age-groups-edit" />}
+        relevantSubjects={<Pills state={state} kind="subjects" slot="relevant-subjects" />}
+        relevantSubjectsEdit={<EditButton state={state} kind="subjects" slot="relevant-subjects-edit" />}
+        affiliations={<Pills state={state} kind="affiliations" slot="affiliations" />}
+        affiliationsEdit={<EditButton state={state} kind="affiliations" slot="affiliations-edit" />}
+        plan={showsAll ? <FullPlan state={state} /> : account !== null && <PartialPlan account={account} />}
+        popup={
+          <Show when={state.activePopup.signal()} keyed>
+            {(kind) => <OptionsPopup state={state} kind={kind} />}
+          </Show>
+        }
+      />
+      <SettingsModals state={state} modal={modal} />
+    </>
+  );
+}
+
+/** Legacy behavior: every letter saves the whole profile (settings/dom/mod.rs:113-116, PB-Q-user-account-04). */
+function NameInput(props: { readonly state: SettingsState; readonly slot: string; readonly name: Mutable<string>; readonly testId: string }): JSX.Element {
+  const { state, name } = props;
+  const change = (value: string): void => {
+    name.set(value);
+    saveProfile(state);
+  };
+  return (
+    <InputWrapper icon={<ImgUi path={PENCIL_ICON} host={{ "data-slot": "icon" }} />} host={{ "data-slot": props.slot }}>
+      <input value={name.signal()} data-testid={props.testId} ref={(element) => onCapture("input", () => change(element.value))(element)} />
+    </InputWrapper>
+  );
+}
+
+/** Legacy behavior: any key in the field marks it as an error for good (settings/dom/mod.rs:150-153, PB-Q-user-account-11). */
+function Username(props: { readonly username: Mutable<string> }): JSX.Element {
+  const hasError = createMutable(false);
+  return (
+    <InputWrapper
+      error={hasError.signal()}
+      icon={<ImgUi path={LOCK_ICON} host={{ "data-slot": "icon", style: { width: "14px" } }} />}
+      host={{ "data-slot": "username" }}
+    >
+      <input value={props.username.signal()} readonly data-testid="settings.username" ref={onCapture("keydown", () => hasError.setNeq(true))} />
+    </InputWrapper>
+  );
+}
+
+function EditButton(props: { readonly state: SettingsState; readonly kind: ActivePopup; readonly slot: string }): JSX.Element {
+  return (
+    <ButtonRect kind="outline" color="blue" size="regular" host={{ "data-slot": props.slot, ref: onCapture("click", () => props.state.activePopup.set(props.kind)) }}>
+      {STR_EDIT}
+    </ButtonRect>
+  );
+}
+
+function Pills(props: { readonly state: SettingsState; readonly kind: ActivePopup; readonly slot: string }): JSX.Element {
+  const { state, kind } = props;
+  return (
+    <span style={{ display: "contents" }} data-slot={props.slot}>
+      <For each={state.user[kind].signal()}>{(id) => <Pill state={state} kind={kind} id={id} />}</For>
+    </span>
+  );
+}
+
+/** Legacy behavior: an id the metadata does not have is a crash (settings/dom/mod.rs:197, PB-Q-user-account-17). */
+function Pill(props: { readonly state: SettingsState; readonly kind: ActivePopup; readonly id: string }): JSX.Element {
+  const label = routedMemo(() => {
+    const metadata = props.state.metadata.signal();
+    return metadata === null ? "" : unwrapJi(optionsOf(metadata, props.kind).find(({ id }) => id === props.id)).name;
+  });
+  return <PillClose label={emitted(label)} />;
+}
+
+/** Built anew with each status. */
+function ResetPassword(props: { readonly state: SettingsState }): JSX.Element {
+  const { state } = props;
+  return (
+    <Show when={state.resetPasswordStatus.signal()} keyed>
+      {(status) =>
+        status === "sent" ? (
+          <p data-slot="reset-password">{`${STR_RESET_PASSWORD_SENT}${state.user.email.get()}`}</p>
+        ) : (
+          <div data-slot="reset-password">
+            {/* Legacy behavior: the button names the slot of another one, which does nothing here
+                (settings/dom/mod.rs:290, PB-Q-user-account-08). */}
+            <ButtonRect
+              kind="outline"
+              color="blue"
+              size="regular"
+              disabled={status === "loading"}
+              host={{ "data-slot": "relevant-subjects-edit", ref: onCapture("click", () => sendResetPassword(state)) }}
+            >
+              {STR_RESET}
+            </ButtonRect>
+          </div>
+        )
+      }
+    </Show>
+  );
+}

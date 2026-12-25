@@ -1,0 +1,74 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: 212px;
+    position: relative;
+  }
+}
+
+.tab {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--ai-yellow);
+  color: var(--ai-navy);
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 8px;
+  padding: 3px 12px;
+}
+.card {
+  height: 448px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background-color: #fffde6;
+  border: 3px solid var(--ai-yellow);
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+}
+.tile {
+  width: 120px;
+  height: 120px;
+  border-radius: 28px;
+  background-color: var(--ai-navy);
+  color: var(--ai-yellow);
+  display: grid;
+  place-items: center;
+}
+.tile svg {
+  width: 56px;
+  height: 56px;
+}
+.pill {
+  border: none;
+  border-radius: 999px;
+  background-color: var(--ai-red);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 10px 24px;
+  cursor: pointer;
+}
+.link {
+  border: none;
+  background: none;
+  color: var(--ai-link);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.tagline {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ai-navy);
+}

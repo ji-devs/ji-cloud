@@ -16,6 +16,7 @@ use actix_web::{
 #[allow(missing_docs)]
 #[allow(clippy::module_name_repetitions)]
 #[derive(Debug, Error, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ConfigError {
     #[cfg_attr(feature = "backend", error(transparent))]
     #[cfg_attr(not(feature = "backend"), error("Invalid JSON body"))]

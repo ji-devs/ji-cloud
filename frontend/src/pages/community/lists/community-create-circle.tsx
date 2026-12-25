@@ -1,0 +1,66 @@
+// The popup that starts a circle: elements/src/entry/community/create-circle.ts with the fields of
+// circle_list/create_circle/dom.rs.
+//
+// Consumers: circles-list. Cases: lists.test.tsx.
+import type { JSX } from "@solidjs/web";
+import type { Circle } from "../../../contract/index";
+import { onCapture } from "../../../lib/listen";
+import { ButtonRect } from "../../../ui/button-rect/button-rect";
+import { FaButton } from "../../../ui/fa-button/fa-button";
+import { FileInput } from "../../../ui/file-input/file-input";
+import { hostAttrs } from "../../../ui/host";
+import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
+import { PopupBody } from "../../../ui/popup-body/popup-body";
+import styles from "./community-create-circle.module.css";
+import { canSave, createCreateCircleState, saveCircle } from "./create-circle";
+
+const STR_HEADING = "Start a circle";
+const STR_CIRCLE_NAME = "Circle name";
+const STR_NAME_PLACEHOLDER = "Type a name";
+const STR_DESCRIPTION = "Description";
+const STR_DESCRIPTION_PLACEHOLDER = "Describe why members would want to join this circle";
+const STR_IMAGE_HINT = "For best results, use a square image. Max 5 MB.";
+const STR_CREATE = "Create";
+
+export interface CommunityCreateCircleProps {
+  onCreate: (circle: Circle) => void;
+  onClose: () => void;
+}
+
+export function CommunityCreateCircle(props: CommunityCreateCircleProps): JSX.Element {
+  const root = hostAttrs("CommunityCreateCircle", undefined, () => undefined);
+  const state = createCreateCircleState();
+  return (
+    <span {...root}>
+      <PopupBody
+        host={{ class: styles["popup"] }}
+        close={
+          <FaButton
+            icon="fa-regular fa-xmark"
+            disabled={state.loader.isLoading()}
+            host={{ class: styles["close"], "data-slot": "close", ref: onCapture("click", () => props.onClose()) }}
+          />
+        }
+        heading={<h3 data-slot="heading">{STR_HEADING}</h3>}
+        body={
+          <div data-slot="body" class={styles["body"]}>
+            <InputWrapper label={STR_CIRCLE_NAME} host={{ class: styles["name"] }}>
+              <input placeholder={STR_NAME_PLACEHOLDER} dir="auto" ref={(element) => onCapture("input", () => state.name.set(element.value))(element)} />
+            </InputWrapper>
+            <InputWrapper label={STR_DESCRIPTION} host={{ class: styles["description"] }}>
+              <textarea
+                placeholder={STR_DESCRIPTION_PLACEHOLDER}
+                dir="auto"
+                ref={(element) => onCapture("input", () => state.description.set(element.value))(element)}
+              />
+            </InputWrapper>
+            <FileInput onChange={(file) => state.image.setNeq(file)} accept="image/*" previewImages labelSecondary={STR_IMAGE_HINT} host={{ class: styles["image"] }} />
+            <ButtonRect disabled={!canSave(state)} host={{ class: styles["submit"], ref: onCapture("click", () => saveCircle(state, (circle) => props.onCreate(circle))) }}>
+              {STR_CREATE}
+            </ButtonRect>
+          </div>
+        }
+      />
+    </span>
+  );
+}

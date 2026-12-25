@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    background-color: #fff;
+  }
+}
+
+@layer slotted {
+  .back > [data-slot="back"] {
+    /* only add margin if back exists */
+    margin-bottom: 12px;
+  }
+  .close > [data-slot="close"] {
+    font-size: 20px;
+    color: var(--dark-gray-5);
+    font-weight: 300;
+    min-width: 30px;
+    display: inline-grid;
+    place-content: center;
+  }
+  .close > [data-slot="close"][data-component="ButtonIcon"] {
+    width: 12px;
+    height: 12px;
+  }
+  .header > [data-slot="heading"] {
+    color: #fd7076;
+    font-size: 20px;
+    line-height: 1em;
+    font-weight: 600;
+    margin: 0 12px;
+  }
+  .header > [data-slot="author-line"] {
+    font-size: 20px;
+    line-height: 1em;
+    font-weight: 600;
+    margin: 0 12px;
+  }
+}
+
+.header {
+  padding: 12px 12px 10px 12px;
+  min-height: 80px;
+}
+.nav {
+  display: flex;
+  justify-content: space-between;
+}

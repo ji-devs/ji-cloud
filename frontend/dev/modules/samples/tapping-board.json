@@ -1,0 +1,136 @@
+[
+ {
+  "base": {
+   "theme": "Chalkboard",
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Tap the shapes\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        -0.4,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ],
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   }
+  },
+  "editor_state": {
+   "step": "Five",
+   "steps_completed": []
+  },
+  "mode": "Words",
+  "traces": [
+   {
+    "transform": {
+     "translation": [
+      0.1,
+      0.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "origin": [
+      0,
+      0,
+      0
+     ]
+    },
+    "shape": {
+     "Ellipse": [
+      0.08,
+      0.1
+     ]
+    },
+    "kind": "Regular",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "Global"
+    },
+    "text": "Cat"
+   },
+   {
+    "transform": {
+     "translation": [
+      0.74,
+      0.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "origin": [
+      0,
+      0,
+      0
+     ]
+    },
+    "shape": {
+     "Rect": [
+      0.16,
+      0.2
+     ]
+    },
+    "kind": "Regular",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a2",
+     "lib": "Global"
+    },
+    "text": "Dog"
+   }
+  ],
+  "play_settings": {
+   "hint": "None",
+   "next": "Continue"
+  }
+ }
+]

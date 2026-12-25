@@ -1,0 +1,3043 @@
+{
+ "//": "Golden captured from the old build (base 63f6eb4c7); do not edit. See frontend/src/contract/wire/index.ts and documentation/docs/frontend/contract.md.",
+ "encoding": "wire-value v1 (wire-value.ts): the value postMessage delivered, after a MessageChannel structured clone",
+ "sender": "serde_wasm_bindgen 0.6.5 to_value of the Rust value (utils/src/iframe.rs:221-225 for the envelopes), exactly as the old sender built it",
+ "what": "every variant of the frame message enums of utils/src/iframe.rs, and the editor-preview raw data of every module kind",
+ "messages": [
+  {
+   "group": "iframe-init",
+   "name": "empty",
+   "type": "IframeInit<EmptyMessage>",
+   "variant": null,
+   "source": "frontend/apps/crates/utils/src/iframe.rs:163-169",
+   "how": "utils::iframe IframeInit::empty() -> JsValue",
+   "value": {
+    "data": {}
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "video-playback-changed",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "VideoPlaybackChanged",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:250",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "VideoPlaybackChanged": {
+      "session": "s-1",
+      "video": "0.123456789",
+      "playing": true
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-points",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddPoints",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:255",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddPoints": 3
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "start-player-no-timer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "Start",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:256",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Start": [
+      {
+       "navigation_handler": "Player",
+       "timer": {
+        "$undefined": true
+       }
+      },
+      "00000000-0000-4000-8000-00000000005a"
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "start-module-timer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "Start",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:256",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Start": [
+      {
+       "navigation_handler": "Module",
+       "timer": 30
+      },
+      "00000000-0000-4000-8000-00000000005b"
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "previous",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "Previous",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:257",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Previous"
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-matching",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "Matching": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005a",
+       "rounds": [
+        {
+         "$map": [
+          [
+           2,
+           {
+            "failed_tries": 1
+           }
+          ]
+         ]
+        },
+        {
+         "$map": []
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-card-quiz",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "CardQuiz": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005b",
+       "rounds": [
+        {
+         "card_index": 4,
+         "failed_tries": 0
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-drag-drop",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "DragDrop": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005c",
+       "items": {
+        "$map": [
+         [
+          7,
+          {
+           "failed_tries": 2
+          }
+         ]
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-find-answer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "FindAnswer": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005d",
+       "items": [
+        {
+         "failed_tries": 0
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-matching-question-id",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "Matching": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005a",
+       "rounds": [
+        {
+         "$map": [
+          [
+           2,
+           {
+            "failed_tries": 1,
+            "question_id": "00000000-0000-4000-8000-0000000000b1"
+           }
+          ]
+         ]
+        },
+        {
+         "$map": [
+          [
+           3,
+           {
+            "failed_tries": 0
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-card-quiz-question-id",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "CardQuiz": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005b",
+       "rounds": [
+        {
+         "card_index": 4,
+         "failed_tries": 0,
+         "question_id": "00000000-0000-4000-8000-0000000000b1"
+        },
+        {
+         "card_index": 5,
+         "failed_tries": 1
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-tracing",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "Tracing": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005e",
+       "items": [
+        {
+         "item_id": "00000000-0000-4000-8000-00000000071a",
+         "best_score": 85,
+         "tries": 2
+        },
+        {
+         "item_id": "00000000-0000-4000-8000-00000000071b",
+         "best_score": {
+          "$undefined": true
+         },
+         "tries": 0
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-word-puzzles",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "WordPuzzles": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005f",
+       "best_score": 90,
+       "words_total": 6,
+       "best_words_found": 5,
+       "hints_used_on_best": 1,
+       "best_words": [
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b1",
+         "found": true,
+         "hinted": true
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b2",
+         "found": false,
+         "hinted": false
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "add-code-session-info-word-puzzles-unfinished",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "AddCodeSessionInfo",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:258",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AddCodeSessionInfo": {
+      "WordPuzzles": {
+       "stable_module_id": "00000000-0000-4000-8000-00000000005f",
+       "best_score": {
+        "$undefined": true
+       },
+       "words_total": 6,
+       "best_words_found": 0,
+       "hints_used_on_best": 0,
+       "best_words": []
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "next",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "Next",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:259",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Next"
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "reset-timer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "ResetTimer",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:260",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ResetTimer": 45
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "pause-timer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "PauseTimer",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:261",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "PauseTimer"
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "unpause-timer",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "UnpauseTimer",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:262",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "UnpauseTimer"
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "jump-to-index",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "JumpToIndex",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:263",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "JumpToIndex": 2
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "jump-to-id",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "JumpToId",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:264",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "JumpToId": "00000000-0000-4000-8000-00000000000d"
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-arrow",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": true,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "ArrowRight"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-other",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": true,
+      "alt": true,
+      "ctrl_cmd": true,
+      "key": {
+       "Other": "a"
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-arrow-left",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "ArrowLeft"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-arrow-up",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "ArrowUp"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-arrow-down",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "ArrowDown"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-delete",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "Delete"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "key-event-backspace",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "KeyEvent",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:266",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "KeyEvent": {
+      "is_osx": false,
+      "shift": false,
+      "alt": false,
+      "ctrl_cmd": false,
+      "key": "Backspace"
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "module-assist-none",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "ModuleAssist",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:269",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssist": {
+      "$undefined": true
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "module-assist-instructions",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "ModuleAssist",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:269",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssist": [
+      {
+       "text": "Find the pairs",
+       "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+       },
+       "always_show": false
+      },
+      "Instructions"
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "module-assist-feedback",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "ModuleAssist",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:269",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssist": [
+      {
+       "text": {
+        "$undefined": true
+       },
+       "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+       },
+       "always_show": false
+      },
+      "Feedback"
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-player",
+   "name": "module-assist-in-activity",
+   "type": "IframeAction<ModuleToJigPlayerMessage>",
+   "variant": "ModuleAssist",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:269",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssist": [
+      {
+       "text": "Your question box",
+       "audio": {
+        "$undefined": true
+       },
+       "always_show": true
+      },
+      "InActivity"
+     ]
+    }
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "timer-done",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "TimerDone",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:235",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "TimerDone"
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "play",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "Play",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:237",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Play"
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "pause",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "Pause",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:238",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Pause"
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "previous",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "Previous",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:241",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Previous"
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "next",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "Next",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:244",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Next"
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "module-assist-done-instructions",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "ModuleAssistDone",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:245",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssistDone": "Instructions"
+    }
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "module-assist-done-feedback",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "ModuleAssistDone",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:245",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssistDone": "Feedback"
+    }
+   }
+  },
+  {
+   "group": "jig-to-module-player",
+   "name": "module-assist-done-in-activity",
+   "type": "IframeAction<JigToModulePlayerMessage>",
+   "variant": "ModuleAssistDone",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:245",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ModuleAssistDone": "InActivity"
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-editor",
+   "name": "append-module",
+   "type": "IframeAction<ModuleToJigEditorMessage>",
+   "variant": "AppendModule",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:274",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AppendModule": {
+      "id": "00000000-0000-4000-8000-00000000000d",
+      "stable_id": "00000000-0000-4000-8000-00000000005a",
+      "kind": "Memory",
+      "is_complete": true
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-editor",
+   "name": "append-module-word-puzzles",
+   "type": "IframeAction<ModuleToJigEditorMessage>",
+   "variant": "AppendModule",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:274",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "AppendModule": {
+      "id": "00000000-0000-4000-8000-00000000000e",
+      "stable_id": "00000000-0000-4000-8000-00000000005f",
+      "kind": "WordPuzzles",
+      "is_complete": false
+     }
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-editor",
+   "name": "next",
+   "type": "IframeAction<ModuleToJigEditorMessage>",
+   "variant": "Next",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:275",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Next"
+   }
+  },
+  {
+   "group": "module-to-jig-editor",
+   "name": "complete-true",
+   "type": "IframeAction<ModuleToJigEditorMessage>",
+   "variant": "Complete",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:277",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Complete": [
+      "00000000-0000-4000-8000-00000000000d",
+      true
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-jig-editor",
+   "name": "complete-false",
+   "type": "IframeAction<ModuleToJigEditorMessage>",
+   "variant": "Complete",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:277",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Complete": [
+      "00000000-0000-4000-8000-00000000000e",
+      false
+     ]
+    }
+   }
+  },
+  {
+   "group": "module-to-asset-editor",
+   "name": "publish",
+   "type": "IframeAction<ModuleToAssetEditorMessage>",
+   "variant": "Publish",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:282",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Publish"
+   }
+  },
+  {
+   "group": "module-to-asset-editor",
+   "name": "open-question-bank",
+   "type": "IframeAction<ModuleToAssetEditorMessage>",
+   "variant": "OpenQuestionBank",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:284",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "OpenQuestionBank"
+   }
+  },
+  {
+   "group": "asset-player-to-player-popup",
+   "name": "close",
+   "type": "IframeAction<AssetPlayerToPlayerPopup>",
+   "variant": "Close",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:289",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "Close"
+   }
+  },
+  {
+   "group": "asset-player-to-player-popup",
+   "name": "close-button-shown-true",
+   "type": "IframeAction<AssetPlayerToPlayerPopup>",
+   "variant": "CloseButtonShown",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:291",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "CloseButtonShown": true
+    }
+   }
+  },
+  {
+   "group": "asset-player-to-player-popup",
+   "name": "close-button-shown-false",
+   "type": "IframeAction<AssetPlayerToPlayerPopup>",
+   "variant": "CloseButtonShown",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:291",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "CloseButtonShown": false
+    }
+   }
+  },
+  {
+   "group": "asset-player-to-player-popup",
+   "name": "init-close-button-shown-true",
+   "type": "IframeInit<AssetPlayerToPlayerPopup>",
+   "variant": "CloseButtonShown",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:291",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "CloseButtonShown": true
+    }
+   }
+  },
+  {
+   "group": "asset-player-to-player-popup",
+   "name": "init-close-button-shown-false",
+   "type": "IframeInit<AssetPlayerToPlayerPopup>",
+   "variant": "CloseButtonShown",
+   "source": "frontend/apps/crates/utils/src/iframe.rs:291",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "CloseButtonShown": false
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-memory",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "editor_state": {
+        "step": "One",
+        "steps_completed": [
+         "One"
+        ]
+       },
+       "instructions": {
+        "text": "Find the pairs",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "mode": "Duplicate",
+       "pairs": [
+        [
+         {
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "card_content": {
+           "Text": "shalom"
+          }
+         },
+         {
+          "audio": {
+           "$undefined": true
+          },
+          "card_content": {
+           "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "lib": "Global",
+            "kind": "gif"
+           }
+          }
+         }
+        ]
+       ],
+       "theme": "Chalkboard",
+       "background": {
+        "Color": {
+         "r": 10,
+         "g": 20,
+         "b": 30,
+         "a": 255
+        }
+       }
+      },
+      "player_settings": {
+       "time_limit": {
+        "$undefined": true
+       },
+       "pairs_to_display": {
+        "$undefined": true
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-matching",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "editor_state": {
+        "step": "One",
+        "steps_completed": [
+         "One"
+        ]
+       },
+       "instructions": {
+        "text": "Find the pairs",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "mode": "WordsAndImages",
+       "pairs": [
+        [
+         {
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "card_content": {
+           "Text": "shalom"
+          }
+         },
+         {
+          "audio": {
+           "$undefined": true
+          },
+          "card_content": {
+           "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "lib": "Global",
+            "kind": "gif"
+           }
+          }
+         }
+        ]
+       ],
+       "theme": "Chalkboard",
+       "background": {
+        "Color": {
+         "r": 10,
+         "g": 20,
+         "b": 30,
+         "a": 255
+        }
+       }
+      },
+      "player_settings": {
+       "n_choices": 3,
+       "swap": false,
+       "n_rounds": 1,
+       "time_limit": {
+        "$undefined": true
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-flashcards",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "editor_state": {
+        "step": "One",
+        "steps_completed": [
+         "One"
+        ]
+       },
+       "instructions": {
+        "text": "Find the pairs",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "mode": "Translate",
+       "pairs": [
+        [
+         {
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "card_content": {
+           "Text": "shalom"
+          }
+         },
+         {
+          "audio": {
+           "$undefined": true
+          },
+          "card_content": {
+           "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "lib": "Global",
+            "kind": "gif"
+           }
+          }
+         }
+        ]
+       ],
+       "theme": "Chalkboard",
+       "background": {
+        "Color": {
+         "r": 10,
+         "g": 20,
+         "b": 30,
+         "a": 255
+        }
+       }
+      },
+      "player_settings": {
+       "display_mode": "Double",
+       "view_pairs": {
+        "$undefined": true
+       },
+       "swap": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-card-quiz",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "editor_state": {
+        "step": "One",
+        "steps_completed": [
+         "One"
+        ]
+       },
+       "instructions": {
+        "text": "Find the pairs",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "mode": "Riddles",
+       "pairs": [
+        [
+         {
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "card_content": {
+           "Text": "shalom"
+          }
+         },
+         {
+          "audio": {
+           "$undefined": true
+          },
+          "card_content": {
+           "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "lib": "Global",
+            "kind": "gif"
+           }
+          }
+         }
+        ]
+       ],
+       "theme": "Chalkboard",
+       "background": {
+        "Color": {
+         "r": 10,
+         "g": 20,
+         "b": 30,
+         "a": 255
+        }
+       }
+      },
+      "player_settings": {
+       "n_choices": 3,
+       "swap": false,
+       "n_rounds": 3,
+       "time_limit": {
+        "$undefined": true
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-poster",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "Poster",
+      "audio": {
+       "$undefined": true
+      },
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      },
+      "play_settings": {
+       "next": "ClickNext"
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-video",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "Introduction",
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        },
+        {
+         "Embed": {
+          "host": {
+           "Youtube": {
+            "url": "dQw4w9WgXcQ",
+            "start_at": {
+             "$undefined": true
+            },
+            "end_at": {
+             "$undefined": true
+            },
+            "captions": false,
+            "muted": false,
+            "autoplay": false,
+            "done_action": {
+             "$undefined": true
+            }
+           }
+          },
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-embed",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "Quiz",
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-tapping-board",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      },
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "Words",
+      "traces": [
+       {
+        "transform": {
+         "translation": [
+          0,
+          0,
+          0
+         ],
+         "rotation": [
+          0,
+          0,
+          0,
+          1
+         ],
+         "scale": [
+          1,
+          1,
+          1
+         ],
+         "origin": [
+          0,
+          0,
+          0
+         ]
+        },
+        "shape": {
+         "Rect": [
+          0.25,
+          0.5
+         ]
+        },
+        "kind": "Correct",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "text": "door"
+       }
+      ],
+      "play_settings": {
+       "hint": "None",
+       "next": "Continue"
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-drag-drop",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "instructions": {
+       "text": "Drag the words",
+       "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+       },
+       "always_show": false
+      },
+      "theme": "Chalkboard",
+      "backgrounds": {
+       "layer_1": {
+        "$undefined": true
+       },
+       "layer_2": {
+        "$undefined": true
+       }
+      },
+      "items": [
+       {
+        "sticker": {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        "kind": "Static"
+       },
+       {
+        "sticker": {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        },
+        "kind": {
+         "Interactive": {
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "target_transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          }
+         }
+        }
+       }
+      ],
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "SettingTable",
+      "target_areas": [
+       {
+        "trace": {
+         "transform": {
+          "translation": [
+           0,
+           0,
+           0
+          ],
+          "rotation": [
+           0,
+           0,
+           0,
+           1
+          ],
+          "scale": [
+           1,
+           1,
+           1
+          ],
+          "origin": [
+           0,
+           0,
+           0
+          ]
+         },
+         "shape": {
+          "Rect": [
+           0.25,
+           0.5
+          ]
+         },
+         "kind": "Correct",
+         "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+         },
+         "text": "door"
+        }
+       }
+      ],
+      "play_settings": {
+       "time_limit": {
+        "$undefined": true
+       },
+       "hint": "None"
+      },
+      "feedback": {
+       "text": {
+        "$undefined": true
+       },
+       "audio": {
+        "$undefined": true
+       },
+       "always_show": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-cover",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      },
+      "audio": {
+       "$undefined": true
+      },
+      "play_settings": {
+       "next": "Auto"
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-resource-cover",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Blank",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-find-answer",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Questions appear here / שאלות מופיעות כאן\",\"element\":\"P2\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            -0.35,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      },
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "MultipleChoice",
+      "questions": [
+       {
+        "title": "Q1",
+        "question_text": "Where is the door?",
+        "question_audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "incorrect_audio": {
+         "$undefined": true
+        },
+        "correct_audio": {
+         "$undefined": true
+        },
+        "traces": [
+         {
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "shape": {
+           "Rect": [
+            0.25,
+            0.5
+           ]
+          },
+          "kind": "Correct",
+          "audio": {
+           "id": "00000000-0000-4000-8000-0000000000a1",
+           "lib": "User"
+          },
+          "text": "door"
+         }
+        ]
+       }
+      ],
+      "question_field": {
+       "Text": 1
+      },
+      "play_settings": {
+       "ordering": "InOrder",
+       "n_attempts": 3,
+       "time_limit": {
+        "$undefined": true
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-legacy",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "game_id": "web-stories-1",
+     "slide_id": "0"
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-tracing",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "instructions": {
+        "text": "Look closely",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        },
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": "Grow",
+          "hidden": {
+           "OnClick": "FadeInTop"
+          }
+         }
+        }
+       ]
+      },
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "source": {
+       "SharedAlphabet": {
+        "id": "00000000-0000-4000-8000-0000000000ab",
+        "case": "Lower"
+       }
+      },
+      "selection": {
+       "Range": {
+        "from": "а",
+        "to": "б"
+       }
+      },
+      "items": [
+       {
+        "id": "00000000-0000-4000-8000-00000000071a",
+        "label": "а",
+        "strokes": [
+         {
+          "path": "M 600 400 C 450 350 350 500 400 700 Q 500 800 600 700"
+         },
+         {
+          "path": "M 600 400 L 600 780"
+         }
+        ],
+        "lane_width": 120.5,
+        "guide": {
+         "Outline": "M 380 380 L 620 380 L 620 780 L 380 780 Z"
+        },
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000071b",
+        "label": "б",
+        "strokes": [
+         {
+          "path": "M 650 200 L 400 300 L 400 780"
+         }
+        ],
+        "lane_width": 160,
+        "guide": {
+         "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         }
+        },
+        "audio": {
+         "$undefined": true
+        }
+       }
+      ],
+      "play_settings": {
+       "passing_score": 85,
+       "strictness": "Strict",
+       "attempts": {
+        "Limited": 3
+       },
+       "out_of_order": "ContinueLosePoints",
+       "show_start": false,
+       "show_score": false,
+       "student_picks_color": false,
+       "unlock_cursors": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "group": "iframe-init-raw",
+   "name": "raw-data-word-puzzles",
+   "type": "IframeInit<WasmForm<ModuleData>>",
+   "variant": null,
+   "source": "frontend/apps/crates/components/src/module/_common/edit/entry/base/dom/preview.rs:242",
+   "how": "utils::iframe IframeInit -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "content": {
+      "base": {
+       "instructions": {
+        "text": "Solve the Animals crossword",
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "always_show": false
+       },
+       "feedback": {
+        "text": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "always_show": false
+       },
+       "theme": "Chalkboard",
+       "backgrounds": {
+        "layer_1": {
+         "$undefined": true
+        },
+        "layer_2": {
+         "$undefined": true
+        }
+       },
+       "stickers": [
+        {
+         "Text": {
+          "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+          "transform": {
+           "translation": [
+            0,
+            0,
+            0
+           ],
+           "rotation": [
+            0,
+            0,
+            0,
+            1
+           ],
+           "scale": [
+            1,
+            1,
+            1
+           ],
+           "origin": [
+            0,
+            0,
+            0
+           ]
+          },
+          "hover_animation": {
+           "$undefined": true
+          },
+          "hidden": {
+           "$undefined": true
+          }
+         }
+        }
+       ]
+      },
+      "editor_state": {
+       "step": "One",
+       "steps_completed": [
+        "One"
+       ]
+      },
+      "mode": "Crossword",
+      "topic": {
+       "text": "Animals",
+       "age": "Ages10To13",
+       "language": "English"
+      },
+      "words": [
+       {
+        "id": "00000000-0000-4000-8000-0000000000b1",
+        "text": "Tiger",
+        "origin": "Suggested",
+        "image": {
+         "id": "00000000-0000-4000-8000-00000000001a",
+         "lib": "Global",
+         "kind": "gif"
+        },
+        "audio": {
+         "id": "00000000-0000-4000-8000-0000000000a1",
+         "lib": "User"
+        },
+        "clue": {
+         "text": "A big striped cat",
+         "origin": "Suggested",
+         "image": {
+          "$undefined": true
+         },
+         "audio": {
+          "$undefined": true
+         }
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-0000000000b2",
+        "text": "Lion",
+        "origin": "Suggested",
+        "image": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "clue": {
+         "text": "It has a mane",
+         "origin": "Suggested",
+         "image": {
+          "$undefined": true
+         },
+         "audio": {
+          "$undefined": true
+         }
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-0000000000b3",
+        "text": "Zebra",
+        "origin": "Teacher",
+        "image": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "clue": {
+         "text": "A striped horse",
+         "origin": "Teacher",
+         "image": {
+          "$undefined": true
+         },
+         "audio": {
+          "$undefined": true
+         }
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-0000000000b4",
+        "text": "Bear",
+        "origin": "Teacher",
+        "image": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "clue": {
+         "text": "It sleeps all winter",
+         "origin": "Teacher",
+         "image": {
+          "$undefined": true
+         },
+         "audio": {
+          "$undefined": true
+         }
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-0000000000b5",
+        "text": "Ant",
+        "origin": "Teacher",
+        "image": {
+         "$undefined": true
+        },
+        "audio": {
+         "$undefined": true
+        },
+        "clue": {
+         "text": "",
+         "origin": "Teacher",
+         "image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "lib": "Global",
+          "kind": "gif"
+         },
+         "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+         }
+        }
+       }
+      ],
+      "word_search": {
+       "size": 8,
+       "cells": [
+        "L",
+        "I",
+        "O",
+        "N",
+        "M",
+        "K",
+        "P",
+        "T",
+        "Z",
+        "D",
+        "S",
+        "U",
+        "H",
+        "C",
+        "W",
+        "I",
+        "F",
+        "E",
+        "V",
+        "Y",
+        "O",
+        "J",
+        "L",
+        "G",
+        "M",
+        "K",
+        "B",
+        "S",
+        "N",
+        "D",
+        "U",
+        "E",
+        "H",
+        "C",
+        "T",
+        "R",
+        "F",
+        "V",
+        "Y",
+        "R",
+        "O",
+        "N",
+        "P",
+        "D",
+        "A",
+        "K",
+        "M",
+        "S",
+        "A",
+        "U",
+        "H",
+        "L",
+        "C",
+        "W",
+        "F",
+        "V",
+        "Y",
+        "S",
+        "D",
+        "J",
+        "R",
+        "A",
+        "E",
+        "B"
+       ],
+       "placements": [
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b1",
+         "row": 0,
+         "col": 7,
+         "dir": "Down"
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b2",
+         "row": 0,
+         "col": 0,
+         "dir": "Across"
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b3",
+         "row": 1,
+         "col": 0,
+         "dir": "DiagonalDown"
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b4",
+         "row": 7,
+         "col": 7,
+         "dir": "AcrossBack"
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b5",
+         "row": 6,
+         "col": 0,
+         "dir": "DiagonalUp"
+        }
+       ],
+       "seed": 3735928559,
+       "grid_size": {
+        "Fixed": 8
+       }
+      },
+      "crossword": {
+       "rows": 6,
+       "cols": 5,
+       "entries": [
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b5",
+         "row": 0,
+         "col": 0,
+         "across": false,
+         "number": 1
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b3",
+         "row": 1,
+         "col": 3,
+         "across": false,
+         "number": 2
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b1",
+         "row": 2,
+         "col": 0,
+         "across": true,
+         "number": 3
+        },
+        {
+         "word_id": "00000000-0000-4000-8000-0000000000b4",
+         "row": 5,
+         "col": 1,
+         "across": true,
+         "number": 4
+        }
+       ],
+       "unplaced": [
+        "00000000-0000-4000-8000-0000000000b2"
+       ],
+       "seed": 42
+      },
+      "play_settings": {
+       "directions": {
+        "across": true,
+        "down": true,
+        "diagonal": true,
+        "backwards": true
+       },
+       "word_list_shows": "Pictures",
+       "timer": {
+        "CountDown": {
+         "seconds": 240
+        }
+       },
+       "hints": false,
+       "play_word_sound": false,
+       "show_score": false,
+       "crossword_input": "LetterTiles",
+       "check_answers": "AsTheyType"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

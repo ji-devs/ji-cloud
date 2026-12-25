@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "circle.Search",
+  "query": "q=teachers&page=0&creatorId=me&creatorName=Ana&pageLimit=5",
+  "type": "CircleSearchQuery",
+  "value": {
+    "creatorId": "me",
+    "creatorName": "Ana",
+    "page": 0,
+    "pageLimit": 5,
+    "q": "teachers"
+  }
+}

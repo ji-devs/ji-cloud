@@ -9,7 +9,7 @@
 //! bodies are never logged or returned (they can echo the request); only the status is kept.
 //!
 //! The call sits behind [`RecraftApi`] so the session logic is tested with a fake; tests never
-//! call the real API. See `RECRAFT-NOTES` in the handoff for the live R&D behind these choices.
+//! call the real API.
 
 use ji_core::settings::RuntimeSettings;
 use serde::Deserialize;

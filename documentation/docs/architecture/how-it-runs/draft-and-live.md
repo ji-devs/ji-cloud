@@ -38,6 +38,9 @@ Related: [Database model](../code/database-model.md) · [Search](search.md) · [
 !!! warning "Publish checks"
     Publish checks the author's JIG limit, but the "all modules complete" check is commented out, so empty JIGs can go live.
 
+!!! warning "Students' JIGs"
+    A JIG that a student makes has only a draft and can't be published or duplicated. See [JIGs students make](../../backend/auth.md#jigs-students-make).
+
 !!! warning "Triggers, not Rust"
     `live_up_to_date` is maintained by Postgres triggers, not Rust code: grep the migrations, not the API.
 
@@ -51,4 +54,4 @@ Related: [Database model](../code/database-model.md) · [Search](search.md) · [
 - [`backend/api/src/db/course.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/course.rs)
 - [`backend/api/src/db/resource.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/resource.rs)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code on 2026-12-25.*

@@ -1,0 +1,30 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: inline-flex;
+    align-items: center;
+    gap: 13rem;
+    background: #f3f8fe;
+    border-radius: 19rem;
+    padding: 11rem 16rem;
+  }
+}
+
+.label {
+  font-size: 17rem;
+  font-weight: 600;
+  color: #5662a3;
+}
+
+.select {
+  height: 43rem;
+  border-radius: 13rem;
+  border: 1px solid #afcbf4;
+  padding: 0 8rem;
+  font-family: inherit;
+  font-size: 19rem;
+  color: #2040a3;
+  background: white;
+}

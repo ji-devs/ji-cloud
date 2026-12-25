@@ -1,0 +1,36 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": null,
+    "bio": "text",
+    "bio_public": true,
+    "course_count": 2,
+    "created_at": "2024-05-01T12:30:00Z",
+    "daily_jig_play_count": 2,
+    "email": "text",
+    "family_name": "text",
+    "given_name": "text",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "is_oauth": true,
+    "jig_count": 2,
+    "language_app": "text",
+    "language_emails": "text",
+    "languages_spoken": [
+      "text"
+    ],
+    "languages_spoken_public": true,
+    "location_public": true,
+    "opt_into_edu_resources": true,
+    "organization_public": true,
+    "over_18": true,
+    "persona_public": true,
+    "playlist_count": 2,
+    "profile_image": null,
+    "resource_count": 2,
+    "timezone": "Asia/Jerusalem",
+    "total_asset_count": 2,
+    "total_jig_count": 2,
+    "username": "text"
+  }
+}

@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    background-color: var(--light-blue-1);
+    padding: 1.5em;
+    border-radius: 8px;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="delete"] {
+    color: var(--main-blue);
+  }
+}
+
+.label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.icon {
+  font-size: 12px;
+  border-radius: 50%;
+  background-color: var(--dark-green-1);
+  color: #fff;
+  height: 24px;
+  width: 24px;
+  display: inline-grid;
+  place-content: center;
+}

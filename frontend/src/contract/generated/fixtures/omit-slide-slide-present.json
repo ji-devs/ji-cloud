@@ -1,0 +1,84 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "activity": {
+      "ask_questions": {
+        "items": [
+          {
+            "answer_filename": "text",
+            "hotspot": {
+              "shape": {
+                "Rect": [
+                  1.5,
+                  1.5
+                ]
+              },
+              "transform_matrix": [
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5,
+                1.5
+              ]
+            },
+            "question_filename": "text",
+            "wrong_filename": "text"
+          }
+        ]
+      }
+    },
+    "design": {
+      "bgs": [
+        "text"
+      ],
+      "stickers": [
+        {
+          "animation": {
+            "once": true,
+            "tap": true
+          },
+          "audio_filename": "text",
+          "filename": "text",
+          "hide": true,
+          "hide_toggle": "once",
+          "kind": "background",
+          "override_size": [
+            1.5,
+            1.5
+          ],
+          "transform_matrix": [
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ]
+    },
+    "image_full": "text"
+  }
+}

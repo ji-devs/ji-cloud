@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --image-offset: 0px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+  }
+}
+
+.image {
+  margin-bottom: 24px;
+  transform: translateX(var(--image-offset));
+  max-width: 100%;
+}
+
+.label {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.22;
+  text-align: center;
+  color: var(--dark-gray-6);
+}
+
+@layer slotted {
+  .label > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.clear {
+  margin-top: 88px;
+  align-self: flex-end;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}

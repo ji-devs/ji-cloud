@@ -1,0 +1,24 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": "00000000-0000-4000-8000-000000000001",
+    "ageRanges": "00000000-0000-4000-8000-000000000001",
+    "authorId": "me",
+    "authorName": "text",
+    "categories": "00000000-0000-4000-8000-000000000001",
+    "isPublished": true,
+    "isRated": true,
+    "items": "00000000-0000-4000-8000-000000000001",
+    "language": "text",
+    "otherKeywords": "text",
+    "page": 2,
+    "pageLimit": 2,
+    "privacyLevel": [
+      "public"
+    ],
+    "q": "text",
+    "resourceTypes": "00000000-0000-4000-8000-000000000001",
+    "translatedKeywords": "text"
+  }
+}

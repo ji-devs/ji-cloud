@@ -1,0 +1,15 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "lane_width": 90.5,
+    "strokes": [
+      {
+        "path": "M 500 100 L 200 780"
+      },
+      {
+        "path": "M 500 100 L 800 780"
+      }
+    ]
+  }
+}

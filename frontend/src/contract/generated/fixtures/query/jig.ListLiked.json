@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "jig.ListLiked",
+  "query": "page=1&pageLimit=12",
+  "type": "JigListLikedRequest",
+  "value": {
+    "page": 1,
+    "pageLimit": 12
+  }
+}

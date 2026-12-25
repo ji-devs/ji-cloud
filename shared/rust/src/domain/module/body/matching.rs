@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 /// The body for [`Matching`](crate::domain::module::ModuleKind::Matching) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "MatchingModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -14,6 +15,7 @@ pub struct ModuleData {
 
 /// The content for [`Matching`](crate::domain::module::ModuleKind::Matching) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "MatchingContent"))]
 pub struct Content {
     /// The base content for all cards modules
     pub base: BaseContent,
@@ -24,6 +26,8 @@ pub struct Content {
 
 /// Player settings
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "MatchingPlayerSettings"))]
 pub struct PlayerSettings {
     /// number of choices
     pub n_choices: u8,

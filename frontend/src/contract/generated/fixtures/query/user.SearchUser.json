@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.SearchUser",
+  "query": "q=ana&page=0&pageLimit=10&flagged=true",
+  "type": "UserSearchQuery",
+  "value": {
+    "flagged": true,
+    "page": 0,
+    "pageLimit": 10,
+    "q": "ana"
+  }
+}

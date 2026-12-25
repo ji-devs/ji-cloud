@@ -1,0 +1,143 @@
+# The one entry point for the repo's tasks. Run `task` from the repo root (or
+# any directory below it) to list them, and `task setup` on a new machine.
+# Install Task: https://taskfile.dev/installation/
+#
+# This file only orchestrates; the tasks live in taskfiles/*.yml and every
+# non-secret literal they use is in taskfiles/config.yml.
+version: '3'
+
+# The root .env is loaded for every task (values already set in the
+# environment win). See documentation/docs/getting-started/env.md for the quoting
+# rule that `task tasks:check-env` enforces.
+dotenv: ['.env']
+
+includes:
+  config:
+    taskfile: taskfiles/config.yml
+    flatten: true
+  deploy: taskfiles/deploy.yml
+  api: taskfiles/api.yml
+  pages: taskfiles/pages.yml
+  db: taskfiles/db.yml
+  docs: taskfiles/docs.yml
+  frontend: taskfiles/frontend.yml
+  modules: taskfiles/modules.yml
+  contract: taskfiles/contract.yml
+  tasks: taskfiles/tasks.yml
+
+tasks:
+  default:
+    desc: List the tasks.
+    silent: true
+    cmds:
+      - '{{.TASK_EXE}} --list'
+
+  setup:
+    desc: Check that the tools and the root .env are in place. Installs nothing and uses no network.
+    dir: '{{.ROOT_DIR}}'
+    silent: true
+    env:
+      # Report a missing Rust toolchain instead of letting rustup download it.
+      RUSTUP_AUTO_INSTALL: '0'
+    cmds:
+      - |
+        missing=0
+        tool() {
+          kind=$1; name=$2; hint=$3; shift 3
+          if command -v "$name" >/dev/null 2>&1; then
+            if [ $# -gt 0 ]; then
+              if v=$("$@" 2>&1); then
+                printf '  ok       %-16s %s\n' "$name" "$(echo "$v" | head -n 1)"
+              else
+                printf '  FAIL     %-16s "%s" failed: %s\n' "$name" "$*" "$(echo "$v" | head -n 1)"
+                [ "$kind" = required ] && missing=$((missing + 1))
+              fi
+            else
+              printf '  ok       %-16s %s\n' "$name" "$(command -v "$name")"
+            fi
+          elif [ "$kind" = required ]; then
+            printf '  MISSING  %-16s install: %s\n' "$name" "$hint"
+            missing=$((missing + 1))
+          else
+            printf '  missing  %-16s (%s) install: %s\n' "$name" "$kind" "$hint"
+          fi
+        }
+        echo "== required"
+        tool required task 'https://taskfile.dev/installation/' task --version
+        tool required git 'https://git-scm.com/downloads' git --version
+        # The floor of frontend/package.json "engines" (set by jsdom and Vitest, which the frontend tests run on).
+        tool required node 'Node 22.22.2+, 24.15+ or 26+, https://nodejs.org/' node -e 'const [a, b, c] = process.versions.node.split(".").map(Number); const ok = (a === 22 && (b > 22 || (b === 22 && c >= 2))) || (a === 24 && b >= 15) || a >= 26; if (!ok) { console.log("Node " + process.version + " is not supported, need ^22.22.2 || ^24.15.0 || >=26.0.0"); process.exit(1) } console.log(process.version)'
+        tool required npm 'comes with Node' npm --version
+        tool required rustup 'https://rustup.rs/' rustup --version
+        tool required cargo 'https://rustup.rs/ (the nightly from rust-toolchain.toml: rustup toolchain install)' cargo --version
+        tool required uv 'https://docs.astral.sh/uv/ (for the docs:* tasks)' uv --version
+        echo "== backend dev (api:*, pages:*)"
+        tool 'backend dev' cargo-watch 'cargo install cargo-watch' cargo watch --version
+        tool 'backend dev' systemfd 'cargo install systemfd' systemfd --version
+        tool 'backend dev' sqlx 'cargo install sqlx-cli' cargo sqlx --version
+        echo "== remote tasks only (deploy:*, db:*); presence only"
+        tool remote gcloud 'https://cloud.google.com/sdk/docs/install'
+        tool remote docker 'https://docs.docker.com/get-docker/'
+        tool remote docker-compose 'https://docs.docker.com/compose/install/'
+        tool remote cloud_sql_proxy 'the v1 Cloud SQL proxy, https://cloud.google.com/sql/docs/postgres/sql-proxy'
+        echo "== task check"
+        tool check actionlint 'https://github.com/rhysd/actionlint'
+        echo "== .env"
+        if [ -f .env ]; then
+          echo "  ok       .env exists"
+        else
+          echo "  MISSING  .env: copy .env.sample to .env and fill in the secrets (ask a teammate)"
+          missing=$((missing + 1))
+        fi
+        if [ "$missing" -gt 0 ]; then echo "$missing required item(s) missing."; exit 1; fi
+      - task: tasks:check-env
+      - echo "Setup OK."
+
+  dev:
+    desc: Run one frontend app locally on port {{.FRONTEND_PORT_MAIN}} (frontend:dev). Usage - task dev APP=<app> [MEDIA=true]
+    requires:
+      vars: [APP]
+    cmds:
+      - task: frontend:dev
+        vars: {APP: {ref: .APP}, MEDIA: '{{.MEDIA | default ""}}'}
+
+  build:
+    desc: Build one frontend app (frontend:build). Usage - task build ENV=sandbox|release APP=<app>
+    requires:
+      vars:
+        - name: ENV
+          enum: [sandbox, release]
+        - APP
+    cmds:
+      - task: frontend:build
+        vars: {APP: {ref: .APP}, ENV: {ref: .ENV}}
+
+  check:
+    desc: Static checks - the task setup (tasks:check), the frontend (frontend:check), the GitHub workflows (actionlint) and the generated API contract (contract:check).
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - task: tasks:check
+      - task: frontend:check
+      # The ignored findings predate the move to Task (old action versions and
+      # shellcheck notes on the deploy label scripts); anything else fails.
+      - actionlint -ignore 'action is too old to run on GitHub Actions' -ignore 'SC2086:info' -ignore 'SC2129:style'
+      # Last: it compiles the shared crate.
+      - task: contract:check
+
+  test:
+    desc: 'The unit tests of the frontend (frontend:test). Usage - task test [-- <part of a path>], e.g. task test -- kinds/memory'
+    cmds:
+      - task: frontend:test
+
+  verify:
+    desc: Everything to run before pushing - check, test and docs:build.
+    cmds:
+      - task: check
+      - task: test
+      - task: docs:build
+
+  clean:
+    desc: Delete generated output inside the repo ({{.FRONTEND_BUNDLES_DIR}}, {{.DOCS_SITE_DIR}}). Keeps node_modules and Cargo targets.
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - rm -rf {{.FRONTEND_BUNDLES_DIR}} {{.DOCS_SITE_DIR}}

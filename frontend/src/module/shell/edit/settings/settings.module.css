@@ -1,0 +1,11 @@
+@layer host, slotted;
+
+@layer slotted {
+  .host > .line:not(.first) {
+    padding-top: 24px;
+    border-top: solid 1px var(--light-blue-4);
+  }
+  .host > .line:not(.last) {
+    padding-bottom: 24px;
+  }
+}

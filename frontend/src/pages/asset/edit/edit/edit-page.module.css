@@ -1,0 +1,11 @@
+@layer host, slotted;
+.section {
+  display: flex;
+  height: 100%;
+}
+.sidebar {
+  z-index: 1;
+}
+.main {
+  width: 100%;
+}

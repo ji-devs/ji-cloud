@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: Poppins, sans-serif;
+    color: var(--dark-blue-8, #192150);
+  }
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.select {
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  background: #ffffff;
+}

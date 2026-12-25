@@ -1,0 +1,101 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    padding: 25px;
+    overflow: auto;
+    box-sizing: border-box;
+    flex-direction: column;
+    row-gap: 65px;
+  }
+}
+
+@layer slotted {
+  .column > [data-slot="description"] {
+    height: 100%;
+  }
+  .unitPlay {
+    display: grid;
+    border-radius: 16px;
+    overflow: hidden;
+    object-fit: contain;
+    height: 100%;
+  }
+}
+
+.mainWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.page {
+  display: flex;
+  justify-content: center;
+  place-content: center;
+  background-color: var(--white);
+  padding: 38px;
+  border-radius: 32px;
+  box-shadow: 0 3px 8px 0 rgba(0, 0, 0, 0.08);
+  width: 100%;
+  height: 100%;
+}
+.header {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.title {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--dark-blue-4);
+  margin: 0;
+}
+.subtitle {
+  font-weight: 500;
+  color: #4a4a4a;
+  margin: 0;
+}
+.widthHolder {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  width: 100%;
+  position: relative;
+}
+.main {
+  display: flex;
+  column-gap: 40px;
+  flex-direction: row;
+  align-items: stretch;
+  height: 50vh;
+  max-height: 50vh;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  row-gap: 40px;
+  flex: 1 0 0;
+  height: 100%;
+}
+.save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  z-index: 1;
+  padding-top: 40px;
+}
+.controls {
+  cursor: pointer;
+  display: flex;
+  column-gap: 20px;
+  align-items: center;
+  padding-bottom: 15px;
+  font-size: large;
+  color: var(--light-blue-6);
+  font-weight: 400;
+}

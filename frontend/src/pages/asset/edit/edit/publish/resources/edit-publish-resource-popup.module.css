@@ -1,0 +1,81 @@
+@layer host, slotted;
+
+@layer slotted {
+  .options > [data-slot="options"] {
+    all: unset;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    column-gap: 8px;
+    font-size: 14px;
+  }
+  .options > [data-slot="options"]:hover {
+    color: var(--main-blue);
+  }
+  .fields > [data-slot="textarea"] {
+    margin-top: 8px;
+    background-color: var(--light-blue-2);
+    border-radius: 8px;
+    padding: 8px 15px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--dark-gray-6);
+    border: 0;
+    height: 100px;
+    resize: none;
+  }
+  .fields > [data-slot="textarea"][data-error] {
+    outline-color: var(--red-alert);
+    background-color: var(--light-red-alert);
+  }
+  .fields > [data-slot="type"] {
+    margin-top: 24px;
+  }
+}
+
+.popup {
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+  border-radius: 16px;
+  width: 420px;
+}
+.white {
+  background-color: #ffffff;
+}
+.options {
+  padding: 0px 32px 44px;
+  display: grid;
+  row-gap: 6px;
+}
+.fileBody {
+  padding: 0 32px 32px 32px;
+  display: grid;
+  row-gap: 8px;
+}
+.linkBody {
+  padding: 0 32px 32px 32px;
+  display: grid;
+}
+.linkClose {
+  font-size: 18px;
+}
+.linkHeading {
+  display: flex;
+  align-items: center;
+  column-gap: 6px;
+}
+.linkHeading .headingIcon {
+  font-size: 20px;
+}
+.linkFields {
+  display: grid;
+  font-size: 16px;
+  font-weight: 500;
+  color: #4a4a4a;
+  row-gap: 8px;
+}
+.actions {
+  margin-top: 32px;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+}

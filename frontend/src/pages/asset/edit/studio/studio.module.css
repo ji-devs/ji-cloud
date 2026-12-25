@@ -1,0 +1,72 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-rows: auto 1fr;
+    background-color: var(--light-blue-6);
+    background-size: 100%;
+  }
+}
+
+@layer slotted {
+  .instruction {
+    text-align: center;
+    color: var(--dark-gray-4);
+  }
+}
+
+.main {
+  max-width: 1600px;
+  width: 100vw;
+  padding: 48px 40px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  row-gap: 48px;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+.title {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--main-yellow);
+  margin: 0;
+}
+.subtitle {
+  font-size: 18px;
+  font-weight: normal;
+  color: #fff;
+  margin: 0;
+}
+.galleryLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px;
+}
+.galleryLink {
+  width: 212px;
+}
+@media (width < 536px) {
+  .galleryLink {
+    width: 100%;
+  }
+}
+.galleryCard {
+  height: 448px;
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+  justify-items: center;
+  row-gap: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 3px 10px 0 rgba(0, 0, 0, 0.16);
+  padding: 16px 8px;
+  box-sizing: border-box;
+  border-radius: 16px;
+}
+.icon {
+  max-width: 100%;
+  max-height: 180px;
+}

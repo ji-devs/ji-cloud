@@ -64,8 +64,6 @@ __pycache__
 .editorconfig
 .nvmrc
 
-# Playwright e2e test output
-frontend/e2e/test-results/
 
 # Screenshots from the user-tester agent
 /.claude/screenshots/

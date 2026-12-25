@@ -1,0 +1,12 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    height: 100dvh;
+    width: 100vw;
+    background: rgb(216 231 250 / 0.9);
+    display: grid;
+    place-content: center;
+    position: fixed;
+  }
+}

@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 8rem;
+  }
+  .host[data-rtl] {
+    font-family: var(--wp-font, "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif);
+  }
+}
+
+.row {
+  display: flex;
+  gap: 8rem;
+  justify-content: center;
+}
+
+.key {
+  width: 53rem;
+  height: 59rem;
+  border-radius: 11rem;
+  border: 0;
+  background: #f3f8fe;
+  box-shadow: 0 2px 0 #afcbf4;
+  font-family: inherit;
+  font-size: 23rem;
+  font-weight: 600;
+  color: #192150;
+  cursor: pointer;
+}
+
+.key:active {
+  transform: translateY(1px);
+}
+
+.back {
+  width: 85rem;
+  background: #d8e7fa;
+  display: grid;
+  place-content: center;
+}
+
+.back .icon {
+  width: 29rem;
+  height: 29rem;
+}

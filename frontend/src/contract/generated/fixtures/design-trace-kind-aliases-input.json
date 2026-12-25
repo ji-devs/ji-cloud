@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": [
+    "Wrong",
+    "Correct",
+    "Regular"
+  ],
+  "direction": "input",
+  "value": [
+    "wrong",
+    "correct",
+    "regular"
+  ]
+}

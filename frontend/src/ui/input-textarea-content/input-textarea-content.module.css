@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.textarea,
+.measure {
+  font-family: var(--font-family, Poppins);
+  color: var(--color, black);
+  text-align: center;
+}
+.textarea {
+  outline: 0;
+  border: none;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  min-width: 2px;
+  min-height: 1em;
+  background-color: rgb(var(--theme-background-color));
+}
+.measure {
+  white-space: pre-wrap;
+  user-select: none;
+  display: inline-block;
+  position: absolute;
+  left: -10000px;
+  bottom: 10000px;
+}

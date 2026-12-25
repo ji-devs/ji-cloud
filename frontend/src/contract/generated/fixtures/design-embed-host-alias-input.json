@@ -1,0 +1,26 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "Youtube": {
+      "autoplay": false,
+      "captions": false,
+      "done_action": null,
+      "end_at": null,
+      "muted": false,
+      "start_at": null,
+      "url": "dQw4w9WgXcQ"
+    }
+  },
+  "direction": "input",
+  "value": {
+    "youtube": {
+      "autoplay": false,
+      "captions": false,
+      "done_action": null,
+      "end_at": null,
+      "muted": false,
+      "start_at": null,
+      "url": "dQw4w9WgXcQ"
+    }
+  }
+}

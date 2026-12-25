@@ -31,6 +31,7 @@ make_path_parts!(CourseCreatePath => "/v1/course");
 ///
 /// This creates the draft and live [Course Data](Course Data) copies with the requested info.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseCreateRequest {
     /// The Course's name.
@@ -55,6 +56,7 @@ pub struct CourseCreateRequest {
 
 /// The over-the-wire representation of a Course's data. This can either be the live copy or the draft copy.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseData {
     /// Whether the Course data is the live copy or the draft.
@@ -105,6 +107,7 @@ pub struct CourseData {
 
 /// Admin rating for a course
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -132,6 +135,7 @@ impl TryFrom<u8> for CourseRating {
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseAdminData {
     /// Rating for jig, weighted for jig search
@@ -165,6 +169,7 @@ impl Default for CourseAdminData {
 
 /// The response returned when a request for `GET`ing a Course is successful.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseResponse {
     /// The ID of the Course.
@@ -214,11 +219,13 @@ make_path_parts!(CourseShareUrlPath => "/v1/course/{}/share-url" => CourseId);
 
 /// Request for generating a signed play URL for a Course.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseShareUrlRequest {}
 
 /// Response containing a signed share URL for a Course.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseShareUrlResponse {
     /// The signed share URL.
@@ -234,26 +241,31 @@ make_path_parts!(CourseClonePath => "/v1/course/{}/clone" => CourseId);
 
 /// Request for updating a Course's draft data.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseUpdateDraftDataRequest {
     /// The Course's name.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub display_name: Option<String>,
 
     /// The current author
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserId>,
 
     /// Description of the Course.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// Estimated User Duration of the Course.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub duration: Option<u32>,
 
     /// The language the Course uses.
@@ -261,26 +273,31 @@ pub struct CourseUpdateDraftDataRequest {
     /// NOTE: in the format `en`, `eng`, `en-US`, `eng-US` or `eng-USA`. To be replaced with a struct that enforces this.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// Privacy level for the Course.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub privacy_level: Option<PrivacyLevel>,
 
     /// Additional keywords for searches
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 
     /// The Course's categories.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub categories: Option<Vec<CategoryId>>,
 
     /// The Course's units.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub units: Option<Vec<CourseUnitId>>,
 }
 
@@ -290,26 +307,31 @@ make_path_parts!(CourseBrowsePath => "/v1/course/browse");
 
 /// Query for [`Browse`](crate::api::endpoints::course::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseBrowseQuery {
     /// Optionally filter by `is_published`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author id.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// The page number of the Courses to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally browse by draft or live.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub draft_or_live: Option<DraftOrLive>,
 
     /// Optionally filter Course by their privacy level
@@ -321,11 +343,13 @@ pub struct CourseBrowseQuery {
     /// Optionally filter courses by blocked status
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub blocked: Option<bool>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter by `additional resources`
@@ -333,16 +357,19 @@ pub struct CourseBrowseQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 
     /// Order by sort
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub order_by: Option<OrderBy>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::course::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseBrowseResponse {
     /// the Courses returned.
@@ -359,6 +386,7 @@ make_path_parts!(CourseSearchPath => "/v1/course");
 
 /// Search for Courses via the given query string.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseSearchQuery {
     /// The query string.
@@ -369,36 +397,43 @@ pub struct CourseSearchQuery {
     /// The page number of the Courses to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally filter by `language`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// Optionally filter by `is_published`. This means that the Course's `publish_at < now()`.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author's id
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// Optionally filter by the author's name
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_name: Option<String>,
 
     /// Optionally search for Courses using keywords
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 
     /// Optionally search for Courses using translated keyword
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub translated_keywords: Option<String>,
 
     /// Optionally search for Courses by privacy level
@@ -410,11 +445,13 @@ pub struct CourseSearchQuery {
     /// Optionally search for blocked or non-blocked courses
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub blocked: Option<bool>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter by `additional resources`
@@ -422,6 +459,7 @@ pub struct CourseSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 
     /// Optionally filter by `categories`
@@ -429,11 +467,13 @@ pub struct CourseSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub categories: Vec<CategoryId>,
 }
 
 /// Response for successful search.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseSearchResponse {
     /// the Courses returned.
@@ -452,6 +492,7 @@ make_path_parts!(CoursePlayPath => "/v1/course/{}/play" => CourseId);
 
 /// Sort browse results
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug, Display)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CourseOrderBy"))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -465,6 +506,7 @@ make_path_parts!(CourseAdminDataUpdatePath => "/v1/course/{}/admin" => CourseId)
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseUpdateAdminDataRequest {
     /// Rating for jig, weighted for jig search

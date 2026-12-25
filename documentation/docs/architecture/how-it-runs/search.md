@@ -22,6 +22,9 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
 !!! note "Search vs. browse"
     GET `/v1/jig` is Algolia-backed; GET `/v1/jig/browse` (and the other `…/browse` routes) reads Postgres directly and never touches the index.
 
+!!! note "What is searched"
+    besides names, descriptions and tags, the JIG index holds the text inside a JIG's activities (`jig_data_content_text`) and its translations.
+
 !!! note "Index settings are code"
     `algolia/migration.rs` holds them; a hash per index sits in `algolia_index_settings` and the API re-applies changed settings at start.
 
@@ -29,7 +32,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
     a published change is searchable only after the next scheduler run. Privacy level is stored as a tag in the index and used to filter public searches.
 
 !!! note "Also Algolia"
-    trending [JIGs](../product/glossary.md#jig) come from Algolia Recommend (cached 1 hour), the player sends view and finish events to Algolia Insights, and POST `/v1/search/key` mints a 15-minute frontend key. Without `ALGOLIA_*` settings, search routes answer 501.
+    trending [JIGs](../product/glossary.md#jig) come from Algolia Recommend (cached 1 hour), the player sends view and finish events to Algolia Insights, and POST `/v1/search/key` mints a 15-minute frontend key, which nothing in the frontend uses now. Without `ALGOLIA_*` settings, search routes answer 501.
 
 ## Where this lives in the code
 
@@ -38,6 +41,6 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
 - [`backend/api/src/http/endpoints/search.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/search.rs)
 - [`backend/api/src/http/endpoints/jig.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/jig.rs) (`search` and `browse`)
 - [`backend/api/src/trending.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/trending.rs)
-- [`frontend/apps/crates/utils/src/algolia_events.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/utils/src/algolia_events.rs)
+- [`frontend/src/lib/algolia-events.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/lib/algolia-events.ts)
 
-*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*
+*Checked against the code on 2026-12-25.*

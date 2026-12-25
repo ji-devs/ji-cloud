@@ -1,0 +1,25 @@
+{
+ "//": "Golden captured from the old build (base 63f6eb4c7); do not edit. See frontend/src/contract/wire/index.ts and documentation/docs/frontend/contract.md.",
+ "encoding": "wire-value v1 (wire-value.ts): the value postMessage delivered, after a MessageChannel structured clone",
+ "sender": "serde_wasm_bindgen 0.6.5 to_value of the Rust value (utils/src/iframe.rs:221-225 for the envelopes), exactly as the old sender built it",
+ "what": "the load message the Legacy player sends its GIF worker (the init reply and frame_req/frame_resp are in receivers.json and gif-worker.ts)",
+ "messages": [
+  {
+   "group": "gif-worker",
+   "name": "load",
+   "type": "GifWorkerEvent",
+   "variant": "load",
+   "source": "frontend/apps/crates/entry/module/legacy/play/src/base/design/sticker/animation/state.rs:105-121",
+   "how": "serde_wasm_bindgen::to_value(&GifWorkerEvent) (state.rs:199-206)",
+   "value": {
+    "data": {
+     "kind": "load",
+     "data": [
+      0,
+      "http://localhost:4293/media/animation.gif"
+     ]
+    }
+   }
+  }
+ ]
+}

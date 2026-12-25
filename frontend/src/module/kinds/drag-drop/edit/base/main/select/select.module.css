@@ -1,0 +1,8 @@
+/* The outline of the selected item. */
+.lineThick {
+  border: solid 5px var(--main-blue);
+}
+
+.clickArea {
+  touch-action: none;
+}

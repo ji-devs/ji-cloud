@@ -1,0 +1,20 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes-differently",
+  "backendDecoded": {
+    "categories": "00000000-0000-4000-8000-0000000000c1",
+    "items": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002",
+    "q": "holidays"
+  },
+  "endpoint": "playlist.Search",
+  "query": "q=holidays&privacyLevel[0]=public&categories=00000000-0000-4000-8000-0000000000c1&items=00000000-0000-4000-8000-000000000001%2C00000000-0000-4000-8000-000000000002",
+  "type": "PlaylistSearchQuery",
+  "value": {
+    "categories": "00000000-0000-4000-8000-0000000000c1",
+    "items": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002",
+    "privacyLevel": [
+      "public"
+    ],
+    "q": "holidays"
+  }
+}

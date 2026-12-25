@@ -1,0 +1,17 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "holiday": {
+      "days_until": 9,
+      "erev_date": "2024-12-25",
+      "name": "Chanukah",
+      "starts_on": "2024-12-26"
+    },
+    "next_parsha": null,
+    "parsha": {
+      "name": "Vayeshev",
+      "shabbat_date": "2024-12-21"
+    }
+  }
+}

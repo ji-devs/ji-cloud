@@ -74,12 +74,12 @@ that say the same thing.
 
 ## 4. Build it from what exists
 
-- Look in `frontend/elements/src/core` before making a component. `brand.md`
+- Look in `frontend/src/ui` before making a component. `brand.md`
   lists the common ones.
-- Use the color variables in `frontend/apps/static/head.css`. Don't add
+- Use the color variables in `frontend/src/ui/styles/tokens.css`. Don't add
   hard-coded colors or new names for colors that already exist.
-- Follow `documentation/docs/frontend/elements/code-style.md` and
-  `checklist.md`.
+- Follow `documentation/docs/frontend/components.md` and
+  `conventions.md`.
 - **Hebrew and right-to-left:** use logical CSS (`margin-inline-start`,
   `inset-inline-end`, `text-align: start`) and check with Hebrew text.
 - **Everyone can use it:** real buttons and links, visible keyboard focus, labels

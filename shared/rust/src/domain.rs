@@ -37,6 +37,7 @@ macro_rules! wrap_uuid {
         $vis:vis struct $t:ident
     ) => {
         #[derive(Copy, Clone, Debug, Eq, PartialEq, Serialize, Deserialize, PathPart, Hash)]
+        #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
         $(#[$outer])*
         #[cfg_attr(feature = "backend", derive(sqlx::Type))]
         #[cfg_attr(feature = "backend", sqlx(transparent))]
@@ -72,6 +73,50 @@ macro_rules! wrap_uuid {
             }
         }
     }
+}
+
+/// Implements `ts_rs::TS` for a wire type whose TypeScript shape is spelled by a ts-only mirror
+/// struct. Needed where ts-rs cannot derive the shape (a flattened `Option`) and its `as`
+/// attribute cannot be combined with the type's serde attributes.
+#[cfg(feature = "ts")]
+macro_rules! ts_via_mirror {
+    ($t:ident, $mirror:ty) => {
+        impl ts_rs::TS for $t {
+            type WithoutGenerics = Self;
+            type OptionInnerType = Self;
+
+            fn name(_: &ts_rs::Config) -> String {
+                stringify!($t).to_owned()
+            }
+
+            fn inline(cfg: &ts_rs::Config) -> String {
+                <$mirror as ts_rs::TS>::inline(cfg)
+            }
+
+            fn inline_flattened(cfg: &ts_rs::Config) -> String {
+                <$mirror as ts_rs::TS>::inline_flattened(cfg)
+            }
+
+            fn decl(cfg: &ts_rs::Config) -> String {
+                format!("type {} = {};", stringify!($t), Self::inline(cfg))
+            }
+
+            fn decl_concrete(cfg: &ts_rs::Config) -> String {
+                Self::decl(cfg)
+            }
+
+            fn visit_dependencies(v: &mut impl ts_rs::TypeVisitor)
+            where
+                Self: 'static,
+            {
+                <$mirror as ts_rs::TS>::visit_dependencies(v);
+            }
+
+            fn output_path() -> Option<std::path::PathBuf> {
+                Some(std::path::PathBuf::from(concat!(stringify!($t), ".ts")))
+            }
+        }
+    };
 }
 
 pub mod additional_resource;
@@ -124,6 +169,7 @@ use uuid::Uuid;
 
 /// Serialize/Deserialize wrapper for Base64 encoded content.
 #[derive(Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(type = "string", concrete(T = String)))]
 pub struct Base64<T>(pub T);
 
 impl<T: Display> serde::Serialize for Base64<T> {
@@ -147,6 +193,7 @@ impl<'de, E: std::fmt::Debug, T: std::str::FromStr<Err = E>> serde::Deserialize<
 }
 /// Response for successfuly creating a Resource.
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(T = Uuid)))]
 pub struct CreateResponse<T: Into<Uuid>> {
     /// The newly created resource's ID.
     pub id: T,
@@ -154,10 +201,12 @@ pub struct CreateResponse<T: Into<Uuid>> {
 
 /// Represents when to publish an image.
 #[derive(Copy, Clone, Eq, PartialEq, serde::Serialize, serde::Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Publish {
     /// Publish the image *at* the given time.
     At(chrono::DateTime<Utc>),
     /// Publish the image *in* the given amount of time from now.
+    #[cfg_attr(feature = "ts", ts(type = "{ secs: number, nanos: number }"))]
     In(std::time::Duration),
 }
 
@@ -188,10 +237,12 @@ impl From<Publish> for chrono::DateTime<Utc> {
 /// Requires `#[serde(default, skip_serializing_if = "Update::is_keep")]` to be applied to
 /// fields which use this type.
 #[derive(Clone, Debug, Serialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
 pub enum UpdateNullable<T> {
     /// Use the current value stored in the database. Equivalent of `undefined` in JS.
     #[default]
+    #[cfg_attr(feature = "ts", ts(skip))]
     Keep,
     /// Set the value to `null` or the equivalent.
     Unset,
@@ -266,10 +317,12 @@ impl<T> UpdateNullable<T> {
 /// Requires `#[serde(default, skip_serializing_if = "Update::is_keep")]` to be applied to
 /// fields which use this type.
 #[derive(Clone, Debug, Serialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
 pub enum UpdateNonNullable<T> {
     /// Use the current value stored in the database. Equivalent of `undefined` in JS.
     #[default]
+    #[cfg_attr(feature = "ts", ts(skip))]
     Keep,
     /// Use the given value.
     Change(T),
@@ -315,8 +368,48 @@ impl<T> From<Option<T>> for UpdateNonNullable<T> {
     }
 }
 
+/// TypeScript form of a `#[serde(flatten)]` field of type `Option<T>`: the keys of `T` are inlined
+/// into the parent, or none of them are present (serde writes nothing for `None` and reads `None`
+/// when no key of `T` is present). ts-rs cannot flatten an `Option` by itself.
+#[cfg(feature = "ts")]
+pub(crate) struct FlattenOption<T>(std::marker::PhantomData<T>);
+
+#[cfg(feature = "ts")]
+impl<T: ts_rs::TS> ts_rs::TS for FlattenOption<T> {
+    type WithoutGenerics = FlattenOption<ts_rs::Dummy>;
+    type OptionInnerType = Self;
+
+    fn name(cfg: &ts_rs::Config) -> String {
+        Self::inline(cfg)
+    }
+
+    fn inline(cfg: &ts_rs::Config) -> String {
+        let keys = T::inline_flattened(cfg);
+        format!("{keys} | {{ [K in ({keys} extends infer U ? (U extends unknown ? keyof U : never) : never)]?: never }}")
+    }
+
+    fn inline_flattened(cfg: &ts_rs::Config) -> String {
+        format!("({})", Self::inline(cfg))
+    }
+
+    fn visit_dependencies(v: &mut impl ts_rs::TypeVisitor)
+    where
+        Self: 'static,
+    {
+        T::visit_dependencies(v);
+    }
+
+    fn visit_generics(v: &mut impl ts_rs::TypeVisitor)
+    where
+        Self: 'static,
+    {
+        T::visit_generics(v);
+    }
+}
+
 /// New-type representing the current page of a list of items
 #[derive(Copy, Debug, Default, Clone, Ord, PartialOrd, Eq, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Page(usize);
 
 impl From<usize> for Page {
@@ -360,6 +453,7 @@ const DEFAULT_PAGE_LIMIT: usize = 20;
 
 /// New-type representing the item limit for a page of items
 #[derive(Serialize, Deserialize, Copy, Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PageLimit(usize);
 
 impl Default for PageLimit {
@@ -397,6 +491,7 @@ impl PageLimit {
 
 /// New-type representing the total count of items
 #[derive(Serialize, Deserialize, Copy, Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ItemCount(usize);
 
 impl From<usize> for ItemCount {
@@ -430,6 +525,7 @@ impl ItemCount {
 
 /// Representation of a percentage
 #[derive(Debug, Default, Copy, Clone, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Percent(f64);
 
 impl Display for Percent {

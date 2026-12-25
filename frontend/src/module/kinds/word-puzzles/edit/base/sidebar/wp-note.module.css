@@ -1,0 +1,121 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #272727;
+    position: relative;
+  }
+  .host[data-color="purple"] {
+    background: #f3eefe;
+  }
+  .host[data-color="yellow"] {
+    background: #fffde6;
+    border: 1px solid #ffe13c;
+  }
+  .host[data-color="red"] {
+    background: #fff1f0;
+    border: 1px solid #f87171;
+  }
+  .host[data-color="blue"] {
+    background: #e7f0fe;
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.text {
+  padding-inline-end: 18px;
+}
+
+@layer slotted {
+  .text > [data-slot="strong"] {
+    font-weight: 700;
+  }
+  .host[data-color="purple"] > .text > [data-slot="strong"] {
+    color: #6d28d9;
+  }
+}
+
+.heading {
+  font-weight: 700;
+}
+
+.heading {
+  color: #2040a3;
+}
+
+.host[data-color="red"] .heading {
+  color: #b91c1c;
+}
+
+.close {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: none;
+  color: #6d28d9;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.buttons .button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #6d28d9;
+  background: none;
+  border: 0;
+}
+
+.buttons .button.primary {
+  border: 1px solid #7c3aed;
+  background: white;
+}
+
+.buttons .button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.shimmer {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+  }
+}

@@ -1,0 +1,52 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    min-width: 200px;
+  }
+}
+
+.wrapper {
+  display: grid;
+  grid-template-columns: 1fr 32px;
+  align-items: center;
+  height: 32px;
+  border-radius: 18px;
+  border: solid 1px #e5e7ef;
+  background-color: #f8f9fd;
+  box-sizing: border-box;
+}
+.input {
+  min-width: 100%;
+  border: 0;
+  font-size: 14px;
+  padding: 0;
+  margin-left: 8px;
+  background-color: transparent;
+}
+.input::placeholder {
+  color: var(--light-gray-3);
+}
+.input:focus {
+  outline: none;
+}
+.button {
+  all: unset;
+  display: inline-grid;
+  justify-content: center;
+  cursor: pointer;
+}
+.button .icon {
+  color: #a9b1b5;
+  font-size: 14px;
+}
+.button:hover .icon,
+.button:active .icon {
+  color: var(--main-blue);
+}
+.input::-webkit-search-decoration,
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-results-button,
+.input::-webkit-search-results-decoration {
+  display: none;
+}

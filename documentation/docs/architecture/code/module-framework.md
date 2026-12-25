@@ -5,7 +5,7 @@ hide:
 
 # Module framework
 
-Every [module](../product/glossary.md#module) editor is the same generic state machine, `GenericState`, filled in with the module's own types. Modules then build on one of two group bases: cards (pairs of words or pictures) or design (stickers on a canvas). Changing the generic layer touches all 14 editors; changing a group base touches 4 or 10. Legacy has a player but no editor.
+Every [module](../product/glossary.md#module) editor runs in the same generic state machine, `GenericState`. The module supplies its own steps and views as a `ModuleEditStrategy`. Modules then build on one of two group bases: cards (pairs of words or pictures) or design (stickers on a canvas). Changing the generic layer touches all 14 editors; changing a group base touches 4 or 10. Legacy has a player but no editor.
 
 Related: [Developing a module](module-development.md) · [Database model](database-model.md) · [Risk map](../operations/risk-map.md)
 
@@ -19,20 +19,20 @@ Related: [Developing a module](module-development.md) · [Database model](databa
 
 ## Group bases
 
-### _groups::cards · 4 modules
+### `module/groups/cards` · 4 modules
 
 **memory, flashcards, matching, card-quiz**  
-`CardsBase`: card pairs, lookup, shared edit and play screens
+card pairs, card styles, shared edit and play screens
 
-### _groups::design · 10 modules + the legacy player
+### `module/groups/design` · 10 modules + the legacy player
 
 **cover, poster, tapping-board, drag-drop, find-answer, tracing, word-puzzles, video, embed, resource-cover** (+ legacy, play only)  
-stickers, backgrounds, traces
+backgrounds, stickers and traces, from `module/systems`
 
 ## Player side
 
-**`components/module/_common/play`**  
-`GenericState<RawData, Mode, Step, Base>`; scoring and timers; talks to the JIG player by `postMessage`
+**`module/shell/play`**  
+the same idea for players: loading, the start screen, scoring and timers; talks to the JIG player by `postMessage`
 
 !!! warning "Saved data is JSON of Body"
     **Saved data is JSON of Body** in `jig_data_module.contents`: renaming a field or variant breaks saved [JIGs](../product/glossary.md#jig) unless you migrate the stored data.
@@ -50,12 +50,14 @@ A module's UI images, fonts and editor header tips are served from the media buc
 
 ## Where this lives in the code
 
-- [`frontend/apps/crates/components/src/module/_common/edit/entry/state.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/module/_common/edit/entry/state.rs) (`GenericState`, `Phase`)
-- [`frontend/apps/crates/components/src/module/_common/edit/entry/README.md`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/module/_common/edit/entry/README.md)
-- [`frontend/apps/crates/components/src/module/_common/play/entry/state.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/module/_common/play/entry/state.rs)
-- [`frontend/apps/crates/components/src/module/_groups/cards/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/components/src/module/_groups/cards)
-- [`frontend/apps/crates/components/src/module/_groups/design/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/components/src/module/_groups/design)
+- [`frontend/src/module/shell/edit/entry/state.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/module/shell/edit/entry/state.ts) (`GenericState`, `Phase`)
+- [`frontend/src/module/shell/edit/entry/strategy.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/module/shell/edit/entry/strategy.ts) (`ModuleEditStrategy`: what a module supplies)
+- [`frontend/src/module/shell/edit/entry/actions.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/module/shell/edit/entry/actions.ts) (loading, history, saving)
+- [`frontend/src/module/shell/play/entry/state.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/module/shell/play/entry/state.ts)
+- [`frontend/src/module/groups/cards/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/groups/cards/)
+- [`frontend/src/module/groups/design/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/groups/design/)
+- [`frontend/src/module/systems/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/systems/) (stickers, text, traces, backgrounds)
+- [`frontend/src/module/kinds/memory/edit/state.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/module/kinds/memory/edit/state.ts) (how one module fills in the generic parts)
 - [`shared/rust/src/domain/module/body.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/domain/module/body.rs) (`Body`, `BodyExt`)
-- [`frontend/apps/crates/entry/module/memory/edit/src/state.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/entry/module/memory/edit/src/state.rs) (how one module fills in the generics)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code on 2026-12-25.*

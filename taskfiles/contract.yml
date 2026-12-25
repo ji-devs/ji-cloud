@@ -1,0 +1,117 @@
+# The API contract (namespace `contract`): TypeScript types, the endpoint
+# registry and JSON fixtures, generated from the Rust types in the shared crate
+# by its `contract` test (see the guide named in CONTRACT_GUIDE).
+#
+# Beside it, wire/ holds the frontend-owned shapes (frame and audio-mixer
+# messages, WysiwygValue, the Route table, storage values): hand-written types
+# with goldens captured from the old build. contract:wire runs their fixture
+# tests; contract:check runs them after the typecheck, which covers wire/ too.
+#
+# The generated directory is output, committed so that reviews show contract
+# changes: it is never edited by hand. Both tasks generate into a fresh
+# temporary directory (CONTRACT_OUT_DIR) and only replace the directory in the
+# working tree when the generator succeeded (all its tests passed) and wrote
+# at least one file. A failed or empty run leaves the working tree as it was.
+version: '3'
+
+tasks:
+  generate:
+    desc: 'Regenerate {{.CONTRACT_GENERATED_DIR}} (types, endpoint registry, fixtures) from the Rust types. Generated output: never edit it by hand; commit it.'
+    cmds:
+      - task: regenerate
+
+  check:
+    desc: 'Fail if {{.CONTRACT_GENERATED_DIR}} is not exactly what the Rust types generate (changed, missing or extra files, or uncommitted edits), if the JSON fixtures change without the export feature, if the contract does not typecheck, or if the wire fixture tests (contract:wire) fail. Compares with the last commit.'
+    preconditions:
+      - sh: test -f {{.ROOT_DIR}}/{{.FRONTEND_DIR}}/node_modules/typescript/package.json
+        msg: 'The frontend dependencies are not installed. Run: task frontend:install'
+    cmds:
+      - task: regenerate
+        vars: {CHECK: 'true'}
+      - task: typecheck
+      - task: wire
+
+  wire:
+    desc: 'Run the fixture tests of the frontend-owned wire shapes ({{.FRONTEND_DIR}}/{{.CONTRACT_WIRE_DIR}}): every golden captured from the old build against the hand-written types, both ways. Node 22.18 or later (native type stripping), no dependencies.'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions:
+      - sh: "node -e 'process.exit(process.features.typescript ? 0 : 1)'"
+        msg: 'This Node cannot run TypeScript files directly (needs 22.18 or later). Run: node --version'
+    cmds:
+      - node --test '{{.CONTRACT_WIRE_DIR}}/**/*.test.ts'
+
+  # ---- internal steps ----
+
+  regenerate:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    # The script prints what it runs and why it stops; echoing it whole would bury that.
+    silent: true
+    cmds:
+      - |
+        set -eu
+        set -o pipefail
+        gen='{{.CONTRACT_GENERATED_DIR}}'
+        tmp=${TMPDIR:-/tmp}; tmp=${tmp%/}
+        status_of() { git status --porcelain --untracked-files=all --ignored -- "$gen"; }
+        # The regeneration overwrites uncommitted changes: list them with a diff stat first and keep a copy.
+        before=$(status_of)
+        if [ -n "$before" ]; then
+          keep=$(mktemp -d "$tmp/contract-before.XXXXXX")
+          if [ -d "$gen" ]; then cp -R "$gen" "$keep/"; fi
+          echo "contract: $gen has uncommitted changes (a copy is kept in $keep):"
+          echo "$before" | sed 's/^/  /'
+          git --no-pager diff --stat HEAD -- "$gen" || true
+        fi
+        work=$(mktemp -d "$tmp/contract.XXXXXX")
+        trap 'rm -rf "$work"' EXIT
+        code=0
+        echo "contract: cargo test --manifest-path {{.CONTRACT_MANIFEST}} --features {{.CONTRACT_FEATURES}} --test {{.CONTRACT_TEST}} (CONTRACT_OUT_DIR=$work/out)"
+        CONTRACT_OUT_DIR="$work/out" cargo test --manifest-path '{{.CONTRACT_MANIFEST}}' --features '{{.CONTRACT_FEATURES}}' --test '{{.CONTRACT_TEST}}' 2>&1 | tee "$work/cargo.log" || code=$?
+        # The generator's own test (unsupported_serde_attributes_are_reviewed) is what rejects a serde attribute
+        # ts-rs cannot express; ts-rs's warnings are switched off in the shared manifest. Should they be switched
+        # back on, this is the wording of ts-rs 12 (ts-rs-macros, utils.rs: print_warning), and it fails the run.
+        if grep -E 'failed to parse serde attribute|ts-rs failed to parse this attribute' "$work/cargo.log" >/dev/null; then
+          echo "contract: ts-rs ignored a serde attribute (warning above), so the TypeScript would not match the JSON. Teach the generator the attribute or change the type. $gen is unchanged."
+          exit 1
+        fi
+        if [ "$code" -ne 0 ]; then echo "contract: the generator failed (exit $code). $gen is unchanged."; exit "$code"; fi
+        if [ ! -d "$work/out" ] || [ -z "$(ls -A "$work/out")" ]; then
+          echo "contract: the generator wrote nothing to CONTRACT_OUT_DIR. $gen is unchanged."
+          exit 1
+        fi
+        rm -rf "$gen"
+        mkdir -p "$(dirname "$gen")"
+        cp -R "$work/out" "$gen"
+        echo "contract: regenerated $gen"
+        {{if .CHECK}}
+        after=$(status_of)
+        if [ -n "$after" ]; then
+          echo "contract:check: $gen differs from its commit after regeneration (M changed, D missing, ?? or !! not committed):"
+          echo "$after" | sed 's/^/  /'
+          git --no-pager diff --stat HEAD -- "$gen" || true
+          # The first lines of the difference, so a CI log names the type or endpoint that moved.
+          git --no-pager diff HEAD -- "$gen" | head -n 80 || true
+          echo "Fix: run task contract:generate and commit $gen (it is generated output; never edit it by hand)."
+          exit 1
+        fi
+        if [ -n "$before" ]; then
+          echo "contract:check: the regenerated $gen equals its commit, so the uncommitted changes listed above were hand edits; they are overwritten (copy in $keep). Generated files are never edited by hand: change the Rust types and run task contract:generate."
+          exit 1
+        fi
+        echo "contract:check: $gen matches the Rust types"
+        # The export feature must not change the JSON: the same fixtures, built without it, are compared byte for byte.
+        echo "contract: cargo test --manifest-path {{.CONTRACT_MANIFEST}} --features {{.CONTRACT_FEATURES_PLAIN}} --test {{.CONTRACT_TEST_PLAIN}} (CONTRACT_OUT_DIR=$work/plain)"
+        CONTRACT_OUT_DIR="$work/plain" cargo test --manifest-path '{{.CONTRACT_MANIFEST}}' --features '{{.CONTRACT_FEATURES_PLAIN}}' --test '{{.CONTRACT_TEST_PLAIN}}' > "$work/plain.log" 2>&1 || { tail -n 40 "$work/plain.log"; echo "contract:check: the fixtures test without the export feature failed."; exit 1; }
+        if ! diff -r "$work/plain/fixtures" "$gen/fixtures"; then
+          echo "contract:check: the JSON fixtures differ when the Rust types are built without the export feature (diff above): the feature changed the wire format."
+          exit 1
+        fi
+        echo "contract:check: the fixtures are the same without the export feature"
+        {{end}}
+
+  typecheck:
+    internal: true
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    cmds:
+      - npx tsc -p {{.CONTRACT_TSCONFIG}}

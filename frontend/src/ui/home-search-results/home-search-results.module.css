@@ -1,0 +1,39 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+  }
+}
+
+.heading {
+  font-size: 24px;
+  color: #383838;
+  text-align: center;
+  font-weight: normal;
+}
+.count {
+  color: #fd7076;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.rated {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 512px;
+}
+.sections {
+  display: contents;
+}
+.algolia {
+  display: grid;
+  justify-content: center;
+  margin-top: 50px;
+}
+@media (max-width: 768px) {
+  .sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2em;
+  }
+}

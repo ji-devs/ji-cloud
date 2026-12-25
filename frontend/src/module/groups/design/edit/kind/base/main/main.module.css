@@ -1,0 +1,15 @@
+.main {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.grid {
+  position: absolute;
+  z-index: 100;
+  pointer-events: none;
+  height: 100%;
+  width: 100%;
+}

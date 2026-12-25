@@ -1,0 +1,16 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+.heading {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5662a3;
+}

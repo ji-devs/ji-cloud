@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 6px 6px 6px;
+    grid-template-rows: 6px 6px 6px;
+    gap: 0px 4px;
+    grid-template-areas:
+      ". . ."
+      "l m r"
+      ". . .";
+    cursor: pointer;
+  }
+}
+
+.circle {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #83aef7;
+}

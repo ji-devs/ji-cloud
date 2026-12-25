@@ -1,0 +1,92 @@
+import { flush } from "solid-js";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { byText, click, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
+import { hasCrashed, makeProfile, makeSummary, SCHOOL, settle, signIn, stubApi, uuid, type Answers } from "../testing";
+import { SchoolEndPage } from "./school-end";
+
+const mocks = vi.hoisted(() => ({ upload: vi.fn() }));
+vi.mock("../../../lib/image-upload", () => ({ uploadUserImage: mocks.upload }));
+
+const UPDATE = `PUT /v1/schools/${SCHOOL}`;
+let answers: Answers;
+let sent: ReturnType<typeof stubApi>;
+
+beforeEach(async () => {
+  stubBrowser();
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:logo");
+  mocks.upload.mockReset();
+  history.replaceState(null, "", "/user/school-end");
+  answers = { [UPDATE]: [204] };
+  sent = stubApi(answers);
+  await signIn(makeProfile({ account_summary: makeSummary({ school_id: SCHOOL }) }));
+});
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const field = <T extends HTMLInputElement | HTMLTextAreaElement>(testId: string): T => {
+  const element = document.querySelector<T>(`[data-testid="${testId}"]`);
+  if (element === null) throw new Error(`no ${testId}`);
+  return element;
+};
+const type = (testId: string, value: string): void => {
+  field(testId).value = value;
+  field(testId).dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
+  flush();
+};
+const pick = (...files: File[]): void => {
+  Object.defineProperty(field("schoolEnd.logo"), "files", { configurable: true, value: files });
+  field("schoolEnd.logo").dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+};
+const url = (): string => `${location.pathname}${location.search}`;
+
+it("uploads the logo and saves the four fields, then welcomes the user", async () => {
+  mocks.upload.mockResolvedValue({ ok: true, value: uuid(60) });
+  mount(() => <SchoolEndPage />);
+  type("schoolEnd.website", "not a url");
+  type("schoolEnd.description", "We learn");
+  const logo = new File(["x"], "logo.png", { type: "image/png" });
+  pick(logo);
+  // A file that is refused leaves the first one to be uploaded (PB-Q-user-account-39).
+  if (document.querySelector('[data-testid="schoolEnd.logo"]') !== null) pick(new File(["x"], "logo.txt", { type: "text/plain" }));
+  click(document.querySelector<HTMLElement>('[data-testid="schoolEnd.organizationType"] [data-slot="anchor"]') ?? document.body);
+  click([...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent.trim() === "Synagogue") ?? document.body);
+  click(byText("Done"));
+  await settle();
+  expect(mocks.upload.mock.calls[0]?.slice(0, 3)).toEqual(["UserProfile", logo, null]);
+  expect(sent.map(({ request, body }) => [request, body])).toEqual([
+    [UPDATE, `{"description":"We learn","profile_image":"${uuid(60)}","website":"not a url","organization_type":"Synagogue"}`],
+  ]);
+  expect(url()).toBe("/user/welcome?subscribed=false");
+});
+
+it("sends null for what was left empty (PB-Q-user-account-38)", async () => {
+  mount(() => <SchoolEndPage />);
+  type("schoolEnd.website", " \u0085");
+  click(byText("Done"));
+  await settle();
+  expect(sent[0]?.body).toBe('{"description":null,"profile_image":null,"website":null,"organization_type":null}');
+});
+
+it("skips without a request", async () => {
+  mount(() => <SchoolEndPage />);
+  click(byText("Skip this step"));
+  await settle();
+  expect([sent, url()]).toEqual([[], "/user/welcome?subscribed=false"]);
+});
+
+it("a failed save, and a user without a school, are crashes (PB-Q-user-account-37)", async () => {
+  answers[UPDATE] = [500, {}];
+  mount(() => <SchoolEndPage />);
+  click(byText("Done"));
+  await settle();
+  expect([hasCrashed(), url()]).toEqual([true, "/user/school-end"]);
+  unmountAll();
+  await signIn(makeProfile());
+  mount(() => <SchoolEndPage />);
+  expect(hasCrashed()).toBe(true);
+});

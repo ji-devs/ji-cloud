@@ -1,0 +1,19 @@
+# Databases (namespace `db`).
+version: '3'
+
+tasks:
+  local:
+    desc: Start the old local Postgres container (docker-compose in {{.DB_LOCAL_DIR}}; needs its own .env there).
+    dir: '{{.ROOT_DIR}}/{{.DB_LOCAL_DIR}}'
+    env:
+      DOCKER_BUILDKIT: '1'
+    cmds:
+      - docker-compose up -d db
+
+  # The proxies run the npm scripts in build-utils/package.json (which hold the
+  # instance names and the proxy port), from backend/api as they always did.
+  proxy-sandbox:
+    desc: 'REMOTE: proxy the sandbox Cloud SQL database to localhost (needs the v1 cloud_sql_proxy and a gcloud login). Deploys nothing.'
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - npm --prefix ../../build-utils run cloud-sql-proxy-sandbox

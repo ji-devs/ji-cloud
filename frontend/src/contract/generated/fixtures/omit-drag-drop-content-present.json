@@ -1,0 +1,164 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "backgrounds": {
+      "layer_1": {
+        "Color": {
+          "a": 4,
+          "b": 3,
+          "g": 2,
+          "r": 1
+        }
+      },
+      "layer_2": {
+        "Color": {
+          "a": 4,
+          "b": 3,
+          "g": 2,
+          "r": 1
+        }
+      }
+    },
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "feedback": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global"
+      },
+      "text": "text"
+    },
+    "instructions": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global"
+      },
+      "text": "text"
+    },
+    "item_targets": [
+      {
+        "sticker_idx": 2,
+        "trace_idx": 2,
+        "transform": {
+          "origin": [
+            1.5,
+            1.5,
+            1.5
+          ],
+          "rotation": [
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ],
+          "translation": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      }
+    ],
+    "items": [
+      {
+        "kind": "Static",
+        "sticker": {
+          "Sprite": {
+            "effects": [],
+            "flip_horizontal": true,
+            "flip_vertical": true,
+            "hidden": {
+              "OnClick": "Appear"
+            },
+            "hover_animation": "Grow",
+            "image": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "kind": "png",
+              "lib": "Global"
+            },
+            "transform": {
+              "origin": [
+                1.5,
+                1.5,
+                1.5
+              ],
+              "rotation": [
+                1.5,
+                1.5,
+                1.5,
+                1.5
+              ],
+              "scale": [
+                1.5,
+                1.5,
+                1.5
+              ],
+              "translation": [
+                1.5,
+                1.5,
+                1.5
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "mode": "SettingTable",
+    "play_settings": {
+      "hint": "None",
+      "time_limit": 2
+    },
+    "target_areas": [
+      {
+        "trace": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "lib": "Global"
+          },
+          "kind": "Wrong",
+          "shape": {
+            "Rect": [
+              1.5,
+              1.5
+            ]
+          },
+          "text": "text",
+          "transform": {
+            "origin": [
+              1.5,
+              1.5,
+              1.5
+            ],
+            "rotation": [
+              1.5,
+              1.5,
+              1.5,
+              1.5
+            ],
+            "scale": [
+              1.5,
+              1.5,
+              1.5
+            ],
+            "translation": [
+              1.5,
+              1.5,
+              1.5
+            ]
+          }
+        }
+      }
+    ],
+    "theme": "Blank"
+  }
+}

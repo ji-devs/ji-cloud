@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "JsonPayloadError": {}
+  },
+  "direction": "wasm-client-sent",
+  "value": {
+    "JsonPayloadError": {}
+  }
+}

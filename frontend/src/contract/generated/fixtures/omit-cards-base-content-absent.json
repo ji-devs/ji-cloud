@@ -1,0 +1,39 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "background": null,
+    "editor_state": {
+      "step": "Two",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "feedback": {
+      "audio": null,
+      "text": "Match the pairs"
+    },
+    "instructions": {
+      "audio": null,
+      "text": "Match the pairs"
+    },
+    "mode": "WordsAndImages",
+    "pairs": [
+      [
+        {
+          "audio": null,
+          "card_content": {
+            "Text": "How many nights is Chanukah?"
+          }
+        },
+        {
+          "audio": null,
+          "card_content": {
+            "Text": "Eight"
+          }
+        }
+      ]
+    ],
+    "theme": "Chalkboard"
+  }
+}

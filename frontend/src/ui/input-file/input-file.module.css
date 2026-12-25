@@ -1,0 +1,20 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  /* The part "wrapper": a caller's wrapperClass wins. */
+  .wrapper {
+    height: 100%;
+    width: 100%;
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+  }
+}
+
+.input {
+  display: none;
+}

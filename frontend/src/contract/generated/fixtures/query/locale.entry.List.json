@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "locale.entry.List",
+  "query": "bundles=00000000-0000-4000-8000-0000000000b1%2C00000000-0000-4000-8000-0000000000b2&groupBy=bundle",
+  "type": "ListEntryQuery",
+  "value": {
+    "bundles": "00000000-0000-4000-8000-0000000000b1,00000000-0000-4000-8000-0000000000b2",
+    "groupBy": "bundle"
+  }
+}

@@ -1,0 +1,156 @@
+[
+ {
+  "base": {
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Chalkboard",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Q\",\"element\":\"H2\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        -0.35,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  },
+  "editor_state": {
+   "step": "Four",
+   "steps_completed": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "mode": "MultipleChoice",
+  "questions": [
+   {
+    "title": "Q1",
+    "question_text": "Find the red",
+    "question_audio": null,
+    "incorrect_audio": null,
+    "correct_audio": null,
+    "traces": [
+     {
+      "transform": {
+       "translation": [
+        0.3,
+        0.4,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "shape": {
+       "Ellipse": [
+        0.1,
+        0.05
+       ]
+      },
+      "kind": "Correct",
+      "audio": null,
+      "text": null
+     }
+    ]
+   },
+   {
+    "title": "Q2",
+    "question_text": "",
+    "question_audio": null,
+    "incorrect_audio": null,
+    "correct_audio": null,
+    "traces": [
+     {
+      "transform": {
+       "translation": [
+        0.45,
+        0.7,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "shape": {
+       "Rect": [
+        0.1,
+        0.1
+       ]
+      },
+      "kind": "Correct",
+      "audio": null,
+      "text": null
+     }
+    ]
+   }
+  ],
+  "question_field": {
+   "Text": 0
+  },
+  "play_settings": {
+   "ordering": "InOrder",
+   "n_attempts": null,
+   "time_limit": null
+  }
+ }
+]

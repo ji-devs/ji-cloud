@@ -1,0 +1,4004 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "MAX_GRID_SIZE": 14,
+  "MAX_WORDS": 15,
+  "MIN_CROSSWORD_ENTRIES": 4,
+  "MIN_GRID_SIZE": 8,
+  "MIN_WORDS": 4,
+  "SUGGESTION_LENGTH_LIMITS": [
+    3,
+    10
+  ],
+  "crosswords": [
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "across": false,
+            "col": 1,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "across": false,
+            "col": 2,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": []
+      },
+      "matches": true,
+      "solution": "C A T - - C E - - T A - - - - -",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 3,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 1,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": true,
+      "solution": "C A T",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 0,
+        "entries": [],
+        "rows": 0,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": true,
+      "solution": "",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "matches": false,
+      "solution": "C A T - - - - - - - - - - - - -",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 2,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": []
+      },
+      "matches": false,
+      "solution": "C A T - C A T - A C T - - - - -",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "matches": false,
+      "solution": "C A T - - - - - - - - - - - - -",
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 2,
+            "word_id": "00000000-0000-0000-0000-000000000009"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": []
+      },
+      "matches": false,
+      "solution": null,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "across": false,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": false,
+      "solution": null,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 2,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": false,
+      "solution": null,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": false,
+            "col": 0,
+            "number": 1,
+            "row": 2,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": false,
+      "solution": null,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    },
+    {
+      "layout": {
+        "cols": 4,
+        "entries": [
+          {
+            "across": true,
+            "col": 254,
+            "number": 1,
+            "row": 250,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "rows": 4,
+        "seed": 1,
+        "unplaced": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      },
+      "matches": false,
+      "solution": null,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Act"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Tea"
+        }
+      ]
+    }
+  ],
+  "fits": [
+    {
+      "language": "en",
+      "questions": [
+        {
+          "answer": "Menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "two words",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "men-orah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "x",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שָׁלוֹם",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שלום",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "gelt!",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        }
+      ],
+      "wordLanguage": "English"
+    },
+    {
+      "language": "he",
+      "questions": [
+        {
+          "answer": "Menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "two words",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "men-orah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "x",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שָׁלוֹם",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "שלום",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "gelt!",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        }
+      ],
+      "wordLanguage": "Hebrew"
+    },
+    {
+      "language": "fr",
+      "questions": [
+        {
+          "answer": "Menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "two words",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "men-orah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "x",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שָׁלוֹם",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שלום",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "gelt!",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        }
+      ],
+      "wordLanguage": "English"
+    },
+    {
+      "language": "",
+      "questions": [
+        {
+          "answer": "Menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "two words",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ]
+        },
+        {
+          "answer": "menorah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "men-orah",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "x",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שָׁלוֹם",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "שלום",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        },
+        {
+          "answer": "gelt!",
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ]
+        }
+      ],
+      "wordLanguage": "English"
+    }
+  ],
+  "languages": {
+    "English": {
+      "leftOut": "9 a b c d 20 27 2d 85 a0 591 592 593 594 595 596 597 598 599 59a 59b 59c 59d 59e 59f 5a0 5a1 5a2 5a3 5a4 5a5 5a6 5a7 5a8 5a9 5aa 5ab 5ac 5ad 5ae 5af 5b0 5b1 5b2 5b3 5b4 5b5 5b6 5b7 5b8 5b9 5ba 5bb 5bc 5bd 5be 5bf 5c0 5c1 5c2 5c3 5c4 5c5 5c6 5c7 5f3 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200a 2010 2011 2013 2018 2019 2028 2029 202f 205f 3000",
+      "letters": "41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50 51 52 53 54 55 56 57 58 59 5a 61 62 63 64 65 66 67 68 69 6a 6b 6c 6d 6e 6f 70 71 72 73 74 75 76 77 78 79 7a",
+      "words": [
+        {
+          "gridForm": "",
+          "text": "",
+          "valid": {
+            "error": {
+              "kind": "Empty"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "",
+          "text": " - ",
+          "valid": {
+            "error": {
+              "kind": "Empty"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "AB",
+          "text": "ab",
+          "valid": {
+            "error": {
+              "kind": "TooShort",
+              "min": 3
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "ABC",
+          "text": "abc",
+          "valid": {
+            "ok": true,
+            "value": "ABC"
+          }
+        },
+        {
+          "gridForm": "ABCDEFGHIJ",
+          "text": "abcdefghij",
+          "valid": {
+            "ok": true,
+            "value": "ABCDEFGHIJ"
+          }
+        },
+        {
+          "gridForm": "ABCDEFGHIJK",
+          "text": "abcdefghijk",
+          "valid": {
+            "error": {
+              "kind": "TooLong",
+              "max": 10
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "EIGHT",
+          "text": "Eight",
+          "valid": {
+            "ok": true,
+            "value": "EIGHT"
+          }
+        },
+        {
+          "gridForm": "ICECREAMS",
+          "text": "ice-cream's",
+          "valid": {
+            "ok": true,
+            "value": "ICECREAMS"
+          }
+        },
+        {
+          "gridForm": "NEWYORK",
+          "text": "New York",
+          "valid": {
+            "ok": true,
+            "value": "NEWYORK"
+          }
+        },
+        {
+          "gridForm": "ROOM101",
+          "text": "room101",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "MACCABEES!",
+          "text": "Maccabees!",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "CAFé",
+          "text": "café",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "STRAßE",
+          "text": "straße",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "Ελλάδα",
+          "text": "Ελλάδα",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "😀😀😀",
+          "text": "😀😀😀",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "שלום",
+          "text": "שָׁלוֹם",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "אב",
+          "text": "אב",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "אבג",
+          "text": "אבג",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "אבגדהוזחטי",
+          "text": "אבגדהוזחטי",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "אבגדהוזחטיכ",
+          "text": "אבגדהוזחטיכ",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "ציפס",
+          "text": "צ׳יפס",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "שׁלום",
+          "text": "שׁלום",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "CATא",
+          "text": "catא",
+          "valid": {
+            "error": {
+              "kind": "MixedScripts"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "CATא1",
+          "text": "catא1",
+          "valid": {
+            "error": {
+              "kind": "MixedScripts"
+            },
+            "ok": false
+          }
+        }
+      ]
+    },
+    "Hebrew": {
+      "leftOut": "9 a b c d 20 27 2d 85 a0 591 592 593 594 595 596 597 598 599 59a 59b 59c 59d 59e 59f 5a0 5a1 5a2 5a3 5a4 5a5 5a6 5a7 5a8 5a9 5aa 5ab 5ac 5ad 5ae 5af 5b0 5b1 5b2 5b3 5b4 5b5 5b6 5b7 5b8 5b9 5ba 5bb 5bc 5bd 5be 5bf 5c0 5c1 5c2 5c3 5c4 5c5 5c6 5c7 5f3 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200a 2010 2011 2013 2018 2019 2028 2029 202f 205f 3000",
+      "letters": "5d0 5d1 5d2 5d3 5d4 5d5 5d6 5d7 5d8 5d9 5da 5db 5dc 5dd 5de 5df 5e0 5e1 5e2 5e3 5e4 5e5 5e6 5e7 5e8 5e9 5ea",
+      "words": [
+        {
+          "gridForm": "",
+          "text": "",
+          "valid": {
+            "error": {
+              "kind": "Empty"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "",
+          "text": " - ",
+          "valid": {
+            "error": {
+              "kind": "Empty"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "ab",
+          "text": "ab",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "abc",
+          "text": "abc",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "abcdefghij",
+          "text": "abcdefghij",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "abcdefghijk",
+          "text": "abcdefghijk",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "Eight",
+          "text": "Eight",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "icecreams",
+          "text": "ice-cream's",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "NewYork",
+          "text": "New York",
+          "valid": {
+            "error": {
+              "kind": "WrongLanguage"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "room101",
+          "text": "room101",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "Maccabees!",
+          "text": "Maccabees!",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "café",
+          "text": "café",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "straße",
+          "text": "straße",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "Ελλάδα",
+          "text": "Ελλάδα",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "😀😀😀",
+          "text": "😀😀😀",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "שלום",
+          "text": "שָׁלוֹם",
+          "valid": {
+            "ok": true,
+            "value": "שלום"
+          }
+        },
+        {
+          "gridForm": "אב",
+          "text": "אב",
+          "valid": {
+            "error": {
+              "kind": "TooShort",
+              "min": 3
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "אבג",
+          "text": "אבג",
+          "valid": {
+            "ok": true,
+            "value": "אבג"
+          }
+        },
+        {
+          "gridForm": "אבגדהוזחטי",
+          "text": "אבגדהוזחטי",
+          "valid": {
+            "ok": true,
+            "value": "אבגדהוזחטי"
+          }
+        },
+        {
+          "gridForm": "אבגדהוזחטיכ",
+          "text": "אבגדהוזחטיכ",
+          "valid": {
+            "error": {
+              "kind": "TooLong",
+              "max": 10
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "ציפס",
+          "text": "צ׳יפס",
+          "valid": {
+            "ok": true,
+            "value": "ציפס"
+          }
+        },
+        {
+          "gridForm": "שׁלום",
+          "text": "שׁלום",
+          "valid": {
+            "error": {
+              "kind": "InvalidCharacters"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "catא",
+          "text": "catא",
+          "valid": {
+            "error": {
+              "kind": "MixedScripts"
+            },
+            "ok": false
+          }
+        },
+        {
+          "gridForm": "catא1",
+          "text": "catא1",
+          "valid": {
+            "error": {
+              "kind": "MixedScripts"
+            },
+            "ok": false
+          }
+        }
+      ]
+    }
+  },
+  "lists": [
+    {
+      "errors": [],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [],
+      "valid": {
+        "error": {
+          "kind": "TooFew"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [],
+      "valid": {
+        "error": {
+          "kind": "TooFew"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "cat",
+        "dog",
+        "owl"
+      ],
+      "valid": {
+        "error": {
+          "kind": "TooFew"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "cat",
+        "dog",
+        "owl"
+      ],
+      "valid": {
+        "error": {
+          "kind": "TooFew"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "cat",
+        "dog",
+        "owl",
+        "bee"
+      ],
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "cat",
+        "dog",
+        "owl",
+        "bee"
+      ],
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "aba",
+        "abb",
+        "abc",
+        "abd",
+        "abe",
+        "abf",
+        "abg",
+        "abh",
+        "abi",
+        "abj",
+        "abk",
+        "abl",
+        "abm",
+        "abn",
+        "abo"
+      ],
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "aba",
+        "abb",
+        "abc",
+        "abd",
+        "abe",
+        "abf",
+        "abg",
+        "abh",
+        "abi",
+        "abj",
+        "abk",
+        "abl",
+        "abm",
+        "abn",
+        "abo"
+      ],
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "aba",
+        "abb",
+        "abc",
+        "abd",
+        "abe",
+        "abf",
+        "abg",
+        "abh",
+        "abi",
+        "abj",
+        "abk",
+        "abl",
+        "abm",
+        "abn",
+        "abo",
+        "abp"
+      ],
+      "valid": {
+        "error": {
+          "kind": "TooMany"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "aba",
+        "abb",
+        "abc",
+        "abd",
+        "abe",
+        "abf",
+        "abg",
+        "abh",
+        "abi",
+        "abj",
+        "abk",
+        "abl",
+        "abm",
+        "abn",
+        "abo",
+        "abp"
+      ],
+      "valid": {
+        "error": {
+          "kind": "TooMany"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        null
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "Candle",
+        "candle",
+        "ice cream",
+        "Ice-cream",
+        "Gelt"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "Duplicate"
+          },
+          "index": 1,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        null
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "Candle",
+        "candle",
+        "ice cream",
+        "Ice-cream",
+        "Gelt"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "Duplicate"
+          },
+          "index": 1,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "InvalidCharacters"
+        },
+        {
+          "kind": "InvalidCharacters"
+        }
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "no1",
+        "no1"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "InvalidCharacters"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "InvalidCharacters"
+        },
+        {
+          "kind": "InvalidCharacters"
+        }
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "no1",
+        "no1"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "InvalidCharacters"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "TooShort",
+          "min": 3
+        },
+        {
+          "kind": "TooShort",
+          "min": 3
+        },
+        null,
+        null,
+        {
+          "kind": "TooLong",
+          "max": 10
+        },
+        {
+          "kind": "TooLong",
+          "max": 10
+        },
+        {
+          "kind": "TooLong",
+          "max": 10
+        }
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "a",
+        "ox",
+        "cat",
+        "abcdefghij",
+        "abcdefghijk",
+        "celebrations",
+        "celebrationss"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "TooShort",
+            "min": 3
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "TooShort",
+          "min": 2
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+          "kind": "TooLong",
+          "max": 12
+        }
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "a",
+        "ox",
+        "cat",
+        "abcdefghij",
+        "abcdefghijk",
+        "celebrations",
+        "celebrationss"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "TooShort",
+            "min": 2
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "Empty"
+        },
+        {
+          "kind": "MixedScripts"
+        },
+        {
+          "kind": "WrongLanguage"
+        },
+        {
+          "kind": "InvalidCharacters"
+        }
+      ],
+      "language": "English",
+      "mode": "WordSearch",
+      "texts": [
+        "",
+        "catא",
+        "אבג",
+        "café"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "Empty"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "Empty"
+        },
+        {
+          "kind": "MixedScripts"
+        },
+        {
+          "kind": "WrongLanguage"
+        },
+        {
+          "kind": "InvalidCharacters"
+        }
+      ],
+      "language": "English",
+      "mode": "Crossword",
+      "texts": [
+        "",
+        "catא",
+        "אבג",
+        "café"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "Empty"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "WrongLanguage"
+        },
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        {
+          "kind": "TooShort",
+          "min": 3
+        }
+      ],
+      "language": "Hebrew",
+      "mode": "WordSearch",
+      "texts": [
+        "cat",
+        "אבג",
+        "אָבג",
+        "אב"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "WrongLanguage"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    },
+    {
+      "errors": [
+        {
+          "kind": "WrongLanguage"
+        },
+        null,
+        {
+          "kind": "Duplicate"
+        },
+        null
+      ],
+      "language": "Hebrew",
+      "mode": "Crossword",
+      "texts": [
+        "cat",
+        "אבג",
+        "אָבג",
+        "אב"
+      ],
+      "valid": {
+        "error": {
+          "error": {
+            "kind": "WrongLanguage"
+          },
+          "index": 0,
+          "kind": "Word"
+        },
+        "ok": false
+      }
+    }
+  ],
+  "wordLengthLimits": {
+    "Crossword": [
+      2,
+      12
+    ],
+    "WordSearch": [
+      3,
+      10
+    ]
+  },
+  "wordSearches": [
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X X X W X X X X X X X X X X X X X O X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 14
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X X X X W X X X X X X X X X X X X X X O X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 15
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C Z T X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000009"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "X X X X X X C A I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 6,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "X X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L C X X X X X X W A X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Down",
+            "row": 6,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "A C X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 1,
+            "dir": "AcrossBack",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "A X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "DownBack",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "X X X X X X C A T X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 6,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 2,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "X X X X X X X X I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Down",
+            "row": 255,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 1,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "Across",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X C X X X X X X X X X X X A X X X X X X X X X X X T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "Down",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X C X X X X X X X X X X X X A X X X X X X X X X X X X T X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "DiagonalDown",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X T X X X X X X X X X X A X X X X X X X X X X C X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "DiagonalUp",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X T A C X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "AcrossBack",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X T X X X X X X X X X X X A X X X X X X X X X X X C X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "DownBack",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X T X X X X X X X X X X X X A X X X X X X X X X X X X C X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "DiagonalDownBack",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "I C E C R E A M X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X C X X X X X X X X X X A X X X X X X X X X X T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X X X X X W X X X X X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 5,
+            "dir": "DiagonalUpBack",
+            "row": 5,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 11,
+            "dir": "DownBack",
+            "row": 11,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "seed": 1,
+        "size": 12
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000002",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Owl"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000003",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ice-cream"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 7
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": true,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        }
+      ]
+    },
+    {
+      "language": "English",
+      "layout": {
+        "cells": "C A T X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X L X X X X X X X W X X X X X X X O",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "col": 7,
+            "dir": "DownBack",
+            "row": 7,
+            "word_id": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Cat"
+        }
+      ]
+    },
+    {
+      "language": "Hebrew",
+      "layout": {
+        "cells": "X X X X ו X X X X X X ל X X X X X X ש X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X X",
+        "grid_size": "Auto",
+        "placements": [
+          {
+            "col": 2,
+            "dir": "DiagonalUp",
+            "row": 2,
+            "word_id": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "seed": 1,
+        "size": 8
+      },
+      "matches": false,
+      "words": [
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-0000-0000-000000000001",
+          "image": null,
+          "origin": "Teacher",
+          "text": "שׁלום"
+        }
+      ]
+    }
+  ]
+}

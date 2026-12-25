@@ -1,0 +1,27 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+  }
+}
+
+@layer slotted {
+  .carousel > [data-slot] {
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+}
+
+.carousel {
+  display: grid;
+  align-items: center;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  grid-auto-columns: 100%;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.carousel::-webkit-scrollbar {
+  display: none;
+}

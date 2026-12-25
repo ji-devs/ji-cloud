@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "audio": null,
+    "text": "Hello"
+  },
+  "direction": "wasm-client-sent",
+  "value": {
+    "always_show": true,
+    "audio": null,
+    "text": "Hello"
+  }
+}

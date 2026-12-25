@@ -28,6 +28,7 @@ make_path_parts!(PlaylistCreatePath => "/v1/playlist");
 ///
 /// This creates the draft and live [Playlist Data](Playlist Data) copies with the requested info.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistCreateRequest {
     /// The Playlist's name.
@@ -62,6 +63,7 @@ pub struct PlaylistCreateRequest {
 
 /// The over-the-wire representation of a Playlist's data. This can either be the live copy or the draft copy.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistData {
     /// Whether the Playlist data is the live copy or the draft.
@@ -115,6 +117,7 @@ pub struct PlaylistData {
 
 /// Admin rating for a course
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -142,6 +145,7 @@ impl TryFrom<u8> for PlaylistRating {
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistAdminData {
     /// Rating for jig, weighted for jig search
@@ -175,6 +179,7 @@ impl Default for PlaylistAdminData {
 
 /// The response returned when a request for `GET`ing a Playlist is successful.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistResponse {
     /// The ID of the Playlist.
@@ -227,11 +232,13 @@ make_path_parts!(PlaylistShareUrlPath => "/v1/playlist/{}/share-url" => Playlist
 
 /// Request for generating a signed play URL for a Playlist.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistShareUrlRequest {}
 
 /// Response containing a signed share URL for a Playlist.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistShareUrlResponse {
     /// The signed share URL.
@@ -245,21 +252,25 @@ make_path_parts!(PlaylistUpdateDraftDataPath => "/v1/playlist/{}" => PlaylistId)
 
 /// Request for updating a Playlist's draft data.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistUpdateDraftDataRequest {
     /// The Playlist's name.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub display_name: Option<String>,
 
     /// The current author
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserId>,
 
     /// Description of the Playlist.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// The language the Playlist uses.
@@ -267,36 +278,43 @@ pub struct PlaylistUpdateDraftDataRequest {
     /// NOTE: in the format `en`, `eng`, `en-US`, `eng-US` or `eng-USA`. To be replaced with a struct that enforces this.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// Privacy level for the Playlist.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub privacy_level: Option<PrivacyLevel>,
 
     /// Additional keywords for searches
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 
     /// The Playlist's categories.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub categories: Option<Vec<CategoryId>>,
 
     /// The Playlist's age ranges.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub age_ranges: Option<Vec<AgeRangeId>>,
 
     /// The Playlist's affiliations.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<Vec<AffiliationId>>,
 
     /// The Playlist's JIGs.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub items: Option<Vec<JigId>>,
 }
 
@@ -306,26 +324,31 @@ make_path_parts!(PlaylistBrowsePath => "/v1/playlist/browse");
 
 /// Query for [`Browse`](crate::api::endpoints::playlist::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistBrowseQuery {
     /// Optionally filter by `is_published`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author id.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// The page number of the Playlists to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally browse by draft or live.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub draft_or_live: Option<DraftOrLive>,
 
     /// Optionally filter Playlist by their privacy level
@@ -337,6 +360,7 @@ pub struct PlaylistBrowseQuery {
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter by `additional resources`
@@ -344,11 +368,13 @@ pub struct PlaylistBrowseQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::playlist::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistBrowseResponse {
     /// the Playlists returned.
@@ -365,6 +391,7 @@ make_path_parts!(PlaylistSearchPath => "/v1/playlist");
 
 /// Search for Playlists via the given query string.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistSearchQuery {
     /// The query string.
@@ -375,36 +402,43 @@ pub struct PlaylistSearchQuery {
     /// The page number of the Playlists to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally filter by `language`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// Optionally filter by `is_published`. This means that the Playlist's `publish_at < now()`.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author's id
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// Optionally filter by the author's name
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_name: Option<String>,
 
     /// Optionally search for Playlists using keywords
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 
     /// Optionally search for Playlists using translated keyword
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub translated_keywords: Option<String>,
 
     /// Optionally search for Playlists by privacy level
@@ -416,6 +450,7 @@ pub struct PlaylistSearchQuery {
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter by `age_ranges`
@@ -425,6 +460,7 @@ pub struct PlaylistSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub age_ranges: Vec<AgeRangeId>,
 
     /// Optionally filter by `affiliations`
@@ -434,6 +470,7 @@ pub struct PlaylistSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub affiliations: Vec<AffiliationId>,
 
     /// Optionally filter by `additional resources`
@@ -441,6 +478,7 @@ pub struct PlaylistSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 
     /// Optionally filter by `categories`
@@ -448,6 +486,7 @@ pub struct PlaylistSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub categories: Vec<CategoryId>,
 
     /// Optionally filter by `items`
@@ -455,16 +494,19 @@ pub struct PlaylistSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub items: Vec<JigId>,
 
     /// Optionally filter playlists based off of existence of rating
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_rated: Option<bool>,
 }
 
 /// Response for successful search.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistSearchResponse {
     /// the Playlists returned.
@@ -479,6 +521,7 @@ pub struct PlaylistSearchResponse {
 
 /// Response for whether a user has liked a Playlist.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PlaylistLikedResponse {
     /// Whether the authenticated user has liked the current Playlist
     pub is_liked: bool,
@@ -486,6 +529,7 @@ pub struct PlaylistLikedResponse {
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistUpdateAdminDataRequest {
     /// Rating for jig, weighted for jig search
@@ -523,6 +567,7 @@ make_path_parts!(PlaylistFeaturedPath => "/v1/playlist/featured");
 
 /// Response for featured playlists.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistFeaturedResponse {
     /// The playlists returned.
@@ -531,6 +576,7 @@ pub struct PlaylistFeaturedResponse {
 
 /// Update the ordered featured playlists.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistFeaturedUpdateRequest {
     /// The playlists to feature.
@@ -541,20 +587,26 @@ make_path_parts!(ListLikedPath => "/v1/playlist/likes");
 
 /// Response for request for list of liked playlists.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "PlaylistListLikedRequest"))]
 #[serde(rename_all = "camelCase")]
 pub struct ListLikedRequest {
     /// The page number of the playlists to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 /// Response for request for list of liked playlists.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "PlaylistListLikedResponse"))]
 #[serde(rename_all = "camelCase")]
 pub struct ListLikedResponse {
     /// the playlists returned.
@@ -570,6 +622,7 @@ make_path_parts!(PlaylistAdminDataUpdatePath => "/v1/playlist/{}/admin" => Playl
 
 /// A playlists export representation.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AdminPlaylistExport {
     /// playlist ID
     pub id: PlaylistId,

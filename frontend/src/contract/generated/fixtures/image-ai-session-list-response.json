@@ -1,0 +1,22 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "derived_images": [
+      {
+        "created_at": "2024-05-01T12:30:00Z",
+        "id": "00000000-0000-4000-8000-00000000001b",
+        "name": "Blue hat",
+        "publish_at": null
+      }
+    ],
+    "sessions": [
+      {
+        "created_at": "2024-05-01T12:30:00Z",
+        "id": "00000000-0000-4000-8000-0000000005e5",
+        "updated_at": "2024-05-01T12:30:00Z",
+        "variation_count": 2
+      }
+    ]
+  }
+}

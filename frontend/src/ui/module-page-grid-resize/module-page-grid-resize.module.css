@@ -1,0 +1,60 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+  .host:not([data-fontsloaded]) {
+    display: none;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+.aside {
+  overflow: auto;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+}
+
+.main {
+  padding: 10px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  height: 100dvh;
+}
+
+.canvas {
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: white;
+  display: grid;
+  overflow: hidden;
+}
+
+.host[data-scrollable] .canvas {
+  overflow: auto;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  z-index: 1000;
+}

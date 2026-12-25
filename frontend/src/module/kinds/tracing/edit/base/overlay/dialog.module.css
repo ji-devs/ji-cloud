@@ -1,0 +1,142 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(214, 228, 254, 0.8);
+    font-family: Poppins, sans-serif;
+    color: var(--dark-blue-8, #192150);
+  }
+}
+
+.dialog {
+  width: 560px;
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 15px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+}
+
+.close {
+  border: none;
+  background: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-weight: 600;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.text {
+  font: inherit;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.error {
+  color: #c2410c;
+}
+
+.found {
+  font-weight: 600;
+  color: #1f9d55;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pictureImage {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #f3f8fe;
+  border-radius: 8px;
+}
+
+.pictureName {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.language {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f3f8fe;
+}
+
+.hiddenTag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #fde3d6;
+  margin-inline-start: 8px;
+}

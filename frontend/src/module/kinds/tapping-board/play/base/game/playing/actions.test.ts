@@ -1,0 +1,73 @@
+import { expect, it } from "vitest";
+import type { PlaySettingsNext, Trace } from "../../../../../../../contract/index";
+import { onFadeEnded } from "../../../../../../systems/traces/bubble/actions";
+import { activity, AUDIO, ellipse } from "../../testing";
+import { createGame } from "../state";
+import { select } from "./actions";
+import { createPlayState, type PlayState } from "./state";
+
+const [SPEAKING, SILENT] = [ellipse({ text: "Cat" }), ellipse()];
+
+function open(traces: Trace[], next: PlaySettingsNext = "SelectAll"): PlayState {
+  return createPlayState(createGame(activity({ traces, play_settings: { hint: "None", next } })));
+}
+const phases = (state: PlayState): string[] => state.traces.map(({ phase }) => phase.get().kind);
+const highlighted = (state: PlayState): number[] => [...state.currentSet.get()];
+const isOver = (state: PlayState): boolean => JSON.stringify(state.game.base.playPhase.get()) === '{"Ending":"Next"}';
+function end(state: PlayState, index: number): void {
+  const phase = state.traces[index]?.phase.get();
+  if (phase?.kind !== "Playing") throw new Error("it says nothing");
+  onFadeEnded(phase.bubble);
+}
+
+it("highlights the tapped area until it has said what it has to say", () => {
+  const state = open([SPEAKING, SPEAKING], "Continue");
+  select(state, 0);
+  expect([phases(state), highlighted(state)]).toEqual([["Playing", "Waiting"], [0]]);
+  end(state, 0);
+  expect(highlighted(state)).toEqual([]);
+  select(state, 1);
+  end(state, 1);
+  expect(isOver(state)).toBe(false);
+});
+
+it("silences the area tapped before, which then never ends", () => {
+  const state = open([SPEAKING, SPEAKING]);
+  select(state, 0);
+  select(state, 1);
+  expect([phases(state), highlighted(state), isOver(state)]).toEqual([["IdleSelected", "Playing"], [1], false]);
+});
+
+it("is over when the last of the areas ends, however often one was tapped", () => {
+  const state = open([SPEAKING, SPEAKING]);
+  for (const index of [0, 0]) {
+    select(state, index);
+    end(state, index);
+    expect(isOver(state)).toBe(false);
+  }
+  select(state, 1);
+  expect(isOver(state)).toBe(false);
+  end(state, 1);
+  expect(isOver(state)).toBe(true);
+});
+
+it("is not ended by a silent area, only by the next one that speaks", () => {
+  const state = open([SPEAKING, SILENT]);
+  select(state, 0);
+  end(state, 0);
+  select(state, 1);
+  expect([phases(state), highlighted(state), isOver(state)]).toEqual([["IdleSelected", "IdleSelected"], [1], false]);
+  select(state, 0);
+  end(state, 0);
+  expect(isOver(state)).toBe(true);
+});
+
+it("counts an area without a box, which says nothing", () => {
+  const flat = ellipse({ shape: { PathCommands: [[{ MoveTo: [0.1, 0.1] }, true]] }, audio: AUDIO });
+  const state = open([flat, SPEAKING]);
+  select(state, 0);
+  expect([phases(state), highlighted(state)]).toEqual([["Waiting", "Waiting"], [0]]);
+  select(state, 1);
+  end(state, 1);
+  expect(isOver(state)).toBe(true);
+});

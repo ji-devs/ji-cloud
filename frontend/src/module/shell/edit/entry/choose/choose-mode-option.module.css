@@ -1,0 +1,40 @@
+@layer host, slotted;
+
+.section {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  border-radius: 24px;
+  background-color: #c8defd;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 340px;
+  height: 340px;
+}
+
+.host[data-hover] .section {
+  background-color: #bed8ff;
+}
+
+.label {
+  font-size: 24px;
+  font-weight: 300;
+  text-align: center;
+  color: var(--dark-gray-6);
+  margin-top: 50px;
+  margin-bottom: 10px;
+}
+
+.image {
+  width: 340px;
+}
+
+.hidden {
+  display: none;
+}
+
+.fallback {
+  display: grid;
+  place-content: center;
+  margin-top: 14px;
+}

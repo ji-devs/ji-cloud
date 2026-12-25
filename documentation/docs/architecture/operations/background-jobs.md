@@ -27,11 +27,11 @@ Related: [Search](../how-it-runs/search.md) · [Media and uploads](../how-it-run
 - [`backend/api/src/service/upload/cleaner.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/upload/cleaner.rs)
 - [`backend/ji_core/src/config.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/ji_core/src/config.rs) (`UPLOAD_EXPIRY_TIME`)
 - [`backend/screenshot/index.js`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/screenshot/index.js)
-- [`frontend/apps/crates/utils/src/screenshot.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/utils/src/screenshot.rs)
+- [`frontend/src/lib/screenshot.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/lib/screenshot.ts)
 - [`backend/fastly-purge/index.js`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/fastly-purge/index.js)
-- [`Makefile.toml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/Makefile.toml) (function triggers)
+- [`taskfiles/deploy.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/deploy.yml) (function triggers)
 - [`backend/api/src/http/endpoints/billing.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/billing.rs) (`webhook`)
 - [`backend/api/src/trending.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/trending.rs)
 - [`backend/api/src/main.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/main.rs)
 
-*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*
+*Checked against the code on 2026-12-25.*

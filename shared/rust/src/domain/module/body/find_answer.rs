@@ -21,6 +21,7 @@ pub const DEFAULT_QUESTION_FIELD_TEXT: &str = "Questions appear here / שאלו�
 
 /// The body for [`FindAnswer`](crate::domain::module::ModuleKind::FindAnswer) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FindAnswerModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -120,6 +121,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`FindAnswer`](crate::domain::module::ModuleKind::FindAnswer) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FindAnswerContent"))]
 pub struct Content {
     /// The base content for all design modules
     pub base: BaseContent,
@@ -154,6 +156,7 @@ impl Content {
 
 /// The type of field to be used for displaying question text.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum QuestionField {
     /// Index of the text sticker to be used as the question field.
     Text(usize),
@@ -185,6 +188,8 @@ impl Default for QuestionField {
 
 /// Represents a single question
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "FindAnswerQuestion"))]
 pub struct Question {
     /// Title of the question
     pub title: String,
@@ -215,6 +220,8 @@ impl Question {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "FindAnswerEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -224,6 +231,7 @@ pub struct EditorState {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FindAnswerMode"))]
 /// The mode
 pub enum Mode {
     /// Family mode
@@ -290,6 +298,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FindAnswerStep"))]
 pub enum Step {
     /// Step 1
     One,

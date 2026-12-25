@@ -1,0 +1,124 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 19rem;
+    width: 987rem;
+    box-sizing: border-box;
+    background: white;
+    border-radius: 32rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+    padding: 27rem 32rem;
+  }
+}
+
+.image {
+  width: 96rem;
+  height: 96rem;
+  object-fit: contain;
+  border-radius: 12rem;
+  background: white;
+}
+
+.current .text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+}
+
+.meta {
+  font-size: 20rem;
+  font-weight: 700;
+  color: #5662a3;
+}
+
+.clue {
+  font-size: 32rem;
+  font-weight: 700;
+  color: #192150;
+}
+
+.speaker {
+  width: 75rem;
+  height: 75rem;
+  border-radius: 50%;
+  border: 0;
+  background: #2565d5;
+  color: white;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.speaker .icon {
+  width: 32rem;
+  height: 32rem;
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 21rem;
+}
+
+.listHeading {
+  font-size: 17rem;
+  font-weight: 700;
+  color: #2040a3;
+}
+
+.list {
+  list-style: none;
+  margin: 5rem 0 0;
+  padding: 0;
+}
+
+.entry {
+  display: flex;
+  gap: 11rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 5rem 11rem;
+  border-radius: 11rem;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 19rem;
+  color: #272727;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Legacy behavior: elements word-puzzles/play/clue-panel.ts:38-45 (PB-Q-word-puzzles-42): the box of the current clue also styles the
+   current entry of the lists, over the rules of an entry. */
+.current {
+  display: flex;
+  gap: 27rem;
+  align-items: center;
+  background: #f3f8fe;
+  border-radius: 24rem;
+  padding: 16rem 21rem;
+}
+
+.entry.current {
+  background: #d8e7fa;
+}
+
+.entry.solved {
+  color: #606060;
+  text-decoration: line-through;
+}
+
+.number {
+  color: #5662a3;
+}
+
+.input {
+  border-top: 1px solid #e7f0fe;
+  padding-top: 8rem;
+}

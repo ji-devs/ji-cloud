@@ -1,0 +1,130 @@
+// What the page of a signed-in student does (frontend/apps/crates/entry/kids/src/kidzone/home.rs:88-206).
+//
+// Consumers: actions, home and its parts. Cases: home.test.tsx.
+import type { GivenJigId, JigId, Result, StudentGivenJig, StudentJigListResponse } from "../../../contract/index";
+import { getJig, givenJigs, myJigs, playGiven, playJig, submitJig, deleteJig, type Refusal } from "./api";
+import { createPlayCode, openPlayCode } from "../play-code/state";
+import { spawn } from "./spawn";
+import { createNewStudio, openStudio } from "../studio/open-studio";
+import type { StudioExits } from "../studio/state";
+import { refuse, resume, resumeAfterShowing, show } from "./actions";
+import type { Home, KidZone } from "./state";
+
+const STR_WRONG_JIG_CODE = "That code didn’t work. Ask your teacher.";
+const STR_SIGN_IN_AGAIN = "Time to sign in again. Type your code.";
+
+const exitsOf = (zone: KidZone): StudioExits => ({ resume: () => resume(zone), resumeAfterShowing: () => resumeAfterShowing(zone) });
+
+export function loadGiven(zone: KidZone, home: Home): void {
+  home.given.set(null);
+  spawn(async () => {
+    const jigs = await givenJigs();
+    if (!jigs.ok && jigs.error === "Wrong") showSignedOut(zone);
+    else home.given.set(jigs);
+  });
+}
+
+export function loadMade(zone: KidZone, home: Home): void {
+  spawn(async () => {
+    const made = await myJigs();
+    if (!made.ok && made.error === "Wrong") showSignedOut(zone);
+    else home.made.set(made);
+  });
+}
+
+/**
+ * The session ended: an hour without a tap, a new password, or an archived class.
+ *
+ * Legacy behavior: whatever is on the screen by then goes
+ * (frontend/apps/crates/entry/kids/src/kidzone/home.rs:154-159, PB-Q-kids-kidzone-06).
+ */
+function showSignedOut(zone: KidZone): void {
+  show(zone, { kind: "Code" });
+  zone.error.set(STR_SIGN_IN_AGAIN);
+}
+
+/** Does something with one of the student's JIGs, with the buttons off meanwhile. */
+function withJig<T>(zone: KidZone, home: Home, job: () => Promise<Result<T, Refusal>>, then: (done: T) => void): void {
+  if (zone.busy.replace(true)) return;
+  spawn(async () => {
+    const result = await job();
+    zone.busy.set(false);
+    if (result.ok) {
+      then(result.value);
+    } else if (result.error === "Wrong") {
+      // Signed out, or deleted a moment ago. Loading the list again finds out which.
+      home.window.set(null);
+      loadMade(zone, home);
+    } else {
+      home.window.set({ kind: "Failed" });
+    }
+  });
+}
+
+export function playMine(zone: KidZone, home: Home, id: JigId): void {
+  withJig(zone, home, () => playJig(id), (play) => home.window.set({ kind: "Play", id, play }));
+}
+
+export function changeMine(zone: KidZone, home: Home, id: JigId): void {
+  withJig(zone, home, () => getJig(id), (jig) => show(zone, { kind: "Studio", studio: openStudio(exitsOf(zone), home.me.ageRange, jig) }));
+}
+
+export function showTeacher(zone: KidZone, home: Home, id: JigId): void {
+  withJig(zone, home, () => submitJig(id), () => {
+    home.window.set({ kind: "Shown" });
+    loadMade(zone, home);
+  });
+}
+
+export function deleteMine(zone: KidZone, home: Home, id: JigId): void {
+  withJig(zone, home, () => deleteJig(id), () => {
+    home.window.set(null);
+    loadMade(zone, home);
+  });
+}
+
+export function makeNew(zone: KidZone, home: Home, made: StudentJigListResponse): void {
+  if (made.canCreate) show(zone, { kind: "Studio", studio: createNewStudio(exitsOf(zone), home.me.ageRange, made) });
+  else home.window.set({ kind: "AskTeacher" });
+}
+
+/** Shows the instructions first, if there are any. */
+export function openGiven(zone: KidZone, home: Home, jig: StudentGivenJig): void {
+  if (jig.instructions === "" && jig.instructionsAudio === null) startGiven(zone, home, jig.id);
+  else home.window.set({ kind: "Instructions", jig });
+}
+
+export function startGiven(zone: KidZone, home: Home, id: GivenJigId): void {
+  if (zone.busy.replace(true)) return;
+  spawn(async () => {
+    const play = await playGiven(id);
+    if (play.ok) {
+      show(zone, { kind: "Play", play: createPlayCode(play.value, false) });
+    } else {
+      home.window.set(null);
+      // Signed out, or taken back a moment ago. Loading the page again finds out which.
+      if (play.error === "Wrong") loadGiven(zone, home);
+      else home.given.set(play);
+    }
+    zone.busy.set(false);
+  });
+}
+
+/**
+ * "I have a JIG code". One from the teacher counts as played, so it opens as if it was tapped.
+ *
+ * Legacy behavior: the pad is on again while that JIG is still on its way
+ * (frontend/apps/crates/entry/kids/src/kidzone/home.rs:198-202, PB-Q-kids-kidzone-09).
+ */
+export async function enterJigCode(zone: KidZone, home: Home, code: number): Promise<void> {
+  const given = home.given.get();
+  const jig = given?.ok === true ? given.value.find((one) => one.code === code) : undefined;
+  if (jig !== undefined) {
+    zone.busy.set(false);
+    openGiven(zone, home, jig);
+    return;
+  }
+  const play = await openPlayCode(code);
+  if (play === null) refuse(zone, "Wrong", STR_WRONG_JIG_CODE);
+  else show(zone, { kind: "Play", play });
+}

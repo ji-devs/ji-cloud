@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "ageRange": "tenAndOver",
+    "modules": null,
+    "name": "Kita Alef",
+    "students": [
+      "Noa Barzilay"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": "rejected: the backend type does not deserialize this",
+  "direction": "wasm-client-sent",
+  "value": {
+    "Stripe": []
+  }
+}

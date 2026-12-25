@@ -1,0 +1,354 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "Memory",
+  "cases": [
+    {
+      "name": "memory-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-memory.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "base": {
+            "background": {
+              "Color": {
+                "a": 255,
+                "b": 30,
+                "g": 20,
+                "r": 10
+              }
+            },
+            "editor_state": {
+              "step": "One",
+              "steps_completed": [
+                "One"
+              ]
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Find the pairs"
+            },
+            "mode": "Duplicate",
+            "pairs": [
+              [
+                {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "card_content": {
+                    "Text": "shalom"
+                  }
+                },
+                {
+                  "audio": null,
+                  "card_content": {
+                    "Image": {
+                      "id": "00000000-0000-4000-8000-00000000001a",
+                      "kind": "gif",
+                      "lib": "Global"
+                    }
+                  }
+                }
+              ]
+            ],
+            "theme": "Chalkboard"
+          },
+          "player_settings": {
+            "pairs_to_display": null,
+            "time_limit": null
+          }
+        }
+      }
+    },
+    {
+      "name": "memory-empty-object",
+      "expect": "served",
+      "since": "migration 20210609215604_module-body-remove-option.sql",
+      "source": "backend/api/migrations/20210609215604_module-body-remove-option.sql:4; column default '{}'",
+      "shape": "contents written as {} (null contents migrated to {}; the column default)",
+      "stored": {}
+    },
+    {
+      "name": "memory-content-null",
+      "expect": "served",
+      "since": "module created, mode not chosen",
+      "source": "shared/rust/src/domain/module/body/memory.rs ModuleData.content: Option<Content>",
+      "shape": "content null (module created before a mode was chosen)",
+      "stored": {
+        "content": null
+      }
+    },
+    {
+      "name": "memory-before-feedback",
+      "expect": "served",
+      "since": "9e554d65c 2022-08-22",
+      "source": "shared/rust/src/domain/module/body/_groups/cards.rs:25",
+      "shape": "base.feedback absent (cards feedback added later with serde(default))",
+      "stored": {
+        "content": {
+          "base": {
+            "background": {
+              "Color": {
+                "a": 255,
+                "b": 30,
+                "g": 20,
+                "r": 10
+              }
+            },
+            "editor_state": {
+              "step": "One",
+              "steps_completed": [
+                "One"
+              ]
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Find the pairs"
+            },
+            "mode": "Duplicate",
+            "pairs": [
+              [
+                {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "card_content": {
+                    "Text": "shalom"
+                  }
+                },
+                {
+                  "audio": null,
+                  "card_content": {
+                    "Image": {
+                      "id": "00000000-0000-4000-8000-00000000001a",
+                      "kind": "gif",
+                      "lib": "Global"
+                    }
+                  }
+                }
+              ]
+            ],
+            "theme": "Chalkboard"
+          },
+          "player_settings": {
+            "pairs_to_display": null,
+            "time_limit": null
+          }
+        }
+      }
+    },
+    {
+      "name": "memory-bare-cards",
+      "expect": "served",
+      "since": "bb04c566f 2022-01-26 / 750342966 2022-02-04",
+      "source": "shared/rust/src/domain/module/body/_groups/cards.rs:123-196",
+      "shape": "cards in the original bare CardContent form ({\"Text\": ..}, {\"Image\": ..} without Image.kind, {\"Image\": null}) instead of {audio, card_content}",
+      "stored": {
+        "content": {
+          "base": {
+            "background": {
+              "Color": {
+                "a": 255,
+                "b": 30,
+                "g": 20,
+                "r": 10
+              }
+            },
+            "editor_state": {
+              "step": "One",
+              "steps_completed": [
+                "One"
+              ]
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Find the pairs"
+            },
+            "mode": "Duplicate",
+            "pairs": [
+              [
+                {
+                  "Text": "shalom"
+                },
+                {
+                  "Image": {
+                    "id": "00000000-0000-4000-8000-00000000001a",
+                    "lib": "Global"
+                  }
+                }
+              ],
+              [
+                {
+                  "Text": "אָלֶף"
+                },
+                {
+                  "Image": null
+                }
+              ]
+            ],
+            "theme": "Chalkboard"
+          },
+          "player_settings": {
+            "pairs_to_display": null,
+            "time_limit": null
+          }
+        }
+      }
+    },
+    {
+      "name": "memory-theme-choice",
+      "expect": "rejected",
+      "since": "before 452ccbfa9 2022-01-25",
+      "source": "backend/api/migrations/20220203131055_default_module_theme.sql:60-75 (jig_data_module only)",
+      "shape": "ThemeChoice {\"Override\": ..} instead of a ThemeId; migrated in jig_data_module only",
+      "stored": {
+        "content": {
+          "base": {
+            "background": {
+              "Color": {
+                "a": 255,
+                "b": 30,
+                "g": 20,
+                "r": 10
+              }
+            },
+            "editor_state": {
+              "step": "One",
+              "steps_completed": [
+                "One"
+              ]
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Find the pairs"
+            },
+            "mode": "Duplicate",
+            "pairs": [
+              [
+                {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "card_content": {
+                    "Text": "shalom"
+                  }
+                },
+                {
+                  "audio": null,
+                  "card_content": {
+                    "Image": {
+                      "id": "00000000-0000-4000-8000-00000000001a",
+                      "kind": "gif",
+                      "lib": "Global"
+                    }
+                  }
+                }
+              ]
+            ],
+            "theme": {
+              "Override": "Chalkboard"
+            }
+          },
+          "player_settings": {
+            "pairs_to_display": null,
+            "time_limit": null
+          }
+        }
+      }
+    },
+    {
+      "name": "memory-before-pairs-to-display",
+      "expect": "served",
+      "since": "974421e4f 2022-03-17",
+      "source": "shared/rust/src/domain/module/body/memory.rs:32 (Option, absent reads None)",
+      "shape": "player_settings.pairs_to_display absent",
+      "stored": {
+        "content": {
+          "base": {
+            "background": {
+              "Color": {
+                "a": 255,
+                "b": 30,
+                "g": 20,
+                "r": 10
+              }
+            },
+            "editor_state": {
+              "step": "One",
+              "steps_completed": [
+                "One"
+              ]
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Find the pairs"
+            },
+            "mode": "Duplicate",
+            "pairs": [
+              [
+                {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "card_content": {
+                    "Text": "shalom"
+                  }
+                },
+                {
+                  "audio": null,
+                  "card_content": {
+                    "Image": {
+                      "id": "00000000-0000-4000-8000-00000000001a",
+                      "kind": "gif",
+                      "lib": "Global"
+                    }
+                  }
+                }
+              ]
+            ],
+            "theme": "Chalkboard"
+          },
+          "player_settings": {
+            "time_limit": null
+          }
+        }
+      }
+    }
+  ]
+}
