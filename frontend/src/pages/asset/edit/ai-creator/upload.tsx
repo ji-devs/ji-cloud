@@ -7,7 +7,7 @@ import { onCapture } from "../../../../lib/listen";
 import { routedEffect } from "../../../../lib/routed";
 import { hostAttrs } from "../../../../ui/host";
 import card from "./card.module.css";
-import { addFile, addLink, finishSources, pickDocument } from "./sources";
+import { addFile, addLink, finishSources, pickDocument, removeSource } from "./sources";
 import type { AiCreatorState, Source, SourceView } from "./state";
 import styles from "./upload.module.css";
 
@@ -20,6 +20,8 @@ const STR_LINK_PLACEHOLDER = "https://";
 const STR_ADD = "Add";
 const STR_SKIP = "I don't have anything — write it all for me";
 const STR_USE = "Use these ";
+const STR_REMOVE = "Remove";
+const STR_REMOVE_ICON = "✕";
 const STR_READING = "Reading…";
 const STR_READ = "✓ Read";
 const STR_CANNOT_READ = "Can't read";
@@ -58,9 +60,11 @@ export function Upload(props: { readonly state: AiCreatorState }): JSX.Element {
         },
         { passive: false },
       ),
-      // Legacy behavior: leaving a part of the card for another ends the highlight too, until the next dragover
-      // (ai_creator/dom.rs:227-231, PB-Q-ai-creator-31).
-      onCapture("dragleave", () => state.dragging.setNeq(false)),
+      onCapture("dragleave", ({ currentTarget, relatedTarget }) => {
+        // Not when it only goes to another part of the card.
+        if (currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return;
+        state.dragging.setNeq(false);
+      }),
       onCapture(
         "drop",
         (event) => {
@@ -107,7 +111,7 @@ export function Upload(props: { readonly state: AiCreatorState }): JSX.Element {
         </div>
         <Show when={state.sources.signal().length > 0}>
           <ul class={styles["list"]}>
-            <For each={state.sources.signal()}>{(source) => <SourceRow source={source} />}</For>
+            <For each={state.sources.signal()}>{(source) => <SourceRow source={source} onRemove={() => removeSource(state, source)} />}</For>
           </ul>
         </Show>
         <footer class={styles["footer"]}>
@@ -131,17 +135,27 @@ export function Upload(props: { readonly state: AiCreatorState }): JSX.Element {
   );
 }
 
-function SourceRow(props: { readonly source: Source }): JSX.Element {
+function SourceRow(props: { readonly source: Source; readonly onRemove: () => void }): JSX.Element {
   const view = () => props.source.view.signal();
   return (
     <li data-testid="aiBoundary.source" class={styles["row"]}>
       <div>
         <div class={styles["name"]} dir="auto">
-          {props.source.name}
+          {view().name}
         </div>
         <div class={styles["meta"]}>{view().meta}</div>
       </div>
       <span class={[styles["status"], view().status === "reading" ? undefined : styles[view().status]]}>{statusText(view())}</span>
+      <button
+        data-testid="aiBoundary.removeSource"
+        type="button"
+        class={styles["remove"]}
+        aria-label={`${STR_REMOVE} ${view().name}`}
+        title={STR_REMOVE}
+        onClick={() => props.onRemove()}
+      >
+        {STR_REMOVE_ICON}
+      </button>
     </li>
   );
 }

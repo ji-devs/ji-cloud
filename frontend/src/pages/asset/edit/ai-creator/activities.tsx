@@ -8,6 +8,7 @@ import styles from "./activities.module.css";
 import { activityIcon } from "./activity-icon";
 import { offeredActivities } from "./brief";
 import card from "./card.module.css";
+import { plural } from "./lines";
 import type { AiCreatorState } from "./state";
 import { applyActivities, toggleTile } from "./turns";
 
@@ -16,17 +17,14 @@ const STR_CHECK = "✓";
 const STR_PICK_ONE = "Pick at least one";
 const STR_USE = "Use these ";
 
-// Legacy behavior: "1 activities" (ai_creator/dom.rs:274, PB-Q-ai-creator-13).
 function summary(activities: number, questions: number): string {
-  return activities === 0 ? STR_PICK_ONE : `${activities} activities · about ${Math.floor(questions / activities)} questions each`;
+  if (activities === 0) return STR_PICK_ONE;
+  return `${plural(activities, "activity", "activities")} · about ${plural(Math.floor(questions / activities), "question", "questions")} each`;
 }
 
 export function Activities(props: { readonly state: AiCreatorState }): JSX.Element {
   const { state } = props;
-  // Legacy behavior: the button counts the ticked tiles, the summary also an activity that is ticked without a tile, which is
-  // Word Puzzles on release (ai_creator/dom.rs:259-283, elements/src/entry/asset/ai-creator/widgets.ts:620-645,
-  // PB-Q-ai-creator-37).
-  const tickedTiles = () => offeredActivities().filter((kind) => state.tiles.signal().includes(kind)).length;
+  const tickedTiles = () => state.tiles.signal().length;
   const root = hostAttrs("AiCreatorActivities", styles["host"], () => undefined);
   return (
     <span {...root}>
@@ -54,7 +52,7 @@ export function Activities(props: { readonly state: AiCreatorState }): JSX.Eleme
         </For>
       </div>
       <footer class={styles["footer"]}>
-        <span>{summary(state.tiles.signal().length, state.brief.signal().question_count ?? 0)}</span>
+        <span>{summary(tickedTiles(), state.brief.signal().question_count ?? 0)}</span>
         <button
           data-testid="aiBoundary.useActivities"
           type="button"

@@ -4,7 +4,7 @@
 // Consumer: ../edit/ai-panel/ai-panel.tsx. Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { routedOnSettled } from "../../../../lib/routed";
+import { routedOnCleanup, routedOnSettled } from "../../../../lib/routed";
 import { BriefPanel } from "./brief-panel";
 import { Chat } from "./chat";
 import { ChatEntry } from "./chat-entry";
@@ -22,13 +22,25 @@ export interface ChatViewProps {
 
 export function ChatView(props: ChatViewProps): JSX.Element {
   const { state } = props;
-  routedOnSettled(() => startChat(state));
+  routedOnSettled(() => {
+    state.isShown = true;
+    startChat(state);
+  });
+  routedOnCleanup(() => {
+    state.isShown = false;
+  });
+  // The first answer makes the JIG: leaving meanwhile would leave an empty one behind.
+  const isLeavingOff = () => state.building.signal() || (state.pending.signal() && state.jigId === null);
+  // The type can be chosen before an answer has moved the step on.
+  const step = () => (state.step.signal() === "Type" && state.brief.signal().jig_type !== null ? "Start" : state.step.signal());
   return (
     <>
       <Chat
-        subtitle={subtitle(state.step.signal(), state.missing.signal().length)}
+        subtitle={subtitle(step(), state.missing.signal().length)}
         pending={state.pending.signal()}
-        closeDisabled={state.building.signal()}
+        closeDisabled={isLeavingOff()}
+        draft={state.draft}
+        onDraft={(text) => (state.draft = text)}
         language={state.brief.signal().language}
         entries={state.entries.signal()}
         onClose={() => props.onClose()}

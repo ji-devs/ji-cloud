@@ -1,7 +1,7 @@
 // Whether the ways to the AI Creator show, and opening it (frontend/apps/crates/utils/src/ai_creator.rs).
 //
-// Owns: the answer of the API, asked for once per page load. On release the AI Creator is off. A 501 (no AI key) or a 404
-// (an older API) hides it. A signed-out visitor sees it without a request: the first request of the AI Creator itself
+// Owns: the answer of the API, asked for once per page load. On release the AI Creator is off. Only a good answer
+// shows it. A signed-out visitor sees it without a request: the first request of the AI Creator itself
 // leads to the sign-in. Until the answer is there it is hidden.
 // Consumers: home, the studio of pages/asset/edit. Cases: ai-creator.test.tsx.
 import { api } from "../../lib/api";
@@ -18,8 +18,8 @@ const STR_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create 
 let availability: Mutable<boolean> | undefined;
 
 async function askApi(available: Mutable<boolean>): Promise<void> {
-  const { status } = await api.withAuthStatus("ai_creator.Suggestions", {});
-  available.set(status !== 404 && status !== 501);
+  const { result } = await api.withAuthStatus("ai_creator.Suggestions", {});
+  available.set(result.ok);
 }
 
 /**

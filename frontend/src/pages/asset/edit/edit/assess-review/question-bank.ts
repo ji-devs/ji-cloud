@@ -5,6 +5,7 @@
 import type { AiCreatorJobId, ApiResult, Audio, EmptyError, ModuleKind, ProposedBank, QuestionBankResponse, QuestionId, QuestionInput } from "../../../../../contract/index";
 import { ACTIVITY_KINDS, bankWordLanguage, computeFits, MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, minQuestionsFor, tooLong } from "../../../../../lib/assess-review";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
+import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
 import { trim } from "../../../../../lib/trim";
 import { createAudioInput, type AudioInputState } from "../../../../../module/systems/audio-input/state";
 import { openSidebar, type AssetEditState } from "../state";
@@ -238,6 +239,8 @@ async function busyRequest<T>(
   state.busy.set(true);
   state.message.set(message);
   const { result, status } = await request();
+  // A 401 or 403 leaves the page.
+  await sideEffectStatusCode(status);
   state.busy.set(false);
   if (result.ok) await onAnswer(result.value);
   else state.message.set(statusText(status));

@@ -58,6 +58,12 @@ it("shows only the type until there is one", () => {
   expect([build().textContent, build().disabled]).toEqual(["Pick a JIG type to start", true]);
 });
 
+it("shows what the AI read before there is a type", () => {
+  state.tags.set({ topic: "from chat" });
+  show({ jig_type: null });
+  expect(texts()).toEqual(["JIG typeREQUIREDStill missing", "TopicChanukahfrom chat"]);
+});
+
 it("shows every value with where it came from, and what is missing", () => {
   state.tags.set({ topic: "suggested" });
   show({ question_count: null, activities: [], language: "he" });
@@ -80,8 +86,11 @@ it("a complete brief can be built; a turn that is out holds it and the rows", ()
   expect(document.body.textContent).toContain("Assess & Review brief");
   expect(get('[data-testid="aiBoundary.briefBanner"]', HTMLElement).textContent).toBe("✓ Everything needed is here");
   expect([build().textContent, build().disabled]).toEqual(["Write 20 questions", false]);
+  click(row("Topic"));
   state.pending.set(true);
   flush();
+  expect(byText("Save")).toHaveProperty("disabled", true);
+  click(byText("Cancel"));
   expect(build().disabled).toBe(true);
   click(row("Topic"));
   expect(document.querySelector("form")).toBeNull();
@@ -95,16 +104,17 @@ it("the names of the sources stand in their row, which has no editor", () => {
   expect([row("Source material").getAttribute("role"), row("Topic").getAttribute("role"), row("Topic").tabIndex]).toEqual([null, "button", 0]);
 });
 
-it("one editor is open at a time; Cancel closes it; Enter on the row does nothing (PB-Q-ai-creator-20)", () => {
+it("one editor is open at a time; Cancel closes it; Enter and Space open one", () => {
   show({});
   row("Topic").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   flush();
-  expect(document.querySelector("form")).toBeNull();
-  click(row("Topic"));
-  click(row("Language"));
+  expect(document.activeElement).toBe(get("form input", HTMLInputElement));
+  row("Language").dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  flush();
   expect(document.querySelectorAll("form")).toHaveLength(1);
   expect(row("Language").contains(form())).toBe(true);
   click(byText("Cancel"));
+  expect(document.activeElement).toBe(row("Language"));
   expect(document.querySelector("form")).toBeNull();
   expect(server.sent).toEqual([]);
 });

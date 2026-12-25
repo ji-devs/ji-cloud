@@ -50,11 +50,18 @@ export async function loadDraftBank({ deps, jigId }: AssetEditState): Promise<Qu
 /** fetch_bank: the bank of a finished JIG. A build that never finished opens the AI Creator's panel, and there is no bank. */
 export async function fetchBank(editor: AssetEditState): Promise<QuestionBankResponse | undefined> {
   const data = await loadDraftBank(editor);
-  if (data !== undefined && data.unfinished_job !== null) {
-    editor.aiUnfinished.setNeq(true);
-    return undefined;
-  }
-  return data;
+  return openUnfinished(editor, data) ? undefined : data;
+}
+
+/** Whether a build of this JIG is not finished; the panel then opens. */
+export async function loadUnfinishedBuild(editor: AssetEditState): Promise<boolean> {
+  return openUnfinished(editor, await loadDraftBank(editor));
+}
+
+function openUnfinished(editor: AssetEditState, data: QuestionBankResponse | undefined): boolean {
+  if (data === undefined || data.unfinished_job === null) return false;
+  editor.aiUnfinished.setNeq(true);
+  return true;
 }
 
 /**

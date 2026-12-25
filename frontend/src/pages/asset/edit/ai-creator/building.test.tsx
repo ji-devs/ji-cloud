@@ -96,6 +96,18 @@ it("shows how far the build is", async () => {
   expect(all("buildingButton")).toEqual([]);
 });
 
+it("without a summary it counts nothing before the first answer, and one is written in the singular", async () => {
+  const release = server.hold(STATUS, { body: buildStatus({ pages: 1, activities: 1 }) });
+  server.hold(ADVANCE, {});
+  await open();
+  expect(all("buildingText")).toEqual(["About a minute. You can leave — it will be in My JIGs."]);
+  expect(all("buildingStep").at(-1)).toBe("Build the JIG");
+  release();
+  await pass();
+  expect(all("buildingStep")[0]).toBe("✓Read your lesson1 page");
+  expect(all("buildingStep").at(-1)).toBe("Build the JIG with a cover and 1 activity");
+});
+
 it("a finished build reads the user, drops the summary and tells the panel", async () => {
   saveJobSummary(JOB, SUMMARY);
   server.on(STATUS, { body: buildStatus() });
@@ -128,7 +140,7 @@ it("a card that is gone makes no more calls, and its last answer changes nothing
   expect([state.event.get(), state.busy.get()]).toEqual([null, false]);
 });
 
-it("a stopped build waits; Finish the rest goes on, with the old heading until the answer (PB-Q-ai-creator-29)", async () => {
+it("a stopped build waits; Finish the rest goes on", async () => {
   server.on(STATUS, { body: buildStatus({ error: { code: "upstream", saved_count: 10 } }) });
   await open();
   expect(count(ADVANCE)).toBe(0);
@@ -139,8 +151,8 @@ it("a stopped build waits; Finish the rest goes on, with the old heading until t
   expect(component("AiCreatorBuilding").hasAttribute("data-error")).toBe(true);
   const release = server.hold(ADVANCE, { body: buildStatus({ error: { code: "gave_up", saved_count: 10 } }) });
   click(byText("Finish the rest"));
-  expect(all("buildingHeading")).toEqual(["Building stopped"]);
-  expect(byText("Start again")).toHaveProperty("disabled", true);
+  expect(all("buildingHeading")).toEqual(["Building your JIG…"]);
+  expect(all("buildingButton")).toEqual([]);
   release();
   await pass();
   // It gave up: only a new start is left.
@@ -156,11 +168,13 @@ it("Start again tells the panel", async () => {
 
 it.each([[204, true], [404, true], [409, false], [500, false]])("giving a build up: a %d counts as %s", async (status, isGivenUp) => {
   server.on(`DELETE /v1/ai-creator/build/${JOB}`, { status, body: {} });
+  saveJobSummary(JOB, SUMMARY);
   state = createBuilding(JOB);
   state.event.set("start-again");
   const cancelled = cancelBuild(state);
   expect(state.busy.get()).toBe(true);
   expect(await cancelled).toBe(isGivenUp);
+  expect(loadJobSummary(JOB) === undefined).toBe(isGivenUp);
   expect([state.busy.get(), state.event.get()]).toEqual([false, null]);
 });
 
@@ -180,12 +194,13 @@ it.each([500, 501])("a %d of a call stops the build", async (status) => {
   expect(all("buildingButton")).toEqual(["Finish the rest", "Start again"]);
 });
 
-it("a build that is not there is asked for twice and shows as stopped (PB-Q-ai-creator-28)", async () => {
+it("a build that is not there has stopped for good", async () => {
   server.on("GET /v1/ai-creator", { status: 404, body: {} });
-  server.on("POST /v1/ai-creator", { status: 404, body: {} });
   await open();
-  expect(server.sent).toEqual([STATUS, ADVANCE]);
+  expect(server.sent).toEqual([STATUS]);
   expect(all("buildingHeading")).toEqual(["Building stopped"]);
+  expect(all("buildingText")).toEqual(["Something went wrong while building."]);
+  expect(all("buildingButton")).toEqual(["Start again"]);
 });
 
 it("a 401 leaves for the sign-in", async () => {

@@ -3,6 +3,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Chips } from "./chips";
+import { plural } from "./lines";
 import type { AiCreatorState } from "./state";
 import { SuggestionCard } from "./suggestion-card";
 import styles from "./suggestions.module.css";
@@ -11,6 +12,7 @@ import { pickTopic, somethingElse } from "./turns";
 const STR_SOMETHING_ELSE = "Something else";
 const STR_NEXT_PARSHA = "Next week's parsha";
 const STR_THIS_PARSHA = "THIS WEEK'S PARSHA";
+const STR_TODAY = "STARTS TODAY";
 const STR_IN_A_WEEK = "COMING UP · IN A WEEK";
 
 /** A day of the calendar without a time zone, "2026-12-04". */
@@ -23,9 +25,9 @@ function dayAndMonth(day: string): string {
   return `${dayLabel(day, { day: "numeric" })} ${dayLabel(day, { month: "long" })}`;
 }
 
-// Legacy behavior: "IN 0 DAYS" and "IN 1 DAYS" (ai_creator/dom.rs:389-393, PB-Q-ai-creator-12).
 function comingUp(days: number): string {
-  return days === 7 ? STR_IN_A_WEEK : `COMING UP · IN ${days} DAYS`;
+  if (days === 0) return STR_TODAY;
+  return days === 7 ? STR_IN_A_WEEK : `COMING UP · IN ${plural(days, "DAY", "DAYS")}`;
 }
 
 function makeOneOn(name: string): string {

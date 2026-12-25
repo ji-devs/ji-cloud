@@ -2,7 +2,7 @@
 // frontend/apps/crates/entry/asset/edit/src/ai_creator/dom.rs:179-382). Consumer: chat-entry.tsx.
 // Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { Match, Switch } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import { Activities } from "./activities";
 import { parseU8 } from "./brief";
 import { startBuild } from "./build";
@@ -32,6 +32,7 @@ const DEFAULT_COUNT = 20;
 const OTHER_COUNT = 30;
 
 const PROBLEM_CHIPS: Readonly<Record<SourceProblem, readonly string[]>> = {
+  TooLargeTogether: [STR_UPLOAD_COPY, STR_PASTE_LINK, STR_WRITE_ALL],
   TooLarge: [STR_UPLOAD_ANOTHER, STR_PASTE_LINK, STR_WRITE_ALL],
   Unreadable: [STR_UPLOAD_COPY, STR_WRITE_ALL],
   UnreadableLink: [STR_ANOTHER_LINK, STR_WRITE_ALL],
@@ -65,7 +66,7 @@ export function Widget(props: WidgetProps): JSX.Element {
         <Activities state={state} />
       </Match>
       <Match when={widget.kind === "Plan"}>
-        <Plan state={state} />
+        {widget.kind === "Plan" ? <Plan brief={widget.brief} theme={widget.theme} /> : undefined}
       </Match>
     </Switch>
   );
@@ -130,8 +131,6 @@ function chipSet(state: AiCreatorState, widget: WidgetOf): ChipSet {
   }
 }
 
-// Legacy behavior: a file picked from here is read without an upload card, so nothing under the messages shows it and there
-// is no "Use these 1" (ai_creator/actions.rs:524-586, dom.rs:360-364, PB-Q-ai-creator-06).
 function solveProblem(state: AiCreatorState, label: string): void {
   if (label === STR_UPLOAD_ANOTHER || label === STR_UPLOAD_COPY) pickDocument(state);
   else if (label === STR_WRITE_ALL) finishSources(state, STR_WRITE_ALL, false);
@@ -141,5 +140,12 @@ function solveProblem(state: AiCreatorState, label: string): void {
 function WidgetChips(props: WidgetProps): JSX.Element {
   const { state, widget } = props;
   const { chips, pick } = chipSet(state, widget);
-  return <Chips chips={chips} onPick={pick} onPickNumber={(value) => setCount(state, value)} />;
+  return (
+    <>
+      <Chips chips={chips} onPick={pick} onPickNumber={(value) => setCount(state, value)} />
+      <Show when={widget.kind === "ModelChips" ? widget.step : undefined} keyed>
+        {(step) => <Widget state={state} widget={step} />}
+      </Show>
+    </>
+  );
 }

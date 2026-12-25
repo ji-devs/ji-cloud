@@ -4,6 +4,7 @@ import type { AssessReviewBrief, BriefField } from "../../../../contract/index";
 import { activityLabel } from "../edit/assess-review/requests";
 import { ageNames, offeredActivities, topicText, type Age } from "./brief";
 import { DIFFICULTIES } from "./brief-edits";
+import { plural } from "./lines";
 import type { AiCreatorState, RowField, Tag } from "./state";
 
 export interface Option {
@@ -29,6 +30,8 @@ const STR_HEADING = "Your brief";
 const STR_HEADING_ASSESS_REVIEW = "Assess & Review brief";
 const STR_NOTE = "The rest of the brief depends on the kind of JIG. Pick one to see what's needed.";
 const STR_COMPLETE = "Everything needed is here";
+const STR_EXPIRED = "Your file has expired. Add it again, or let me write it all for you.";
+const STR_ADD_AGAIN = "Add your file again";
 const STR_PICK_TYPE = "Pick a JIG type to start";
 
 const LANGUAGES: readonly Option[] = [
@@ -53,9 +56,7 @@ function sourcesValue(brief: AssessReviewBrief): string {
   return brief.sources_done ? STR_NO_SOURCES : "";
 }
 
-/** rows: only the type until there is one. */
-// Legacy behavior: what the AI read from a text typed before that does not show (ai_creator/dom.rs:470-472,
-// PB-Q-ai-creator-25).
+/** rows: until there is a type, only that and what the AI has already read from what was typed. */
 export function briefRows(brief: AssessReviewBrief, tags: Readonly<Partial<Record<RowField, Tag>>>, ages: readonly Age[]): readonly BriefRow[] {
   const type: BriefRow = {
     field: "jig_type",
@@ -66,10 +67,8 @@ export function briefRows(brief: AssessReviewBrief, tags: Readonly<Partial<Recor
     editor: "none",
     ...PLAIN,
   };
-  if (brief.jig_type === null) return [type];
   const { difficulty, question_count } = brief;
-  return [
-    type,
+  const rest: readonly BriefRow[] = [
     { field: "topic", label: "Topic", required: true, value: topicText(brief), tag: tags.topic, editor: "text", ...PLAIN },
     {
       field: "age_group",
@@ -122,6 +121,7 @@ export function briefRows(brief: AssessReviewBrief, tags: Readonly<Partial<Recor
       selected: [brief.language],
     },
   ];
+  return [type, ...(brief.jig_type === null ? rest.filter(({ value, tag }) => value !== "" && tag === "from chat") : rest)];
 }
 
 export interface BriefView {
@@ -137,11 +137,15 @@ export interface BriefView {
 export function briefView(state: AiCreatorState): BriefView {
   const brief = state.brief.signal();
   const missing = state.missing.signal();
-  const isReady = missing.length === 0;
+  const isExpired = state.sourcesExpired.signal();
+  const isReady = missing.length === 0 && !isExpired;
   if (brief.jig_type === null) return { heading: STR_HEADING, note: STR_NOTE, banner: undefined, buttonLabel: STR_PICK_TYPE, isReady };
+  if (isExpired && missing.length === 0) {
+    return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: false, text: STR_EXPIRED }, buttonLabel: STR_ADD_AGAIN, isReady };
+  }
   const text = isReady ? STR_COMPLETE : `Still missing: ${missing.map((field) => FIELD_LABELS[field]).join(", ")}`;
   const buttonLabel = isReady
-    ? `Write ${brief.question_count ?? 0} questions`
+    ? `Write ${plural(brief.question_count ?? 0, "question", "questions")}`
     : `${missing.length} more to answer`;
   return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: isReady, text }, buttonLabel, isReady };
 }

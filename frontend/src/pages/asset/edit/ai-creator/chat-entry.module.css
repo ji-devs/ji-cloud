@@ -1,0 +1,4 @@
+/* Its content is laid out as a part of the message. */
+.widget {
+  display: contents;
+}

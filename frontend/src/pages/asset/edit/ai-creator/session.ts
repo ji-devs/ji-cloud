@@ -4,11 +4,16 @@
 //
 // Consumers: build.ts, building.ts. Cases: chat.test.ts, building.test.tsx.
 import {
+  aiCreatorBriefStorageKey,
   aiCreatorJobStorageKey,
+  decodeAiCreatorBrief,
   decodeAiCreatorJobSummary,
+  encodeAiCreatorBrief,
   encodeAiCreatorJobSummary,
   type AiCreatorJobId,
   type AiCreatorJobSummary,
+  type AssessReviewBrief,
+  type JigId,
 } from "../../../../contract/index";
 import { rethrowIfCrash } from "../../../../lib/crash";
 
@@ -32,4 +37,17 @@ export function loadJobSummary(jobId: AiCreatorJobId): AiCreatorJobSummary | und
 
 export function removeJobSummary(jobId: AiCreatorJobId): void {
   withStorage((storage) => storage.removeItem(aiCreatorJobStorageKey(jobId)));
+}
+
+/** What the chat of a JIG has collected, for when the page is loaded again. */
+export function saveBrief(jigId: JigId, brief: AssessReviewBrief): void {
+  withStorage((storage) => storage.setItem(aiCreatorBriefStorageKey(jigId), encodeAiCreatorBrief(brief)));
+}
+
+export function loadBrief(jigId: JigId): AssessReviewBrief | undefined {
+  return decodeAiCreatorBrief(withStorage((storage) => storage.getItem(aiCreatorBriefStorageKey(jigId))) ?? null);
+}
+
+export function removeBrief(jigId: JigId): void {
+  withStorage((storage) => storage.removeItem(aiCreatorBriefStorageKey(jigId)));
 }

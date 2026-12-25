@@ -8,13 +8,15 @@ import { api } from "../../../../lib/api";
 import { NEW_JIG } from "../../../../lib/asset";
 import { refreshUser } from "../../../../lib/auth";
 import { replaceWith } from "../../../../lib/routes";
+import { createMutable } from "../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../lib/side-effect-status-code";
+import { wait } from "../../../../lib/wait";
 import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
 import { activityLabel, STR_UNAVAILABLE } from "../edit/assess-review/requests";
-import { defaultActivities, JIG_TYPE_ASSESS_REVIEW } from "./brief";
+import { defaultActivities, EMPTY_BRIEF, JIG_TYPE_ASSESS_REVIEW, missingFields, onlyOffered } from "./brief";
 import { debugAges, debugAnswer, debugSuggestions } from "./debug";
-import { greeting, stepLines, STR_JIG_LIMIT, STR_RATE_LIMITED, STR_TOPIC, todayLabel } from "./lines";
-import { keepChat, pushAi, pushDivider, pushUser, setTag, syncSources, updateBrief, type AiCreatorState, type RowField } from "./state";
+import { greeting, plural, sourceKindText, stepLines, STR_JIG_LIMIT, STR_RATE_LIMITED, STR_TOPIC, todayLabel } from "./lines";
+import { keepChat, pushAi, pushDivider, pushUser, setTag, syncSources, updateBrief, type AiCreatorState, type RowField, type Source, type SourceView, type Tag } from "./state";
 
 const STR_ASSESS_REVIEW = "Assess & Review";
 const STR_SOMETHING_ELSE = "Something else";
@@ -22,34 +24,45 @@ const STR_CHANGE_SPLIT = "Change the split";
 const STR_GENERAL_KNOWLEDGE = "Let AI add more from general knowledge";
 const STR_ANOTHER_FILE = "Add another file";
 
+/** How long an answer waits for the suggestions. */
+const LISTS_WAIT_MS = 3000;
+
 /** init: the greeting, once. */
 export function startChat(state: AiCreatorState): void {
   if (state.hasGreeted) return;
   state.hasGreeted = true;
   pushDivider(state, todayLabel(new Date()));
   pushAi(state, greeting(state.givenName), { kind: "TypeCards" });
-  void loadLists(state);
+  state.listsLoaded = loadLists(state);
 }
 
 /** restart_with: the plan of a build that was given up, with its brief. Without a brief the chat starts as a new one. */
-// Legacy behavior: a brief that is started again loses its sources with the first answer, because the page has none to
-// give it (ai_creator/actions.rs:107-119,316-318, PB-Q-ai-creator-02). Its difficulty and its language have no tag of their
-// own (ai_creator/actions.rs:112-114, PB-Q-ai-creator-33).
 export function restartChat(state: AiCreatorState, brief: AssessReviewBrief | null): void {
   if (brief === null) return;
   state.hasGreeted = true;
   pushDivider(state, todayLabel(new Date()));
   const fields: readonly RowField[] = ["jig_type", "topic", "age_group", "number_of_questions", "activities"];
   for (const field of fields) setTag(state, field, "chosen");
-  state.tiles.set(brief.activities);
+  if (brief.difficulty !== null) setTag(state, "difficulty", "chosen");
+  if (brief.language !== EMPTY_BRIEF.language) setTag(state, "language", "chosen");
+  state.tiles.set(onlyOffered(brief.activities));
+  state.sources.set(sourcesOfBrief(brief));
   state.brief.set(brief);
-  void loadLists(state);
+  state.missing.set(missingFields(brief));
+  state.listsLoaded = loadLists(state);
   send(state, "", { typed: false, show: false });
 }
 
+/** The material of a brief that is started again: the server still has it. */
+function sourcesOfBrief(brief: AssessReviewBrief): readonly Source[] {
+  return brief.sources.flatMap(({ name, kind, pages }, at) => {
+    const id = brief.source_ids[at];
+    const meta = pages === null ? sourceKindText(kind) : plural(pages, "page", "pages");
+    return id === undefined ? [] : [{ kind, pdfBytes: 0, id, pages, view: createMutable<SourceView>({ name, meta, status: "read", error: "" }) }];
+  });
+}
+
 /** load_lists: the age groups, then the suggestions. */
-// Legacy behavior: the first answer can come before the suggestions; its line is then the one without any, and stays
-// (ai_creator/actions.rs:116-138,314-337, PB-Q-ai-creator-22).
 async function loadLists(state: AiCreatorState): Promise<void> {
   if (state.debug) {
     state.ages.set(debugAges());
@@ -78,8 +91,6 @@ interface Turn extends TurnOptions {
 }
 
 /** send: nothing while a turn is out. */
-// Legacy behavior: a choice made while a turn is out still changes the brief, and that turn's answer then puts the brief
-// back (ai_creator/actions.rs:179-200,275, PB-Q-ai-creator-09).
 export function send(state: AiCreatorState, text: string, options: TurnOptions): void {
   if (state.pending.get()) return;
   if (options.show && options.isRetry !== true && text !== "") pushUser(state, text);
@@ -107,13 +118,12 @@ async function createJigOnce(state: AiCreatorState): Promise<string | undefined>
     state.jigId = result.value.id;
     keepChat(state);
     await refreshUser({ client: api });
-    // Legacy behavior: also when the teacher has left for the studio meanwhile (ai_creator/actions.rs:247-279,
-    // PB-T117-leave-during-first-answer). In place of the page without a JIG: "Back" would only make another one.
-    replaceWith({ Asset: { Edit: { Jig: [result.value.id, "AiCreator"] } } });
+    // In place of the page without a JIG: "Back" would only make another one. Not when the teacher has left it meanwhile.
+    if (state.isShown) replaceWith({ Asset: { Edit: { Jig: [result.value.id, "AiCreator"] } } });
     return undefined;
   }
   if (status === 402) {
-    dialogLimit(STR_JIG_LIMIT);
+    if (state.isShown) dialogLimit(STR_JIG_LIMIT);
     return STR_JIG_LIMIT;
   }
   await sideEffectStatusCode(status);
@@ -136,6 +146,8 @@ async function run(state: AiCreatorState, turn: Turn): Promise<void> {
   const { result, status } = await api.withAuthStatus("ai_creator.Chat", {}, turn.request);
   // A 401 or 403 leaves the page, with the typing dots still there.
   if (!result.ok) await sideEffectStatusCode(status);
+  // The line about the topic names what the calendar suggests, which may come a moment later.
+  else if (result.value.step === "Start" && result.value.brief.topic === null) await Promise.race([state.listsLoaded, wait(LISTS_WAIT_MS)]);
   state.pending.set(false);
   if (result.ok) applyAnswer(state, turn, result.value);
   else pushAi(state, status === 429 ? STR_RATE_LIMITED : STR_UNAVAILABLE, { kind: "Retry" });
@@ -156,9 +168,6 @@ function tagReadValues(state: AiCreatorState, before: AssessReviewBrief, after: 
 }
 
 /** apply */
-// Legacy behavior: a topic set in the panel does not move the chat on to the age group, because the brief it is compared
-// with has the topic already (ai_creator/actions.rs:284-289, PB-Q-ai-creator-03). Quick replies of the AI are a message of
-// their own, so the widget of the step cannot be used (ai_creator/actions.rs:301-303, PB-Q-ai-creator-24).
 function applyAnswer(state: AiCreatorState, turn: Turn, answer: ChatResponse): void {
   const before = turn.request.brief;
   if (turn.typed) tagReadValues(state, before, answer.brief);
@@ -166,45 +175,51 @@ function applyAnswer(state: AiCreatorState, turn: Turn, answer: ChatResponse): v
   // A source that was read while the turn was out is not in the answer.
   syncSources(state);
   state.missing.set(answer.missing);
-  state.themePreview.set(answer.theme_preview);
   state.step.set(answer.step);
-  if (answer.step === "Activities" && state.tiles.get().length === 0) state.tiles.set(defaultActivities());
-  // Start has two lines: the topic, then the age group.
-  const movedOn = answer.step !== turn.step || (answer.step === "Start" && (answer.brief.topic === null) !== (before.topic === null));
+  const isFirstChoice = state.tiles.get().length === 0;
+  if (answer.step === "Activities" && isFirstChoice) state.tiles.set(defaultActivities());
+  const hasTopic = answer.brief.topic !== null;
+  const movedOn = answer.step !== turn.step || (answer.step === "Start" && hasTopic !== state.hadTopic);
+  state.hadTopic = hasTopic;
   const own = answer.assistant_text;
   if (!turn.typed && !turn.show && !movedOn && own === null) return;
-  stepLines(answer, state.suggestions.get()).forEach(({ text, widget }, at) => pushAi(state, at === 0 && own !== null ? own : text, widget));
-  if (answer.chips.length > 0 && own !== null) pushAi(state, "", { kind: "ModelChips", labels: answer.chips });
+  const lines = stepLines(answer, state.suggestions.get(), isFirstChoice);
+  lines.forEach(({ text, widget }, at) => {
+    const hasReplies = own !== null && answer.chips.length > 0 && at === lines.length - 1;
+    pushAi(state, at === 0 && own !== null ? own : text, hasReplies ? { kind: "ModelChips", labels: answer.chips, step: widget } : widget);
+  });
 }
 
 // ---------- choices ----------
 
-const CHOICE: TurnOptions = { typed: false, show: true };
+/** A change of the brief and the turn that tells the AI. Nothing while a turn is out: its answer would undo the change. */
+export function choose(state: AiCreatorState, field: RowField, tag: Tag, change: Partial<AssessReviewBrief>, label: string): void {
+  if (state.pending.get()) return;
+  updateBrief(state, field, tag, change);
+  send(state, label, { typed: false, show: true });
+}
 
 export function pickType(state: AiCreatorState): void {
-  updateBrief(state, "jig_type", "chosen", { jig_type: JIG_TYPE_ASSESS_REVIEW });
-  send(state, STR_ASSESS_REVIEW, CHOICE);
+  choose(state, "jig_type", "chosen", { jig_type: JIG_TYPE_ASSESS_REVIEW }, STR_ASSESS_REVIEW);
 }
 
 export function pickTopic(state: AiCreatorState, topic: string, label: string): void {
-  updateBrief(state, "topic", "suggested", { topic });
-  send(state, label, CHOICE);
+  choose(state, "topic", "suggested", { topic }, label);
 }
 
 /** "Something else": no turn, only the question. */
 export function somethingElse(state: AiCreatorState): void {
+  if (state.pending.get()) return;
   pushUser(state, STR_SOMETHING_ELSE);
   pushAi(state, STR_TOPIC);
 }
 
 export function pickAge(state: AiCreatorState, id: AgeRangeId, label: string): void {
-  updateBrief(state, "age_group", "chosen", { age_ranges: [id] });
-  send(state, label, CHOICE);
+  choose(state, "age_group", "chosen", { age_ranges: [id] }, label);
 }
 
 export function setCount(state: AiCreatorState, count: number): void {
-  updateBrief(state, "number_of_questions", "chosen", { question_count: count });
-  send(state, String(count), CHOICE);
+  choose(state, "number_of_questions", "chosen", { question_count: count }, String(count));
 }
 
 export function toggleTile(state: AiCreatorState, kind: ModuleKind): void {
@@ -214,22 +229,19 @@ export function toggleTile(state: AiCreatorState, kind: ModuleKind): void {
 export function applyActivities(state: AiCreatorState): void {
   const tiles = state.tiles.get();
   if (tiles.length === 0) return;
-  updateBrief(state, "activities", "chosen", { activities: [...tiles] });
-  send(state, `Use these ${tiles.length}: ${tiles.map(activityLabel).join(", ")}`, CHOICE);
+  choose(state, "activities", "chosen", { activities: [...tiles] }, `Use these ${tiles.length}: ${tiles.map(activityLabel).join(", ")}`);
 }
 
 export function changeSplit(state: AiCreatorState): void {
-  state.tiles.set(state.brief.get().activities);
-  updateBrief(state, "activities", "chosen", { activities: [] });
-  send(state, STR_CHANGE_SPLIT, CHOICE);
+  if (state.pending.get()) return;
+  state.tiles.set(onlyOffered(state.brief.get().activities));
+  choose(state, "activities", "chosen", { activities: [] }, STR_CHANGE_SPLIT);
 }
 
 export function allowGeneralKnowledge(state: AiCreatorState): void {
-  updateBrief(state, "sources", "uploaded", { allow_general_knowledge: true });
-  send(state, STR_GENERAL_KNOWLEDGE, CHOICE);
+  choose(state, "sources", "uploaded", { allow_general_knowledge: true }, STR_GENERAL_KNOWLEDGE);
 }
 
 export function addAnotherFile(state: AiCreatorState): void {
-  updateBrief(state, "sources", "uploaded", { sources_done: false });
-  send(state, STR_ANOTHER_FILE, CHOICE);
+  choose(state, "sources", "uploaded", { sources_done: false }, STR_ANOTHER_FILE);
 }
