@@ -53,7 +53,7 @@ it("says so when the draft cannot be read", async () => {
   await settle();
   expect(server.sent).toEqual([DRAFT]);
   expect(frame.getAttribute("src")).toBe("");
-  expect(document.querySelector('[data-testid="toast.item"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="toast.item"]')?.textContent).toContain("could not be opened");
 });
 
 it("lets the request finish when it goes away: the task held the loader", async () => {
