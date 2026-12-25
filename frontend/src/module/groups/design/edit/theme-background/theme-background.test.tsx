@@ -95,7 +95,7 @@ it("pushes a new theme to the module's history and gives it to the JIG; undo is 
 
 it("saves the module before the JIG", async () => {
   const sent = fakeApi();
-  const save = saveHistory(false, { body: memoryBodyExt, saveLoader: createAsyncLoader(), screenshotLoader: createAsyncLoader(), assetId: JIG_ID, moduleId: MODULE });
+  const save = saveHistory(false, { body: memoryBodyExt, saveLoader: createAsyncLoader(), screenshotLoader: createAsyncLoader(), assetId: JIG_ID, moduleId: MODULE, hasFailed: false });
   const history = createHistoryState(RAW, save, () => undefined);
   const { base } = createTestBase();
   const setTheme = (theme: ThemeId): void => history.pushModify(({ content }) => {

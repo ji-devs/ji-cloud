@@ -29,6 +29,9 @@ export interface RenderedSprite {
   readonly size: Pair;
 }
 
+/** The box of a picture that does not load. */
+const NO_PICTURE_SIZE: Pair = [200, 200];
+
 /** awsm_web's image loader: null when the picture does not load. */
 function loadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -41,23 +44,20 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 /**
- * load_and_render. A GIF without effects keeps its own file, so that it moves.
+ * load_and_render, null when the picture does not load. A GIF without effects keeps its own file, so that it moves.
  * Legacy behavior: with an effect it goes through a canvas and stands still on its first frame
  * (frontend/apps/crates/components/src/stickers/sprite/actions.rs:35, PB-Q-shared-board-509).
  */
-export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[], onLoadFailed?: () => void): Promise<RenderedSprite> {
+export async function loadAndRender(image: LibraryImage, effects: readonly SpriteEffect[]): Promise<RenderedSprite | null> {
   if (image.kind === "gif" && effects.length === 0) {
     const src = moduleImageUrl(image.lib, image.kind, "Resized", image.id);
     const loaded = await loadImage(src);
-    if (loaded === null) {
-      onLoadFailed?.();
-      // Like any other picture that does not load, it just never appears.
-      return new Promise<never>(() => undefined);
-    }
+    if (loaded === null) return null;
     const { naturalWidth, naturalHeight } = loaded;
     return { src, size: [naturalWidth, naturalHeight] };
   }
-  const effect = await createImageEffect(image, { onLoadFailed });
+  const effect = await createImageEffect(image);
+  if (effect === null) return null;
   for (const kind of effects) {
     switch (kind) {
       case "remove_white":
@@ -84,10 +84,15 @@ export function followEffects(sprite: SpriteSticker): void {
     while (waiting !== undefined) {
       const effects = waiting;
       waiting = undefined;
-      const { src, size } = await loadAndRender(sprite.image.get(), effects);
+      const rendered = await loadAndRender(sprite.image.get(), effects);
       if (isRemoved) return;
-      sprite.transform.size.set(size);
-      sprite.src.set(src);
+      if (rendered === null) {
+        // An empty box, so that the author can still take it away.
+        if (sprite.transform.size.get() === null) sprite.transform.size.set(NO_PICTURE_SIZE);
+        continue;
+      }
+      sprite.transform.size.set(rendered.size);
+      sprite.src.set(rendered.src);
     }
     isRunning = false;
   };

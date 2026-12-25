@@ -71,9 +71,9 @@ test("nothing stored is an empty line without an element type", () => {
   expect(element.querySelector("span[type]")).toBeNull();
 });
 
-test("a written text replaces the last run with letters, until the next stored value (PB-Q-text-15)", () => {
+test("a written text replaces the first run with letters, until the next stored value", () => {
   const { element, handle, value } = show(
-    JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: "a", element: "H1" }] }, { align: "Right", children: [{ text: "b", italic: true }, { text: "" }] }] }),
+    JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: "" }] }, { align: "Right", children: [{ text: "b", italic: true }] }, { children: [{ text: "a", element: "H1" }] }] }),
   );
   handle.setTextValue("new");
   expect(handle.getTextValue()).toBe("new");
@@ -136,8 +136,8 @@ test("a written text also replaces a number", () => {
   expect(element.querySelector("span")?.style.fontStyle).toBe("italic");
 });
 
-test("MC-text-037 textValue: get joins every leaf without a separator ('abcdef'); set keeps the LAST leaf with text and its marks; set '' then set 'Y' changes nothing", () => {
-  const stored = JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: "ab" }] }, { children: [{ text: "cd" }, { text: "ef", underline: true }] }] });
+test("MC-text-037 textValue: get joins every leaf without a separator ('abcdef'); set keeps the first leaf with text and its marks; set '' then set 'Y' changes nothing", () => {
+  const stored = JSON.stringify({ version: "0.1.0", content: [{ children: [{ text: "ab", underline: true }] }, { children: [{ text: "cd" }, { text: "ef" }] }] });
   const { element, handle } = show(stored);
   expect(handle.getTextValue()).toBe("abcdef");
   // The classroom's reader puts a space between paragraphs, this one nothing (PB-Q-text-16).

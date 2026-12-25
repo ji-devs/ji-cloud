@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { afterEach, expect, it } from "vitest";
 import { createMutable } from "../../../../../../../lib/mutable";
 import type { MenuTabKind } from "../../../../../../../ui/tabs/state";
+import { keepTab } from "../../../../../../shell/edit/kept-tab";
 import { StepTabs } from "./step-tabs";
 
 let dispose: (() => void) | undefined;
@@ -57,4 +58,16 @@ it("shows only the icon of a closed tab when the tabs are sizeable", () => {
   document.body.innerHTML = "";
   expect(small(mount({ sizeable: false }).tabs())).toEqual([false, false]);
   expect(document.querySelector<HTMLElement>('[data-component="ModuleSidebarBody"]')?.style.overflow).toBe("");
+});
+
+it("opens the tab that was open before an undo, once", () => {
+  keepTab("image");
+  expect(mount({ sizeable: false }).body()).toBe("image 1");
+  dispose?.();
+  expect(mount({ sizeable: false }).body()).toBe("text 0");
+  dispose?.();
+  // Another step's tab.
+  keepTab("audio");
+  expect(mount({ sizeable: false }).body()).toBe("text 0");
+  keepTab(undefined);
 });

@@ -9,10 +9,14 @@ import { unwrapJi } from "../../../../lib/crash";
 import { postToJigEditor } from "../../../../lib/iframe";
 import type { BodyExt } from "../../../../lib/module-body/body";
 import { callScreenshotService } from "../../../../lib/screenshot";
+import { error } from "../../../../ui/toasts/toasts";
+import { keepTab } from "../kept-tab";
 import { createAppBase, createBaseInitFromRawArgs, type AppBase } from "./base/state";
 import { createChoose } from "./choose/state";
 import type { GenericState } from "./state";
 import type { BaseExt, BaseInitFromRawArgs } from "./strategy";
+
+const STR_NOT_SAVED = "Your last change couldn’t be saved. Please check your connection. The next change will save it too.";
 
 export function changePhaseChoose<RawData, Mode, Step, Base extends BaseExt<Step>>(state: GenericState<RawData, Mode, Step, Base>): void {
   state.phase.set({ kind: "Choose", choose: createChoose(state) });
@@ -41,6 +45,8 @@ export function resetFromHistory<RawData, Mode, Step, Base extends BaseExt<Step>
       }
       const { assetId, moduleId } = state.opts;
       const args = createBaseInitFromRawArgs(state.strategy.body, { assetId, moduleId, asset, raw, source: "History", history: unwrapJi(state.history) });
+      const phase = state.phase.get();
+      keepTab(phase.kind === "Base" ? phase.appBase.sidebar.tabKind() : undefined);
       await changePhaseBase(state, args, run);
     });
   };
@@ -62,6 +68,8 @@ export interface SaveTarget<RawData, Mode, Step> {
   readonly saveLoader: AsyncLoader;
   readonly assetId: AssetId;
   readonly moduleId: ModuleId;
+  /** The last save did not reach the server, and the author knows. */
+  hasFailed: boolean;
 }
 
 /** save_history: what the history calls for every value. */
@@ -73,15 +81,21 @@ export function saveHistory<RawData, Mode, Step>(skipForDebug: boolean, target: 
 
 /**
  * Saves one value, then reports completion to the JIG editor and asks for a screenshot.
- * Legacy behavior: components/src/module/_common/edit/entry/actions.rs:150-162 (PB-Q-shared-board-107, PB-Q-base-01): there is
- * no debounce; a new save drops the one before it, with its request, its message and its screenshot, and one replaced
- * in the same tick is never sent. The message is posted also when the request failed.
+ * Legacy behavior: components/src/module/_common/edit/entry/actions.rs:150-162 (PB-Q-base-01): there is no debounce; a new
+ * save drops the one before it, with its request, its message and its screenshot, and one replaced in the same tick is
+ * never sent. Every save has the whole activity, so the last one is all that counts. The first that fails says so.
  */
 export function save<RawData, Mode, Step>(raw: RawData, target: SaveTarget<RawData, Mode, Step>): void {
   const { body, screenshotLoader, saveLoader, assetId, moduleId } = target;
   saveLoader.load(async (run, client) => {
     const isComplete = body.isComplete(raw);
-    await run(client.withAuth("module.Update", { module_id: moduleId }, { isComplete, index: null, body: body.asBody(raw), ...assetId }));
+    const { ok } = await run(client.withAuth("module.Update", { module_id: moduleId }, { isComplete, index: null, body: body.asBody(raw), ...assetId }));
+    if (!ok) {
+      if (!target.hasFailed) error(STR_NOT_SAVED);
+      target.hasFailed = true;
+      return;
+    }
+    target.hasFailed = false;
     postToJigEditor({ Complete: [moduleId, isComplete] });
     if (isComplete) {
       // Only a module with the minimum content gets a screenshot.

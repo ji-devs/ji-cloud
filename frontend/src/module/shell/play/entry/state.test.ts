@@ -80,14 +80,20 @@ it.each<[string, AssetId, object]>([
   expect(vi.mocked(audioMixer.setFromJig)).not.toHaveBeenCalled();
 });
 
-it.each<[string, object | null, object | null, string]>([
-  ["a failed asset", null, BODY, "error loading jig!"],
-  ["a failed module", JIG, null, "error loading module!"],
-  ["a module that is not in its JIG", { ...JIG, jigData: { ...JIG.jigData, modules: [] } }, BODY, "module not found in its jig"],
-])("crashes on %s", async (_name, asset, body, message) => {
+it.each<[string, object | null, object | null]>([
+  ["asset", null, BODY],
+  ["module", JIG, null],
+])("says that it could not load after a failed %s", async (_name, asset, body) => {
   fakeApi({ asset, body });
   const { state } = await load();
-  expect(crashMessage()).toBe(message);
+  expect(crashes).toEqual([]);
+  expect(state.phase.get().kind).toBe("Failed");
+});
+
+it("crashes on a module that is not in its JIG", async () => {
+  fakeApi({ asset: { ...JIG, jigData: { ...JIG.jigData, modules: [] } }, body: BODY });
+  const { state } = await load();
+  expect(crashMessage()).toBe("module not found in its jig");
   expect(state.phase.get().kind).toBe("Loading");
 });
 

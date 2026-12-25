@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wireFixtures } from "../../contract/index";
-import { PANIC_MESSAGE_HTML } from "../crash";
 import { audioIframeMessenger, audioMixer, BROADCAST_REQUEST_DELAY_MS, enableIframeAudio, resetAudioMixer, type AudioHandle } from "./mixer";
 import { encodeFromTop } from "./mixer-iframe";
 import { AUDIO_POOL_SIZE, EMPTY_AUDIO_URL } from "./mixer-top";
@@ -107,16 +106,13 @@ describe("the pool of the window that plays", () => {
     }
   });
 
-  it("a mixer that nobody unlocked reports no context; after an unlock only a new question tells", () => {
+  it("a mixer that nobody unlocked reports no context; an unlock tells at once", () => {
     expect(audioMixer.contextAvailable()).toBe(false);
     vi.advanceTimersByTime(BROADCAST_REQUEST_DELAY_MS);
     expect(audioMixer.contextAvailable()).toBe(false);
 
     resetAudioMixer();
     audioMixer.initSilently();
-    // PB-Q-base-25: the unlock itself does not change what was last heard.
-    expect(audioMixer.contextAvailable()).toBe(false);
-    vi.advanceTimersByTime(BROADCAST_REQUEST_DELAY_MS);
     expect(audioMixer.contextAvailable()).toBe(true);
   });
 
@@ -135,13 +131,14 @@ describe("the pool of the window that plays", () => {
     expect(element.log).toEqual(["load", "play", "pause", "play"]);
   });
 
-  it("the eleventh sound at once crashes; a dropped handle gives its element back", () => {
+  it("a dropped handle gives its element back; the eleventh sound at once gets an element of its own", () => {
     const handles = Array.from({ length: 10 }, (_, i) => play(String(i)));
     handles[3]?.drop();
     play("again");
-    expect(document.body.innerHTML).toBe("");
-    expect(() => play("eleventh")).toThrow();
-    expect(document.body.innerHTML).toBe(PANIC_MESSAGE_HTML);
+    expect(FakeAudio.all).toHaveLength(10);
+    play("eleventh");
+    expect(FakeAudio.all).toHaveLength(11);
+    expect(elementOf("eleventh").log.at(-1)).toBe("play");
   });
 
   it("a oneshot frees its element when it ends, and then runs the callback once", () => {
@@ -285,7 +282,7 @@ describe("the frames whose audio this window plays", () => {
     send(golden.audioToTop["broadcast-context-available"]);
     send(golden.audioToTop["init-silently"]);
     send(golden.audioToTop["broadcast-context-available"]);
-    expect(received).toEqual([golden.audioFromTop["context-available-false"], golden.audioFromTop["context-available-true"]]);
+    expect(received).toEqual([golden.audioFromTop["context-available-false"], golden.audioFromTop["context-available-true"], golden.audioFromTop["context-available-true"]]);
   });
 
   it("a removed frame's sounds stop, the others go on", () => {
@@ -301,6 +298,11 @@ describe("the frames whose audio this window plays", () => {
     // The place the last frame moved into still belongs to it.
     second.send(playMessage("0.4", "d"));
     expect(elementOf("d").log.at(-1)).toBe("play");
+  });
+
+  it("a sound of a frame that nobody registered does not play", () => {
+    frame().send(playMessage("0.2", "a"));
+    expect(FakeAudio.all.some((element) => element.src === url("a"))).toBe(false);
   });
 
   it("ignores noise and this window's own messages", () => {

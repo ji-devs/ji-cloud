@@ -5,6 +5,7 @@
 import { Dynamic, type JSX } from "@solidjs/web";
 import { Show, untrack, type Component } from "solid-js";
 import type { Mutable } from "../../../../../../../lib/mutable";
+import { keepTab } from "../../../../../../shell/edit/kept-tab";
 import type { MenuTabKind } from "../../../../../../../ui/tabs/state";
 
 export interface SidebarWithStep<Step> {
@@ -21,11 +22,13 @@ export interface StepSidebarProps<Step extends string, Sidebar extends SidebarWi
 
 export function StepSidebar<Step extends string, Sidebar extends SidebarWithStep<Step>>(props: StepSidebarProps<Step, Sidebar>): JSX.Element {
   const { state, steps } = untrack(() => ({ state: props.state, steps: props.steps }));
+  const firstStep = untrack(() => state.base.step.signal());
   return (
     <Show when={state.base.step.signal()} keyed>
       {(step) => {
         // Before the step is made, which opens its own first tab.
         state.tabKind.set(undefined);
+        if (step !== firstStep) keepTab(undefined);
         return <Dynamic component={steps[step]} sidebar={state} />;
       }}
     </Show>

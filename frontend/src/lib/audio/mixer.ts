@@ -21,6 +21,7 @@ import {
 } from "../../contract/index";
 import { unwrapJi } from "../crash";
 import { REMOTE_TARGET } from "../env";
+import { createMutable } from "../mutable";
 import { random } from "../random";
 import { AUDIO_FEEDBACK_NEGATIVE, AUDIO_FEEDBACK_NEGATIVE_DEFAULT, AUDIO_FEEDBACK_POSITIVE, AUDIO_FEEDBACK_POSITIVE_DEFAULT } from "./feedback";
 import { AudioMixerIframe, encodeFromTop } from "./mixer-iframe";
@@ -73,7 +74,7 @@ class Mixer {
   private readonly kind: AudioMixerTop | AudioMixerIframe;
   private readonly callbacks = new Map<AudioHandleId, StashedCallback>();
   readonly iframes: FrameEntry[] = [];
-  private contextAvailable = false;
+  readonly contextAvailable = createMutable(false);
   // Legacy behavior: the JIG's background is not among the settings
   // (frontend/apps/crates/components/src/audio/mixer/mixer.rs:450-480, PB-Q-base-28).
   private positive: readonly AudioFeedbackPositive[] = AUDIO_FEEDBACK_POSITIVE;
@@ -94,12 +95,8 @@ class Mixer {
     });
   }
 
-  isContextAvailable(): boolean {
-    return this.contextAvailable;
-  }
-
   setContextAvailable(available: boolean): void {
-    this.contextAvailable = available;
+    this.contextAvailable.setNeq(available);
   }
 
   setFromJig(jig: JigAudioEffects): void {
@@ -141,24 +138,18 @@ class Mixer {
   }
 
   private runFromIframe(message: AudioMessageToTop, source: MessageEventSource): void {
-    if (typeof message === "object") {
+    if (typeof message === "object" && ("Play" in message || "HandleDropped" in message)) {
+      const handles = this.iframes.find(({ iframe }) => iframe.contentWindow !== null && iframe.contentWindow === source)?.handles;
+      // A frame whose sounds nobody would ever stop.
+      if (handles === undefined) return;
       if ("Play" in message) {
-        this.frameOf(source).handles.push(message.Play.handle_id);
-      } else if ("HandleDropped" in message) {
-        const { handles } = this.frameOf(source);
+        handles.push(message.Play.handle_id);
+      } else {
         const at = handles.indexOf(message.HandleDropped);
         if (at !== -1) handles.splice(at, 1);
       }
     }
     this.run(message);
-  }
-
-  /**
-   * Legacy behavior: a sound from a frame that is not registered here crashes
-   * (frontend/apps/crates/components/src/audio/mixer/mixer.rs:285-306, PB-Q-base-27).
-   */
-  private frameOf(source: MessageEventSource): FrameEntry {
-    return unwrapJi(this.iframes.find(({ iframe }) => iframe.contentWindow !== null && iframe.contentWindow === source));
   }
 
   run(message: AudioMessageToTop): void {
@@ -205,7 +196,9 @@ export type PlayOutcome = "ended" | "dropped";
 
 export const audioMixer = {
   /** Whether the audio is unlocked, as last heard. */
-  contextAvailable: (): boolean => mixer().isContextAvailable(),
+  contextAvailable: (): boolean => mixer().contextAvailable.get(),
+  /** Reactive. */
+  contextAvailableSignal: (): boolean => mixer().contextAvailable.signal(),
 
   /** Takes the feedback sounds of the JIG; none chosen means the default ones. */
   setFromJig: (jig: JigAudioEffects): void => mixer().setFromJig(jig),

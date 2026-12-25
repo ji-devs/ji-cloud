@@ -20,6 +20,7 @@ import { isScreenshotUrl } from "../../../../lib/screenshot";
 import { setResizeInfo } from "../../../../lib/stage";
 import { ModulePageIframe } from "../../../../ui/module-page-iframe/module-page-iframe";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
+import { PageFailed } from "../../../../ui/page-message/page-message";
 import { logInfo } from "../log";
 import { Ending } from "./ending/ending";
 import styles from "./entry.module.css";
@@ -46,9 +47,7 @@ export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: Page
     return now.kind === "Ready" ? now.ready : undefined;
   };
 
-  // Legacy behavior: components/src/module/_common/play/entry/dom.rs:35-45 (PB-Q-shared-board-126): arrow keys go to
-  // the parent window whether or not a JIG player is there, while the module loads too.
-  // An arrow key that the module itself used, as in a crossword, does not move the JIG player on.
+  // Arrow keys move the JIG player on, while the module loads too; the editor's preview has no use for them. An arrow key that the module itself used, as in a crossword, does not move the JIG player on.
   const usedKeys = new Set<string>();
   onWindow("keydown", ({ key, defaultPrevented }) => {
     if (defaultPrevented) usedKeys.add(key);
@@ -56,6 +55,8 @@ export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: Page
   });
   onWindowCapture("keyup", (event) => {
     const keyEvent = keyEventFromDom(event);
+    const now = phase.get();
+    if (now.kind === "Ready" && !now.ready.jigPlayer) return;
     if (!usedKeys.delete(event.key) && isMoveKey(keyEvent.key)) postToJigPlayer({ KeyEvent: keyEvent });
   });
 
@@ -72,6 +73,9 @@ export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: Page
         </span>
       }
     >
+      <Match when={phase.signal().kind === "Failed"}>
+        <PageFailed onRetry={() => window.location.reload()} />
+      </Match>
       <Match when={ready()}>
         {(now) => <PlayerPage kind={kind} ready={now()} skipPlay={opts.skipPlay === true} />}
       </Match>
@@ -242,11 +246,13 @@ function PhaseLayer(props: PhaseLayerProps): JSX.Element {
 
 function PlayButtonLayer(props: { readonly base: PlayBase; readonly skipPlay: boolean }): JSX.Element {
   const canStart = (): boolean => untrack(() => audioMixer.contextAvailable() || props.skipPlay);
-  routedOnSettled(() => {
-    // Legacy behavior: components/src/module/_common/play/entry/dom.rs:212-216 (PB-Q-base-24): only an answer that is
-    // already here starts the module; one that comes later leaves the button.
-    if (canStart()) startPlayback(props.base);
-  });
+  // The sound may also be unlocked later, by a click in the window around this one.
+  routedEffect(
+    () => audioMixer.contextAvailableSignal() || props.skipPlay,
+    (isReady) => {
+      if (isReady) startPlayback(props.base);
+    },
+  );
   // The old <module-play-button> of a module that starts at once was gone before it rendered: its icons are not loaded.
   if (canStart()) return null;
   return <ModulePlayButton host={{ ref: onCapture("click", () => startPlayback(props.base)) }} />;

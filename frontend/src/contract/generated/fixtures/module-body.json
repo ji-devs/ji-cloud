@@ -20393,8 +20393,8 @@
   "showHideAnimation": [
     {
       "animation": "Appear",
-      "asStr": "Appear",
-      "display": "Appear"
+      "asStr": "appear",
+      "display": "appear"
     },
     {
       "animation": "FadeInTop",

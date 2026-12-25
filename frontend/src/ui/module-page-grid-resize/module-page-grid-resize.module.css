@@ -44,7 +44,8 @@
   transform: translate(-50%, -50%);
   background-color: white;
   display: grid;
-  overflow: hidden;
+  /* Hidden would let the browser scroll the stage to a text dragged over its edge, with no way back. */
+  overflow: clip;
 }
 
 .host[data-scrollable] .canvas {

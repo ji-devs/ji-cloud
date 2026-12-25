@@ -15,5 +15,5 @@ it("creates the audio in one request; 413 alerts with the audio text", async () 
   expect(upload.mock.calls[0]).toEqual(["audio.user.Create", {}, FILE, undefined, null]);
   expect(await uploadAudio(FILE, null, client)).toEqual({ ok: false, error: "TooLarge" });
   expect(alert.mock.calls).toEqual([[STR_AUDIO_IS_TOO_LARGE]]);
-  expect(STR_AUDIO_IS_TOO_LARGE).toBe("Audio is too large, limit is 30MB");
+  expect(STR_AUDIO_IS_TOO_LARGE).toBe("Audio is too large, limit is 5 MB");
 });
