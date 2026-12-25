@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { CardsCard } from "../../../../../../../contract/index";
 import { OverlayContainer } from "../../../../../../../ui/overlay-container/overlay-container";
 import { audioMixer } from "../../../../../../../lib/audio/index";
 import { settle } from "../../../../../../shell/edit/testing";
@@ -84,9 +85,9 @@ it("selects a card, both cards, the other card, none", () => {
 });
 
 it("does not select outside the content step, and has no menu there", () => {
-  mount({ pairs: [textPair("a", "1")], step: "Two" });
+  mount({ pairs: [textPair("a", "1"), textPair("b", "2")], step: "Two" });
   click(get("cards.card", LEFT));
-  expect(selected()).toEqual([false, false]);
+  expect(selected()).toEqual([false, false, false, false]);
   expect(all("cards.menu")).toEqual([]);
   expect(all("cards.addPair")).toEqual([]);
   expect(get("cards.card").hasAttribute("data-flippable")).toBe(true);
@@ -144,6 +145,20 @@ it("puts a dropped image on the card and removes it again", async () => {
   choose(RIGHT, "Remove image");
   confirm("Yes, remove");
   expect(savedPairs()?.[0]?.[1]).toEqual({ audio: null, card_content: { Image: null } });
+});
+
+it("ignores a drop of something else, and a picture for a pair that was deleted meanwhile", async () => {
+  const pair = (text: string): [CardsCard, CardsCard] => [{ audio: null, card_content: { Text: text } }, { audio: null, card_content: { Image: null } }];
+  const { base, savedPairs } = mount({ mode: "WordsAndImages", pairs: [pair("a"), pair("b")] });
+  const [first, second] = all("cards.cardImage");
+  first?.dispatchEvent(dragEvent("drop", { "text/plain": "x" }));
+  await settle();
+  expect(savedPairs()).toBeUndefined();
+  second?.dispatchEvent(dragEvent("drop", { "image-search": JSON.stringify({ Image: IMAGE }) }));
+  base.pairs.set(base.pairs.get().slice(0, 1));
+  await settle();
+  flush();
+  expect(savedPairs()).toBeUndefined();
 });
 
 it("adds a pair with a click and with the keyboard", () => {

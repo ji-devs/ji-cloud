@@ -21,6 +21,7 @@ export interface Step2Props<RawData extends CardsRawData, Extra> {
 
 export function Step2<RawData extends CardsRawData, Extra>(props: Step2Props<RawData, Extra>): JSX.Element {
   const { state } = props;
+  state.base.canContinue.setNeq(true);
   const themes = (): JSX.Element => (
     <Theme
       state={state.themeSelector}

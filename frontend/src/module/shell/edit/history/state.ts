@@ -23,14 +23,24 @@ export interface HistoryState<T> {
   maybePushModify(modify: (raw: T) => T | undefined): void;
   /** Saves a changed copy of the current value without pushing it: Undo skips it, and the next push starts from it. */
   saveCurrentModify(modify: (raw: T) => void): void;
+  /** The same without saving: the next save has the change with it. */
+  changeCurrent(modify: (raw: T) => void): void;
 }
 
-/** HistoryState::new. `onSave` gets every value to save and only reads it; `onUndoRedo` gets the value the cursor moved to. */
-export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUndoRedo: (value: T) => void): HistoryState<T> {
+/**
+ * HistoryState::new. `onSave` gets every value to save and only reads it; `onUndoRedo` gets the value the cursor moved
+ * to. `keep` writes into that value what undo and redo leave as it is.
+ */
+export function createHistoryState<T>(
+  init: T,
+  onSave: (value: T) => void,
+  onUndoRedo: (value: T) => void,
+  keep: (current: T, moved: T) => void = () => undefined,
+): HistoryState<T> {
   const history = createMutable<readonly T[]>([structuredClone(init)]);
   const cursor = createMutable(0);
 
-  /** What saveCurrentModify saved since the last entry. */
+  /** What changed since the last entry without an entry of its own. */
   let unpushed: { readonly value: T } | undefined;
 
   const getCurrent = (): T => structuredClone(unpushed === undefined ? index(history.get(), cursor.get()) : unpushed.value);
@@ -48,8 +58,12 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
   // Legacy behavior: components/src/module/_common/edit/history/state.rs:59-77 (PB-Q-base-03, PB-Q-shared-board-105): undo and
   // redo save the value they move to, before the page is rebuilt from it.
   const moveTo = (to: number): void => {
+    const before = getCurrent();
     cursor.set(to);
     unpushed = undefined;
+    const value = getCurrent();
+    keep(before, value);
+    unpushed = { value };
     onSave(getCurrent());
     onUndoRedo(getCurrent());
   };
@@ -57,6 +71,12 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
   const maybePushModify = (modify: (raw: T) => T | undefined): void => {
     const value = modify(getCurrent());
     if (value !== undefined) push(value);
+  };
+
+  const changeCurrent = (modify: (raw: T) => void): void => {
+    const value = getCurrent();
+    modify(value);
+    unpushed = { value };
   };
 
   return {
@@ -77,10 +97,9 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
       }),
     maybePushModify,
     saveCurrentModify: (modify) => {
-      const value = getCurrent();
-      modify(value);
-      unpushed = { value };
-      onSave(value);
+      changeCurrent(modify);
+      onSave(getCurrent());
     },
+    changeCurrent,
   };
 }

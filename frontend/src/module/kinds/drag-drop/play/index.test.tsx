@@ -28,7 +28,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-it("the debug URL shows the fixture without a request and without the play button, never starts its hint, and outlives a second URL", async () => {
+it("the debug URL shows the fixture without a request and without the play button, can be played, and outlives a second URL", async () => {
   vi.spyOn(window, "postMessage").mockImplementation(() => undefined);
   const request = vi.fn();
   vi.stubGlobal("fetch", request);
@@ -40,7 +40,7 @@ it("the debug URL shows the fixture without a request and without the play butto
   expect(request).not.toHaveBeenCalled();
   expect(document.querySelector('[data-testid="player.start"]')).toBeNull();
   const shown = [...document.querySelectorAll<HTMLElement>('[data-testid="fakeSticker"]')];
-  expect(shown.map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["Hello World this is a long line of text", ""], ["picture", ""]]);
+  expect(shown.map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["Hello World this is a long line of text", ""], ["picture", "pointer"]]);
 
   // A second player URL, here one with a hash, crashes and leaves the running game.
   const reported: unknown[] = [];
@@ -49,6 +49,8 @@ it("the debug URL shows the fixture without a request and without the play butto
     event.preventDefault();
   };
   window.addEventListener("error", onWindowError);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flush();
   const running = document.querySelector('[data-testid="fakeSticker"]');
   window.history.replaceState(null, "", "#x");
   window.dispatchEvent(new PopStateEvent("popstate"));

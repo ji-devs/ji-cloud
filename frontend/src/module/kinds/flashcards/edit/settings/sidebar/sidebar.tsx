@@ -11,7 +11,7 @@ import { createSettingsButton, createSettingsValue, customKind, type SettingsBut
 import { Settings } from "../../../../../shell/edit/settings/settings";
 import { moduleSettingsLineWithLabel, type ModuleSettings } from "../../../../../shell/edit/settings/state";
 import type { Base } from "../state";
-import { setDisplayMode, setViewAll, setViewPairs, toggleSwap } from "./actions";
+import { setDisplayMode, setViewPairs, showAll, showSome, toggleSwap } from "./actions";
 
 const STR_DISPLAY = "How should card pairs be displayed?";
 const STR_FACE_UP = "Which card should be face-up?";
@@ -26,12 +26,13 @@ export function SidebarSettings(props: SidebarSettingsProps): JSX.Element {
   const base = untrack(() => props.base);
   const { swap, viewAll, viewPairs } = base.extra.settings;
 
-  // Legacy behavior: entry/module/flashcards/edit/src/settings/sidebar/dom.rs:12-20 (PB-Q-flashcards-25): it also runs when
-  // the tab opens, so a module of less than four pairs that shows all of them gets a fixed number.
+  // While all pairs show, the number is only the one that "show some" offers.
   routedEffect(
     () => base.pairs.signal(),
     (pairs) => {
-      if (viewPairs.get() > pairs.length) setViewPairs(base, pairs.length);
+      if (viewPairs.get() <= pairs.length) return;
+      if (viewAll.get()) viewPairs.set(pairs.length);
+      else setViewPairs(base, pairs.length);
     },
   );
 
@@ -43,13 +44,13 @@ export function SidebarSettings(props: SidebarSettingsProps): JSX.Element {
       ]),
       moduleSettingsLineWithLabel(STR_VIEW_ALL, [
         // Assess & Review JIGs: a set number of pairs per play.
-        base.assessReview ? undefined : createSettingsButton({ kind: "cards-show-all", active: () => viewAll.signal(), onClick: () => setViewAll(base, true) }),
+        base.assessReview ? undefined : createSettingsButton({ kind: "cards-show-all", active: () => viewAll.signal(), onClick: () => showAll(base) }),
         createSettingsButton({
           kind: "cards-show-some",
           active: () => !viewAll.signal(),
           // Shares the setting, so that a number kept inside the pairs shows.
           value: createSettingsValue({ value: viewPairs, onChange: (value) => setViewPairs(base, value) }),
-          onClick: () => setViewAll(base, false),
+          onClick: () => showSome(base),
         }),
       ]),
     ],

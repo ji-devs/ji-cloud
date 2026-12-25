@@ -31,13 +31,13 @@ function mount(assessReview: boolean): { labels: (string | undefined)[]; shown: 
 
 it("offers the side, the pairs, the rounds and the time limit, and shows what is on", () => {
   const { labels, shown, click } = mount(false);
-  expect(labels).toEqual(["card position", "pairs per game", "pages per game", "no time limit", "time limit"]);
-  expect(shown()).toEqual(["pairs per game", "pages per game", "no time limit"]);
+  expect(labels).toEqual(["card position", "pairs per page", "pages per game", "no time limit", "time limit"]);
+  expect(shown()).toEqual(["pairs per page", "pages per game", "no time limit"]);
   click("card position");
   click("time limit");
-  expect(shown()).toEqual(["card position", "pairs per game", "pages per game", "time limit"]);
+  expect(shown()).toEqual(["card position", "pairs per page", "pages per game", "time limit"]);
 });
 
-it("has no pairs per game for an Assess & Review activity", () => {
+it("has no pairs per page for an Assess & Review activity", () => {
   expect(mount(true).labels).toEqual(["card position", "pages per game", "no time limit", "time limit"]);
 });

@@ -44,11 +44,6 @@ export interface BaseExt<Step> {
   hidesStepHelp?(step: Step): boolean;
   /** Reactive: whether Continue can go on. */
   canContinueNext(): boolean;
-  /**
-   * Only for a kind whose canContinueNext reads the step (tracing, word puzzles): its value right now, read with
-   * Mutable.get, after Continue changed the step. True runs Continue once more (PB-Q-tracing-01). Absent: false.
-   */
-  continuesAgain?(): boolean;
   /** Custom navigation; false when it did not handle the navigation. */
   continueNext(): boolean;
   getAssetId(): AssetId;

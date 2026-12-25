@@ -3,10 +3,7 @@
 // Owns: render_button (components/src/module/_common/edit/settings/button/dom.rs) and its element
 // (elements/src/module/_common/edit/widgets/settings/button.ts).
 // Consumers: settings.tsx, and the groups and kinds that place a button themselves.
-// Legacy behavior:
-// - button/dom.rs:150-164 (PB-Q-shared-board-108, PB-Q-base-32): the text field commits when it leaves the page, also
-//   unchanged; a select commits on change.
-// - button.ts:58-61 (PB-Q-matching-32): "n_pairs-alt" says pairs per game although it is per page.
+// The text field commits when it leaves the page; a select commits on change.
 // Cases: button.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch, untrack } from "solid-js";
@@ -45,7 +42,7 @@ const STR_LABEL: Record<SettingsButtonId, string> = {
   rounds: "pages per game",
   n_choices: "cards per page",
   n_pairs: "pairs per game",
-  "n_pairs-alt": "pairs per game",
+  "n_pairs-alt": "pairs per page",
   swap: "card position",
   "video-captions": "play with captions",
   "play-click": "play on click",
@@ -68,10 +65,15 @@ export function Button(props: ButtonProps): JSX.Element {
   const isOneImage = ONE_IMAGE.has(id);
   let root!: HTMLSpanElement;
 
+  // A press outside closes the bubble when it ends: the sidebar gets shorter then, and an earlier end would move what was
+  // pressed away from under the pointer. The click that follows comes after the bubble's value is reported.
+  let isPressOutside = false;
   onWindow("mousedown", (event) => {
-    // The element compared with its shadow root: a press on the bare root, outside its content, was outside.
-    const inside = event.target !== root && event.composedPath().includes(root);
-    if (state.bubbleOpen.get() && !inside) state.bubbleOpen.setNeq(false);
+    // A press on the bare root, outside its content, is outside.
+    isPressOutside = event.target === root || !event.composedPath().includes(root);
+  });
+  onWindow("mouseup", () => {
+    if (isPressOutside && state.bubbleOpen.get()) state.bubbleOpen.setNeq(false);
   });
 
   const onClick = (event: MouseEvent): void => {
@@ -92,11 +94,9 @@ export function Button(props: ButtonProps): JSX.Element {
     >
       <div class={styles["iconAndLabel"]}>
         <div class={styles["icon"]}>
-          <ImgUi path={`${ICONS}/${id}.svg`} host={{ class: [styles["image"], !isOneImage && state.active() ? styles["hidden"] : undefined] }} />
+          <ImgUi path={`${ICONS}/${id}.svg`} host={{ class: [styles["image"], isOneImage ? undefined : state.active() ? styles["hidden"] : styles["offHover"]] }} />
           <Show when={!isOneImage}>
-            {/* Legacy behavior: elements/src/module/_common/edit/widgets/settings/button.ts:200-201 (PB-T070-shell-settings-hover-icon): nothing sets `hover`, so the hover icon is
-                loaded and never shown. */}
-            <ImgUi path={`${ICONS}/${id}-hover.svg`} host={{ class: [styles["image"], styles["hidden"]] }} />
+            <ImgUi path={`${ICONS}/${id}-hover.svg`} host={{ class: [styles["image"], state.active() ? styles["hidden"] : styles["onHover"]] }} />
             <ImgUi path={`${ICONS}/${id}-active.svg`} host={{ class: [styles["image"], state.active() ? undefined : styles["hidden"]] }} />
           </Show>
           <Show when={state.value}>

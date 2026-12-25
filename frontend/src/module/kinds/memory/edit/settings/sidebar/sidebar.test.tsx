@@ -35,6 +35,13 @@ it("says show max with more pairs than a play can show", () => {
   expect(mount(15).container.textContent).toContain("show max");
 });
 
+it("saves the offered number as soon as show some is clicked", () => {
+  const { base, saves, container } = mount(5);
+  container.querySelectorAll('[data-component="ModuleSettingsButton"]')[1]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(saves.map((raw) => raw.content?.player_settings.pairs_to_display)).toEqual([5]);
+  expect(base.extra.settings.showAllPairs.get()).toBe(false);
+});
+
 it("has no all-pairs button for an Assess & Review activity", () => {
   expect(mount(15, true).container.textContent).not.toContain("show max");
 });
