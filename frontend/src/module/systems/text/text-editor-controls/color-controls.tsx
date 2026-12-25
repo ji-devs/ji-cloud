@@ -43,7 +43,7 @@ export function ColorControls(props: { editor: TextEditor }): JSX.Element {
           </For>
         </div>
       }
-      overlay={<ColorSelect state={picker} />}
+      overlay={<ColorSelect state={picker} removable={selectFor.signal() !== "text"} />}
     />
   );
 }

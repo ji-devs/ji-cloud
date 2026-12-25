@@ -58,7 +58,7 @@ test.each(["H1", "H2", "P1", "P2"].flatMap((type) => ["Left", "Center", "Right",
     const { element } = show(JSON.stringify({ version: "0.1.0", content: [{ align, children: [{ text, element: type }] }] }));
     const paragraph = element.querySelector("p");
     expect(paragraph?.getAttribute("dir")).toBe("auto");
-    expect(paragraph?.style.textAlign).toBe(align === undefined || align === "Left" ? "" : align.toLowerCase());
+    expect(paragraph?.style.textAlign).toBe(align === undefined ? "" : align.toLowerCase());
     expect(paragraph?.querySelector("span")?.getAttribute("type")).toBe(type);
     expect(paragraph?.textContent).toBe(text);
   },

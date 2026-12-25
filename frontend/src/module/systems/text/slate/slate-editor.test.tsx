@@ -6,18 +6,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { golden } from "../testing";
 import type { ThemeId } from "../../../../contract/index";
 import { createMutable } from "../../../../lib/mutable";
-import { confirm } from "../../../../ui/confirm/confirm";
-import { FileInput } from "../../../../ui/file-input/file-input";
+import { themeConfig } from "../../../../lib/themes";
 import { keyboardTargetOf } from "../../../../ui/hebrew-buttons/keyboard-target";
-import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
-import { OrDivider } from "../../../../ui/or-divider/or-divider";
 import { get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
-import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
-import { StepNav } from "../../../../ui/step-nav/step-nav";
-import { PreviewBody } from "../../../shell/edit/entry/base/preview-body";
 import type { WysiwygHandle } from "../state";
-import type { ControlsChange, ControlsReport } from "../types";
-import { WysiwygOutputRenderer } from "../wysiwyg-output-renderer";
+import { fontFromCss, fontToCss, type ControlsChange, type ControlsReport } from "../types";
 import type { EditorBackbone } from "./editor-backbone";
 import { SlateEditor } from "./slate-editor";
 
@@ -122,22 +115,29 @@ const value = (text: string, element = "H1"): string => JSON.stringify({ version
 
 const plain = (stored: unknown): unknown => (typeof stored === "object" && stored !== null && "$undefined" in stored ? undefined : stored);
 
+/** With precomposed letters, as in the golden file. */
+const SHALOM = "Shalom \uFB2A\u05B8\u05DC\uFB4B\u05DD";
+/** Where this editor stores something else on purpose: "align left" is kept, and a text style takes every format away. */
+const storesElse: Readonly<Record<string, readonly string[]>> = {
+  "control-align-left": [`{"version":"0.1.0","content":[{"children":[{"text":"${SHALOM}","element":"H1"}],"align":"Left"}]}`],
+  "element-resets-leaf-marks": [
+    `{"version":"0.1.0","content":[{"children":[{"text":"${SHALOM}","element":"H1","italic":true}]}]}`,
+    `{"version":"0.1.0","content":[{"children":[{"text":"${SHALOM}","element":"H1","italic":true,"color":"#FF0000FF"}]}]}`,
+    `{"version":"0.1.0","content":[{"children":[{"text":"${SHALOM}","element":"P1"}]}]}`,
+  ],
+};
+
 test.each(golden.editor.map((entry) => [entry.name, entry] as const))("stores what the shipped editor stored: %s", async (_name, entry) => {
   const editor = await open(entry.initial);
-  const thrown: string[] = [];
   for (const op of entry.ops) {
     await editor.selectAll();
-    try {
-      if (op.type !== undefined) keyboardTargetOf(editable())?.setTextAtSelection(op.type);
-      else editor.handle.setControlValue({ key: op.key, value: plain(op.value) } as ControlsChange);
-    } catch (error) {
-      thrown.push(error instanceof Error ? error.message : String(error));
-    }
+    if (op.type !== undefined) keyboardTargetOf(editable())?.setTextAtSelection(op.type);
+    else editor.handle.setControlValue({ key: op.key, value: plain(op.value) } as ControlsChange);
     await settle();
   }
-  expect(thrown).toEqual(entry.thrown);
-  expect(editor.changes).toEqual(entry.changes);
-  if (entry.changes.length > 0) expect(editor.changes.at(-1)).toBe(entry.value);
+  const expected = storesElse[entry.name] ?? entry.changes;
+  expect(editor.changes).toEqual(expected);
+  if (expected === entry.changes && expected.length > 0) expect(editor.changes.at(-1)).toBe(entry.value);
   expect(errors).toEqual([]);
 });
 
@@ -146,8 +146,8 @@ test("mounts focused, in the page's own DOM, with the marks of its paragraphs", 
   expect(document.activeElement).toBe(editable());
   expect(editable().dataset["testid"]).toBe("moduleEditor.textEditor");
   const paragraph = get("[contenteditable=true] p", HTMLParagraphElement);
-  expect(paragraph.getAttribute("attributes")).toBe("[object Object]");
-  expect(paragraph.getAttribute("element")).toBe("[object Object]");
+  expect(paragraph.dataset["slateNode"]).toBe("element");
+  expect(paragraph.hasAttribute("element")).toBe(false);
   expect(paragraph.dir).toBe("auto");
   expect(paragraph.style.textAlign).toBe("center");
   const run = get("[contenteditable=true] p span[data-slate-leaf]", HTMLSpanElement);
@@ -183,23 +183,50 @@ test("each keystroke is one change; a move of the caret reports the controls onl
   expect(editor.reports.length).toBe(reports + 3);
 });
 
-test("the report has the theme's H1 values for what the run has not, whatever its element (PB-Q-text-01)", async () => {
+test("the report has the theme's values for what the run has not, by its own style", async () => {
   const editor = await open(value("abc", "P1"));
   await editor.selectAll();
-  expect(editor.reports.at(-1)).toMatchObject({ element: "P1", fontSize: 120, weight: 400, align: "Left", highlightColor: null, boxColor: null, italic: false, underline: false });
+  const { fontSize } = themeConfig("Blank").textEditor.p1;
+  expect(fontSize).not.toBe(120);
+  expect(editor.reports.at(-1)).toMatchObject({ element: "P1", fontSize, weight: 400, align: "Left", highlightColor: null, boxColor: null, italic: false, underline: false });
+  editor.handle.setControlValue({ key: "fontSize", value: 120 });
+  await settle();
+  expect(JSON.parse(editor.changes.at(-1) ?? "")).toMatchObject({ content: [{ children: [{ fontSize: 120 }] }] });
+  editor.handle.setControlValue({ key: "fontSize", value: fontSize });
+  await settle();
+  expect(editor.changes.at(-1)).toBe(value("abc", "P1"));
 });
 
-test("a box colour changes the value and is not reported until the next change (PB-Q-text-27)", async () => {
+test("the theme's own font and colour are not stored with the text", async () => {
   const editor = await open(value("abc"));
   await editor.selectAll();
-  const reports = editor.reports.length;
+  const theme = themeConfig("Blank");
+  editor.handle.setControlValue({ key: "font", value: fontToCss(fontFromCss(theme.fontFamilies[theme.textEditor.h1.fontFamily] ?? "")) });
+  editor.handle.setControlValue({ key: "color", value: `${(theme.colors[theme.textEditor.h1.fontColor] ?? "").toUpperCase()}FF` });
+  await settle();
+  expect(editor.changes).toEqual([]);
+});
+
+test("without an alignment the report has the side the letters start on", async () => {
+  const editor = await open(value("(1) שלום abc"));
+  expect(editor.reports.at(-1)).toMatchObject({ align: "Right" });
+  await editor.selectAll();
+  editor.handle.setControlValue({ key: "align", value: "Left" });
+  await settle();
+  expect(editor.reports.at(-1)).toMatchObject({ align: "Left" });
+  expect(get("[contenteditable=true] p", HTMLElement).style.textAlign).toBe("left");
+});
+
+test("a box colour shows at once, in the text and in the report", async () => {
+  const editor = await open(value("abc"));
+  await editor.selectAll();
   editor.handle.setControlValue({ key: "boxColor", value: "#AFCBF4FF" });
-  await settle();
   expect(JSON.parse(editor.changes.at(-1) ?? "")).toMatchObject({ boxColor: "#AFCBF4FF" });
-  expect(editor.reports.length).toBe(reports);
-  editor.handle.setControlValue({ key: "italic", value: true });
-  await settle();
-  expect(editor.reports.at(-1)).toMatchObject({ boxColor: "#AFCBF4FF", italic: true });
+  expect(editor.reports.at(-1)).toMatchObject({ boxColor: "#AFCBF4FF" });
+  const host = get('[data-component="SlateEditor"]', HTMLElement);
+  expect(host.style.backgroundColor).not.toBe("");
+  editor.handle.setControlValue({ key: "boxColor", value: undefined });
+  expect(host.style.backgroundColor).toBe("");
 });
 
 function focusOut(to: Element | null): void {
@@ -219,6 +246,28 @@ test("leaving for the toolbar or the Hebrew keyboard keeps the editing, anything
   }
   focusOut(null);
   expect(editor.blurs()).toBe(2);
+});
+
+test("once the focus is in the toolbar, a press elsewhere ends the editing", async () => {
+  const editor = await open(value("abc"));
+  const place = (name: string): HTMLElement => {
+    const outer = document.createElement("div");
+    outer.dataset["component"] = name;
+    document.body.appendChild(outer);
+    return outer.appendChild(document.createElement("button"));
+  };
+  const toolbar = place("TextEditorControls");
+  const stage = place("Other");
+  const press = (target: Element): boolean => target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  press(stage);
+  expect(editor.blurs(), "the text has the focus: its blur ends the editing").toBe(0);
+  toolbar.focus();
+  press(toolbar);
+  press(editable());
+  press(place("HebrewInputsClosablePopup"));
+  expect(editor.blurs()).toBe(0);
+  press(stage);
+  expect(editor.blurs()).toBe(1);
 });
 
 test("a control after a blur acts on the selection the blur left", async () => {
@@ -251,9 +300,14 @@ test("the Hebrew keyboard types at the selection and erases as Backspace does", 
   target?.triggerBackspace();
   await settle();
   expect(editor.changes.at(-1)).toBe(value(""));
+  target?.setTextAtSelection("א");
+  target?.setTextAtSelection("\n");
+  target?.setTextAtSelection("ב");
+  await settle();
+  expect(JSON.parse(editor.changes.at(-1) ?? "")).toMatchObject({ content: [{ children: [{ text: "א" }] }, { children: [{ text: "ב" }] }] });
 });
 
-test("Ctrl+I and Ctrl+U are taken, Cmd is not (PB-Q-text-12)", async () => {
+test("the shortcuts work with Ctrl and Cmd, with Caps Lock and with a Hebrew layout", async () => {
   const editor = await open(value("abc"));
   await editor.selectAll();
   const press = (init: KeyboardEventInit): KeyboardEvent => {
@@ -264,9 +318,15 @@ test("Ctrl+I and Ctrl+U are taken, Cmd is not (PB-Q-text-12)", async () => {
   expect(press({ key: "i", ctrlKey: true }).defaultPrevented).toBe(true);
   await settle();
   expect(JSON.parse(editor.changes.at(-1) ?? "")).toMatchObject({ content: [{ children: [{ italic: true }] }] });
-  press({ key: "u", metaKey: true });
+  press({ key: "U", code: "KeyU", metaKey: true });
+  press({ key: "נ", code: "KeyB", ctrlKey: true });
   await settle();
-  expect(editor.changes).toHaveLength(1);
+  const formatted = editor.changes.at(-1) ?? "";
+  expect(JSON.parse(formatted)).toMatchObject({ content: [{ children: [{ italic: true, underline: true, weight: 700 }] }] });
+  expect(press({ key: "I", code: "KeyI", ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+  expect(press({ key: "i", code: "KeyI" }).defaultPrevented).toBe(false);
+  await settle();
+  expect(editor.changes.at(-1)).toBe(formatted);
 });
 
 test("text that is no JSON throws at the caller, who keeps the editor", async () => {
@@ -296,30 +356,22 @@ test("what a listener throws does not stop the editor", async () => {
   expect(editable().textContent).toBe("ab");
 });
 
-test("a theme change after a keystroke shows with the next one (PB-Q-text-30)", async () => {
+test("a theme change shows at once, also after a keystroke", async () => {
   const editor = await open(value("abc"));
   const host = get('[data-component="SlateEditor"]', HTMLElement);
-  const wrapper = get('[data-component="SlateEditor"] > div', HTMLElement);
   const first = host.style.getPropertyValue("--h1-font");
   expect(first).not.toBe("");
-  expect(wrapper.getAttribute("style") ?? "").toBe("");
   Transforms.select(editor.backbone.editor, { path: [0, 0], offset: 3 });
   editor.backbone.editor.insertText("d");
   await settle();
-  expect(wrapper.style.getPropertyValue("--h1-font")).toBe(first);
   editor.theme.set("Chalkboard");
   flush();
-  const second = host.style.getPropertyValue("--h1-font");
-  expect(second).not.toBe(first);
-  expect(wrapper.style.getPropertyValue("--h1-font")).toBe(first);
-  editor.backbone.editor.insertText("e");
-  await settle();
-  expect(wrapper.style.getPropertyValue("--h1-font")).toBe(second);
+  expect(host.style.getPropertyValue("--h1-font")).not.toBe(first);
 });
 
 test("unmounting takes React down, tells the owner once, and nothing is called after it", async () => {
   const editor = await open(value("abc"));
-  const root = get('[data-component="SlateEditor"] > div > div', HTMLElement);
+  const root = get('[data-component="SlateEditor"] > div', HTMLElement);
   expect(root.childNodes.length).toBe(1);
   editor.dispose();
   flush();
@@ -337,36 +389,6 @@ test("selectAll selects the letters of the page", async () => {
   const editor = await open(value("abc"));
   editor.handle.selectAll();
   expect(String(window.getSelection())).toContain("abc");
-});
-
-test("the page's <p> margins go while an editor is mounted, but not those a shadow root kept (PB-Q-text-08)", async () => {
-  mount(() => (
-    <>
-      <p id="page">page</p>
-      <OrDivider />
-      <InputCheckbox label="a" error="wrong" />
-      <StepNav label="b" />
-      <PreviewBody />
-      <FileInput onChange={() => {}} />
-      <WysiwygOutputRenderer valueAsString={value("shown")} themeId="Blank" />
-      <p id="marked" data-shadow="">marked</p>
-    </>
-  ));
-  const root = document.createElement("div");
-  root.id = "root";
-  document.body.appendChild(root);
-  void confirm({ message: "sure?" });
-  dialogLimit("one\ntwo");
-  flush();
-  const editor = await open(value("abc"));
-  const own = get("[contenteditable=true] p", HTMLParagraphElement);
-  const margin = (element: Element): string => getComputedStyle(element).marginTop;
-  const reached = (): Element[] => [...document.querySelectorAll("p")].filter((element) => margin(element) === "0px");
-  expect(document.querySelectorAll("p").length).toBeGreaterThanOrEqual(13);
-  expect(reached()).toEqual([get("#page", HTMLParagraphElement), own]);
-  editor.dispose();
-  flush();
-  expect(reached()).toEqual([]);
 });
 
 test("a box colour set after a cleared one is stored last, wherever the first one was", async () => {
@@ -389,11 +411,12 @@ test("a control after a blur changes nothing once Slate's element is gone", asyn
   expect(editor.changes).toEqual([]);
 });
 
-test("MC-text-050 controls with no selection are the defaults of H1", async () => {
+test("MC-text-050 controls with no selection are those of the first letters", async () => {
   const editor = await open(JSON.stringify({ version: "0.1.0", content: [{ align: "Right", children: [{ text: "abc", element: "P2", weight: 700, italic: true }] }] }));
   Transforms.insertText(editor.backbone.editor, "d", { at: { path: [0, 0], offset: 3 } });
   await settle();
   expect(editor.backbone.editor.selection).toBeNull();
+  const { fontSize } = themeConfig("Blank").textEditor.p2;
   // Every key of the report (wysiwyg-base.ts:274-302), so that one left out or added shows.
-  expect(editor.reports.at(-1)).toEqual({ element: "H1", font: "'Alef-bold'", color: "#272727", weight: 400, align: "Left", fontSize: 120, italic: false, underline: false, highlightColor: null, boxColor: null });
+  expect(editor.reports.at(-1)).toEqual({ element: "P2", font: "'Alef-Regular'", color: "#272727", weight: 700, align: "Right", fontSize, italic: true, underline: false, highlightColor: null, boxColor: null });
 });

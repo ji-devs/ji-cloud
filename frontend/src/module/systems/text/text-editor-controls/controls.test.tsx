@@ -6,7 +6,7 @@ import { textEditorFontMenu } from "../../../../lib/themes";
 import { click, get, mount, mouseDown, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { clearWysiwygRef, createTextEditor, setWysiwygRef, type TextEditorCallbacks } from "../state";
 import { fontToCss, INITIAL_CONTROLS, type ControlsChange, type ControlsState } from "../types";
-import { parseFontSize, TextEditorControlsPanel } from "./controls";
+import { TextEditorControlsPanel } from "./controls";
 
 beforeEach(stubBrowser);
 afterEach(() => {
@@ -85,29 +85,41 @@ test("the weight menu, and a saved weight it does not have", () => {
   expect(shown()).toBe("Custom");
 });
 
-test("the size counts by one between 0 and 300, and past 255 it is 24 (PB-Q-text-10)", () => {
+test("the size counts by one between 1 and 300", () => {
   const { changes, edit } = open();
   const step = (sign: string): void => click([...document.querySelectorAll<HTMLElement>('[data-testid="text.fontSize"] button')].find((element) => element.textContent === sign) ?? document.body);
+  const label = (): string | null => get('[data-testid="text.fontSize"] label', HTMLElement).textContent;
   const last = () => changes.at(-1);
+  const select = get('[data-testid="text.fontSize"] select', HTMLSelectElement);
+  expect([label(), select.selectedIndex], "no text is edited").toEqual(["", -1]);
   edit({ fontSize: 255 });
   step("+");
-  expect(last()).toEqual({ key: "fontSize", value: 24 });
-  expect(get('[data-testid="text.fontSize"] label', HTMLElement).textContent).toBe("256");
+  expect(last()).toEqual({ key: "fontSize", value: 256 });
+  expect(label()).toBe("256");
+  edit({ fontSize: 300 });
+  step("+");
   edit({ fontSize: 1 });
   step("-");
-  expect(last()).toEqual({ key: "fontSize", value: 0 });
-  step("-");
-  expect(changes).toHaveLength(2);
-  const select = get('[data-testid="text.fontSize"] select', HTMLSelectElement);
+  expect(changes).toHaveLength(1);
   expect(select.options).toHaveLength(16);
+  expect(select.selectedIndex, "1 is not in the list").toBe(-1);
+  edit({ fontSize: 40 });
+  expect(select.value).toBe("40");
   select.value = "120";
   select.dispatchEvent(new Event("input", { bubbles: true }));
   flush();
   expect(last()).toEqual({ key: "fontSize", value: 120 });
 });
 
-test("a size is a u8 or 24", () => {
-  expect(["0", "255", "+7", "256", "-1", "1.5", "", "NaN"].map(parseFontSize)).toEqual([0, 255, 7, 24, 24, 24, 24, 24]);
+test("without a text being edited the toolbar shows no values", () => {
+  const { editor, edit } = open();
+  const shown = (): (string | undefined)[] => ["font", "weight"].map((name) => get(`[data-testid="text.${name}"]`, HTMLElement).dataset["value"]);
+  expect([...shown(), ...active()]).toEqual(["", ""]);
+  edit();
+  expect(shown()).toEqual(["Roboto Slab - Regular", "Regular"]);
+  clearWysiwygRef(editor);
+  flush();
+  expect([...shown(), ...active()]).toEqual(["", ""]);
 });
 
 test("the three colours share one picker, which a mousedown outside closes", () => {
@@ -123,6 +135,12 @@ test("the three colours share one picker, which a mousedown outside closes", () 
     expect(changes.at(-1)).toEqual({ key, value: item.dataset["color"] });
     expect(colors.hasAttribute("data-open")).toBe(true);
   }
+  edit({ boxColor: "#FF0000FF" });
+  press("box-color");
+  click(get('[data-testid="colorSelect.remove"]', HTMLElement));
+  expect(changes.at(-1)).toEqual({ key: "boxColor", value: undefined });
+  press("color");
+  expect(document.querySelector('[data-testid="colorSelect.remove"]'), "a text always has a colour").toBeNull();
   mouseDown(document.body);
   expect(editor.colorState.selectFor.get()).toBeNull();
   expect(colors.hasAttribute("data-open")).toBe(false);

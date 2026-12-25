@@ -51,13 +51,12 @@ test("the toggles go by the reported controls, and do nothing without an editor"
   ]);
 });
 
-test("the picker opens on the colour of its control; a saved colour that is not hexadecimal crashes", () => {
+test("the picker opens on the colour of its control", () => {
   const editor = create();
-  editor.controls.set({ ...INITIAL_CONTROLS, color: "#FF0000FF", highlightColor: "red" });
+  editor.controls.set({ ...INITIAL_CONTROLS, color: "#FF0000FF" });
   openColorSelect(editor, "text");
   expect(editor.colorState.selectFor.get()).toBe("text");
   expect(editor.colorState.picker.value.get()).toMatchObject({ r: 255, g: 0, b: 0, a: 255 });
   openColorSelect(editor, "box");
   expect(editor.colorState.picker.value.get()).toBeNull();
-  expect(() => openColorSelect(editor, "highlight")).toThrow();
 });

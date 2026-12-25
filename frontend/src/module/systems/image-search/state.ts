@@ -66,7 +66,7 @@ export interface PremiumableImage {
   readonly isPremium: boolean;
 }
 
-/** Which source is searched, with its results. A new object is a new search: the view builds its filters anew. */
+/** Which source is searched, with its results. A new object is a new search. */
 export type SearchMode =
   | { readonly kind: "Sticker"; readonly images: Mutable<readonly PremiumableImage[]> }
   | { readonly kind: "Web"; readonly images: Mutable<readonly WebImageSearchItem[]> }
@@ -110,8 +110,7 @@ export interface ImageSearchState {
   readonly generate: ImageGenerateState | null;
   user: UserProfile | null;
   nextPage: NextPage;
-  /** Whether the state has an owner: its view while that is on the page, or a keepAlive caller. And the running task of each loader that keeps the state alive without it (actions.ts). */
-  mounted: boolean;
+  /** The running task of each loader that keeps the state alive without its view (actions.ts). */
   readonly holders: Map<AsyncLoader, symbol>;
 }
 
@@ -136,7 +135,6 @@ export function createImageSearch(options: Partial<ImageSearchOptions>, callback
     generate: allOptions.kind === "Overlay" ? null : createImageGenerate(allOptions.kind === "Background"),
     user: null,
     nextPage: { page: 0 },
-    mounted: allOptions.keepAlive,
     holders: new Map(),
   };
   loadStyles(state);

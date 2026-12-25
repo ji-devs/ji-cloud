@@ -15,13 +15,11 @@ export interface ImageSearchUploadProps {
 }
 
 export function ImageSearchUpload(props: ImageSearchUploadProps): JSX.Element {
-  // Legacy behavior: the input keeps its value, so choosing the same file again uploads nothing
-  // (frontend/elements/src/module/_common/edit/widgets/image-search/image-search-upload.ts:28-38,
-  // PB-T070-image-upload-same-file).
   const onInput = (event: InputEvent & { currentTarget: HTMLInputElement }): void => {
     const file = event.currentTarget.files?.[0];
     if (file === undefined) return;
-    console.log(file);
+    // So that the same file can be chosen again.
+    event.currentTarget.value = "";
     props.onFile?.(file);
   };
   const root = hostAttrs("ImageSearchUpload", undefined, () => props.host);
@@ -30,7 +28,7 @@ export function ImageSearchUpload(props: ImageSearchUploadProps): JSX.Element {
       <label class={styles["label"]} data-testid="imageSearch.upload">
         <ImgUi path="module/_common/edit/widgets/sidebar/image-select/upload-icon.svg" />
         <span>{props.label ?? ""}</span>
-        <input class={styles["input"]} onInput={onInput} type="file" form="" data-shadow="" data-testid="imageSearch.uploadInput" />
+        <input class={styles["input"]} onInput={onInput} type="file" accept="image/*" form="" data-shadow="" data-testid="imageSearch.uploadInput" />
       </label>
     </span>
   );

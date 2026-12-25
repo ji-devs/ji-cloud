@@ -3,7 +3,8 @@
 @layer host {
   .host {
     display: inline-grid;
-    grid-template-columns: 24px auto;
+    /* Not `auto`: a column whose content scrolls may shrink to nothing. */
+    grid-template-columns: 24px max-content;
   }
 }
 
@@ -25,4 +26,8 @@
   border-radius: 8px;
   padding: 14px 16px;
   background-color: var(--white);
+  /* In a low window the last lines must stay within reach. */
+  max-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
 }
