@@ -4,15 +4,17 @@
 import type { Image, Result } from "../../../../contract/index";
 import { rethrowIfCrash } from "../../../../lib/crash";
 import { createMutable } from "../../../../lib/mutable";
-import { libraryPictures, uploadPicture } from "../../kidzone/api";
-import { change, holdStudio, type Studio } from "../state";
+import { libraryPictures, uploadPicture, type Refusal } from "../../kidzone/api";
+import { spawn } from "../../kidzone/spawn";
+import { change, type Studio } from "../state";
 import { shrink } from "./shrink";
-import { createPicker, type Found, type Picker } from "./state";
+import { createPicker, type Found, type Picker, type Search } from "./state";
 
-// Legacy behavior: a student who was signed out is told this as well
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/pictures.rs:25, PB-Q-kids-studio-08).
 const STR_FAILED = "That didn’t work. Check the internet and try again.";
+const STR_SIGNED_OUT = "You were signed out. Tell your teacher.";
 const STR_NOT_A_PICTURE = "That one can’t be used. Try another picture.";
+
+const failureText = (refusal: Refusal): string => (refusal === "Wrong" ? STR_SIGNED_OUT : STR_FAILED);
 
 /** Opens the window over the studio, looking for `words`. */
 export function openPicker(studio: Studio, words: string, choose: (image: Image) => void): void {
@@ -21,21 +23,21 @@ export function openPicker(studio: Studio, words: string, choose: (image: Image)
   studio.window.set({ type: "Picture", picker });
 }
 
-// Legacy behavior: the answer is dropped when the words were changed meanwhile, and the search goes on for ever
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/pictures.rs:67, PB-Q-kids-studio-04).
 export function searchPictures(picker: Picker): void {
   const words = picker.words.get();
-  picker.search.set({ type: "Looking" });
+  const looking: Search = { type: "Looking" };
+  picker.search.set(looking);
   picker.nextPage.set(null);
   picker.error.set(null);
   void libraryPictures(words, 0).then((answer) => {
-    if (words !== picker.words.get()) return;
+    // Something else was looked for meanwhile
+    if (picker.search.get() !== looking) return;
     if (answer.ok) {
       const { pictures, pages } = answer.value;
       picker.nextPage.set(pages > 1 ? 1 : null);
       picker.search.set({ type: "Done", found: { words, pictures: createMutable<readonly Image[]>(pictures) } });
     } else {
-      picker.error.set(STR_FAILED);
+      picker.error.set(failureText(answer.error));
       picker.search.set({ type: "Failed" });
     }
   });
@@ -55,7 +57,7 @@ export function showMore(picker: Picker, found: Found): void {
       found.pictures.set([...found.pictures.get(), ...pictures]);
       picker.nextPage.set(page + 1 < pages ? page + 1 : null);
     } else {
-      picker.error.set(STR_FAILED);
+      picker.error.set(failureText(answer.error));
       picker.nextPage.set(page);
     }
   });
@@ -68,7 +70,7 @@ export function takeFile(picker: Picker, studio: Studio, file: File): void {
     if (picture === undefined) return { ok: false, error: STR_NOT_A_PICTURE };
     const answer = await uploadPicture(picture);
     if (answer.ok) return answer;
-    return { ok: false, error: answer.error === "NotUsable" ? STR_NOT_A_PICTURE : STR_FAILED };
+    return { ok: false, error: answer.error === "NotUsable" ? STR_NOT_A_PICTURE : failureText(answer.error) };
   });
 }
 
@@ -84,7 +86,7 @@ async function shrunk(file: File): Promise<Blob | undefined> {
 function bringIn(picker: Picker, studio: Studio, bring: () => Promise<Result<Image, string>>): void {
   if (picker.busy.replace(true)) return;
   picker.error.set(null);
-  void holdStudio(studio, async () => {
+  spawn(async () => {
     const picture = await bring();
     if (picture.ok) takePicture(picker, studio, picture.value);
     else picker.error.set(picture.error);
@@ -92,9 +94,10 @@ function bringIn(picker: Picker, studio: Studio, bring: () => Promise<Result<Ima
   });
 }
 
-// Legacy behavior: a picture that arrives after the window was closed is used all the same, and closes the window that
-// is open then (frontend/apps/crates/entry/kids/src/kidzone/studio/pictures.rs:133, PB-Q-kids-studio-05).
+/** Not after its window was closed, as with a picture that arrives late. */
 export function takePicture(picker: Picker, studio: Studio, image: Image): void {
+  const window = studio.window.get();
+  if (window?.type !== "Picture" || window.picker !== picker) return;
   picker.choose(image);
   change(studio);
   studio.window.set(null);

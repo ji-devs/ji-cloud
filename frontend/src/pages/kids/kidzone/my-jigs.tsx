@@ -125,7 +125,7 @@ function MyJig(props: HomeScreenProps & { readonly jig: StudentJigSummary }): JS
       <Show when={familyToken} keyed>
         {(token) =>
           button(STR_GET_LINK, false, () => {
-            home.copied.setNeq(false);
+            home.copied.setNeq(null);
             home.window.set({ kind: "Link", token });
           })
         }

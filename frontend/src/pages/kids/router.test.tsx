@@ -79,14 +79,16 @@ it.each([
 
 it.each([
   ["/kids/000123", 123],
-  ["/kids/+12", 12],
-  ["/kids/-5", -5],
+  ["/kids/+12", undefined],
+  ["/kids/-5", undefined],
   ["/kids/abc", undefined],
+  ["/kids/0000000123", undefined],
   ["/kids/99999999999", undefined],
   ["/kids/%31%32", 12],
-])("submits the code of %s as it is written (PB-Q-kids-08)", async (url, code) => {
+])("submits the code of %s, or says that it is wrong", async (url, code) => {
   await open(url);
-  expect(sent()).toEqual(code === undefined ? [SESSION] : [`POST /v1/kids/code {"code":${code}}`, `${PLAY_CODE} {"code":${code}}`]);
+  expect(sent()).toEqual(code === undefined ? [] : [`POST /v1/kids/code {"code":${code}}`, `${PLAY_CODE} {"code":${code}}`]);
+  expect(padError()).toBe(WRONG);
 });
 
 it("says that /kids/a/b is no page", async () => {
@@ -115,15 +117,39 @@ it("asks for a name when the code keeps scores, and gives it to the player in th
   expect(frame()).toMatch(/&sig=abc#players_name=Dana%20Levi%20%26%20co$/);
 });
 
-it("takes a name of spaces (PB-Q-kids-11), and replaces half an emoji in the field too", async () => {
+it("starts with Enter, and takes no name of spaces nor half an emoji", async () => {
   api.replies = { [PLAY_CODE]: [200, PLAY] };
   await open("/kids/123456");
   type(input(), "a\ud83d");
   expect(input().value).toBe("a\ufffd");
   type(input(), "  ");
-  play().click();
+  expect(play().disabled).toBe(true);
+  input().form?.requestSubmit();
   flush();
-  expect(frame()).toMatch(/#players_name=%20%20$/);
+  expect(queryAll("iframe")).toHaveLength(0);
+  type(input(), " Dana ");
+  input().form?.requestSubmit();
+  flush();
+  expect(frame()).toMatch(/#players_name=Dana$/);
+});
+
+it("goes back from the name to the code screen, without the code in the address", async () => {
+  api.replies = { [PLAY_CODE]: [200, PLAY] };
+  await open("/kids/123456");
+  press("Different code");
+  await settle();
+  expect(textOf("h1")).toBe("Type in the code your teacher gave you");
+  expect(window.location.pathname).toBe("/kids");
+});
+
+it("says that it could not ask who is signed in, and asks again", async () => {
+  api.replies = { [SESSION]: new TypeError("offline") };
+  await open("/kids");
+  expect(textOf("h1")).toBe("That didn’t work");
+  api.replies = signedIn();
+  press("Try again");
+  await settle();
+  expect(textOf("h1")).toBe("Hi Noa");
 });
 
 it("a new URL is a new page, which submits its own code", async () => {
@@ -137,7 +163,7 @@ it("a new URL is a new page, which submits its own code", async () => {
   expect(textOf("h1")).toBe("Welcome!");
 });
 
-it("signs in with the card of the address before anything else, once (PB-Q-kids-kidzone-07)", async () => {
+it("signs in with the card of the address before anything else, once", async () => {
   const { "GET /v1/kids/session": _session, ...home } = signedIn();
   api.replies = { ...home, "POST /v1/kids/session/card": [201, NOA] };
   await open("/kids/123456", "tok-1");
@@ -147,6 +173,16 @@ it("signs in with the card of the address before anything else, once (PB-Q-kids-
   flush();
   await settle();
   expect(sent().at(-1)).toBe(SESSION);
+});
+
+it("signs in with a card address that is opened while KidZone shows", async () => {
+  api.replies = { "POST /v1/kids/session/card": [201, NOA] };
+  await open("/kids");
+  goToUrl("/kids#card=tok-2");
+  flush();
+  await settle();
+  expect(sent()).toContain('POST /v1/kids/session/card {"token":"tok-2"}');
+  expect(window.location.hash).toBe("");
 });
 
 it("says that a card no longer works", async () => {

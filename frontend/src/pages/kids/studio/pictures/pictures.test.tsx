@@ -17,6 +17,7 @@ beforeEach(() => {
 });
 afterEach(closeStudios);
 
+const SIGNED_OUT = "You were signed out. Tell your teacher.";
 const FAILED = "That didn’t work. Check the internet and try again.";
 const NOT_USABLE = "That one can’t be used. Try another picture.";
 const requests = (): string[] => api.sent.map(({ to }) => to);
@@ -60,11 +61,14 @@ it("looks in Jigzi's library, and takes a picture from it without a request", as
   expect(requests()).toEqual(["GET /v1/kids/pictures/library?q=&page=0", "GET /v1/kids/pictures/library?q=cat&page=0"]);
 });
 
-it.each([401, 501])("says that a search failed (%i, PB-Q-kids-studio-08)", async (status) => {
+it.each([
+  [401, SIGNED_OUT],
+  [501, FAILED],
+])("says that a search failed (%i)", async (status, message) => {
   api.replies["GET /v1/kids/pictures/library?q=&page=0"] = [status, {}];
   openPoster();
   await settle();
-  expect(alert()).toBe(FAILED);
+  expect(alert()).toBe(message);
   expect([isLooking(), note(), document.querySelector('[data-slot="found"]')]).toEqual([false, undefined, null]);
 });
 
@@ -130,19 +134,18 @@ describe("more pictures", () => {
   });
 });
 
-it("drops an answer for words that were changed, and looks for ever (PB-Q-kids-studio-04)", async () => {
+it("shows what was looked for, also when the words were changed since", async () => {
   openPoster();
   type(search(), "ca");
   await settle();
-  expect(isLooking()).toBe(true);
-  expect(hasButton("Picture 1")).toBe(false);
+  expect([isLooking(), hasButton("Picture 2")]).toEqual([false, true]);
   api.replies["GET /v1/kids/pictures/library?q=ca&page=0"] = [200, { pictures: [PICTURE_2], pages: 1 }];
   submit();
   await settle();
-  expect(hasButton("Picture 1")).toBe(true);
+  expect([hasButton("Picture 1"), hasButton("Picture 2")]).toEqual([true, false]);
 });
 
-it("closes on cancel, without a call to close (PB-Q-kids-studio-23)", async () => {
+it("closes on cancel, which gives the focus back", async () => {
   const close = vi.spyOn(HTMLDialogElement.prototype, "close");
   openPoster();
   await settle();
@@ -152,7 +155,7 @@ it("closes on cancel, without a call to close (PB-Q-kids-studio-23)", async () =
   press("Choose a picture");
   press("Close");
   expect(document.querySelector("dialog")).toBeNull();
-  expect(close).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledTimes(2);
 });
 
 /** A device's picture of this size, or none that can be read. */
@@ -194,7 +197,7 @@ it.each([
   expect(shown()).toContain(PICTURE_2.id);
 });
 
-it("uses a picture that comes after the window was closed, and closes the next one (PB-Q-kids-studio-05)", async () => {
+it("does not use a picture that comes after the window was closed", async () => {
   stubPicture([200, 100]);
   let answer: (value: unknown) => void = () => undefined;
   mocks.upload.mockReturnValue(new Promise((resolve) => (answer = resolve)));
@@ -208,8 +211,8 @@ it("uses a picture that comes after the window was closed, and closes the next o
   expect(find("h2").textContent).toBe("Save your JIG?");
   answer({ ok: true, value: PICTURE_2 });
   await settle();
-  expect(document.querySelector("dialog")).toBeNull();
-  expect(shown()).toContain(PICTURE_2.id);
+  expect(find("h2").textContent).toBe("Save your JIG?");
+  expect([studio.changed.get(), hasButton("Choose a picture")]).toEqual([false, true]);
 });
 
 it("refuses a file that is not a picture, without a request", async () => {
@@ -224,7 +227,7 @@ it("refuses a file that is not a picture, without a request", async () => {
 it.each([
   ["NotUsable", NOT_USABLE],
   ["Failed", FAILED],
-  ["Wrong", FAILED],
+  ["Wrong", SIGNED_OUT],
 ] as const)("says when the server refuses the picture (%s)", async (error, words) => {
   stubPicture([200, 100]);
   mocks.upload.mockResolvedValue({ ok: false, error } satisfies Result<Picture, Refusal>);

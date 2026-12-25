@@ -4,6 +4,7 @@
 // Consumers: the screens of pages/kids/kidzone, home-actions. Cases: kidzone.test.tsx.
 import type { StudentAtDoor, StudentMe } from "../../../contract/index";
 import { createMutable } from "../../../lib/mutable";
+import { replaceAddress } from "../../../lib/routes";
 import { getLocalStorage } from "../../../lib/storage";
 import { enterCode, getMe, signIn, signInWithCard, signOut as sendSignOut, type Refusal } from "./api";
 import { openPlayCode } from "../play-code/state";
@@ -38,17 +39,15 @@ const SIGN_OUT_PENDING = "kids-sign-out-pending";
 export function start(zone: KidZone, code: string | null, card: string | null): void {
   spawn(async () => {
     if (card !== null) return enterWithCard(zone, card);
-    const number = code === null ? undefined : parseCode(code);
-    return number === undefined ? showStart(zone) : enter(zone, number);
+    if (code === null) return showStart(zone);
+    const number = parseCode(code);
+    if (number !== undefined) return enter(zone, number);
+    show(zone, { kind: "Code" });
+    refuse(zone, "Wrong", STR_WRONG_CODE);
   });
 }
 
-/**
- * The student's page, or the code screen when nobody is signed in.
- *
- * Legacy behavior: a failed request is taken as nobody
- * (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:67-72, PB-Q-kids-kidzone-10).
- */
+/** The student's page, or the code screen when nobody is signed in. */
 async function showStart(zone: KidZone): Promise<void> {
   if (isSignOutPending() && !(await finishSignOut())) {
     show(zone, { kind: "Code" });
@@ -56,11 +55,12 @@ async function showStart(zone: KidZone): Promise<void> {
   }
   const me = await getMe();
   if (me.ok && me.value !== null) showHome(zone, me.value);
-  else show(zone, { kind: "Code" });
+  else show(zone, { kind: me.ok || me.error === "Wrong" ? "Code" : "Failed" });
 }
 
-/** After a JIG is closed. */
+/** After a JIG is closed. Its code leaves the address, or a reload would start it again. */
 export function resume(zone: KidZone): void {
+  replaceAddress({ Kids: { StudentCode: null } });
   show(zone, { kind: "Loading" });
   spawn(() => showStart(zone));
 }
@@ -160,10 +160,6 @@ export function clear(zone: KidZone): void {
   zone.error.set(null);
 }
 
-/**
- * Legacy behavior: a crash on the way leaves the pad off
- * (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:166-185, PB-Q-kids-kidzone-01 to -03).
- */
 function submit(zone: KidZone): void {
   const typed = zone.typed.get();
   const screen = zone.screen.get();
@@ -171,8 +167,14 @@ function submit(zone: KidZone): void {
   spawn(async () => {
     if (screen.kind === "Password") {
       const me = await signIn(screen.door.code, screen.student.id, typed);
-      if (me.ok) showHome(zone, me.value);
-      else refuse(zone, me.error, STR_WRONG_PASSWORD);
+      // They went back meanwhile: nobody is signed in then, and there is nothing to say.
+      if (zone.screen.get() === screen) {
+        if (me.ok) showHome(zone, me.value);
+        else refuse(zone, me.error, STR_WRONG_PASSWORD);
+      } else if (me.ok) {
+        setSignOutPending(true);
+        await finishSignOut();
+      }
     } else if (screen.kind === "Home") {
       await enterJigCode(zone, screen.home, Number(typed));
     } else {
@@ -210,12 +212,17 @@ async function enter(zone: KidZone, code: number): Promise<void> {
   }
   // Play codes keep working even when the network has to wait before trying class codes.
   const play = await openPlayCode(code);
-  if (play !== null) {
-    show(zone, { kind: "Play", play });
+  if (play.ok) {
+    show(zone, { kind: "Play", play: play.value });
     return;
   }
-  show(zone, { kind: "Code" });
-  refuse(zone, answer.ok ? "Wrong" : answer.error, STR_WRONG_CODE);
+  showCode(zone);
+  refuse(zone, answer.ok || answer.error === "Wrong" ? play.error : answer.error, STR_WRONG_CODE);
+}
+
+/** One that is there already stays, and the focus in it. */
+function showCode(zone: KidZone): void {
+  if (zone.screen.get().kind !== "Code") show(zone, { kind: "Code" });
 }
 
 async function enterWithCard(zone: KidZone, token: string): Promise<void> {
@@ -224,7 +231,7 @@ async function enterWithCard(zone: KidZone, token: string): Promise<void> {
     showHome(zone, me.value);
     return;
   }
-  show(zone, { kind: "Code" });
+  showCode(zone);
   refuse(zone, me.error, STR_WRONG_CARD);
 }
 
@@ -283,14 +290,8 @@ export function withError(zone: KidZone, words: string): string {
   return error === null ? words : `${error} ${words}`;
 }
 
-/**
- * The page left KidZone, and with it everything that nothing else holds.
- *
- * Legacy behavior: an open scanner and an open studio hold KidZone, and KidZone them. The camera then stays on, and the
- * screen nobody sees signs the student out after an hour
- * (frontend/apps/crates/entry/kids/src/kidzone/actions.rs:235-249, PB-Q-kids-kidzone-21).
- * A recording that runs in the open studio goes on in the same way, and the microphone stays on (studio/state.ts).
- */
+/** The page left KidZone: the camera goes off, and nobody looks at the time any more. */
 export function leave(zone: KidZone): void {
-  zone.isGone = zone.scanner.get() === null && zone.screen.get().kind !== "Studio";
+  zone.isGone = true;
+  closeScanner(zone);
 }

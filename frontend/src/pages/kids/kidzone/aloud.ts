@@ -4,24 +4,17 @@
 // used, so the button is not there on a device without its own.
 // Owns: speak, stopSpeech, canSpeak. Consumers: speaker, listen-button, swap, pages/kids/studio.
 // Cases: aloud.test.tsx.
-//
-// Legacy behavior: a browser that cannot speak has no window.speechSynthesis at all, which is not looked at: the calls
-// below throw a TypeError there (frontend/apps/crates/entry/kids/src/kidzone/aloud.rs:19-22, PB-Q-kids-kidzone-19).
 import { rethrowIfCrash } from "../../../lib/crash";
 import { trim } from "../../../lib/trim";
 
+/** null in a browser that cannot speak. */
 function speech(): SpeechSynthesis | null {
   try {
-    return window.speechSynthesis;
+    return "speechSynthesis" in window ? (window.speechSynthesis ?? null) : null;
   } catch (error) {
     rethrowIfCrash(error);
     return null;
   }
-}
-
-/** Whether stopSpeech throws. */
-export function isSpeechMissing(): boolean {
-  return speech() === undefined;
 }
 
 export function stopSpeech(): void {

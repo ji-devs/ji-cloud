@@ -48,7 +48,7 @@ export function Scene(props: SceneProps): JSX.Element {
           ) : (
             <div>
               <div class={styles["scene"]} data-slot="scene">
-                <ImgUi path="theme/jigzi/bg.jpg" />
+                <ImgUi path="theme/jigzi/bg.jpg" draggable={false} />
                 <img alt="" draggable="false" src={moduleImageUrl(image.lib, image.kind, "Resized", image.id)} />
                 {props.onTap !== undefined && <Taps limits={props.limits} onTap={props.onTap} />}
                 {props.things()}

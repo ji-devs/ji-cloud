@@ -25,6 +25,13 @@ const RADIUS: Point = [0.06, (0.06 * 16) / 9];
 /** Keeps a round area inside the picture */
 export const AREA_LIMITS: Limits = { min: RADIUS, max: [1 - RADIUS[0], 1 - RADIUS[1]] };
 
+/** The first place of a row along the picture, from `first` in steps of `step`, that nothing lies on yet. */
+export function freePoint(taken: readonly Point[], first: Point, step: number): Point {
+  let point = first;
+  while (taken.some(([x, y]) => Math.abs(x - point[0]) < step / 2 && Math.abs(y - point[1]) < step / 2)) point = [point[0] + step, point[1]];
+  return point;
+}
+
 /** A round area to tap or to drop something on. */
 export function area([x, y]: Point, kind: TraceKind): Trace {
   return {

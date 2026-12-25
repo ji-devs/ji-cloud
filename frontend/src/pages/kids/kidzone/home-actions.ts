@@ -19,7 +19,7 @@ export function loadGiven(zone: KidZone, home: Home): void {
   home.given.set(null);
   spawn(async () => {
     const jigs = await givenJigs();
-    if (!jigs.ok && jigs.error === "Wrong") showSignedOut(zone);
+    if (!jigs.ok && jigs.error === "Wrong") showSignedOut(zone, home);
     else home.given.set(jigs);
   });
 }
@@ -27,18 +27,15 @@ export function loadGiven(zone: KidZone, home: Home): void {
 export function loadMade(zone: KidZone, home: Home): void {
   spawn(async () => {
     const made = await myJigs();
-    if (!made.ok && made.error === "Wrong") showSignedOut(zone);
+    if (!made.ok && made.error === "Wrong") showSignedOut(zone, home);
     else home.made.set(made);
   });
 }
 
-/**
- * The session ended: an hour without a tap, a new password, or an archived class.
- *
- * Legacy behavior: whatever is on the screen by then goes
- * (frontend/apps/crates/entry/kids/src/kidzone/home.rs:154-159, PB-Q-kids-kidzone-06).
- */
-function showSignedOut(zone: KidZone): void {
+/** The session ended: an hour without a tap, a new password, or an archived class. Nothing to say once the page is another. */
+function showSignedOut(zone: KidZone, home: Home): void {
+  const screen = zone.screen.get();
+  if (screen.kind !== "Home" || screen.home !== home) return;
   show(zone, { kind: "Code" });
   zone.error.set(STR_SIGN_IN_AGAIN);
 }
@@ -51,7 +48,7 @@ function withJig<T>(zone: KidZone, home: Home, job: () => Promise<Result<T, Refu
     zone.busy.set(false);
     if (result.ok) {
       then(result.value);
-    } else if (result.error === "Wrong") {
+    } else if (result.error === "Wrong" || result.error === "Gone") {
       // Signed out, or deleted a moment ago. Loading the list again finds out which.
       home.window.set(null);
       loadMade(zone, home);
@@ -65,8 +62,13 @@ export function playMine(zone: KidZone, home: Home, id: JigId): void {
   withJig(zone, home, () => playJig(id), (play) => home.window.set({ kind: "Play", id, play }));
 }
 
+function titlesOfOthers(home: Home, id: JigId): string[] {
+  const made = home.made.get();
+  return made?.ok === true ? made.value.jigs.filter((jig) => jig.id !== id).map(({ title }) => title) : [];
+}
+
 export function changeMine(zone: KidZone, home: Home, id: JigId): void {
-  withJig(zone, home, () => getJig(id), (jig) => show(zone, { kind: "Studio", studio: openStudio(exitsOf(zone), home.me.ageRange, jig) }));
+  withJig(zone, home, () => getJig(id), (jig) => show(zone, { kind: "Studio", studio: openStudio(exitsOf(zone), home.me.ageRange, jig, titlesOfOthers(home, id)) }));
 }
 
 export function showTeacher(zone: KidZone, home: Home, id: JigId): void {
@@ -88,43 +90,47 @@ export function makeNew(zone: KidZone, home: Home, made: StudentJigListResponse)
   else home.window.set({ kind: "AskTeacher" });
 }
 
+const hasInstructions = (jig: StudentGivenJig): boolean => jig.instructions !== "" || jig.instructionsAudio !== null;
+
 /** Shows the instructions first, if there are any. */
 export function openGiven(zone: KidZone, home: Home, jig: StudentGivenJig): void {
-  if (jig.instructions === "" && jig.instructionsAudio === null) startGiven(zone, home, jig.id);
-  else home.window.set({ kind: "Instructions", jig });
+  if (hasInstructions(jig)) home.window.set({ kind: "Instructions", jig });
+  else startGiven(zone, home, jig.id);
 }
 
 export function startGiven(zone: KidZone, home: Home, id: GivenJigId): void {
   if (zone.busy.replace(true)) return;
   spawn(async () => {
-    const play = await playGiven(id);
-    if (play.ok) {
-      show(zone, { kind: "Play", play: createPlayCode(play.value, false) });
-    } else {
-      home.window.set(null);
-      // Signed out, or taken back a moment ago. Loading the page again finds out which.
-      if (play.error === "Wrong") loadGiven(zone, home);
-      else home.given.set(play);
-    }
+    await playNow(zone, home, id);
     zone.busy.set(false);
   });
 }
 
-/**
- * "I have a JIG code". One from the teacher counts as played, so it opens as if it was tapped.
- *
- * Legacy behavior: the pad is on again while that JIG is still on its way
- * (frontend/apps/crates/entry/kids/src/kidzone/home.rs:198-202, PB-Q-kids-kidzone-09).
- */
+async function playNow(zone: KidZone, home: Home, id: GivenJigId): Promise<void> {
+  const play = await playGiven(id);
+  if (play.ok) {
+    show(zone, { kind: "Play", play: createPlayCode(play.value, false) });
+    return;
+  }
+  home.window.set(null);
+  // Signed out, or taken back a moment ago. Loading the page again finds out which.
+  if (play.error === "Wrong") loadGiven(zone, home);
+  else home.given.set(play);
+}
+
+/** "I have a JIG code". One from the teacher counts as played, so it opens as if it was tapped. */
 export async function enterJigCode(zone: KidZone, home: Home, code: number): Promise<void> {
   const given = home.given.get();
   const jig = given?.ok === true ? given.value.find((one) => one.code === code) : undefined;
   if (jig !== undefined) {
-    zone.busy.set(false);
-    openGiven(zone, home, jig);
+    if (hasInstructions(jig)) home.window.set({ kind: "Instructions", jig });
+    else await playNow(zone, home, jig.id);
     return;
   }
+  const window = home.window.get();
   const play = await openPlayCode(code);
-  if (play === null) refuse(zone, "Wrong", STR_WRONG_JIG_CODE);
-  else show(zone, { kind: "Play", play });
+  // The window was closed meanwhile.
+  if (home.window.get() !== window) return;
+  if (play.ok) show(zone, { kind: "Play", play: play.value });
+  else refuse(zone, play.error, STR_WRONG_JIG_CODE);
 }

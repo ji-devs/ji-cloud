@@ -16,7 +16,7 @@ import { identityTransform } from "../../../../lib/module-body/body";
 import { dragDropBodyExt } from "../../../../lib/module-body/drag-drop";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { EditorBase } from "../editor-base";
-import { area, pictureLayer, readPicture, type Limits, type Point } from "../scene/geometry";
+import { area, freePoint, pictureLayer, readPicture, type Limits, type Point } from "../scene/geometry";
 import { change, type Studio } from "../state";
 
 const STR_NEED = "Choose a picture and add at least 2 things.";
@@ -128,11 +128,9 @@ function savedDrag(body: Body | null): DragDropModuleData {
   return dragDropBodyExt.newWithModeAndTheme("SceneBuilder", "Jigzi");
 }
 
-// Legacy behavior: the place comes from the number of things, so after one is removed a new one can lie on another
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/drag.rs:108, PB-Q-kids-studio-11).
 export function addThing(editor: DragEditor, studio: Studio, image: Image): void {
   const things = editor.things.get();
-  const thing: Thing = { image, at: createMutable<Point>([0.17 + things.length * 0.13, 0.3]), scale: createMutable(0.5) };
+  const thing: Thing = { image, at: createMutable(freePoint(things.map(({ at }) => at.get()), [0.17, 0.3], 0.13)), scale: createMutable(0.5) };
   editor.chosen.set(thing);
   editor.things.set([...things, thing]);
   change(studio);

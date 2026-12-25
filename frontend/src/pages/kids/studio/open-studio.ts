@@ -27,19 +27,14 @@ export function createNewStudio(exits: StudioExits, age: ClassAgeRange, made: St
   });
 }
 
-/**
- * To go on with a JIG.
- *
- * Legacy behavior: it does not know the names of the other JIGs, so a JIG whose name is cleared can get the name of
- * another (frontend/apps/crates/entry/kids/src/kidzone/studio/mod.rs:137, PB-Q-kids-studio-10).
- */
-export function openStudio(exits: StudioExits, age: ClassAgeRange, jig: StudentJig): Studio {
+/** To go on with a JIG. `titles` are the names of the student's other JIGs. */
+export function openStudio(exits: StudioExits, age: ClassAgeRange, jig: StudentJig, titles: readonly string[] = []): Studio {
   const instructions = instructionsOf(jig.body);
   return createStudio({
     exits,
     age,
     modules: [],
-    titles: [],
+    titles,
     step: "Make",
     kind: jig.kind,
     id: jig.id,

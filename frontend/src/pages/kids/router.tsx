@@ -28,11 +28,10 @@ export function KidsRouter(props: KidsRouterProps): JSX.Element {
   const url = routerUrlSignal();
   // Boxed: every URL change mounts a new page, also when the route is the same.
   const page = routedMemo(() => ({ route: kidsRouteOf(routeFromUrl(url())) }));
-  // Legacy behavior: only the first KidZone gets the card, and a card address opened later in the same tab does nothing
-  // (frontend/apps/crates/entry/kids/src/router.rs:16-24, PB-Q-kids-kidzone-07).
   let { card } = props;
+  // Also the card of an address that was opened in a tab that shows KidZone already.
   const takeCard = (): string | null => {
-    const taken = card;
+    const taken = card ?? takeCardToken();
     card = null;
     return taken;
   };

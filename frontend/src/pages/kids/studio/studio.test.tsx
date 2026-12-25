@@ -93,6 +93,11 @@ it("keeps the cards between the four card activities, and drops them for another
   expect(queryAll('ol input[data-slot="box"]').map((box) => (box as HTMLInputElement).value)).toEqual(["cat", "dog", "", ""]);
   press("Back");
   chooseActivity("Tracing");
+  expect(headings()).toContain("Start again?");
+  press("Keep what I made");
+  expect(document.querySelector("dialog")).toBeNull();
+  chooseActivity("Tracing");
+  press("Start again");
   press("Back");
   chooseActivity("Flashcards");
   expect(button("Word and picture").getAttribute("aria-pressed")).toBe("true");
@@ -134,9 +139,9 @@ it("leaves without saving", () => {
   expect(requests()).toEqual([]);
 });
 
-it("says nothing when a save on step Choose fails (PB-Q-kids-studio-01)", async () => {
+it("says so when a save on step Choose fails", async () => {
   api.replies["POST /v1/kids/jigs"] = [500, {}];
-  const { resume, studio } = openNew();
+  const { resume } = openNew();
   chooseActivity("Matching");
   type(nameField(), "x");
   press("Back");
@@ -144,8 +149,7 @@ it("says nothing when a save on step Choose fails (PB-Q-kids-studio-01)", async 
   press("Save");
   await settle();
   expect(document.querySelector("dialog")).toBeNull();
-  expect(queryAll('[role="alert"]')).toEqual([]);
-  expect(studio.error.get()).toBe("That didn’t work. Check the internet and try again.");
+  expect(alertText()).toBe("That didn’t work. Check the internet and try again.");
   expect(resume).not.toHaveBeenCalled();
   press("My JIGs");
   expect(document.querySelector("dialog")).not.toBeNull();
@@ -182,7 +186,7 @@ it("gives a JIG without a name a numbered one, and cuts the spaces off a typed o
   expect(resume).toHaveBeenCalledTimes(2);
 });
 
-it("does not number the name of an opened JIG (PB-Q-kids-studio-10)", async () => {
+it("names an opened JIG like none of the others when its name is cleared", async () => {
   await reopened();
   type(nameField(), "");
   expect(nameField().placeholder).toBe("My Flashcards");
@@ -336,14 +340,14 @@ it("does not save again after only the showing failed", async () => {
   expect(resumeAfterShowing).toHaveBeenCalledOnce();
 });
 
-it("keeps a message of step Make on step Say, until a step back (PB-Q-kids-studio-06)", () => {
+it("takes a message of step Make away with the step", () => {
   openNew();
   chooseActivity("Tracing");
   for (const letter of ["א", "ב", "ג", "ד", "ה", "ו", "ז"]) press(letter);
   const full = "You can choose 6. Tap one again to take it out.";
   expect(alertText()).toBe(full);
   goToSay();
-  expect(alertText()).toBe(full);
+  expect(alertText()).toBe("");
   press("Back");
   expect(alertText()).toBe("");
 });
@@ -371,7 +375,7 @@ it("gives an example of what to tell people", () => {
   expect(find('[role="group"][aria-label^="Recording"]').getAttribute("aria-label")).toBe("Recording for what to do");
 });
 
-it("types Hebrew into the box that was used last (PB-Q-kids-studio-16)", () => {
+it("types Hebrew into the box that was used last, or the first one", () => {
   openNew();
   chooseActivity("Flashcards");
   openKeyboard();

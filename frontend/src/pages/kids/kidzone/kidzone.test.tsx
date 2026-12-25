@@ -58,7 +58,7 @@ it("gives every five students another ring, by their place in the class", async 
   expect(rings()).toEqual(["#fd7076"]);
 });
 
-it("searches from nine students, and keeps the search although the box is empty again (PB-Q-kids-kidzone-04)", async () => {
+it("searches from nine students, and keeps the search and its words", async () => {
   await openClass(NINE);
   type(search(), "  NOA ");
   expect(names()).toEqual(["Noa", "Noam"]);
@@ -68,7 +68,7 @@ it("searches from nine students, and keeps the search although the box is empty 
   queryAll("li button")[0]?.click();
   flush();
   press("That’s not me");
-  expect([search().value, names()]).toEqual(["", ["Dana"]]);
+  expect([search().value, names()]).toEqual(["dana", ["Dana"]]);
   type(search(), "");
   expect(names()).toEqual(NINE);
 });
@@ -142,7 +142,7 @@ it("takes keys and pasted digits, and drops what is too much", async () => {
   expect(requests(SIGN_IN)[0]).toMatchObject({ password: "1234" });
 });
 
-it("goes on with a password after its screen was left (PB-Q-kids-kidzone-14)", async () => {
+it("signs out again when the password screen was left meanwhile", async () => {
   await chooseAdam();
   let answer: (reply: readonly [number, unknown]) => void = () => undefined;
   api.replies[SIGN_IN] = new Promise((resolve) => {
@@ -152,12 +152,13 @@ it("goes on with a password after its screen was left (PB-Q-kids-kidzone-14)", a
   await settle();
   press("That’s not me");
   Object.assign(api.replies, signedIn());
+  api.replies[SIGN_OUT] = [204];
   answer([201, NOA]);
   await settle();
-  expect(textOf("h1")).toBe("Hi Noa");
+  expect([textOf("h1"), requests(SIGN_OUT).length]).toEqual(["Welcome!", 1]);
 });
 
-it("shows the session's end over whatever was typed by then (PB-Q-kids-kidzone-06)", async () => {
+it("shows the session's end once, not over what was typed since", async () => {
   api.replies = signedIn();
   api.replies["GET /v1/kids/given"] = [401, {}];
   let answer: (reply: readonly [number, unknown]) => void = () => undefined;
@@ -168,11 +169,9 @@ it("shows the session's end over whatever was typed by then (PB-Q-kids-kidzone-0
   expect(padError()).toBe("Time to sign in again. Type your code.");
   keys("1", "2");
   expect([boxes(), padError()]).toEqual(["12____", ""]);
-  find("h1").blur();
   answer([401, {}]);
   await settle();
-  expect([boxes(), padError()]).toEqual(["______", "Time to sign in again. Type your code."]);
-  expect(document.activeElement).toBe(find("h1"));
+  expect([boxes(), padError()]).toEqual(["12____", ""]);
 });
 
 it("signs out at once, and again before the next page when the first request failed", async () => {

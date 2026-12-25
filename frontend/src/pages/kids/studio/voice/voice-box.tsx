@@ -6,11 +6,11 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { onCapture } from "../../../../lib/listen";
 import { audioLibUrl } from "../../../../lib/path";
-import { emitted, routedMemo } from "../../../../lib/routed";
+import { emitted, routedMemo, routedOnCleanup } from "../../../../lib/routed";
 import { Icon } from "../../kidzone/icon";
 import styles from "../../kidzone/styles.module.css";
 import { isBusy, type Studio } from "../state";
-import { deleteRecording, failPlaying, SECONDS, startRecording, stopRecording } from "./actions";
+import { deleteRecording, failPlaying, play, SECONDS, startRecording, stopPlaying, stopRecording } from "./actions";
 import { isRecorded, type Doing, type Voice } from "./state";
 
 const STR_STOP = "Stop";
@@ -61,7 +61,7 @@ function buttons(voice: Voice, studio: Studio, doing: Doing, recorded: boolean):
     case "Playing":
       return (
         <>
-          <Choice icon="fa-solid fa-stop" label={STR_STOP} onClick={() => voice.doing.set("Nothing")} />
+          <Choice icon="fa-solid fa-stop" label={STR_STOP} onClick={() => stopPlaying(studio)} />
           <Player voice={voice} studio={studio} />
         </>
       );
@@ -74,7 +74,7 @@ function RecordedButtons(props: { voice: Voice; studio: Studio }): JSX.Element {
   const { voice, studio } = props;
   return (
     <>
-      <Choice icon="fa-solid fa-play" label={STR_LISTEN} onClick={() => voice.doing.set("Playing")} />
+      <Choice icon="fa-solid fa-play" label={STR_LISTEN} disabled={studio.recording.signal()} onClick={() => play(voice, studio)} />
       <RecordButton label={STR_RECORD_AGAIN} voice={voice} studio={studio} />
       {/* Young students can't write instead, so most of theirs are needed */}
       {(!studio.young || voice.optional) && (
@@ -96,25 +96,27 @@ function RecordButton(props: { label: string; voice: Voice; studio: Studio }): J
   );
 }
 
-function Choice(props: { class?: string | undefined; icon: string; label: string; onClick: () => void }): JSX.Element {
+function Choice(props: { class?: string | undefined; icon: string; label: string; disabled?: boolean; onClick: () => void }): JSX.Element {
   return (
-    <button class={[styles["choice"], props.class]} type="button" ref={onCapture("click", () => props.onClick())}>
+    <button class={[styles["choice"], props.class]} type="button" disabled={props.disabled ?? false} ref={onCapture("click", () => props.onClick())}>
       <Icon name={props.icon} />
       {props.label}
     </button>
   );
 }
 
-// Legacy behavior: it starts again when its row is made anew
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/voice.rs:223, PB-Q-kids-studio-07).
 function Player(props: { voice: Voice; studio: Studio }): JSX.Element {
   const { voice, studio } = props;
   const audio = voice.audio.get();
+  // Its row went away or was made anew: it would start again.
+  routedOnCleanup(() => {
+    if (studio.playing === voice) stopPlaying(studio);
+  });
   return (
     <audio
       autoplay
       src={audio === null ? undefined : audioLibUrl(audio.lib, audio.id)}
-      ref={[onCapture("ended", () => voice.doing.set("Nothing")), onCapture("error", () => failPlaying(voice, studio))]}
+      ref={[onCapture("ended", () => stopPlaying(studio)), onCapture("error", () => failPlaying(studio))]}
     />
   );
 }
