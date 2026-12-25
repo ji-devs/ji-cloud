@@ -4,9 +4,9 @@
 // user settings, the admin pages. Cases: modal-confirm.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
-import { onWindow } from "../../lib/listen";
 import { ButtonIcon } from "../button-icon/button-icon";
 import { ButtonRect } from "../button-rect/button-rect";
+import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
 import styles from "./modal-confirm.module.css";
@@ -45,9 +45,7 @@ export function ModalConfirm(props: ModalConfirmProps): JSX.Element {
   const hasContentNodes = () => content.toArray().some((node) => node != null && typeof node !== "boolean");
   const dangerous = () => props.dangerous === true;
   const host = hostAttrs("ModalConfirm", styles["host"], () => props.host);
-  onWindow("keydown", (event) => {
-    if (event.key === "Escape") cancel();
-  });
+  onEscape(() => true, () => cancel());
   return (
     <span {...host}>
       <div class={styles["overlay"]} onClick={cancel} />

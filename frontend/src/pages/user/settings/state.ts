@@ -80,6 +80,8 @@ export interface SettingsState {
   readonly loader: AsyncLoader;
   /** The newest save holds every change, so it takes the place of the one before. */
   readonly saveLoader: AsyncLoader;
+  /** Its own, so that neither a save nor the switch to a password ends the other. */
+  readonly switchLoader: AsyncLoader;
   readonly planLoader: AsyncLoader;
   readonly portalLoader: AsyncLoader;
   readonly metadata: Mutable<MetadataResponse | null>;
@@ -110,6 +112,7 @@ export function createSettingsState(): SettingsState {
     profileStatus: createMutable<"loading" | "ready" | "failed">("loading"),
     loader: createAsyncLoader(),
     saveLoader: createAsyncLoader(),
+    switchLoader: createAsyncLoader(),
     planLoader: createAsyncLoader(),
     portalLoader: createAsyncLoader(),
     metadata: createMutable<MetadataResponse | null>(null),
