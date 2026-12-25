@@ -246,6 +246,17 @@ it("forwards arrow keys only", () => {
   expect(sent).toMatchObject([{ KeyEvent: { key: "ArrowLeft", shift: true, alt: false, ctrl_cmd: false } }]);
 });
 
+it("an arrow key that the module used stays with it", () => {
+  mount({}, { jigPlayer: false });
+  sent = [];
+  const input = document.body.appendChild(document.createElement("input"));
+  input.addEventListener("keydown", (event) => event.preventDefault());
+  for (const type of ["keydown", "keyup"]) input.dispatchEvent(new KeyboardEvent(type, { key: "ArrowRight", bubbles: true, cancelable: true }));
+  expect(sent).toEqual([]);
+  input.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+  expect(sent).toHaveLength(1);
+});
+
 it("forwards an arrow key and starts on a click also when an inner element stops the event", () => {
   const base = mount({}, { jigPlayer: false });
   sent = [];

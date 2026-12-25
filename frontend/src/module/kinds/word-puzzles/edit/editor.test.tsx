@@ -48,14 +48,11 @@ async function open(raw: RawData): Promise<() => RawData> {
 }
 const subtitle = (): string | null | undefined => document.querySelector("[data-subtitle]")?.textContent;
 
-// PB-BH2-word-puzzles-heading.
-it("a word search changed to a crossword keeps Word search under the title until the editor is opened again", async () => {
+it("the line under the title follows the game", async () => {
   const current = await open({ content: sampleContent("WordSearch", "English") });
   expect(subtitle()).toContain("Word search");
   [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Crossword")?.click();
   flush();
   expect(current().content?.mode).toBe("Crossword");
-  expect(subtitle()).toContain("Word search");
-  await open(current());
   expect(subtitle()).toContain("Crossword");
 });

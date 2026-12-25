@@ -4,12 +4,13 @@
 // Cases: sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
-import type { WordItem, WordPuzzlesMode } from "../../../../../../contract/index";
+import type { Topic, WordItem, WordPuzzlesMode } from "../../../../../../contract/index";
 import { postToAssetEditor } from "../../../../../../lib/iframe";
 import { onCapture } from "../../../../../../lib/listen";
 import { MAX_WORDS, MIN_WORDS } from "../../../../../../lib/module-body/word-puzzles/validation";
 import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
+import { confirm } from "../../../../../../ui/confirm/confirm";
 import { AssessReviewBankPanel } from "../../../../../shell/edit/components/assess-review-bank-panel";
 import { logInfo } from "../../../../../shell/edit/log";
 import { AudioInput } from "../../../../../systems/audio-input/audio-input";
@@ -20,7 +21,7 @@ import { AGE_BAND_ID, AGE_BAND_LABEL, trimText, wordLanguageCode } from "../../.
 import * as str from "../../strings";
 import { addWord, commitClue, commitWord, inputClue, inputWord, removeWord, selectWord, setMode, updateWord } from "../actions";
 import type { Base, ContentTab, Panel } from "../state";
-import { addMore, commitTopic, newList, refreshClue, setAge, setLanguage, suggestAllClues } from "../suggest";
+import { addMore, commitTopic, newList, refreshClue, setAge, setLanguage, shownTopic, suggestAllClues } from "../suggest";
 import { clueOrder, clueRows, placedNote, wordRows } from "./view-model";
 import { WpBankWords } from "./wp-bank-words";
 import { WpClueRows } from "./wp-clue-rows";
@@ -119,15 +120,16 @@ function BankContent(props: ContentProps): JSX.Element {
 function Words(props: ContentProps): JSX.Element {
   const base = untrack(() => props.base);
   const { words, topic, mode, selected, suggest, count, noteClosed, suggestionsAvailable } = base;
+  const shown = (): Topic => shownTopic(base.pending.signal(), suggest.signal(), topic.signal());
   const rows = routedMemo(() => wordRows(words.signal(), selected.signal(), mode.signal(), topic.signal().language));
   const isLoading = (): boolean => suggest.signal().kind === "Loading";
   const isFull = (): boolean => words.signal().length >= MAX_WORDS;
   return (
     <>
       <WpTopicBox
-        topic={topic.signal().text}
-        age={AGE_BAND_ID[topic.signal().age]}
-        language={wordLanguageCode(topic.signal().language)}
+        topic={shown().text}
+        age={AGE_BAND_ID[shown().age]}
+        language={wordLanguageCode(shown().language)}
         count={count.signal()}
         onTopic={(text) => commitTopic(base, text)}
         onAge={(id) => setAge(base, id)}
@@ -135,6 +137,7 @@ function Words(props: ContentProps): JSX.Element {
         onCount={(wanted) => count.set(wanted)}
       />
       <SuggestNote base={base} />
+      <MissingNote base={base} />
       <WpWordRows
         hint={str.STR_PICTURES_HINT}
         rows={emitted(rows) ?? []}
@@ -154,7 +157,7 @@ function Words(props: ContentProps): JSX.Element {
   );
 }
 
-/** render_note. Legacy behavior: edit/src/base/sidebar/content.rs:398-402 (PB-Q-word-puzzles-05): no note without suggestions. */
+/** render_note */
 function SuggestNote(props: ContentProps): JSX.Element {
   const base = untrack(() => props.base);
   // A new object each time: every change makes the note again.
@@ -172,7 +175,7 @@ function SuggestNote(props: ContentProps): JSX.Element {
         if (state.kind === "Loading") {
           return (
             <WpNote color="purple" loading>
-              {`${str.STR_FINDING_WORDS} ${state.topic}…`}
+              {`${str.STR_FINDING_WORDS} ${state.topic.text}…`}
             </WpNote>
           );
         }
@@ -191,8 +194,24 @@ function SuggestNote(props: ContentProps): JSX.Element {
             </WpNote>
           );
         }
-        return count > 0 && count < MIN_WORDS ? <WpNote color="blue">{str.STR_TOO_FEW_WORDS}</WpNote> : null;
+        return null;
       }}
+    </Show>
+  );
+}
+
+/** Why Continue is off, when no row is marked in red. An empty list says so on the canvas. */
+function MissingNote(props: ContentProps): JSX.Element {
+  const base = untrack(() => props.base);
+  const text = routedMemo((): string => {
+    const words = base.words.signal();
+    if (words.length === 0 || base.suggest.signal().kind === "Loading") return "";
+    if (words.length < MIN_WORDS) return str.STR_TOO_FEW_WORDS;
+    return words.some((word) => trimText(word.text) === "") ? str.STR_EMPTY_WORD : "";
+  });
+  return (
+    <Show when={(emitted(text) ?? "") !== ""}>
+      <WpNote color="blue">{emitted(text)}</WpNote>
     </Show>
   );
 }
@@ -210,6 +229,13 @@ function Clues(props: ContentProps): JSX.Element {
     const entry = layout === null ? undefined : clueOrder(layout, words.get())[row];
     if (entry !== undefined) act(entry.index);
   };
+  const askAndRefresh = async (index: number): Promise<void> => {
+    const word = words.get()[index];
+    if (word === undefined) return;
+    const isTeachers = word.clue.origin === "Teacher" && trimText(word.clue.text) !== "";
+    if (isTeachers && !(await confirm({ title: str.STR_REPLACE_CLUE_TITLE, message: str.STR_REPLACE_CLUE, confirmText: str.STR_REPLACE, confirmColor: "blue" }))) return;
+    refreshClue(base, index);
+  };
   const openPanel = (row: number, panel: Panel): void =>
     atRow(row, (index) => {
       selected.set(index);
@@ -224,7 +250,7 @@ function Clues(props: ContentProps): JSX.Element {
         onSelect={(row) => atRow(row, (index) => selected.setNeq(index))}
         onInput={(row, text) => atRow(row, (index) => inputClue(base, index, text))}
         onCommit={(row, text) => atRow(row, (index) => commitClue(base, index, text))}
-        onRefresh={(row) => atRow(row, (index) => refreshClue(base, index))}
+        onRefresh={(row) => atRow(row, (index) => void askAndRefresh(index))}
         onPicture={(row) => openPanel(row, "CluePicture")}
         onSound={(row) => openPanel(row, "ClueSound")}
       />
@@ -240,7 +266,6 @@ function Clues(props: ContentProps): JSX.Element {
   );
 }
 
-/** Legacy behavior: edit/src/base/sidebar/content.rs:555-560 (PB-Q-word-puzzles-36): an error hides the other notes and has no close button. */
 function ClueNote(props: ContentProps): JSX.Element {
   const base = untrack(() => props.base);
   const shown = routedMemo(() => ({
@@ -254,11 +279,17 @@ function ClueNote(props: ContentProps): JSX.Element {
     <Show when={emitted(shown)} keyed>
       {({ isAvailable, isLoading, error, hasSuggested, topic }) => {
         if (!isAvailable) return null;
-        if (error !== undefined) return <WpNote color="red">{error}</WpNote>;
         if (isLoading) {
           return (
             <WpNote color="purple" loading>
               {str.STR_FINDING_CLUES}
+            </WpNote>
+          );
+        }
+        if (error !== undefined) {
+          return (
+            <WpNote color="red" onClose={() => base.clueError.set(undefined)}>
+              {error}
             </WpNote>
           );
         }

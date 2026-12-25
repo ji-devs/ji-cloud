@@ -42,6 +42,11 @@ function triesPoints(items: readonly { readonly failed_tries: number }[]): Point
 
 const scorePoints = (score: number | null): number => (score ?? 0) / 100;
 
+/** The points that the JIG player shows for a score of 0 to 100: 2 for an item, as for one that is answered at the first try. */
+export function pointsForScore(score: number | null): number {
+  return Math.floor(((score ?? 0) * 2 + 50) / 100);
+}
+
 /** JigPlaySessionModule::get_points_earned. */
 export function modulePoints(module: JigPlaySessionModule): PointsEarned {
   if ("Matching" in module) return triesPoints(module.Matching.rounds.flatMap((round) => Object.values(round)));

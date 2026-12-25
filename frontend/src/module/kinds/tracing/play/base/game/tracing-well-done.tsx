@@ -7,6 +7,8 @@ import styles from "./tracing-well-done.module.css";
 
 export interface TracingWellDoneProps {
   readonly children?: JSX.Element;
+  /** The button below the words, or null. */
+  readonly action?: JSX.Element;
   readonly host?: HostProps | undefined;
 }
 
@@ -15,6 +17,7 @@ export function TracingWellDone(props: TracingWellDoneProps): JSX.Element {
   return (
     <span {...root}>
       <span class={styles["text"]} role="status">{props.children}</span>
+      {props.action}
     </span>
   );
 }

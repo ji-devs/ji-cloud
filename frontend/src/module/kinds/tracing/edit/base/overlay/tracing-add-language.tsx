@@ -33,6 +33,7 @@ const STR_NO = "No";
 const STR_PICTURES = "Letter pictures";
 const STR_UPLOADING = "Uploading…";
 const STR_LETTER = "Letter";
+const STR_REMOVE = "Remove letter";
 const STR_SUBMIT = "Add language and draw strokes";
 
 const RTL_SCRIPTS: readonly string[] = ["Hebrew", "Arabic"];
@@ -44,6 +45,7 @@ export interface TracingAddLanguageProps {
   readonly saving: boolean;
   readonly error: string;
   readonly onPictures: (files: readonly File[]) => void;
+  readonly onRemovePicture: (index: number) => void;
   readonly onAdd: (language: NewLanguage) => void;
   readonly onClose: () => void;
 }
@@ -84,6 +86,8 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
   const fontError = createMutable("");
   const hasCapitals = createMutable(true);
   const labels = createMutable<readonly string[]>([]);
+  /** Whether the direction is that of the font, and not a choice of the teacher. */
+  let isFontDirection = false;
   let nameInput: HTMLInputElement | undefined;
   routedOnSettled(() => nameInput?.focus());
 
@@ -101,7 +105,6 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
     return props.pictures.length > 0 && props.pictures.every((_, i) => labelAt(labels.signal(), i) !== "");
   };
 
-  /** Legacy behavior: elements/src/module/tracing/edit/dialogs.ts:250-276 (PB-Q-tracing-17): a later font does not set left to right again. */
   async function onFont(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];
     font.set(null);
@@ -119,7 +122,13 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
       }
       font.set(result);
       hasCapitals.set(result.hasBothCases);
-      if (RTL_SCRIPTS.includes(result.script)) direction.set("rtl");
+      if (RTL_SCRIPTS.includes(result.script)) {
+        isFontDirection ||= direction.get() === "ltr";
+        direction.set("rtl");
+      } else if (isFontDirection) {
+        isFontDirection = false;
+        direction.set("ltr");
+      }
     } catch (error) {
       rethrowIfCrash(error);
       fontError.set(STR_FONT_UNREADABLE);
@@ -130,6 +139,11 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
     const files = Array.from(input.files ?? []);
     if (files.length > 0) props.onPictures(files);
     input.value = "";
+  }
+
+  function removePicture(index: number): void {
+    labels.update((list) => list.toSpliced(index, 1));
+    props.onRemovePicture(index);
   }
 
   function submit(): void {
@@ -192,6 +206,9 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
           {(picture, index) => (
             <div class={styles["picture"]}>
               <img data-shadow class={styles["pictureImage"]} src={picture().url} alt="" />
+              <button type="button" class={styles["pictureRemove"]} aria-label={`${STR_REMOVE} ${index + 1}`} title={`${STR_REMOVE} ${index + 1}`} onClick={() => removePicture(index)}>
+                ✕
+              </button>
               <input
                 data-shadow
                 class={[styles["text"], styles["pictureName"]]}
@@ -234,7 +251,10 @@ export function TracingAddLanguage(props: TracingAddLanguageProps): JSX.Element 
             { value: "rtl", label: STR_RTL },
           ]}
           value={direction.signal()}
-          onPick={(value) => direction.set(value)}
+          onPick={(value) => {
+            isFontDirection = false;
+            direction.set(value);
+          }}
         />
         <Radios<"font" | "pictures">
           legend={STR_LETTERS}

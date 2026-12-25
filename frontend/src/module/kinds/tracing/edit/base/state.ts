@@ -4,7 +4,7 @@
 // Owns: entry/module/tracing/edit/src/base/state.rs.
 // Consumers: ../state.ts, actions.ts, strokes.ts, alphabets.ts, main, overlay and sidebar.
 // Cases: state.test.ts, actions.test.ts, strokes.test.ts, alphabets.test.ts.
-import type { ImageId, ModuleAssist, Selection, ThemeId, TracingAlphabet, TracingAlphabetSummary } from "../../../../../contract/index";
+import type { ImageId, ModuleAssist, Selection, ThemeId, TracingAlphabet, TracingAlphabetId, TracingAlphabetSummary } from "../../../../../contract/index";
 import { getUser } from "../../../../../lib/auth";
 import { unwrapJi } from "../../../../../lib/crash";
 import { validateItem } from "../../../../../lib/module-body/tracing/validation";
@@ -12,6 +12,7 @@ import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
 import { assetTheme } from "../../../../shell/edit/entry/choose/state";
+import { isPublished } from "../../../../shell/edit/entry/base/actions";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
@@ -36,6 +37,11 @@ export function tabForSource(source: ItemSource): ContentTab {
   return source.BuiltIn.set === "Shapes" ? "shapes" : "letters";
 }
 
+/** The shared alphabet that a source is. */
+export function sharedId(source: ItemSource): TracingAlphabetId | undefined {
+  return typeof source === "object" && "SharedAlphabet" in source ? source.SharedAlphabet.id : undefined;
+}
+
 export type ToolMode = "draw" | "edit";
 
 /** The stroke tool: for uploaded shapes, "Edit stroke order" and the letters of a shared alphabet. */
@@ -55,11 +61,8 @@ export interface AlphabetEditor {
   readonly error: Mutable<string | null>;
 }
 
-/** A change of source that waits for "Replace the N items?" */
-export interface PendingSource {
-  readonly source: ItemSource;
-  readonly itemCount: number;
-}
+/** A change that waits for an answer: it takes `itemCount` items away. */
+export type PendingChange = { readonly itemCount: number } & ({ readonly source: ItemSource } | { readonly mode: "one" | "range" });
 
 export interface UploadedPicture {
   readonly id: ImageId;
@@ -124,8 +127,10 @@ const EMPTY_BOARD: BoardProps = {
 export interface Base extends BaseExt<Step>, DesignExt {
   readonly history: HistoryState<RawData>;
   readonly step: Mutable<Step>;
+  readonly stepsCompleted: BaseInitFromRawArgs<RawData, Step>["stepsCompleted"];
   readonly themeId: Mutable<ThemeId>;
   readonly instructions: Mutable<ModuleAssist>;
+  readonly feedback: Mutable<ModuleAssist>;
   readonly continueNextFn: ContinueNext;
   readonly backgrounds: Backgrounds;
   readonly stickers: Stickers<Sticker>;
@@ -138,16 +143,30 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly alphabets: Mutable<readonly TracingAlphabetSummary[]>;
   /** The shared alphabet that the source points at, once it is loaded. */
   readonly alphabet: Mutable<TracingAlphabet | null>;
+  /** The alphabet of the source could not be read. */
+  readonly alphabetFailed: Mutable<boolean>;
   /** The first tap of a range, which set From; the next tap sets To. */
   rangeAnchor: string | null;
   /** "Edit stroke order" is open for a built-in item. */
   readonly editingStrokes: Mutable<boolean>;
   readonly strokeTool: StrokeTool;
   readonly alphabetEditor: Mutable<AlphabetEditor | null>;
-  readonly pending: Mutable<PendingSource | null>;
+  readonly pending: Mutable<PendingChange | null>;
   readonly dialog: Mutable<Dialog | null>;
   readonly board: Mutable<BoardProps>;
   readonly isAdmin: boolean;
+  readonly isPublished: boolean;
+}
+
+/** Undo and redo make the editor again over the same history: it goes on where the last one was. */
+const openBases = new WeakMap<HistoryState<RawData>, Base>();
+
+/** Where the item that was open is now, or the nearest place to it. */
+function placeOf(before: Base | undefined, items: readonly TraceItem[]): number {
+  if (before === undefined) return 0;
+  const [at, open] = [before.current.get(), before.items.get()[before.current.get()]];
+  const index = items.findIndex(({ id }) => id === open?.id);
+  return index === -1 ? Math.max(Math.min(at, items.length - 1), 0) : index;
 }
 
 function canContinue(step: Step, items: readonly TraceItem[]): boolean {
@@ -156,14 +175,13 @@ function canContinue(step: Step, items: readonly TraceItem[]): boolean {
 
 /** Base::new. */
 export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
-  const { history, step, themeId, assetId, moduleId, asset } = args;
+  const { history, step, stepsCompleted, themeId, assetId, moduleId, asset } = args;
   let raw = args.raw;
   if (raw.content === null) {
-    // Legacy behavior: edit/src/base/state.rs:217-223 (PB-Q-tracing-13): a new activity has no mode to choose, so opening it makes
-    // its content and saves it; an undo to before that makes it again.
+    // A new activity has no mode to choose, so opening it makes its content and saves it. That is no step to undo.
     raw = tracingBody.newWithModeAndTheme(null, assetTheme(asset));
     const { content } = raw;
-    history.pushModify((current) => {
+    history.saveCurrentModify((current) => {
       current.content = content;
     });
     themeId.set(assetTheme(asset));
@@ -184,30 +202,38 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   replaceAll(stickers, content.base.stickers.map((sticker) => createSticker(stickers, sticker)));
 
   const items = createMutable<readonly TraceItem[]>(content.items);
+  const before = openBases.get(history);
+  const knownAlphabet = before?.alphabet.get();
+  const current = placeOf(before, content.items);
+  const isSameItem = before !== undefined && content.items[current] !== undefined && before.items.get()[before.current.get()]?.id === content.items[current].id;
   const base: Base = {
     history,
     step,
+    stepsCompleted,
     themeId,
     instructions: createMutable(content.base.instructions),
+    feedback: createMutable(content.base.feedback),
     continueNextFn: createContinueNext(),
     backgrounds,
     stickers,
     source: createMutable(content.source),
     selection: createMutable(content.selection),
     items,
-    current: createMutable(0),
+    current: createMutable(current),
     playSettings: createMutable(content.play_settings),
     tab: createMutable(tabForSource(content.source)),
-    alphabets: createMutable<readonly TracingAlphabetSummary[]>([]),
-    alphabet: createMutable<TracingAlphabet | null>(null),
+    alphabets: createMutable<readonly TracingAlphabetSummary[]>(before?.alphabets.get() ?? []),
+    alphabet: createMutable<TracingAlphabet | null>(sharedId(content.source) === knownAlphabet?.id ? (knownAlphabet ?? null) : null),
+    alphabetFailed: createMutable(false),
     rangeAnchor: null,
-    editingStrokes: createMutable(false),
-    strokeTool: { mode: createMutable<ToolMode>("draw"), selected: createMutable<number | null>(null), drawing: [], preview: createMutable<readonly BoardInk[]>([]) },
-    alphabetEditor: createMutable<AlphabetEditor | null>(null),
-    pending: createMutable<PendingSource | null>(null),
+    editingStrokes: createMutable(isSameItem && before.editingStrokes.get()),
+    strokeTool: { mode: createMutable<ToolMode>(isSameItem ? before.strokeTool.mode.get() : "draw"), selected: createMutable<number | null>(null), drawing: [], preview: createMutable<readonly BoardInk[]>([]) },
+    alphabetEditor: createMutable<AlphabetEditor | null>(before?.alphabetEditor.get() ?? null),
+    pending: createMutable<PendingChange | null>(null),
     dialog: createMutable<Dialog | null>(null),
     board: createMutable(EMPTY_BOARD),
     isAdmin: getUser()?.scopes?.includes("Admin") ?? false,
+    isPublished: isPublished(asset),
 
     allowedStepChange: () => true,
     canContinueNext: () => canContinue(step.signal(), items.signal()),
@@ -224,11 +250,13 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     getImageTagPriorities: () => null,
   };
 
+  openBases.set(history, base);
   refreshBoard(base);
   // After the tasks that wait already: a new activity is saved before the alphabets are read.
   setTimeout(() => {
     void loadAlphabets(base);
-    if (typeof content.source === "object" && "SharedAlphabet" in content.source) void loadAlphabet(base, content.source.SharedAlphabet.id);
+    const id = sharedId(content.source);
+    if (id !== undefined) void loadAlphabet(base, id);
   });
   return base;
 }

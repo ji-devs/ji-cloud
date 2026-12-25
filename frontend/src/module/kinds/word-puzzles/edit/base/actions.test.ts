@@ -1,9 +1,10 @@
+import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { random } from "../../../../../lib/random";
 import {
-  addWord, commitClue, commitWord, ensureLayouts, inputWord, regenerate, removeWord, selectWord, setDirections, setGridSize, setMode, setPerPlay, setTopic, shuffle, updateSettings,
+  addWord, commitClue, commitWord, completeOpened, inputWord, regenerate, removeWord, selectWord, setDirections, setGridSize, setMode, setPerPlay, setTopic, shuffle, updateSettings,
 } from "./actions";
-import { isReady } from "./state";
+import { drawnWords, isReady } from "./state";
 import { createTestBase, EMPTY } from "./testing";
 
 beforeEach(() => void vi.spyOn(random, "next").mockReturnValue(0.5));
@@ -34,7 +35,7 @@ it("a row that is left unchanged stays a suggestion", () => {
   expect(last()?.words[0]).toMatchObject({ origin: "Suggested", clue: { text: "Jewish heroes of the Hanukkah story" } });
 });
 
-it("a wrong word clears both grids, and they come back with a new seed and the size Auto", () => {
+it("a wrong word clears both grids, and they come back with their seed and the size chosen meanwhile", () => {
   const { base, last } = createTestBase();
   setGridSize(base, { Fixed: 12 });
   expect(last()?.word_search).toMatchObject({ size: 12, seed: 7 });
@@ -42,7 +43,7 @@ it("a wrong word clears both grids, and they come back with a new seed and the s
   expect([last()?.word_search, last()?.crossword]).toEqual([null, null]);
   setGridSize(base, { Fixed: 8 });
   commitWord(base, 7, "Oil");
-  expect(last()?.word_search).toMatchObject({ seed: HALF_SEED, grid_size: "Auto" });
+  expect(last()?.word_search).toMatchObject({ seed: 7, grid_size: { Fixed: 8 } });
 });
 
 it("shuffle gives a new seed to the grid of the mode only", () => {
@@ -63,13 +64,13 @@ it("removing a row keeps the selection on its word", () => {
   expect([base.selected.get(), base.panel.get()]).toEqual([undefined, undefined]);
 });
 
-it("a selected row turns an open panel into the sound one, and opens none", () => {
+it("a selected row keeps the open panel, and opens none", () => {
   const { base } = createTestBase();
   selectWord(base, 1);
   expect(base.panel.get()).toBeUndefined();
   selectWord(base, 1, "WordPicture");
   selectWord(base, 2);
-  expect(base.panel.get()).toBe("WordSound");
+  expect(base.panel.get()).toBe("WordPicture");
 });
 
 it("fifteen rows at most", () => {
@@ -79,15 +80,40 @@ it("fifteen rows at most", () => {
 });
 
 it("the instructions follow the topic and the mode while they are the default", () => {
-  const { base, last } = createTestBase();
+  const { base, last, saves } = createTestBase();
   setTopic(base, { ...base.topic.get(), text: "Purim" });
   expect(last()?.base.instructions.text).toBe("Find the Purim words");
   setMode(base, "Crossword");
   expect(last()?.base.instructions.text).toBe("Solve the Purim crossword");
-  // An empty topic leaves them, and then they no longer follow.
+  // Each change is one step of the history.
+  expect(saves).toHaveLength(2);
   setTopic(base, { ...base.topic.get(), text: "" });
+  expect(last()?.base.instructions.text).toBe("Solve the crossword");
   setTopic(base, { ...base.topic.get(), text: "Pesach" });
-  expect(last()?.base.instructions.text).toBe("Solve the Purim crossword");
+  expect(last()?.base.instructions.text).toBe("Solve the Pesach crossword");
+});
+
+it("instructions that the teacher deleted stay away; ones that were never written come with the module", () => {
+  const withText = (text: string | null) =>
+    createTestBase({ change: (content) => ({ ...content, base: { ...content.base, instructions: { ...content.base.instructions, text } } }) });
+  const deleted = withText("");
+  completeOpened(deleted.base);
+  setTopic(deleted.base, { ...deleted.base.topic.get(), text: "Purim" });
+  expect(deleted.last()?.base.instructions.text).toBe("");
+  const never = withText(null);
+  completeOpened(never.base);
+  expect([never.last()?.base.instructions.text, never.history.undoable()]).toEqual(["Find the Hanukkah words", false]);
+});
+
+it("the canvas keeps the words of the layout until the row is left", () => {
+  const { base } = createTestBase();
+  inputWord(base, 0, "Ma");
+  inputWord(base, 0, "Mac");
+  flush();
+  expect([drawnWords(base)[0]?.text, base.words.get()[0]?.text]).toEqual(["Maccabee", "Mac"]);
+  commitWord(base, 0, "Macs");
+  flush();
+  expect(drawnWords(base)[0]?.text).toBe("Macs");
 });
 
 it("a clue that is left is trimmed, cut to 80 characters and the teacher's", () => {
@@ -110,11 +136,26 @@ it("another direction makes the grid again; the last one stays on", () => {
 
 it("missing grids are made once, and none for words that do not fit", () => {
   const missing = createTestBase({ change: (content) => ({ ...content, crossword: null }) });
-  ensureLayouts(missing.base);
+  completeOpened(missing.base);
+  expect(missing.history.undoable()).toBe(false);
   expect([missing.saves.length, missing.last()?.crossword?.seed, missing.last()?.word_search?.seed]).toEqual([1, HALF_SEED, 7]);
   const empty = createTestBase({ change: EMPTY });
-  ensureLayouts(empty.base);
+  completeOpened(empty.base);
   expect(empty.saves).toEqual([]);
+  // Fifteen words of ten letters that can only run across fit into no grid.
+  const words = Array.from({ length: 15 }, (_, i) => ({ text: `${"ABCDEFGHIJKLMNO"[i] ?? ""}BCDEFGHIJ` }));
+  const full = createTestBase({
+    change: (content) => ({
+      ...content,
+      word_search: null,
+      words: words.flatMap(({ text }, i) => content.words[0] === undefined ? [] : [{ ...content.words[0], id: `00000000-0000-0000-0000-0000000001${String(i).padStart(2, "0")}`, text }]),
+      play_settings: { ...content.play_settings, directions: { across: true, down: false, diagonal: false, backwards: false } },
+    }),
+  });
+  completeOpened(full.base);
+  const saved = full.saves.length;
+  completeOpened(full.base);
+  expect([full.base.wordSearch.get(), full.saves.length]).toEqual([null, saved]);
 });
 
 it("is ready with four valid words and their grid", () => {

@@ -105,19 +105,21 @@ function SettingsBottom(props: MainProps): JSX.Element {
   );
 }
 
-/** Made anew with each change of the board, the tab or the tool, so the button loses the focus. */
 function ContentBottom(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
-  const shown = routedMemo(() => ({
-    empty: base.board.signal().empty,
-    editing: base.editingStrokes.signal(),
-    none: base.tab.signal() === "upload" || base.alphabetEditor.signal() !== null,
-  }));
+  const shown = routedMemo(
+    () => ({
+      empty: base.board.signal().empty,
+      editing: base.editingStrokes.signal(),
+      none: base.tab.signal() === "upload" || base.alphabetEditor.signal() !== null,
+    }),
+    { equals: (a, b) => a?.empty === b?.empty && a?.editing === b?.editing && a?.none === b?.none },
+  );
   return (
     <Show when={emitted(shown)} keyed>
       {({ empty, editing, none }) => {
         if (none) return null;
-        if (empty) return <TracingBanner>{STR_NO_ITEMS}</TracingBanner>;
+        if (empty && !editing) return <TracingBanner>{STR_NO_ITEMS}</TracingBanner>;
         return (
           <ButtonRect kind={editing ? "filled" : "outline"} color="blue" host={{ ref: onCapture("click", () => setEditingStrokes(base, !base.editingStrokes.get())) }}>
             {editing ? STR_DONE_EDITING : STR_EDIT_STROKE_ORDER}
@@ -140,16 +142,16 @@ function selectionMode(base: Base): SelectionMode {
   return selection === "Pick" ? "pick" : "range";
 }
 
-/** Legacy behavior: edit/src/base/main/dom.rs:140-150 (PB-Q-tracing-02): none on the Upload tab, so only the current shape can be edited. */
+/** On the Upload tab only the shapes there are: their order, and the one on the board. */
 function Strip(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
-  // A new object each time, for a new strip each time.
-  const shown = routedMemo(() => ({ visible: base.tab.signal() !== "upload" && !base.editingStrokes.signal() && base.alphabetEditor.signal() === null }));
+  const shown = routedMemo(() => ({ visible: (base.tab.signal() !== "upload" || base.items.signal().length > 0) && !base.editingStrokes.signal() && base.alphabetEditor.signal() === null }), { equals: (a, b) => a?.visible === b?.visible });
   // A shared alphabet is loaded after the strip is shown.
   const source = routedMemo(() => {
     base.alphabet.signal();
     return {
       texts: STRIP_TEXTS[nounForSource(base.source.signal())],
+      isUpload: base.source.signal() === "Upload",
       options: sourceGlyphs(base).flatMap(({ ready, label }) => (ready ? [label] : [])),
       rtl: isSourceRtl(base),
     };
@@ -160,10 +162,10 @@ function Strip(props: MainProps): JSX.Element {
         visible ? (
           <TracingSelectionStrip
             heading={emitted(source)?.texts.heading ?? ""}
-            modeLabels={emitted(source)?.texts.modes ?? STRIP_TEXTS.Letter.modes}
+            modeLabels={emitted(source)?.isUpload === true ? undefined : emitted(source)?.texts.modes}
             options={emitted(source)?.options ?? []}
             rtl={emitted(source)?.rtl ?? false}
-            mode={selectionMode(base)}
+            mode={emitted(source)?.isUpload === true ? "pick" : selectionMode(base)}
             from={rangeOf(base.selection.signal())?.from ?? ""}
             to={rangeOf(base.selection.signal())?.to ?? ""}
             chips={base.items.signal().map(({ label }, i) => ({ label, current: i === base.current.signal() }))}

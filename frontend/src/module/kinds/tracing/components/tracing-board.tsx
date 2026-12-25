@@ -34,6 +34,8 @@ const STR_BOARD_LABEL = "Tracing board";
 
 /** A press on a point handle becomes a drag after this much travel, in glyph units. */
 const DRAG_THRESHOLD = 8;
+/** Two presses on a handle within this long delete its point. */
+const DOUBLE_PRESS_MS = 400;
 const SPARKLE_GAP_MS = 60;
 const SPARKLE_OFFSETS = [[-22, -14], [18, -20], [4, 22]] as const;
 const SPARKLE_PATH = starPath(9);
@@ -128,6 +130,7 @@ export function TracingBoard(props: TracingBoardProps): JSX.Element {
   let sparkleId = 0;
   let lastSparkle = 0;
   let dragged: { readonly handle: PointHandle; readonly from: Point; moved: boolean } | null = null;
+  let lastPress: (PointHandle & { readonly at: number }) | null = null;
   /** The one pointer that is followed: other fingers and a resting palm are ignored. */
   let activePointer: number | null = null;
 
@@ -205,17 +208,23 @@ export function TracingBoard(props: TracingBoardProps): JSX.Element {
     sparkle(p);
   }
 
-  /**
-   * Legacy behavior: elements/src/module/tracing/board.ts:380-396 (PB-Q-tracing-04): a press on a handle that does not move
-   * deletes its point, also when the browser cancels the press.
-   */
+  /** A press on a handle that did not move: the second one in a row deletes its point. */
+  function pressHandle({ stroke, index }: PointHandle): void {
+    const [now, last] = [performance.now(), lastPress];
+    lastPress = { stroke, index, at: now };
+    if (last === null || last.stroke !== stroke || last.index !== index || now - last.at > DOUBLE_PRESS_MS) return;
+    lastPress = null;
+    props.onPointDelete?.({ stroke, index });
+  }
+
   function onPointerUp(event: PointerEvent): void {
     if (activePointer === null || event.pointerId !== activePointer) return;
     activePointer = null;
     if (dragged !== null) {
       const { handle, moved } = dragged;
       dragged = null;
-      (moved ? props.onPointUp : props.onPointDelete)?.(handle);
+      if (moved) props.onPointUp?.(handle);
+      else if (event.type === "pointerup") pressHandle(handle);
       return;
     }
     if (!isDrawing) return;

@@ -33,6 +33,8 @@ export interface WpWordSearchGridProps {
   readonly onCellDown?: (cell: GridCell) => void;
   readonly onCellMove?: (cell: GridCell) => void;
   readonly onCellUp?: (cell: GridCell) => void;
+  /** The selection was given up. */
+  readonly onCellCancel?: () => void;
   readonly host?: HostProps;
 }
 
@@ -68,6 +70,8 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerId = event.pointerId;
+    // The pointer takes the place of a selection by keyboard.
+    isKeySelecting = false;
     lastCell = cellAt(event);
     props.onCellDown?.(lastCell);
   };
@@ -88,13 +92,26 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
     props.onCellUp?.(cell);
   };
 
-  /** Space and Enter start and end a selection, Escape ends it. */
+  /** The device broke the drag off. */
+  const onPointerCancel = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId) return;
+    pointerId = undefined;
+    lastCell = undefined;
+    props.onCellCancel?.();
+  };
+
+  /** Space and Enter start and end a selection, Escape gives it up. */
   const onSelectKey = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape") event.preventDefault();
+    if (event.key === "Escape") {
+      if (isKeySelecting) props.onCellCancel?.();
+      isKeySelecting = false;
+      return;
+    }
+    event.preventDefault();
     if (isKeySelecting) {
       isKeySelecting = false;
       props.onCellUp?.(focusCell.get());
-    } else if (event.key !== "Escape") {
+    } else {
       isKeySelecting = true;
       props.onCellDown?.(focusCell.get());
     }
@@ -170,7 +187,7 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onKeyDown={onKeyDown}
         onFocus={() => hasFocus.set(true)}
         onBlur={() => hasFocus.set(false)}

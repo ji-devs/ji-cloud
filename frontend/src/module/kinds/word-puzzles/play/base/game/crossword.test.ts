@@ -73,8 +73,10 @@ it("at the end: Check needs a full grid, marks the wrong letters and locks the r
   checkAnswers(game, play);
   expect(play.wrong.get()).toEqual([alone]);
   expect(game.found.get()).toHaveLength(last);
+  // One toast for them all.
+  expect(game.toast.get()?.word.split(", ")).toHaveLength(last);
   const shown = squares(game.base, play.board, { typed: play.typed.get(), locked: play.locked.get(), wrong: play.wrong.get(), found: game.found.get() });
-  expect(shown[alone]).toMatchObject({ state: "wrong", letter: "Q" });
+  expect(shown[alone]).toMatchObject({ mark: "wrong", letter: "Q" });
   expect(shown[cellsOf(play, 0)[0] ?? -1]).toMatchObject({ state: "locked", color: "#2565d5" });
 });
 
@@ -89,7 +91,10 @@ it("hints fill the selected word and solve it", () => {
   const { game, play } = start({ check_answers: "AtTheEnd" });
   const cells = cellsOf(play, 2);
   selectEntry(game, play, 2);
-  for (const _ of cells) crosswordHint(game, play);
+  crosswordHint(game, play);
+  const shown = squares(game.base, play.board, { typed: play.typed.get(), locked: play.locked.get(), wrong: play.wrong.get(), found: game.found.get() });
+  expect(shown[cells[0] ?? -1]?.mark).toBe("hinted");
+  for (const _ of cells.slice(1)) crosswordHint(game, play);
   expect([game.hints, game.hinted.length, game.found.get().length, canHint(game, play)]).toEqual([cells.length, 1, 1, false]);
   crosswordHint(game, play);
   expect(game.hints).toBe(cells.length);
@@ -101,6 +106,10 @@ it("the tiles hold the letters of the word and two more", () => {
   const letters = cellsOf(play, 3).map((cell) => play.board.solution[cell]);
   expect(play.tiles.get()).toHaveLength(letters.length + 2);
   expect(play.tiles.get()).toEqual(expect.arrayContaining(letters));
+  const before = play.tiles.get();
+  type(game, play, 0);
+  selectEntry(game, play, 3);
+  expect(play.tiles.get()).toEqual(before);
 });
 
 it("arrows go over black squares and select the word of their direction", () => {

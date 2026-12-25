@@ -5,26 +5,31 @@
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import { ModalConfirm } from "../../../../../../ui/modal-confirm/modal-confirm";
-import { STR_CANCEL, STR_REPLACE, STR_REPLACE_PREFIX, STR_REPLACE_SUFFIX, STR_REPLACE_TITLE } from "../../strings";
-import { applySource } from "../actions";
-import { addLanguage, setAlphabetHidden, uploadPictures } from "../alphabets";
-import type { AddLanguageState, Base, ManageLanguagesState } from "../state";
+import { STR_CANCEL, STR_KEEP_ONE, STR_KEEP_ONE_ITEM, STR_KEEP_ONE_ITEMS, STR_KEEP_ONE_PREFIX, STR_KEEP_ONE_SUFFIX, STR_KEEP_ONE_TITLE, STR_REPLACE, STR_REPLACE_PREFIX, STR_REPLACE_SUFFIX, STR_REPLACE_TITLE } from "../../strings";
+import { applyPending } from "../actions";
+import { addLanguage, removePicture, setAlphabetHidden, uploadPictures } from "../alphabets";
+import type { AddLanguageState, Base, ManageLanguagesState, PendingChange } from "../state";
 import { TracingAddLanguage } from "./tracing-add-language";
 import { TracingManageLanguages } from "./tracing-manage-languages";
+
+function questionOf(change: PendingChange): { readonly title: string; readonly content: string; readonly confirmText: string } {
+  const { itemCount } = change;
+  if ("source" in change) return { title: STR_REPLACE_TITLE, content: `${STR_REPLACE_PREFIX} ${itemCount} ${STR_REPLACE_SUFFIX}`, confirmText: STR_REPLACE };
+  const items = itemCount === 1 ? STR_KEEP_ONE_ITEM : `${itemCount} ${STR_KEEP_ONE_ITEMS}`;
+  return { title: STR_KEEP_ONE_TITLE, content: `${STR_KEEP_ONE_PREFIX} ${items} ${STR_KEEP_ONE_SUFFIX}`, confirmText: STR_KEEP_ONE };
+}
 
 export function TracingOverlay(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
   return (
     <span>
       <Show when={base.pending.signal()} keyed>
-        {({ source, itemCount }) => (
+        {(change) => (
           <ModalConfirm
-            title={STR_REPLACE_TITLE}
-            content={`${STR_REPLACE_PREFIX} ${itemCount} ${STR_REPLACE_SUFFIX}`}
+            {...questionOf(change)}
             cancelText={STR_CANCEL}
-            confirmText={STR_REPLACE}
             onCancel={() => base.pending.set(null)}
-            onConfirm={() => applySource(base, source)}
+            onConfirm={() => applyPending(base, change)}
           />
         )}
       </Show>
@@ -44,8 +49,12 @@ function AddLanguage(props: { readonly base: Base; readonly dialog: AddLanguageS
       saving={dialog.saving.signal()}
       error={dialog.error.signal() ?? ""}
       onPictures={(files) => void uploadPictures(dialog, files)}
+      onRemovePicture={(index) => removePicture(dialog, index)}
       onAdd={(language) => void addLanguage(base, dialog, language)}
-      onClose={() => base.dialog.set(null)}
+      onClose={() => {
+        // While it is saved, its answer is still to come.
+        if (!dialog.saving.get()) base.dialog.set(null);
+      }}
     />
   );
 }

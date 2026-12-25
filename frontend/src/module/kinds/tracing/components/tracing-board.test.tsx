@@ -127,7 +127,7 @@ it("the Oops bubble follows the pointer", () => {
   expect(attrs("foreignObject", "x")).toEqual(["170"]);
 });
 
-it("a handle is dragged after 8 units; a press that does not move, or is cancelled, deletes it", () => {
+it("a handle is dragged after 8 units; two presses that do not move delete it, and one that is cancelled does nothing", () => {
   const log: unknown[] = [];
   const push = (name: string) => (p: unknown) => void log.push([name, p]);
   show({ editPoints: true, handles: [[1, 1], [100, 100, 200, 100]], onPointMove: push("move"), onPointUp: push("up"), onPointDelete: push("delete") });
@@ -136,6 +136,9 @@ it("a handle is dragged after 8 units; a press that does not move, or is cancell
   pointerEvent("pointerdown", [200, 100], { target });
   pointerEvent("pointermove", [205, 100]);
   pointerEvent("pointerup", [205, 100]);
+  expect(log).toEqual([]);
+  pointerEvent("pointerdown", [200, 100], { target });
+  pointerEvent("pointerup", [200, 100]);
   expect(log.splice(0)).toEqual([["delete", { stroke: 1, index: 1 }]]);
   pointerEvent("pointerdown", [200, 100], { target });
   pointerEvent("pointermove", [210, 100]);
@@ -148,5 +151,7 @@ it("a handle is dragged after 8 units; a press that does not move, or is cancell
   ]);
   pointerEvent("pointerdown", [200, 100], { target });
   pointerEvent("pointercancel", [200, 100]);
-  expect(log).toEqual([["delete", { stroke: 1, index: 1 }]]);
+  pointerEvent("pointerdown", [200, 100], { target });
+  pointerEvent("pointerup", [200, 100]);
+  expect(log).toEqual([]);
 });

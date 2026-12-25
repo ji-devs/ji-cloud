@@ -6,7 +6,7 @@ import { For, Show } from "solid-js";
 import { MAX_LANE_WIDTH, MIN_LANE_WIDTH } from "../../../../../../lib/module-body/tracing/validation";
 import { hostAttrs } from "../../../../../../ui/host";
 import { STR_DRAW_STROKES_HEADING } from "../../strings";
-import { createDragOrder } from "../drag-order";
+import { createDragOrder, STR_MOVE_HINT } from "../drag-order";
 import type { ToolMode } from "../state";
 import styles from "./tracing-stroke-tool.module.css";
 
@@ -16,6 +16,7 @@ const STR_CLEAR = "Clear all";
 const STR_STROKE = "Stroke";
 const STR_DELETE = "Delete";
 const STR_LANE = "Lane width";
+const STR_EDIT_HINT = "Drag a point to move it. Double-click a point to delete it.";
 const STR_EMPTY = "Drag on the canvas to draw the first stroke.";
 
 export interface TracingStrokeToolProps {
@@ -30,8 +31,8 @@ export interface TracingStrokeToolProps {
   readonly onSelect: (index: number) => void;
   readonly onDelete: (index: number) => void;
   readonly onMove: (from: number, to: number) => void;
-  /** Each time the slider moves. */
-  readonly onLaneWidth: (laneWidth: number) => void;
+  /** Each time the slider moves, and with `isCommit` when it is let go. */
+  readonly onLaneWidth: (laneWidth: number, isCommit: boolean) => void;
   /** More controls, below. */
   readonly children?: JSX.Element;
 }
@@ -54,6 +55,9 @@ export function TracingStrokeTool(props: TracingStrokeToolProps): JSX.Element {
           {STR_CLEAR}
         </button>
       </div>
+      <Show when={props.tool === "edit" && props.count > 0}>
+        <div class={styles["empty"]}>{STR_EDIT_HINT}</div>
+      </Show>
       <Show when={props.count > 0} fallback={<div class={styles["empty"]}>{STR_EMPTY}</div>}>
         <ol class={styles["list"]}>
           <For each={Array.from({ length: props.count })} keyed={false}>
@@ -61,6 +65,8 @@ export function TracingStrokeTool(props: TracingStrokeToolProps): JSX.Element {
               <li
                 class={[styles["row"], index === props.selected && styles["selected"], drag.isDropAt(index) && styles["drop"]]}
                 draggable="true"
+                title={STR_MOVE_HINT}
+                onKeyDown={(event) => drag.key(event, index, { count: props.count, back: "ArrowUp", forward: "ArrowDown" })}
                 onDragStart={() => drag.start(index)}
                 onDragOver={(event) => drag.over(event, index)}
                 onDragLeave={drag.leave}
@@ -96,7 +102,8 @@ export function TracingStrokeTool(props: TracingStrokeToolProps): JSX.Element {
           max={MAX_LANE_WIDTH}
           step="10"
           value={String(props.laneWidth)}
-          onInput={(event) => props.onLaneWidth(Number(event.currentTarget.value))}
+          onInput={(event) => props.onLaneWidth(Number(event.currentTarget.value), false)}
+          onChange={(event) => props.onLaneWidth(Number(event.currentTarget.value), true)}
         />
       </label>
       {props.children}

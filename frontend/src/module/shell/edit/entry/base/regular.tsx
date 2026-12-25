@@ -81,6 +81,7 @@ interface SectionProps<RawData, Mode, Step, Base extends BaseExt<Step>> {
 function Header<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionProps<RawData, Mode, Step, Base>): JSX.Element {
   const state = untrack(() => props.state);
   const { body, mode } = state;
+  const subtitle = (): string | undefined => state.base.modeLabel?.() ?? (mode === undefined ? undefined : body.modes.label(mode));
   const config = createMutable<HeaderConfig>(EMPTY_HEADER_CONFIG);
   routedOnSettled(() => {
     const abort = new AbortController();
@@ -99,7 +100,7 @@ function Header<RawData, Mode, Step, Base extends BaseExt<Step>>(props: SectionP
     <ModuleHeader
       host={{ "data-slot": "header" }}
       headerTitle={config.signal().title}
-      subtitle={mode === undefined ? undefined : body.modes.label(mode)}
+      subtitle={subtitle()}
       controller={<Controller history={state.history} onPreview={() => tryChangeStep(state, body.steps.preview)} />}
       help={
         <Show when={emitted(tip)} keyed>

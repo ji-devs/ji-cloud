@@ -17,7 +17,7 @@ const STR_CHECK = "✓";
 
 export interface TracingScoreCardProps {
   readonly heading: string;
-  /** This and the next three are 0 to 100, but the stars 1 to 3. */
+  /** This and the next three are 0 to 100, but the stars 0 to 3. */
   readonly score: number;
   readonly stars: number;
   readonly inside: number;

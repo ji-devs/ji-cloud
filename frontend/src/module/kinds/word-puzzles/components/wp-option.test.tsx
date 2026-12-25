@@ -28,11 +28,8 @@ it("the select shows the selected option and follows it", () => {
   expect(select.value).toBe("12");
   set("auto");
   expect(select.value).toBe("auto");
-});
-
-it("a choice that was not taken stays on screen", () => {
-  const { select, set } = show("auto");
+  // Also after the user picked one.
   select.value = "12";
-  set("auto");
-  expect(select.value).toBe("12");
+  set("8");
+  expect(select.value).toBe("8");
 });

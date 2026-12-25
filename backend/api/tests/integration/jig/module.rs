@@ -5,7 +5,10 @@ use serde_json::json;
 use shared::domain::{
     asset::{AssetId, AssetType},
     jig::JigId,
-    module::{body::memory, ModuleBody, ModuleCreateRequest, ModuleKind, ModuleUpdateRequest},
+    module::{
+        body::{memory, tracing, word_puzzles, BodyExt, ThemeId},
+        ModuleBody, ModuleCreateRequest, ModuleKind, ModuleUpdateRequest,
+    },
 };
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use uuid::Uuid;
@@ -328,6 +331,76 @@ async fn update_at_the_same_time_as_its_jig(port: u16) -> anyhow::Result<()> {
             (StatusCode::NO_CONTENT, StatusCode::NO_CONTENT),
             "round {round}"
         );
+    }
+
+    Ok(())
+}
+
+/// Every item of a tracing activity, and every word that a word puzzle plays, is worth 2 points.
+#[test_service(
+    setup = "setup_service",
+    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+)]
+async fn max_score_tracing_and_word_puzzles(port: u16) -> anyhow::Result<()> {
+    let jig_id = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
+    let client = reqwest::Client::new();
+
+    let max_score = || async {
+        let jig: serde_json::Value = client
+            .get(&format!("http://0.0.0.0:{}/v1/jig/{}/draft", port, jig_id))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        Ok::<_, anyhow::Error>(jig["maxScore"].as_i64().expect("has a score"))
+    };
+
+    let mut tracing =
+        tracing::ModuleData::new_with_mode_and_theme(Default::default(), ThemeId::default());
+    let item = json!({
+        "id": Uuid::from_u128(1), "label": "A", "strokes": [{ "path": "M500 180 L500 780" }],
+        "lane_width": 160.0, "guide": null, "audio": null
+    });
+    tracing.content.as_mut().expect("content").items = serde_json::from_value(json!([item, item]))?;
+
+    let word = |id: u128| json!({ "id": Uuid::from_u128(id), "text": "WORD" });
+    let puzzle = |mode: word_puzzles::Mode| -> anyhow::Result<word_puzzles::ModuleData> {
+        let mut data = word_puzzles::ModuleData::new_with_mode_and_theme(mode, ThemeId::default());
+        let content = data.content.as_mut().expect("content");
+        content.words = serde_json::from_value(json!([word(1), word(2), word(3)]))?;
+        content.crossword = Some(serde_json::from_value(json!({
+            "rows": 1, "cols": 4, "seed": 1, "unplaced": [Uuid::from_u128(2), Uuid::from_u128(3)],
+            "entries": [{ "word_id": Uuid::from_u128(1), "row": 0, "col": 0, "across": true, "number": 1 }]
+        }))?);
+        Ok(data)
+    };
+
+    let mut expected = max_score().await?;
+    for (body, points) in [
+        (ModuleBody::Tracing(tracing), 4),
+        (
+            ModuleBody::WordPuzzles(puzzle(word_puzzles::Mode::WordSearch)?),
+            6,
+        ),
+        (
+            ModuleBody::WordPuzzles(puzzle(word_puzzles::Mode::Crossword)?),
+            2,
+        ),
+    ] {
+        client
+            .post(&format!("http://0.0.0.0:{}/v1/module/draft", port))
+            .json(&ModuleCreateRequest {
+                parent_id: AssetId::JigId(JigId(Uuid::parse_str(jig_id)?)),
+                body,
+            })
+            .login()
+            .send()
+            .await?
+            .error_for_status()?;
+        expected += points;
+        assert_eq!(max_score().await?, expected);
     }
 
     Ok(())

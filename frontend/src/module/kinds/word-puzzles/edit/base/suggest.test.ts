@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { removeWord } from "./actions";
+import { commitWord, removeWord } from "./actions";
 import { addMore, commitTopic, fetchMissingClues, newList, refreshClue, resolvePending, setLanguage, suggestAllClues } from "./suggest";
-import { createTestBase, EMPTY, fakeSuggestions, settle } from "./testing";
+import { createTestBase, EMPTY, fakeSuggestions, reopen, settle } from "./testing";
 
 let asked: ReturnType<typeof fakeSuggestions>;
 beforeEach(() => {
@@ -40,6 +40,41 @@ it("another topic with words waits for the answer to the prompt", async () => {
   resolvePending(base, true);
   await settle();
   expect(asked[0]?.body).toMatchObject({ topic: "Pesach", count: 8, exclude: [] });
+  expect(base.topic.get().text).toBe("Purim");
+  const steps = saves.length;
+  await asked[0]?.answer(200, { words: TEN.slice(0, 8) });
+  expect([base.topic.get().text, saves.length, saves.at(-1)?.base.instructions.text]).toEqual(["Pesach", steps + 1, "Find the Pesach words"]);
+});
+
+it("a failed Replace changes nothing, and another topic meanwhile takes its place", async () => {
+  const { base, saves } = open();
+  setLanguage(base, "he");
+  resolvePending(base, true);
+  await settle();
+  await asked[0]?.answer(502);
+  expect([base.topic.get().language, base.wordSearch.get() === null, base.suggest.get().kind, saves.length]).toEqual(["English", false, "Error", 0]);
+
+  const empty = open({ change: EMPTY });
+  commitTopic(empty.base, "Purim");
+  await settle();
+  commitTopic(empty.base, "Pesach");
+  await settle();
+  expect(asked.map(({ body }) => body["topic"])).toEqual(["Hanukkah", "Purim", "Pesach"]);
+  await asked[1]?.answer(200, { words: ["Esther"] });
+  expect(empty.base.words.get()).toEqual([]);
+  await asked[2]?.answer(200, { words: ["Matzah"] });
+  expect(empty.base.words.get().map(({ text }) => text)).toEqual(["Matzah"]);
+});
+
+it("Keep my words leaves the language when all the words would be wrong in it", () => {
+  const { base } = open();
+  setLanguage(base, "he");
+  resolvePending(base, false);
+  expect(base.topic.get().language).toBe("English");
+  const hebrew = open({ change: (content) => ({ ...content, words: content.words.slice(0, 1).map((word) => ({ ...word, text: "שמן" })) }) });
+  setLanguage(hebrew.base, "he");
+  resolvePending(hebrew.base, false);
+  expect(hebrew.base.topic.get().language).toBe("Hebrew");
 });
 
 it("New list keeps the teacher's words, Add 4 more appends to 15 at most", async () => {
@@ -59,13 +94,34 @@ it("New list keeps the teacher's words, Add 4 more appends to 15 at most", async
   expect(asked).toHaveLength(2);
 });
 
-it("an answer for a list that changed is dropped", async () => {
+it("rows that change while words load: removed ones stay away, and the teacher's stay", async () => {
   const { base } = open();
   newList(base);
   await settle();
   removeWord(base, 7);
-  await asked[0]?.answer(200, { words: TEN });
-  expect([base.suggest.get().kind, base.words.get().length]).toEqual(["Idle", 7]);
+  commitWord(base, 0, "Judah");
+  await asked[0]?.answer(200, { words: TEN.slice(0, 3) });
+  expect(base.words.get().map(({ text }) => text)).toEqual(["Judah", ...TEN.slice(0, 3)]);
+});
+
+it("after an undo neither words nor clues are saved over the list", async () => {
+  const { base, history, saves } = open({ mode: "Crossword" });
+  addMore(base);
+  refreshClue(base, 0);
+  await settle();
+  reopen(history);
+  await asked[0]?.answer(200, { words: ["Aaa"] });
+  await asked[1]?.answer(200, { clues: [{ word: "Maccabee", clue: "Hero" }] });
+  expect(saves).toEqual([]);
+});
+
+it("a clue for a word that changed meanwhile is dropped", async () => {
+  const { base } = open({ mode: "Crossword" });
+  refreshClue(base, 7);
+  await settle();
+  commitWord(base, 7, "Olive");
+  await asked[0]?.answer(200, { clues: [{ word: "Oil", clue: "Fuel" }] });
+  expect(base.words.get()[7]?.clue.text).toBe("");
 });
 
 it.each([

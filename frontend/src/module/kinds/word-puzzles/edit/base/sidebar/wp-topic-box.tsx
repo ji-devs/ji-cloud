@@ -9,6 +9,7 @@ import { hostAttrs, type HostProps } from "../../../../../../ui/host";
 import { AGE_BAND_ID, AGE_BAND_LABEL, AGE_BANDS, MAX_TOPIC_CHARS } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { WpOption } from "../../../components/wp-option";
+import { WORD_COUNTS } from "../../../config";
 import styles from "./wp-topic-box.module.css";
 
 const STR_TITLE = "What is this about?";
@@ -21,7 +22,6 @@ const LANGUAGES = [
   { value: "en", label: "English" },
   { value: "he", label: "Hebrew" },
 ];
-const COUNTS = [6, 8, 10, 12];
 
 export interface WpTopicBoxProps {
   readonly topic: string;
@@ -86,7 +86,7 @@ export function WpTopicBox(props: WpTopicBoxProps): JSX.Element {
       <div class={styles["count"]}>
         <label for={countId}>{STR_COUNT}</label>
         <select id={countId} class={styles["select"]} form="" data-shadow onChange={(event) => props.onCount(Number(event.currentTarget.value))}>
-          <For each={COUNTS}>
+          <For each={WORD_COUNTS}>
             {(count) => (
               <WpOption value={count} selected={count === props.count}>
                 {count}

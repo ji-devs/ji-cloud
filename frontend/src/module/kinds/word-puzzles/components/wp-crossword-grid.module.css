@@ -59,6 +59,12 @@
   cursor: pointer;
 }
 
+/* A letter of a hint: like a printed one, as it cannot be changed. */
+.sq.hinted {
+  color: #5662a3;
+  background: #e7eaf2;
+}
+
 .sq.word {
   background: #d8e7fa;
 }

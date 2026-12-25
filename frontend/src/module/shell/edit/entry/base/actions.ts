@@ -11,7 +11,7 @@ import type { BaseExt } from "../strategy";
 import type { AppBase } from "./state";
 
 /** Whether the asset was published: a save would show it as a draft until it is published again. */
-function isPublished(asset: Asset): boolean {
+export function isPublished(asset: Asset): boolean {
   if ("jig" in asset) return asset.jig.publishedAt !== null;
   if ("resource" in asset) return asset.resource.publishedAt !== null;
   if ("playlist" in asset) return asset.playlist.publishedAt !== null;

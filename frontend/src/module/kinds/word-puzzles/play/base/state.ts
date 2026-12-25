@@ -21,7 +21,7 @@ import type {
   WordSearchLayout,
 } from "../../../../../contract/index";
 import { assessReviewSeedU32 } from "../../../../../contract/index";
-import { audioMixer, audioPathLib } from "../../../../../lib/audio";
+import { audioMixer, audioPathLib, type AudioHandle } from "../../../../../lib/audio";
 import { unwrapJi } from "../../../../../lib/crash";
 import { assessReviewDealFromUrl, postToJigPlayer } from "../../../../../lib/iframe";
 import { moduleAssistHasContent } from "../../../../../lib/module-body/body";
@@ -32,7 +32,7 @@ import { setPlayPhase, type InitFromRawArgs, type InitSource, type ModulePlayPha
 import type { RawData } from "../../body";
 import { bankPlayForContent } from "../../common/bank-play";
 import { createBoard, type Board } from "../../../../systems/word-puzzles/crossword";
-import { defaultInstructions, MAX_COUNTDOWN_SECONDS, MIN_COUNTDOWN_SECONDS, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
+import { defaultInstructions, MAX_COUNTDOWN_SECONDS, MIN_COUNTDOWN_SECONDS } from "../../../../../lib/module-body/word-puzzles/domain";
 import { isBetter, points } from "../../common/scoring";
 import { playerStrings, type PlayerStrings } from "../../common/strings";
 import { createGame, type Game } from "./game/state";
@@ -54,6 +54,11 @@ export interface Attempt {
   readonly hints: number;
   readonly found: readonly string[];
   readonly hinted: readonly string[];
+}
+
+export interface WordSound {
+  readonly id: string;
+  readonly audio: Audio;
 }
 
 /** A grid to play; without one the module ends as soon as it may start. */
@@ -90,6 +95,9 @@ export interface Base extends PlayBase {
   readonly game: Mutable<Game | undefined>;
   /** The word whose sound plays. */
   readonly playing: Mutable<string | undefined>;
+  /** What plays now, and the sounds of found words that wait for it. */
+  sound: { readonly handle: AudioHandle; readonly id: string | undefined } | undefined;
+  waitingSounds: readonly WordSound[];
 }
 
 /** The mode, the words and the grid that are played. The mode of an unplayable module is its own. */
@@ -139,14 +147,16 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
   const played = content.assess_review === undefined ? savedPlay(content) : dealtPlay(content, assessReviewDealFromUrl());
   const { instructions, feedback, backgrounds } = content.base;
   // A crossword that is played as a word search gets the line of a word search.
-  const isOwnText = instructions.text !== null && trimText(instructions.text) !== "" && played.mode === content.mode;
+  // An empty text was deleted by the teacher; one that was never written (null) gets the default.
+  const isOwnText = instructions.text !== null && played.mode === content.mode;
+  const shownInstructions = instructions.text === "" ? { ...instructions, text: null } : instructions;
   const { playPhase } = args;
   const base: Base = {
     moduleId: args.moduleId,
     stableModuleId: args.stableModuleId,
     themeId: args.themeId,
     backgrounds,
-    instructions,
+    instructions: shownInstructions,
     banner: isOwnText ? (instructions.text ?? "") : defaultInstructions(played.mode, topic, language),
     endFeedback: feedback,
     feedback: createMutable<ModuleAssist | ModuleAssistUi | null>(null),
@@ -164,7 +174,9 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
     isFirstPlay: true,
     game: createMutable<Game | undefined>(undefined),
     playing: createMutable<string | undefined>(undefined),
-    getModuleAssist: () => instructions,
+    sound: undefined,
+    waitingSounds: [],
+    getModuleAssist: () => shownInstructions,
     handleModuleAssistEnded: (type) => {
       if (type === "Feedback") setPlayPhase(playPhase, { Ending: "Next" });
     },
@@ -183,8 +195,12 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
 
 export const isPlayable = ({ total }: Base): boolean => total > 0;
 
-/** An attempt, the first one and after Play again: the same puzzle from the start. */
+/**
+ * An attempt, the first one and after Play again: the same puzzle from the start. After Done, where the JIG player did not
+ * move on, the play goes on.
+ */
 export function newGame(base: Base): void {
+  if (typeof base.playPhase.get() === "object") setPlayPhase(base.playPhase, "Playing");
   if (isPlayable(base) && base.puzzle !== undefined) base.game.set(createGame(base, base.puzzle));
 }
 
@@ -207,11 +223,7 @@ export function recordAttempt(base: Base, { score, hints, found, hinted }: Attem
   return { isBest, best: base.best?.score ?? score };
 }
 
-/**
- * Done: the report, then the feedback or the next activity.
- * Legacy behavior: entry/module/word-puzzles/play/src/base/state.rs:243-250 (PB-Q-word-puzzles-31, PB-Q-word-puzzles-32): the
- * score card stays, also where nobody answers the feedback message.
- */
+/** Done: the report, then the feedback or the next activity. */
 export function finish(base: Base): void {
   report(base);
   if (moduleAssistHasContent(base.endFeedback)) base.feedback.set(base.endFeedback);
@@ -247,12 +259,33 @@ export function canPlay({ source }: Base, phase: ModulePlayPhase): boolean {
   return phase === "Playing" || (phase === "PreStart" && source !== "Load");
 }
 
-/** play_audio: `id` is the word whose speaker shows as playing. */
-export function playAudio({ playing }: Base, audio: Audio, id: string | undefined): void {
-  playing.set(id);
-  audioMixer.playOneshotOnEnded(audioPathLib(audio), () => {
-    if (playing.get() === id) playing.set(undefined);
+/** play_audio: in place of what plays now. `id` is the word whose speaker shows as playing. */
+export function playAudio(base: Base, audio: Audio, id: string | undefined): void {
+  base.waitingSounds = [];
+  base.sound?.handle.drop();
+  const { handle, ended } = audioMixer.playUntilEnded(audioPathLib(audio));
+  const sound = { handle, id };
+  base.sound = sound;
+  base.playing.set(id);
+  void ended.then((outcome) => {
+    if (outcome === "dropped" || base.sound !== sound) return;
+    handle.drop();
+    base.sound = undefined;
+    base.playing.set(undefined);
+    playInTurn(base, base.waitingSounds);
   });
+}
+
+/** The sounds of found words, one after the other. They wait for the sound of another word only. */
+export function playInTurn(base: Base, sounds: readonly WordSound[]): void {
+  if (base.sound?.id !== undefined) {
+    base.waitingSounds = [...base.waitingSounds, ...sounds];
+    return;
+  }
+  const [first, ...rest] = sounds;
+  if (first === undefined) return;
+  playAudio(base, first.audio, first.id);
+  base.waitingSounds = rest;
 }
 
 /** play_instructions */

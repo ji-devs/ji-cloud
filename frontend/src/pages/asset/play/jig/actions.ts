@@ -23,7 +23,7 @@ import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { arrowNavigation, loadedPlayerDirection } from "../../../../lib/direction";
 import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { postToModulePlayer, postToPlayerPopup, VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
-import { newJigPlaySession } from "../../../../lib/jig-codes";
+import { newJigPlaySession, pointsForScore } from "../../../../lib/jig-codes";
 import { canPlayJig } from "../../../../lib/paywall";
 import { random } from "../../../../lib/random";
 import { routeToString } from "../../../../lib/routes";
@@ -32,7 +32,7 @@ import { availablePoints, dealPlay, fetchQuestionBank, reviewItems, skipsModule,
 import type { Run } from "./env";
 import { logWarn } from "./log";
 import { increasePlayedCount, initDailyPlayCount, playRestricted, STR_FREE_ACCOUNT_LIMIT } from "./restrictions";
-import { addReport, addVisited, reportFromFrame } from "./session";
+import { addReport, addVisited, joinTracing, reportFromFrame } from "./session";
 import { canLoadLikedStatus, isAudioOnly, playModuleAssist, type JigPlayerState, type PlayModuleAssist } from "./state";
 import { startTimer } from "./timer";
 
@@ -296,6 +296,7 @@ function navigateToModule(state: JigPlayerState, moduleId: ModuleId): void {
 export function replayJig(state: JigPlayerState): void {
   state.points.set(0);
   state.session = newJigPlaySession();
+  state.visits.reset();
   dealAssessReview(state);
   state.navigationHandler.set(null);
   const jig = state.jig.get();
@@ -445,15 +446,19 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
   } else if ("VideoPlaybackChanged" in message) {
     videoPlaybackChanged(state, message.VideoPlaybackChanged);
   } else if ("AddPoints" in message) {
-    state.points.update((points) => points + message.AddPoints);
+    state.points.update((points) => points + state.visits.add(message.AddPoints));
   } else if ("Start" in message) {
     const [config, stableModuleId] = message.Start;
     startModule(state, config, stableModuleId);
   } else if ("ResetTimer" in message) {
     setTimer(state, message.ResetTimer);
   } else if ("AddCodeSessionInfo" in message) {
-    const report = reportFromFrame(message.AddCodeSessionInfo);
+    const report = joinTracing(reportFromFrame(message.AddCodeSessionInfo), state.visits.earlierReport());
     state.session = addReport(state.session, report);
+    if ("Tracing" in report) {
+      const total = report.Tracing.items.reduce((sum, item) => sum + pointsForScore(item.best_score), 0);
+      state.points.update((points) => points + state.visits.raise(total));
+    }
     if ("WordPuzzles" in report) updateMaxPoints(state);
   } else if ("JumpToIndex" in message) {
     jumpToIndex(state, message.JumpToIndex);
@@ -485,6 +490,7 @@ function startModule(state: JigPlayerState, config: StartConfig, stableModuleId:
   state.navigationHandler.set(config.navigation_handler);
   trackPlay(state);
   state.started.setNeq(true);
+  state.visits.start(stableModuleId, state.session);
   state.session = addVisited(state.session, stableModuleId);
   // Paused while it was loading: it has not heard of that yet.
   if (!state.isStopped) return;
@@ -509,11 +515,7 @@ async function sendPlayCounts(run: Run, client: JigPlayerState["env"]["api"], ji
   if (trackUser) await run(client.withAuth("jig.UserPlay", { jig_id: jigId }));
 }
 
-/**
- * Starts the open module again.
- * Legacy behavior: the points and the session of the run before it stay
- * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:639-653, PB-Q-asset-play-41).
- */
+/** Starts the open module again. The points of the run before it stay until this one has more. */
 export function reloadModule(state: JigPlayerState): void {
   const { iframe } = state;
   if (iframe === null) return;

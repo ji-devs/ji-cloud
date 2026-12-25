@@ -189,6 +189,7 @@ it("flags points off track, and starts over", () => {
 });
 
 it("gives stars and tolerances by their thresholds", () => {
-  expect([100, 90, 89, 70, 69, 0].map(stars)).toEqual([3, 3, 2, 2, 1, 1]);
+  expect([100, 90, 89, 70, 69, 0].map((score) => stars(score, true))).toEqual([3, 3, 2, 2, 1, 1]);
+  expect([95, 80, 1, 0].map((score) => stars(score, false))).toEqual([1, 1, 1, 0]);
   expect((["Gentle", "Medium", "Strict"] as const).map((strictness) => tolerance(160, strictness))).toEqual([160, 120, 80]);
 });

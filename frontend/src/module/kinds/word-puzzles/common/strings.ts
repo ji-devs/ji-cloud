@@ -58,6 +58,8 @@ export interface PlayerStrings {
   readonly wordSearchGrid: string;
   /** Grid label. */
   readonly crosswordGrid: string;
+  /** A square of the crossword without a letter. */
+  readonly emptySquare: string;
   /** Announced when a word is found. */
   readonly found: string;
   /** Stars label: "N of 3 stars". */
@@ -97,6 +99,7 @@ const STR_PLAYER: Readonly<Record<WordLanguage, PlayerStrings>> = {
     deleteLetter: "Delete letter",
     wordSearchGrid: "Word search grid",
     crosswordGrid: "Crossword grid",
+    emptySquare: "empty",
     found: "Found",
     stars: "stars",
     timer: "Timer",
@@ -130,6 +133,7 @@ const STR_PLAYER: Readonly<Record<WordLanguage, PlayerStrings>> = {
     deleteLetter: "מְחִיקַת אוֹת",
     wordSearchGrid: "תִּפְזֹרֶת",
     crosswordGrid: "תַּשְׁבֵּץ",
+    emptySquare: "רֵיק",
     found: "נִמְצָא",
     stars: "כּוֹכָבִים",
     timer: "שָׁעוֹן",

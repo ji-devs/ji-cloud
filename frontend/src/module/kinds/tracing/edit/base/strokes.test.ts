@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { point } from "../../common/geometry";
 import { addUploadItem, selectItem } from "./actions";
+import { openAlphabetEditor } from "./alphabets";
 import { clearStrokes, commitStrokes, deletePoint, deleteStroke, movePoint, moveStroke, refreshBoard, selectStroke, setEditingStrokes, setLaneWidth, setToolMode, toolDown, toolMove, toolUp } from "./strokes";
-import { createTestBase, item, LINE, stubApi } from "./testing";
+import { alphabet, createTestBase, glyph, item, LINE, stubApi } from "./testing";
 
 vi.mock(import("../../../../../lib/auth"), async (original) => ({ ...(await original()), getUser: () => null }));
 const OTHER = { path: "M100 100 L900 100" };
@@ -43,7 +44,7 @@ it("a refresh that changes nothing does not touch the board", () => {
   expect(base.board.get()).toBe(before);
 });
 
-it("draws a stroke, saves it once, and marks it only with the next change", () => {
+it("draws a stroke, saves it once, and marks it", () => {
   const { base, saves, last } = editing([LINE]);
   toolDown(base, point(100, 100));
   toolMove(base, point(400, 100));
@@ -51,9 +52,7 @@ it("draws a stroke, saves it once, and marks it only with the next change", () =
   expect(saves).toHaveLength(0);
   toolUp(base);
   expect([saves.length, last()?.items[0]?.strokes.length, base.strokeTool.preview.get()]).toEqual([1, 2, []]);
-  expect([base.strokeTool.selected.get(), base.board.get().highlight]).toEqual([1, -1]);
-  refreshBoard(base);
-  expect(base.board.get().highlight).toBe(1);
+  expect([base.strokeTool.selected.get(), base.board.get().highlight]).toEqual([1, 1]);
 });
 
 it("a tap, a thirteenth stroke, and drawing while points are edited make nothing", () => {
@@ -81,13 +80,13 @@ it("moves a point on the board and saves it when it is let go", () => {
   expect(base.board.get().strokes).toHaveLength(1);
 });
 
-it("a stroke goes with its last two points, and stays selected", () => {
+it("a stroke goes with its last two points, and its selection too", () => {
   const { base } = editing([CORNER, LINE]);
   selectStroke(base, 0);
   deletePoint(base, 0, 1);
   expect(base.board.get().strokes).toHaveLength(2);
   deletePoint(base, 0, 0);
-  expect([base.board.get().strokes, base.board.get().highlight]).toEqual([[LINE.path], 0]);
+  expect([base.board.get().strokes, base.board.get().highlight]).toEqual([[LINE.path], -1]);
 });
 
 it("orders, deletes and clears", () => {
@@ -99,6 +98,9 @@ it("orders, deletes and clears", () => {
   deleteStroke(base, 9);
   clearStrokes(base);
   expect([paths(), base.board.get().empty, last()?.items[0]?.strokes]).toEqual([[], true, []]);
+  // A letter that is left empty gets its own strokes back.
+  setEditingStrokes(base, false);
+  expect(last()?.items[0]?.strokes).toHaveLength(3);
 });
 
 it.each([
@@ -107,8 +109,30 @@ it.each([
   [900, 260],
 ])("a lane of %i is %i", (asked, laneWidth) => {
   const { base, last } = editing();
-  setLaneWidth(base, asked);
+  setLaneWidth(base, asked, true);
   expect([base.board.get().laneWidth, last()?.items[0]?.lane_width]).toEqual([laneWidth, laneWidth]);
+});
+
+it("a lane that is being dragged shows on the board, and is saved when it is let go", () => {
+  const { base, saves } = editing();
+  setLaneWidth(base, 100, false);
+  expect([base.board.get().laneWidth, saves.length]).toEqual([100, 0]);
+});
+
+it("another shape is drawn, also after points were edited", () => {
+  const { base } = createTestBase({ source: "Upload", items: [item("Shape 1")] });
+  setToolMode(base, "edit");
+  addUploadItem(base);
+  expect([base.strokeTool.mode.get(), base.board.get().editPoints]).toEqual(["draw", false]);
+});
+
+it("a shared alphabet can only be drawn on the Content step", () => {
+  const { base, step } = createTestBase({ items: [item("A")] });
+  openAlphabetEditor(base, alphabet([glyph("Б")]));
+  expect(base.board.get()).toMatchObject({ toolOpen: true, label: "Tracing board, Б" });
+  step.set("Three");
+  refreshBoard(base);
+  expect(base.board.get()).toMatchObject({ toolOpen: false, label: "Tracing board, A" });
 });
 
 it("the tool is always open for an uploaded shape", () => {

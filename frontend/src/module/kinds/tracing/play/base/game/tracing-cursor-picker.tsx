@@ -37,7 +37,6 @@ export function TracingCursorPicker(props: TracingCursorPickerProps): JSX.Elemen
     if (!locked) props.onChange?.(id);
   }
 
-  /** Legacy behavior: elements/src/module/tracing/play/cursor-picker.ts:121-134 (PB-Q-tracing-20): the JIG player hears the key too. */
   function onKeyDown(event: KeyboardEvent): void {
     const enabled = options().filter(({ locked }) => !locked);
     const at = enabled.findIndex(isChecked);

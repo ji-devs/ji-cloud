@@ -65,6 +65,22 @@ it("the keyboard selects a word: Enter, arrows, Enter", () => {
   expect([document.querySelectorAll("circle").length, document.querySelectorAll("line").length]).toEqual([0, 1]);
 });
 
+it("Escape gives the selection up", () => {
+  const { game } = show();
+  get('[role="grid"]', HTMLElement).focus();
+  key("Enter");
+  key("ArrowRight");
+  key("Escape");
+  expect(wordSearchOf(game).selection.get()).toBeUndefined();
+  key("Enter");
+  expect(wordSearchOf(game).selection.get()).toBeDefined();
+});
+
+it("a picture without a sound is no button", () => {
+  show({ settings: { word_list_shows: "Pictures" }, change: (content) => ({ ...content, words: content.words.map((word) => ({ ...word, audio: null })) }) });
+  expect(component("WpWordList").querySelectorAll("button")).toHaveLength(0);
+});
+
 it("a pointer drag reports the cells under it", () => {
   const { game } = show();
   const grid = get('[role="grid"]', HTMLElement);
@@ -92,6 +108,7 @@ it("Finish appears after a minute; the score card focuses Play again, which star
   flush();
   press("Finish");
   expect(get('[role="dialog"]', HTMLElement).textContent).toContain("0 of 8");
+  expect(get('[role="dialog"]', HTMLElement).textContent).not.toContain("best");
   vi.advanceTimersByTime(50);
   expect(document.activeElement).toBe(button("Play again"));
   press("Play again");

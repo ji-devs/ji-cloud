@@ -42,8 +42,8 @@ it("gives 2 points for each question dealt to a scored activity", () => {
   expect(availablePoints(play, { modules: [], visited: [] })).toBe(2 * 3 + 2 * 4);
 });
 
-it("counts the words of the first Word Puzzles report instead of its questions", () => {
-  expect(availablePoints(play, { modules: [words(3), words(4)], visited: [] })).toBe(2 * 3 + 2 * 3);
+it("counts the most words of any Word Puzzles report instead of its questions", () => {
+  expect(availablePoints(play, { modules: [words(3), words(4)], visited: [] })).toBe(2 * 3 + 2 * 4);
 });
 
 it("deals with a new seed below 2^32 - 1, or with the JIG's own", () => {

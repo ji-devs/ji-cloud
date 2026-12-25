@@ -4,11 +4,11 @@
 import { vi } from "vitest";
 import type { WordPuzzlesContent, WordPuzzlesMode } from "../../../../../contract/index";
 import { createMutable } from "../../../../../lib/mutable";
-import { createHistoryState } from "../../../../shell/edit/history/state";
+import { createHistoryState, type HistoryState } from "../../../../shell/edit/history/state";
 import { JIG_ASSET, JIG_ID, MODULE } from "../../../../shell/edit/testing";
 import type { RawData, Step } from "../../body";
 import { sampleContent } from "../../common/debug";
-import { createBase } from "./state";
+import { createBase, type Base } from "./state";
 
 interface TestOptions {
   readonly mode?: WordPuzzlesMode;
@@ -29,7 +29,15 @@ export function createTestBase({ mode = "WordSearch", step = "One", change = (co
     },
     () => undefined,
   );
-  const base = createBase({
+  const base = baseOver(history, raw, step);
+  return { base, history, saves, last: () => saves.at(-1) };
+}
+
+/** As undo and redo do: a new base over the same history. */
+export const reopen = (history: HistoryState<RawData>): Base => baseOver(history, history.getCurrent(), "One");
+
+function baseOver(history: HistoryState<RawData>, raw: RawData, step: Step): Base {
+  return createBase({
     step: createMutable<Step>(step),
     stepsCompleted: createMutable<ReadonlySet<Step>>(new Set()),
     themeId: createMutable(raw.content?.base.theme ?? "Blank"),
@@ -41,7 +49,6 @@ export function createTestBase({ mode = "WordSearch", step = "One", change = (co
     history,
     moduleKind: "WordPuzzles",
   });
-  return { base, history, saves, last: () => saves.at(-1) };
 }
 
 /** Without words, topic and instructions. */
