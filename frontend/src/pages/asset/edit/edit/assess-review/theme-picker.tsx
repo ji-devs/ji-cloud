@@ -47,7 +47,6 @@ export function ThemePicker(props: ThemePickerProps): JSX.Element {
   const activities = activityModules(state.editor).map(({ id, kind }) => ({ id, label: activityLabel(kind) }));
   const [tab, setTab] = createSignal(STR_ALL);
   const [search, setSearch] = createSignal("");
-  const [choosingOne, setChoosingOne] = createSignal(false);
   const shown = () => {
     const query = search().trim().toLowerCase();
     return themes.filter(({ category, label }) => (tab() === STR_ALL || category === tab()) && label.toLowerCase().includes(query));
@@ -58,6 +57,8 @@ export function ThemePicker(props: ThemePickerProps): JSX.Element {
     return theme === null ? undefined : themeOption(theme);
   };
   const applyTo = () => state.applyTo.signal();
+  const isForOne = () => state.isForOne.signal();
+  const isUnchosen = () => isForOne() && applyTo() === null;
   const on = (isOn: boolean) => (isOn ? styles["on"] : undefined);
   return (
     <span class={[vars["vars"], styles["host"]]} data-component="ThemePicker">
@@ -89,19 +90,19 @@ export function ThemePicker(props: ThemePickerProps): JSX.Element {
             <span class={styles["seg"]}>
               <button
                 form=""
-                class={on(applyTo() === null)}
+                class={on(!isForOne())}
                 onClick={() => {
-                  setChoosingOne(false);
+                  state.isForOne.set(false);
                   state.applyTo.set(null);
                 }}
               >
                 {allActivities(activities.length)}
               </button>
-              <button form="" class={on(applyTo() !== null)} onClick={() => setChoosingOne(true)}>
+              <button form="" class={on(isForOne())} onClick={() => state.isForOne.set(true)}>
                 {STR_ONE_ACTIVITY}
               </button>
             </span>
-            <Show when={choosingOne() || applyTo() !== null}>
+            <Show when={isForOne()}>
               <select data-shadow form="" onChange={(event) => state.applyTo.set(event.currentTarget.value)}>
                 <option value="" selected={applyTo() === null} disabled>
                   {STR_PICK_ACTIVITY}
@@ -161,7 +162,7 @@ export function ThemePicker(props: ThemePickerProps): JSX.Element {
         </div>
         <footer>
           <span>{state.error.signal() === "" ? STR_FOOTER : state.error.signal()}</span>
-          <button form="" class={styles["done"]} disabled={state.busy.signal()} onClick={() => void applyTheme(state)}>
+          <button form="" class={styles["done"]} disabled={state.busy.signal() || isUnchosen()} title={isUnchosen() ? STR_PICK_ACTIVITY : undefined} onClick={() => void applyTheme(state)}>
             {STR_DONE}
           </button>
         </footer>
