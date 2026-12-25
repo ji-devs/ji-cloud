@@ -12,7 +12,7 @@ import { PostPublish } from "./post/post-publish";
 import { PrePublish } from "./pre-publish";
 
 export interface PublishProps {
-  /** Read once: every route set builds the page again. */
+  /** Read once. */
   readonly editor: AssetEditState;
 }
 

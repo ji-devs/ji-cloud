@@ -29,15 +29,14 @@ function addLabels(categories: readonly Category[], labels: Map<CategoryId, stri
 
 /**
  * The choices an asset starts with, on its first visit to the form: public, and for everyone. Affiliations are only ever
- * chosen here, so an asset that has any was here before, and keeps what its teacher chose. A course has none to tell by.
+ * chosen here, so an asset that has any was here before, and keeps what its teacher chose. A course has none, and is made
+ * public when it is created.
  */
 function setDefaultValues(asset: EditableAsset, meta: MetadataResponse): void {
-  if (asset.publishedAt.get() !== null) return;
-  if (asset.kind !== "course") {
-    const affiliations = editableAssetAffiliations(asset);
-    if (affiliations.get().size > 0) return;
-    affiliations.set(new Set(meta.affiliations.map(({ id }) => id)));
-  }
+  if (asset.kind === "course" || asset.publishedAt.get() !== null) return;
+  const affiliations = editableAssetAffiliations(asset);
+  if (affiliations.get().size > 0) return;
+  affiliations.set(new Set(meta.affiliations.map(({ id }) => id)));
   asset.privacyLevel.set("public");
 }
 
