@@ -19,8 +19,10 @@ import { WpSidebarLayout } from "./wp-sidebar-layout";
 const SECONDS_IN_MINUTE = 60;
 const MAX_MINUTES = 10;
 
-/** Legacy behavior: edit/src/base/sidebar/settings.rs:120-124 (PB-Q-word-puzzles-37): Count down always starts at 3 minutes. */
-const TIMERS: Readonly<Record<TimerKind, Timer>> = { off: "Off", up: "CountUp", down: { CountDown: { seconds: DEFAULT_COUNTDOWN_SECONDS } } };
+function timerOf(kind: TimerKind, countdownSeconds: number): Timer {
+  if (kind === "off") return "Off";
+  return kind === "up" ? "CountUp" : { CountDown: { seconds: countdownSeconds } };
+}
 
 function timerKind(timer: Timer): TimerKind {
   if (timer === "Off") return "off";
@@ -47,10 +49,14 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
   const instructions = createInstructionsEditor(
     base.instructions,
     {
-      save: (value, alsoHistory) =>
+      save: (value, alsoHistory) => {
+        // A deleted text is not one that was never written: it does not follow the topic any more.
+        const instructions = { ...value, text: value.text ?? "" };
+        base.instructions.set(instructions);
         (alsoHistory ? modifyContent : saveContent)(base.history, (content) => {
-          content.base.instructions = value;
-        }),
+          content.base.instructions = instructions;
+        });
+      },
     },
     "Instructions",
   );
@@ -65,6 +71,7 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
     >
       <WpSettings
         perPlay={base.assessReview ? perPlay() : undefined}
+        language={base.topic.signal().language}
         directions={settings().directions}
         shows={settings().word_list_shows}
         timer={timerKind(settings().timer)}
@@ -81,7 +88,7 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
         }
         onDirection={(direction, isOn) => setDirections(base, { [direction]: isOn })}
         onShows={(word_list_shows) => updateSettings(base, { word_list_shows })}
-        onTimer={(timer) => updateSettings(base, { timer: TIMERS[timer] })}
+        onTimer={(timer) => updateSettings(base, { timer: timerOf(timer, base.countdownSeconds) })}
         onMinutes={(minutes) => updateSettings(base, { timer: countDown(minutes) })}
         onHints={(hints) => updateSettings(base, { hints })}
         onSound={(play_word_sound) => updateSettings(base, { play_word_sound })}

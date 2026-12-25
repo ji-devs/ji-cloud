@@ -33,6 +33,9 @@ export const STAGE_BG = "#e7f0fe";
 
 /** The shortest topic that gets suggestions (edit/src/base/suggest.rs:29). */
 export const MIN_TOPIC_CHARS = 2;
+/** The choices of "Number of words". */
+export const WORD_COUNTS = [6, 8, 10, 12];
+export const DEFAULT_WORD_COUNT = 8;
 /** Words "Add 4 more" asks for (edit/src/base/suggest.rs:31). */
 export const ADD_MORE = 4;
 /** Most entries the API takes in `exclude` (edit/src/base/suggest.rs:33). */

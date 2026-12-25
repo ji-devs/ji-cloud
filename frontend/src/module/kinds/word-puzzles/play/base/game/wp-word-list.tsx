@@ -65,23 +65,35 @@ export function WpWordList(props: WpWordListProps): JSX.Element {
     const showsPicture = (): boolean => props.shows === "pictures";
     // A sound tile without a sound could not be told apart, so it shows its text.
     const showsText = (): boolean => (showsPicture() ? item().image === undefined : !item().hasAudio);
-    const label = (): string =>
-      `${props.hearLabel} ${showsPicture() || !item().hasAudio ? item().text : ""}${item().found ? ` (${props.foundLabel})` : ""}`;
+    const foundMark = (): string => (item().found ? ` (${props.foundLabel})` : "");
+    const label = (): string => `${props.hearLabel} ${showsPicture() ? item().text : ""}${foundMark()}`;
+    const face = (): JSX.Element => (
+      <>
+        <Show when={showsPicture() ? item().image : undefined}>{(image) => <img class={styles["picture"]} src={image()} alt="" data-shadow />}</Show>
+        <Show when={showsText()}>
+          <span class={styles["label"]} dir={DIR_AUTO}>
+            {item().text}
+          </span>
+        </Show>
+      </>
+    );
     return (
       <li class={[styles["item"], { [styles["found"] ?? ""]: item().found }]} style={{ "--c": item().color }}>
-        <button type="button" form="" class={styles["tile"]} aria-label={label()} onClick={() => props.onPlay(index)}>
-          <Show when={showsPicture() ? item().image : undefined}>{(image) => <img class={styles["picture"]} src={image()} alt="" data-shadow />}</Show>
-          <Show when={showsText()}>
-            <span class={styles["label"]} dir={DIR_AUTO}>
-              {item().text}
+        <Show
+          when={item().hasAudio}
+          fallback={
+            <span class={[styles["tile"], styles["silent"]]} role="img" aria-label={`${item().text}${foundMark()}`}>
+              {face()}
             </span>
-          </Show>
-          <Show when={item().hasAudio}>
+          }
+        >
+          <button type="button" form="" class={styles["tile"]} aria-label={label()} onClick={() => props.onPlay(index)}>
+            {face()}
             <span class={styles["spk"]}>
               <Icon name="speaker" size={20} class={styles["icon"]} />
             </span>
-          </Show>
-        </button>
+          </button>
+        </Show>
         <Show when={item().found}>
           <span class={styles["badge"]}>
             <Icon name="check" size={16} class={styles["icon"]} />

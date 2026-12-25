@@ -62,16 +62,21 @@ export function squares({ strings }: Base, { entries, solution }: CrosswordState
     let state: CrosswordSquare["state"];
     if (selected?.cell === cell) state = "active";
     else if (locked[cell] === true && color !== undefined) state = "locked";
-    else if (wrong.includes(cell)) state = "wrong";
     else if (word?.cells.includes(cell) === true) state = "word";
     return {
       letter: typed[cell] ?? "",
       number: entries.find(({ cells }) => cells[0] === cell)?.number,
       state,
+      mark: markOf(wrong.includes(cell), locked[cell] === true && color === undefined),
       color: state === "locked" ? color : undefined,
       label: first === undefined ? "" : `${first.number} ${first.across ? strings.across : strings.down}`,
     };
   });
+}
+
+function markOf(isWrong: boolean, isHinted: boolean): CrosswordSquare["mark"] {
+  if (isWrong) return "wrong";
+  return isHinted ? "hinted" : undefined;
 }
 
 export function clueItems(base: Base, { entries }: CrosswordState["board"], input: { readonly across: boolean; readonly entry: number; readonly found: readonly string[] }): ClueListItem[] {

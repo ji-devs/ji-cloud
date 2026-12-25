@@ -42,6 +42,8 @@ export interface BaseExt<Step> {
   isStepLocked?(step: Step): boolean;
   /** Whether a step's header help is left out. Absent: false. */
   hidesStepHelp?(step: Step): boolean;
+  /** Reactive: the line under the title, for a kind whose mode can change while it is open. Absent: the mode it was opened with. */
+  modeLabel?(): string;
   /** Reactive: whether Continue can go on. */
   canContinueNext(): boolean;
   /** Custom navigation; false when it did not handle the navigation. */

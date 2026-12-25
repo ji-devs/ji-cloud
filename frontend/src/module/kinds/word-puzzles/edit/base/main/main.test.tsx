@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { component, hasComponent, mount, stubBrowser, unmountAll } from "../../../../../../ui/overlay/testing";
+import { inputWord } from "../actions";
 import { createTestBase, EMPTY } from "../testing";
 import { Main } from "./main";
 
@@ -38,10 +39,9 @@ it("the crossword with its answers", () => {
   const { base } = show({ mode: "Crossword" });
   expect(component("WpCrosswordGrid").textContent.replace(/[^A-Z]/g, "")).toHaveLength(41);
   expect(text()).toContain("Rearrange");
-  base.words.update((words) => words.map((word, i) => (i === 0 ? { ...word, text: "Maccabees" } : word)));
+  inputWord(base, 0, "Maccabees");
   flush();
-  // Legacy behavior: edit/src/base/actions.rs:329-335 (PB-Q-word-puzzles-03): a longer word leaves the grid, and nothing is drawn.
-  expect(hasComponent("WpCrosswordGrid")).toBe(false);
+  expect(component("WpCrosswordGrid").textContent.replace(/[^A-Z]/g, "")).toHaveLength(41);
 });
 
 it("what is missing while there is no grid", () => {
@@ -50,6 +50,11 @@ it("what is missing while there is no grid", () => {
   base.suggestionsAvailable.set(true);
   flush();
   expect(text()).toContain("Type a topic to get suggested words, or add your own.");
+  const { base: withBlank } = show();
+  withBlank.words.update((words) => words.map((word, i) => (i === 0 ? { ...word, text: "" } : word)));
+  withBlank.wordSearch.set(null);
+  flush();
+  expect(document.body.textContent).toContain("Fill in or remove the empty word to see the puzzle.");
 });
 
 it("Assess & Review: a sample without tools", () => {

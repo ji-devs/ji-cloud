@@ -150,6 +150,10 @@
   box-sizing: border-box;
 }
 
+.tile.silent {
+  cursor: default;
+}
+
 .found .tile {
   border: 4rem solid var(--c);
   background: #f3f8fe;

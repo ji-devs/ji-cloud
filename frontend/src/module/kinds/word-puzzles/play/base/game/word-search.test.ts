@@ -6,17 +6,27 @@ import { finish, isPlayable, newGame, type Base } from "../state";
 import { createTestBase, gameOf, wordSearchOf, type PlayOptions } from "../testing";
 import { clockSeconds, disposeGame, endAttempt, startClock } from "./actions";
 import type { Game } from "./state";
-import { cellDown, cellMove, cellUp, wordSearchHint } from "./word-search";
+import { cellCancel, cellDown, cellMove, cellUp, wordSearchHint } from "./word-search";
 
 let posted: unknown[] = [];
+/** The sounds that were started. */
+let sounds: { readonly url: string; readonly end: () => void }[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   posted = [];
+  sounds = [];
   vi.spyOn(iframe, "postToJigPlayer").mockImplementation((message) => {
     posted.push(message);
     return { ok: true, value: undefined };
   });
-  vi.spyOn(audioMixer, "playOneshotOnEnded").mockImplementation(() => undefined);
+  vi.spyOn(audioMixer, "playUntilEnded").mockImplementation(({ url }) => {
+    let end = (): void => undefined;
+    const ended = new Promise<"ended">((resolve) => {
+      end = () => resolve("ended");
+    });
+    sounds.push({ url, end });
+    return { handle: { id: "sound", play: vi.fn(), pause: vi.fn(), drop: vi.fn() }, ended };
+  });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -65,6 +75,28 @@ it("other cells find nothing and leave no selection", () => {
   expect([game.found.get(), play.selection.get()]).toEqual([[], undefined]);
 });
 
+it("the sounds of found words play one after the other", async () => {
+  const audio = (n: number) => ({ id: `00000000-0000-0000-0000-00000000000${n}`, lib: "User" as const });
+  const { base, game } = start({ settings: { play_word_sound: true }, change: (content) => ({ ...content, words: content.words.map((word, n) => ({ ...word, audio: audio(n) })) }) });
+  select(game, 0);
+  select(game, 1);
+  expect([sounds.length, base.playing.get()]).toEqual([1, base.words[0]?.id]);
+  sounds[0]?.end();
+  await vi.advanceTimersByTimeAsync(0);
+  expect([sounds.length, base.playing.get()]).toEqual([2, base.words[1]?.id]);
+});
+
+it("nothing is found before the play has begun, nor by a selection that was given up", () => {
+  const { base, game } = start({ phase: "PreStart" });
+  select(game, 0);
+  expect(game.found.get()).toEqual([]);
+  base.playPhase.set("Playing");
+  const play = wordSearchOf(game);
+  cellDown(game, play, [0, 0]);
+  cellCancel(play);
+  expect(play.selection.get()).toBeUndefined();
+});
+
 it("a hint flashes the first letter of a word that is not found, counts, and marks the word", () => {
   const { base, game } = start();
   const play = wordSearchOf(game);
@@ -99,6 +131,9 @@ it("all words end the attempt; a worse second one does not replace the best; Don
   expect(posted[0]).toMatchObject({ AddCodeSessionInfo: { WordPuzzles: { best_score: 95, words_total: 8, best_words_found: 8, hints_used_on_best: 1 } } });
   expect(posted[1]).toHaveProperty("AddPoints");
   expect(base.playPhase.get()).toEqual({ Ending: "Next" });
+  // Where nobody moves on, another round is a real one.
+  newGame(base);
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("the clock counts each second and a countdown ends the attempt", () => {

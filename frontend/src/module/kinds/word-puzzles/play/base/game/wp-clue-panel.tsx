@@ -68,7 +68,7 @@ export function WpCluePanel(props: WpCluePanelProps): JSX.Element {
 
   return (
     <span {...root}>
-      <div class={styles["current"]}>
+      <div class={styles["box"]}>
         <Show when={props.image}>{(image) => <img class={styles["image"]} src={image()} alt="" data-shadow />}</Show>
         <div class={styles["text"]}>
           <span class={styles["meta"]}>{props.meta}</span>

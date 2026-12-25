@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../../../../ui/overlay/testing";
 import { createTestBase, EMPTY } from "../testing";
+import { addWord } from "../actions";
 import { Content } from "./content";
 import { Settings } from "./settings";
 
@@ -79,17 +80,19 @@ it("no control of suggestions until they are configured", () => {
   expect(component("WpNote").textContent).toContain("8 words suggested for Hanukkah, ages 7–9.");
   click(labelled("Close"));
   expect(hasComponent("WpNote")).toBe(false);
-  base.suggest.set({ kind: "Loading", topic: "Purim" });
+  base.suggest.set({ kind: "Loading", topic: { ...base.topic.get(), text: "Purim" } });
   flush();
   expect(component("WpNote").textContent).toBe("Finding words for Purim…");
   expect(document.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(3);
 });
 
-it("a short list says so where suggestions are configured", () => {
+it("a short list and an empty row say why one can't go on", () => {
   const { base } = show({ change: (content) => ({ ...content, words: content.words.slice(0, 3) }) });
-  base.suggestionsAvailable.set(true);
-  flush();
   expect(component("WpNote").getAttribute("data-color")).toBe("blue");
+  expect(component("WpNote").textContent).toBe("Add at least 4 words.");
+  addWord(base);
+  flush();
+  expect(component("WpNote").textContent).toBe("Fill in or remove the empty word to continue.");
 });
 
 it("a crossword has the tab Clues, with a row per placed word in the order of the numbers", () => {
@@ -102,6 +105,18 @@ it("a crossword has the tab Clues, with a row per placed word in the order of th
   expect(component("WpClueRows").textContent).toContain("Clues (8 in the grid)");
   click(buttonWith("Words"));
   expect(hasComponent("WpWordRows")).toBe(true);
+});
+
+it("a clue that is still empty has no tag, and a failed one can be closed", () => {
+  const { base } = show({ mode: "Crossword" });
+  base.suggestionsAvailable.set(true);
+  base.words.update((words) => words.map((word) => ({ ...word, clue: { ...word.clue, text: "", origin: "Teacher" } })));
+  click(buttonWith("Clues"));
+  expect(component("WpClueRows").textContent).not.toMatch(/Edited|Suggested/);
+  base.clueError.set("Couldn't get suggestions");
+  flush();
+  click(labelled("Close"));
+  expect(base.clueError.get()).toBeUndefined();
 });
 
 it("a clue that is left is saved for its word, whatever the order", () => {
@@ -164,7 +179,17 @@ it("the settings are saved, and the last direction cannot be turned off", () => 
   timer.dispatchEvent(new Event("change", { bubbles: true }));
   flush();
   expect(last()?.play_settings.timer).toEqual({ CountDown: { seconds: 180 } });
-  expect(get<HTMLSelectElement>('[aria-label="Minutes"]', HTMLSelectElement).value).toBe("3");
+  const minutes = get<HTMLSelectElement>('[aria-label="Minutes"]', HTMLSelectElement);
+  expect(minutes.value).toBe("3");
+  const choose = (select: HTMLSelectElement, value: string): void => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    flush();
+  };
+  choose(minutes, "7");
+  choose(timer, "off");
+  choose(timer, "down");
+  expect(last()?.play_settings.timer).toEqual({ CountDown: { seconds: 420 } });
   const tryIt = [...document.querySelectorAll<HTMLElement>('[data-component="ButtonRect"]')].find(({ textContent }) => textContent.includes("Try it yourself"));
   if (tryIt === undefined) throw new Error("no way to the preview");
   click(tryIt);
