@@ -87,8 +87,8 @@ function canCreate(state: GalleryState): boolean {
     case "playlist":
       return allowed(canCreatePlaylist(), STR_PLAYLIST_LIMIT);
     case "course":
-      // Legacy behavior: "New Course" crashes the page (gallery/actions/mod.rs:144, PB-Q-asset-edit-27).
-      return panic("internal error: entered unreachable code");
+      // createCourse checks its own limit.
+      return true;
   }
 }
 
