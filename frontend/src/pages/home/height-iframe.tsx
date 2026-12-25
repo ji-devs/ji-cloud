@@ -15,10 +15,17 @@ export interface HeightIframeProps {
 
 export function HeightIframe(props: HeightIframeProps): JSX.Element {
   const height = createMutable(INITIAL_HEIGHT_PX);
-  // Legacy behavior: a message of any window counts
-  // (frontend/apps/crates/entry/home/src/home/dom/iframe.rs:47-53, PB-Q-home-24).
-  useIframeListener("home-iframe", (message) => {
+  let frame: HTMLIFrameElement | undefined;
+  useIframeListener("home-iframe", () => frame, (message) => {
     if (message.kind === "scrollHeight") height.set(message.height + PADDING_PX);
   });
-  return <iframe style={{ width: "100%", "border-style": "none", height: `${height.signal()}px` }} src={props.src} />;
+  return (
+    <iframe
+      ref={(element) => {
+        frame = element;
+      }}
+      style={{ width: "100%", "border-style": "none", height: `${height.signal()}px` }}
+      src={props.src}
+    />
+  );
 }

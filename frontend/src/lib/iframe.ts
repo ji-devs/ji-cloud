@@ -141,11 +141,16 @@ export function readIframeMessage<K extends IframeReceiver>(receiver: K, event: 
   return value as IframeMessage<K>;
 }
 
-/** `.global_event`: hears one receiver's messages on this window while the calling component lives. No origin check, as in the old receivers. */
-export function useIframeListener<K extends IframeReceiver>(receiver: K, handler: (message: IframeMessage<K>, event: MessageEvent) => void): void {
+/** Hears one receiver's messages while the calling component lives. Only the page in `frame` is listened to; `frame` is asked at every message. */
+export function useIframeListener<K extends IframeReceiver>(
+  receiver: K,
+  frame: () => HTMLIFrameElement | null | undefined,
+  handler: (message: IframeMessage<K>) => void,
+): void {
   onWindowCapture("message", (event) => {
+    if (event.source === null || event.source !== frame()?.contentWindow) return;
     const message = readIframeMessage(receiver, event);
-    if (message !== undefined) handler(message, event);
+    if (message !== undefined) handler(message);
   });
 }
 

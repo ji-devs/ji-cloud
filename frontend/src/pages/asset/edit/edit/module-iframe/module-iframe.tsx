@@ -16,10 +16,12 @@ export interface ModuleIframeProps {
   readonly assetId: AssetId;
   readonly moduleId: ModuleId;
   readonly createLoader: () => AsyncLoader;
+  /** Gets the frame's element. */
+  readonly onFrame?: (frame: HTMLIFrameElement) => void;
 }
 
 export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
-  const { assetId, moduleId } = props;
+  const { assetId, moduleId, onFrame } = props;
   const kind = createMutable<ModuleKind | null>(null);
   const loader = props.createLoader();
   loader.load(async (run, client) => {
@@ -44,6 +46,7 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
     <iframe
       ref={(element) => {
         frame = element;
+        onFrame?.(element);
       }}
       data-slot="main"
       allow="autoplay; fullscreen"

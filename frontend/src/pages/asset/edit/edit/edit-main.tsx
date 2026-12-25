@@ -23,7 +23,14 @@ export interface EditMainProps {
 export function EditMain(props: EditMainProps): JSX.Element {
   const { editor, route } = props;
   const frame = (moduleId: ModuleId): JSX.Element => (
-    <ModuleIframe assetId={editor.assetId} moduleId={moduleId} createLoader={editor.deps.createLoader} />
+    <ModuleIframe
+      assetId={editor.assetId}
+      moduleId={moduleId}
+      createLoader={editor.deps.createLoader}
+      onFrame={(element) => {
+        editor.moduleFrame = element;
+      }}
+    />
   );
   const jigPage = (page: JigEditRoute): JSX.Element => {
     switch (page) {

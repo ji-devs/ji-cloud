@@ -25,7 +25,7 @@ const settle = async () => {
   flush();
 };
 const post = async (data: unknown) => {
-  window.dispatchEvent(new MessageEvent("message", { data: { data } }));
+  window.dispatchEvent(new MessageEvent("message", { data: { data }, source: get("iframe", HTMLIFrameElement).contentWindow }));
   await settle();
 };
 const jigId = "00000000-0000-0000-0000-000000000001";

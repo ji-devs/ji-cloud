@@ -62,8 +62,8 @@ async function open(jig: JigResponse | null, options: Partial<JigPlayerOptions> 
 
 const frameOf = (page: HTMLElement): HTMLIFrameElement => find(page, "iframe") as HTMLIFrameElement;
 
-/** A message as a module's frame posts it. */
-async function post(data: unknown, source: Window | null = null): Promise<void> {
+/** A message as the open module's frame posts it. */
+async function post(data: unknown, source: Window | null = document.querySelector<HTMLIFrameElement>('iframe[data-slot="iframe"]')?.contentWindow ?? null): Promise<void> {
   window.dispatchEvent(new MessageEvent("message", { data: { data }, source }));
   await after();
 }
@@ -95,21 +95,26 @@ describe("the module's frame", () => {
     const page = await open(makeJig([], { modules: [makeModule("Memory", 0, false), makeModule("Memory", 1)] }));
     expect(page.querySelector("iframe")).toBeNull();
     expect(find(page, component("MainEmpty")).textContent).toContain("Oops! Looks like you have some empty content in your deck!");
-    await post("Next");
+    await click(find(page, '[data-testid="player.forward"]'));
+    await after();
     expect(page.querySelector(component("MainEmpty"))).toBeNull();
     expect(moduleOf(page)).toBe(moduleId(1));
   });
 
-  it("may report videos only itself; any window may send the rest", async () => {
+  it("is the only window whose messages count", async () => {
     const page = await open(makeJig(["Memory"], { audioBackground: "funForKids" }));
     await post(START);
     harness.sounds.length = 0;
     const session = new URL(frameOf(page).src).searchParams.get("video_playback_session");
     const playing = { VideoPlaybackChanged: { session, video: "v", playing: true } };
-    await post(playing, window);
-    await post(playing);
+    const module = frameOf(page);
+    for (const other of [window, null]) {
+      await post(playing, other);
+      await post({ JumpToIndex: 0 }, other);
+    }
     expect(harness.sounds).toEqual([]);
-    await post(playing, frameOf(page).contentWindow);
+    expect(frameOf(page)).toBe(module);
+    await post(playing);
     expect(harness.sounds).toEqual(["0 pause"]);
   });
 });

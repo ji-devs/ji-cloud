@@ -221,15 +221,7 @@ function followState(state: JigPlayerState): void {
 }
 
 function listenToWindow(state: JigPlayerState): void {
-  // Legacy behavior: a message is taken from any window, but for the one about videos
-  // (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:149-165, PB-Q-asset-play-32).
-  useIframeListener("jig-player", (message, event) => {
-    if (typeof message === "object" && "VideoPlaybackChanged" in message) {
-      const frame = state.iframe?.contentWindow ?? null;
-      if (event.source === null || event.source !== frame) return;
-    }
-    onModuleMessage(state, message);
-  });
+  useIframeListener("jig-player", () => state.iframe, (message) => onModuleMessage(state, message));
   // Legacy behavior: one listener belongs to the back button and one to the forward button, so an arrow key moves by
   // two modules (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:456-458,470-472, PB-Q-asset-play-01).
   const onKeyUp = (event: KeyboardEvent): void => navigateFromKeyboardEvent(state, keyEventFromDom(event));

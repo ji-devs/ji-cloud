@@ -289,8 +289,7 @@ export const iframeReceivers = {
     version: "0.3.1",
     source: "frontend/apps/crates/components/src/player_popup/dom.rs:54",
   },
-  // Legacy behavior: frontend/apps/crates/entry/home/src/home/dom/iframe.rs:47-53 (PB-Q-home-24): any kind from any
-  // origin decodes; both pages then act only when kind is "scrollHeight" (help_center/dom.rs:40-42 too).
+  // Any kind decodes; both pages then act only when kind is "scrollHeight".
   "home-iframe": {
     schema: scrollHeightMessage,
     version: "0.3.1",
