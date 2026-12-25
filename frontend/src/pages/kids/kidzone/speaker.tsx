@@ -1,15 +1,12 @@
-// The button that reads a screen aloud (frontend/apps/crates/entry/kids/src/kidzone/aloud.rs:85-111). It must be inside
-// a Swap.
+// The button that reads a screen aloud (frontend/apps/crates/entry/kids/src/kidzone/aloud.rs:85-111).
 // Consumers: said, home-window. Cases: aloud.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { useContext } from "solid-js";
 import { onCapture } from "../../../lib/listen";
 import { createMutable } from "../../../lib/mutable";
 import { routedOnCleanup } from "../../../lib/routed";
-import { canSpeak, isSpeechMissing, speak, stopSpeech } from "./aloud";
+import { canSpeak, speak, stopSpeech } from "./aloud";
 import { Icon } from "./icon";
 import styles from "./styles.module.css";
-import { SpeakerContext } from "./swap";
 
 const STR_READ_ALOUD = "Read this aloud";
 
@@ -38,12 +35,10 @@ export function Speaker(props: SpeakerProps): JSX.Element {
       }
     }
   };
-  // Not a crash when it throws: the TypeError stays an uncaught error (aloud.ts).
   void lookForVoices();
-  useContext(SpeakerContext)();
   routedOnCleanup(() => {
     isGone = true;
-    if (!isSpeechMissing()) stopSpeech();
+    stopSpeech();
   });
   return (
     <button

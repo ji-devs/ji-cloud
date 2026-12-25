@@ -1,7 +1,7 @@
 // What a student's studio holds: the step, the JIG, its editor and what is going on
 // (frontend/apps/crates/entry/kids/src/kidzone/studio/mod.rs).
 //
-// Owns: Studio and what every part of it calls: change, refuse, isReady, isBusy, holdStudio. Consumers: every file of
+// Owns: Studio and what every part of it calls: change, refuse, isReady, isBusy, leaveStudio. Consumers: every file of
 // pages/kids/studio. A new or opened studio comes from open-studio.ts.
 // Cases: studio.test.tsx.
 import type { Body, ClassAgeRange, JigId, ModuleKind, StudentJigPlay, StudentJigState } from "../../../contract/index";
@@ -14,6 +14,7 @@ import type { Voice } from "./voice/state";
 
 const STR_FAILED = "That didn’t work. Check the internet and try again.";
 const STR_SIGNED_OUT = "You were signed out, so this can’t be saved. Tell your teacher.";
+const STR_GONE = "This JIG was deleted, so it can’t be saved. Tell your teacher.";
 const STR_ASK_TEACHER = "You can’t make a new JIG right now. Ask your teacher.";
 const STR_MODULE_OFF = "Your class doesn’t make this kind of JIG now. Pick another one.";
 
@@ -22,6 +23,8 @@ export type Step = "Choose" | "Make" | "Say";
 export type StudioWindow =
   /** Leaving with changes that aren't saved */
   | { readonly type: "Leave" }
+  /** Taking another activity, with something made in this one */
+  | { readonly type: "Replace"; readonly kind: ModuleKind }
   /** Choosing a picture */
   | { readonly type: "Picture"; readonly picker: Picker }
   | { readonly type: "Play"; readonly id: JigId; readonly play: StudentJigPlay };
@@ -64,9 +67,10 @@ export interface Studio {
   recorder: AudioRecorder | null;
   readonly error: Mutable<string | null>;
   readonly window: Mutable<StudioWindow | null>;
-  /** The student left, and how many tasks still hold the studio. */
+  /** The student left. */
   left: boolean;
-  tasks: number;
+  /** Its recording plays: one at a time. */
+  playing: Voice | null;
 }
 
 export type StudioStart = Pick<Studio, "exits" | "age" | "modules" | "titles" | "id" | "openedAs" | "saved" | "said"> & {
@@ -93,7 +97,7 @@ export function createStudio(start: StudioStart): Studio {
     error: createMutable<string | null>(null),
     window: createMutable<StudioWindow | null>(null),
     left: false,
-    tasks: 0,
+    playing: null,
   };
 }
 
@@ -114,8 +118,6 @@ export function isBusy(studio: Studio): boolean {
   return studio.recording.signal() || busy;
 }
 
-// Legacy behavior: a deleted JIG is refused like an ended session
-// (frontend/apps/crates/entry/kids/src/kidzone/studio/mod.rs:266, PB-Q-kids-studio-09).
 export function refuse(studio: Studio, refusal: Refusal): void {
   studio.window.set(null);
   studio.error.set(refusalText(refusal));
@@ -125,6 +127,8 @@ function refusalText(refusal: Refusal): string {
   switch (refusal) {
     case "Wrong":
       return STR_SIGNED_OUT;
+    case "Gone":
+      return STR_GONE;
     case "AskTeacher":
       return STR_ASK_TEACHER;
     case "ModuleOff":
@@ -134,33 +138,8 @@ function refusalText(refusal: Refusal): string {
   }
 }
 
-/**
- * Runs a task that needs the studio until it ends, also after the student left. The microphone is let go of when the
- * student has left and no task is running.
- *
- * Legacy behavior: a start that waits for the microphone holds the studio, so leaving meanwhile does not let go of it
- * (frontend/apps/crates/entry/kids/src/kidzone/studio/voice.rs:39, PB-Q-kids-studio-12).
- */
-export async function holdStudio(studio: Studio, task: () => Promise<void>): Promise<void> {
-  studio.tasks += 1;
-  // After a crash the task holds the studio for good.
-  await task();
-  studio.tasks -= 1;
-  letGo(studio);
-}
-
-/**
- * The studio's screen went away.
- *
- * Legacy behavior: a recording that runs is a task that holds the studio, so it goes on without its page and the
- * microphone stays on (frontend/apps/crates/entry/kids/src/kidzone/studio/drag.rs:209, PB-Q-kids-kidzone-21). Without
- * one, the microphone is let go of here.
- */
+/** The studio's screen went away: a recording ends, unsaved, and the microphone goes off. */
 export function leaveStudio(studio: Studio): void {
   studio.left = true;
-  letGo(studio);
-}
-
-function letGo(studio: Studio): void {
-  if (studio.left && studio.tasks === 0) studio.recorder?.close();
+  studio.recorder?.close();
 }

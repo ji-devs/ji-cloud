@@ -3,13 +3,12 @@
 //
 // Owns: PlayCode, openPlayCode, playerUrl. Consumers: play-code.tsx, pages/kids/kidzone.
 // Cases: router.test.tsx.
-import type { JigId, JigPlayerSettings, PlayerSessionInstanceResponse } from "../../../contract/index";
+import type { JigId, PlayerSessionInstanceResponse, Result } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 
 export interface PlayCode {
   readonly id: JigId;
-  readonly settings: JigPlayerSettings;
   readonly shareUrl: string;
   /** Asks who is playing, for a teacher who wants scores. */
   readonly askName: boolean;
@@ -17,20 +16,15 @@ export interface PlayCode {
   readonly name: Mutable<string | null>;
 }
 
-export function createPlayCode({ jigId, settings, shareUrl }: PlayerSessionInstanceResponse, askName: boolean): PlayCode {
-  return { id: jigId, settings, shareUrl, askName, name: createMutable<string | null>(null) };
+export function createPlayCode({ jigId, shareUrl }: PlayerSessionInstanceResponse, askName: boolean): PlayCode {
+  return { id: jigId, shareUrl, askName, name: createMutable<string | null>(null) };
 }
 
-/**
- * Starts a play with a code; null when it isn't a play code that works.
- *
- * Legacy behavior: any answer that is no session counts as a code that does not work, also one that cannot be read, and
- * without a connection it is a crash (frontend/apps/crates/entry/kids/src/play_code/state.rs:33-43, PB-Q-kids-14,
- * PB-Q-kids-09).
- */
-export async function openPlayCode(code: number): Promise<PlayCode | null> {
-  const { result } = await api.noAuthStatus("jig.codes.instance.Create", {}, { code });
-  return result.ok ? createPlayCode(result.value, result.value.settings.scoring) : null;
+/** Starts a play with a code. "Wrong" when it isn't a play code that works. */
+export async function openPlayCode(code: number): Promise<Result<PlayCode, "Wrong" | "Failed">> {
+  const { result, status } = await api.noAuthStatus("jig.codes.instance.Create", {}, { code });
+  if (result.ok) return { ok: true, value: createPlayCode(result.value, result.value.settings.scoring) };
+  return { ok: false, error: status >= 400 && status < 500 ? "Wrong" : "Failed" };
 }
 
 /** The player's address, with the student's name in its hash. */

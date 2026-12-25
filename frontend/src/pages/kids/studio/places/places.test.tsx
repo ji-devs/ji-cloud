@@ -48,7 +48,7 @@ it("adds places by a tap and by the button, and moves them inside the picture", 
   await settle(60);
   expect(document.activeElement).toBe(words("Place 2, words"));
   press("Add a place");
-  expect(positions("spot")[2]).toBe("34% 25%");
+  expect(positions("spot")[2]).toBe("14% 25%");
   // Held 10 pixels from its middle, by whole pixels only
   const [first, second] = spots();
   point(first as Element, "pointermove", 700, 300);
@@ -78,9 +78,8 @@ it("numbers the places again after one is removed, and stops at 8", async () => 
   press("Remove place 1");
   expect(queryAll("section ol li input").map((input) => input.getAttribute("aria-label"))).toEqual(["Place 1, words", "Place 2, words"]);
   expect(chosenRow()).toBe("1");
-  // PB-Q-kids-studio-11
   press("Add a place");
-  expect(positions("spot").slice(1)).toEqual(["34% 25%", "34% 25%"]);
+  expect(positions("spot").slice(1)).toEqual(["34% 25%", "14% 25%"]);
   for (let count = 3; count < 8; count++) press("Add a place");
   expect(hasButton("Add a place")).toBe(false);
   tapAt(600, 300);

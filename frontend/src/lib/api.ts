@@ -4,7 +4,7 @@
 // Owns: the one client instance every page and module uses. Consumers: all request code above lib.
 // Cases: api.test.ts; every request case of the page and module matrices.
 import { createClient, type Answer, type Client, type ClientEnv, type EndpointKey, type PathParams, type Req } from "../contract/index";
-import { expectOkJi, panic, rethrowIfCrash, unwrapOkJi } from "./crash";
+import { panic, rethrowIfCrash, unwrapOkJi } from "./crash";
 import { apiUrl, envVar, INJECTED_ENV, REMOTE_TARGET } from "./env";
 import { getJigPass } from "./jig-pass";
 import { redirectToNoAuth } from "./return-page";
@@ -19,7 +19,6 @@ export function createApiEnv(navigate: (href: string) => void = (href) => window
     // Route::User(UserRoute::NoAuth).redirect() (frontend/apps/crates/utils/src/fetch.rs:507).
     redirectToNoAuth: (status) => redirectToNoAuth(status, navigate),
     unwrapOkJi,
-    expectOkJi,
     panic,
     fetch: (request, init) => fetch(request, init),
   };

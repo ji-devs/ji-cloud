@@ -20,7 +20,8 @@ export function signinEmail(state: LoginState): void {
   state.loader.load(async (step, client) => {
     const { result, status } = await step(client.withBasicTokenStatus(state.email.getValue(), state.password.get(), "session.Create", {}));
     if (!result.ok) {
-      if (status === 0 || status >= 500) {
+      // No answer, an answer nobody can read, or a server that failed.
+      if (status < 400 || status >= 500) {
         state.passwordError.set(STR_NOT_LOGGED_IN);
         return;
       }

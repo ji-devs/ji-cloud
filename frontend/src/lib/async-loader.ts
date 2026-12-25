@@ -72,10 +72,6 @@ function boundEnv(running: Running): ClientEnv {
       dropped();
       return env.unwrapOkJi(result);
     },
-    expectOkJi: (result, message) => {
-      dropped();
-      return env.expectOkJi(result, message);
-    },
     fetch: async (request, init) => {
       const own = init.signal ?? null;
       const response = await gate(fetch(request, { ...init, signal: own === null ? signal : AbortSignal.any([own, signal]) }));

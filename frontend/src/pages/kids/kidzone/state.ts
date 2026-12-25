@@ -41,13 +41,15 @@ export interface Home {
   /** The JIGs this student made; null while loading. */
   readonly made: Mutable<Result<StudentJigListResponse, Refusal> | null>;
   readonly window: Mutable<HomeWindow | null>;
-  /** The link was just copied. */
-  readonly copied: Mutable<boolean>;
+  /** Whether the link was just copied; null before that. */
+  readonly copied: Mutable<boolean | null>;
 }
 
 /** Every write is a new object: the screen is made anew, also when it is the same one. */
 export type Screen =
   | { readonly kind: "Loading" }
+  /** Nobody knows whether someone is signed in: the server did not say */
+  | { readonly kind: "Failed" }
   | { readonly kind: "Code" }
   | { readonly kind: "Name"; readonly door: Door }
   | { readonly kind: "Password"; readonly door: Door; readonly student: StudentAtDoor }
@@ -71,7 +73,7 @@ export interface KidZone {
   isWatching: boolean;
   /** The student just showed a JIG to their teacher, so their page says it worked. */
   justShown: boolean;
-  /** The page left KidZone and nothing holds it any more. */
+  /** The page left KidZone. */
   isGone: boolean;
 }
 
@@ -95,6 +97,6 @@ export function createHome(me: StudentMe, justShown: boolean): Home {
     given: createMutable<Result<readonly StudentGivenJig[], Refusal> | null>(null),
     made: createMutable<Result<StudentJigListResponse, Refusal> | null>(null),
     window: createMutable<HomeWindow | null>(justShown ? { kind: "Shown" } : null),
-    copied: createMutable(false),
+    copied: createMutable<boolean | null>(null),
   };
 }

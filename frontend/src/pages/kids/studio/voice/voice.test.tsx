@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Audio, Result } from "../../../../contract/index";
-import { button, fakeApi, find, hasButton, press, queryAll, stubKidsBrowser } from "../../testing";
+import { button, fakeApi, find, press, queryAll, stubKidsBrowser } from "../../testing";
 import { alertText, chooseActivity, closeStudios, openNew, RECORDING, type Opened } from "../testing";
 import type { Refusal } from "../../kidzone/api";
 
@@ -152,15 +152,26 @@ it("lets up to 6 delete only a recording that is not needed", async () => {
   expect(inGroup()).toEqual(["Listen", "Record again", "Delete recording"]);
 });
 
-it("plays again from the start when its row is made anew (PB-Q-kids-studio-07)", async () => {
+it("stops playing when its row is made anew", async () => {
   openNew();
   chooseActivity("Answer This");
   await record();
   press("Listen");
-  const before = find("audio");
-  press("Add a question");
   expect(queryAll("audio")).toHaveLength(1);
-  expect(find("audio")).not.toBe(before);
+  press("Add a question");
+  expect(queryAll("audio")).toHaveLength(0);
+});
+
+it("plays one recording at a time, and none while another one is made", async () => {
+  openNew();
+  chooseActivity("Answer This");
+  await record();
+  press("Listen");
+  press("Add a question");
+  queryAll("button").filter(({ textContent }) => textContent.trim() === "Record").at(-1)?.click();
+  await pass();
+  expect(button("Listen").disabled).toBe(true);
+  expect(queryAll("audio")).toHaveLength(0);
 });
 
 it("closes the microphone when the student leaves, not before", async () => {
@@ -174,19 +185,12 @@ it("closes the microphone when the student leaves, not before", async () => {
   expect(mocks.close).toHaveBeenCalledOnce();
 });
 
-it("goes on recording when the microphone comes after the student left (PB-Q-kids-studio-12)", async () => {
-  let allow: () => void = () => undefined;
-  mocks.start.mockReturnValue(new Promise<void>((resolve) => (allow = resolve)));
+it("lets go of the microphone when the student leaves while recording", async () => {
   const { leave } = openPoster();
   press("Record");
-  leave();
-  expect(mocks.close).not.toHaveBeenCalled();
-  allow();
   await pass();
-  await pass(59_000);
-  expect(mocks.close).not.toHaveBeenCalled();
-  await pass(1000);
-  expect(mocks.upload).toHaveBeenCalledOnce();
+  leave();
   expect(mocks.close).toHaveBeenCalledOnce();
-  expect(hasButton("Record")).toBe(false);
+  await pass(61_000);
+  expect(mocks.upload).not.toHaveBeenCalled();
 });

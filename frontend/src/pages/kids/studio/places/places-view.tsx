@@ -9,7 +9,7 @@ import { emitted, routedMemo } from "../../../../lib/routed";
 import { Icon } from "../../kidzone/icon";
 import styles from "../../kidzone/styles.module.css";
 import { focusNew } from "../fields";
-import { AREA_LIMITS } from "../scene/geometry";
+import { AREA_LIMITS, freePoint } from "../scene/geometry";
 import { Scene } from "../scene/scene";
 import { isBusy, type Studio } from "../state";
 import { StudioKeys } from "../studio-keys";
@@ -38,9 +38,7 @@ export function PlacesView(props: PlacesViewProps): JSX.Element {
   // button that adds one, anew.
   const shown = routedMemo(() => ({ places: editor.places.signal() }));
   // Next to each other.
-  // Legacy behavior: counted, so after one is removed a new place can lie on another
-  // (frontend/apps/crates/entry/kids/src/kidzone/studio/places.rs:364, PB-Q-kids-studio-11).
-  const add = (): void => addPlace(editor, studio, isBoard ? [0.14 + editor.places.get().length * 0.1, 0.25] : null);
+  const add = (): void => addPlace(editor, studio, isBoard ? freePoint(editor.places.get().map(({ at }) => at.get()), [0.14, 0.25], 0.1) : null);
   const spots = (): JSX.Element => (
     <div class={styles["editor"]}>
       <Show when={emitted(shown)} keyed>

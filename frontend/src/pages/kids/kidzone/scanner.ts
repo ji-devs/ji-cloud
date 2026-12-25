@@ -40,6 +40,8 @@ export function parseScanned(text: string): Scanned | undefined {
 
 export interface Scanner {
   readonly message: Mutable<string>;
+  /** There is no camera, so nothing to look at. */
+  readonly hasNoCamera: Mutable<boolean>;
   readonly onFound: (found: Scanned) => void;
   /** Turns the camera off and ends the search (the drop of the old Scanner). */
   close(): void;
@@ -57,6 +59,7 @@ export function createScanner(onFound: (found: Scanned) => void): Scanner {
   let closed = false;
   return {
     message: createMutable(STR_HOLD),
+    hasNoCamera: createMutable(false),
     onFound,
     close: () => {
       closed = true;
@@ -88,6 +91,7 @@ export function watch(scanner: Scanner, video: HTMLVideoElement): void {
     const stream = await openCamera();
     if (stream === undefined) {
       scanner.message.set(STR_NO_CAMERA);
+      scanner.hasNoCamera.set(true);
       return;
     }
     video.srcObject = stream;
