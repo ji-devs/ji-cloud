@@ -8,7 +8,7 @@
 
 .body {
   display: inline-block;
-  font-size: 30rem;
+  width: max-content;
   font-weight: 600;
   text-align: center;
   color: var(--white);

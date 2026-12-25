@@ -38,10 +38,10 @@ const wait = (ms: number): void => {
 const shape = (): Element | null => document.querySelector("svg :is(path, rect, ellipse)");
 const opacity = (): number => Number(shape()?.getAttribute("opacity"));
 
-it("draws the area where its own coordinates put it, without its matrix", () => {
+it("draws the area by its own coordinates, moved by its matrix", () => {
   show({ ...area(0.1, 0.2, 0.3, 0.4), transform_matrix: moved(0.5, 0.5) });
   expect(shape()?.getAttribute("d")?.match(/[\d.]+/g)?.slice(0, 2).map(Number)).toEqual([100, 150]);
-  expect(shape()?.hasAttribute("style")).toBe(false);
+  expect(shape()?.getAttribute("style")).toContain("0, 500, 375, 0, 1)");
 });
 
 it("a click on the area selects it", () => {

@@ -32,6 +32,7 @@ export function allowStageClick(base: Base): void {
 export function navigate(base: Base, target: NavigationTarget): void {
   if (base.hasNavigated) return;
   base.hasNavigated = true;
+  base.audio.bg.set(undefined);
   const message: ModuleToJigPlayerMessage = target === "Next" ? "Next" : { JumpToIndex: target.index };
   postToJigPlayer(message);
 }

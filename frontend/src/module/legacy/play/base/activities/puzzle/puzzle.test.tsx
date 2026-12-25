@@ -58,6 +58,7 @@ async function show(items: PuzzleItem[], overrides: Partial<Puzzle> = {}): Promi
   const state = createPuzzle(base, { fly_back_to_origin: false, show_preview: false, show_hints: false, theme: "regular", items, ...overrides });
   mount(() => <PuzzleView state={state} />);
   await wait();
+  if (overrides.audio_filename === undefined && overrides.show_preview !== true) startPlay(base);
   return state;
 }
 function gameOf(state: PuzzleState): PuzzleGame {
@@ -152,9 +153,22 @@ it("the end waits for the sound that plays", async () => {
   expect(messages).toEqual(["Next"]);
 });
 
-it("the preview shows the whole picture, then moves the pieces to where they start; they cannot be taken before", async () => {
+it("a colour that names no piece takes none, and a puzzle without pieces goes on", async () => {
+  const state = await show([item(0.2)]);
+  piece = 7;
+  pointer("pointerdown", 500);
+  expect(gameOf(state).dragIndex).toBeUndefined();
+  unmountAll();
+  await show([]);
+  await wait(3000);
+  expect(messages).toEqual(["Next"]);
+});
+
+it("the preview shows the whole picture until the start, then moves the pieces to where they start; they cannot be taken before", async () => {
   const state = await show([item(0.2)], { show_preview: true });
+  await wait(5000);
   expect([state.phase.get().kind, places(state)]).toEqual(["Preview", [0]]);
+  startPlay(state.base);
   await wait(500);
   await wait(500);
   const [half = 0] = places(state);

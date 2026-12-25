@@ -65,33 +65,36 @@ it("asks each question in turn; the next one comes after the sound of the answer
   expect(messages).toEqual(["Next"]);
 });
 
-it("asks again three seconds after the sound of a wrong answer, and not when nobody answers", () => {
+it("asks again three seconds after the sound of a wrong answer, and twice more when nobody answers", () => {
   startPlay(show(question("one")));
   sounds[0]?.end();
-  wait(60_000);
-  expect(files()).toEqual(["one-q.mp3"]);
+  for (const times of [2, 3, 3]) {
+    wait(10_000);
+    expect(files()).toEqual(Array.from({ length: times }, () => "one-q.mp3"));
+    sounds.at(-1)?.end();
+  }
   clickAt(ground());
   expect(files().at(-1)).toBe("one-w.mp3");
   sounds.at(-1)?.end();
   wait(2999);
-  expect(sounds).toHaveLength(2);
+  expect(files().at(-1)).toBe("one-w.mp3");
   wait(1);
   expect(files().at(-1)).toBe("one-q.mp3");
 });
 
-it("the third wrong click outlines the area for three seconds", () => {
+it("the second wrong click outlines the area for three seconds, in which it can be clicked", () => {
   startPlay(show(question("one")));
   const hidden = shape()?.getAttribute("class");
-  clickAt(ground());
   clickAt(ground());
   expect(shape()?.getAttribute("class")).toBe(hidden);
   clickAt(ground());
   expect(shape()?.getAttribute("class")).not.toBe(hidden);
-  const before = sounds.length;
-  clickAt(shape());
-  expect(sounds).toHaveLength(before);
   wait(3000);
   expect(shape()?.getAttribute("class")).toBe(hidden);
+  clickAt(ground());
+  clickAt(ground());
+  clickAt(shape());
+  expect(files().at(-1)).toBe("one-a.mp3");
 });
 
 it("without files of its own a question is silent and its answers get the mixer's sounds", () => {

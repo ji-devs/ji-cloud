@@ -21,10 +21,10 @@ import type { Puzzle, PuzzleGame, PuzzleItem } from "./state";
 /** px a pointer moves before its piece does. */
 export const DRAG_MOVE_THRESHOLD_PX = 20;
 
-// Legacy behavior: entry/module/legacy/play/src/base/activities/puzzle/dom.rs:20-31 (PB-Q-legacy-17): the preview does not wait for this: it plays behind the play button.
+/** The preview, if there is one, waits for this. */
 export function start(state: Puzzle): void {
   const { base, raw } = state;
-  if (raw.show_preview) logInfo("showing preview...");
+  state.hasStarted.set(true);
   if (raw.audio_filename !== undefined) {
     playSound(state, raw.audio_filename, () => {
       const phase = state.phase.get();
@@ -32,6 +32,15 @@ export function start(state: Puzzle): void {
     });
   }
   allowStageClick(base);
+  // A puzzle without pieces is done.
+  const phase = state.phase.get();
+  if (phase.kind === "Playing") evaluateAll(phase.game);
+}
+
+/** The pieces can be taken. */
+export function startGame(game: PuzzleGame): void {
+  game.puzzle.phase.set({ kind: "Playing", game });
+  evaluateAll(game);
 }
 
 function playSound(state: Puzzle, file: string, onEnded: () => void): void {
@@ -115,13 +124,13 @@ function itemAt(game: PuzzleGame, { x, y }: DragPoint): number | undefined {
 export function startDrag(game: PuzzleGame, point: DragPoint): void {
   const at = itemAt(game, point);
   if (at === undefined) return;
-  // Legacy behavior: entry/module/legacy/play/src/base/activities/puzzle/actions.rs:199-202 (PB-Q-legacy-15): on the soft edge of a piece the colour can name one that is not
-  // there, which is a crash.
-  const item = index(game.freeItems, at);
+  // On the soft edge of a piece the colour can name one that is not there.
+  const item = game.freeItems[at];
+  if (item === undefined) return;
   item.hasMoved = false;
   item.movement = [0, 0];
   item.drag = new Drag(point.x, point.y, 0, 0, true, undefined);
-  // Legacy behavior: entry/module/legacy/play/src/base/activities/puzzle/actions.rs:265-282 (PB-Q-legacy-18): a piece that is only tapped plays its sound, and nothing else.
+  // A piece that is only tapped sounds too.
   if (item.raw.audio_filename !== undefined) playSound(game.puzzle, item.raw.audio_filename, () => evaluateAll(game));
   game.dragIndex = at;
 }
@@ -175,16 +184,16 @@ function dropItem({ base, raw }: Puzzle, item: PuzzleItem): boolean {
   return false;
 }
 
-// Legacy behavior: entry/module/legacy/play/src/base/activities/puzzle/actions.rs:233-262 (PB-Q-legacy-16, PB-Q-legacy-32): asked after each drop and each sound, so a
-// puzzle without pieces and sound never ends, and one that is asked twice waits twice; the first wait goes on.
+/** Asked after the start, each drop and each sound. */
 export function evaluateAll({ puzzle, freeItems }: PuzzleGame): void {
-  if (freeItems.length > 0) return;
+  if (freeItems.length > 0 || !puzzle.hasStarted.get()) return;
   if (puzzle.isAudioPlaying) {
     logInfo("audio playing, waiting for finish before re-evaluating all");
     return;
   }
   logInfo(`all finished, waiting ${PUZZLE_FINISH_DELAY} ms before jumping`);
-  setTimeout(() => jump(puzzle.base, puzzle.raw.jump_index), PUZZLE_FINISH_DELAY);
+  clearTimeout(puzzle.finishTimer);
+  puzzle.finishTimer = setTimeout(() => jump(puzzle.base, puzzle.raw.jump_index), PUZZLE_FINISH_DELAY);
 }
 
 // ---------- the preview ----------

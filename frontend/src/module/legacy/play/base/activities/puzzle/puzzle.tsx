@@ -13,7 +13,7 @@ import { resizeInfo } from "../../../../../../lib/stage";
 import { PUZZLE_PREVIEW_DELAY } from "../../../config";
 import { designMediaUrl } from "../../state";
 import styles from "../../styles.module.css";
-import { draw, endDrag, moveDrag, placeAll, startDrag, startPreview } from "./actions";
+import { draw, endDrag, moveDrag, placeAll, startDrag, startGame, startPreview } from "./actions";
 import { createGame, type Puzzle, type PuzzleGame } from "./state";
 
 export function PuzzleView(props: { /** Read once. */ readonly state: Puzzle }): JSX.Element {
@@ -27,16 +27,23 @@ export function PuzzleView(props: { /** Read once. */ readonly state: Puzzle }):
       const picture = await run(createImageEffectFromUrl(designMediaUrl(base, base.slide.image_full)));
       const game = createGame(state, unwrapJi(canvas), picture);
       if (!raw.show_preview) {
-        phase.set({ kind: "Playing", game });
+        startGame(game);
         return;
       }
+      // The whole picture shows until the play starts, and a moment longer.
       placeAll(game);
       phase.set({ kind: "Preview", game });
-      await run(new Promise((resolve) => setTimeout(resolve, PUZZLE_PREVIEW_DELAY)));
-      startPreview(game, () => phase.set({ kind: "Playing", game }));
     });
     return () => loader.cancel();
   });
+  routedEffect(
+    () => ({ now: phase.signal(), hasStarted: state.hasStarted.signal() }),
+    ({ now, hasStarted }) => {
+      if (now.kind !== "Preview" || !hasStarted) return;
+      const timer = setTimeout(() => startPreview(now.game, () => startGame(now.game)), PUZZLE_PREVIEW_DELAY);
+      return () => clearTimeout(timer);
+    },
+  );
   routedEffect(
     () => ({ now: phase.signal(), info: resizeInfo() }),
     ({ now, info }) => {

@@ -1,8 +1,8 @@
 // Reads a slide of the legacy host.
 //
 // Owns: serde_json's reading of Slide, Design and Activity (shared/rust/src/domain/module/body/legacy/{slide,design,
-// activity}.rs) into the contract's types. An Option that is absent or null is left out; a missing required field, also
-// one that nothing uses, refuses the slide.
+// activity}.rs) into the contract's types. An Option that is absent or null is left out; a missing required field
+// refuses the slide.
 // External contract: {legacy host}/<game>/json/slides/<slide>.json, written by the migration of the TapTapSee games.
 // Consumers: state.ts. Cases: slide.test.ts.
 import { tryDecode, type Activity, type Animation, type HideToggle, type Hotspot, type LegacyDesignSticker, type Result, type Slide, type StickerKind, type VideoSource } from "../../../../contract/index";
@@ -89,6 +89,8 @@ const activity: Read<Activity> = (value) => {
   const [name, content] = readVariant(value);
   const items = <T>(read: Read<T>): T[] => readField(content, "items", readList(read));
   const flag = (key: string): boolean => readField(content, key, readBool);
+  // A setting that nothing uses may be left out.
+  const unused = <T>(from: unknown, key: string, read: Read<T>, byDefault: T): T => readField(from, key, readOption(read)) ?? byDefault;
   switch (name) {
     case "ask_questions":
       return {
@@ -115,7 +117,7 @@ const activity: Read<Activity> = (value) => {
           ...audioFilename(content),
           ...given(content, "bg_audio_filename", readString, (bg_audio_filename) => ({ bg_audio_filename })),
           ...given(content, "highlight_color", readString, (highlight_color) => ({ highlight_color })),
-          one_at_a_time: flag("one_at_a_time"),
+          one_at_a_time: unused(content, "one_at_a_time", readBool, false),
           show_hints: flag("show_hints"),
           items: items((item) => ({
             ...audioFilename(item),
@@ -140,8 +142,8 @@ const activity: Read<Activity> = (value) => {
           ...jumpIndex(content),
           fly_back_to_origin: flag("fly_back_to_origin"),
           show_preview: flag("show_preview"),
-          show_hints: flag("show_hints"),
-          theme: readField(content, "theme", readOneOf(["regular", "extrude"])),
+          show_hints: unused(content, "show_hints", readBool, false),
+          theme: unused<"regular" | "extrude">(content, "theme", readOneOf(["regular", "extrude"]), "regular"),
           items: items((item) => ({ ...audioFilename(item), hotspot: readField(item, "hotspot", hotspot) })),
         },
       };
@@ -154,7 +156,7 @@ const activity: Read<Activity> = (value) => {
           items: items((item) => ({
             ...given(item, "texts", readList(readString), (texts) => ({ texts })),
             ...audioFilename(item),
-            answer_kind: readField(item, "answer_kind", readOneOf(["text", "audio"])),
+            answer_kind: unused<"text" | "audio">(item, "answer_kind", readOneOf(["text", "audio"]), "text"),
             ...given(item, "input_language", readString, (input_language) => ({ input_language })),
             hotspot: readField(item, "hotspot", hotspot),
           })),

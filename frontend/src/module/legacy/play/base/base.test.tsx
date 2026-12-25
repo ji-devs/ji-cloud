@@ -3,8 +3,8 @@ import type { Activity, Slide } from "../../../../contract/index";
 import { computeResizeInfo, EMPTY_RESIZE_INFO, setResizeInfo, STAGE_LEGACY } from "../../../../lib/stage";
 import { mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { BaseView, checkRender } from "./base";
-import type { Base } from "./state";
-import { baseWith, byTestId, clickAt, listenToMessages, listenToSounds, MEDIA, slideWith, sticker, startPlay } from "./testing";
+import { createBaseWith, type Base } from "./state";
+import { argsWith, baseWith, byTestId, clickAt, listenToMessages, listenToSounds, MEDIA, slideWith, sticker, startPlay } from "./testing";
 
 vi.mock(import("../../../../lib/audio"), { spy: true });
 
@@ -35,7 +35,7 @@ const ACTIVITIES: readonly (readonly [string, Activity | undefined])[] = [
   ["legacy.talkType", { talk_type: flags }],
 ];
 
-it("shows the picture, the grounds, the click area and the stickers, one over the other", () => {
+it("shows the picture, the grounds and the stickers, one over the other", () => {
   show(slideWith(undefined, [sticker(), text("<p>12px</p>")]));
   const [main] = byTestId("legacy.main", HTMLElement);
   expect(main?.dataset["slot"]).toBe("main");
@@ -43,7 +43,6 @@ it("shows the picture, the grounds, the click area and the stickers, one over th
   const design = byTestId("legacy.design", HTMLElement)[0];
   expect([...(design?.children ?? [])].map((child) => [child.getAttribute("data-testid"), child.getAttribute("src")])).toEqual([
     ["legacy.background", `${MEDIA}/bg.png`],
-    ["legacy.ground", null],
     ["legacy.sticker", `${MEDIA}/s.png`],
     ["legacy.sticker", null],
   ]);
@@ -68,12 +67,22 @@ it("an activity's clicks begin with the start", () => {
   expect(base.isStageClickAllowed).toBe(true);
 });
 
-it("a tap on the ground goes on, a tap on a sticker does not", () => {
-  show(slideWith({ say_something: { advance_trigger: "tap", advance_index: 3 } }, [text("<p>a</p>")]));
-  clickAt(byTestId("legacy.sticker", HTMLElement)[0]);
+it("a tap goes on, on a picture too, but not on one that does something itself", () => {
+  const base = show(slideWith({ say_something: { advance_trigger: "tap", advance_index: 3 } }, [text("<p>a</p>"), text("<p>b</p>", { audio_filename: "b.mp3" })]));
+  startPlay(base);
+  const [plain, sounding] = byTestId("legacy.sticker", HTMLElement);
+  if (sounding !== undefined) sounding.getBoundingClientRect = () => new DOMRect(10, 10, 5, 5);
+  clickAt(sounding, 12, 12);
   expect(messages).toEqual([]);
-  clickAt(byTestId("legacy.ground", HTMLElement)[0]);
+  clickAt(plain);
   expect(messages).toEqual([{ JumpToIndex: 3 }]);
+});
+
+it("a slide that could not be loaded says so", () => {
+  const base = createBaseWith(argsWith(), undefined, () => { throw new Error("no worker here"); });
+  mount(() => <BaseView base={base} />);
+  expect(byTestId("legacy.missing", HTMLElement)).toHaveLength(1);
+  expect(byTestId("legacy.fullImage", HTMLImageElement)).toHaveLength(0);
 });
 
 const puzzle: Activity = { puzzle: { fly_back_to_origin: false, show_preview: false, show_hints: false, theme: "regular", items: [] } };

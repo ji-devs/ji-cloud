@@ -27,10 +27,12 @@ export interface QuestionItem {
   readonly raw: RawQuestionItem;
   readonly hotspot: Hotspot;
   reAskTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How often it was asked again because nobody did anything. */
+  idleAsks: number;
 }
 
 export function createQuestionItem(base: Base, raw: RawQuestionItem): QuestionItem {
-  return { base, raw, hotspot: createHotspot(raw.hotspot), reAskTimer: undefined };
+  return { base, raw, hotspot: createHotspot(raw.hotspot), reAskTimer: undefined, idleAsks: 0 };
 }
 
 /** No questions at all is a crash; ../state.ts does not ask for that. */
