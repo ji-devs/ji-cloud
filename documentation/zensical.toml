@@ -18,22 +18,16 @@ nav = [
   ] },
   { "Frontend" = [
     { "Overview" = "frontend/index.md" },
+    { "Layout and build" = "frontend/layout.md" },
     { "From code to deploy" = "frontend/pipeline.md" },
-    { "New app or module" = "frontend/new-app.md" },
+    { "New page or module" = "frontend/new-app.md" },
+    { "Components and styles" = "frontend/components.md" },
     { "Themes" = "frontend/themes.md" },
-    { "Elements" = [
-      { "Why custom elements" = "frontend/elements/index.md" },
-      { "Composing elements" = "frontend/elements/composition.md" },
-      { "Use the platform" = "frontend/elements/platform.md" },
-      { "Code style" = "frontend/elements/code-style.md" },
-      { "Images" = "frontend/elements/images.md" },
-      { "Directory structure" = "frontend/elements/directory-structure.md" },
-      { "Checklist" = "frontend/elements/checklist.md" },
-    ] },
-    { "Storybook (unmaintained)" = [
-      { "Writing stories" = "frontend/storybook/index.md" },
-      { "Code style" = "frontend/storybook/code-style.md" },
-    ] },
+    { "Conventions" = "frontend/conventions.md" },
+    { "Solid 2 idioms" = "frontend/idioms.md" },
+    { "Crashes" = "frontend/crashes.md" },
+    { "Stage model" = "frontend/stage.md" },
+    { "API contract" = "frontend/contract.md" },
   ] },
   { "Backend" = [
     { "Running, testing and deploying" = "backend/index.md" },
@@ -69,7 +63,7 @@ nav = [
       { "API contract map" = "architecture/product/api-contract-map.md" },
     ] },
     { "Code structure" = [
-      { "Crate dependencies" = "architecture/code/crate-dependencies.md" },
+      { "Code dependencies" = "architecture/code/crate-dependencies.md" },
       { "Database model" = "architecture/code/database-model.md" },
       { "Module framework" = "architecture/code/module-framework.md" },
       { "Developing a module" = "architecture/code/module-development.md" },
@@ -87,6 +81,9 @@ nav = [
     { "Localization" = "reference/localization.md" },
     { "Project management" = "reference/project-management.md" },
     { "Wireframes" = "reference/wireframes.md" },
+  ] },
+  { "Migration guide" = [
+    { "For developers of the old frontend" = "migration/index.md" },
   ] },
 ]
 
@@ -147,5 +144,8 @@ pymdownx.details = {}
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}
+# Code examples are included from files that compile and run (frontend/src/ui/solid-idioms.test.tsx).
+pymdownx.snippets.base_path = [".."]
+pymdownx.snippets.check_paths = true
 pymdownx.tabbed.alternate_style = true
 pymdownx.tasklist.custom_checkbox = true

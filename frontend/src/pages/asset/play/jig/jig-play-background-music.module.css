@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-grid;
+  }
+  .host:not([data-playing])::after {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 auto;
+    width: 2px;
+    background-color: #ffffff;
+    transform: rotate(-45deg);
+    pointer-events: none;
+  }
+}
+.button {
+  grid-column: 1;
+  grid-row: 1;
+}
+.host[data-disabled] .button {
+  border-color: var(--light-gray-2);
+  background-color: var(--light-gray-4);
+}

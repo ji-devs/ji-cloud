@@ -1,0 +1,57 @@
+.jigs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 216px);
+  justify-content: center;
+  gap: 32px;
+  padding: 40px 32px;
+}
+.jigCard {
+  border-radius: 20px;
+  box-shadow: 2px 3px 10px 0 rgba(215, 215, 215, 0.5);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+/* The author's link in the asset card is a slotted child, which this page styles. */
+.jigCard .link,
+.jigCard a[data-slot="bottom-indicator"] {
+  text-decoration: none;
+  color: inherit;
+}
+.codeSection {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: 10px;
+  background-color: #fff;
+  padding: 10px;
+  color: var(--dark-gray-4);
+  font-size: 12px;
+}
+.codesTitle {
+  margin: 0;
+  text-align: center;
+}
+.codes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+}
+.header,
+.code {
+  display: contents;
+}
+.cell {
+  padding: 3px;
+}
+.code:hover .cell {
+  background-color: #fae8c9b1;
+}
+.jigCard .moreCodes {
+  text-align: center;
+  text-decoration: none;
+  color: var(--dark-blue-1);
+}
+.jigCard .moreCodes:hover {
+  color: var(--dark-blue-3);
+}

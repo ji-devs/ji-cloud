@@ -1,0 +1,93 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --card-size: 130px;
+    --border-size: 1px;
+    --img-padding: 8px;
+
+    /* the card's content reads these two */
+    --color: var(--theme-color);
+    --font-family: var(--theme-font-family);
+  }
+}
+
+.card {
+  width: var(--card-size);
+  height: var(--card-size);
+  transition: transform 0.8s;
+  transform-style: preserve-3d;
+}
+.host[data-flippable] > .card:hover {
+  transform: rotateY(180deg);
+}
+
+.front,
+.back {
+  display: grid;
+  position: absolute;
+  -webkit-backface-visibility: hidden; /* Safari */
+  backface-visibility: hidden;
+}
+.front,
+.back,
+.backImage {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.front {
+  border-style: solid;
+  border-radius: 12px;
+  border-width: var(--border-size);
+  border-color: hsl(var(--theme-border-color-light));
+  background-color: rgb(var(--theme-background-color));
+  margin: 2px;
+}
+.host[data-editing] .front:hover {
+  border-color: rgb(var(--theme-border-color));
+}
+.host[data-selected][data-editing] .front {
+  border-width: 3px;
+  border-color: rgb(var(--theme-border-color));
+  margin: 0;
+}
+.host[data-drag-over][data-editing] .front {
+  border-style: dashed;
+  border-width: 3px;
+  border-color: rgb(var(--theme-border-color));
+  margin: 0;
+}
+.back {
+  transform: rotateY(180deg);
+}
+.backImage {
+  object-fit: cover;
+}
+
+@layer slotted {
+  .front > * {
+    --img-size: calc(var(--card-size) - ((var(--border-size) * 2) + var(--img-padding)));
+    display: grid;
+    place-content: center;
+    padding: calc(var(--img-padding) / 2);
+    width: var(--img-size);
+    height: var(--img-size);
+    object-fit: contain;
+  }
+}
+
+.menu {
+  position: absolute;
+  top: -16px;
+  left: 110px;
+  display: inline-block;
+}
+.audio {
+  position: absolute;
+  top: -16px;
+  left: 80px;
+  display: inline-block;
+  width: 29px;
+  height: 29px;
+}

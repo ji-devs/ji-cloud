@@ -32,6 +32,7 @@ wrap_uuid! {
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[derive(Serialize, Deserialize, Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ModuleKind {
     /// This is a sort of special module, every jig has one and it can't be deleted TODO: is that so?
     Cover = 0,
@@ -223,6 +224,7 @@ impl ModuleBody {
 
 /// Minimal information about a module.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct LiteModule {
     /// The module's unique ID.
     pub id: ModuleId,
@@ -240,6 +242,7 @@ pub struct LiteModule {
 
 /// Over the wire representation of a module.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Module {
     /// The module's unique ID.
     pub id: ModuleId,
@@ -267,6 +270,7 @@ make_path_parts!(ModuleCreatePath => "/v1/module/draft");
 
 /// Request to create a new `Module`.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleCreateRequest {
     /// ID for Playlist or JIG
     #[serde(flatten)]
@@ -282,6 +286,7 @@ make_path_parts!(ModuleGetDraftPath => "/v1/{}/module/draft/{}" => AssetType, Mo
 
 /// Response for successfully finding a module
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleResponse {
     /// The module we found
     pub module: Module,
@@ -292,6 +297,7 @@ make_path_parts!(ModuleUploadPath => "/v1/module/draft/{}" => ModuleId);
 /// Request to update a `Module`.
 /// note: fields here cannot be nulled out (`None` means "don't change").
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleUpdateRequest {
     /// ID for Playlist or JIG
@@ -318,6 +324,7 @@ make_path_parts!(ModuleDeletePath => "/v1/module/draft/{}" => ModuleId);
 
 /// Request to delete a `Module`.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleDeleteRequest {
     /// ID for Playlist or JIG

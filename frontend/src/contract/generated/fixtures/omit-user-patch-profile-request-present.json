@@ -1,0 +1,39 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "age_ranges": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "bio": "text",
+    "bio_public": true,
+    "family_name": "text",
+    "given_name": "text",
+    "language_app": "text",
+    "language_emails": "text",
+    "languages_spoken": [
+      "text"
+    ],
+    "languages_spoken_public": true,
+    "location": {
+      "k": 1
+    },
+    "location_public": true,
+    "opt_into_edu_resources": true,
+    "organization": "text",
+    "organization_public": true,
+    "persona": [
+      "text"
+    ],
+    "persona_public": true,
+    "profile_image": "00000000-0000-4000-8000-000000000001",
+    "subjects": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "timezone": "Asia/Jerusalem",
+    "username": "text"
+  }
+}

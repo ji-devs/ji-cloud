@@ -1,0 +1,1003 @@
+{
+ "//": "Golden captured from the old build (base 63f6eb4c7); do not edit. See frontend/src/contract/wire/index.ts and documentation/docs/frontend/contract.md.",
+ "what": "every localStorage, sessionStorage and URL-hash value of the old build: the old writers run in the browser (the localStorage they leave) and the old readers run on stored values (their result, or how they crashed). The frontend writes no cookie.",
+ "today": "2026-12-22",
+ "todayNote": "the capture day, as restrictions.rs:133-144 formats it; PLAYED_TODAY_FREE rows compare their day with this value",
+ "writes": [
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:94-98",
+   "argument": "0",
+   "localStorage": {
+    "PLAYED_WITHOUT_LOGIN_COUNT": "0"
+   }
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:94-98",
+   "argument": "3",
+   "localStorage": {
+    "PLAYED_WITHOUT_LOGIN_COUNT": "3"
+   }
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:122-131",
+   "argument": "0",
+   "localStorage": {
+    "PLAYED_TODAY_FREE": "{\"day\":\"2026-12-22\",\"count\":0}"
+   }
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:122-131",
+   "argument": "4",
+   "localStorage": {
+    "PLAYED_TODAY_FREE": "{\"day\":\"2026-12-22\",\"count\":4}"
+   }
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:12-22",
+   "argument": "00000000-0000-4000-8000-000000000001 00000000-0000-4000-8000-00000000000d",
+   "localStorage": {
+    "COPY_MODULE": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-00000000000d"
+   }
+  },
+  {
+   "key": "X-CSRF",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/utils/src/storage.rs:20-24",
+   "argument": "csrf-token-value",
+   "localStorage": {
+    "X-CSRF": "csrf-token-value"
+   }
+  }
+ ],
+ "reads": [
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": null,
+   "value": 0
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "0",
+   "value": 0
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "2",
+   "value": 2
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "+2",
+   "value": 2
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": " 2",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "2.0",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "-1",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "4294967296",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_WITHOUT_LOGIN_COUNT",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:85-92",
+   "stored": "abc",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": null,
+   "value": 0
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"day\":\"2026-12-22\",\"count\":3}",
+   "value": 3
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"day\":\"2000-01-01\",\"count\":3}",
+   "value": 0
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"count\":3,\"day\":\"2026-12-22\",\"extra\":true}",
+   "value": 3
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"day\":\"2026-12-22\"}",
+   "crash": "unwrap"
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"day\":\"2026-12-22\",\"count\":-1}",
+   "crash": "unwrap"
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "{\"day\":\"2026-12-22\",\"count\":\"3\"}",
+   "crash": "unwrap"
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "3",
+   "crash": "unwrap"
+  },
+  {
+   "key": "PLAYED_TODAY_FREE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:106-119",
+   "stored": "",
+   "crash": "unwrap"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": null,
+   "value": null
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-00000000000d",
+   "value": "00000000-0000-4000-8000-00000000000d"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "anything,00000000-0000-4000-8000-00000000000d",
+   "value": "00000000-0000-4000-8000-00000000000d"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-00000000000d,extra",
+   "value": "00000000-0000-4000-8000-00000000000d"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-00000000000D",
+   "value": "00000000-0000-4000-8000-00000000000d"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-00000000000d",
+   "crash": "index"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-000000000001,not-a-uuid",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "COPY_MODULE",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/copy_paste_module.rs:23-41",
+   "stored": "00000000-0000-4000-8000-000000000001, 00000000-0000-4000-8000-00000000000d",
+   "crash": "unwrap_ji"
+  },
+  {
+   "key": "X-CSRF",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/utils/src/storage.rs:7-18",
+   "stored": null,
+   "value": null
+  },
+  {
+   "key": "X-CSRF",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/utils/src/storage.rs:7-18",
+   "stored": "abc",
+   "value": "abc"
+  },
+  {
+   "key": "X-CSRF",
+   "storage": "localStorage",
+   "source": "frontend/apps/crates/utils/src/storage.rs:7-18",
+   "stored": "",
+   "value": ""
+  }
+ ],
+ "uiFlags": [
+  {
+   "op": "onboarding-read",
+   "argument": null,
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/state.rs:31-35",
+   "before": {},
+   "result": true,
+   "after": {}
+  },
+  {
+   "op": "onboarding-read",
+   "argument": null,
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/state.rs:31-35",
+   "before": {
+    "onboarding": "hidden"
+   },
+   "result": false,
+   "after": {
+    "onboarding": "hidden"
+   }
+  },
+  {
+   "op": "onboarding-read",
+   "argument": null,
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/state.rs:31-35",
+   "before": {
+    "onboarding": ""
+   },
+   "result": false,
+   "after": {
+    "onboarding": ""
+   }
+  },
+  {
+   "op": "onboarding-read",
+   "argument": null,
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/state.rs:31-35",
+   "before": {
+    "onboarding": "anything"
+   },
+   "result": false,
+   "after": {
+    "onboarding": "anything"
+   }
+  },
+  {
+   "op": "onboarding-close",
+   "argument": null,
+   "source": "frontend/apps/crates/entry/asset/edit/src/edit/actions/mod.rs:59-63",
+   "before": {},
+   "result": null,
+   "after": {
+    "onboarding": "hidden"
+   }
+  },
+  {
+   "op": "beta-tooltip",
+   "argument": null,
+   "source": "frontend/apps/crates/components/src/page_header/state.rs:27-45",
+   "before": {},
+   "result": true,
+   "after": {
+    "beta-tooltip": "hidden"
+   }
+  },
+  {
+   "op": "beta-tooltip",
+   "argument": null,
+   "source": "frontend/apps/crates/components/src/page_header/state.rs:27-45",
+   "before": {
+    "beta-tooltip": "hidden"
+   },
+   "result": false,
+   "after": {
+    "beta-tooltip": "hidden"
+   }
+  },
+  {
+   "op": "beta-tooltip",
+   "argument": null,
+   "source": "frontend/apps/crates/components/src/page_header/state.rs:27-45",
+   "before": {
+    "beta-tooltip": "other"
+   },
+   "result": false,
+   "after": {
+    "beta-tooltip": "other"
+   }
+  },
+  {
+   "op": "tooltip-read",
+   "argument": "module-select",
+   "source": "frontend/apps/crates/components/src/jigzi_help/state.rs:16-20",
+   "before": {},
+   "result": false,
+   "after": {}
+  },
+  {
+   "op": "tooltip-read",
+   "argument": "module-select",
+   "source": "frontend/apps/crates/components/src/jigzi_help/state.rs:16-20",
+   "before": {
+    "tooltip-module-select": "hidden"
+   },
+   "result": true,
+   "after": {
+    "tooltip-module-select": "hidden"
+   }
+  },
+  {
+   "op": "tooltip-read",
+   "argument": "module-select",
+   "source": "frontend/apps/crates/components/src/jigzi_help/state.rs:16-20",
+   "before": {
+    "tooltip-module-select": "Hidden"
+   },
+   "result": false,
+   "after": {
+    "tooltip-module-select": "Hidden"
+   }
+  },
+  {
+   "op": "tooltip-read",
+   "argument": "module-header",
+   "source": "frontend/apps/crates/components/src/jigzi_help/state.rs:16-20",
+   "before": {
+    "tooltip-module-header": "hidden"
+   },
+   "result": true,
+   "after": {
+    "tooltip-module-header": "hidden"
+   }
+  },
+  {
+   "op": "tooltip-close",
+   "argument": "module-select",
+   "source": "frontend/apps/crates/components/src/jigzi_help/actions.rs:21-32",
+   "before": {},
+   "result": true,
+   "after": {
+    "tooltip-module-select": "hidden"
+   }
+  },
+  {
+   "op": "tooltip-close",
+   "argument": "module-header",
+   "source": "frontend/apps/crates/components/src/jigzi_help/actions.rs:21-32",
+   "before": {},
+   "result": true,
+   "after": {
+    "tooltip-module-header": "hidden"
+   }
+  },
+  {
+   "op": "tooltip-close",
+   "argument": "debug",
+   "source": "frontend/apps/crates/components/src/jigzi_help/actions.rs:21-32",
+   "before": {},
+   "result": false,
+   "after": {}
+  },
+  {
+   "op": "X-CSRF-delete",
+   "argument": null,
+   "source": "frontend/apps/crates/utils/src/storage.rs:26-30",
+   "before": {
+    "X-CSRF": "csrf-token-value"
+   },
+   "result": true,
+   "after": {}
+  },
+  {
+   "op": "X-CSRF-delete",
+   "argument": null,
+   "source": "frontend/apps/crates/utils/src/storage.rs:26-30",
+   "before": {},
+   "result": true,
+   "after": {}
+  }
+ ],
+ "unauthenticatedToken": {
+  "storage": "sessionStorage",
+  "key": "unauthenticated-token",
+  "source": "frontend/apps/crates/utils/src/algolia_events.rs:46-53",
+  "firstRead": "0010888926411640742",
+  "storedAfterFirstRead": "0010888926411640742",
+  "secondRead": "0010888926411640742",
+  "readWithPresetValue": {
+   "stored": "preset value",
+   "result": "preset value"
+  },
+  "withPinnedRandom": [
+   {
+    "random": 0.25,
+    "token": "025"
+   },
+   {
+    "random": 0.5,
+    "token": "05"
+   },
+   {
+    "random": 0.1,
+    "token": "01"
+   },
+   {
+    "random": 0.12345678901234568,
+    "token": "012345678901234568"
+   },
+   {
+    "random": 1e-7,
+    "token": "00000001"
+   },
+   {
+    "random": 0.000001,
+    "token": "0000001"
+   },
+   {
+    "random": 1.5e-10,
+    "token": "000000000015"
+   },
+   {
+    "random": 0.9999999999999999,
+    "token": "09999999999999999"
+   },
+   {
+    "random": 9.313225746154785e-10,
+    "token": "00000000009313225746154785"
+   },
+   {
+    "random": 0.30000000000000004,
+    "token": "030000000000000004"
+   },
+   {
+    "random": 0.7071067811865476,
+    "token": "07071067811865476"
+   }
+  ]
+ },
+ "aiCreator": {
+  "storage": "sessionStorage",
+  "what": "the AI Creator values: \"job-*\" is ai-creator-job-<id>, a JobSummary the build start makes from the brief. result = what the old reader returned, as JSON (null: none, also for a value serde_json cannot read).",
+  "sources": {
+   "job-write": "frontend/apps/crates/entry/asset/edit/src/ai_creator/building.rs:56-79",
+   "job-read": "frontend/apps/crates/entry/asset/edit/src/ai_creator/building.rs:82-88"
+  },
+  "writes": [
+   {
+    "op": "job-write",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "brief": {
+     "jig_type": "Assess & Review",
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age_ranges": [
+      "00000000-0000-4000-8000-00000000000b",
+      "00000000-0000-4000-8000-00000000000a"
+     ],
+     "sources": [
+      {
+       "name": "megillah.pdf",
+       "kind": "Pdf",
+       "pages": 12
+      },
+      {
+       "name": "Purim",
+       "kind": "Link",
+       "pages": null
+      }
+     ],
+     "source_ids": [
+      "00000000-0000-4000-8000-0000000000c1",
+      "00000000-0000-4000-8000-0000000000c2"
+     ],
+     "question_count": 20,
+     "activities": [
+      "Matching",
+      "CardQuiz",
+      "WordPuzzles",
+      "Memory"
+     ],
+     "difficulty": "Medium",
+     "language": "he",
+     "age_band": "7-9",
+     "sources_done": true,
+     "source_capacity": 25,
+     "allow_general_knowledge": true,
+     "theme": "Purim"
+    },
+    "sessionStorage": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-write",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "brief": {
+     "language": "en"
+    },
+    "sessionStorage": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"\",\"age\":\"\",\"count\":0,\"from_lesson\":false,\"activities\":0,\"brief\":{\"jig_type\":null,\"topic\":null,\"age_ranges\":[],\"sources\":[],\"source_ids\":[],\"question_count\":null,\"activities\":[],\"difficulty\":null,\"language\":\"en\",\"age_band\":null,\"sources_done\":false,\"source_capacity\":null,\"allow_general_knowledge\":false,\"theme\":null}}"
+    }
+   }
+  ],
+  "reads": [
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": null,
+    "result": null,
+    "after": {}
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": {
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age": "Ages 7-9, Ages 4-6",
+     "count": 20,
+     "from_lesson": true,
+     "activities": 4,
+     "brief": {
+      "jig_type": "Assess & Review",
+      "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+      "age_ranges": [
+       "00000000-0000-4000-8000-00000000000b",
+       "00000000-0000-4000-8000-00000000000a"
+      ],
+      "sources": [
+       {
+        "name": "megillah.pdf",
+        "kind": "Pdf",
+        "pages": 12
+       },
+       {
+        "name": "Purim",
+        "kind": "Link",
+        "pages": null
+       }
+      ],
+      "source_ids": [
+       "00000000-0000-4000-8000-0000000000c1",
+       "00000000-0000-4000-8000-0000000000c2"
+      ],
+      "question_count": 20,
+      "activities": [
+       "Matching",
+       "CardQuiz",
+       "WordPuzzles",
+       "Memory"
+      ],
+      "difficulty": "Medium",
+      "language": "he",
+      "age_band": "7-9",
+      "sources_done": true,
+      "source_capacity": 25,
+      "allow_general_knowledge": true,
+      "theme": "Purim"
+     }
+    },
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":null}",
+    "result": {
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age": "Ages 7-9, Ages 4-6",
+     "count": 20,
+     "from_lesson": true,
+     "activities": 4,
+     "brief": null
+    },
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":null}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4}",
+    "result": {
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age": "Ages 7-9, Ages 4-6",
+     "count": 20,
+     "from_lesson": true,
+     "activities": 4,
+     "brief": null
+    },
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"},\"extra\":1}",
+    "result": {
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age": "Ages 7-9, Ages 4-6",
+     "count": 20,
+     "from_lesson": true,
+     "activities": 4,
+     "brief": {
+      "jig_type": "Assess & Review",
+      "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+      "age_ranges": [
+       "00000000-0000-4000-8000-00000000000b",
+       "00000000-0000-4000-8000-00000000000a"
+      ],
+      "sources": [
+       {
+        "name": "megillah.pdf",
+        "kind": "Pdf",
+        "pages": 12
+       },
+       {
+        "name": "Purim",
+        "kind": "Link",
+        "pages": null
+       }
+      ],
+      "source_ids": [
+       "00000000-0000-4000-8000-0000000000c1",
+       "00000000-0000-4000-8000-0000000000c2"
+      ],
+      "question_count": 20,
+      "activities": [
+       "Matching",
+       "CardQuiz",
+       "WordPuzzles",
+       "Memory"
+      ],
+      "difficulty": "Medium",
+      "language": "he",
+      "age_band": "7-9",
+      "sources_done": true,
+      "source_capacity": 25,
+      "allow_general_knowledge": true,
+      "theme": "Purim"
+     }
+    },
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"},\"extra\":1}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":-1,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":-1,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":1.5,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":1.5,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":4294967296,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":4294967296,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":\"20\",\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":\"20\",\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":null,\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":null,\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":1,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":1,\"activities\":4,\"brief\":{\"jig_type\":\"Assess & Review\",\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age_ranges\":[\"00000000-0000-4000-8000-00000000000b\",\"00000000-0000-4000-8000-00000000000a\"],\"sources\":[{\"name\":\"megillah.pdf\",\"kind\":\"Pdf\",\"pages\":12},{\"name\":\"Purim\",\"kind\":\"Link\",\"pages\":null}],\"source_ids\":[\"00000000-0000-4000-8000-0000000000c1\",\"00000000-0000-4000-8000-0000000000c2\"],\"question_count\":20,\"activities\":[\"Matching\",\"CardQuiz\",\"WordPuzzles\",\"Memory\"],\"difficulty\":\"Medium\",\"language\":\"he\",\"age_band\":\"7-9\",\"sources_done\":true,\"source_capacity\":25,\"allow_general_knowledge\":true,\"theme\":\"Purim\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{}}",
+    "result": {
+     "topic": "פורים \"Megillat\"\n\u0001 & Haman",
+     "age": "Ages 7-9, Ages 4-6",
+     "count": 20,
+     "from_lesson": true,
+     "activities": 4,
+     "brief": {
+      "jig_type": null,
+      "topic": null,
+      "age_ranges": [],
+      "sources": [],
+      "source_ids": [],
+      "question_count": null,
+      "activities": [],
+      "difficulty": null,
+      "language": "en",
+      "age_band": null,
+      "sources_done": false,
+      "source_capacity": null,
+      "allow_general_knowledge": false,
+      "theme": null
+     }
+    },
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"theme\":\"NoSuchTheme\"}}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{\"topic\":\"פורים \\\"Megillat\\\"\\n\\u0001 & Haman\",\"age\":\"Ages 7-9, Ages 4-6\",\"count\":20,\"from_lesson\":true,\"activities\":4,\"brief\":{\"theme\":\"NoSuchTheme\"}}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": ""
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "null",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "null"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "{}",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "{}"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "[]",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "[]"
+    }
+   },
+   {
+    "op": "job-read",
+    "jobId": "00000000-0000-4000-8000-00000000000f",
+    "stored": "not json",
+    "result": null,
+    "after": {
+     "ai-creator-job-00000000-0000-4000-8000-00000000000f": "not json"
+    }
+   }
+  ]
+ },
+ "playersNameHash": {
+  "readSource": "frontend/apps/crates/entry/asset/play/src/jig/state.rs:142-146",
+  "writeSource": "frontend/apps/crates/entry/kids/src/student_code/dom.rs:145-150",
+  "reads": [
+   {
+    "hash": "",
+    "value": null
+   },
+   {
+    "hash": "#players_name=Dana",
+    "value": "Dana"
+   },
+   {
+    "hash": "#players_name=Dana%20Levi",
+    "value": "Dana Levi"
+   },
+   {
+    "hash": "#players_name=%D7%93%D7%A0%D7%94",
+    "value": "דנה"
+   },
+   {
+    "hash": "#players_name=",
+    "value": ""
+   },
+   {
+    "hash": "#players_name=a+b",
+    "value": "a+b"
+   },
+   {
+    "hash": "#players_name=Dana&x=1",
+    "value": "Dana&x=1"
+   },
+   {
+    "hash": "#x=1&players_name=Dana",
+    "value": null
+   },
+   {
+    "hash": "#Players_name=Dana",
+    "value": null
+   },
+   {
+    "hash": "#players_name=%E0%A4%A",
+    "crash": "unwrap_ji"
+   }
+  ],
+  "writes": [
+   {
+    "name": null,
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok"
+   },
+   {
+    "name": "Dana",
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok#players_name=Dana"
+   },
+   {
+    "name": "Dana Levi",
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok#players_name=Dana%20Levi"
+   },
+   {
+    "name": "דנה",
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok#players_name=%D7%93%D7%A0%D7%94"
+   },
+   {
+    "name": "a&b=c#d",
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok#players_name=a%26b%3Dc%23d"
+   },
+   {
+    "name": "it's ~ok!*()",
+    "shareUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok",
+    "signedUrl": "http://localhost:4211/asset/play/jig/00000000-0000-4000-8000-000000000001?draft_or_live=live&play_token=tok#players_name=it's%20~ok!*()"
+   }
+  ]
+ },
+ "randomIds": {
+  "what": "Rust's f64 Display of js_sys::Math::random(), the text of AudioHandleId (mixer.rs:336-339), VideoPlaybackId (iframe.rs:307) and, with every '.' removed, unauthenticated-token",
+  "rows": [
+   {
+    "input": 0.25,
+    "rust": "0.25"
+   },
+   {
+    "input": 0.5,
+    "rust": "0.5"
+   },
+   {
+    "input": 0.1,
+    "rust": "0.1"
+   },
+   {
+    "input": 0.12345678901234568,
+    "rust": "0.12345678901234568"
+   },
+   {
+    "input": 1e-7,
+    "rust": "0.0000001"
+   },
+   {
+    "input": 0.000001,
+    "rust": "0.000001"
+   },
+   {
+    "input": 1.5e-10,
+    "rust": "0.00000000015"
+   },
+   {
+    "input": 0.9999999999999999,
+    "rust": "0.9999999999999999"
+   },
+   {
+    "input": 9.313225746154785e-10,
+    "rust": "0.0000000009313225746154785"
+   },
+   {
+    "input": 0.30000000000000004,
+    "rust": "0.30000000000000004"
+   },
+   {
+    "input": 0.7071067811865476,
+    "rust": "0.7071067811865476"
+   },
+   {
+    "input": 5e-324,
+    "rust": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005"
+   }
+  ]
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "coupon_from": "2024-05-01T12:30:00Z",
+    "coupon_name": "text",
+    "coupon_percent": 0.5,
+    "coupon_to": "2024-05-01T12:30:00Z",
+    "current_period_end": "2024-05-01T12:30:00Z",
+    "is_trial": true,
+    "latest_invoice_id": "text",
+    "price": 2,
+    "status": "Inactive",
+    "stripe_subscription_id": "text",
+    "subscription_plan_id": "00000000-0000-4000-8000-000000000001"
+  }
+}

@@ -1,0 +1,274 @@
+[
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Lettering",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "alef"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "alef"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "bet"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "bet"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "gimel"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "gimel"
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "display_mode": "Double",
+   "view_pairs": null,
+   "swap": false
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "WordsAndImages",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "cat"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "dog"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "display_mode": "Double",
+   "view_pairs": null,
+   "swap": false
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Images",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "display_mode": "Double",
+   "view_pairs": null,
+   "swap": false
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Translate",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "a"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "a"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abcde"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abcde"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abcdefghijkl"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abcdefghijkl"
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "display_mode": "Double",
+   "view_pairs": null,
+   "swap": false
+  }
+ }
+]

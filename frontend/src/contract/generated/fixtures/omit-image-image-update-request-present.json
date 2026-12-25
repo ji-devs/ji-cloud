@@ -1,0 +1,27 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "age_ranges": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "categories": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "description": "text",
+    "is_premium": true,
+    "name": "text",
+    "publish_at": {
+      "At": "2024-05-01T12:30:00Z"
+    },
+    "styles": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "tags": [
+      2
+    ]
+  }
+}

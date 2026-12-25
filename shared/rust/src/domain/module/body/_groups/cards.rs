@@ -16,6 +16,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 /// The base content for card modules
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardsBaseContent"))]
 pub struct BaseContent {
     /// The editor state
     pub editor_state: EditorState,
@@ -63,6 +64,7 @@ impl BaseContent {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardsEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -73,10 +75,12 @@ pub struct EditorState {
 
 /// A pair of cards
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CardPair(pub Card, pub Card);
 
 /// Data for individual cards
 #[derive(Clone, Serialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardsCard"))]
 pub struct Card {
     /// Recorded audio associated with the card
     pub audio: Option<Audio>,
@@ -206,6 +210,7 @@ impl<'de> de::Deserialize<'de> for Card {
 
 /// The content of a card
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum CardContent {
     // todo(@dakom): document this
     #[allow(missing_docs)]
@@ -229,6 +234,7 @@ impl Card {
 
 /// What mode the module runs in.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardsMode"))]
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 pub enum Mode {
@@ -377,6 +383,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardsStep"))]
 pub enum Step {
     /// Step 1
     One,

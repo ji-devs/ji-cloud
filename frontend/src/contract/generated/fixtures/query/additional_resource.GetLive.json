@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "additional_resource.GetLive",
+  "query": "playlistId=00000000-0000-4000-8000-000000000002",
+  "type": "AssetIdResource",
+  "value": {
+    "playlistId": "00000000-0000-4000-8000-000000000002"
+  }
+}

@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+  }
+}
+
+.input {
+  position: absolute;
+  text-align: center;
+}
+
+.host[data-color="green"] .input {
+  background-color: green;
+  color: white;
+}
+
+.host[data-color="red"] .input {
+  background-color: red;
+  color: white;
+}

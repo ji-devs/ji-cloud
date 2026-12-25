@@ -1,0 +1,125 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    justify-items: center;
+    padding-block: 22px;
+  }
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+  margin: 0;
+}
+.plansWrapper {
+  display: flex;
+  flex-direction: column;
+}
+.optionsWrapper {
+  height: 48px;
+  width: 300px;
+  display: grid;
+  padding: 4px 5px;
+  border: solid 1px var(--light-blue-6);
+  border-radius: 48px;
+  justify-content: center;
+  margin: 28px 0 8px;
+  box-sizing: border-box;
+}
+.indicatorWrapper {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 1;
+}
+.indicator {
+  width: 58px;
+  height: 100%;
+  background-color: var(--main-blue);
+  border-radius: 48px;
+  transition: transform 0.3s;
+}
+.options {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 1;
+  font-size: 12px;
+  text-align: center;
+  color: var(--dark-gray-3);
+  display: flex;
+}
+.option {
+  width: 58px;
+  display: grid;
+  align-content: center;
+  cursor: pointer;
+  line-height: 1.6em;
+  position: relative;
+}
+.labelTop {
+  position: absolute;
+  margin-top: -26px;
+  margin-left: -2px;
+  width: 62px;
+}
+.count {
+  font-size: 18px;
+  font-weight: 700;
+  transition: color 0.3s;
+}
+.selected {
+  color: #fff;
+}
+.input {
+  display: none;
+}
+.priceLine {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.price {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--dark-gray-6);
+  line-height: 1;
+}
+.discountWrapper {
+  display: flex;
+  gap: 16px;
+}
+.priceOriginal {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dark-gray-3);
+  text-decoration: line-through;
+}
+.discountPercentage {
+  width: 60px;
+  height: 30px;
+  border-radius: 4px;
+  background-color: var(--dark-green-1);
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  display: inline-grid;
+  place-content: center;
+}
+.billingInterval {
+  font-size: 13px;
+  color: var(--dark-gray-6);
+  margin-bottom: 12px;
+}
+.noPayment {
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 12px;
+}
+.contactLine {
+  font-size: 12px;
+  margin-bottom: 12px;
+}

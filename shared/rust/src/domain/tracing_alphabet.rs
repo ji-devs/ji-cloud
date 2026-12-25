@@ -31,6 +31,7 @@ pub const MAX_OUTLINE_BYTES: usize = 20 * 1024;
 
 /// Where an alphabet's letters came from.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum AlphabetSource {
@@ -42,6 +43,7 @@ pub enum AlphabetSource {
 
 /// A full alphabet, with its glyphs.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabet {
     /// The alphabet's id
     pub id: TracingAlphabetId,
@@ -74,6 +76,7 @@ impl TracingAlphabet {
 
 /// One glyph of an alphabet.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingGlyph {
     /// The character, or a name for pictures
     pub label: String,
@@ -98,6 +101,7 @@ impl TracingGlyph {
 
 /// One row of the alphabet list.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetSummary {
     /// The alphabet's id
     pub id: TracingAlphabetId,
@@ -123,6 +127,7 @@ make_path_parts!(TracingAlphabetListPath => "/v1/tracing-alphabet");
 
 /// Query for listing alphabets.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetListQuery {
     /// Include hidden alphabets (admins only; ignored for everyone else)
     #[serde(default)]
@@ -131,6 +136,7 @@ pub struct TracingAlphabetListQuery {
 
 /// Response for listing alphabets.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetListResponse {
     /// The alphabets, by name
     pub alphabets: Vec<TracingAlphabetSummary>,
@@ -140,6 +146,7 @@ make_path_parts!(TracingAlphabetGetPath => "/v1/tracing-alphabet/{}" => TracingA
 
 /// Response for getting one alphabet.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetResponse {
     /// The alphabet
     pub alphabet: TracingAlphabet,
@@ -151,6 +158,7 @@ make_path_parts!(TracingAlphabetCreatePath => "/v1/tracing-alphabet");
 
 /// A glyph sent when creating an alphabet. Its order is its position in the list.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingGlyphCreate {
     /// The character, or a name for pictures
     pub label: String,
@@ -170,6 +178,7 @@ fn default_lane_width() -> f32 {
 
 /// Request to create an alphabet. Glyphs start with no strokes.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetCreateRequest {
     /// Name
     pub name: String,
@@ -187,15 +196,19 @@ make_path_parts!(TracingAlphabetUpdatePath => "/v1/tracing-alphabet/{}" => Traci
 
 /// Request to change an alphabet. `None` fields are left as they are.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingAlphabetUpdateRequest {
     /// Name
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub name: Option<String>,
     /// Writing direction
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub direction: Option<TextDirection>,
     /// Whether the alphabet has upper and lower case
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub has_case: Option<bool>,
 }
 
@@ -203,6 +216,7 @@ make_path_parts!(TracingGlyphUpdatePath => "/v1/tracing-alphabet/{}/glyph/{}" =>
 
 /// Request to set one glyph's strokes. Empty strokes mark the glyph as not ready.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TracingGlyphUpdateRequest {
     /// The strokes, in order
     pub strokes: Vec<Stroke>,

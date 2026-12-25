@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { click, component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
+import { button, CIRCLE, makeCircle, makeCourse, makeMember, makeProfile, settle, signIn, textOf, textsOf, type, uuid, type FakeClient } from "../testing";
+import { CirclesList } from "./circles-list";
+import { CoursesList } from "./courses-list";
+import { MembersList } from "./members-list";
+
+const mocks = vi.hoisted(() => ({ fake: { calls: [], answers: {} } as FakeClient, isPaid: true, limits: [] as string[] }));
+const { fake } = mocks;
+vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(mocks.fake));
+vi.mock("../../../lib/paywall", async (original) => ({ ...(await original<object>()), canCreateCircle: () => mocks.isPaid }));
+vi.mock("../../../lib/image-upload", () => ({ uploadUserImage: (size: string) => Promise.resolve({ ok: true, value: `${size} image` }) }));
+vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogLimit: (text: string) => mocks.limits.push(text) }));
+vi.mock("../../../ui/player-popup/player-popup", () => ({ PlayerPopup: (props: { assetId: object; onClose: () => void }) => <s onClick={() => props.onClose()}>{JSON.stringify(props.assetId)}</s> }));
+vi.mock("../cards/asset-tile", () => ({ AssetTile: (props: { onClick: () => void }) => <b onClick={() => props.onClick()}>course</b> }));
+vi.mock("../../../ui/file-input/file-input", () => ({ FileInput: (props: { onChange: (file: File) => void }) => <u onClick={() => props.onChange(new File([], "a.png"))} /> }));
+
+beforeEach(async () => {
+  stubBrowser();
+  URL.createObjectURL = () => "blob:a";
+  await signIn(makeProfile());
+  fake.calls.length = 0;
+  fake.answers = {};
+  mocks.isPaid = true;
+  mocks.limits.length = 0;
+});
+afterEach(unmountAll);
+
+const box = (): HTMLInputElement => get('input[type="number"]', HTMLInputElement);
+const slot = (name: string): HTMLElement => get(`[data-slot="${name}"]`, HTMLElement);
+const pages = (): string => textOf(component("CommunityPagination"));
+
+it("shows members by page: the arrows, a typed page, and what the box refuses (PB-Q-community-16)", async () => {
+  fake.answers = { "user.public_user.BrowsePublicUser": { users: [makeMember()], pages: 3, totalUserCount: 45 } };
+  mount(() => <MembersList />);
+  expect(pages()).toBe("/ 0 Pages");
+  expect(document.querySelector("progress")).not.toBeNull();
+  await settle();
+  expect([textOf(document.querySelector("span")), pages(), box().value]).toEqual(["45", "/ 3 Pages", "1"]);
+  expect(document.querySelectorAll('[data-component="MemberCard"]')).toHaveLength(1);
+  click(slot("forward"));
+  await settle();
+  expect(box().value).toBe("2");
+  type(box(), "9");
+  expect(box().value).toBe("9");
+  type(box(), "3");
+  await settle();
+  click(slot("back"));
+  await settle();
+  expect(box().value).toBe("2");
+  expect(fake.calls.map((call) => call[2])).toEqual([0, 1, 2, 1].map((page) => ({ page, pageLimit: 20, orderBy: "assetCount" })));
+});
+
+it("plays a course in a popup", async () => {
+  fake.answers = { "course.Browse": { courses: [makeCourse()], pages: 1, totalCourseCount: 1 } };
+  mount(() => <CoursesList />);
+  await settle();
+  expect(fake.calls).toEqual([["course.Browse", {}, { page: 0, pageLimit: 20, orderBy: "playCount", draftOrLive: "live" }]]);
+  click(get("b", HTMLElement));
+  expect(textsOf("s")).toEqual([JSON.stringify({ courseId: uuid(42) })]);
+  click(get("s", HTMLElement));
+  expect(textsOf("s")).toEqual([]);
+});
+
+it("creates a circle, joins it and puts its card first; the numbers stay (PB-Q-community-23, -25)", async () => {
+  fake.answers = {
+    "circle.Browse": { circles: [makeCircle({ id: uuid(31), displayName: "Old" })], pages: 1, totalCircleCount: 1 },
+    "circle.Create": { id: CIRCLE },
+    "circle.Get": makeCircle({ displayName: "New" }),
+    "circle.JoinCircle": null,
+  };
+  mount(() => <CirclesList />);
+  await settle();
+  click(button("Start a circle"));
+  const isOff = (): boolean | undefined => button("Create").querySelector("button")?.disabled;
+  expect(isOff()).toBe(true);
+  click(get("u", HTMLElement));
+  expect(isOff()).toBe(true);
+  const name = get("dialog input", HTMLInputElement);
+  type(name, "x");
+  type(name, "");
+  expect(isOff()).toBe(false);
+  // The button behind the popup is in reach of the keyboard, and makes the popup again (PB-Q-community-53).
+  type(name, "gone");
+  click(button("Start a circle"));
+  expect([get("dialog input", HTMLInputElement).value, isOff(), document.querySelectorAll("dialog").length]).toEqual(["", true, 1]);
+  click(get("u", HTMLElement));
+  type(get("dialog input", HTMLInputElement), "New");
+  type(get("dialog textarea", HTMLTextAreaElement), "About it");
+  click(button("Create"));
+  await settle();
+  expect(fake.calls.slice(1)).toEqual([
+    ["circle.Create", {}, { displayName: "New", description: "About it", image: "UserProfile image" }],
+    ["circle.Get", { circle_id: CIRCLE }],
+    ["circle.JoinCircle", { circle_id: CIRCLE }],
+  ]);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(textsOf('[data-component="CircleCard"] p')).toEqual(["New", "Old"]);
+  expect(textOf(document.querySelector("h1 + span"))).toBe("1");
+});
+
+it("tells a free user about the paid plans instead", async () => {
+  mocks.isPaid = false;
+  fake.answers = { "circle.Browse": { circles: [], pages: 0, totalCircleCount: 0 } };
+  mount(() => <CirclesList />);
+  await settle();
+  click(button("Start a circle"));
+  expect(hasComponent("CommunityCreateCircle")).toBe(false);
+  expect(mocks.limits.map((text) => text.trim().split(/\n\s*/))).toEqual([["Looking to create a circle?", "Upgrade now for UNLIMITED community features."]]);
+});

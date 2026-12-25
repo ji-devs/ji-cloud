@@ -1,0 +1,10 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-rows: auto auto;
+    row-gap: 20px;
+    padding-top: 20px;
+  }
+}

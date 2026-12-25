@@ -1,0 +1,7493 @@
+{
+ "_source": "legacy stack http://localhost:4211/module/memory/edit/jig/debug and /module/memory/play/jig/debug (identical): document.documentElement.style --theme-* properties after load, 2026-12-18",
+ "vars": [
+  [
+   "--theme-blank-h1-font-family",
+   "'Alef-bold'"
+  ],
+  [
+   "--theme-blank-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-blank-h1-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-blank-h1-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-blank-h2-font-family",
+   "'Alef-bold'"
+  ],
+  [
+   "--theme-blank-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-blank-h2-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-blank-h2-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-blank-p1-font-family",
+   "'Alef-Regular'"
+  ],
+  [
+   "--theme-blank-p1-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-blank-p1-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-blank-p1-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-blank-p2-font-family",
+   "'Alef-Regular'"
+  ],
+  [
+   "--theme-blank-p2-font-size",
+   "30rem"
+  ],
+  [
+   "--theme-blank-p2-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-blank-p2-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-blank-cards-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-blank-cards-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-blank-cards-border-color",
+   "rgba(56, 122, 244, 1.0)"
+  ],
+  [
+   "--theme-blank-cards-border-color-var",
+   "56, 122, 244"
+  ],
+  [
+   "--theme-blank-cards-border-color-light-hsl",
+   "218.9, 89.5%, 83.8%"
+  ],
+  [
+   "--theme-blank-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-blank-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-blank-cards-font-family",
+   "'Alef-Regular'"
+  ],
+  [
+   "--theme-blank-cards-font-family-lettering-left",
+   "'Alef-Regular'"
+  ],
+  [
+   "--theme-blank-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-winter-snow-h1-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-winter-snow-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-winter-snow-h1-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-h1-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-h2-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-winter-snow-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-winter-snow-h2-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-h2-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-p1-font-family",
+   "'Assistant-Regular', 'Sunflower-Light'"
+  ],
+  [
+   "--theme-winter-snow-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-winter-snow-p1-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-p1-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-p2-font-family",
+   "'Assistant-Regular', 'Sunflower-Light'"
+  ],
+  [
+   "--theme-winter-snow-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-winter-snow-p2-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-p2-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-cards-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-cards-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-cards-border-color",
+   "rgba(0, 97, 165, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-cards-border-color-var",
+   "0, 97, 165"
+  ],
+  [
+   "--theme-winter-snow-cards-border-color-light-hsl",
+   "204.7, 100%, 57.4%"
+  ],
+  [
+   "--theme-winter-snow-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-winter-snow-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-winter-snow-cards-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-winter-snow-cards-font-family-lettering-left",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-winter-snow-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-watermelon-summer-h1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-h1-font-size",
+   "140rem"
+  ],
+  [
+   "--theme-watermelon-summer-h1-color",
+   "rgba(236, 250, 220, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-h1-color-var",
+   "236, 250, 220"
+  ],
+  [
+   "--theme-watermelon-summer-h2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-watermelon-summer-h2-color",
+   "rgba(236, 250, 220, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-h2-color-var",
+   "236, 250, 220"
+  ],
+  [
+   "--theme-watermelon-summer-p1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-p1-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-watermelon-summer-p1-color",
+   "rgba(236, 250, 220, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-p1-color-var",
+   "236, 250, 220"
+  ],
+  [
+   "--theme-watermelon-summer-p2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-p2-font-size",
+   "30rem"
+  ],
+  [
+   "--theme-watermelon-summer-p2-color",
+   "rgba(236, 250, 220, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-p2-color-var",
+   "236, 250, 220"
+  ],
+  [
+   "--theme-watermelon-summer-cards-color",
+   "rgba(64, 114, 31, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-cards-color-var",
+   "64, 114, 31"
+  ],
+  [
+   "--theme-watermelon-summer-cards-border-color",
+   "rgba(64, 114, 31, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-cards-border-color-var",
+   "64, 114, 31"
+  ],
+  [
+   "--theme-watermelon-summer-cards-border-color-light-hsl",
+   "96.1, 57.2%, 53.4%"
+  ],
+  [
+   "--theme-watermelon-summer-cards-fill-color",
+   "rgba(236, 250, 220, 1.0)"
+  ],
+  [
+   "--theme-watermelon-summer-cards-fill-color-var",
+   "236, 250, 220"
+  ],
+  [
+   "--theme-watermelon-summer-cards-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-cards-font-family-lettering-left",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-watermelon-summer-cards-font-family-lettering-right",
+   "'Frank Ruhl Libre - Medium', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-shabbat-shalom-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-shabbat-shalom-h1-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-h1-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-shabbat-shalom-h2-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-h2-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-shabbat-shalom-p1-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-p1-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-shabbat-shalom-p2-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-p2-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-border-color",
+   "rgba(243, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-border-color-var",
+   "243, 173, 28"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-border-color-light-hsl",
+   "40.5, 90%, 78.1%"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-fill-color",
+   "rgba(253, 253, 244, 1.0)"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-fill-color-var",
+   "253, 253, 244"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-shabbat-shalom-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-rosh-hashanah-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-rosh-hashanah-h1-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-h1-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-rosh-hashanah-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-rosh-hashanah-h2-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-h2-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-rosh-hashanah-p1-font-family",
+   "'Kalam-Regular','Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-rosh-hashanah-p1-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-p1-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-rosh-hashanah-p2-font-family",
+   "'Kalam-Regular','Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-rosh-hashanah-p2-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-p2-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-fill-color",
+   "rgba(234, 246, 232, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-fill-color-var",
+   "234, 246, 232"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-rosh-hashanah-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-purim-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-purim-h1-color",
+   "rgba(234, 227, 244, 1.0)"
+  ],
+  [
+   "--theme-purim-h1-color-var",
+   "234, 227, 244"
+  ],
+  [
+   "--theme-purim-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-purim-h2-color",
+   "rgba(234, 227, 244, 1.0)"
+  ],
+  [
+   "--theme-purim-h2-color-var",
+   "234, 227, 244"
+  ],
+  [
+   "--theme-purim-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-purim-p1-color",
+   "rgba(234, 227, 244, 1.0)"
+  ],
+  [
+   "--theme-purim-p1-color-var",
+   "234, 227, 244"
+  ],
+  [
+   "--theme-purim-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-purim-p2-color",
+   "rgba(234, 227, 244, 1.0)"
+  ],
+  [
+   "--theme-purim-p2-color-var",
+   "234, 227, 244"
+  ],
+  [
+   "--theme-purim-cards-color",
+   "rgba(28, 11, 66, 1.0)"
+  ],
+  [
+   "--theme-purim-cards-color-var",
+   "28, 11, 66"
+  ],
+  [
+   "--theme-purim-cards-border-color",
+   "rgba(28, 11, 66, 1.0)"
+  ],
+  [
+   "--theme-purim-cards-border-color-var",
+   "28, 11, 66"
+  ],
+  [
+   "--theme-purim-cards-border-color-light-hsl",
+   "258.5, 71.4%, 40.1%"
+  ],
+  [
+   "--theme-purim-cards-fill-color",
+   "rgba(234, 227, 244, 1.0)"
+  ],
+  [
+   "--theme-purim-cards-fill-color-var",
+   "234, 227, 244"
+  ],
+  [
+   "--theme-purim-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-our-israel-h1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-our-israel-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-our-israel-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-our-israel-h2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-our-israel-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-our-israel-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-our-israel-p1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-our-israel-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-our-israel-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-our-israel-p2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-our-israel-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-our-israel-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-our-israel-cards-color",
+   "rgba(3, 155, 229, 1.0)"
+  ],
+  [
+   "--theme-our-israel-cards-color-var",
+   "3, 155, 229"
+  ],
+  [
+   "--theme-our-israel-cards-border-color",
+   "rgba(3, 155, 229, 1.0)"
+  ],
+  [
+   "--theme-our-israel-cards-border-color-var",
+   "3, 155, 229"
+  ],
+  [
+   "--theme-our-israel-cards-border-color-light-hsl",
+   "199.6, 97.4%, 70.5%"
+  ],
+  [
+   "--theme-our-israel-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-our-israel-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-our-israel-cards-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-our-israel-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-my-notebook-h1-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-my-notebook-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-my-notebook-h1-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-h1-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-h2-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-my-notebook-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-my-notebook-h2-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-h2-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-p1-font-family",
+   "'VarelaRound-Heb', 'Laila-Regular'"
+  ],
+  [
+   "--theme-my-notebook-p1-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-my-notebook-p1-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-p1-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-p2-font-family",
+   "'VarelaRound-Heb', 'Laila-Regular'"
+  ],
+  [
+   "--theme-my-notebook-p2-font-size",
+   "30rem"
+  ],
+  [
+   "--theme-my-notebook-p2-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-p2-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-cards-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-cards-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-cards-border-color",
+   "rgba(110, 110, 110, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-cards-border-color-var",
+   "110, 110, 110"
+  ],
+  [
+   "--theme-my-notebook-cards-border-color-light-hsl",
+   "0, 0%, 68.1%"
+  ],
+  [
+   "--theme-my-notebook-cards-fill-color",
+   "rgba(255, 248, 223, 1.0)"
+  ],
+  [
+   "--theme-my-notebook-cards-fill-color-var",
+   "255, 248, 223"
+  ],
+  [
+   "--theme-my-notebook-cards-font-family",
+   "'VarelaRound-Heb', 'Laila-Regular'"
+  ],
+  [
+   "--theme-my-notebook-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Laila-Regular'"
+  ],
+  [
+   "--theme-my-notebook-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-lovely-spring-h1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-lovely-spring-h1-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-h1-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-h2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-lovely-spring-h2-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-h2-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-p1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-lovely-spring-p1-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-p1-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-p2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-lovely-spring-p2-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-p2-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-cards-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-cards-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-cards-border-color",
+   "rgba(6, 135, 122, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-cards-border-color-var",
+   "6, 135, 122"
+  ],
+  [
+   "--theme-lovely-spring-cards-border-color-light-hsl",
+   "174, 91.5%, 52.6%"
+  ],
+  [
+   "--theme-lovely-spring-cards-fill-color",
+   "rgba(255, 249, 229, 1.0)"
+  ],
+  [
+   "--theme-lovely-spring-cards-fill-color-var",
+   "255, 249, 229"
+  ],
+  [
+   "--theme-lovely-spring-cards-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-lovely-spring-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-lost-in-space-h1-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-lost-in-space-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-lost-in-space-h2-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-lost-in-space-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-lost-in-space-p1-font-family",
+   "'Alef-Heb', 'Alef-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-lost-in-space-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-lost-in-space-p2-font-family",
+   "'Alef-Heb', 'Alef-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-lost-in-space-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-lost-in-space-cards-color",
+   "rgba(41, 131, 195, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-cards-color-var",
+   "41, 131, 195"
+  ],
+  [
+   "--theme-lost-in-space-cards-border-color",
+   "rgba(41, 131, 195, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-cards-border-color-var",
+   "41, 131, 195"
+  ],
+  [
+   "--theme-lost-in-space-cards-border-color-light-hsl",
+   "204.9, 65.3%, 71.3%"
+  ],
+  [
+   "--theme-lost-in-space-cards-fill-color",
+   "rgba(227, 240, 249, 1.0)"
+  ],
+  [
+   "--theme-lost-in-space-cards-fill-color-var",
+   "227, 240, 249"
+  ],
+  [
+   "--theme-lost-in-space-cards-font-family",
+   "'Alef-Heb', 'Alef-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-cards-font-family-lettering-left",
+   "'Alef-Heb', 'Alef-Regular'"
+  ],
+  [
+   "--theme-lost-in-space-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-comix-h1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-h1-font-size",
+   "110rem"
+  ],
+  [
+   "--theme-comix-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-h2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-comix-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-p1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-p1-font-size",
+   "48rem"
+  ],
+  [
+   "--theme-comix-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-p2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-comix-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-cards-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-cards-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-cards-border-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-comix-cards-border-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-comix-cards-border-color-light-hsl",
+   "0, 0%, 25%"
+  ],
+  [
+   "--theme-comix-cards-fill-color",
+   "rgba(255, 248, 223, 1.0)"
+  ],
+  [
+   "--theme-comix-cards-fill-color-var",
+   "255, 248, 223"
+  ],
+  [
+   "--theme-comix-cards-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-cards-font-family-lettering-left",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-comix-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-back-to-school-h1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-back-to-school-h1-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-h1-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-h2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-back-to-school-h2-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-h2-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-p1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-p1-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-back-to-school-p1-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-p1-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-p2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-p2-font-size",
+   "30rem"
+  ],
+  [
+   "--theme-back-to-school-p2-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-p2-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-cards-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-cards-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-cards-border-color",
+   "rgba(36, 41, 66, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-cards-border-color-var",
+   "36, 41, 66"
+  ],
+  [
+   "--theme-back-to-school-cards-border-color-light-hsl",
+   "230, 29.4%, 45%"
+  ],
+  [
+   "--theme-back-to-school-cards-fill-color",
+   "rgba(255, 248, 223, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-cards-fill-color-var",
+   "255, 248, 223"
+  ],
+  [
+   "--theme-back-to-school-cards-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-cards-font-family-lettering-left",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-back-to-school-cards-font-family-lettering-right",
+   "'Alef-Heb', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jigzi-h1-font-family",
+   "'Alef-Bold'"
+  ],
+  [
+   "--theme-jigzi-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jigzi-h1-color",
+   "rgba(55, 86, 143, 1.0)"
+  ],
+  [
+   "--theme-jigzi-h1-color-var",
+   "55, 86, 143"
+  ],
+  [
+   "--theme-jigzi-h2-font-family",
+   "'Alef-Bold'"
+  ],
+  [
+   "--theme-jigzi-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jigzi-h2-color",
+   "rgba(55, 86, 143, 1.0)"
+  ],
+  [
+   "--theme-jigzi-h2-color-var",
+   "55, 86, 143"
+  ],
+  [
+   "--theme-jigzi-p1-font-family",
+   "'Alef-regular'"
+  ],
+  [
+   "--theme-jigzi-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jigzi-p1-color",
+   "rgba(55, 86, 143, 1.0)"
+  ],
+  [
+   "--theme-jigzi-p1-color-var",
+   "55, 86, 143"
+  ],
+  [
+   "--theme-jigzi-p2-font-family",
+   "'Alef-regular'"
+  ],
+  [
+   "--theme-jigzi-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jigzi-p2-color",
+   "rgba(55, 86, 143, 1.0)"
+  ],
+  [
+   "--theme-jigzi-p2-color-var",
+   "55, 86, 143"
+  ],
+  [
+   "--theme-jigzi-cards-color",
+   "rgba(55, 86, 143, 1.0)"
+  ],
+  [
+   "--theme-jigzi-cards-color-var",
+   "55, 86, 143"
+  ],
+  [
+   "--theme-jigzi-cards-border-color",
+   "rgba(255, 201, 0, 1.0)"
+  ],
+  [
+   "--theme-jigzi-cards-border-color-var",
+   "255, 201, 0"
+  ],
+  [
+   "--theme-jigzi-cards-border-color-light-hsl",
+   "47.3, 100%, 75%"
+  ],
+  [
+   "--theme-jigzi-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-jigzi-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-jigzi-cards-font-family",
+   "'Alef-regular'"
+  ],
+  [
+   "--theme-jigzi-cards-font-family-lettering-left",
+   "'Alef-regular'"
+  ],
+  [
+   "--theme-jigzi-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jewish-text-h1-font-family",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Bold'"
+  ],
+  [
+   "--theme-jewish-text-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jewish-text-h1-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-h1-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-jewish-text-h2-font-family",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Bold'"
+  ],
+  [
+   "--theme-jewish-text-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jewish-text-h2-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-h2-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-jewish-text-p1-font-family",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Regular'"
+  ],
+  [
+   "--theme-jewish-text-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jewish-text-p1-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-p1-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-jewish-text-p2-font-family",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Regular'"
+  ],
+  [
+   "--theme-jewish-text-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jewish-text-p2-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-p2-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-jewish-text-cards-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-cards-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-jewish-text-cards-border-color",
+   "rgba(233, 216, 173, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-cards-border-color-var",
+   "233, 216, 173"
+  ],
+  [
+   "--theme-jewish-text-cards-border-color-light-hsl",
+   "43, 57.7%, 100%"
+  ],
+  [
+   "--theme-jewish-text-cards-fill-color",
+   "rgba(233, 216, 173, 1.0)"
+  ],
+  [
+   "--theme-jewish-text-cards-fill-color-var",
+   "233, 216, 173"
+  ],
+  [
+   "--theme-jewish-text-cards-font-family",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Regular'"
+  ],
+  [
+   "--theme-jewish-text-cards-font-family-lettering-left",
+   "'Frank Ruhl Libre - Medium','Roboto Slab - Regular'"
+  ],
+  [
+   "--theme-jewish-text-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h1-color",
+   "rgba(240, 219, 117, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h1-color-var",
+   "240, 219, 117"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h2-font-size",
+   "80rem"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h2-color",
+   "rgba(240, 219, 117, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-h2-color-var",
+   "240, 219, 117"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p1-font-size",
+   "48rem"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p1-color",
+   "rgba(240, 219, 117, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p1-color-var",
+   "240, 219, 117"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p2-font-size",
+   "38rem"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p2-color",
+   "rgba(240, 219, 117, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-p2-color-var",
+   "240, 219, 117"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-color",
+   "rgba(158, 135, 90, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-color-var",
+   "158, 135, 90"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-border-color",
+   "rgba(240, 219, 117, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-border-color-var",
+   "240, 219, 117"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-border-color-light-hsl",
+   "49.8, 80.4%, 95%"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-illuminating-hanukkah-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-happy-sukkot-h1-font-family",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-h1-font-size",
+   "150rem"
+  ],
+  [
+   "--theme-happy-sukkot-h1-color",
+   "rgba(74, 120, 56, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-h1-color-var",
+   "74, 120, 56"
+  ],
+  [
+   "--theme-happy-sukkot-h2-font-family",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-h2-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-happy-sukkot-h2-color",
+   "rgba(74, 120, 56, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-h2-color-var",
+   "74, 120, 56"
+  ],
+  [
+   "--theme-happy-sukkot-p1-font-family",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-p1-font-size",
+   "80rem"
+  ],
+  [
+   "--theme-happy-sukkot-p1-color",
+   "rgba(74, 120, 56, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-p1-color-var",
+   "74, 120, 56"
+  ],
+  [
+   "--theme-happy-sukkot-p2-font-family",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-p2-font-size",
+   "55rem"
+  ],
+  [
+   "--theme-happy-sukkot-p2-color",
+   "rgba(74, 120, 56, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-p2-color-var",
+   "74, 120, 56"
+  ],
+  [
+   "--theme-happy-sukkot-cards-color",
+   "rgba(62, 155, 66, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-cards-color-var",
+   "62, 155, 66"
+  ],
+  [
+   "--theme-happy-sukkot-cards-border-color",
+   "rgba(62, 155, 66, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-cards-border-color-var",
+   "62, 155, 66"
+  ],
+  [
+   "--theme-happy-sukkot-cards-border-color-light-hsl",
+   "122.6, 42.9%, 67.5%"
+  ],
+  [
+   "--theme-happy-sukkot-cards-fill-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-happy-sukkot-cards-fill-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-happy-sukkot-cards-font-family",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-cards-font-family-lettering-left",
+   "'Amatic-Regular', 'IndieFlower-Regular'"
+  ],
+  [
+   "--theme-happy-sukkot-cards-font-family-lettering-right",
+   "'Tinos-Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-happy-shavuot-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-happy-shavuot-h1-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-h1-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-happy-shavuot-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-happy-shavuot-h2-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-h2-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-happy-shavuot-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-p1-font-size",
+   "48rem"
+  ],
+  [
+   "--theme-happy-shavuot-p1-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-p1-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-happy-shavuot-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-happy-shavuot-p2-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-p2-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-happy-shavuot-cards-color",
+   "rgba(161, 78, 0, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-cards-color-var",
+   "161, 78, 0"
+  ],
+  [
+   "--theme-happy-shavuot-cards-border-color",
+   "rgba(244, 173, 28, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-cards-border-color-var",
+   "244, 173, 28"
+  ],
+  [
+   "--theme-happy-shavuot-cards-border-color-light-hsl",
+   "40.3, 90.8%, 78.3%"
+  ],
+  [
+   "--theme-happy-shavuot-cards-fill-color",
+   "rgba(254, 245, 227, 1.0)"
+  ],
+  [
+   "--theme-happy-shavuot-cards-fill-color-var",
+   "254, 245, 227"
+  ],
+  [
+   "--theme-happy-shavuot-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-shavuot-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-happy-passover-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-passover-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-happy-passover-h1-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-h1-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-passover-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-happy-passover-h2-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-h2-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-p1-font-family",
+   "'Kalam-Regular'"
+  ],
+  [
+   "--theme-happy-passover-p1-font-size",
+   "48rem"
+  ],
+  [
+   "--theme-happy-passover-p1-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-p1-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-p2-font-family",
+   "'Kalam-Regular'"
+  ],
+  [
+   "--theme-happy-passover-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-happy-passover-p2-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-p2-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-cards-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-cards-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-cards-border-color",
+   "rgba(145, 99, 31, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-cards-border-color-var",
+   "145, 99, 31"
+  ],
+  [
+   "--theme-happy-passover-cards-border-color-light-hsl",
+   "35.8, 64.8%, 59.5%"
+  ],
+  [
+   "--theme-happy-passover-cards-fill-color",
+   "rgba(240, 249, 251, 1.0)"
+  ],
+  [
+   "--theme-happy-passover-cards-fill-color-var",
+   "240, 249, 251"
+  ],
+  [
+   "--theme-happy-passover-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-passover-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-happy-passover-cards-font-family-lettering-right",
+   "'Shesek FM Regular','Caveat - Medium'"
+  ],
+  [
+   "--theme-exciting-fall-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-exciting-fall-h1-color",
+   "rgba(255, 140, 49, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-h1-color-var",
+   "255, 140, 49"
+  ],
+  [
+   "--theme-exciting-fall-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-exciting-fall-h2-color",
+   "rgba(255, 140, 49, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-h2-color-var",
+   "255, 140, 49"
+  ],
+  [
+   "--theme-exciting-fall-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-exciting-fall-p1-color",
+   "rgba(255, 140, 49, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-p1-color-var",
+   "255, 140, 49"
+  ],
+  [
+   "--theme-exciting-fall-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-exciting-fall-p2-color",
+   "rgba(255, 140, 49, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-p2-color-var",
+   "255, 140, 49"
+  ],
+  [
+   "--theme-exciting-fall-cards-color",
+   "rgba(184, 24, 67, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-cards-color-var",
+   "184, 24, 67"
+  ],
+  [
+   "--theme-exciting-fall-cards-border-color",
+   "rgba(184, 24, 67, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-cards-border-color-var",
+   "184, 24, 67"
+  ],
+  [
+   "--theme-exciting-fall-cards-border-color-light-hsl",
+   "343.9, 76.9%, 65.8%"
+  ],
+  [
+   "--theme-exciting-fall-cards-fill-color",
+   "rgba(255, 249, 229, 1.0)"
+  ],
+  [
+   "--theme-exciting-fall-cards-fill-color-var",
+   "255, 249, 229"
+  ],
+  [
+   "--theme-exciting-fall-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-exciting-fall-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-chalkboard-h1-font-family",
+   "'Shesek FM Regular','Architects Daughter - Regular'"
+  ],
+  [
+   "--theme-chalkboard-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-chalkboard-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chalkboard-h2-font-family",
+   "'Shesek FM Regular','Architects Daughter - Regular'"
+  ],
+  [
+   "--theme-chalkboard-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-chalkboard-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chalkboard-p1-font-family",
+   "'Alef-Heb','Glegoo-Regular'"
+  ],
+  [
+   "--theme-chalkboard-p1-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-chalkboard-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chalkboard-p2-font-family",
+   "'Alef-Heb','Glegoo-Regular'"
+  ],
+  [
+   "--theme-chalkboard-p2-font-size",
+   "30rem"
+  ],
+  [
+   "--theme-chalkboard-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chalkboard-cards-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-cards-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-chalkboard-cards-border-color",
+   "rgba(175, 203, 244, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-cards-border-color-var",
+   "175, 203, 244"
+  ],
+  [
+   "--theme-chalkboard-cards-border-color-light-hsl",
+   "215.7, 75.8%, 100%"
+  ],
+  [
+   "--theme-chalkboard-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chalkboard-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chalkboard-cards-font-family",
+   "'Shesek FM Regular','Architects Daughter - Regular'"
+  ],
+  [
+   "--theme-chalkboard-cards-font-family-lettering-left",
+   "'Shesek FM Regular','Architects Daughter - Regular'"
+  ],
+  [
+   "--theme-chalkboard-cards-font-family-lettering-right",
+   "'Alef-Heb','Glegoo-Regular'"
+  ],
+  [
+   "--theme-happy-brush-h1-font-family",
+   "'Frank Ruhl Libre - Bold', 'Roboto Slab - Bold'"
+  ],
+  [
+   "--theme-happy-brush-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-happy-brush-h1-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-h1-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-happy-brush-h2-font-family",
+   "'Assistant-SemiBold','OpenSans-SemiBold'"
+  ],
+  [
+   "--theme-happy-brush-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-happy-brush-h2-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-h2-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-happy-brush-p1-font-family",
+   "'Assistant-Regular','OpenSans-Regular'"
+  ],
+  [
+   "--theme-happy-brush-p1-font-size",
+   "48rem"
+  ],
+  [
+   "--theme-happy-brush-p1-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-p1-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-happy-brush-p2-font-family",
+   "'Assistant-Regular','OpenSans-Regular'"
+  ],
+  [
+   "--theme-happy-brush-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-happy-brush-p2-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-p2-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-happy-brush-cards-color",
+   "rgba(39, 39, 39, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-cards-color-var",
+   "39, 39, 39"
+  ],
+  [
+   "--theme-happy-brush-cards-border-color",
+   "rgba(250, 99, 47, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-cards-border-color-var",
+   "250, 99, 47"
+  ],
+  [
+   "--theme-happy-brush-cards-border-color-light-hsl",
+   "15.4, 95.3%, 83.2%"
+  ],
+  [
+   "--theme-happy-brush-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-happy-brush-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-happy-brush-cards-font-family",
+   "'Assistant-Regular','OpenSans-Regular'"
+  ],
+  [
+   "--theme-happy-brush-cards-font-family-lettering-left",
+   "'Assistant-Regular','OpenSans-Regular'"
+  ],
+  [
+   "--theme-happy-brush-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-abstract-h1-font-family",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-abstract-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-abstract-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-abstract-h2-font-family",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-abstract-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-abstract-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-abstract-p1-font-family",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-abstract-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-abstract-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-abstract-p2-font-family",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-abstract-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-abstract-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-abstract-cards-color",
+   "rgba(84, 18, 180, 1.0)"
+  ],
+  [
+   "--theme-abstract-cards-color-var",
+   "84, 18, 180"
+  ],
+  [
+   "--theme-abstract-cards-border-color",
+   "rgba(84, 18, 180, 1.0)"
+  ],
+  [
+   "--theme-abstract-cards-border-color-var",
+   "84, 18, 180"
+  ],
+  [
+   "--theme-abstract-cards-border-color-light-hsl",
+   "264.4, 81.8%, 63.8%"
+  ],
+  [
+   "--theme-abstract-cards-fill-color",
+   "rgba(255, 195, 1, 1.0)"
+  ],
+  [
+   "--theme-abstract-cards-fill-color-var",
+   "255, 195, 1"
+  ],
+  [
+   "--theme-abstract-cards-font-family",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-cards-font-family-lettering-left",
+   "'VarelaRound-Regular', 'quicksand'"
+  ],
+  [
+   "--theme-abstract-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-apple-with-honey-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-apple-with-honey-h1-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-h1-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-apple-with-honey-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-apple-with-honey-h2-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-h2-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-apple-with-honey-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-apple-with-honey-p1-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-p1-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-apple-with-honey-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-apple-with-honey-p2-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-p2-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-apple-with-honey-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-apple-with-honey-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-apple-with-honey-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-apple-with-honey-cards-fill-color",
+   "rgba(253, 240, 135, 1.0)"
+  ],
+  [
+   "--theme-apple-with-honey-cards-fill-color-var",
+   "253, 240, 135"
+  ],
+  [
+   "--theme-apple-with-honey-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-apple-with-honey-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-autumn-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-autumn-h1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-h1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-autumn-h2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-h2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-autumn-p1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-p1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-autumn-p2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-p2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-autumn-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-autumn-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-autumn-cards-fill-color",
+   "rgba(255, 253, 241, 1.0)"
+  ],
+  [
+   "--theme-autumn-cards-fill-color-var",
+   "255, 253, 241"
+  ],
+  [
+   "--theme-autumn-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-autumn-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-my-workspace-h1-font-family",
+   "'CabinSketch-bold','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-h1-font-size",
+   "130rem"
+  ],
+  [
+   "--theme-my-workspace-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-h2-font-family",
+   "'CabinSketch-bold','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-h2-font-size",
+   "90rem"
+  ],
+  [
+   "--theme-my-workspace-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-p1-font-family",
+   "'CabinSketch-regular','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-p1-font-size",
+   "65rem"
+  ],
+  [
+   "--theme-my-workspace-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-p2-font-family",
+   "'CabinSketch-regular','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-p2-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-my-workspace-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-cards-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-cards-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-cards-border-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-cards-border-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-my-workspace-cards-border-color-light-hsl",
+   "0, 0%, 25%"
+  ],
+  [
+   "--theme-my-workspace-cards-fill-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-my-workspace-cards-fill-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-my-workspace-cards-font-family",
+   "'CabinSketch-bold','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-cards-font-family-lettering-left",
+   "'CabinSketch-bold','VarelaRound-Regular'"
+  ],
+  [
+   "--theme-my-workspace-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-camping-h1-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-camping-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-camping-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-camping-h2-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-camping-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-camping-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-camping-p1-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-camping-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-camping-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-camping-p2-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-camping-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-camping-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-camping-cards-color",
+   "rgba(135, 114, 83, 1.0)"
+  ],
+  [
+   "--theme-camping-cards-color-var",
+   "135, 114, 83"
+  ],
+  [
+   "--theme-camping-cards-border-color",
+   "rgba(135, 114, 83, 1.0)"
+  ],
+  [
+   "--theme-camping-cards-border-color-var",
+   "135, 114, 83"
+  ],
+  [
+   "--theme-camping-cards-border-color-light-hsl",
+   "35.8, 23.9%, 67.7%"
+  ],
+  [
+   "--theme-camping-cards-fill-color",
+   "rgba(249, 248, 227, 1.0)"
+  ],
+  [
+   "--theme-camping-cards-fill-color-var",
+   "249, 248, 227"
+  ],
+  [
+   "--theme-camping-cards-font-family",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Laila-Medium'"
+  ],
+  [
+   "--theme-camping-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-chanukah-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-chanukah-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-chanukah-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-chanukah-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-chanukah-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-chanukah-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-chanukah-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-chanukah-cards-fill-color",
+   "rgba(236, 250, 253, 1.0)"
+  ],
+  [
+   "--theme-chanukah-cards-fill-color-var",
+   "236, 250, 253"
+  ],
+  [
+   "--theme-chanukah-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-chanukah-lights-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-chanukah-lights-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chanukah-lights-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-chanukah-lights-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chanukah-lights-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-chanukah-lights-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chanukah-lights-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-chanukah-lights-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-chanukah-lights-cards-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-cards-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-chanukah-lights-cards-border-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-cards-border-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-chanukah-lights-cards-border-color-light-hsl",
+   "358, 85.3%, 59.7%"
+  ],
+  [
+   "--theme-chanukah-lights-cards-fill-color",
+   "rgba(252, 243, 208, 1.0)"
+  ],
+  [
+   "--theme-chanukah-lights-cards-fill-color-var",
+   "252, 243, 208"
+  ],
+  [
+   "--theme-chanukah-lights-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-chanukah-lights-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-denim-h1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-denim-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-h2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-denim-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-p1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-denim-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-p2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-denim-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-denim-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-denim-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-denim-cards-fill-color",
+   "rgba(247, 248, 253, 1.0)"
+  ],
+  [
+   "--theme-denim-cards-fill-color-var",
+   "247, 248, 253"
+  ],
+  [
+   "--theme-denim-cards-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-cards-font-family-lettering-left",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-denim-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-graffiti-h1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-graffiti-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-h2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-graffiti-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-p1-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-graffiti-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-p2-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-graffiti-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-cards-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-cards-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-cards-border-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-graffiti-cards-border-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-graffiti-cards-border-color-light-hsl",
+   "0, 0%, 25%"
+  ],
+  [
+   "--theme-graffiti-cards-fill-color",
+   "rgba(255, 251, 231, 1.0)"
+  ],
+  [
+   "--theme-graffiti-cards-fill-color-var",
+   "255, 251, 231"
+  ],
+  [
+   "--theme-graffiti-cards-font-family",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-cards-font-family-lettering-left",
+   "'SuezOne-Regular', 'CarterOne-Regular'"
+  ],
+  [
+   "--theme-graffiti-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-happy-birthday-h1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-happy-birthday-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-h2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-happy-birthday-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-p1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-happy-birthday-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-p2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-happy-birthday-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-happy-birthday-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-happy-birthday-cards-fill-color",
+   "rgba(255, 251, 223, 1.0)"
+  ],
+  [
+   "--theme-happy-birthday-cards-fill-color-var",
+   "255, 251, 223"
+  ],
+  [
+   "--theme-happy-birthday-cards-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-cards-font-family-lettering-left",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-happy-birthday-cards-font-family-lettering-right",
+   "'Frank Ruhl Libre - Medium', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-ice-age-h1-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-ice-age-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-ice-age-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-ice-age-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-ice-age-h2-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-ice-age-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-ice-age-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-ice-age-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-ice-age-p1-font-family",
+   "'Assistant-Regular', 'Sunflower-Light'"
+  ],
+  [
+   "--theme-ice-age-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-ice-age-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-ice-age-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-ice-age-p2-font-family",
+   "'Assistant-Regular', 'Sunflower-Light'"
+  ],
+  [
+   "--theme-ice-age-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-ice-age-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-ice-age-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-ice-age-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-ice-age-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-ice-age-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-ice-age-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-ice-age-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-ice-age-cards-fill-color",
+   "rgba(232, 242, 255, 1.0)"
+  ],
+  [
+   "--theme-ice-age-cards-fill-color-var",
+   "232, 242, 255"
+  ],
+  [
+   "--theme-ice-age-cards-font-family",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-ice-age-cards-font-family-lettering-left",
+   "'Assistant-SemiBold', 'Sunflower-Medium'"
+  ],
+  [
+   "--theme-ice-age-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-israel-h1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-israel-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-israel-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-israel-h2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-israel-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-israel-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-israel-p1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-israel-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-israel-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-israel-p2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-israel-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-israel-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-israel-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-israel-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-israel-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-israel-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-israel-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-israel-cards-fill-color",
+   "rgba(247, 248, 253, 1.0)"
+  ],
+  [
+   "--theme-israel-cards-fill-color-var",
+   "247, 248, 253"
+  ],
+  [
+   "--theme-israel-cards-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-israel-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jerusalem-city-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jerusalem-city-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-city-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jerusalem-city-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-city-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-jerusalem-city-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-city-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-jerusalem-city-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-city-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-jerusalem-city-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-jerusalem-city-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-jerusalem-city-cards-fill-color",
+   "rgba(255, 253, 241, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-city-cards-fill-color-var",
+   "255, 253, 241"
+  ],
+  [
+   "--theme-jerusalem-city-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-city-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jerusalem-wall-h1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jerusalem-wall-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-wall-h2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jerusalem-wall-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-wall-p1-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-jerusalem-wall-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-wall-p2-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-jerusalem-wall-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-fill-color",
+   "rgba(255, 253, 241, 1.0)"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-fill-color-var",
+   "255, 253, 241"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-font-family",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-font-family-lettering-left",
+   "'Tinos-Regular', 'Tinos-Regular'"
+  ],
+  [
+   "--theme-jerusalem-wall-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jungle-h1-font-family",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jungle-h1-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-h1-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-h2-font-family",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jungle-h2-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-h2-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-p1-font-family",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-jungle-p1-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-p1-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-p2-font-family",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-jungle-p2-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-p2-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-cards-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-cards-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-cards-border-color",
+   "rgba(17, 40, 24, 1.0)"
+  ],
+  [
+   "--theme-jungle-cards-border-color-var",
+   "17, 40, 24"
+  ],
+  [
+   "--theme-jungle-cards-border-color-light-hsl",
+   "138.3, 40.4%, 36.2%"
+  ],
+  [
+   "--theme-jungle-cards-fill-color",
+   "rgba(215, 238, 222, 1.0)"
+  ],
+  [
+   "--theme-jungle-cards-fill-color-var",
+   "215, 238, 222"
+  ],
+  [
+   "--theme-jungle-cards-font-family",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-cards-font-family-lettering-left",
+   "'SuezOne-Regular', 'Acme-regular'"
+  ],
+  [
+   "--theme-jungle-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-our-planet-h1-font-family",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-our-planet-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-our-planet-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-our-planet-h2-font-family",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-our-planet-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-our-planet-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-our-planet-p1-font-family",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-our-planet-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-our-planet-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-our-planet-p2-font-family",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-our-planet-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-our-planet-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-our-planet-cards-color",
+   "rgba(60, 14, 8, 1.0)"
+  ],
+  [
+   "--theme-our-planet-cards-color-var",
+   "60, 14, 8"
+  ],
+  [
+   "--theme-our-planet-cards-border-color",
+   "rgba(60, 14, 8, 1.0)"
+  ],
+  [
+   "--theme-our-planet-cards-border-color-var",
+   "60, 14, 8"
+  ],
+  [
+   "--theme-our-planet-cards-border-color-light-hsl",
+   "6.9, 76.5%, 38.3%"
+  ],
+  [
+   "--theme-our-planet-cards-fill-color",
+   "rgba(171, 255, 123, 1.0)"
+  ],
+  [
+   "--theme-our-planet-cards-fill-color-var",
+   "171, 255, 123"
+  ],
+  [
+   "--theme-our-planet-cards-font-family",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-cards-font-family-lettering-left",
+   "'SecularOne-Regular', 'FredokaOne-regular'"
+  ],
+  [
+   "--theme-our-planet-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-passover-matza-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-passover-matza-h1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-h1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-passover-matza-h2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-h2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-passover-matza-p1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-p1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-passover-matza-p2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-p2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-matza-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-passover-matza-cards-fill-color",
+   "rgba(253, 248, 241, 1.0)"
+  ],
+  [
+   "--theme-passover-matza-cards-fill-color-var",
+   "253, 248, 241"
+  ],
+  [
+   "--theme-passover-matza-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-matza-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-passover-seder-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-passover-seder-h1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-h1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-passover-seder-h2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-h2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-passover-seder-p1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-p1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-passover-seder-p2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-p2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-passover-seder-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-passover-seder-cards-fill-color",
+   "rgba(236, 248, 251, 1.0)"
+  ],
+  [
+   "--theme-passover-seder-cards-fill-color-var",
+   "236, 248, 251"
+  ],
+  [
+   "--theme-passover-seder-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-passover-seder-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-pomegranate-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-pomegranate-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-pomegranate-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-pomegranate-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-pomegranate-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-pomegranate-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-pomegranate-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-pomegranate-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-pomegranate-cards-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-cards-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-pomegranate-cards-border-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-cards-border-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-pomegranate-cards-border-color-light-hsl",
+   "358, 85.3%, 59.7%"
+  ],
+  [
+   "--theme-pomegranate-cards-fill-color",
+   "rgba(245, 251, 251, 1.0)"
+  ],
+  [
+   "--theme-pomegranate-cards-fill-color-var",
+   "245, 251, 251"
+  ],
+  [
+   "--theme-pomegranate-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-pomegranate-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-purim-feast-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-purim-feast-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-purim-feast-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-purim-feast-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-purim-feast-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-purim-feast-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-purim-feast-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-purim-feast-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-purim-feast-cards-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-cards-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-purim-feast-cards-border-color",
+   "rgba(164, 13, 18, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-cards-border-color-var",
+   "164, 13, 18"
+  ],
+  [
+   "--theme-purim-feast-cards-border-color-light-hsl",
+   "358, 85.3%, 59.7%"
+  ],
+  [
+   "--theme-purim-feast-cards-fill-color",
+   "rgba(252, 250, 234, 1.0)"
+  ],
+  [
+   "--theme-purim-feast-cards-fill-color-var",
+   "252, 250, 234"
+  ],
+  [
+   "--theme-purim-feast-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-feast-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-purim-sweets-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-sweets-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-purim-sweets-h1-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-h1-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-purim-sweets-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-sweets-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-purim-sweets-h2-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-h2-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-purim-sweets-p1-font-family",
+   "undefined"
+  ],
+  [
+   "--theme-purim-sweets-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-purim-sweets-p1-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-p1-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-purim-sweets-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-sweets-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-purim-sweets-p2-color",
+   "rgba(35, 23, 27, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-p2-color-var",
+   "35, 23, 27"
+  ],
+  [
+   "--theme-purim-sweets-cards-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-cards-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-purim-sweets-cards-border-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-cards-border-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-purim-sweets-cards-border-color-light-hsl",
+   "0, 0%, 100%"
+  ],
+  [
+   "--theme-purim-sweets-cards-fill-color",
+   "rgba(251, 74, 70, 1.0)"
+  ],
+  [
+   "--theme-purim-sweets-cards-fill-color-var",
+   "251, 74, 70"
+  ],
+  [
+   "--theme-purim-sweets-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-sweets-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-purim-sweets-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-shavuot-dishes-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-shavuot-dishes-h1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-h1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-shavuot-dishes-h2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-h2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-shavuot-dishes-p1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-p1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-shavuot-dishes-p2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-p2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-fill-color",
+   "rgba(252, 243, 208, 1.0)"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-fill-color-var",
+   "252, 243, 208"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-dishes-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-shavuot-fields-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-shavuot-fields-h1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-h1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-shavuot-fields-h2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-h2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-shavuot-fields-p1-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-p1-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-shavuot-fields-p2-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-p2-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-cards-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-cards-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-cards-border-color",
+   "rgba(117, 65, 18, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-cards-border-color-var",
+   "117, 65, 18"
+  ],
+  [
+   "--theme-shavuot-fields-cards-border-color-light-hsl",
+   "28.5, 73.3%, 51.5%"
+  ],
+  [
+   "--theme-shavuot-fields-cards-fill-color",
+   "rgba(244, 216, 107, 1.0)"
+  ],
+  [
+   "--theme-shavuot-fields-cards-fill-color-var",
+   "244, 216, 107"
+  ],
+  [
+   "--theme-shavuot-fields-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-shavuot-fields-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-space-h1-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-space-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-h2-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-space-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-p1-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-space-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-p2-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-space-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-cards-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-cards-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-cards-border-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-space-cards-border-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-space-cards-border-color-light-hsl",
+   "0, 0%, 100%"
+  ],
+  [
+   "--theme-space-cards-fill-color",
+   "rgba(119, 147, 168, 1.0)"
+  ],
+  [
+   "--theme-space-cards-fill-color-var",
+   "119, 147, 168"
+  ],
+  [
+   "--theme-space-cards-font-family",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-cards-font-family-lettering-left",
+   "'Alef-Heb', 'Goldman-Regular'"
+  ],
+  [
+   "--theme-space-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-spring-h1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-spring-h1-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-h1-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-h2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-spring-h2-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-h2-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-p1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-spring-p1-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-p1-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-p2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-spring-p2-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-p2-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-cards-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-cards-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-cards-border-color",
+   "rgba(35, 8, 43, 1.0)"
+  ],
+  [
+   "--theme-spring-cards-border-color-var",
+   "35, 8, 43"
+  ],
+  [
+   "--theme-spring-cards-border-color-light-hsl",
+   "286.3, 68.6%, 35%"
+  ],
+  [
+   "--theme-spring-cards-fill-color",
+   "rgba(250, 247, 214, 1.0)"
+  ],
+  [
+   "--theme-spring-cards-fill-color-var",
+   "250, 247, 214"
+  ],
+  [
+   "--theme-spring-cards-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-spring-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-sukkot-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-sukkot-h1-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-h1-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-sukkot-h2-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-h2-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-sukkot-p1-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-p1-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-sukkot-p2-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-p2-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-cards-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-cards-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-cards-border-color",
+   "rgba(84, 62, 126, 1.0)"
+  ],
+  [
+   "--theme-sukkot-cards-border-color-var",
+   "84, 62, 126"
+  ],
+  [
+   "--theme-sukkot-cards-border-color-light-hsl",
+   "260.6, 34%, 61.9%"
+  ],
+  [
+   "--theme-sukkot-cards-fill-color",
+   "rgba(255, 250, 233, 1.0)"
+  ],
+  [
+   "--theme-sukkot-cards-fill-color-var",
+   "255, 250, 233"
+  ],
+  [
+   "--theme-sukkot-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-sukkot-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-summer-pool-h1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-summer-pool-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-summer-pool-h2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-summer-pool-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-summer-pool-p1-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-summer-pool-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-summer-pool-p2-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-summer-pool-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-summer-pool-cards-color",
+   "rgba(234, 32, 82, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-cards-color-var",
+   "234, 32, 82"
+  ],
+  [
+   "--theme-summer-pool-cards-border-color",
+   "rgba(234, 32, 82, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-cards-border-color-var",
+   "234, 32, 82"
+  ],
+  [
+   "--theme-summer-pool-cards-border-color-light-hsl",
+   "345.1, 82.8%, 77.2%"
+  ],
+  [
+   "--theme-summer-pool-cards-fill-color",
+   "rgba(255, 251, 231, 1.0)"
+  ],
+  [
+   "--theme-summer-pool-cards-fill-color-var",
+   "255, 251, 231"
+  ],
+  [
+   "--theme-summer-pool-cards-font-family",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-cards-font-family-lettering-left",
+   "'Shesek FM Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-summer-pool-cards-font-family-lettering-right",
+   "'Frank Ruhl Libre - Medium', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-surreal-h1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-surreal-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-surreal-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-surreal-h2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-surreal-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-surreal-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-surreal-p1-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-surreal-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-surreal-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-surreal-p2-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-surreal-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-surreal-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-surreal-cards-color",
+   "rgba(101, 123, 136, 1.0)"
+  ],
+  [
+   "--theme-surreal-cards-color-var",
+   "101, 123, 136"
+  ],
+  [
+   "--theme-surreal-cards-border-color",
+   "rgba(101, 123, 136, 1.0)"
+  ],
+  [
+   "--theme-surreal-cards-border-color-var",
+   "101, 123, 136"
+  ],
+  [
+   "--theme-surreal-cards-border-color-light-hsl",
+   "202.3, 14.8%, 71.5%"
+  ],
+  [
+   "--theme-surreal-cards-fill-color",
+   "rgba(253, 244, 243, 1.0)"
+  ],
+  [
+   "--theme-surreal-cards-fill-color-var",
+   "253, 244, 243"
+  ],
+  [
+   "--theme-surreal-cards-font-family",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Courgette-Regular'"
+  ],
+  [
+   "--theme-surreal-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-theater-h1-font-family",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-theater-h1-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-theater-h1-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-theater-h2-font-family",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-theater-h2-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-theater-h2-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-theater-p1-font-family",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-theater-p1-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-theater-p1-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-theater-p2-font-family",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-theater-p2-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-theater-p2-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-theater-cards-color",
+   "rgba(14, 32, 56, 1.0)"
+  ],
+  [
+   "--theme-theater-cards-color-var",
+   "14, 32, 56"
+  ],
+  [
+   "--theme-theater-cards-border-color",
+   "rgba(14, 32, 56, 1.0)"
+  ],
+  [
+   "--theme-theater-cards-border-color-var",
+   "14, 32, 56"
+  ],
+  [
+   "--theme-theater-cards-border-color-light-hsl",
+   "214.3, 60%, 38.7%"
+  ],
+  [
+   "--theme-theater-cards-fill-color",
+   "rgba(253, 251, 238, 1.0)"
+  ],
+  [
+   "--theme-theater-cards-fill-color-var",
+   "253, 251, 238"
+  ],
+  [
+   "--theme-theater-cards-font-family",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-cards-font-family-lettering-left",
+   "'Alef-Heb', 'BerkshireSwash'"
+  ],
+  [
+   "--theme-theater-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-travel-h1-font-family",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-travel-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-h2-font-family",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-travel-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-p1-font-family",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-travel-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-p2-font-family",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-travel-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-cards-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-cards-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-cards-border-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-travel-cards-border-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-travel-cards-border-color-light-hsl",
+   "0, 0%, 25%"
+  ],
+  [
+   "--theme-travel-cards-fill-color",
+   "rgba(255, 251, 231, 1.0)"
+  ],
+  [
+   "--theme-travel-cards-fill-color-var",
+   "255, 251, 231"
+  ],
+  [
+   "--theme-travel-cards-font-family",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-cards-font-family-lettering-left",
+   "'Rubik', 'ArimaMadurai-regular'"
+  ],
+  [
+   "--theme-travel-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-yom-kippur-h1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-yom-kippur-h1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-h1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-h2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-yom-kippur-h2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-h2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-p1-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-p1-font-size",
+   "45rem"
+  ],
+  [
+   "--theme-yom-kippur-p1-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-p1-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-p2-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-p2-font-size",
+   "35rem"
+  ],
+  [
+   "--theme-yom-kippur-p2-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-p2-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-cards-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-cards-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-cards-border-color",
+   "rgba(0, 0, 0, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-cards-border-color-var",
+   "0, 0, 0"
+  ],
+  [
+   "--theme-yom-kippur-cards-border-color-light-hsl",
+   "0, 0%, 25%"
+  ],
+  [
+   "--theme-yom-kippur-cards-fill-color",
+   "rgba(247, 229, 179, 1.0)"
+  ],
+  [
+   "--theme-yom-kippur-cards-fill-color-var",
+   "247, 229, 179"
+  ],
+  [
+   "--theme-yom-kippur-cards-font-family",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-cards-font-family-lettering-left",
+   "'Tinos-Regular'"
+  ],
+  [
+   "--theme-yom-kippur-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jigzi-green-h1-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jigzi-green-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-h2-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jigzi-green-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-p1-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jigzi-green-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-p2-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jigzi-green-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-green-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-jigzi-green-cards-fill-color",
+   "rgba(255, 225, 60, 1.0)"
+  ],
+  [
+   "--theme-jigzi-green-cards-fill-color-var",
+   "255, 225, 60"
+  ],
+  [
+   "--theme-jigzi-green-cards-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-cards-font-family-lettering-left",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-green-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jigzi-blue-h1-font-family",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jigzi-blue-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-h2-font-family",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jigzi-blue-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-p1-font-family",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jigzi-blue-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-p2-font-family",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jigzi-blue-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-blue-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-jigzi-blue-cards-fill-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-jigzi-blue-cards-fill-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-jigzi-blue-cards-font-family",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-cards-font-family-lettering-left",
+   "'Shesek FM Regular', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-blue-cards-font-family-lettering-right",
+   "'Noto-Sans-Hebrew', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jigzi-red-h1-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jigzi-red-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-h2-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jigzi-red-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-p1-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jigzi-red-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-p2-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jigzi-red-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-jigzi-red-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-jigzi-red-cards-fill-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-jigzi-red-cards-fill-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-jigzi-red-cards-font-family",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-cards-font-family-lettering-left",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-jigzi-red-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-nature-h1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-nature-h1-color",
+   "rgba(18, 54, 1, 1.0)"
+  ],
+  [
+   "--theme-nature-h1-color-var",
+   "18, 54, 1"
+  ],
+  [
+   "--theme-nature-h2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-nature-h2-color",
+   "rgba(18, 54, 1, 1.0)"
+  ],
+  [
+   "--theme-nature-h2-color-var",
+   "18, 54, 1"
+  ],
+  [
+   "--theme-nature-p1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-nature-p1-color",
+   "rgba(18, 54, 1, 1.0)"
+  ],
+  [
+   "--theme-nature-p1-color-var",
+   "18, 54, 1"
+  ],
+  [
+   "--theme-nature-p2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-nature-p2-color",
+   "rgba(18, 54, 1, 1.0)"
+  ],
+  [
+   "--theme-nature-p2-color-var",
+   "18, 54, 1"
+  ],
+  [
+   "--theme-nature-cards-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-nature-cards-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-nature-cards-border-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-nature-cards-border-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-nature-cards-border-color-light-hsl",
+   "55.2, 100%, 100%"
+  ],
+  [
+   "--theme-nature-cards-fill-color",
+   "rgba(18, 54, 1, 1.0)"
+  ],
+  [
+   "--theme-nature-cards-fill-color-var",
+   "18, 54, 1"
+  ],
+  [
+   "--theme-nature-cards-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-cards-font-family-lettering-left",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-nature-cards-font-family-lettering-right",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-flowers-h1-font-family",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-flowers-h1-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-flowers-h1-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-flowers-h2-font-family",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-flowers-h2-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-flowers-h2-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-flowers-p1-font-family",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-flowers-p1-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-flowers-p1-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-flowers-p2-font-family",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-flowers-p2-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-flowers-p2-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-flowers-cards-color",
+   "rgba(102, 41, 0, 1.0)"
+  ],
+  [
+   "--theme-flowers-cards-color-var",
+   "102, 41, 0"
+  ],
+  [
+   "--theme-flowers-cards-border-color",
+   "rgba(102, 41, 0, 1.0)"
+  ],
+  [
+   "--theme-flowers-cards-border-color-var",
+   "102, 41, 0"
+  ],
+  [
+   "--theme-flowers-cards-border-color-light-hsl",
+   "24.1, 100%, 45%"
+  ],
+  [
+   "--theme-flowers-cards-fill-color",
+   "rgba(251, 223, 228, 1.0)"
+  ],
+  [
+   "--theme-flowers-cards-fill-color-var",
+   "251, 223, 228"
+  ],
+  [
+   "--theme-flowers-cards-font-family",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-cards-font-family-lettering-left",
+   "'Shesek Dfus FM Regular', 'Nunito-light'"
+  ],
+  [
+   "--theme-flowers-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-sport-h1-font-family",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-sport-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-h2-font-family",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-sport-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-p1-font-family",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-sport-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-p2-font-family",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-sport-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-sport-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-sport-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-sport-cards-fill-color",
+   "rgba(255, 242, 176, 1.0)"
+  ],
+  [
+   "--theme-sport-cards-fill-color-var",
+   "255, 242, 176"
+  ],
+  [
+   "--theme-sport-cards-font-family",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-cards-font-family-lettering-left",
+   "'RubikMarkerHatch', 'RubikMarkerHatch'"
+  ],
+  [
+   "--theme-sport-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-valentine_s-day-h1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-valentine_s-day-h1-color",
+   "rgba(191, 44, 53, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-h1-color-var",
+   "191, 44, 53"
+  ],
+  [
+   "--theme-valentine_s-day-h2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-valentine_s-day-h2-color",
+   "rgba(191, 44, 53, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-h2-color-var",
+   "191, 44, 53"
+  ],
+  [
+   "--theme-valentine_s-day-p1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-valentine_s-day-p1-color",
+   "rgba(191, 44, 53, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-p1-color-var",
+   "191, 44, 53"
+  ],
+  [
+   "--theme-valentine_s-day-p2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-valentine_s-day-p2-color",
+   "rgba(191, 44, 53, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-p2-color-var",
+   "191, 44, 53"
+  ],
+  [
+   "--theme-valentine_s-day-cards-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-cards-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-valentine_s-day-cards-border-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-cards-border-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-valentine_s-day-cards-border-color-light-hsl",
+   "0, 0%, 100%"
+  ],
+  [
+   "--theme-valentine_s-day-cards-fill-color",
+   "rgba(191, 44, 53, 1.0)"
+  ],
+  [
+   "--theme-valentine_s-day-cards-fill-color-var",
+   "191, 44, 53"
+  ],
+  [
+   "--theme-valentine_s-day-cards-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-cards-font-family-lettering-left",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-valentine_s-day-cards-font-family-lettering-right",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-rosh-hashana-h1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-rosh-hashana-h1-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-h1-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-rosh-hashana-h2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-rosh-hashana-h2-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-h2-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-rosh-hashana-p1-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-rosh-hashana-p1-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-p1-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-rosh-hashana-p2-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-rosh-hashana-p2-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-p2-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-rosh-hashana-cards-color",
+   "rgba(207, 26, 60, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-cards-color-var",
+   "207, 26, 60"
+  ],
+  [
+   "--theme-rosh-hashana-cards-border-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-cards-border-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-rosh-hashana-cards-border-color-light-hsl",
+   "55.2, 100%, 100%"
+  ],
+  [
+   "--theme-rosh-hashana-cards-fill-color",
+   "rgba(255, 208, 58, 1.0)"
+  ],
+  [
+   "--theme-rosh-hashana-cards-fill-color-var",
+   "255, 208, 58"
+  ],
+  [
+   "--theme-rosh-hashana-cards-font-family",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-cards-font-family-lettering-left",
+   "'GveretLevinAlefAlefAlef-Regular', 'Itim-Regular'"
+  ],
+  [
+   "--theme-rosh-hashana-cards-font-family-lettering-right",
+   "'Noto-Sans-Hebrew', 'Poppins-regular'"
+  ],
+  [
+   "--theme-hebrew-reading-h1-font-family",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-hebrew-reading-h1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-h1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-h2-font-family",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-hebrew-reading-h2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-h2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-p1-font-family",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-hebrew-reading-p1-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-p1-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-p2-font-family",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-hebrew-reading-p2-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-p2-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-cards-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-cards-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-cards-border-color",
+   "rgba(25, 33, 80, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-cards-border-color-var",
+   "25, 33, 80"
+  ],
+  [
+   "--theme-hebrew-reading-cards-border-color-light-hsl",
+   "231.3, 52.4%, 45.6%"
+  ],
+  [
+   "--theme-hebrew-reading-cards-fill-color",
+   "rgba(255, 253, 166, 1.0)"
+  ],
+  [
+   "--theme-hebrew-reading-cards-fill-color-var",
+   "255, 253, 166"
+  ],
+  [
+   "--theme-hebrew-reading-cards-font-family",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-cards-font-family-lettering-left",
+   "'Ezra SIL SR', 'Noto-Sans'"
+  ],
+  [
+   "--theme-hebrew-reading-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-iml-h1-font-family",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-iml-h1-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-h1-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-h2-font-family",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-iml-h2-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-h2-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-p1-font-family",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-iml-p1-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-p1-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-p2-font-family",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-iml-p2-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-p2-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-cards-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-cards-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-cards-border-color",
+   "rgba(16, 50, 78, 1.0)"
+  ],
+  [
+   "--theme-iml-cards-border-color-var",
+   "16, 50, 78"
+  ],
+  [
+   "--theme-iml-cards-border-color-light-hsl",
+   "207.1, 66%, 43.4%"
+  ],
+  [
+   "--theme-iml-cards-fill-color",
+   "rgba(251, 231, 179, 1.0)"
+  ],
+  [
+   "--theme-iml-cards-fill-color-var",
+   "251, 231, 179"
+  ],
+  [
+   "--theme-iml-cards-font-family",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-cards-font-family-lettering-left",
+   "'Shesek Dfus FM Regular', 'Noto-Sans'"
+  ],
+  [
+   "--theme-iml-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-tubishvat-h1-font-family",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-tubishvat-h1-color",
+   "rgba(75, 57, 36, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-h1-color-var",
+   "75, 57, 36"
+  ],
+  [
+   "--theme-tubishvat-h2-font-family",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-tubishvat-h2-color",
+   "rgba(75, 57, 36, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-h2-color-var",
+   "75, 57, 36"
+  ],
+  [
+   "--theme-tubishvat-p1-font-family",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-tubishvat-p1-color",
+   "rgba(75, 57, 36, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-p1-color-var",
+   "75, 57, 36"
+  ],
+  [
+   "--theme-tubishvat-p2-font-family",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-tubishvat-p2-color",
+   "rgba(75, 57, 36, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-p2-color-var",
+   "75, 57, 36"
+  ],
+  [
+   "--theme-tubishvat-cards-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-cards-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-tubishvat-cards-border-color",
+   "rgba(255, 253, 230, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-cards-border-color-var",
+   "255, 253, 230"
+  ],
+  [
+   "--theme-tubishvat-cards-border-color-light-hsl",
+   "55.2, 100%, 100%"
+  ],
+  [
+   "--theme-tubishvat-cards-fill-color",
+   "rgba(75, 57, 36, 1.0)"
+  ],
+  [
+   "--theme-tubishvat-cards-fill-color-var",
+   "75, 57, 36"
+  ],
+  [
+   "--theme-tubishvat-cards-font-family",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-cards-font-family-lettering-left",
+   "'RubikDirt', 'RubikDirt'"
+  ],
+  [
+   "--theme-tubishvat-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-jewish-stories-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-jewish-stories-h1-color",
+   "rgba(57, 35, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-h1-color-var",
+   "57, 35, 0"
+  ],
+  [
+   "--theme-jewish-stories-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-jewish-stories-h2-color",
+   "rgba(57, 35, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-h2-color-var",
+   "57, 35, 0"
+  ],
+  [
+   "--theme-jewish-stories-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-jewish-stories-p1-color",
+   "rgba(57, 35, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-p1-color-var",
+   "57, 35, 0"
+  ],
+  [
+   "--theme-jewish-stories-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-jewish-stories-p2-color",
+   "rgba(57, 35, 0, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-p2-color-var",
+   "57, 35, 0"
+  ],
+  [
+   "--theme-jewish-stories-cards-color",
+   "rgba(139, 72, 62, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-cards-color-var",
+   "139, 72, 62"
+  ],
+  [
+   "--theme-jewish-stories-cards-border-color",
+   "rgba(139, 72, 62, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-cards-border-color-var",
+   "139, 72, 62"
+  ],
+  [
+   "--theme-jewish-stories-cards-border-color-light-hsl",
+   "7.8, 38.3%, 64.4%"
+  ],
+  [
+   "--theme-jewish-stories-cards-fill-color",
+   "rgba(254, 236, 191, 1.0)"
+  ],
+  [
+   "--theme-jewish-stories-cards-fill-color-var",
+   "254, 236, 191"
+  ],
+  [
+   "--theme-jewish-stories-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-jewish-stories-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-lag-ba-omer-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-lag-ba-omer-h1-color",
+   "rgba(255, 196, 0, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-h1-color-var",
+   "255, 196, 0"
+  ],
+  [
+   "--theme-lag-ba-omer-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-lag-ba-omer-h2-color",
+   "rgba(255, 196, 0, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-h2-color-var",
+   "255, 196, 0"
+  ],
+  [
+   "--theme-lag-ba-omer-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-lag-ba-omer-p1-color",
+   "rgba(255, 196, 0, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-p1-color-var",
+   "255, 196, 0"
+  ],
+  [
+   "--theme-lag-ba-omer-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-lag-ba-omer-p2-color",
+   "rgba(255, 196, 0, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-p2-color-var",
+   "255, 196, 0"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-color",
+   "rgba(227, 71, 26, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-color-var",
+   "227, 71, 26"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-border-color",
+   "rgba(227, 71, 26, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-border-color-var",
+   "227, 71, 26"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-border-color-light-hsl",
+   "13.4, 79.4%, 74.6%"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-fill-color",
+   "rgba(249, 221, 103, 1.0)"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-fill-color-var",
+   "249, 221, 103"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-lag-ba-omer-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-garden-of-eden-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-garden-of-eden-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-garden-of-eden-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-garden-of-eden-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-garden-of-eden-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-garden-of-eden-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-garden-of-eden-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-garden-of-eden-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-garden-of-eden-cards-color",
+   "rgba(18, 93, 10, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-cards-color-var",
+   "18, 93, 10"
+  ],
+  [
+   "--theme-garden-of-eden-cards-border-color",
+   "rgba(18, 93, 10, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-cards-border-color-var",
+   "18, 93, 10"
+  ],
+  [
+   "--theme-garden-of-eden-cards-border-color-light-hsl",
+   "114.2, 80.6%, 45.2%"
+  ],
+  [
+   "--theme-garden-of-eden-cards-fill-color",
+   "rgba(249, 197, 70, 1.0)"
+  ],
+  [
+   "--theme-garden-of-eden-cards-fill-color-var",
+   "249, 197, 70"
+  ],
+  [
+   "--theme-garden-of-eden-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-garden-of-eden-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-noahs-ark-h1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-noahs-ark-h1-color",
+   "rgba(0, 27, 123, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-h1-color-var",
+   "0, 27, 123"
+  ],
+  [
+   "--theme-noahs-ark-h2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-noahs-ark-h2-color",
+   "rgba(0, 27, 123, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-h2-color-var",
+   "0, 27, 123"
+  ],
+  [
+   "--theme-noahs-ark-p1-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-noahs-ark-p1-color",
+   "rgba(0, 27, 123, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-p1-color-var",
+   "0, 27, 123"
+  ],
+  [
+   "--theme-noahs-ark-p2-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-noahs-ark-p2-color",
+   "rgba(0, 27, 123, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-p2-color-var",
+   "0, 27, 123"
+  ],
+  [
+   "--theme-noahs-ark-cards-color",
+   "rgba(85, 131, 68, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-cards-color-var",
+   "85, 131, 68"
+  ],
+  [
+   "--theme-noahs-ark-cards-border-color",
+   "rgba(85, 131, 68, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-cards-border-color-var",
+   "85, 131, 68"
+  ],
+  [
+   "--theme-noahs-ark-cards-border-color-light-hsl",
+   "103.8, 31.7%, 64%"
+  ],
+  [
+   "--theme-noahs-ark-cards-fill-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-noahs-ark-cards-fill-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-noahs-ark-cards-font-family",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-cards-font-family-lettering-left",
+   "'Bellefair-Regular', 'Merienda-Regular'"
+  ],
+  [
+   "--theme-noahs-ark-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-number-games-h1-font-family",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-number-games-h1-color",
+   "rgba(4, 50, 121, 1.0)"
+  ],
+  [
+   "--theme-number-games-h1-color-var",
+   "4, 50, 121"
+  ],
+  [
+   "--theme-number-games-h2-font-family",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-number-games-h2-color",
+   "rgba(4, 50, 121, 1.0)"
+  ],
+  [
+   "--theme-number-games-h2-color-var",
+   "4, 50, 121"
+  ],
+  [
+   "--theme-number-games-p1-font-family",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-number-games-p1-color",
+   "rgba(4, 50, 121, 1.0)"
+  ],
+  [
+   "--theme-number-games-p1-color-var",
+   "4, 50, 121"
+  ],
+  [
+   "--theme-number-games-p2-font-family",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-number-games-p2-color",
+   "rgba(4, 50, 121, 1.0)"
+  ],
+  [
+   "--theme-number-games-p2-color-var",
+   "4, 50, 121"
+  ],
+  [
+   "--theme-number-games-cards-color",
+   "rgba(4, 50, 121, 1.0)"
+  ],
+  [
+   "--theme-number-games-cards-color-var",
+   "4, 50, 121"
+  ],
+  [
+   "--theme-number-games-cards-border-color",
+   "rgba(193, 227, 146, 1.0)"
+  ],
+  [
+   "--theme-number-games-cards-border-color-var",
+   "193, 227, 146"
+  ],
+  [
+   "--theme-number-games-cards-border-color-light-hsl",
+   "85.2, 59.1%, 98.1%"
+  ],
+  [
+   "--theme-number-games-cards-fill-color",
+   "rgba(193, 227, 146, 1.0)"
+  ],
+  [
+   "--theme-number-games-cards-fill-color-var",
+   "193, 227, 146"
+  ],
+  [
+   "--theme-number-games-cards-font-family",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'Itim-Regular'"
+  ],
+  [
+   "--theme-number-games-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-silly-monsters-h1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-silly-monsters-h1-color",
+   "rgba(97, 41, 152, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-h1-color-var",
+   "97, 41, 152"
+  ],
+  [
+   "--theme-silly-monsters-h2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-silly-monsters-h2-color",
+   "rgba(97, 41, 152, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-h2-color-var",
+   "97, 41, 152"
+  ],
+  [
+   "--theme-silly-monsters-p1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-silly-monsters-p1-color",
+   "rgba(97, 41, 152, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-p1-color-var",
+   "97, 41, 152"
+  ],
+  [
+   "--theme-silly-monsters-p2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-silly-monsters-p2-color",
+   "rgba(97, 41, 152, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-p2-color-var",
+   "97, 41, 152"
+  ],
+  [
+   "--theme-silly-monsters-cards-color",
+   "rgba(115, 4, 42, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-cards-color-var",
+   "115, 4, 42"
+  ],
+  [
+   "--theme-silly-monsters-cards-border-color",
+   "rgba(115, 4, 42, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-cards-border-color-var",
+   "115, 4, 42"
+  ],
+  [
+   "--theme-silly-monsters-cards-border-color-light-hsl",
+   "339.5, 93.3%, 48.3%"
+  ],
+  [
+   "--theme-silly-monsters-cards-fill-color",
+   "rgba(255, 234, 241, 1.0)"
+  ],
+  [
+   "--theme-silly-monsters-cards-fill-color-var",
+   "255, 234, 241"
+  ],
+  [
+   "--theme-silly-monsters-cards-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-silly-monsters-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-wonder-lab-h1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-wonder-lab-h1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-h1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-wonder-lab-h2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-wonder-lab-h2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-h2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-wonder-lab-p1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-wonder-lab-p1-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-p1-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-wonder-lab-p2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-wonder-lab-p2-color",
+   "rgba(255, 255, 255, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-p2-color-var",
+   "255, 255, 255"
+  ],
+  [
+   "--theme-wonder-lab-cards-color",
+   "rgba(45, 6, 83, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-cards-color-var",
+   "45, 6, 83"
+  ],
+  [
+   "--theme-wonder-lab-cards-border-color",
+   "rgba(253, 225, 162, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-cards-border-color-var",
+   "253, 225, 162"
+  ],
+  [
+   "--theme-wonder-lab-cards-border-color-light-hsl",
+   "41.5, 95.8%, 100%"
+  ],
+  [
+   "--theme-wonder-lab-cards-fill-color",
+   "rgba(253, 225, 162, 1.0)"
+  ],
+  [
+   "--theme-wonder-lab-cards-fill-color-var",
+   "253, 225, 162"
+  ],
+  [
+   "--theme-wonder-lab-cards-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-wonder-lab-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-dino-games-h1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-dino-games-h1-color",
+   "rgba(0, 119, 19, 1.0)"
+  ],
+  [
+   "--theme-dino-games-h1-color-var",
+   "0, 119, 19"
+  ],
+  [
+   "--theme-dino-games-h2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-dino-games-h2-color",
+   "rgba(0, 119, 19, 1.0)"
+  ],
+  [
+   "--theme-dino-games-h2-color-var",
+   "0, 119, 19"
+  ],
+  [
+   "--theme-dino-games-p1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-dino-games-p1-color",
+   "rgba(0, 119, 19, 1.0)"
+  ],
+  [
+   "--theme-dino-games-p1-color-var",
+   "0, 119, 19"
+  ],
+  [
+   "--theme-dino-games-p2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-dino-games-p2-color",
+   "rgba(0, 119, 19, 1.0)"
+  ],
+  [
+   "--theme-dino-games-p2-color-var",
+   "0, 119, 19"
+  ],
+  [
+   "--theme-dino-games-cards-color",
+   "rgba(90, 51, 9, 1.0)"
+  ],
+  [
+   "--theme-dino-games-cards-color-var",
+   "90, 51, 9"
+  ],
+  [
+   "--theme-dino-games-cards-border-color",
+   "rgba(90, 51, 9, 1.0)"
+  ],
+  [
+   "--theme-dino-games-cards-border-color-var",
+   "90, 51, 9"
+  ],
+  [
+   "--theme-dino-games-cards-border-color-light-hsl",
+   "31.1, 81.8%, 44.4%"
+  ],
+  [
+   "--theme-dino-games-cards-fill-color",
+   "rgba(254, 216, 49, 1.0)"
+  ],
+  [
+   "--theme-dino-games-cards-fill-color-var",
+   "254, 216, 49"
+  ],
+  [
+   "--theme-dino-games-cards-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-dino-games-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ],
+  [
+   "--theme-back-to-school-youth-h1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-h1-font-size",
+   "120rem"
+  ],
+  [
+   "--theme-back-to-school-youth-h1-color",
+   "rgba(30, 64, 184, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-h1-color-var",
+   "30, 64, 184"
+  ],
+  [
+   "--theme-back-to-school-youth-h2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-h2-font-size",
+   "70rem"
+  ],
+  [
+   "--theme-back-to-school-youth-h2-color",
+   "rgba(30, 64, 184, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-h2-color-var",
+   "30, 64, 184"
+  ],
+  [
+   "--theme-back-to-school-youth-p1-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-p1-font-size",
+   "50rem"
+  ],
+  [
+   "--theme-back-to-school-youth-p1-color",
+   "rgba(30, 64, 184, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-p1-color-var",
+   "30, 64, 184"
+  ],
+  [
+   "--theme-back-to-school-youth-p2-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-p2-font-size",
+   "40rem"
+  ],
+  [
+   "--theme-back-to-school-youth-p2-color",
+   "rgba(30, 64, 184, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-p2-color-var",
+   "30, 64, 184"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-color",
+   "rgba(87, 32, 65, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-color-var",
+   "87, 32, 65"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-border-color",
+   "rgba(87, 32, 65, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-border-color-var",
+   "87, 32, 65"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-border-color-light-hsl",
+   "324, 46.2%, 48.3%"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-fill-color",
+   "rgba(254, 212, 74, 1.0)"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-fill-color-var",
+   "254, 212, 74"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-font-family",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-font-family-lettering-left",
+   "'VarelaRound-Heb', 'OpenSans-Regular'"
+  ],
+  [
+   "--theme-back-to-school-youth-cards-font-family-lettering-right",
+   "'Shesek FM Regular', 'Caveat - Medium'"
+  ]
+ ]
+}

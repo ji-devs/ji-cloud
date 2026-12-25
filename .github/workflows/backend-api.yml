@@ -63,7 +63,10 @@ jobs:
         with:
           toolchain: nightly
 
-      - uses: davidB/rust-cargo-make@main
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - id: 'auth'
         uses: 'google-github-actions/auth@v1'
@@ -74,4 +77,6 @@ jobs:
         uses: google-github-actions/setup-gcloud@v1
 
       - name: build and deploy api
-        run: cargo make ${{ env.ENVIRONMENT }}-api
+        run: task deploy:${{ env.ENVIRONMENT }}-api
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}

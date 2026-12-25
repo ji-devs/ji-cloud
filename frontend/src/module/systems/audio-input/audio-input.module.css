@@ -1,0 +1,64 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    row-gap: 4px;
+    grid-template-rows: 24px auto auto;
+  }
+}
+
+.options {
+  display: flex;
+  column-gap: 24px;
+  height: 30px;
+  font-size: 14px;
+}
+.mainContent {
+  border-radius: 16px;
+  background-color: var(--white);
+  border-width: 2px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+}
+.host[data-mode="default"] .mainContent {
+  border-color: var(--light-blue-4);
+  border-style: solid;
+}
+.host[data-mode="active"] .mainContent {
+  border-color: var(--dark-blue-1);
+  border-style: dashed;
+}
+.host[data-mode="success"] .mainContent {
+  border-color: var(--green-4);
+  background-color: var(--green-2);
+  border-style: solid;
+}
+.host[data-mode="done"] .mainContent {
+  border-color: var(--green-4);
+  border-style: solid;
+}
+.actions {
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+@layer slotted {
+  .mainContent > [data-slot="main-content"][data-component="ProgressBar"] {
+    width: 75%;
+  }
+  .mainContent > [data-slot="main-content"][data-component="FileInput"] {
+    height: 100%;
+    width: 100%;
+  }
+  .actions > [data-slot] {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .actions > [data-slot="main-action"] {
+    justify-self: center;
+  }
+}

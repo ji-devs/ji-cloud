@@ -1,9 +1,11 @@
 name: PR
 
-# Runs only the checks for the parts a pull request changes. Branch protection
-# requires the last job, `CI`, which always runs and passes only if none of the
-# checks failed. Don't add a path filter here: a required check that never runs
-# blocks the pull request.
+# Runs the checks for the parts a pull request changes. A pull request into
+# master, which goes to the live site, also has to pass the unit tests; one into
+# sandbox doesn't wait for them, so that trying something there stays quick.
+# The branch rules of sandbox and master require the last job, `CI`, which
+# always runs and passes only if none of the checks failed. Don't add a path
+# filter here: a required check that never runs blocks the pull request.
 
 on:
   pull_request:
@@ -25,6 +27,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       pages: ${{ steps.filter.outputs.pages }}
       docs: ${{ steps.filter.outputs.docs }}
+      contract: ${{ steps.filter.outputs.contract }}
     steps:
       # The merge of the pull request into its base, and that merge's parents.
       - uses: actions/checkout@v4
@@ -42,10 +45,14 @@ jobs:
             fi
           }
           {
-            filter frontend 'shared/|frontend/config/|frontend/apps/(crates/|Cargo\.)|rust-toolchain\.toml|\.github/workflows/(pr|frontend-pr)\.yml'
+            # `task tasks:check` compares the task setup with the ports in ji_core and build-utils.
+            filter frontend 'shared/|frontend/|backend/ji_core/src/config\.rs|build-utils/(package\.json|task-checks/)|\.env\.sample|taskfiles/|Taskfile\.yml|\.github/workflows/(pr|frontend|frontend-pr)\.yml'
+            # The generator compares its endpoint registry with the routes in backend/api/src/http.
+            filter contract 'shared/|backend/api/src/http(\.rs|/endpoints/)|frontend/src/contract/|frontend/package(-lock)?\.json|taskfiles/(contract|config|frontend)\.yml|Taskfile\.yml|rust-toolchain\.toml|\.github/workflows/(pr|contract-pr)\.yml'
             filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'
             filter pages 'shared/|backend/ji_core/|backend/pages/|rust-toolchain\.toml|\.github/workflows/(pr|backend-pages-pr)\.yml'
-            filter docs 'documentation/|\.github/workflows/(pr|documentation)\.yml'
+            # The book includes parts of the test of the Solid idioms.
+            filter docs 'documentation/|frontend/src/ui/solid-idioms\.test\.tsx|\.github/workflows/(pr|documentation)\.yml'
           } | tee -a "$GITHUB_OUTPUT"
 
   frontend:
@@ -66,6 +73,34 @@ jobs:
     if: needs.changes.outputs.pages == 'true'
     uses: ./.github/workflows/backend-pages-pr.yml
 
+  contract:
+    name: API contract
+    needs: [changes]
+    if: needs.changes.outputs.contract == 'true'
+    uses: ./.github/workflows/contract-pr.yml
+
+  # Whatever the pull request changes: this is the last check before the live site.
+  unit-tests:
+    name: Unit tests
+    if: github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task frontend:install
+      - run: task test
+
   docs:
     name: Docs
     needs: [changes]
@@ -85,7 +120,7 @@ jobs:
 
   ci:
     name: CI
-    needs: [changes, frontend, api, pages, docs]
+    needs: [changes, frontend, api, pages, contract, unit-tests, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:

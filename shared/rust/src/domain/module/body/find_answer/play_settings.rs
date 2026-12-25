@@ -6,6 +6,8 @@ pub const DEFAULT_ATTEMPTS_LIMIT: u32 = 3;
 
 /// Play settings
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "FindAnswerPlaySettings"))]
 pub struct PlaySettings {
     /// Question ordering
     pub ordering: Ordering,
@@ -29,6 +31,7 @@ impl Default for PlaySettings {
 
 /// Ordering of questions
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Ordering {
     /// Questions should be randomized
     Randomize,

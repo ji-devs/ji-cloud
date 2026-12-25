@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: var(--width);
+  }
+}
+
+.selected {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: solid 1px #d3d3d3;
+  cursor: pointer;
+}
+.arrow.open {
+  transform: rotate(90deg);
+}
+.options {
+  position: absolute;
+  display: none;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  width: var(--width);
+  border-radius: 0 0 14px 14px;
+  padding-top: 10px;
+  cursor: pointer;
+  background-color: white;
+}
+.options.open {
+  display: flex;
+  flex-direction: column;
+}

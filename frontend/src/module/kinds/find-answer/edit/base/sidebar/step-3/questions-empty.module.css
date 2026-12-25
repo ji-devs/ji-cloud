@@ -1,0 +1,34 @@
+@layer host;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px;
+    grid-gap: 8px;
+  }
+}
+
+.tip {
+  border-radius: 16px;
+  background-color: var(--light-blue-2);
+  text-align: center;
+  padding: 8px;
+}
+
+.block {
+  height: 256px;
+  border-radius: 16px;
+  background-color: var(--light-blue-2);
+  display: flex;
+  flex-direction: column;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+}
+
+.text {
+  margin: 0 64px;
+  text-align: center;
+}

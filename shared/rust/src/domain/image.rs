@@ -24,6 +24,7 @@ make_path_parts!(ImageGetPath => "/v1/image/{}" => ImageId);
 
 /// Represents different sizes of images
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum ImageSize {
@@ -63,6 +64,7 @@ impl ImageSize {
 
 /// Stored file kind for module images.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -102,6 +104,7 @@ make_path_parts!(ImageCreatePath => "/v1/image");
 // todo: # errors doc section
 /// Request to create a new image.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageCreateRequest {
     /// The name of the image.
     pub name: String,
@@ -140,6 +143,7 @@ make_path_parts!(ImageUpdatePath => "/v1/image/{}" => ImageId);
 
 // todo: # errors doc section.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Request to update an image.
 ///
 /// All fields are optional, any field that is [`None`] will not be updated.
@@ -166,6 +170,7 @@ pub struct ImageUpdateRequest {
     #[serde(deserialize_with = "super::deserialize_optional_field")]
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub publish_at: Option<Option<Publish>>,
 
     /// If `Some` replace the image's styles with these.
@@ -196,6 +201,7 @@ make_path_parts!(ImageSearchPath => "/v1/image");
 /// * `kind` field must match the case as represented in the returned json body (`PascalCase`?).
 /// * Vector fields, such as `age_ranges` should be given as a comma separated vector (CSV).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ImageSearchQuery {
     /// The query string.
@@ -205,11 +211,13 @@ pub struct ImageSearchQuery {
     /// Optionally filter by `kind`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub size: Option<ImageSize>,
 
     /// The page number of the images to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally filter by `image_styles`
@@ -217,6 +225,7 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub styles: Vec<ImageStyleId>,
 
     /// Optionally filter by `age_ranges`
@@ -224,6 +233,7 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub age_ranges: Vec<AgeRangeId>,
 
     /// Optionally filter by `affiliations`
@@ -231,6 +241,7 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub affiliations: Vec<AffiliationId>,
 
     /// Optionally filter by `categories`
@@ -238,6 +249,7 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub categories: Vec<CategoryId>,
 
     /// Optionally filter by `tags`
@@ -245,6 +257,7 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_i16_indices")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub tags: Vec<ImageTagIndex>,
 
     /// Optionally order by `tags`, given in decreasing priority.
@@ -289,26 +302,31 @@ pub struct ImageSearchQuery {
     #[serde(serialize_with = "super::csv_encode_i16_indices")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub tags_priority: Vec<ImageTagIndex>,
 
     /// Optionally filter by `is_premium`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_premium: Option<bool>,
 
     /// Optionally filter by `is_published`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// The limit of results per page.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// Response for successful search.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageSearchResponse {
     /// the images returned.
     pub images: Vec<ImageResponse>,
@@ -324,31 +342,37 @@ make_path_parts!(ImageBrowsePath => "/v1/image/browse");
 
 /// Query for [`Browse`](crate::api::endpoints::image::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ImageBrowseQuery {
     /// Optionally filter by `is_published`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by `size`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub size: Option<ImageSize>,
 
     /// The page number of the images to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The limit of results per page.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::image::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ImageBrowseResponse {
     /// the images returned.
@@ -363,6 +387,7 @@ pub struct ImageBrowseResponse {
 
 /// Response for getting a single image.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageResponse {
     /// The image metadata.
     pub metadata: ImageMetadata,
@@ -372,6 +397,7 @@ make_path_parts!(ImageUploadPath => "/v1/image/{}/raw" => ImageId);
 
 /// Over the wire representation of an image's metadata.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageMetadata {
     /// The image's ID.
     pub id: ImageId,

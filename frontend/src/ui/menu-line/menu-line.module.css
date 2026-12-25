@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+  .host[data-active] {
+    color: #5590fc;
+  }
+}
+
+.section {
+  display: flex;
+  cursor: pointer;
+}
+.img {
+  width: 24px;
+  height: 24px;
+  margin-right: 13px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.label {
+  white-space: nowrap;
+}
+.hover {
+  color: #5590fc;
+}
+.delete {
+  color: #f84f57;
+}

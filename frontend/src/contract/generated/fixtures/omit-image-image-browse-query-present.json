@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "isPublished": true,
+    "page": 2,
+    "pageLimit": 2,
+    "size": "Canvas"
+  }
+}

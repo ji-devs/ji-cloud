@@ -1,0 +1,69 @@
+// The names the interface shows for each module kind.
+//
+// Owns: elements/src/module/_common/types.ts, keyed by the kebab-case id of the kind (lib/module-kind.ts). A legacy
+// module has no name there. Consumers: the module editor's choose and post-preview pages, the module picker and
+// sidebar cards, the thumbnails. Cases: choose.test.tsx.
+
+export type ModuleKindSlug =
+  | "cover"
+  | "resource-cover"
+  | "flashcards"
+  | "matching"
+  | "memory"
+  | "poster"
+  | "tapping-board"
+  | "tracing"
+  | "video"
+  | "embed"
+  | "card-quiz"
+  | "drag-drop"
+  | "find-answer"
+  | "word-puzzles";
+
+export const STR_MODULE_DISPLAY_NAME: Readonly<Record<ModuleKindSlug, string>> = {
+  cover: "Cover",
+  "resource-cover": "Cover",
+  flashcards: "Flashcards",
+  matching: "Matching",
+  memory: "Memory Game",
+  poster: "Talking Poster",
+  "tapping-board": "Listen & Learn",
+  tracing: "Tracing",
+  video: "Video Player",
+  embed: "Embed It",
+  "card-quiz": "Multiple Choice",
+  "drag-drop": "Drag & Drop",
+  "find-answer": "Answer This",
+  "word-puzzles": "Word Puzzles",
+};
+
+/** The covers have no choose page. */
+export const STR_MODULE_CHOOSE_HEADER: Readonly<Record<ModuleKindSlug, string>> = {
+  cover: "",
+  "resource-cover": "",
+  flashcards: "Create a set of Flashcards",
+  matching: "Create a Matching Game",
+  memory: "Create a Memory Game",
+  "card-quiz": "Create a Multiple Choice activity",
+  "tapping-board": "Create a Listen & Learn activity",
+  poster: "Create a Talking Poster",
+  "drag-drop": "Create a Drag & Drop activity",
+  tracing: "Create a Tracing activity",
+  video: "Create a Video activity",
+  embed: "Create an Embed activity",
+  "find-answer": "Create an Answer This activity",
+  "word-puzzles": "Create a Word Puzzle",
+};
+
+/** The names by any kind id; undefined for "legacy", which the interface showed as nothing. */
+export function moduleKindText(names: Readonly<Record<ModuleKindSlug, string>>, kind: string): string | undefined {
+  return Object.entries(names).find(([slug]) => slug === kind)?.[1];
+}
+
+/**
+ * The icon to show while a module's own picker and sidebar icons are not on the CDN: Word Puzzles uses the icons of
+ * Answer This (elements/src/module/_common/types.ts:83-92).
+ */
+export function moduleIconFallback(path: string): string | null {
+  return path.includes("/word-puzzles") ? path.replace("/word-puzzles", "/find-answer") : null;
+}

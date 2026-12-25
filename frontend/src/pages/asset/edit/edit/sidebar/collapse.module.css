@@ -1,0 +1,55 @@
+/*
+ * The two phases of the sidebar's collapse: the open-only content fades, then the box shrinks; opening runs them the
+ * other way (elements/src/entry/asset/_common/sidebar-modules/collapse-styles.ts). `host` goes on the component's
+ * root; an element with `openOnly` or `collapsingPhase` carries data-collapsed itself, so no rule reaches a child
+ * component. Consumers: the sidebar, its header and the publish window.
+ */
+@layer host, slotted;
+@layer host {
+  .host {
+    --fading-phase-duration: 0.2s;
+    --collapsing-phase-duration: 0.3s;
+  }
+}
+@keyframes hide {
+  from {
+  }
+  to {
+    overflow: hidden;
+  }
+}
+@keyframes show {
+  from {
+    overflow: hidden;
+  }
+  to {
+  }
+}
+.openOnly {
+  transition-property: opacity;
+  transition-delay: var(--collapsing-phase-duration);
+  transition-duration: var(--fading-phase-duration);
+  transition-timing-function: linear;
+
+  animation-name: show;
+  animation-fill-mode: forwards;
+  animation-delay: 0s;
+  animation-duration: 0s;
+  animation-timing-function: linear;
+
+  opacity: 1;
+}
+.openOnly[data-collapsed] {
+  transition-delay: 0s;
+  animation-name: hide;
+  animation-delay: var(--fading-phase-duration);
+  opacity: 0;
+}
+.collapsingPhase {
+  transition-timing-function: linear;
+  transition-delay: 0s;
+  transition-duration: var(--collapsing-phase-duration);
+}
+.collapsingPhase[data-collapsed] {
+  transition-delay: var(--fading-phase-duration);
+}

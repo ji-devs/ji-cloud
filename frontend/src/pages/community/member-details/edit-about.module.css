@@ -1,0 +1,16 @@
+.fieldGrid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-auto-rows: 68px;
+  gap: 40px;
+  align-items: center;
+  padding: 30px;
+}
+.icon {
+  color: var(--light-red-4);
+  text-align: center;
+  font-size: 24px;
+}
+.save {
+  margin: 0 auto 30px auto;
+}

@@ -17,6 +17,7 @@ wrap_uuid! {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 /// Unit attached to a Course.
 pub struct CourseUnit {
@@ -39,6 +40,7 @@ make_path_parts!(CreateCourseUnitPath => "/v1/course/{}/unit" => CourseId);
 ///
 /// [`course::unit::Create`](crate::api::endpoints::course::unit::Create)
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CourseUnitCreateRequest {
     /// Display name for Course Unit
@@ -81,6 +83,24 @@ pub struct CourseUnitUpdateRequest {
     pub index: Option<u16>,
 }
 
+/// TypeScript shape of [`CourseUnitUpdateRequest`]: ts-rs cannot flatten an `Option`.
+#[cfg(feature = "ts")]
+#[derive(ts_rs::TS)]
+#[ts(rename_all = "camelCase")]
+#[allow(dead_code)]
+struct CourseUnitUpdateRequestTs {
+    #[ts(optional)]
+    display_name: Option<String>,
+    #[ts(optional)]
+    description: Option<String>,
+    #[ts(flatten)]
+    value: crate::domain::FlattenOption<CourseUnitValue>,
+    index: Option<u16>,
+}
+
+#[cfg(feature = "ts")]
+ts_via_mirror!(CourseUnitUpdateRequest, CourseUnitUpdateRequestTs);
+
 make_path_parts!(GetCourseUnitDraftPath => "/v1/course/{}/unit/{}/draft" => CourseId, CourseUnitId);
 
 make_path_parts!(GetCourseUnitLivePath => "/v1/course/{}/unit/{}/live" => CourseId, CourseUnitId);
@@ -89,6 +109,7 @@ make_path_parts!(DeleteCourseUnitPath => "/v1/course/{}/unit/{}/draft" => Course
 
 /// Value of Course Unit
 #[derive(Deserialize, Serialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum CourseUnitValue {
     /// Course Unit kind: image

@@ -1,0 +1,173 @@
+// What the asset editor page does (frontend/apps/crates/entry/asset/edit/src/edit/actions/*.rs).
+//
+// Owns: loading the draft into the record and the spots, changing the page's route and its URL, dismissing the
+// onboarding video, and the messages of a module editor frame that concern the page.
+// Consumers: asset-edit.tsx, sidebar/, course/, publish/, assess-review/. Cases: actions.test.ts, assets.test.ts.
+import {
+  STORAGE_KEY_ONBOARDING,
+  STORAGE_VALUE_HIDDEN,
+  type ApiResult,
+  type AssetEditRoute,
+  type Client,
+  type CourseEditRoute,
+  type CourseResponse,
+  type EmptyError,
+  type JigEditRoute,
+  type JigId,
+  type JigResponse,
+  type ModuleToAssetEditorMessage,
+  type PlaylistEditRoute,
+  type PlaylistResponse,
+  type ResourceEditRoute,
+} from "../../../../contract/index";
+import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { pushState } from "../../../../lib/routes";
+import { getLocalStorage } from "../../../../lib/storage";
+import { createItemSpot, createSpot, type AssetEditState } from "./state";
+
+// ---------- load ----------
+
+/** load_jig */
+export function loadJig(client: Client, jigId: JigId): Promise<ApiResult<JigResponse, EmptyError>> {
+  return client.withAuth("jig.GetDraft", { jig_id: jigId });
+}
+
+/**
+ * get_jig_spots: the spots become the JIG's modules and an empty spot after them. It replaces the list, because it also
+ * runs when the JIG is loaded again into an open editor (an Assess & Review save).
+ */
+export function getJigSpots(state: AssetEditState, jig: JigResponse): void {
+  const { modules } = jig.jigData;
+  const spots = modules.map((module) => createSpot(module));
+  if (modules[0]?.kind !== "Cover") spots.unshift(createSpot(null));
+  spots.push(createSpot(null));
+  state.spots.set(spots);
+}
+
+/** get_playlist_spots: the cover, the live JIGs, one request after the other, and an empty spot after them. */
+async function getPlaylistSpots(state: AssetEditState, playlist: PlaylistResponse): Promise<void> {
+  const spots = [createItemSpot({ cover: unwrapJi(playlist.playlistData.cover) })];
+  for (const jigId of playlist.playlistData.items) {
+    // Legacy behavior: a JIG that is not published, or is gone, crashes the editor of every playlist that has it
+    // (entry/asset/edit/src/edit/actions/playlist_actions.rs:39-44, PB-Q-asset-edit-23).
+    spots.push(createItemSpot({ jig: unwrapOkJi(await state.deps.client.withAuth("jig.GetLive", { jig_id: jigId })) }));
+  }
+  spots.push(createSpot(null));
+  state.spots.update((current) => [...current, ...spots]);
+}
+
+/** get_course_spots: the cover and the units, without an empty spot after them. */
+function getCourseSpots(state: AssetEditState, course: CourseResponse): void {
+  const { cover, units } = course.courseData;
+  const spots = [createItemSpot({ cover: unwrapJi(cover) }), ...units.map((unit) => createItemSpot({ unit }))];
+  state.spots.update((current) => [...current, ...spots]);
+}
+
+/** load_data: the spots, then the record. A failed request crashes the page. A resource has no sidebar and no spots. */
+export async function loadData(state: AssetEditState): Promise<void> {
+  const { asset } = state;
+  const { client } = state.deps;
+  switch (asset.kind) {
+    case "jig": {
+      const jig = unwrapOkJi(await loadJig(client, asset.id));
+      getJigSpots(state, jig);
+      asset.fill(jig);
+      break;
+    }
+    case "playlist": {
+      const playlist = unwrapOkJi(await client.withAuth("playlist.GetDraft", { playlist_id: asset.id }));
+      await getPlaylistSpots(state, playlist);
+      asset.fill(playlist);
+      break;
+    }
+    case "resource":
+      asset.fill(unwrapOkJi(await client.withAuth("resource.GetDraft", { resource_id: asset.id })));
+      break;
+    case "course": {
+      const course = unwrapOkJi(await client.withAuth("course.GetDraft", { course_id: asset.id }));
+      getCourseSpots(state, course);
+      asset.fill(course);
+      break;
+    }
+  }
+}
+
+// ---------- routes ----------
+
+/** Route::push_state of a page of the editor: the URL changes, without a load. */
+export function pushRoute(route: AssetEditRoute): void {
+  pushState({ Asset: { Edit: route } });
+}
+
+/** The page and the URL change, in the order every caller has them. */
+export function goToRoute(state: AssetEditState, route: AssetEditRoute): void {
+  state.route.set(route);
+  pushRoute(route);
+}
+
+/** set_route_jig: the page changes, the URL does not. Like the other three, a crash for an asset of another type. */
+export function setRouteJig(state: AssetEditState, route: JigEditRoute): void {
+  state.route.set({ Jig: [state.jigId, route] });
+}
+
+export function setRoutePlaylist(state: AssetEditState, route: PlaylistEditRoute): void {
+  state.route.set({ Playlist: [state.playlistId, route] });
+}
+
+export function setRouteResource(state: AssetEditState, route: ResourceEditRoute): void {
+  state.route.set({ Resource: [state.resourceId, route] });
+}
+
+export function setRouteCourse(state: AssetEditState, route: CourseEditRoute): void {
+  state.route.set({ Course: [state.courseId, route] });
+}
+
+/** Route::push_state of a page of this JIG. */
+export function pushRouteJig(state: AssetEditState, route: JigEditRoute): void {
+  pushRoute({ Jig: [state.jigId, route] });
+}
+
+/** Both, in the order every caller has them. */
+export function goToRouteJig(state: AssetEditState, route: JigEditRoute): void {
+  goToRoute(state, { Jig: [state.jigId, route] });
+}
+
+/** navigate_to_publish: a resource is published on its landing page. */
+export function navigateToPublish(state: AssetEditState): void {
+  const { asset } = state;
+  switch (asset.kind) {
+    case "jig":
+      return goToRoute(state, { Jig: [asset.id, "Publish"] });
+    case "playlist":
+      return goToRoute(state, { Playlist: [asset.id, "Publish"] });
+    case "resource":
+      return goToRoute(state, { Resource: [asset.id, "Landing"] });
+    case "course":
+      return goToRoute(state, { Course: [asset.id, "Publish"] });
+  }
+}
+
+// ---------- the rest ----------
+
+/** set_permanently_closed: a storage that refuses the write is ignored. */
+export function closeOnboardingForGood(state: AssetEditState): void {
+  const storage = unwrapOkJi(getLocalStorage());
+  try {
+    storage.setItem(STORAGE_KEY_ONBOARDING, STORAGE_VALUE_HIDDEN);
+  } catch (error) {
+    rethrowIfCrash(error);
+  }
+  state.showOnboarding.setNeq(false);
+}
+
+/** on_iframe_message */
+export function onAssetEditorMessage(state: AssetEditState, message: ModuleToAssetEditorMessage): void {
+  switch (message) {
+    case "Publish":
+      navigateToPublish(state);
+      break;
+    case "OpenQuestionBank":
+      if (state.asset.kind === "jig") goToRouteJig(state, "QuestionBank");
+      break;
+  }
+}

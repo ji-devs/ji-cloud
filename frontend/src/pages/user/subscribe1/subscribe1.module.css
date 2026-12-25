@@ -1,0 +1,58 @@
+/* frontend/apps/crates/entry/user/src/subscribe1/styles.css */
+.main {
+  display: grid;
+  gap: 8px;
+  max-width: 536px;
+  padding-block: 40px;
+  padding-inline: 62px;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--dark-blue-4);
+}
+.listItem {
+  margin: 0;
+  font-size: 14px;
+  color: var(--dark-gray-6);
+  display: flex;
+  gap: 10px;
+}
+.check {
+  color: var(--dark-blue-4);
+}
+.heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--dark-blue-4);
+}
+.promoLabel {
+  margin-bottom: 0.25rem;
+  font-size: 15px;
+  display: block;
+}
+.promoInput {
+  padding: 16px;
+  background-color: #f1f1f1;
+  border-radius: 12px;
+  transition: box-shadow 0.15s ease, color 0.15s ease;
+  appearance: none;
+  border: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+.promoInput:focus {
+  box-shadow: 0 0 0 3px hsla(211, 100%, 50%, 25%), 0 0 0 1px hsla(211, 100%, 50%, 50%);
+  outline: 0;
+}
+.actions {
+  display: flex;
+  gap: 24px;
+  justify-content: end;
+}

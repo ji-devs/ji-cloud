@@ -1,0 +1,10 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+  }
+  .host[data-disabled] {
+    pointer-events: none;
+  }
+}

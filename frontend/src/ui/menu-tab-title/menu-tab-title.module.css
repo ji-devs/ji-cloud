@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    font-family: Poppins;
+    font-weight: 500;
+    align-items: center;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
+
+.highlight {
+  color: var(--main-blue);
+}
+.disabled {
+  color: #ccc;
+}
+.icon {
+  max-width: 20px;
+  max-height: 20px;
+  margin-right: 8px;
+  display: flex;
+}
+.hidden {
+  display: none;
+}

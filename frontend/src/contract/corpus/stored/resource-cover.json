@@ -1,0 +1,444 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "ResourceCover",
+  "cases": [
+    {
+      "name": "resource-cover-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-resource-cover.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            ],
+            "theme": "Blank"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "resource-cover-empty-object",
+      "expect": "served",
+      "since": "migration 20210609215604_module-body-remove-option.sql",
+      "source": "backend/api/migrations/20210609215604_module-body-remove-option.sql:4; column default '{}'",
+      "shape": "contents written as {} (null contents migrated to {}; the column default)",
+      "stored": {}
+    },
+    {
+      "name": "resource-cover-content-null",
+      "expect": "served",
+      "since": "module created, mode not chosen",
+      "source": "shared/rust/src/domain/module/body/resource_cover.rs ModuleData.content: Option<Content>",
+      "shape": "content null (module created before a mode was chosen)",
+      "stored": {
+        "content": null
+      }
+    },
+    {
+      "name": "resource-cover-before-feedback",
+      "expect": "served",
+      "since": "17f9f58cf 2022-08-22",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:18",
+      "shape": "base.feedback absent",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            ],
+            "theme": "Blank"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "resource-cover-stickers-before-hover-and-gif",
+      "expect": "served",
+      "since": "c86920cc9 2024-04-04 / e64d64dd3 2026-06-24",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:91,94,149,152; shared/rust/src/domain/module/body.rs:543",
+      "shape": "Sprite and Text without hover_animation and hidden; Image without kind",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Sprite": {
+                  "image": {
+                    "id": "00000000-0000-4000-8000-00000000001a",
+                    "lib": "Global"
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0.1,
+                      -0.2,
+                      0
+                    ]
+                  },
+                  "effects": [
+                    "remove_white"
+                  ],
+                  "flip_horizontal": true,
+                  "flip_vertical": false
+                }
+              },
+              {
+                "Text": {
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              }
+            ],
+            "theme": "Blank"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "resource-cover-theme-choice",
+      "expect": "rejected",
+      "since": "before 452ccbfa9 2022-01-25",
+      "source": "backend/api/migrations/20220203131055_default_module_theme.sql:60-75 (jig_data_module only)",
+      "shape": "ThemeChoice {\"Override\": ..}",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              },
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Look closely"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              },
+              {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            ],
+            "theme": {
+              "Override": "Chalkboard"
+            }
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

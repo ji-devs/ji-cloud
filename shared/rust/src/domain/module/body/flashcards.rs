@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 /// The body for [`Flashcards`](crate::domain::module::ModuleKind::Flashcards) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FlashcardsModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -14,6 +15,7 @@ pub struct ModuleData {
 
 /// The content for [`Flashcards`](crate::domain::module::ModuleKind::Flashcards) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FlashcardsContent"))]
 pub struct Content {
     /// The base content for all cards modules
     pub base: BaseContent,
@@ -23,6 +25,8 @@ pub struct Content {
 
 /// Player settings
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "FlashcardsPlayerSettings"))]
 pub struct PlayerSettings {
     /// display mode
     pub display_mode: DisplayMode,
@@ -38,6 +42,7 @@ pub struct PlayerSettings {
 
 /// Display Mode
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum DisplayMode {
     /// Single sided cards
     Single,

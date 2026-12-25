@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    padding: 24px;
+    display: grid;
+    overflow: auto;
+    max-height: 100dvh;
+    box-sizing: border-box;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="search-bar"] {
+    margin: 0 auto 16px auto;
+    max-width: 660px;
+  }
+  .host > [data-slot="rated"] {
+    margin: auto;
+    max-width: 80%;
+    width: 550px;
+  }
+  .host > [data-slot="dragging"] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    cursor: grabbing;
+    touch-action: none;
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--dark-blue-4);
+  margin: 0;
+  text-align: center;
+}
+.subtitle {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--dark-blue-4);
+  max-width: 465px;
+  text-align: center;
+  margin: 0 auto 24px auto;
+}

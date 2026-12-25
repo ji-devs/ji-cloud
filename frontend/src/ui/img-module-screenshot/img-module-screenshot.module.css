@@ -1,0 +1,14 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    box-sizing: border-box;
+    overflow: hidden;
+    display: inline-grid;
+  }
+}
+
+.image {
+  height: 100%;
+  width: 100%;
+}

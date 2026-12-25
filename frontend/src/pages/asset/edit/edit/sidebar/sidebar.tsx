@@ -1,0 +1,121 @@
+// The sidebar of the editor of a JIG, a playlist or a course (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/dom.rs).
+//
+// Owns: the rows and their reordering, the header, the publish window, the links of an Assess & Review JIG, and
+// listening to the module editors' messages. Consumer: ../asset-edit.tsx. Cases: sidebar.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
+import { useIframeListener } from "../../../../../lib/iframe";
+import { onCapture } from "../../../../../lib/listen";
+import { createReorder } from "../../../../../lib/reorder";
+import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../../lib/routed";
+import { ButtonEmpty } from "../../../../../ui/button-empty/button-empty";
+import { ImgUi } from "../../../../../ui/img-ui/img-ui";
+import { MenuKebab } from "../../../../../ui/menu-kebab/menu-kebab";
+import { MenuLine } from "../../../../../ui/menu-line/menu-line";
+import { AssessReviewLinks } from "../assess-review/assess-review-links";
+import type { AssetEditState } from "../state";
+import { isLandingRoute, isPublishRoute, onPublishClick, setHighlight } from "./actions";
+import { EditSidebar } from "./edit-sidebar";
+import { EditSidebarPublish } from "./edit-sidebar-publish";
+import { Header } from "./header/header";
+import { onJigEditorMessage } from "./jig/actions";
+import { ProblemTooltip } from "./problem-tooltip";
+import { moveTo } from "./spot/actions";
+import { SidebarSpot } from "./spot/sidebar-spot";
+import { createSpotState, rebuildRows, type SpotState } from "./spot/state";
+import { createSidebar } from "./state";
+
+// Legacy behavior: a playlist and a course are called a JIG too (entry/asset/edit/src/edit/sidebar/dom.rs:138,
+// PB-Q-asset-edit-11). Neither can be without content: its cover counts.
+const STR_NO_CONTENT = "Your JIG has no content.";
+
+export interface SidebarProps {
+  /** Read once. */
+  readonly editor: AssetEditState;
+}
+
+export function Sidebar(props: SidebarProps): JSX.Element {
+  const { editor } = props;
+  const { asset } = editor;
+  const sidebar = createSidebar(editor);
+  const { collapsed, highlight, loader } = sidebar;
+  const reorder = createReorder((from, to) => {
+    const spots = editor.spots.get();
+    const spot = spots[from];
+    if (spot !== undefined) moveTo(createSpotState(sidebar, spots, from, spot), to);
+  });
+
+  useIframeListener("jig-editor-sidebar", (message) => onJigEditorMessage(sidebar, message));
+  routedOnSettled(() => reorder.listen());
+  routedEffect(
+    () => loader.isLoading() || collapsed.signal(),
+    (disabled) => reorder.setDisabled(disabled),
+  );
+  // Every route, also the one already shown, opens or collapses the sidebar again.
+  routedEffect(
+    () => editor.route.signal(),
+    (route) => collapsed.set(!isLandingRoute(route)),
+  );
+  // A request made while the sidebar is mounted opens it over the page; the count it finds at mount does not.
+  let seenRequests = editor.sidebarRequests.get();
+  routedEffect(
+    () => editor.sidebarRequests.signal(),
+    (requests) => {
+      if (requests === seenRequests) return;
+      seenRequests = requests;
+      collapsed.setNeq(false);
+    },
+  );
+
+  const rows = routedMemo<readonly SpotState[]>((previous) => rebuildRows(sidebar, previous, editor.spots.signal()));
+  const isAssessReview = routedMemo(() => asset.kind === "jig" && asset.assessReview.signal() !== null);
+  let publishElement: HTMLElement | undefined;
+
+  return (
+    <EditSidebar
+      host={{ "data-slot": "sidebar" }}
+      assetType={asset.kind}
+      collapsed={collapsed.signal()}
+      isModulePage={isLandingRoute(editor.route.signal())}
+      sideHead={
+        <ButtonEmpty host={{ "data-slot": "side-head", ref: onCapture("click", () => collapsed.set(false)) }}>
+          <ImgUi path="entry/jig/jiggling/yellow/face-small.png" host={{ style: { height: "60px" } }} />
+        </ButtonEmpty>
+      }
+      header={<Header sidebar={sidebar} />}
+      coverModule={<For each={emitted(rows)?.slice(0, 1)}>{(row) => <SidebarSpot state={row} reorder={reorder} />}</For>}
+      modules={<For each={emitted(rows)?.slice(1)}>{(row) => <SidebarSpot state={row} reorder={reorder} />}</For>}
+      publish={
+        <>
+          <Show when={emitted(isAssessReview) === true}>
+            <AssessReviewLinks editor={editor} collapsed={collapsed.signal()} />
+          </Show>
+          {/* Legacy behavior: the window never gets its published look, because the page set a property that the
+              element does not have (entry/asset/edit/src/edit/sidebar/dom.rs:101, PB-Q-asset-edit-03). */}
+          <EditSidebarPublish
+            host={{
+              // The capture phase: before the menu inside opens.
+              ref: [(element) => { publishElement = element; }, onCapture("click", () => onPublishClick(sidebar))],
+              "data-slot": "publish",
+              "data-testid": "jigEditor.publishLink",
+            }}
+            assetType={asset.kind}
+            collapsed={collapsed.signal()}
+            selected={isPublishRoute(editor.route.signal())}
+            menu={
+              <MenuKebab host={{ "data-slot": "menu" }}>
+                <MenuLine icon="edit" />
+              </MenuKebab>
+            }
+          />
+          <ProblemTooltip
+            shown={highlight.signal()?.kind === "Publish"}
+            text={STR_NO_CONTENT}
+            target={() => publishElement}
+            onClose={() => setHighlight(sidebar, null)}
+          />
+        </>
+      }
+    />
+  );
+}

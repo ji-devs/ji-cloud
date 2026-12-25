@@ -1,0 +1,40 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    color: #4a4a4a;
+  }
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  opacity: 30%;
+  cursor: default;
+}
+.iconButton.active {
+  cursor: pointer;
+  opacity: 100%;
+}
+.previousIcon {
+  margin-right: 10px;
+}
+.nextIcon {
+  margin-left: 10px;
+}
+.total:before {
+  content: "\00a0 ";
+}
+.input {
+  width: 24px;
+  height: 24px;
+  border: solid 1px #c4dbfe;
+  background-color: #e6f0ff;
+  color: #5590fc;
+  margin: 0 8px;
+  outline: none;
+}
+.middle {
+  margin: 0 55px;
+}

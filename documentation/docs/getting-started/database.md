@@ -33,7 +33,7 @@ Migrations are in `backend/api/migrations`. The instance names are in `backend/j
     sqlx migrate run
     ```
 
-`build-utils/db_local` has an older docker-compose setup (`cargo make db-local`, Postgres 12.3). It needs its own untracked `.env`, so the steps above are simpler.
+`build-utils/db_local` has an older docker-compose setup (`task db:local`, Postgres 12.3). It needs its own untracked `.env`, so the steps above are simpler.
 
 ## Sandbox or release, through the proxy
 
@@ -52,7 +52,12 @@ Migrations are in `backend/api/migrations`. The instance names are in `backend/j
     cargo run -- local sqlproxy
     ```
 
-For the sandbox database, `cargo make dev-proxy` in `backend/api` does steps 2 and 3 together. The proxy connection uses user `postgres` and database `jicloud`, with `DB_PASS` from Secret Manager or `.env`.
+For the sandbox database, `task api:dev-proxy` (from the repo root) does steps 2 and 3 together. The proxy connection uses user `postgres` and database `jicloud`, with `DB_PASS` from Secret Manager or `.env`.
+
+!!! danger "The server runs its migrations when it starts"
+    On whichever database it is connected to. The sandbox database is shared, so don't connect to it from a branch with a migration that isn't merged yet. Use a local database for that.
 
 !!! note "On Cloud Run"
     The servers connect through the Unix socket `/cloudsql/<instance>`. `INSTANCE_CONNECTION_NAME` and `DB_SOCKET_PATH` override the defaults.
+
+*Checked against the code on 2026-12-25.*

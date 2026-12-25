@@ -39,23 +39,31 @@ play interactive lessons called **JIGs**. A JIG is an ordered list of
 
 | Path | What it is |
 |---|---|
-| `frontend/apps` | The web apps, in Rust compiled to WASM. One app per site area, plus an `edit` and a `play` app per module |
-| `frontend/elements` | The TypeScript web components (Lit) that the apps draw their screens with |
+| `frontend/src/pages` | The web apps, in TypeScript with SolidJS. One app per site area |
+| `frontend/src/module` | The modules: an `edit` and a `play` app per module, and what they share |
+| `frontend/src/ui` | The components that pages and modules draw their screens with |
 | `backend/api` | The API server (Rust, Postgres). Migrations are in `migrations/` |
 | `backend/pages` | The server for the HTML pages that load the apps |
-| `shared/rust` | Types and API routes used by both frontend and backend |
+| `shared/rust` | Types and API routes used by both frontend and backend. `frontend/src/contract/generated` is made from it |
 | `documentation/docs` | The dev book. Read the relevant page before working in an unfamiliar area |
 
 Good starting points in `documentation/docs/architecture`:
 `product/glossary.md` (what the terms mean), `code/module-development.md`, and
-`operations/risk-map.md` (what breaks easily).
+`operations/risk-map.md` (what breaks easily). For the frontend, start with
+`documentation/docs/frontend/index.md`.
 
 ## Easy to get wrong
 
+- **The frontend is SolidJS 2**, which differs from Solid 1 and React. Read
+  `documentation/docs/frontend/idioms.md` before writing components.
+- **Older branches** may still change the Rust and Lit frontend that used to be
+  in `frontend/apps` and `frontend/elements`. Never bring those folders back:
+  make the same change in `frontend/src`. `documentation/docs/migration/index.md`
+  shows where things went.
 - **Saved module content** is stored as JSON. Renaming or removing a field or
   variant in a module's body breaks existing JIGs unless the data is migrated.
 - **Migrations** run automatically when the API starts, on whichever database
-  it's connected to. `cargo make dev-proxy` connects to the shared sandbox
+  it's connected to. `task api:dev-proxy` connects to the shared sandbox
   database, so don't use it with an unmerged migration. Never edit a migration
   that has been merged; add a new one.
 - **SQL queries**: after changing a query or the schema, run
@@ -94,11 +102,17 @@ The `deploy-to-sandbox` skill runs the reviews at the right time.
 
 ## Before calling something done
 
-CI runs only format and compile checks, not tests, so check the work yourself:
+CI checks that a pull request into `sandbox` compiles and follows the code rules.
+It runs the frontend's unit tests only for one into `master`, and no backend
+tests, so check the work yourself:
 
-1. Run `cargo fmt --all` and `cargo check` for each Rust workspace you affected
-   (add `--manifest-path`, e.g. `frontend/apps/Cargo.toml`). Warnings fail CI
-   for the frontend.
+1. For the frontend, run `task frontend:check` and the unit tests of what you
+   changed, such as `task test -- kinds/memory` (`task test` runs them all, in
+   about a minute). For Rust, run `cargo fmt --all` and `cargo check` for each
+   workspace you affected (add `--manifest-path`, e.g.
+   `backend/api/Cargo.toml`). After a change to `shared/rust`, also run
+   `task contract:generate` and `task frontend:client-meta`, and commit what they
+   write.
 2. For visible changes, how to check is the person's choice: trying it in their
    own browser from a local link, Claude running automated tests in Chrome (the
    `frontend-dev` skill covers both), or pushing without checking. Offer, but

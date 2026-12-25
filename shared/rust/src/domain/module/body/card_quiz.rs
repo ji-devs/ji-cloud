@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 /// The body for [`CardQuiz`](crate::domain::module::ModuleKind::CardQuiz) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardQuizModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -14,6 +15,7 @@ pub struct ModuleData {
 
 /// The content for [`CardQuiz`](crate::domain::module::ModuleKind::CardQuiz) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CardQuizContent"))]
 pub struct Content {
     /// The base content for all cards modules
     pub base: BaseContent,
@@ -23,6 +25,8 @@ pub struct Content {
 
 /// Player settings
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "CardQuizPlayerSettings"))]
 pub struct PlayerSettings {
     /// number of choices
     pub n_choices: u8,

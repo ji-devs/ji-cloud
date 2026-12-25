@@ -1,0 +1,27 @@
+@layer host, slotted;
+.popup {
+  width: 424px;
+}
+.searchAndCustom {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 30px;
+  align-items: center;
+  padding: 0 32px;
+}
+.correctMistake {
+  padding-bottom: 16px;
+  margin: 0 32px 24px 32px;
+  border-bottom: solid 1px #d5e4ff;
+  display: flex;
+  column-gap: 24px;
+}
+.host[data-kind="background"] .correctMistake {
+  display: none;
+}
+.lines {
+  grid-column: 1 / -1;
+  max-height: 340px;
+  overflow: auto;
+  padding-bottom: 16px;
+}

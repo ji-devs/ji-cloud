@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "audio": null,
+    "card_content": {
+      "Text": "shalom"
+    }
+  },
+  "direction": "input",
+  "value": {
+    "Text": "shalom"
+  }
+}

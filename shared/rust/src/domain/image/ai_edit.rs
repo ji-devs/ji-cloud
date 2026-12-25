@@ -37,6 +37,7 @@ pub const MAX_SAVE_NAME_CHARS: usize = 255;
 
 /// A session's status.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum ImageAiSessionStatus {
@@ -48,6 +49,7 @@ pub enum ImageAiSessionStatus {
 
 /// An assistant turn's status.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum ImageAiRunStatus {
@@ -71,6 +73,7 @@ impl ImageAiRunStatus {
 
 /// An AI-edit session, with its live variations and every run.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiSession {
     /// The session's ID
     pub id: ImageAiSessionId,
@@ -94,6 +97,7 @@ pub struct ImageAiSession {
 
 /// One image in a session: the Source copy, or a result.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiVariation {
     /// The variation's ID
     pub id: ImageAiVariationId,
@@ -123,6 +127,7 @@ pub struct ImageAiVariation {
 
 /// One assistant turn: what the admin asked, what ran, and what it cost.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiRun {
     /// The run's ID
     pub id: ImageAiRunId,
@@ -158,6 +163,7 @@ pub struct ImageAiRun {
 
 /// One image-service call, as shown under the assistant's reply.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiServiceCall {
     /// The service: "gemini" or "recraft"
     #[serde(default = "recraft")]
@@ -172,6 +178,7 @@ pub struct ImageAiServiceCall {
     /// The prompt or instruction the assistant gave the service, for an operation that takes
     /// one (shown under "Details", not in the chat itself)
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub prompt: Option<String>,
 }
 
@@ -205,6 +212,7 @@ make_path_parts!(ImageAiSessionListPath => "/v1/image/ai-edit/sessions");
 
 /// Query for listing the AI copies of one image.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ImageAiSessionListQuery {
     /// The source image
@@ -213,6 +221,7 @@ pub struct ImageAiSessionListQuery {
 
 /// The AI copies of one image: active sessions, and saved images made from it.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiSessionListResponse {
     /// Active sessions started from the image, newest first
     pub sessions: Vec<ImageAiSessionSummary>,
@@ -222,6 +231,7 @@ pub struct ImageAiSessionListResponse {
 
 /// A session in [`ImageAiSessionListResponse`].
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiSessionSummary {
     /// The session's ID
     pub id: ImageAiSessionId,
@@ -235,6 +245,7 @@ pub struct ImageAiSessionSummary {
 
 /// A saved image in [`ImageAiSessionListResponse`].
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiDerivedImage {
     /// The new image's ID
     pub id: ImageId,
@@ -256,19 +267,23 @@ make_path_parts!(ImageAiMessagePath => "/v1/image/{}/ai-edit/session/{}/message"
 
 /// One message to the assistant.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiMessageRequest {
     /// What the admin wrote
     pub text: String,
     /// The painted area, as a base64 PNG: white (or any opaque paint) marks the area to change
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub mask_png_base64: Option<String>,
     /// The variation to start from; defaults to the session's current variation
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub base_variation_id: Option<ImageAiVariationId>,
 }
 
 /// The finished turn and the session after it.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiMessageResponse {
     /// The turn, whatever its status
     pub run: ImageAiRun,
@@ -280,6 +295,7 @@ make_path_parts!(ImageAiRunGetPath => "/v1/image/{}/ai-edit/session/{}/run/{}" =
 
 /// A run's progress, for polling.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiRunStatusResponse {
     /// Running, done, failed or cancelled
     pub status: ImageAiRunStatus,
@@ -293,6 +309,7 @@ make_path_parts!(ImageAiSetCurrentPath => "/v1/image/{}/ai-edit/session/{}/curre
 
 /// Make a variation current.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiSetCurrentRequest {
     /// The variation
     pub variation_id: ImageAiVariationId,
@@ -304,6 +321,7 @@ make_path_parts!(ImageAiSavePath => "/v1/image/{}/ai-edit/session/{}/save" => Im
 
 /// Save a variation as a new library image (unpublished).
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageAiSaveRequest {
     /// The variation to save (not Source)
     pub variation_id: ImageAiVariationId,

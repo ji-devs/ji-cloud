@@ -1,0 +1,37 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "animation": {
+      "once": true,
+      "tap": true
+    },
+    "audio_filename": "text",
+    "filename": "text",
+    "hide": true,
+    "hide_toggle": "once",
+    "kind": "background",
+    "override_size": [
+      1.5,
+      1.5
+    ],
+    "transform_matrix": [
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5
+    ]
+  }
+}

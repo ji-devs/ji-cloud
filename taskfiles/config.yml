@@ -1,0 +1,98 @@
+# Non-secret literals used by the tasks. Included by the root Taskfile.yml with
+# `flatten: true`, so every task sees these as plain variables.
+#
+# Write these values out only here: the other task files refer to them by name.
+# `task tasks:check` compares the ports with the Rust code that compiles them in. Secrets never go here; they stay in `.env`.
+version: '3'
+
+vars:
+  # Dev ports. The frontend ports are compiled into the API's CORS origins
+  # (backend/ji_core/src/config.rs); the backend port is the local API fallback
+  # in shared/rust/src/config.rs. api:dev and pages:dev both bind it.
+  FRONTEND_PORT_MAIN: '4104'
+  FRONTEND_PORT_IFRAME: '4105'
+  BACKEND_DEV_PORT: '8080'
+  # The developer page of the module editors and players (modules:dev). It answers its own API calls, so no other
+  # service knows this port.
+  MODULES_DEV_PORT: '4107'
+
+  # Directories, relative to the repo root.
+  API_DIR: backend/api
+  PAGES_DIR: backend/pages
+  FASTLY_PURGE_DIR: backend/fastly-purge
+  SCREENSHOT_DIR: backend/screenshot
+  DB_LOCAL_DIR: build-utils/db_local
+  TASK_CHECKS_DIR: build-utils/task-checks
+  FRONTEND_DIR: frontend
+  # The dev server of the page that opens every editor and player on sample data; not part of any build.
+  MODULES_DEV_CONFIG: dev/modules/vite.config.ts
+  # The API contract: TypeScript types, endpoint registry and fixtures generated
+  # from the Rust types by a test of the shared crate (contract:*).
+  CONTRACT_MANIFEST: shared/rust/Cargo.toml
+  CONTRACT_FEATURES: backend,ts
+  CONTRACT_TEST: contract
+  # The same fixtures built without the export feature (contract:check compares them).
+  CONTRACT_FEATURES_PLAIN: backend
+  CONTRACT_TEST_PLAIN: contract_fixtures
+  CONTRACT_GENERATED_DIR: '{{.FRONTEND_DIR}}/src/contract/generated'
+  # Relative to FRONTEND_DIR.
+  CONTRACT_TSCONFIG: src/contract/tsconfig.json
+  # The hand-written frontend-owned wire shapes and their goldens (contract:wire).
+  CONTRACT_WIRE_DIR: src/contract/wire
+  CONTRACT_GUIDE: documentation/docs/frontend/contract.md
+  # The Solid frontend (frontend/src); paths relative to FRONTEND_DIR, except the output.
+  FRONTEND_TSCONFIG: tsconfig.json
+  # Tests, build scripts and the Vite config: the same rules plus Node's types, which product code never gets.
+  FRONTEND_TSCONFIG_NODE: tsconfig.node.json
+  FRONTEND_SOURCE_CHECK: build-utils/check-source.mjs
+  FRONTEND_SOURCE_CHECK_TESTS: build-utils/check-source.test.mjs
+  # The search for files and exports of src/ that nothing uses.
+  FRONTEND_UNUSED_CHECK: build-utils/check-unused.mjs
+  FRONTEND_UNUSED_CHECK_TESTS: build-utils/check-unused.test.mjs
+  FRONTEND_BUNDLE_BUILD: build-utils/build-bundles.mjs
+  # The local servers: of the built bundles, and of a copy of the media folder.
+  FRONTEND_DEV_SERVER: dev/server/server.ts
+  FRONTEND_MEDIA_SERVER: dev/server/media.ts
+  FRONTEND_CLIENT_META: build-utils/gen-client-meta.mjs
+  FRONTEND_CLIENT_META_TESTS: build-utils/gen-client-meta.test.mjs
+  FRONTEND_BUNDLES_DIR: '{{.FRONTEND_DIR}}/dist'
+  DOCS_DIR: documentation
+  DOCS_SITE_DIR: '{{.DOCS_DIR}}/site'
+  DOCS_DEV_URL: http://127.0.0.1:8000/ji-cloud/book/
+
+  # Google Cloud.
+  GCP_PROJECT_RELEASE: ji-cloud
+  GCP_PROJECT_SANDBOX: ji-cloud-developer-sandbox
+  GCP_REGION: europe-west1
+  REGISTRY_HOST: us-east1-docker.pkg.dev
+  REGISTRY_REPO: docker
+  REGISTRY_RELEASE: '{{.REGISTRY_HOST}}/{{.GCP_PROJECT_RELEASE}}/{{.REGISTRY_REPO}}'
+  REGISTRY_SANDBOX: '{{.REGISTRY_HOST}}/{{.GCP_PROJECT_SANDBOX}}/{{.REGISTRY_REPO}}'
+
+  # Each name is both the Docker image name and the Cloud Run service name.
+  PAGES_SERVICE_RELEASE: ji-cloud-pages
+  PAGES_SERVICE_SANDBOX: ji-cloud-pages-sandbox
+  API_SERVICE_RELEASE: ji-cloud-api
+  API_SERVICE_SANDBOX: ji-cloud-api-sandbox
+
+  # Cloud Functions.
+  FUNCTIONS_RUNTIME: nodejs20
+  FN_PURGE_FRONTEND_RELEASE: purgeFrontendRelease
+  FN_PURGE_UPLOADS_RELEASE: purgeUploadsRelease
+  FN_PURGE_MEDIA: purgeMedia
+  FN_PURGE_FRONTEND_SANDBOX: purgeFrontendSandbox
+  FN_PURGE_UPLOADS_SANDBOX: purgeUploadsSandbox
+  FN_SCREENSHOT_SAVE_RELEASE: saveScreenshotRelease
+  FN_SCREENSHOT_SHOW_RELEASE: showScreenshotRelease
+  FN_SCREENSHOT_QUEUE_RELEASE: queueScreenshotRelease
+  FN_SCREENSHOT_SAVE_SANDBOX: saveScreenshotSandbox
+  FN_SCREENSHOT_SHOW_SANDBOX: showScreenshotSandbox
+  FN_SCREENSHOT_QUEUE_SANDBOX: queueScreenshotSandbox
+
+  # Buckets whose uploads trigger the Fastly purge functions. The media bucket
+  # lives in the release project and serves both environments (media.jigzi.org).
+  BUCKET_FRONTEND_RELEASE: ji-cloud-frontend-origin-eu-001
+  BUCKET_UPLOADS_RELEASE: ji-cloud-uploads-origin-eu-001
+  BUCKET_MEDIA: ji-cloud-media-origin-eu-001
+  BUCKET_FRONTEND_SANDBOX: ji-cloud-sandbox-frontend-origin-eu-001
+  BUCKET_UPLOADS_SANDBOX: ji-cloud-sandbox-uploads-origin-eu-001

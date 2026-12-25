@@ -1,0 +1,44 @@
+.popup {
+  border-radius: 12px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  max-width: 620px;
+  width: 80vw;
+}
+.body {
+  padding: 0 24px 24px 24px;
+  display: grid;
+  grid-gap: 30px;
+  grid-template-areas:
+    "name"
+    "description"
+    "image"
+    "submit";
+}
+@media (min-width: 1024px) {
+  .body {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "name        image"
+      "description image"
+      "submit      submit";
+  }
+}
+.close {
+  font-size: 14px;
+}
+.name {
+  grid-area: name;
+}
+.description {
+  grid-area: description;
+  height: 100px;
+}
+.image {
+  grid-area: image;
+  display: grid;
+  height: 188px;
+}
+.submit {
+  grid-area: submit;
+  justify-self: center;
+}

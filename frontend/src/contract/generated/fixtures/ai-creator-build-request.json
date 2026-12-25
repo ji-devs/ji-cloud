@@ -1,0 +1,44 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "brief": {
+      "activities": [
+        "CardQuiz",
+        "Matching",
+        "WordPuzzles"
+      ],
+      "age_band": "7-9",
+      "age_ranges": [
+        "00000000-0000-4000-8000-000000000071"
+      ],
+      "allow_general_knowledge": true,
+      "difficulty": "Hard",
+      "jig_type": "assess_review",
+      "language": "he",
+      "question_count": 20,
+      "source_capacity": 12,
+      "source_ids": [
+        "00000000-0000-4000-8000-000000000501",
+        "00000000-0000-4000-8000-000000000502"
+      ],
+      "sources": [
+        {
+          "kind": "Pdf",
+          "name": "Lesson.pdf",
+          "pages": 4
+        },
+        {
+          "kind": "Link",
+          "name": "example.org",
+          "pages": null
+        }
+      ],
+      "sources_done": true,
+      "theme": "HebrewReading",
+      "topic": "Chanukah"
+    },
+    "jig_id": "00000000-0000-4000-8000-000000000001",
+    "review": true
+  }
+}

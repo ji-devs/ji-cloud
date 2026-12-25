@@ -1,0 +1,86 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: var(--wp-stage-bg, transparent);
+  }
+  .host[data-rtl] {
+    font-family: var(--wp-font, "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif);
+  }
+}
+
+.banner {
+  position: absolute;
+  top: 37rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.timer {
+  position: absolute;
+  top: 44rem;
+  inset-inline-end: 53rem;
+}
+
+.main {
+  position: absolute;
+  top: 200rem;
+  inset-inline-start: 150rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 64rem;
+}
+
+.host[data-game="crossword"] .main {
+  top: 200rem;
+  inset-inline-start: 93rem;
+  gap: 53rem;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 40rem;
+  width: 260rem;
+  padding-top: 53rem;
+}
+
+.host[data-game="crossword"] .aside {
+  position: absolute;
+  width: auto;
+  /* below the grid, which starts 200rem down the stage */
+  inset-inline-start: 300rem;
+  top: 680rem;
+  padding: 0;
+}
+
+.bottomStart {
+  position: absolute;
+  inset-inline-start: 53rem;
+  bottom: 43rem;
+  display: flex;
+  gap: 16rem;
+}
+
+.bottomEnd {
+  position: absolute;
+  inset-inline-end: 53rem;
+  bottom: 43rem;
+  display: flex;
+  gap: 16rem;
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

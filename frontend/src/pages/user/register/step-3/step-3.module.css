@@ -1,0 +1,57 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/register/pages/step3.ts */
+
+@layer slotted {
+    .option {
+        display: block;
+    }
+}
+
+.title,
+.subtitle,
+.filterMessage {
+    margin: 0;
+}
+
+.grid {
+    display: grid;
+    gap: 12px;
+    grid-auto-flow: row;
+}
+
+@media (min-width: 1024px) {
+    .grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.affiliations {
+    grid-column: 1 / -1;
+}
+
+.card {
+    padding: 14px;
+    border-radius: 14px;
+    background-color: #f7f7f7;
+}
+
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+}
+
+.subtitle,
+.filterMessage {
+    font-size: 14px;
+}
+
+.subtitle {
+    font-weight: 500;
+    color: var(--dark-gray-6);
+}
+
+.submit {
+    align-self: flex-start;
+}

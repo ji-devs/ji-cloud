@@ -1,0 +1,27 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: contents;
+  }
+}
+@layer slotted {
+  .host[data-even] > :not([data-slot]) {
+    background-color: #f2f2f2;
+  }
+  .host:hover > :not([data-slot]) {
+    background-color: rgb(233 233 233);
+  }
+  .host > :not([data-slot]) {
+    padding: 5px;
+    font-size: 14px;
+    border: solid 1px #eaebef;
+  }
+  .host > a:not([data-slot]) {
+    cursor: pointer;
+  }
+  .host > a:not([data-slot]):hover {
+    text-decoration: underline;
+    color: var(--dark-blue-5);
+  }
+}

@@ -1,0 +1,254 @@
+// The user bundle's router and the login page behind it, against a stubbed fetch and a stubbed navigation.
+import { render } from "@solidjs/web";
+import { flush } from "solid-js";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { goToUrl } from "../../lib/routes";
+import { UserRouter } from "./router";
+
+const page = vi.hoisted(() => ({ assigned: new Array<string>() }));
+vi.mock("../../lib/auth", async (original) => {
+  const auth = await original<typeof import("../../lib/auth")>();
+  return { ...auth, createBrowserAuthEnv: () => ({ ...auth.createBrowserAuthEnv(), assign: (href: string) => page.assigned.push(href) }) };
+});
+
+interface Sent {
+  readonly path: string;
+  readonly method: string;
+  readonly authorization: string | null;
+  readonly body: string;
+}
+let sent: Sent[] = [];
+let answer: () => Response | Promise<Response> = () => new Response("{}", { status: 500 });
+let dispose: (() => void) | undefined;
+
+beforeEach(() => {
+  sent = [];
+  page.assigned.length = 0;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const { pathname, search } = new URL(request.url);
+    sent.push({ path: `${pathname}${search}`, method: request.method, authorization: request.headers.get("Authorization"), body: await request.text() });
+    return answer();
+  });
+});
+afterEach(() => {
+  dispose?.();
+  dispose = undefined;
+  flush();
+  document.body.innerHTML = "";
+  localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const json = (status: number, body: unknown) => () => new Response(JSON.stringify(body), { status });
+
+function open(url: string): void {
+  goToUrl(url);
+  flush();
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  dispose = render(() => <UserRouter />, root);
+  flush();
+}
+
+function find<T extends Element = HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (element === null) throw new Error(`no ${selector}`);
+  return element;
+}
+
+function byText(text: string, selector = "button"): HTMLElement {
+  const element = [...document.querySelectorAll<HTMLElement>(selector)].find((e) => e.textContent.trim() === text);
+  if (element === undefined) throw new Error(`no ${selector} "${text}"`);
+  return element;
+}
+
+function type(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true }));
+  flush();
+}
+
+const email = () => find<HTMLInputElement>('[data-testid="login.email"]');
+const password = () => find<HTMLInputElement>('[data-testid="login.password"]');
+const submit = () => {
+  find('[data-testid="login.submit"]').click();
+  flush();
+};
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  flush();
+}
+const pageText = () => document.body.textContent;
+
+it("signs in with basic auth, saves the token and goes to the redirect", async () => {
+  answer = json(200, { login: { csrf: "token-1" } });
+  open("/user/login?redirect=%2Fasset%2Fedit%2Fjig-gallery");
+  type(email(), " user@example.org ");
+  type(password(), "secret");
+  submit();
+  await settle();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.path).toBe("/v1/session");
+  expect(sent[0]?.method).toBe("POST");
+  expect(sent[0]?.authorization).toBe(`Basic ${btoa("user@example.org:secret")}`);
+  expect(localStorage.getItem("X-CSRF")).toContain("token-1");
+  expect(page.assigned).toEqual([`${window.location.origin}/asset/edit/jig-gallery`]);
+});
+
+it("shows the email's error only after a submit, and then follows the input; nothing is sent", async () => {
+  open("/user/login");
+  type(email(), "user");
+  expect(pageText()).not.toContain("Invalid email");
+  submit();
+  await settle();
+  expect(pageText()).toContain("Invalid email");
+  type(email(), "user@example.org");
+  expect(pageText()).not.toContain("Invalid email");
+  expect(sent).toHaveLength(0);
+});
+
+it("sends an empty password", async () => {
+  open("/user/login");
+  type(email(), "user@example.org");
+  submit();
+  await settle();
+  expect(sent[0]?.authorization).toBe(`Basic ${btoa("user@example.org:")}`);
+});
+
+it("marks both fields after any failure; only the email's error goes away on input", async () => {
+  answer = json(500, {});
+  open("/user/login");
+  type(email(), "user@example.org");
+  submit();
+  await settle();
+  const message = "Invalid email or password combination";
+  expect(pageText().split(message)).toHaveLength(3);
+  type(email(), "other@example.org");
+  type(password(), "x");
+  expect(pageText().split(message)).toHaveLength(2);
+  expect(page.assigned).toEqual([]);
+});
+
+it("continues an unfinished registration in place", async () => {
+  answer = json(200, { register: { csrf: "token-2", needs_email_verification: true } });
+  open("/user/login");
+  type(email(), "user@example.org");
+  submit();
+  // The registration pages belong to a later slice: the router crashes there.
+  await settle();
+  expect(localStorage.getItem("X-CSRF")).toContain("token-2");
+  expect(window.location.pathname).toContain("continue-registration");
+  expect(page.assigned).toEqual([]);
+});
+
+it("asks for Google's URL and goes there; a failure leaves the page", async () => {
+  answer = json(200, { url: "https://accounts.example/o" });
+  open("/user/login");
+  byText("Log in with Google", '[data-component="ButtonGoogle"]').click();
+  await settle();
+  expect(sent[0]?.path).toBe("/v1/session/oauth/url/google/login");
+  expect(page.assigned).toEqual(["https://accounts.example/o"]);
+  answer = json(500, {});
+  byText("Log in with Google", '[data-component="ButtonGoogle"]').click();
+  await settle();
+  expect(page.assigned).toHaveLength(1);
+});
+
+it("shows the alert only for basic_tried_oauth", () => {
+  open("/user/login?basic_tried_oauth=true");
+  expect(find('[data-slot="alert"]').textContent).toContain("try logging in with a password");
+  dispose?.();
+  document.body.innerHTML = "";
+  open("/user/no-auth");
+  expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+  expect(email()).toBeTruthy();
+});
+
+it("has no form around the fields, so Enter submits nothing", () => {
+  open("/user/login");
+  expect(email().form).toBeNull();
+  expect(password().form).toBeNull();
+});
+
+it("mounts the page again on every URL change", () => {
+  open("/user/login");
+  type(email(), "user@example.org");
+  const before = email();
+  goToUrl("/user/login?redirect=x");
+  flush();
+  expect(email()).not.toBe(before);
+  expect(email().value).toBe("");
+});
+
+it("renders nothing for a URL that is no user route", () => {
+  open("/user/nothing-here");
+  expect(find("main").querySelector('[data-component="UserLogin"]')).toBeNull();
+});
+
+it("sends the reset email, says so, and is empty again when reopened", async () => {
+  answer = () => new Response(null, { status: 204 });
+  open("/user/login");
+  byText("Forgot your password?").click();
+  flush();
+  await settle();
+  const field = () => find<HTMLInputElement>('form input[name="email"]');
+  const send = () => byText("Reset password");
+  expect(send().hasAttribute("disabled")).toBe(true);
+  type(field(), "user@example.org");
+  expect(send().hasAttribute("disabled")).toBe(false);
+  send().click();
+  await settle();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.body).toBe(JSON.stringify({ email: "user@example.org" }));
+  expect(pageText()).toContain("Check your inbox");
+  byText("Dismiss").click();
+  flush();
+  expect(pageText()).not.toContain("Check your inbox");
+  byText("Forgot your password?").click();
+  flush();
+  await settle();
+  expect(field().value).toBe("");
+});
+
+it("starts an empty reset dialog when the button is pressed while one is open, also after a sent email", async () => {
+  answer = () => new Response(null, { status: 204 });
+  open("/user/login");
+  const press = async (): Promise<void> => {
+    byText("Forgot your password?").click();
+    flush();
+    await settle();
+  };
+  await press();
+  const field = () => find<HTMLInputElement>('form input[name="email"]');
+  const first = field();
+  type(first, "user@example.org");
+  await press();
+  expect(first.isConnected).toBe(false);
+  expect(document.querySelectorAll('[data-component="PopupBody"]')).toHaveLength(1);
+  expect(field().value).toBe("");
+  expect(byText("Reset password").hasAttribute("disabled")).toBe(true);
+  type(field(), "user@example.org");
+  byText("Reset password").click();
+  await settle();
+  expect(pageText()).toContain("Check your inbox");
+  await press();
+  expect(pageText()).not.toContain("Check your inbox");
+  expect(field().value).toBe("");
+});
+
+it("submits the reset form with Enter without the button's check", async () => {
+  answer = () => new Response(null, { status: 204 });
+  open("/user/login");
+  byText("Forgot your password?").click();
+  flush();
+  await settle();
+  const form = find("form");
+  const event = new SubmitEvent("submit", { bubbles: true, cancelable: true });
+  form.dispatchEvent(event);
+  await settle();
+  expect(event.defaultPrevented).toBe(true);
+  expect(sent[0]?.body).toBe(JSON.stringify({ email: "" }));
+});

@@ -1,0 +1,8 @@
+.contents {
+  display: contents;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}

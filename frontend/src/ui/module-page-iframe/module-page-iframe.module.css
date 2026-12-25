@@ -1,0 +1,53 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  z-index: 1000;
+}
+
+.outer {
+  width: 100%;
+  height: 100%;
+}
+
+.content {
+  background-color: white;
+  position: relative;
+  max-height: 100%;
+  /* A max-width of 100% here breaks the sizing on iOS in landscape (elements/src/core/module-page/iframe.ts:43). */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  display: grid;
+}
+
+.host[data-legacy] .content {
+  aspect-ratio: 4 / 3;
+}
+
+.main {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hidden {
+  display: none;
+}

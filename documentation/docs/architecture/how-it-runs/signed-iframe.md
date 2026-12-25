@@ -17,7 +17,7 @@ Related: [Auth](auth.md) · [JIG codes and student play](../product/jig-codes.md
     **Draft previews** skip the API: the editor builds the draft URL itself, and the owner passes step 6 through their auth cookie.
 
 !!! note "Embedding guard"
-    a JIG framed by another site is refused unless it's marked embeddable; `/module/…` pages for JIGs only load in a same-host iframe.
+    a JIG framed by another site is refused unless it's marked embeddable; a `/module/…` page of a JIG is refused in any other site's iframe.
 
 !!! note "Inside the iframe"
     **Inside the iframe**, the player talks back to the popup with `postMessage`: `Close` and `CloseButtonShown`.
@@ -34,9 +34,9 @@ Related: [Auth](auth.md) · [JIG codes and student play](../product/jig-codes.md
 - [`backend/api/src/share_url.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/share_url.rs)
 - [`backend/pages/src/templates/spa.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/pages/src/templates/spa.rs) (`asset_template`, `can_view_unsigned_play_url`, `is_iframe`, `has_same_host_referrer`)
 - [`backend/pages/src/db.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/pages/src/db.rs)
-- [`frontend/apps/crates/components/src/player_popup/state.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/player_popup/state.rs)
-- [`frontend/apps/crates/components/src/player_popup/dom.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/apps/crates/components/src/player_popup/dom.rs)
+- [`frontend/src/ui/player-popup/player-popup.tsx`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/ui/player-popup/player-popup.tsx)
+- [`frontend/src/ui/player-popup/signed-url.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/ui/player-popup/signed-url.ts)
 - [`backend/api/migrations/20261014090000_add_asset_requires_signature.sql`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/migrations/20261014090000_add_asset_requires_signature.sql)
 - [`.github/workflows/backend-pages.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/.github/workflows/backend-pages.yml) (watches `backend/ji_core/**`, so URL-signing changes redeploy pages)
 
-*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*
+*Checked against the code on 2026-12-25.*

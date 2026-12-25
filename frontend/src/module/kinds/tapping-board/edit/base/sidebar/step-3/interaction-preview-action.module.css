@@ -1,0 +1,34 @@
+.button {
+  height: 40px;
+  border: 0;
+  box-sizing: border-box;
+  background-color: var(--dark-blue-3);
+  color: #fff;
+  padding: 0 24px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  column-gap: 12px;
+  font-family: Poppins;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 100ms;
+}
+
+.button:not(:disabled) {
+  filter: opacity(85%);
+}
+
+.button:not(:disabled):hover {
+  filter: opacity(100%);
+}
+
+.button:disabled {
+  background-color: var(--light-gray-4);
+}
+
+.icon {
+  display: inline-block;
+  height: 18px;
+}

@@ -1,0 +1,26 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    margin: 10px 10px;
+  }
+  .host[data-mode="published"]::before {
+    background-color: #6eca90;
+    content: "";
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .host[data-mode="saved"]::before {
+    background-color: #e36486;
+    content: "";
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+}

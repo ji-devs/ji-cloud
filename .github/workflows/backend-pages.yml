@@ -72,7 +72,12 @@ jobs:
         with:
           toolchain: nightly
 
-      - uses: davidB/rust-cargo-make@main
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: build and deploy
-        run: cargo make ${{ env.ENVIRONMENT }}-pages
+        run: task deploy:${{ env.ENVIRONMENT }}-pages
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}

@@ -1,0 +1,48 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.icon {
+  font-family: "Font Awesome 6 Pro";
+  -webkit-font-smoothing: antialiased;
+  display: var(--fa-display, inline-block);
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+}
+.icon::before {
+  content: var(--glyph);
+}
+.host[data-icon^="fa-duotone"] .icon::after {
+  content: var(--glyph-secondary);
+}
+.host[data-icon^="fa-solid"] .icon {
+  font-weight: 900;
+}
+.host[data-icon^="fa-regular"] .icon {
+  font-weight: 400;
+}
+.host[data-icon^="fa-light"] .icon {
+  font-weight: 300;
+}
+.host[data-icon^="fa-thin"] .icon {
+  font-weight: 100;
+}
+.host[data-icon^="fa-duotone"] .icon {
+  position: relative;
+  font-family: "Font Awesome 6 Duotone";
+  font-weight: 900;
+}
+.host[data-icon^="fa-duotone"] .icon::before {
+  position: absolute;
+  color: var(--fa-primary-color, inherit);
+  opacity: var(--fa-primary-opacity, 1);
+}
+.host[data-icon^="fa-duotone"] .icon::after {
+  opacity: var(--fa-secondary-opacity, 0.4);
+}

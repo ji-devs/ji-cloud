@@ -1,0 +1,181 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    row-gap: 48px;
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 5px 40px;
+  }
+  @media (min-width: 1024px) {
+    .host {
+      padding: 5px 60px;
+    }
+  }
+  .host[data-kind="resource"] {
+    background-color: var(--green-2);
+  }
+  .host[data-strip] {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  @media (max-width: 768px) {
+    .host[data-mobile-row] {
+      min-width: 0;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 5px 0;
+      row-gap: calc(8px * var(--mobile-result-scale));
+      --mobile-result-width: min(248px, 76vw);
+      --mobile-result-height: 260px;
+      --mobile-result-scale: 0.75;
+    }
+  }
+}
+
+@layer slotted {
+  .results > [data-slot] {
+    margin: 0 auto;
+  }
+  .loadMore > [data-slot="load-more"] {
+    margin-bottom: 40px;
+  }
+  .results > [data-slot="pagination"] {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .host[data-mobile-row] .results > [data-slot] {
+      scroll-snap-align: start;
+    }
+    .host[data-mobile-row] .results > [data-component="HomeSearchResult"] {
+      zoom: var(--mobile-result-scale);
+    }
+    .host[data-mobile-row] .results > [data-slot="pagination"] {
+      display: grid;
+      place-content: center;
+      place-items: center;
+      gap: 8px;
+      cursor: pointer;
+      scroll-snap-align: end;
+      box-sizing: border-box;
+      width: calc(var(--mobile-result-width) * var(--mobile-result-scale));
+      height: calc(var(--mobile-result-height) * var(--mobile-result-scale));
+      padding: 0;
+      border: 2px dashed var(--light-gray-2);
+      border-radius: 15px;
+      background: transparent;
+      font: inherit;
+      color: var(--dark-blue-4);
+    }
+    .host[data-mobile-row] .results > [data-slot="pagination"]:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.topLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.leftSide {
+  display: flex;
+  position: relative;
+}
+.image {
+  position: absolute;
+  right: 100%;
+  height: 45px;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--dark-blue-4);
+}
+.resultsCount {
+  font-size: 0.6em;
+  font-weight: 500;
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 280px);
+  justify-content: space-evenly;
+  row-gap: 60px;
+  column-gap: 30px;
+}
+.host[data-dense] .results {
+  grid-template-columns: repeat(auto-fill, 216px);
+}
+.loadMore {
+  display: grid;
+  place-content: center;
+}
+.host[data-strip] .results {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 120px 24px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.host[data-strip] .results:hover {
+  scrollbar-color: var(--light-gray-1) transparent;
+}
+.returnToStart {
+  display: none;
+}
+@media (max-width: 768px) {
+  .host[data-mobile-row] .topLine {
+    padding-inline: 16px;
+  }
+  .host[data-mobile-row] .leftSide {
+    align-items: center;
+    gap: 6px;
+  }
+  .host[data-mobile-row] .image {
+    position: static;
+  }
+  .host[data-mobile-row] .returnToStart {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dark-blue-4);
+    font-size: 20px;
+    cursor: pointer;
+    transition:
+      opacity 180ms ease,
+      visibility 180ms;
+  }
+  .host[data-mobile-row] .returnToStart:disabled {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .host[data-mobile-row] .results {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: start;
+    gap: 12px;
+    overflow-x: auto;
+    padding: calc(64px * var(--mobile-result-scale)) 16px 12px;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x proximity;
+    scrollbar-color: var(--light-gray-1) transparent;
+  }
+  .host[data-strip] .results {
+    padding-top: 100px;
+  }
+  .host[data-mobile-row] .loadMore {
+    display: none;
+  }
+}

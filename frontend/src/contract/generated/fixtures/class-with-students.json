@@ -1,0 +1,29 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "ageRange": "upToSix",
+    "archivedAt": null,
+    "code": 4518,
+    "createdAt": "2024-05-01T12:30:00Z",
+    "id": "00000000-0000-4000-8000-000000000c1a",
+    "modules": [
+      "Matching",
+      "Memory",
+      "Poster",
+      "TappingBoard",
+      "Tracing"
+    ],
+    "name": "Kita Alef",
+    "studentCount": 1,
+    "students": [
+      {
+        "cardToken": "card-token",
+        "character": 2,
+        "id": "00000000-0000-4000-8000-00000000005d",
+        "name": "Noa Barzilay",
+        "password": "0417"
+      }
+    ]
+  }
+}

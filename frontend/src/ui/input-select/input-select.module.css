@@ -1,0 +1,44 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    --background-color: #fff;
+  }
+  .host[data-open] {
+    box-shadow: 0 4px 4px 0 rgba(0, 0, 0, 0.16);
+  }
+}
+
+.baseSelect {
+  display: block;
+}
+.anchoredOverlay {
+  display: block;
+}
+.overlay {
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 4px 4px 0 rgba(0, 0, 0, 0.16);
+  background-color: white;
+  padding-bottom: 8px;
+}
+.wrapper {
+  --background-color: inherit;
+}
+.labelPlaceholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.value {
+  color: var(--dark-gray-6);
+}
+.placeholder {
+  color: var(--light-gray-4);
+}
+.icon {
+  transition: transform 0.3s;
+}
+.host[data-open] .icon {
+  transform: rotate(180deg);
+}

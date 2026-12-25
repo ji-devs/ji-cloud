@@ -1,0 +1,51 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --closed-height: 38px;
+    display: grid;
+    grid-template-columns: 1fr min-content;
+    align-items: start;
+    height: var(--closed-height);
+    overflow: hidden;
+  }
+  .host[data-open] {
+    height: unset;
+  }
+}
+
+@layer slotted {
+  .content > [data-slot="title"] {
+    line-height: var(--closed-height);
+    margin: 0;
+  }
+  .content > [data-slot="text"] {
+    margin: 0;
+  }
+  .content > [data-slot="items"] {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 7px;
+  }
+}
+
+.content {
+  display: grid;
+  row-gap: 7px;
+}
+.button {
+  height: var(--closed-height);
+  display: inline-grid;
+  place-content: center;
+}
+.collapseIcon {
+  display: inline-block;
+  font-size: 14px;
+  text-align: center;
+  transform: rotate(0deg);
+  transition: transform 0.3s;
+  width: 14px;
+}
+.host[data-open] .collapseIcon {
+  transform: rotate(90deg);
+}

@@ -1,0 +1,92 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --overlay-z-index: 300;
+  }
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100vw;
+  height: 100dvh;
+  opacity: 0.8;
+  background-color: var(--light-blue-3);
+  z-index: var(--overlay-z-index);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+}
+.section {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--overlay-z-index);
+
+  width: 419px;
+  min-height: 276px;
+  border-radius: 16px;
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+  background-color: var(--white);
+  opacity: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.close {
+  align-self: flex-end;
+  margin: 0.5em 0.5em 0 0;
+}
+
+.contents {
+  display: flex;
+  flex-direction: column;
+  /*
+   * Legacy behavior: elements/src/core/modals/confirm.ts:60 (PB-Q-_shared-chrome-58): a stray semicolon ends the
+   * padding after two values, so there is none at the bottom.
+   */
+  padding: 0 32px;
+  flex: 1;
+}
+.warning {
+  color: var(--dark-red-2);
+}
+
+.divider {
+  width: 354px;
+  height: 0;
+  border: solid 1px #d5e4ff;
+  margin-top: 16px;
+  margin-bottom: 24px;
+}
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: -0.32px;
+  text-align: left;
+}
+.content {
+  font-size: 16px;
+  font-weight: normal;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--dark-gray-6);
+  flex: 1;
+}
+.options {
+  margin: 2em 0 1em 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

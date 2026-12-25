@@ -17,11 +17,11 @@ Most things exist once per environment: Cloud Run services get a `-sandbox` suff
 | Static files | Cloud Storage buckets behind [Fastly](fastly.md) | |
 | Secrets | Secret Manager, see [.env](../getting-started/env.md) | |
 
-Cloud Run and Cloud Functions run in `europe-west1`. Docker images go to Artifact Registry at `us-east1-docker.pkg.dev/<project>/docker/`. Deploy commands are the `release-*` and `sandbox-*` tasks in the root `Makefile.toml`; see [CI/CD](ci-cd.md).
+Cloud Run and Cloud Functions run in `europe-west1`. Docker images go to Artifact Registry at `us-east1-docker.pkg.dev/<project>/docker/`. Deploy commands are the `deploy:release-*` and `deploy:sandbox-*` tasks in `taskfiles/deploy.yml`; see [CI/CD](ci-cd.md).
 
 ## Buckets
 
-Names are in `frontend/config/constants.js` and `shared/rust/src/config.rs`:
+Names are in `taskfiles/config.yml`, `shared/rust/src/config.rs` and `frontend/build-utils/cors.mjs`:
 
 | Bucket | Served at |
 |---|---|
@@ -35,7 +35,7 @@ Names are in `frontend/config/constants.js` and `shared/rust/src/config.rs`:
 Cloud Scheduler calls these API endpoints (`backend/api/src/http/endpoints/scheduler.rs`). They only accept requests with the `Google-Cloud-Scheduler` user agent and a Google OIDC token:
 
 - `POST /v1/scheduler/update-algolia`: sync changed rows to Algolia
-- `POST /v1/scheduler/media-clean`: delete uploads that were never processed
+- `POST /v1/scheduler/media-clean`: delete uploads that were never processed, and students' files that no JIG uses
 - `POST /v1/scheduler/translate-descriptions`: translate asset descriptions with Google Translate
 - `POST /v1/scheduler/expired-emails-clean`: delete user accounts whose email-verification link expired before they verified
 

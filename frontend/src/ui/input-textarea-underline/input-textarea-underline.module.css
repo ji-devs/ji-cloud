@@ -1,0 +1,31 @@
+.wrapper {
+  margin-bottom: 16px;
+}
+.label {
+  padding-left: 8px;
+}
+.text {
+  color: #5590fc;
+}
+.textareaWrapper {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.textarea {
+  resize: none;
+  border-bottom: solid 1px #e5e7ef;
+  width: 100%;
+  outline: none;
+  background: transparent;
+  appearance: none;
+  border-right: none;
+  border-top: none;
+  border-left: none;
+  padding-left: 8px;
+  font-family: Poppins;
+  font-size: 16px;
+}
+.textarea::placeholder {
+  color: #a1a8ad;
+}

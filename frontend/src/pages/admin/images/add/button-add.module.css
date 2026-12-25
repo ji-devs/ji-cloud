@@ -1,0 +1,17 @@
+.box {
+  width: 288px;
+  height: 216px;
+  border-radius: 4px;
+  background-color: #e6f0ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.innerDash {
+  width: 256px;
+  height: 184px;
+  border: dashed 3px #5590fc;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}

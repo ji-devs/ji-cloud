@@ -40,6 +40,7 @@ pub const DEFAULT_PASSING_SCORE: u8 = 70;
 
 /// The body for [`Tracing`](crate::domain::module::ModuleKind::Tracing) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TracingModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -130,6 +131,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The content of a tracing activity.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TracingContent"))]
 pub struct Content {
     /// The design group: theme, backgrounds, stickers, instructions
     pub base: BaseContent,
@@ -165,6 +167,7 @@ impl Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TracingEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -175,6 +178,7 @@ pub struct EditorState {
 
 /// Where the activity's items come from.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ItemSource {
     /// One of the built-in sets
     BuiltIn {
@@ -205,6 +209,7 @@ impl Default for ItemSource {
 
 /// The built-in sets.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum BuiltInSet {
     /// English letters (upper and lower case)
     English,
@@ -227,6 +232,7 @@ impl BuiltInSet {
 
 /// Letter case.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum LetterCase {
@@ -239,6 +245,7 @@ pub enum LetterCase {
 
 /// How the teacher chose the items.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Selection {
     /// A single item
     #[default]
@@ -256,6 +263,7 @@ pub enum Selection {
 
 /// One thing to trace.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TraceItem {
     /// Stable id, used for reporting
     pub id: Uuid,
@@ -295,6 +303,7 @@ fn default_lane_width() -> f32 {
 /// One stroke: SVG path data, one subpath, commands M L C Q only, in the 1000×1000 box with
 /// y down. The direction to trace is the path's direction.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Stroke {
     /// The path data
     pub path: String,
@@ -309,6 +318,7 @@ impl Stroke {
 
 /// What is shown under the lanes.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Guide {
     /// A picture (teacher uploads, letter pictures)
     Image(Image),
@@ -318,6 +328,7 @@ pub enum Guide {
 
 /// Play settings.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TracingPlaySettings"))]
 #[serde(default)]
 pub struct PlaySettings {
     /// 0–100
@@ -355,6 +366,7 @@ impl Default for PlaySettings {
 
 /// How strict scoring is about staying inside the lines.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Default, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Strictness {
     /// Half a lane width past the edge still counts
     Gentle,
@@ -367,6 +379,7 @@ pub enum Strictness {
 
 /// How many finished tries a student gets per item.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Attempts {
     /// No limit
     #[default]
@@ -387,6 +400,7 @@ impl Attempts {
 
 /// What happens when a student starts a stroke that is not the next one.
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum OutOfOrder {
     /// Remove the stroke and show where to start
     #[default]
@@ -397,6 +411,7 @@ pub enum OutOfOrder {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TracingStep"))]
 pub enum Step {
     /// Design
     #[default]

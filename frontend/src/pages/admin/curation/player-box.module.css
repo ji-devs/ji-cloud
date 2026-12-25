@@ -1,0 +1,16 @@
+.player {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  width: 200px;
+  align-items: center;
+  justify-items: center;
+}
+.inPlayer {
+  grid-column: 1;
+  grid-row: 1;
+}
+.playButton {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 50px;
+}

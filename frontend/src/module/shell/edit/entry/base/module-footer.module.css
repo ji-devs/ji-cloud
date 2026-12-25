@@ -1,0 +1,12 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.unslotted {
+  display: none;
+}

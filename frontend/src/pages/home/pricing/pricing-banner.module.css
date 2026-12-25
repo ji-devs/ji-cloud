@@ -1,0 +1,43 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    background-color: var(--light-blue-6);
+    display: grid;
+    padding: 0 20px;
+  }
+}
+
+@layer slotted {
+  .tabs > [data-slot="tab"] {
+    font-size: 18px;
+    font-weight: 600;
+    display: grid;
+    place-content: center;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    cursor: pointer;
+    background-color: var(--main-blue);
+    color: var(--light-blue-3);
+    border: 0;
+  }
+  .tabs > [data-slot="tab"][data-active] {
+    background-color: #ffffff;
+    color: var(--main-blue);
+  }
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--main-yellow);
+  margin: 24px 0;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(160px, 300px));
+  justify-content: center;
+  text-align: center;
+  height: 40px;
+}

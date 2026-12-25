@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "circle.BrowseMembers",
+  "query": "admin=true",
+  "type": "BrowseMembersQuery",
+  "value": {
+    "admin": true
+  }
+}

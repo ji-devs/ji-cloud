@@ -1,0 +1,38 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/email/pages/email-send.ts, elements/src/entry/user/_common/footer/contact.ts */
+
+@layer slotted {
+    .send {
+        color: var(--dark-gray-5);
+        margin: 0;
+        font-size: 14px;
+    }
+}
+
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+    /* needed for long email addresses on mobile */
+    word-wrap: break-word;
+    max-width: 90vw;
+}
+
+.subtitle {
+    font-size: 18px;
+    font-weight: 300;
+    text-align: left;
+    color: #4a4a4a;
+    margin-bottom: 30px;
+}
+
+.contact {
+    position: absolute;
+    bottom: 20px;
+}
+
+.contactText {
+    color: var(--dark-gray-5);
+    font-size: 14px;
+}

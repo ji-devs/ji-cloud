@@ -1,0 +1,41 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --card-size: 130px;
+    --border-size: 1px;
+    --theme-border-color-light: var(--theme-blank-cards-border-color-light-hsl);
+
+    justify-self: left;
+  }
+}
+
+.tile {
+  width: var(--card-size);
+  height: var(--card-size);
+  cursor: pointer;
+  transition: background 0.35s;
+  border-style: solid;
+  border-radius: 16px;
+  border-width: var(--border-size);
+  border-color: hsl(var(--theme-border-color-light));
+  background-color: var(--light-blue-2);
+  margin: 2px;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+}
+.tile:hover {
+  background-color: var(--light-blue-3);
+}
+.tile:focus {
+  outline: 3px hsl(var(--theme-border-color-light)) solid;
+}
+.image {
+  margin: auto;
+}
+.front {
+  display: grid;
+  height: 100%;
+  width: 100%;
+}

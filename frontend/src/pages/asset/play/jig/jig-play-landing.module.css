@@ -1,0 +1,201 @@
+@layer host, slotted;
+
+/*
+  z-index layers: 1 iframe, 2 pause overlay, 3 controls, 4 dialog
+*/
+@layer host {
+  .host {
+    display: block;
+    height: 100dvh;
+    width: 100vw;
+    --bottom-bar-height: 38px;
+  }
+  @media (min-width: 1024px) {
+    .host {
+      --bottom-bar-height: 100px;
+    }
+  }
+  /* The Legacy player does not cover the whole height of the page. */
+  .host[data-islegacy] {
+    background-color: #e6f0ff;
+  }
+}
+
+@layer slotted {
+  .main > [data-slot="iframe"],
+  .main > [data-component="DialogOverlay"] {
+    grid-column: 1;
+    grid-row: 1;
+    height: 100%;
+    width: 100%;
+    border: 0;
+  }
+  .main > [data-slot="iframe"] {
+    z-index: 1;
+  }
+  .host[data-islegacy] > .main > [data-slot="iframe"] {
+    height: calc(100% - var(--bottom-bar-height));
+  }
+  .main > [data-slot="message"] {
+    position: fixed;
+    height: 100dvh;
+    width: 100vw;
+    display: grid;
+    place-content: center;
+    background-color: #ffffff;
+  }
+  .sidebar > *,
+  .indicators > *,
+  .moduleAssist > *,
+  .back > *,
+  .progress > *,
+  .forward > *,
+  .bottomRight > :not(.menuButton) {
+    pointer-events: all;
+  }
+  .moduleAssist > [data-slot="module-assist"] {
+    width: 30px;
+    height: 30px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    place-content: center;
+  }
+  @media (max-width: 1023px) {
+    .bottomRight > :not(.menuButton) {
+      rotate: -90deg;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .host[data-menuopen] .bottomRight > :not(.menuButton) {
+      opacity: 1;
+      pointer-events: all;
+    }
+  }
+  .main > [data-component="DialogOverlay"] {
+    background-color: #00000080;
+    z-index: 4;
+  }
+}
+
+.main {
+  display: grid;
+  height: 100%;
+  width: 100%;
+}
+.controls,
+.pausedBackdrop {
+  grid-column: 1;
+  grid-row: 1;
+  height: 100%;
+  width: 100%;
+  border: 0;
+}
+.controls {
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: 0px 1fr auto;
+  grid-template-rows: auto 1fr var(--bottom-bar-height);
+}
+.menuButton {
+  pointer-events: all;
+}
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  z-index: 3;
+}
+.topBar {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 28px;
+}
+.logo {
+  height: 14px;
+}
+@media (min-width: 1024px) {
+  .logo {
+    height: 28px;
+  }
+}
+.host[data-iniframe] .moduleAssist {
+  margin-right: 31px;
+  margin-top: -12px;
+}
+@media (min-width: 1024px) {
+  .host[data-iniframe] .moduleAssist {
+    margin-top: 0;
+  }
+}
+.indicators {
+  grid-column: 3;
+  grid-row: 2;
+  display: grid;
+  grid-gap: 16px;
+  justify-items: end;
+  align-content: start;
+}
+@media (min-width: 1024px) {
+  .indicators {
+    padding-top: 74px;
+  }
+}
+.bottomBar {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-gap: 16px;
+  grid-template-columns: 62px minmax(100px, 500px) 62px;
+  padding: 0 50px;
+}
+@media (min-width: 1024px) {
+  .bottomBar {
+    padding: 0 220px;
+  }
+}
+.host[data-rtl] .bottomBar {
+  transform: scale(-1, 1);
+}
+.back {
+  justify-self: end;
+}
+.bottomRight {
+  grid-row: 3;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 1023px) {
+  .bottomRight {
+    margin-right: 16px;
+    column-gap: 8px;
+    rotate: 180deg;
+    /* 15px is the centre of the button. */
+    transform-origin: calc(100% - 15px) center;
+    align-self: center;
+    transition: rotate 0.2s, opacity 0.2s;
+  }
+  .host[data-menuopen] .bottomRight {
+    rotate: 90deg;
+  }
+}
+@media (min-width: 1024px) {
+  .bottomRight {
+    margin-right: 32px;
+    column-gap: 16px;
+  }
+  .menuButton {
+    display: none;
+  }
+}
+.host[data-paused] .pausedBackdrop {
+  z-index: 2;
+}

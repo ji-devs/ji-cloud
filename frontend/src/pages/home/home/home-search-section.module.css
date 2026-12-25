@@ -1,0 +1,95 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --padding: 88px;
+    display: block;
+    background-color: var(--light-blue-6);
+    padding: var(--padding) 0;
+  }
+  .host[data-mode="results"] {
+    padding: calc(var(--padding) / 2) 0;
+  }
+}
+
+@layer slotted {
+  .center3 > [data-slot="search-bar"] {
+    overflow: hidden;
+  }
+  .host[data-mode="results"] .center3 > [data-slot="ai-creator"] {
+    display: none;
+  }
+}
+
+/* The bar of ui/asset-search-bar, over its :focus-within (search-focus.ts). */
+.host[data-focus-lost] .center3 > [data-slot="search-bar"] > span > div {
+  border-color: #ffffff;
+}
+
+.widthHolder {
+  max-width: 1800px;
+  padding: 0 20px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto;
+  justify-content: center;
+  align-items: center;
+}
+.host[data-mode="results"] .widthHolder {
+  justify-content: space-between;
+}
+.center1 {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.center2 {
+  transition: width 0.3s;
+}
+.center3 {
+  margin: 0 auto;
+  display: grid;
+  row-gap: 15px;
+}
+.jigzi {
+  display: grid;
+  place-content: center;
+  max-height: 64px;
+}
+.title {
+  margin: 0;
+  font-size: 50px;
+  font-weight: 900;
+  color: #fff;
+  text-align: center;
+}
+.creation {
+  color: var(--green-4);
+}
+.subtitle {
+  color: var(--dark-gray-6);
+  font-size: 26px;
+  font-weight: 300;
+  text-align: center;
+  margin: 0;
+}
+.resultsCount {
+  font-weight: bold;
+}
+.help {
+  grid-column: 2;
+  grid-row: 1;
+}
+@media (max-width: 1000px) {
+  .host[data-mode="results"] .widthHolder {
+    justify-content: center;
+  }
+  .jigzi {
+    height: 40px;
+  }
+  .title {
+    font-size: 28px;
+  }
+  .subtitle {
+    font-size: 18px;
+  }
+}

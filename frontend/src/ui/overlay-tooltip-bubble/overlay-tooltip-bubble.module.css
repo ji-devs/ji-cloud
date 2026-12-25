@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+  }
+}
+
+.body {
+  display: inline-block;
+  font-size: 30rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--white);
+}
+.article {
+  display: flex;
+  gap: 16px;
+}

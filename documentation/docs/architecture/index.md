@@ -5,9 +5,9 @@ hide:
 
 # Architecture
 
-Rust/WASM single-page apps get their HTML shell from the pages server, load their code and media from storage buckets behind Fastly, and talk to one Rust API that owns Postgres and the outside services. A shared Rust crate defines the API contract for both sides; Node cloud functions render thumbnails and purge the CDN. Sandbox and release are separate, identical stacks in two Google Cloud projects.
+Single-page apps in TypeScript (SolidJS) get their HTML shell from the pages server, load their code and media from storage buckets behind Fastly, and talk to one Rust API that owns Postgres and the outside services. A shared Rust crate defines the API contract; the TypeScript side of it is generated. Node cloud functions render thumbnails and purge the CDN. Sandbox and release are separate, identical stacks in two Google Cloud projects.
 
-Related: [Route map](product/route-map.md) · [Build and deploy](operations/build-and-deploy.md) · [Crate dependencies](code/crate-dependencies.md)
+Related: [Route map](product/route-map.md) · [Build and deploy](operations/build-and-deploy.md) · [Code dependencies](code/crate-dependencies.md)
 
 [![Architecture](../assets/diagrams/architecture.drawio.svg)](../assets/diagrams/architecture.drawio.svg)
 
@@ -31,22 +31,22 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [Glossary](product/glossary.md): The domain terms that show up in type names, table names and URLs, with where each one lives.
 - [Billing and plans](product/billing-and-plans.md): Three tiers, Free, Basic and Pro, come from an account's Stripe subscription or an admin override.
 - [JIG codes and student play](product/jig-codes.md): A teacher turns a JIG into a 6-digit code.
-- [Route map](product/route-map.md): The pages server matches the URL, picks a bundle name and returns an HTML shell that loads `{frontend}/{bundle}/js/index.js` plus that bundle's custom elements.
-- [API contract map](product/api-contract-map.md): 241 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
+- [Route map](product/route-map.md): The pages server matches the URL, picks a bundle name and returns an HTML shell that loads `{frontend}/{bundle}/js/index.js`.
+- [API contract map](product/api-contract-map.md): 326 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
 
 **Code structure**
 
-- [Crate dependencies](code/crate-dependencies.md): 35 Rust apps compile to WASM for the browser, two servers and a few tools compile natively, and everything rests on the shared crate.
-- [Database model](code/database-model.md): 108 tables, rebuilt here by running all 209 migrations (the API applies pending ones itself at every start).
+- [Code dependencies](code/crate-dependencies.md): The frontend bundles, the two servers and the shared crate, and which part depends on which.
+- [Database model](code/database-model.md): The tables and how they relate. The API applies pending migrations itself at every start.
 - [Module framework](code/module-framework.md): Every module editor is the same generic state machine, `GenericState`, filled in with the module's own types.
-- [Developing a module](code/module-development.md): Each activity is a pair of WASM apps, an editor and a player, built on shared module frameworks so steps, undo history, autosave and scoring come for free.
+- [Developing a module](code/module-development.md): Each activity is a pair of apps, an editor and a player, built on shared module frameworks so steps, undo history, autosave and scoring come for free.
 
 **Operations**
 
 - [Local, sandbox and release](operations/environments.md): The same code builds for three targets.
 - [Build and deploy](operations/build-and-deploy.md): Nothing deploys from a laptop in normal work.
 - [Background jobs](operations/background-jobs.md): Several things happen outside any user request: Cloud Scheduler calls sync search and translations, Node functions render thumbnails and purge the CDN, and database triggers update flags on every write.
-- [Risk map](operations/risk-map.md): Safety nets are thin.
+- [Risk map](operations/risk-map.md): What breaks easily, and what would catch it.
 
 ## Where this lives in the code
 
@@ -56,9 +56,9 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [`backend/pages/templates/spa.html`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/pages/templates/spa.html) (third-party scripts in the HTML shell)
 - [`backend/fastly-purge/index.js`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/fastly-purge/index.js)
 - [`backend/screenshot/index.js`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/screenshot/index.js)
-- [`Makefile.toml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/Makefile.toml) (deploy targets)
+- [`taskfiles/deploy.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/deploy.yml) (deploy targets)
 
-*Checked against the code at commit 3f232e6 (2026-12-17).*
+*Checked against the code on 2026-12-25.*
 
 ## About
 

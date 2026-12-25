@@ -1,0 +1,19 @@
+.indentRoot {
+  margin-left: 4px;
+}
+.indentChild {
+  margin-left: 30px;
+}
+.markerOffset {
+  margin-top: 10px;
+}
+.marker {
+  border: solid 1px #c4dbff;
+  border-right: none;
+  border-top: none;
+  width: 26px;
+  height: 24px;
+}
+.contentLine {
+  display: flex;
+}

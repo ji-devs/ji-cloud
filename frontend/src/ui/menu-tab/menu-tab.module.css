@@ -1,0 +1,14 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-grid;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .host[data-active] {
+    background-color: #e9eff8;
+  }
+}

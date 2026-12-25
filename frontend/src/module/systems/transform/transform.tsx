@@ -1,0 +1,142 @@
+// The transform box of a selected sticker or trace, wired to its state: handles, arrow keys, focus and the menu.
+//
+// Owns: components/src/transform/dom.rs. The moved thing is not inside the box: both follow the same state.
+// The old code took no pointer capture: the window's pointer events end a drag wherever the pointer is.
+// Consumers: systems/stickers (sprite, text, embed), systems/traces/edit/draw. No React is reachable from here.
+// Cases: transform.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import { keyEventFromDom } from "../../../lib/keyboard";
+import { onCapture, onWindowCapture } from "../../../lib/listen";
+import { invertRotationMatrixString } from "../../../lib/math/transform";
+import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
+import { ButtonIcon } from "../../../ui/button-icon/button-icon";
+import { MenuContainer } from "../../../ui/menu-container/menu-container";
+import { OverlayDrag } from "../../../ui/overlay-drag/overlay-drag";
+import { OverlayHandle } from "../../../ui/overlay/overlay-handle";
+import { closeMenu, focusWithin, mouseMove, onFocusOut, onTransformKeyDown, onTransformKeyUp, startTrackingAction, stopTrackingAction } from "./actions";
+import { transformBoxPx, transformBoxStyle, type ResizeLevel, type ScaleFrom, type TransformState } from "./state";
+import { TransformBox, type DotPos, type TransformBoxHandle } from "./transform-box";
+
+const SCALE_FROM: Readonly<Record<DotPos, ScaleFrom>> = {
+  tl: "TopLeft",
+  t: "Top",
+  tr: "TopRight",
+  l: "Left",
+  bl: "BottomLeft",
+  b: "Bottom",
+  br: "BottomRight",
+  r: "Right",
+};
+
+/** The width of the menu button in viewport px: the menu opens beside it. */
+const MENU_BUTTON_WIDTH = 32;
+
+export interface TransformProps {
+  /** Everything here is read once. */
+  state: TransformState;
+  resizeLevel: ResizeLevel;
+  /** get_menu_contents: called each time the menu opens. Without it there is no menu button. */
+  menu?: (() => JSX.Element) | undefined;
+}
+
+export function Transform(props: TransformProps): JSX.Element {
+  const { state, resizeLevel, menu } = props;
+  const { live, callbacks } = state;
+  let box: TransformBoxHandle | undefined;
+
+  onWindowCapture("keydown", (event) => onTransformKeyDown(state, keyEventFromDom(event)));
+  onWindowCapture("keyup", (event) => onTransformKeyUp(state, keyEventFromDom(event)));
+  onWindowCapture("pointerup", (event) => {
+    if (event.isPrimary) stopTrackingAction(state);
+  });
+  onWindowCapture("pointermove", (event) => {
+    if (event.isPrimary) mouseMove(state, event.clientX, event.clientY);
+  });
+  routedOnSettled(() => {
+    live.box = box ?? null;
+    // The box takes the focus, so that leaving it is noticed.
+    const timer = setTimeout(() => box?.element.focus(), 0);
+    return () => clearTimeout(timer);
+  });
+  routedOnCleanup(() => {
+    if (live.box === box) live.box = null;
+  });
+
+  const openMenu = (event: MouseEvent): void => {
+    if (!(event.currentTarget instanceof Element)) return;
+    const { x, y } = event.currentTarget.getBoundingClientRect();
+    state.menuPos.set([x, y]);
+  };
+
+  return (
+    <>
+      <TransformBox
+        width={transformBoxPx(state).width}
+        height={transformBoxPx(state).height}
+        isTransforming={state.isTransforming.signal()}
+        hasMenu={menu !== undefined}
+        resizeLevel={resizeLevel}
+        menuButton={
+          <ButtonIcon
+            icon="circle-kebab-grey"
+            host={{
+              "data-testid": "transform.menuButton",
+              get style() {
+                return { display: "block", transform: invertRotationMatrixString(state.transform.signal()) } as const;
+              },
+              ref: onCapture("click", openMenu),
+            }}
+          />
+        }
+        onMoveStart={({ x, y }) => startTrackingAction(state, { kind: "Move" }, x, y)}
+        onRotateStart={({ x, y }) => startTrackingAction(state, { kind: "Rotate" }, x, y)}
+        onResizeStart={({ pos, x, y }) => startTrackingAction(state, { kind: "Scale", from: SCALE_FROM[pos], lockAspect: !live.altPressed }, x, y)}
+        onRectDoubleClick={() => callbacks.onDoubleClick?.()}
+        handle={(api) => { box = api; }}
+        host={{
+          get style() {
+            return { display: "block", ...transformBoxStyle(state) } as const;
+          },
+          ref: (element) => element.addEventListener("focusout", () => onFocusOut(state, element), { capture: true, passive: true }),
+        }}
+      />
+      <Show when={menu === undefined ? null : state.menuPos.signal()} keyed>
+        {([x, y]) => (
+          <OverlayHandle>
+            <TransformMenu state={state} target={new DOMRect(x + MENU_BUTTON_WIDTH, y, 1, 1)} contents={menu} />
+          </OverlayHandle>
+        )}
+      </Show>
+    </>
+  );
+}
+
+/** The open menu, in the page's overlay container; the user can drag it away. */
+function TransformMenu(props: { state: TransformState; target: DOMRect; contents: (() => JSX.Element) | undefined }): JSX.Element {
+  const { state, contents } = props;
+  let root: HTMLElement | undefined;
+  const setUp = (element: HTMLElement): void => {
+    root = element;
+    state.live.overlayDragElement = element;
+  };
+  routedOnCleanup(() => {
+    if (state.live.overlayDragElement === root) state.live.overlayDragElement = null;
+  });
+  return (
+    <OverlayDrag
+      target={props.target}
+      onClose={() => closeMenu(state)}
+      host={{
+        ref: [
+          setUp,
+          onCapture("focusout", () => {
+            if (!focusWithin(root)) state.callbacks.onBlur?.();
+          }),
+        ],
+      }}
+    >
+      <MenuContainer>{contents?.()}</MenuContainer>
+    </OverlayDrag>
+  );
+}

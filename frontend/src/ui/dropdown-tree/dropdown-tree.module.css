@@ -1,0 +1,50 @@
+.container {
+  border-color: #e6f0ff;
+  border-style: solid;
+  border-width: 2px 2px 2px 8px;
+  border-radius: 12px;
+  padding-top: 13px;
+  padding-bottom: 16px;
+  padding-left: 2px;
+}
+.container.expanded {
+  background-color: white;
+}
+.container.closed {
+  background-color: #e6f0ff;
+  border: solid 2px #e6f0ff;
+  border-left: solid 8px #6eca90;
+}
+.indentRoot {
+  margin-left: 35px;
+}
+.indentChild {
+  margin-left: 60px;
+}
+.markerOffset {
+  margin-top: 10px;
+}
+.marker {
+  border: solid 1px #c4dbff;
+  border-right: none;
+  border-top: none;
+  width: 26px;
+  height: 24px;
+}
+.arrow {
+  cursor: pointer;
+  margin-right: 5px;
+}
+.arrowContainer {
+  padding: 5px;
+}
+.childrenVisible {
+  display: block;
+}
+.childrenHidden {
+  display: none;
+}
+.contentLine {
+  display: flex;
+  align-items: center;
+}

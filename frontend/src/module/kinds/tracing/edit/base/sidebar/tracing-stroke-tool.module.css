@@ -1,0 +1,113 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-family: Poppins, sans-serif;
+    color: var(--dark-blue-8, #192150);
+  }
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+}
+
+.tool,
+.row .name,
+.delete {
+  font-family: inherit;
+  font-size: 14px;
+  border-radius: 16px;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  background: #ffffff;
+  color: inherit;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.tool[aria-pressed="true"] {
+  background: var(--main-blue, #5590fc);
+  border-color: var(--main-blue, #5590fc);
+  color: #ffffff;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #f3f8fe;
+  cursor: grab;
+}
+
+.row.selected {
+  background: #d8e7fe;
+}
+
+.row.drop {
+  outline: 2px dashed var(--dark-blue-4, #5662a3);
+}
+
+.num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2565d5;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Of the font, the family and the size above win. */
+.name {
+  flex: 1;
+  font: inherit;
+  text-align: start;
+}
+
+.delete {
+  padding: 4px 10px;
+}
+
+.empty {
+  font-size: 14px;
+  color: var(--dark-gray-5, #6b7280);
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.laneRow {
+  display: flex;
+  justify-content: space-between;
+}
+
+.slider {
+  width: 100%;
+}

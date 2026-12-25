@@ -1,0 +1,1649 @@
+{
+ "//": "The Hanukkah sample of word-puzzles/_common/src/debug.rs (seed 7), as the content of a module body, for both case files.",
+ "wordSearch": {
+  "base": {
+   "instructions": {
+    "text": "Find the Hanukkah words",
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Blank",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  },
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "WordSearch",
+  "topic": {
+   "text": "Hanukkah",
+   "age": "Ages7To9",
+   "language": "English"
+  },
+  "words": [
+   {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "text": "Maccabee",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Jewish heroes of the Hanukkah story",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "text": "Dreidel",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "A spinning top with four letters",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "text": "Menorah",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "It holds the Hanukkah candles",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "text": "Shamash",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "The helper candle",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "text": "Latkes",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Fried potato pancakes",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "text": "Candle",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "We light one more each night",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "text": "Gelt",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Chocolate coins",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "text": "Oil",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "It burned for eight days",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   }
+  ],
+  "word_search": {
+   "size": 11,
+   "cells": [
+    "F",
+    "Z",
+    "E",
+    "O",
+    "I",
+    "L",
+    "A",
+    "T",
+    "K",
+    "E",
+    "S",
+    "N",
+    "B",
+    "B",
+    "Y",
+    "B",
+    "Y",
+    "Y",
+    "D",
+    "W",
+    "V",
+    "M",
+    "T",
+    "U",
+    "J",
+    "X",
+    "P",
+    "S",
+    "H",
+    "R",
+    "E",
+    "Y",
+    "E",
+    "W",
+    "Q",
+    "K",
+    "J",
+    "C",
+    "W",
+    "I",
+    "D",
+    "M",
+    "C",
+    "N",
+    "V",
+    "Y",
+    "V",
+    "W",
+    "C",
+    "X",
+    "W",
+    "R",
+    "S",
+    "A",
+    "O",
+    "M",
+    "A",
+    "C",
+    "C",
+    "A",
+    "B",
+    "E",
+    "E",
+    "H",
+    "N",
+    "R",
+    "Q",
+    "F",
+    "U",
+    "D",
+    "Z",
+    "T",
+    "Y",
+    "G",
+    "A",
+    "D",
+    "A",
+    "X",
+    "M",
+    "R",
+    "H",
+    "L",
+    "M",
+    "N",
+    "G",
+    "M",
+    "L",
+    "H",
+    "V",
+    "U",
+    "R",
+    "E",
+    "D",
+    "D",
+    "F",
+    "Z",
+    "A",
+    "E",
+    "V",
+    "K",
+    "I",
+    "G",
+    "I",
+    "R",
+    "I",
+    "C",
+    "K",
+    "S",
+    "P",
+    "O",
+    "D",
+    "R",
+    "E",
+    "I",
+    "D",
+    "E",
+    "L",
+    "M",
+    "H",
+    "Z",
+    "B"
+   ],
+   "placements": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 5,
+     "col": 0,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 10,
+     "col": 0,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 1,
+     "col": 10,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 4,
+     "col": 8,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 0,
+     "col": 5,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 3,
+     "col": 9,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 9,
+     "col": 2,
+     "dir": "DiagonalUp"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 0,
+     "col": 3,
+     "dir": "Across"
+    }
+   ],
+   "seed": 7,
+   "grid_size": "Auto"
+  },
+  "crossword": {
+   "rows": 7,
+   "cols": 12,
+   "entries": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 0,
+     "col": 1,
+     "across": false,
+     "number": 1
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 0,
+     "col": 10,
+     "across": false,
+     "number": 2
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 1,
+     "col": 0,
+     "across": true,
+     "number": 3
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 1,
+     "col": 5,
+     "across": false,
+     "number": 4
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 1,
+     "col": 8,
+     "across": false,
+     "number": 5
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 4,
+     "across": true,
+     "number": 6
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 3,
+     "col": 1,
+     "across": true,
+     "number": 7
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 6,
+     "col": 0,
+     "across": true,
+     "number": 8
+    }
+   ],
+   "unplaced": [],
+   "seed": 7
+  },
+  "play_settings": {
+   "directions": {
+    "across": true,
+    "down": true,
+    "diagonal": true,
+    "backwards": false
+   },
+   "word_list_shows": "Words",
+   "timer": "Off",
+   "hints": true,
+   "play_word_sound": true,
+   "show_score": true,
+   "crossword_input": "Keyboard",
+   "check_answers": "AtTheEnd"
+  }
+ },
+ "crossword": {
+  "base": {
+   "instructions": {
+    "text": "Solve the Hanukkah crossword",
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Blank",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  },
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "Crossword",
+  "topic": {
+   "text": "Hanukkah",
+   "age": "Ages7To9",
+   "language": "English"
+  },
+  "words": [
+   {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "text": "Maccabee",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Jewish heroes of the Hanukkah story",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "text": "Dreidel",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "A spinning top with four letters",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "text": "Menorah",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "It holds the Hanukkah candles",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "text": "Shamash",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "The helper candle",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "text": "Latkes",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Fried potato pancakes",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "text": "Candle",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "We light one more each night",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "text": "Gelt",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "Chocolate coins",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "text": "Oil",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "It burned for eight days",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   }
+  ],
+  "word_search": {
+   "size": 11,
+   "cells": [
+    "F",
+    "Z",
+    "E",
+    "O",
+    "I",
+    "L",
+    "A",
+    "T",
+    "K",
+    "E",
+    "S",
+    "N",
+    "B",
+    "B",
+    "Y",
+    "B",
+    "Y",
+    "Y",
+    "D",
+    "W",
+    "V",
+    "M",
+    "T",
+    "U",
+    "J",
+    "X",
+    "P",
+    "S",
+    "H",
+    "R",
+    "E",
+    "Y",
+    "E",
+    "W",
+    "Q",
+    "K",
+    "J",
+    "C",
+    "W",
+    "I",
+    "D",
+    "M",
+    "C",
+    "N",
+    "V",
+    "Y",
+    "V",
+    "W",
+    "C",
+    "X",
+    "W",
+    "R",
+    "S",
+    "A",
+    "O",
+    "M",
+    "A",
+    "C",
+    "C",
+    "A",
+    "B",
+    "E",
+    "E",
+    "H",
+    "N",
+    "R",
+    "Q",
+    "F",
+    "U",
+    "D",
+    "Z",
+    "T",
+    "Y",
+    "G",
+    "A",
+    "D",
+    "A",
+    "X",
+    "M",
+    "R",
+    "H",
+    "L",
+    "M",
+    "N",
+    "G",
+    "M",
+    "L",
+    "H",
+    "V",
+    "U",
+    "R",
+    "E",
+    "D",
+    "D",
+    "F",
+    "Z",
+    "A",
+    "E",
+    "V",
+    "K",
+    "I",
+    "G",
+    "I",
+    "R",
+    "I",
+    "C",
+    "K",
+    "S",
+    "P",
+    "O",
+    "D",
+    "R",
+    "E",
+    "I",
+    "D",
+    "E",
+    "L",
+    "M",
+    "H",
+    "Z",
+    "B"
+   ],
+   "placements": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 5,
+     "col": 0,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 10,
+     "col": 0,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 1,
+     "col": 10,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 4,
+     "col": 8,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 0,
+     "col": 5,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 3,
+     "col": 9,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 9,
+     "col": 2,
+     "dir": "DiagonalUp"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 0,
+     "col": 3,
+     "dir": "Across"
+    }
+   ],
+   "seed": 7,
+   "grid_size": "Auto"
+  },
+  "crossword": {
+   "rows": 7,
+   "cols": 12,
+   "entries": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 0,
+     "col": 1,
+     "across": false,
+     "number": 1
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 0,
+     "col": 10,
+     "across": false,
+     "number": 2
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 1,
+     "col": 0,
+     "across": true,
+     "number": 3
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 1,
+     "col": 5,
+     "across": false,
+     "number": 4
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 1,
+     "col": 8,
+     "across": false,
+     "number": 5
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 4,
+     "across": true,
+     "number": 6
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 3,
+     "col": 1,
+     "across": true,
+     "number": 7
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 6,
+     "col": 0,
+     "across": true,
+     "number": 8
+    }
+   ],
+   "unplaced": [],
+   "seed": 7
+  },
+  "play_settings": {
+   "directions": {
+    "across": true,
+    "down": true,
+    "diagonal": true,
+    "backwards": false
+   },
+   "word_list_shows": "Words",
+   "timer": "Off",
+   "hints": true,
+   "play_word_sound": true,
+   "show_score": true,
+   "crossword_input": "Keyboard",
+   "check_answers": "AtTheEnd"
+  }
+ },
+ "hebrewWordSearch": {
+  "base": {
+   "instructions": {
+    "text": "מִצְאוּ אֶת מִלּוֹת חנוכה",
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Blank",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  },
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "WordSearch",
+  "topic": {
+   "text": "חנוכה",
+   "age": "Ages7To9",
+   "language": "Hebrew"
+  },
+  "words": [
+   {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "text": "סביבון",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מסתובב ויש עליו ארבע אותיות",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "text": "חנוכייה",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מדליקים בה את הנרות",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "text": "לביבות",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מטגנים אותן בשמן",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "text": "סופגנייה",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "עגולה ויש בה ריבה",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "text": "נרות",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מוסיפים אחד בכל ערב",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "text": "שמש",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "הנר שמדליק את כולם",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "text": "מכבים",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "גיבורי סיפור החנוכה",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "text": "שמן",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "דלק שמונה ימים",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   }
+  ],
+  "word_search": {
+   "size": 10,
+   "cells": [
+    "ד",
+    "ט",
+    "ס",
+    "ח",
+    "ל",
+    "ב",
+    "י",
+    "ב",
+    "ו",
+    "ת",
+    "ז",
+    "ק",
+    "ח",
+    "ו",
+    "צ",
+    "ש",
+    "כ",
+    "ז",
+    "צ",
+    "ק",
+    "ת",
+    "ס",
+    "ע",
+    "נ",
+    "פ",
+    "מ",
+    "ר",
+    "ג",
+    "ש",
+    "ז",
+    "צ",
+    "ב",
+    "ע",
+    "ג",
+    "ו",
+    "ג",
+    "כ",
+    "ל",
+    "מ",
+    "צ",
+    "א",
+    "י",
+    "א",
+    "ר",
+    "ת",
+    "כ",
+    "נ",
+    "ב",
+    "ן",
+    "ע",
+    "ס",
+    "ב",
+    "א",
+    "ב",
+    "ט",
+    "ב",
+    "י",
+    "י",
+    "י",
+    "צ",
+    "נ",
+    "ו",
+    "ש",
+    "ש",
+    "מ",
+    "צ",
+    "ע",
+    "י",
+    "י",
+    "ם",
+    "ר",
+    "ן",
+    "ע",
+    "מ",
+    "מ",
+    "ר",
+    "ח",
+    "ל",
+    "ה",
+    "ה",
+    "ו",
+    "י",
+    "ש",
+    "ה",
+    "מ",
+    "ש",
+    "ש",
+    "ק",
+    "ג",
+    "ת",
+    "ת",
+    "ג",
+    "ב",
+    "נ",
+    "ל",
+    "נ",
+    "כ",
+    "צ",
+    "ש",
+    "ש"
+   ],
+   "placements": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 1,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 1,
+     "col": 2,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 0,
+     "col": 4,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 0,
+     "col": 2,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 6,
+     "col": 0,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 6,
+     "col": 3,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 2,
+     "col": 5,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 2,
+     "col": 8,
+     "dir": "Down"
+    }
+   ],
+   "seed": 7,
+   "grid_size": "Auto"
+  },
+  "crossword": {
+   "rows": 8,
+   "cols": 11,
+   "entries": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 0,
+     "col": 0,
+     "across": true,
+     "number": 1
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 0,
+     "col": 1,
+     "across": false,
+     "number": 2
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 0,
+     "col": 5,
+     "across": false,
+     "number": 3
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 1,
+     "col": 3,
+     "across": false,
+     "number": 4
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 1,
+     "col": 7,
+     "across": false,
+     "number": 5
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 0,
+     "across": true,
+     "number": 6
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 2,
+     "col": 7,
+     "across": true,
+     "number": 7
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 5,
+     "col": 2,
+     "across": true,
+     "number": 8
+    }
+   ],
+   "unplaced": [],
+   "seed": 7
+  },
+  "play_settings": {
+   "directions": {
+    "across": true,
+    "down": true,
+    "diagonal": true,
+    "backwards": false
+   },
+   "word_list_shows": "Words",
+   "timer": "Off",
+   "hints": true,
+   "play_word_sound": true,
+   "show_score": true,
+   "crossword_input": "Keyboard",
+   "check_answers": "AtTheEnd"
+  }
+ },
+ "hebrewCrossword": {
+  "base": {
+   "instructions": {
+    "text": "פִּתְרוּ אֶת תַּשְׁבֵּץ חנוכה",
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Blank",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  },
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "Crossword",
+  "topic": {
+   "text": "חנוכה",
+   "age": "Ages7To9",
+   "language": "Hebrew"
+  },
+  "words": [
+   {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "text": "סביבון",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מסתובב ויש עליו ארבע אותיות",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "text": "חנוכייה",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מדליקים בה את הנרות",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "text": "לביבות",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מטגנים אותן בשמן",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "text": "סופגנייה",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "עגולה ויש בה ריבה",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "text": "נרות",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "מוסיפים אחד בכל ערב",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "text": "שמש",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "הנר שמדליק את כולם",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "text": "מכבים",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "גיבורי סיפור החנוכה",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "text": "שמן",
+    "origin": "Suggested",
+    "image": null,
+    "audio": null,
+    "clue": {
+     "text": "דלק שמונה ימים",
+     "origin": "Suggested",
+     "image": null,
+     "audio": null
+    }
+   }
+  ],
+  "word_search": {
+   "size": 10,
+   "cells": [
+    "ד",
+    "ט",
+    "ס",
+    "ח",
+    "ל",
+    "ב",
+    "י",
+    "ב",
+    "ו",
+    "ת",
+    "ז",
+    "ק",
+    "ח",
+    "ו",
+    "צ",
+    "ש",
+    "כ",
+    "ז",
+    "צ",
+    "ק",
+    "ת",
+    "ס",
+    "ע",
+    "נ",
+    "פ",
+    "מ",
+    "ר",
+    "ג",
+    "ש",
+    "ז",
+    "צ",
+    "ב",
+    "ע",
+    "ג",
+    "ו",
+    "ג",
+    "כ",
+    "ל",
+    "מ",
+    "צ",
+    "א",
+    "י",
+    "א",
+    "ר",
+    "ת",
+    "כ",
+    "נ",
+    "ב",
+    "ן",
+    "ע",
+    "ס",
+    "ב",
+    "א",
+    "ב",
+    "ט",
+    "ב",
+    "י",
+    "י",
+    "י",
+    "צ",
+    "נ",
+    "ו",
+    "ש",
+    "ש",
+    "מ",
+    "צ",
+    "ע",
+    "י",
+    "י",
+    "ם",
+    "ר",
+    "ן",
+    "ע",
+    "מ",
+    "מ",
+    "ר",
+    "ח",
+    "ל",
+    "ה",
+    "ה",
+    "ו",
+    "י",
+    "ש",
+    "ה",
+    "מ",
+    "ש",
+    "ש",
+    "ק",
+    "ג",
+    "ת",
+    "ת",
+    "ג",
+    "ב",
+    "נ",
+    "ל",
+    "נ",
+    "כ",
+    "צ",
+    "ש",
+    "ש"
+   ],
+   "placements": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 1,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 1,
+     "col": 2,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 0,
+     "col": 4,
+     "dir": "Across"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 0,
+     "col": 2,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 6,
+     "col": 0,
+     "dir": "Down"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 6,
+     "col": 3,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 2,
+     "col": 5,
+     "dir": "DiagonalDown"
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 2,
+     "col": 8,
+     "dir": "Down"
+    }
+   ],
+   "seed": 7,
+   "grid_size": "Auto"
+  },
+  "crossword": {
+   "rows": 8,
+   "cols": 11,
+   "entries": [
+    {
+     "word_id": "00000000-0000-0000-0000-000000000006",
+     "row": 0,
+     "col": 0,
+     "across": true,
+     "number": 1
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000007",
+     "row": 0,
+     "col": 1,
+     "across": false,
+     "number": 2
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000008",
+     "row": 0,
+     "col": 5,
+     "across": false,
+     "number": 3
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000003",
+     "row": 1,
+     "col": 3,
+     "across": false,
+     "number": 4
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000002",
+     "row": 1,
+     "col": 7,
+     "across": false,
+     "number": 5
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000001",
+     "row": 2,
+     "col": 0,
+     "across": true,
+     "number": 6
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000005",
+     "row": 2,
+     "col": 7,
+     "across": true,
+     "number": 7
+    },
+    {
+     "word_id": "00000000-0000-0000-0000-000000000004",
+     "row": 5,
+     "col": 2,
+     "across": true,
+     "number": 8
+    }
+   ],
+   "unplaced": [],
+   "seed": 7
+  },
+  "play_settings": {
+   "directions": {
+    "across": true,
+    "down": true,
+    "diagonal": true,
+    "backwards": false
+   },
+   "word_list_shows": "Words",
+   "timer": "Off",
+   "hints": true,
+   "play_word_sound": true,
+   "show_score": true,
+   "crossword_input": "Keyboard",
+   "check_answers": "AtTheEnd"
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "adminData": {
+      "blocked": false,
+      "curated": false,
+      "premium": false,
+      "rating": null,
+      "requiresSignature": false
+    },
+    "authorId": "00000000-0000-4000-8000-000000000001",
+    "authorName": "Teacher",
+    "creatorId": "00000000-0000-4000-8000-000000000001",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "isLiked": false,
+    "jigData": {
+      "additionalResources": [],
+      "affiliations": [],
+      "ageRanges": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "audioBackground": null,
+      "audioEffects": {
+        "feedbackNegative": [],
+        "feedbackPositive": []
+      },
+      "categories": [],
+      "createdAt": "2024-05-01T12:30:00Z",
+      "defaultPlayerSettings": {
+        "direction": "ltr",
+        "dragAssist": false,
+        "scoring": true
+      },
+      "description": "",
+      "displayName": "Chanukah review",
+      "draftOrLive": "live",
+      "language": "en",
+      "lastEdited": null,
+      "locked": false,
+      "modules": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "is_complete": true,
+          "kind": "WordPuzzles",
+          "stable_id": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "otherKeywords": "",
+      "privacyLevel": "unlisted",
+      "theme": "Chalkboard",
+      "translatedDescription": {},
+      "translatedKeywords": ""
+    },
+    "likes": 1,
+    "liveUpToDate": true,
+    "matchedActivity": {
+      "kind": "WordPuzzles",
+      "moduleId": "00000000-0000-4000-8000-000000000001",
+      "moreCount": 2,
+      "position": 3
+    },
+    "maxScore": 10,
+    "plays": 2,
+    "publishedAt": "2024-05-01T12:30:00Z",
+    "shareUrl": "",
+    "snippet": "How many nights is <mark>Chanukah</mark>?",
+    "studentShareUrl": ""
+  }
+}

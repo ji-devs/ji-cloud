@@ -1,0 +1,100 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    padding: 16px;
+    padding-bottom: 0;
+    display: block;
+
+    transition-timing-function: linear;
+    transition-delay: 0s;
+    transition-duration: var(--collapsing-phase-duration);
+  }
+  .host[data-collapsed] {
+    padding: 8px;
+    transition-delay: var(--fading-phase-duration);
+  }
+}
+@layer slotted {
+  .close[data-collapsed] > [data-slot="close"] {
+    transform: rotate(-180deg);
+  }
+  .close > [data-slot="close"] {
+    transition: transform 0.3s;
+  }
+  .nav > [data-slot="modules"] {
+    font-size: 24px;
+    color: var(--main-blue);
+  }
+  .settingsPreview > [data-slot="settings"] {
+    font-size: 16px;
+    height: 28px;
+    width: 28px;
+    background-color: var(--main-blue);
+    border-radius: 50%;
+    display: inline-grid;
+    place-content: center;
+  }
+  .settingsPreview > [data-slot="settings"]:hover {
+    background-color: var(--light-blue-6);
+  }
+}
+.closeWrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-right: -20px;
+  transition-property: margin-top;
+  height: 14px;
+}
+.host[data-collapsed] .closeWrapper {
+  margin-right: -10px;
+}
+.host[data-ismodulepage] .close {
+  display: none;
+}
+.host[data-collapsed] .close {
+  margin-right: 0px;
+  transition-property: margin-right;
+}
+.logoNavWrapper {
+  margin-top: 16px;
+  height: 30px;
+  display: flex;
+  justify-content: space-between;
+}
+.logo {
+  object-fit: cover;
+  object-position: 0 0;
+  overflow: hidden;
+  height: 30px;
+  width: 86px;
+  transition-property: height, width;
+  transition-duration: var(--collapsing-phase-duration);
+}
+.host[data-collapsed] .logo {
+  height: 22px;
+  width: 40px;
+  transition-delay: var(--fading-phase-duration);
+}
+.divider {
+  background-color: #5893f9;
+  height: 12px;
+  width: 1px;
+}
+/* :where() keeps the element selector's place below the open-only class, which sets the same transition properties */
+:where(.nav),
+.settingsPreview {
+  display: flex;
+  align-items: center;
+  column-gap: 16px;
+  padding: 0;
+  transition-property: column-gap, padding;
+  transition-delay: var(--fading-phase-duration);
+}
+.host[data-collapsed] .settingsPreview {
+  column-gap: 0px;
+  padding: 0 6px;
+}
+.input {
+  margin: 23px 0;
+  width: 100%;
+}

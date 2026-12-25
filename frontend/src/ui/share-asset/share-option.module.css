@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .host:hover {
+    background-color: var(--light-blue-1);
+  }
+  .host[data-disabled] {
+    cursor: default;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.image {
+  width: 24px;
+}

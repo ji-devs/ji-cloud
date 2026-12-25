@@ -1,0 +1,16 @@
+# The developer book (namespace `docs`). Needs uv (https://docs.astral.sh/uv/),
+# which provides Python and Zensical on the first run.
+version: '3'
+
+tasks:
+  dev:
+    desc: Serve the book with live reload at {{.DOCS_DEV_URL}}
+    dir: '{{.ROOT_DIR}}/{{.DOCS_DIR}}'
+    cmds:
+      - uv run --locked zensical serve
+
+  build:
+    desc: Build the book from scratch, failing on warnings like broken links (same as CI).
+    dir: '{{.ROOT_DIR}}/{{.DOCS_DIR}}'
+    cmds:
+      - uv run --locked zensical build --clean --strict

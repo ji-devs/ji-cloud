@@ -1,0 +1,7 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+  }
+}

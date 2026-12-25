@@ -1,0 +1,182 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: #272727;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5662a3;
+}
+
+.dirs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid #d3ddea;
+  background: white;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dir.on {
+  border-color: #2565d5;
+  background: #e7f0fe;
+}
+
+.dir .arrow {
+  font-weight: 700;
+  color: #2565d5;
+}
+
+.checkbox {
+  accent-color: #2565d5;
+}
+
+.seg {
+  display: flex;
+  border: 1px solid #afcbf4;
+  border-radius: 17px;
+  overflow: hidden;
+  background: white;
+}
+
+.seg .button {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  background: white;
+  color: #5662a3;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.seg .button + .button {
+  border-inline-start: 1px solid #d8e7fa;
+}
+
+.seg .button[aria-pressed="true"] {
+  background: #d8e7fa;
+  color: #2040a3;
+  font-weight: 600;
+}
+
+.select {
+  height: 34px;
+  border-radius: 12px;
+  border: 1px solid #afcbf4;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #2040a3;
+  background: white;
+}
+
+.timer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.toggles,
+.cross {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid #d8e7fa;
+  padding-top: 12px;
+}
+
+.toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.toggle .checkbox {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.crossTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2040a3;
+}
+
+.scoreNote {
+  background: #e7f0fe;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.scoreNote .strong {
+  color: #2040a3;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper .button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #afcbf4;
+  background: white;
+  color: #2565d5;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper .button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepper .value {
+  min-width: 32px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #2040a3;
+}
+
+.help {
+  font-size: 12px;
+  color: #606060;
+  line-height: 1.4;
+}

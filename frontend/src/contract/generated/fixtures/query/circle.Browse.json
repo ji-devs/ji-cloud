@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "circle.Browse",
+  "query": "creatorId=me&users=00000000-0000-4000-8000-00000000000e&page=1&pageLimit=10&orderBy=memberCount",
+  "type": "CircleBrowseQuery",
+  "value": {
+    "creatorId": "me",
+    "orderBy": "memberCount",
+    "page": 1,
+    "pageLimit": 10,
+    "users": "00000000-0000-4000-8000-00000000000e"
+  }
+}

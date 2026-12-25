@@ -1,0 +1,49 @@
+name: API contract - PR
+
+# Regenerates the API contract (frontend/src/contract/generated) from the Rust
+# types in shared/rust and fails if the committed files differ, if a serde
+# attribute the generator cannot express is not reviewed, if the endpoint
+# registry disagrees with the routes the API registers, or if the contract does
+# not typecheck. Builds and deploys nothing.
+
+on:
+  # Called by pr.yml when a pull request changes this part.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Generated contract is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # rust-toolchain.toml pins the nightly channel; installed as in backend-api-pr.yml.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+
+      # The shared crate's lockfile is not tracked, so the key follows its manifests.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            shared/rust/target
+          key: ${{ runner.os }}-contract-${{ hashFiles('rust-toolchain.toml', 'shared/rust/Cargo.toml', 'shared/macros/Cargo.toml') }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task frontend:install
+      - run: task contract:check

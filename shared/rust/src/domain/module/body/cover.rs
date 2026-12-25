@@ -9,6 +9,7 @@ use super::Audio;
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -97,6 +98,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -112,6 +114,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -127,6 +130,7 @@ pub struct EditorState {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverStep"))]
 #[serde(remote = "Step")]
 pub enum Step {
     /// Step 1
@@ -211,6 +215,7 @@ impl StepExt for Step {
 
 /// Play settings
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverPlaySettings"))]
 pub struct PlaySettings {
     /// next style
     pub next: Next,
@@ -218,6 +223,7 @@ pub struct PlaySettings {
 
 /// Next
 #[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverNext"))]
 pub enum Next {
     /// System will determine the default option
     Auto,

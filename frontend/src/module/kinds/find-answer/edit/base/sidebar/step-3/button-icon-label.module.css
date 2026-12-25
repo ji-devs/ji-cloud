@@ -1,0 +1,16 @@
+@layer host;
+
+@layer host {
+  .host {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+}
+
+.label {
+  color: var(--main-blue);
+  user-select: none;
+}

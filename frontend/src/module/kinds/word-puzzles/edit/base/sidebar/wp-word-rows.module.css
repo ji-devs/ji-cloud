@@ -1,0 +1,190 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+.input,
+.select,
+.button {
+  font-family: inherit;
+}
+
+.select,
+.input {
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #afcbf4;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #2040a3;
+  background: white;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.iconButton {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid #d3ddea;
+  background: white;
+  color: #798b96;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.iconButton.on {
+  border-color: #2565d5;
+  background: #e7f0fe;
+  color: #2565d5;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5662a3;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #606060;
+  white-space: nowrap;
+}
+
+.more {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.more:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  padding: 2px 4px 2px 2px;
+  cursor: pointer;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.row.suggested {
+  background: #f6f2ff;
+}
+
+.row.selected {
+  background: #e7f0fe;
+  box-shadow: 0 0 0 2px #2565d5;
+}
+
+.row.error {
+  background: #fff1f0;
+}
+
+.num {
+  width: 16px;
+  font-size: 12px;
+  color: #606060;
+  text-align: end;
+  flex: none;
+}
+
+.input {
+  flex: 1;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #272727;
+}
+
+.row.suggested .input {
+  border-color: #c4b5fd;
+}
+
+.row.error .input {
+  border-color: #dc2626;
+}
+
+.remove {
+  width: 24px;
+  height: 26px;
+  border: 0;
+  background: none;
+  color: #606060;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+
+.reason {
+  font-size: 11px;
+  color: #b91c1c;
+  padding: 2px 0 2px 22px;
+}
+
+.placeholder {
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f1ecfe 25%, #e4dafd 50%, #f1ecfe 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .placeholder {
+    animation: none;
+  }
+}

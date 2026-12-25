@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    background-color: #fff;
+    padding: 16px;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+    border-radius: 14px;
+    display: grid;
+    max-height: 100dvh;
+    overflow: auto;
+  }
+}
+
+@layer slotted {
+  .host > * {
+    grid-area: 1 / 1;
+  }
+  .host > [data-slot="close"] {
+    justify-self: end;
+  }
+}

@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8rem 22rem;
+    border: 2rem solid #f5ba2b;
+    border-radius: 22rem;
+    background: #fff6dd;
+    font-family: Poppins, sans-serif;
+    color: var(--dark-blue-8, #192150);
+  }
+}
+
+.best {
+  font-size: 22rem;
+  font-weight: 700;
+}
+
+.beat {
+  font-size: 16rem;
+}

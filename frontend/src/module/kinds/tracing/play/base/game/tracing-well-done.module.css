@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+}
+
+.text {
+  padding: 24rem 56rem;
+  border-radius: 48rem;
+  background: #ffffff;
+  box-shadow: 0 6px 18px 0 rgba(0, 0, 0, 0.2);
+  font-family: Poppins, sans-serif;
+  font-size: 56rem;
+  font-weight: 800;
+  color: #1f9d55;
+}

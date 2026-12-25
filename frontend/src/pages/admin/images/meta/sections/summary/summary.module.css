@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 704px 1fr;
+    gap: 10px;
+  }
+}
+
+.summaryLine {
+  display: flex;
+  justify-content: space-between;
+}
+.header {
+  font-size: 16px;
+  font-weight: 500;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.16px;
+  text-align: left;
+  color: #5590fc;
+  margin-bottom: 10px;
+}
+.summary {
+  margin-bottom: 20px;
+}

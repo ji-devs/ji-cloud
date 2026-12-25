@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "audio": {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "lib": "User"
+    },
+    "card_content": {
+      "Text": "shalom"
+    }
+  }
+}

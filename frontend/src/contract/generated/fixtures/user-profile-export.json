@@ -1,0 +1,31 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": "",
+    "age_ranges": "",
+    "blocked": false,
+    "city": null,
+    "country": null,
+    "created_at": "2024-05-01T12:30:00Z",
+    "email": "t@example.org",
+    "family_name": "Acher",
+    "given_name": "Te",
+    "id": "00000000-0000-4000-8000-00000000000e",
+    "language_app": "en",
+    "language_emails": "en",
+    "languages_spoken": "\"en\", \"he\"",
+    "last_action": null,
+    "last_login": null,
+    "liked_jig_count": 1,
+    "opt_into_edu_resources": true,
+    "organization": null,
+    "persona": "",
+    "profile_image": null,
+    "published_jigs_count": 2,
+    "state": null,
+    "subjects": "",
+    "updated_at": null,
+    "username": "teacher"
+  }
+}

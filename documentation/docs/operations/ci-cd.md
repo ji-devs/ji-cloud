@@ -7,32 +7,70 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 
 | Workflow | Deploys | How |
 |---|---|---|
-| `frontend.yml` | every app, every module's `edit` and `play`, their element bundles, and `frontend/apps/static` | `cargo make {release\|sandbox} <app>`, then `gsutil` to the frontend bucket |
-| `backend-api.yml` | the API, to Cloud Run | `cargo make {release\|sandbox}-api` |
-| `backend-pages.yml` | the pages server, to Cloud Run | `cargo make {release\|sandbox}-pages` |
-| `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `cargo make {release\|sandbox}-fastly-purge` |
-| `backend-screenshot.yml` | the screenshot Cloud Functions | `cargo make {release\|sandbox}-screenshot` |
-| `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `zensical build --strict` and `cargo doc`, then `actions/deploy-pages` |
-
-You can also run the `{release|sandbox}-*` tasks in the root `Makefile.toml` by hand, with the Google Cloud SDK and Docker `buildx` installed and logged in. The project IDs are hard-coded in `Makefile.toml` and the Dockerfiles.
+| `frontend.yml` | every page bundle, every module's `edit` and `play`, and `static/` | `task frontend:build ENV={release\|sandbox} APP=<app>` (or `task frontend:static`), then `gsutil` to the frontend bucket |
+| `backend-api.yml` | the API, to Cloud Run | `task deploy:{release\|sandbox}-api` |
+| `backend-pages.yml` | the pages server, to Cloud Run | `task deploy:{release\|sandbox}-pages` |
+| `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `task deploy:{release\|sandbox}-fastly-purge` |
+| `backend-screenshot.yml` | the screenshot Cloud Functions | `task deploy:{release\|sandbox}-screenshot` |
+| `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `task docs:build` and `cargo doc`, then `actions/deploy-pages` |
 
 The frontend, API and pages workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.
+
+`frontend.yml` only builds and uploads. The checks have to pass on the pull request.
+
+## During a deploy
+
+The workflows of one merge start together and finish in any order, and `frontend.yml` uploads every app in a job of its own. So for some minutes new and old parts meet: a new page with an old API, or a new JIG player with an old module player. Each has to work with the other's old version.
+
+What happens to the old files in the frontend bucket:
+
+| Files | Upload | Old files |
+|---|---|---|
+| Pages (`home`, `asset/edit`, ...): `{app}/js` | copied (`gsutil cp`) | stay, and add up over time |
+| Modules: `module/{kind}/{edit,play}/js` | mirrored (`gsutil rsync -d`) | deleted |
+| `static/` | mirrored (`gsutil rsync -d`) | deleted |
+
+The entry of an app, `{app}/js/index.js`, always has the same name. Its stylesheet and lazy files have a hash in theirs, so an open page asks for the files of its own version:
+
+- **Pages** that are open keep working, because their old files stay.
+- **Modules** that are open can miss a file that was just deleted. The module then shows without styles, or a part of it doesn't open.
+- A page opened in the middle of an upload can get the new entry before its other files.
+
+Reloading the page repairs all of these.
+
+## Going back after a bad deploy
+
+Revert the pull request on GitHub, and merge the revert into the same branch. The workflows then build and deploy the old version again; nothing old is kept ready to switch back to.
+
+- **Migrations** are not undone, and the API refuses to start when a migration that ran on its database is missing from the code. If the pull request added one, keep that file in the revert and undo its effect with a new migration.
+- **The move to the new frontend** (December 2026) can be reverted the same way. Release [v1.1.0](https://github.com/ji-devs/ji-cloud/releases/tag/v1.1.0) marks the old version. The change is too large for the Revert button on GitHub, so make the revert with `git revert -m 1 <merge commit>` on a new branch. The old page shell works with the new bundles. The new shell with the old bundles gives blank pages, so expect those until the frontend and the pages deploys are both through. Saved JIGs are safe: both frontends read and write the same data.
+
+## Deploying by hand
+
+Normally you don't. If you have to, the `deploy:{release|sandbox}-{api|pages|fastly-purge|screenshot}` tasks ([`taskfiles/deploy.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/deploy.yml)) are the ones CI runs. They need the Google Cloud SDK and Docker `buildx`, installed and logged in. Each refuses to run unless `JI_DEPLOY_TARGET` names its own environment, so a typo can't deploy:
+
+```sh
+JI_DEPLOY_TARGET=sandbox task deploy:sandbox-api
+```
+
+Type it with the command. While the root `.env` mentions `JI_DEPLOY_TARGET` at all, even in a comment, every deploy task refuses to run, because Task loads that file for every task.
+
+There is no such task for the frontend; run the `Frontend` workflow on GitHub instead, on `sandbox` or `master`. On any other branch, it uploads that branch to the sandbox site. The project IDs are hard-coded in `taskfiles/config.yml` and the Dockerfiles.
 
 ## Pull request checks
 
 `pr.yml` finds out what the pull request changes and runs only the checks for those parts:
 
-- `frontend-pr.yml`, `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. The two backend ones also run on pushes to `master` and `sandbox`.
+- `frontend-pr.yml` checks the types and the source rules (`task frontend:check`) and the task setup (`task tasks:check`).
+- **Unit tests** (`task test`) run for every pull request into `master`, whatever it changes, and for none into `sandbox`: a release has to pass them, trying something on sandbox does not wait for them. Run them yourself whenever you like, see [Tests](../frontend/layout.md#tests).
+- `contract-pr.yml` checks that the generated [API contract](../frontend/contract.md) matches the Rust types (`task contract:check`).
+- `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. They also run on pushes to `master` and `sandbox`.
 - The docs check builds the book, so a broken link fails it.
 
-The last job, **`CI`**, always runs, and passes if none of those checks failed. It's the one to require in branch protection, because a check that a path filter skips never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
+The last job, **`CI`**, always runs, and passes if none of those checks failed. The ruleset of `sandbox` and `master` on GitHub requires it. Because the unit tests are part of it for `master` only, both branches can share the one rule. Require no other job there: a check that is skipped never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
 
-!!! note "No tests run in CI"
-    They're commented out in `frontend.yml`, `frontend-pr.yml` and `backend-api-pr.yml`, and `backend-pages-pr.yml` has none.
-
-## Disabled workflows
-
-`storybook.yml.disabled` used to publish Storybook to Firebase Hosting. It was switched off in commit `50440517a` (2026-04-01).
+!!! note "What CI does not test"
+    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Nothing tests the pages in a real browser.
 
 ## GitHub secrets
 
@@ -40,7 +78,6 @@ The last job, **`CI`**, always runs, and passes if none of those checks failed. 
 |---|---|
 | `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY`, `..._SANDBOX` | the CI service account's key for each project |
 | `MIXPANEL_PROJECT_TOKEN_RELEASE`, `..._SANDBOX` | baked into the frontend build |
-| `FONTAWESOME_NPM_AUTH_TOKEN` | installing `frontend/elements` |
 | `FIREBASE_TOKEN` | nothing at the moment; it used to deploy the docs to Firebase, and is now rejected (`401`) |
 
 !!! note "If the docs move back to Firebase"
@@ -52,3 +89,5 @@ The last job, **`CI`**, always runs, and passes if none of those checks failed. 
     From the original setup guide; check in the Google Cloud console.
 
 The CI account (for example `github-actions`) needs Storage Admin on the buckets it deploys to, Cloud Run Admin, Cloud Functions Admin, Artifact Registry write access, and `Service Account User` on the runtime service accounts. The first deploy of a new Cloud Function needs "Allow unauthenticated invocations" accepted by hand.
+
+*Checked against the code on 2026-12-25.*

@@ -1,0 +1,34 @@
+[
+  {
+    "type": "ModuleAssist",
+    "field": "always_show",
+    "rule": "R3",
+    "rust": "shared/rust/src/domain/module/body.rs",
+    "reason": "UI-only; backend serde(skip); absent from API bodies, read as false",
+    "handledBy": "frontend/src/contract/adapters.ts ModuleAssistUi (Q5.2)"
+  },
+  {
+    "type": "UserProfile",
+    "field": "location",
+    "rule": "R5",
+    "rust": "shared/rust/src/domain/user.rs",
+    "reason": "opaque location JSON, typed unknown, carries no contract type; no consumer narrows it yet, so handledBy names the generated type",
+    "handledBy": "frontend/src/contract/generated/types.ts UserProfile.location?: unknown"
+  },
+  {
+    "type": "School",
+    "field": "location",
+    "rule": "R5",
+    "rust": "shared/rust/src/domain/billing.rs",
+    "reason": "opaque location JSON, typed unknown, carries no contract type; no consumer narrows it yet, so handledBy names the generated type",
+    "handledBy": "frontend/src/contract/generated/types.ts School.location?: unknown"
+  },
+  {
+    "type": "AdminSchool",
+    "field": "location",
+    "rule": "R5",
+    "rust": "shared/rust/src/domain/billing.rs",
+    "reason": "opaque location JSON, typed unknown, carries no contract type; no consumer narrows it yet, so handledBy names the generated type",
+    "handledBy": "frontend/src/contract/generated/types.ts AdminSchool.location?: unknown"
+  }
+]

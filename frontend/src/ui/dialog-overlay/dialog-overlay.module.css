@@ -1,0 +1,17 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    top: 0%;
+    left: 0%;
+    height: 100dvh;
+    width: 100vw;
+    place-content: center;
+  }
+  .host[data-open] {
+    display: grid;
+  }
+}

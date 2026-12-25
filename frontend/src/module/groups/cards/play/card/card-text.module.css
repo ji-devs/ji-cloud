@@ -1,0 +1,11 @@
+@layer host, slotted;
+
+.text {
+  font-family: var(--font-family, Poppins);
+  color: var(--color, black);
+  text-align: center;
+  display: inline-block;
+  margin: 1em;
+
+  white-space: pre-wrap;
+}

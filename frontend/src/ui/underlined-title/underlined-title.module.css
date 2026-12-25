@@ -1,0 +1,10 @@
+.wrapper {
+  border-bottom: solid 1px #e5e7ef;
+  width: 100%;
+  position: relative;
+}
+.title {
+  font-size: 24px;
+  font-weight: 300;
+  margin-top: 0;
+}

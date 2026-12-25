@@ -1,0 +1,9 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": "masterTeacher",
+    "blocked": true,
+    "email": "text"
+  }
+}

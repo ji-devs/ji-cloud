@@ -1,0 +1,619 @@
+{
+ "stickers": {
+  "module": {
+   "game_id": "kl022",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [],
+    "stickers": [
+     {
+      "filename": "st.png",
+      "transform_matrix": [
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0.25,
+       0.1,
+       0,
+       1
+      ],
+      "hide": false,
+      "kind": "image",
+      "hide_toggle": "once",
+      "audio_filename": "snd.mp3"
+     }
+    ]
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   },
+   "st.png": {
+    "png": {
+     "width": 100,
+     "height": 50,
+     "color": [
+      30,
+      200,
+      30,
+      255
+     ]
+    }
+   }
+  }
+ },
+ "ask_questions": {
+  "module": {
+   "game_id": "kl038",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [],
+    "stickers": []
+   },
+   "activity": {
+    "ask_questions": {
+     "items": [
+      {
+       "question_filename": "q1.mp3",
+       "answer_filename": "a1.mp3",
+       "wrong_filename": "w1.mp3",
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.1,
+           0.1
+          ],
+          [
+           0.3,
+           0.1
+          ],
+          [
+           0.3,
+           0.3
+          ],
+          [
+           0.1,
+           0.3
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "question_filename": null,
+       "answer_filename": null,
+       "wrong_filename": null,
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.6,
+           0.6
+          ],
+          [
+           0.8,
+           0.6
+          ],
+          [
+           0.8,
+           0.8
+          ],
+          [
+           0.6,
+           0.8
+          ]
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   }
+  }
+ },
+ "puzzle": {
+  "module": {
+   "game_id": "kl057",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [
+     "bg.png"
+    ],
+    "stickers": [
+     {
+      "filename": "st.png",
+      "transform_matrix": [
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "hide": false,
+      "kind": "image"
+     }
+    ]
+   },
+   "activity": {
+    "puzzle": {
+     "audio_filename": null,
+     "fly_back_to_origin": true,
+     "show_preview": false,
+     "show_hints": false,
+     "theme": "extrude",
+     "items": [
+      {
+       "audio_filename": "p1.mp3",
+       "hotspot": {
+        "shape": {
+         "pathCommands": [
+          [
+           {
+            "MoveTo": [
+             0.4,
+             0.4
+            ]
+           },
+           true
+          ],
+          [
+           {
+            "LineTo": [
+             0.6,
+             0.4
+            ]
+           },
+           true
+          ],
+          [
+           {
+            "LineTo": [
+             0.6,
+             0.6
+            ]
+           },
+           true
+          ],
+          [
+           {
+            "LineTo": [
+             0.4,
+             0.6
+            ]
+           },
+           true
+          ],
+          [
+           "ClosePath",
+           true
+          ]
+         ]
+        },
+        "transform_matrix": [
+         1,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0.3,
+         0.2,
+         0,
+         1
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ],
+     "rects": [
+      {
+       "x": 24,
+       "y": 18,
+       "width": 17,
+       "height": 13,
+       "color": [
+        30,
+        30,
+        230,
+        255
+       ]
+      },
+      {
+       "x": 0,
+       "y": 40,
+       "width": 8,
+       "height": 8,
+       "color": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "bg.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      230,
+      30,
+      30,
+      255
+     ]
+    }
+   },
+   "st.png": {
+    "png": {
+     "width": 100,
+     "height": 50,
+     "color": [
+      30,
+      200,
+      30,
+      255
+     ]
+    }
+   }
+  }
+ },
+ "say_something": {
+  "module": {
+   "game_id": "kl044",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [
+     "1_bg.jpg"
+    ],
+    "stickers": []
+   },
+   "activity": {
+    "say_something": {
+     "advance_trigger": "audio_end",
+     "audio_filename": "photo1/activity0/activity0.mp3"
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   },
+   "1_bg.jpg": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      0,
+      0,
+      0,
+      30
+     ]
+    }
+   }
+  }
+ },
+ "soundboard": {
+  "module": {
+   "game_id": "kl048",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [],
+    "stickers": []
+   },
+   "activity": {
+    "soundboard": {
+     "audio_filename": "intro.mp3",
+     "bg_audio_filename": "bg.mp3",
+     "highlight_color": "#ff0000",
+     "one_at_a_time": false,
+     "show_hints": true,
+     "items": [
+      {
+       "audio_filename": "i1.mp3",
+       "text": "Hello",
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.1,
+           0.1
+          ],
+          [
+           0.3,
+           0.1
+          ],
+          [
+           0.3,
+           0.3
+          ],
+          [
+           0.1,
+           0.3
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.6,
+           0.6
+          ],
+          [
+           0.8,
+           0.6
+          ],
+          [
+           0.8,
+           0.8
+          ],
+          [
+           0.6,
+           0.8
+          ]
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   }
+  }
+ },
+ "talk_type": {
+  "module": {
+   "game_id": "kl063",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [],
+    "stickers": []
+   },
+   "activity": {
+    "talk_type": {
+     "audio_filename": "tt.mp3",
+     "show_hints": true,
+     "items": [
+      {
+       "texts": [
+        "Cat"
+       ],
+       "audio_filename": "t1.mp3",
+       "answer_kind": "audio",
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.1,
+           0.1
+          ],
+          [
+           0.4,
+           0.1
+          ],
+          [
+           0.4,
+           0.2
+          ],
+          [
+           0.1,
+           0.2
+          ]
+         ]
+        }
+       }
+      },
+      {
+       "texts": [
+        "Dog"
+       ],
+       "answer_kind": "text",
+       "input_language": "en",
+       "hotspot": {
+        "shape": {
+         "path": [
+          [
+           0.1,
+           0.5
+          ],
+          [
+           0.4,
+           0.5
+          ],
+          [
+           0.4,
+           0.6
+          ],
+          [
+           0.1,
+           0.6
+          ]
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   }
+  }
+ },
+ "video": {
+  "module": {
+   "game_id": "kl055",
+   "slide_id": "s1"
+  },
+  "slide": {
+   "image_full": "full.png",
+   "design": {
+    "bgs": [],
+    "stickers": []
+   },
+   "activity": {
+    "video": {
+     "src": {
+      "youtube": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+     },
+     "range": [
+      11.2,
+      19.6
+     ],
+     "transform_matrix": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0.1,
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  },
+  "media": {
+   "full.png": {
+    "png": {
+     "width": 64,
+     "height": 48,
+     "color": [
+      240,
+      240,
+      200,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

@@ -79,6 +79,7 @@ pub fn min_questions_for(kind: ModuleKind) -> usize {
 
 /// One question of the bank.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "AssessReviewQuestion"))]
 pub struct Question {
     /// The id
     pub id: QuestionId,
@@ -106,6 +107,7 @@ impl Question {
 
 /// A JIG's question bank.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct QuestionBank {
     /// The questions (1 to [`MAX_BANK_QUESTIONS`]); answers are unique, case-insensitively
     pub questions: Vec<Question>,
@@ -167,6 +169,7 @@ pub fn compute_fits(questions: &mut [Question], language: WordLanguage) {
 
 /// A summary of one source the questions were written from.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SourceSummary {
     /// The file name or the page title
     pub name: String,
@@ -179,6 +182,7 @@ pub struct SourceSummary {
 
 /// The kind of a source.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum SourceKind {
     /// A PDF file
     Pdf,
@@ -211,6 +215,7 @@ impl SourceKind {
 
 /// How hard the questions should be.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Difficulty {
     /// Easy
     Easy,
@@ -233,6 +238,7 @@ impl Difficulty {
 
 /// Assess & Review settings, stored on the JIG.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AssessReviewSettings {
     /// Deal the questions out again on every play (otherwise every play gets the same deal)
     #[serde(default = "default_true")]
@@ -257,6 +263,7 @@ impl Default for AssessReviewSettings {
 
 /// What the AI Creator chat collected.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(default)]
 pub struct AssessReviewBrief {
     /// The JIG type ([`JIG_TYPE_ASSESS_REVIEW`])
@@ -340,6 +347,7 @@ impl AssessReviewBrief {
 
 /// A required field of the brief.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum BriefField {
     /// The JIG type
@@ -369,6 +377,7 @@ impl BriefField {
 
 /// One activity of a play, as the deal sees it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct DealActivity {
     /// The module
     pub stable_module_id: StableModuleId,
@@ -380,6 +389,7 @@ pub struct DealActivity {
 
 /// The questions one activity got in a play.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct DealEntry {
     /// The module
     pub stable_module_id: StableModuleId,
@@ -489,6 +499,7 @@ make_path_parts!(AssessReviewThemePath => "/v1/jig/{}/assess-review/theme" => Ji
 
 /// A JIG's question bank, its settings and its activities.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct QuestionBankResponse {
     /// The bank. For anyone but the JIG's owner, `sources` and `brief` are left empty.
     pub bank: QuestionBank,
@@ -504,6 +515,7 @@ pub struct QuestionBankResponse {
 
 /// One question as the teacher saves it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct QuestionInput {
     /// The id (a new question gets a new id from the frontend)
     pub id: QuestionId,
@@ -521,6 +533,7 @@ pub struct QuestionInput {
 
 /// Save the whole bank.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct QuestionBankUpdateRequest {
     /// The questions, in order
     pub questions: Vec<QuestionInput>,
@@ -528,6 +541,7 @@ pub struct QuestionBankUpdateRequest {
 
 /// Change the Assess & Review settings.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AssessReviewUpdateRequest {
     /// Reshuffle on every play
     #[serde(default)]
@@ -536,6 +550,7 @@ pub struct AssessReviewUpdateRequest {
 
 /// Change the theme of the JIG and its modules.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AssessReviewThemeRequest {
     /// The theme
     pub theme: ThemeId,

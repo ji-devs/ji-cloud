@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+.button {
+  background-color: transparent;
+  border: 0;
+  display: grid;
+  justify-items: center;
+  row-gap: 6px;
+}
+.icon {
+  color: #fff;
+}
+.text {
+  color: var(--dark-gray-6);
+  font-size: 11px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .text {
+    font-size: 14px;
+  }
+}

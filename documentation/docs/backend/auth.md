@@ -22,7 +22,7 @@ Requests authenticated by the cookie must carry the matching CSRF header. The to
 A login lasts **two weeks**. Registration, email verification and password reset use **one-hour** sessions that can only do that one thing (`SessionMask`).
 
 !!! tip "Staying signed in during local development"
-    `LOCAL_API_AUTH_OVERRIDE` in `.env` makes the frontend send a saved token instead of the cookie, so you stay signed in to the sandbox API from `localhost`.
+    `LOCAL_API_AUTH_OVERRIDE` in `.env` makes the frontend send a saved token instead of the cookie, so you stay signed in to the sandbox API from `localhost`. Students need no such setting: see [Signing in as a student](../getting-started/dev-commands.md#signing-in-as-a-student).
 
 ## Authorization
 

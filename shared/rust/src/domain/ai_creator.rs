@@ -42,6 +42,7 @@ make_path_parts!(ChatPath => "/v1/ai-creator/chat");
 
 /// Who wrote a chat message.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ChatRole {
     /// The teacher
     User,
@@ -51,6 +52,7 @@ pub enum ChatRole {
 
 /// One message of the chat history.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ChatMessage {
     /// Who wrote it
     pub role: ChatRole,
@@ -60,6 +62,7 @@ pub struct ChatMessage {
 
 /// One chat turn.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ChatRequest {
     /// The brief, with any edits from chips, cards and the brief panel already applied
     pub brief: AssessReviewBrief,
@@ -76,6 +79,7 @@ pub struct ChatRequest {
 
 /// The step the chat is at. The frontend shows that step's fixed line and widgets.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ChatStep {
     /// Pick the JIG type (AR0)
     Type,
@@ -127,6 +131,7 @@ impl ChatStep {
 
 /// The answer to a chat turn.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ChatResponse {
     /// The next step
     pub step: ChatStep,
@@ -151,6 +156,7 @@ make_path_parts!(SuggestionsPath => "/v1/ai-creator/suggestions");
 
 /// A holiday coming up.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct HolidaySuggestion {
     /// Its name, cleaned for display ("Chanukah")
     pub name: String,
@@ -164,6 +170,7 @@ pub struct HolidaySuggestion {
 
 /// A weekly Torah portion.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ParshaSuggestion {
     /// Its name ("Vayeshev")
     pub name: String,
@@ -173,6 +180,7 @@ pub struct ParshaSuggestion {
 
 /// AR1 suggestions (diaspora calendar).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SuggestionsResponse {
     /// A holiday starting within 14 days
     pub holiday: Option<HolidaySuggestion>,
@@ -186,6 +194,7 @@ make_path_parts!(SourceFilePath => "/v1/ai-creator/source/file");
 
 /// The query of a file upload.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SourceFileQuery {
     /// The file name
     pub name: String,
@@ -197,6 +206,7 @@ make_path_parts!(SourceLinkPath => "/v1/ai-creator/source/link");
 
 /// Add a web page as a source.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SourceLinkRequest {
     /// The page's URL (http or https)
     pub url: String,
@@ -204,6 +214,7 @@ pub struct SourceLinkRequest {
 
 /// A source that was read.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SourceResponse {
     /// Its id, for the brief
     pub source_id: Uuid,
@@ -221,6 +232,7 @@ make_path_parts!(BuildPath => "/v1/ai-creator/build");
 
 /// Start building a JIG from a complete brief.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BuildRequest {
     /// The brief
     pub brief: AssessReviewBrief,
@@ -235,6 +247,7 @@ pub struct BuildRequest {
 
 /// A build that started.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BuildResponse {
     /// The JIG being built (already in My JIGs, as a draft)
     pub jig_id: JigId,
@@ -248,6 +261,7 @@ make_path_parts!(ApprovePath => "/v1/ai-creator/build/{}/approve" => AiCreatorJo
 
 /// One of the latest questions written.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct LatestQuestion {
     /// Its number, from 1
     pub n: u32,
@@ -259,6 +273,7 @@ pub struct LatestQuestion {
 
 /// Why a build stopped.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BuildError {
     /// What went wrong (`upstream`, `invalid_reply`, `no_questions`, `internal`)
     pub code: String,
@@ -268,6 +283,7 @@ pub struct BuildError {
 
 /// Where a build is.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BuildStatus {
     /// The JIG being built
     pub jig_id: JigId,
@@ -299,6 +315,7 @@ make_path_parts!(RegeneratePath => "/v1/jig/{}/question-bank/regenerate" => JigI
 
 /// Rewrite one question, or all of them.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct RegenerateRequest {
     /// The question to rewrite; `None` for all
     #[serde(default)]
@@ -310,6 +327,7 @@ pub struct RegenerateRequest {
 
 /// Propose one-word answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ShortenRequest {
     /// The bank as the teacher has it now (unsaved edits included); `None` for the saved bank
     #[serde(default)]
@@ -318,6 +336,7 @@ pub struct ShortenRequest {
 
 /// A proposed bank (not saved).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ProposedBank {
     /// The bank with the proposals in place
     pub proposed_bank: QuestionBank,

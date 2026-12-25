@@ -1,0 +1,15 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: 480px;
+    height: 270px;
+  }
+}
+
+.img {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--border-radius, 0);
+}

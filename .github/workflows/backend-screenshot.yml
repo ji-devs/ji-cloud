@@ -7,7 +7,6 @@ on:
       - master
       - sandbox
     paths:
-      - '.github/workflows/backend-screenshot.yml'
       - 'backend/screenshot/**'
 
 jobs:
@@ -63,7 +62,12 @@ jobs:
         with:
           toolchain: nightly
 
-      - uses: davidB/rust-cargo-make@main
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: build and deploy
-        run: cargo make ${{ env.ENVIRONMENT }}-screenshot
+        run: task deploy:${{ env.ENVIRONMENT }}-screenshot
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}

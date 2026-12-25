@@ -1,0 +1,55 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "assistant_text": "Your lesson supports 12 questions.",
+    "brief": {
+      "activities": [
+        "CardQuiz",
+        "Matching",
+        "WordPuzzles"
+      ],
+      "age_band": "7-9",
+      "age_ranges": [
+        "00000000-0000-4000-8000-000000000071"
+      ],
+      "allow_general_knowledge": true,
+      "difficulty": "Hard",
+      "jig_type": "assess_review",
+      "language": "he",
+      "question_count": 20,
+      "source_capacity": 12,
+      "source_ids": [
+        "00000000-0000-4000-8000-000000000501",
+        "00000000-0000-4000-8000-000000000502"
+      ],
+      "sources": [
+        {
+          "kind": "Pdf",
+          "name": "Lesson.pdf",
+          "pages": 4
+        },
+        {
+          "kind": "Link",
+          "name": "example.org",
+          "pages": null
+        }
+      ],
+      "sources_done": true,
+      "theme": "HebrewReading",
+      "topic": "Chanukah"
+    },
+    "chips": [
+      "Use 12",
+      "Add general knowledge"
+    ],
+    "missing": [
+      "age_group",
+      "number_of_questions"
+    ],
+    "ready": false,
+    "recommended_count": 12,
+    "step": "ShortLesson",
+    "theme_preview": "HebrewReading"
+  }
+}

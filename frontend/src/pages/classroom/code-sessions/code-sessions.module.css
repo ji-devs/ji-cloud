@@ -1,0 +1,57 @@
+.host {
+  padding: 20px 20px;
+  display: grid;
+  gap: 10px;
+}
+.header {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.backButton {
+  place-self: start;
+  margin-bottom: 16px;
+}
+.code {
+  margin: 0;
+  grid-row: 2;
+}
+.jigName {
+  margin: 0;
+  grid-row: 2;
+}
+.previewButton {
+  grid-row: 2;
+  justify-self: end;
+  background-color: #ffffff;
+}
+.codeLink {
+  grid-row: 3;
+  grid-column: 1;
+  margin: 0;
+  font-size: 12px;
+}
+.copy {
+  margin-left: 10px;
+  display: inline-grid;
+  height: 1.6em;
+  width: 1.6em;
+  place-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+.copy:hover {
+  color: var(--main-blue);
+}
+.copy:active {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+.exportAndQr {
+  grid-row: 3;
+  grid-column: 3;
+  display: flex;
+  gap: 20px;
+}

@@ -1,0 +1,9 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "advance_index": 2,
+    "advance_trigger": "audio_end",
+    "audio_filename": "text"
+  }
+}

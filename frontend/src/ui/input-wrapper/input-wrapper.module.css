@@ -1,0 +1,135 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    --border-color: var(--light-blue-5);
+    --background-color: var(--white);
+  }
+}
+
+@layer slotted {
+  .host > [data-component="HebrewButtons"] {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: flex-start;
+    display: flex;
+    justify-content: flex-end;
+    transform: translateY(-100%);
+  }
+  .innerWrapper > [data-slot="icon"] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 24px;
+    display: flex;
+  }
+  .innerWrapper > :not([data-slot]):not(.label) {
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+    grid-column: 1;
+    color: var(--dark-gray-6);
+    background-color: transparent;
+    resize: none;
+    font-family: inherit;
+    width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: #e7f0fe transparent;
+    grid-area: field;
+  }
+  .innerWrapper > :not([data-slot]):not(.label):focus {
+    outline: 0;
+  }
+  .innerWrapper > :not([data-slot]):not(.label)::placeholder {
+    color: var(--light-gray-4);
+  }
+  .innerWrapper > :not([data-slot]):not(.label)::-webkit-scrollbar-track {
+    background-color: #fff;
+  }
+  .innerWrapper > :not([data-slot]):not(.label)::-webkit-scrollbar {
+    width: 8px;
+  }
+  .innerWrapper > :not([data-slot]):not(.label)::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background-color: #e7f0fe;
+  }
+}
+
+.host[data-error] .innerWrapper {
+  --border-color: var(--red-alert);
+  --background-color: var(--light-red-alert);
+}
+.outerWrapper {
+  grid-row: 1;
+  grid-column: 1;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.innerWrapper {
+  border: solid 1px var(--border-color);
+  border-radius: 14px;
+  padding: 0px 16px;
+  display: grid;
+  grid-template-columns: 1fr min-content;
+  grid-template-rows: min-content 1fr;
+  grid-template-areas: "label" "field";
+  column-gap: 2px;
+  font-size: 14px;
+  line-height: 1.2;
+  background-color: var(--background-color);
+  grid-row: 2;
+}
+.host[data-pad] .innerWrapper {
+  padding: 6px 12px;
+}
+/* data-unseen-focus: ui/modal-dialog, focusFirstField. */
+:where(.host:not([data-unseen-focus])) .innerWrapper:focus-within,
+.host[data-focus-within] .innerWrapper {
+  border-color: var(--dark-blue-3);
+  border-width: 2px;
+  /* One pixel less for the thicker border. */
+  padding: 0px 15px;
+}
+.host[data-focus-within][data-pad] .innerWrapper {
+  padding: 7px 15px;
+}
+.label {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--main-blue);
+  font-weight: 500;
+  grid-area: label;
+}
+:where(.host:not([data-unseen-focus])) .label:focus-within,
+.host[data-focus-within] .label {
+  color: var(--dark-blue-3);
+}
+.labelWithTag {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 8px;
+}
+.tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background-color: #e3e6ee;
+  color: #6b7590;
+  white-space: nowrap;
+}
+.hint {
+  font-size: 12px;
+  font-weight: 500;
+  display: block;
+  margin: 0 8px;
+  color: #4a4a4a;
+  grid-row: 3;
+}
+.host[data-error] .hint {
+  color: var(--red-alert);
+}

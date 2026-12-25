@@ -1,0 +1,58 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    margin-top: 29px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+}
+
+.main {
+  overflow-y: auto;
+}
+.article {
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 10px;
+}
+.image {
+  display: flex;
+  justify-content: center;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  margin-bottom: 20px;
+}
+.buttons {
+  display: flex;
+}
+.premium {
+  justify-self: start;
+}
+.left {
+  grid-column: 1;
+  grid-row: 1;
+}
+.right {
+  grid-column: 2;
+  grid-row: 1;
+}
+.bottom {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  padding-top: 10px;
+  justify-content: flex-end;
+}
+.host[data-section="ai-edit"] .left,
+.host[data-section="ai-edit"] .bottom {
+  display: none;
+}
+.host[data-section="ai-edit"] .right {
+  grid-column: 1 / -1;
+}

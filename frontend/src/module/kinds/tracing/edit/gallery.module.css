@@ -1,0 +1,27 @@
+.gallery {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  font-family: Poppins, sans-serif;
+  padding: 24px;
+  background: #ffffff;
+  color: #192150;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 180px);
+  gap: 12px;
+}
+
+.glyph {
+  margin: 0;
+  text-align: center;
+  border: 1px solid #e4e8f2;
+  border-radius: 12px;
+}
+
+.board {
+  width: 176px;
+  height: 176px;
+}

@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "admin.SearchSchools",
+  "query": "q=hillel&verified=true&page=2&page_limit=25",
+  "type": "SearchSchoolsParams",
+  "value": {
+    "page": 2,
+    "page_limit": 25,
+    "q": "hillel",
+    "verified": true
+  }
+}

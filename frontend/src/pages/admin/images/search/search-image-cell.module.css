@@ -1,0 +1,47 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: 256px;
+  }
+}
+@layer slotted {
+  .image > [data-slot="image"] {
+    width: 256px;
+    height: 190px;
+    object-fit: contain;
+  }
+}
+
+.image {
+  width: 256px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  margin-bottom: 10px;
+}
+.circle {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+.circle.green {
+  background-color: #6eca90;
+}
+.circle.red {
+  background-color: #e36486;
+}
+.nameLine {
+  display: flex;
+  align-items: center;
+}
+.name {
+  text-align: center;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+  font-stretch: normal;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: -0.16px;
+}

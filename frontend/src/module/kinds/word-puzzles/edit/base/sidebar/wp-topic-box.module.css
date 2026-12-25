@@ -1,0 +1,72 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #f3f8fe;
+    border: 1px solid #d8e7fa;
+    border-radius: 12px;
+    padding: 10px;
+  }
+}
+
+.input,
+.select,
+.button {
+  font-family: inherit;
+}
+
+.select,
+.input {
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #afcbf4;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #2040a3;
+  background: white;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2040a3;
+}
+
+.input.topic {
+  font-size: 14px;
+  color: #272727;
+  padding: 0 10px;
+}
+
+.input.topic:focus {
+  border: 2px solid #2565d5;
+  outline: none;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.two .select {
+  width: 100%;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.count .select {
+  width: 92px;
+}

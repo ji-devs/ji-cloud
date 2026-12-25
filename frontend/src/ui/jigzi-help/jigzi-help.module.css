@@ -1,0 +1,11 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.gear {
+  cursor: pointer;
+}

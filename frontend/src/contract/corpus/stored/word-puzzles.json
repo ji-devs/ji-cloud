@@ -1,0 +1,728 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "WordPuzzles",
+  "cases": [
+    {
+      "name": "word-puzzles-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-word-puzzles.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": null,
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Solve the Animals crossword"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "rotation": [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ],
+                    "scale": [
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    "translation": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "crossword": {
+            "cols": 5,
+            "entries": [
+              {
+                "across": false,
+                "col": 0,
+                "number": 1,
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b5"
+              },
+              {
+                "across": false,
+                "col": 3,
+                "number": 2,
+                "row": 1,
+                "word_id": "00000000-0000-4000-8000-0000000000b3"
+              },
+              {
+                "across": true,
+                "col": 0,
+                "number": 3,
+                "row": 2,
+                "word_id": "00000000-0000-4000-8000-0000000000b1"
+              },
+              {
+                "across": true,
+                "col": 1,
+                "number": 4,
+                "row": 5,
+                "word_id": "00000000-0000-4000-8000-0000000000b4"
+              }
+            ],
+            "rows": 6,
+            "seed": 42,
+            "unplaced": [
+              "00000000-0000-4000-8000-0000000000b2"
+            ]
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Crossword",
+          "play_settings": {
+            "check_answers": "AsTheyType",
+            "crossword_input": "LetterTiles",
+            "directions": {
+              "across": true,
+              "backwards": true,
+              "diagonal": true,
+              "down": true
+            },
+            "hints": false,
+            "play_word_sound": false,
+            "show_score": false,
+            "timer": {
+              "CountDown": {
+                "seconds": 240
+              }
+            },
+            "word_list_shows": "Pictures"
+          },
+          "topic": {
+            "age": "Ages10To13",
+            "language": "English",
+            "text": "Animals"
+          },
+          "word_search": {
+            "cells": [
+              "L",
+              "I",
+              "O",
+              "N",
+              "M",
+              "K",
+              "P",
+              "T",
+              "Z",
+              "D",
+              "S",
+              "U",
+              "H",
+              "C",
+              "W",
+              "I",
+              "F",
+              "E",
+              "V",
+              "Y",
+              "O",
+              "J",
+              "L",
+              "G",
+              "M",
+              "K",
+              "B",
+              "S",
+              "N",
+              "D",
+              "U",
+              "E",
+              "H",
+              "C",
+              "T",
+              "R",
+              "F",
+              "V",
+              "Y",
+              "R",
+              "O",
+              "N",
+              "P",
+              "D",
+              "A",
+              "K",
+              "M",
+              "S",
+              "A",
+              "U",
+              "H",
+              "L",
+              "C",
+              "W",
+              "F",
+              "V",
+              "Y",
+              "S",
+              "D",
+              "J",
+              "R",
+              "A",
+              "E",
+              "B"
+            ],
+            "grid_size": {
+              "Fixed": 8
+            },
+            "placements": [
+              {
+                "col": 7,
+                "dir": "Down",
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b1"
+              },
+              {
+                "col": 0,
+                "dir": "Across",
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b2"
+              },
+              {
+                "col": 0,
+                "dir": "DiagonalDown",
+                "row": 1,
+                "word_id": "00000000-0000-4000-8000-0000000000b3"
+              },
+              {
+                "col": 7,
+                "dir": "AcrossBack",
+                "row": 7,
+                "word_id": "00000000-0000-4000-8000-0000000000b4"
+              },
+              {
+                "col": 0,
+                "dir": "DiagonalUp",
+                "row": 6,
+                "word_id": "00000000-0000-4000-8000-0000000000b5"
+              }
+            ],
+            "seed": 3735928559,
+            "size": 8
+          },
+          "words": [
+            {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Suggested",
+                "text": "A big striped cat"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b1",
+              "image": {
+                "id": "00000000-0000-4000-8000-00000000001a",
+                "kind": "gif",
+                "lib": "Global"
+              },
+              "origin": "Suggested",
+              "text": "Tiger"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Suggested",
+                "text": "It has a mane"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b2",
+              "image": null,
+              "origin": "Suggested",
+              "text": "Lion"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Teacher",
+                "text": "A striped horse"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b3",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Zebra"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Teacher",
+                "text": "It sleeps all winter"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b4",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Bear"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                },
+                "origin": "Teacher",
+                "text": ""
+              },
+              "id": "00000000-0000-4000-8000-0000000000b5",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Ant"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "word-puzzles-empty-object",
+      "expect": "served",
+      "since": "migration 20210609215604_module-body-remove-option.sql",
+      "source": "backend/api/migrations/20210609215604_module-body-remove-option.sql:4; column default '{}'",
+      "shape": "contents written as {} (the column default)",
+      "stored": {}
+    },
+    {
+      "name": "word-puzzles-content-null",
+      "expect": "served",
+      "since": "module created, no content yet",
+      "source": "shared/rust/src/domain/module/body/word_puzzles.rs ModuleData.content: Option<Content>",
+      "shape": "content null (module created before a theme or mode was chosen)",
+      "stored": {
+        "content": null
+      }
+    },
+    {
+      "name": "word-puzzles-before-grid-size",
+      "expect": "served",
+      "since": "ba5c441e3 2026-12-20, until cc2ac22c6 2026-12-20",
+      "source": "shared/rust/src/domain/module/body/word_puzzles.rs WordSearchLayout.grid_size: serde(default)",
+      "shape": "word_search.grid_size absent",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": null,
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Solve the Animals crossword"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "rotation": [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ],
+                    "scale": [
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    "translation": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "crossword": {
+            "cols": 5,
+            "entries": [
+              {
+                "across": false,
+                "col": 0,
+                "number": 1,
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b5"
+              },
+              {
+                "across": false,
+                "col": 3,
+                "number": 2,
+                "row": 1,
+                "word_id": "00000000-0000-4000-8000-0000000000b3"
+              },
+              {
+                "across": true,
+                "col": 0,
+                "number": 3,
+                "row": 2,
+                "word_id": "00000000-0000-4000-8000-0000000000b1"
+              },
+              {
+                "across": true,
+                "col": 1,
+                "number": 4,
+                "row": 5,
+                "word_id": "00000000-0000-4000-8000-0000000000b4"
+              }
+            ],
+            "rows": 6,
+            "seed": 42,
+            "unplaced": [
+              "00000000-0000-4000-8000-0000000000b2"
+            ]
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "Crossword",
+          "play_settings": {
+            "check_answers": "AsTheyType",
+            "crossword_input": "LetterTiles",
+            "directions": {
+              "across": true,
+              "backwards": true,
+              "diagonal": true,
+              "down": true
+            },
+            "hints": false,
+            "play_word_sound": false,
+            "show_score": false,
+            "timer": {
+              "CountDown": {
+                "seconds": 240
+              }
+            },
+            "word_list_shows": "Pictures"
+          },
+          "topic": {
+            "age": "Ages10To13",
+            "language": "English",
+            "text": "Animals"
+          },
+          "word_search": {
+            "cells": [
+              "L",
+              "I",
+              "O",
+              "N",
+              "M",
+              "K",
+              "P",
+              "T",
+              "Z",
+              "D",
+              "S",
+              "U",
+              "H",
+              "C",
+              "W",
+              "I",
+              "F",
+              "E",
+              "V",
+              "Y",
+              "O",
+              "J",
+              "L",
+              "G",
+              "M",
+              "K",
+              "B",
+              "S",
+              "N",
+              "D",
+              "U",
+              "E",
+              "H",
+              "C",
+              "T",
+              "R",
+              "F",
+              "V",
+              "Y",
+              "R",
+              "O",
+              "N",
+              "P",
+              "D",
+              "A",
+              "K",
+              "M",
+              "S",
+              "A",
+              "U",
+              "H",
+              "L",
+              "C",
+              "W",
+              "F",
+              "V",
+              "Y",
+              "S",
+              "D",
+              "J",
+              "R",
+              "A",
+              "E",
+              "B"
+            ],
+            "placements": [
+              {
+                "col": 7,
+                "dir": "Down",
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b1"
+              },
+              {
+                "col": 0,
+                "dir": "Across",
+                "row": 0,
+                "word_id": "00000000-0000-4000-8000-0000000000b2"
+              },
+              {
+                "col": 0,
+                "dir": "DiagonalDown",
+                "row": 1,
+                "word_id": "00000000-0000-4000-8000-0000000000b3"
+              },
+              {
+                "col": 7,
+                "dir": "AcrossBack",
+                "row": 7,
+                "word_id": "00000000-0000-4000-8000-0000000000b4"
+              },
+              {
+                "col": 0,
+                "dir": "DiagonalUp",
+                "row": 6,
+                "word_id": "00000000-0000-4000-8000-0000000000b5"
+              }
+            ],
+            "seed": 3735928559,
+            "size": 8
+          },
+          "words": [
+            {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Suggested",
+                "text": "A big striped cat"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b1",
+              "image": {
+                "id": "00000000-0000-4000-8000-00000000001a",
+                "kind": "gif",
+                "lib": "Global"
+              },
+              "origin": "Suggested",
+              "text": "Tiger"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Suggested",
+                "text": "It has a mane"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b2",
+              "image": null,
+              "origin": "Suggested",
+              "text": "Lion"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Teacher",
+                "text": "A striped horse"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b3",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Zebra"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Teacher",
+                "text": "It sleeps all winter"
+              },
+              "id": "00000000-0000-4000-8000-0000000000b4",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Bear"
+            },
+            {
+              "audio": null,
+              "clue": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                },
+                "origin": "Teacher",
+                "text": ""
+              },
+              "id": "00000000-0000-4000-8000-0000000000b5",
+              "image": null,
+              "origin": "Teacher",
+              "text": "Ant"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "word-puzzles-question-bank",
+      "expect": "served",
+      "since": "805679983 2026-12-21",
+      "source": "shared/rust/src/domain/module/body/word_puzzles.rs Content.assess_review: Option<WordPuzzlesBankSettings>",
+      "shape": "an activity of an Assess & Review JIG: assess_review set, no stored layouts",
+      "stored": {
+        "content": {
+          "assess_review": {
+            "ai_mode": "Crossword",
+            "questions_per_play": 8
+          },
+          "base": {
+            "backgrounds": {
+              "layer_1": null,
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": "Match the pairs"
+            },
+            "instructions": {
+              "audio": null,
+              "text": "Match the pairs"
+            },
+            "stickers": [],
+            "theme": "Chalkboard"
+          },
+          "crossword": null,
+          "editor_state": {
+            "step": "Two",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "WordSearch",
+          "play_settings": {
+            "check_answers": "AtTheEnd",
+            "crossword_input": "Keyboard",
+            "directions": {
+              "across": true,
+              "backwards": false,
+              "diagonal": false,
+              "down": true
+            },
+            "hints": true,
+            "play_word_sound": true,
+            "show_score": true,
+            "timer": "CountUp",
+            "word_list_shows": "Clues"
+          },
+          "topic": {
+            "age": "Ages7To9",
+            "language": "English",
+            "text": "Chanukah"
+          },
+          "word_search": null,
+          "words": [
+            {
+              "audio": null,
+              "clue": {
+                "audio": null,
+                "image": null,
+                "origin": "Suggested",
+                "text": "How many nights is Chanukah?"
+              },
+              "id": "00000000-0000-4000-8000-000000000001",
+              "image": null,
+              "origin": "Suggested",
+              "text": "Eight"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

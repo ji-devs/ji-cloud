@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-auto-columns: minmax(0px, 1fr);
+    justify-content: space-between;
+    column-gap: 8px;
+    row-gap: 12px;
+    background-color: var(--green-2);
+    padding: 16px;
+    border-radius: 12px;
+  }
+}
+
+@layer slotted {
+  .secondLine > [data-slot="delete"] {
+    color: var(--main-blue);
+  }
+}
+
+.label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.icon {
+  font-size: 12px;
+  border-radius: 50%;
+  background-color: var(--dark-green-1);
+  color: #fff;
+  height: 24px;
+  width: 24px;
+  display: inline-grid;
+  place-content: center;
+}
+.secondLine {
+  display: flex;
+  justify-content: space-between;
+}
+.resourceType {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--dark-blue-1);
+  padding: 3px 12px;
+  background-color: #ffffff;
+  border-radius: 16px;
+  border: solid 1px #b0ccf2;
+}

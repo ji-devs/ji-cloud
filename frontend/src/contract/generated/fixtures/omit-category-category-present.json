@@ -1,0 +1,33 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "children": [
+      {
+        "children": [
+          {
+            "created_at": "2024-05-01T12:30:00Z",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "text",
+            "updated_at": "2024-05-01T12:30:00Z",
+            "user_scopes": []
+          }
+        ],
+        "created_at": "2024-05-01T12:30:00Z",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "text",
+        "updated_at": "2024-05-01T12:30:00Z",
+        "user_scopes": [
+          "Admin"
+        ]
+      }
+    ],
+    "created_at": "2024-05-01T12:30:00Z",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "text",
+    "updated_at": "2024-05-01T12:30:00Z",
+    "user_scopes": [
+      "Admin"
+    ]
+  }
+}

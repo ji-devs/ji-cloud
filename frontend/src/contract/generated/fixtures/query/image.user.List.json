@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.user.List",
+  "query": "kind=UserProfile",
+  "type": "UserImageListQuery",
+  "value": {
+    "kind": "UserProfile"
+  }
+}

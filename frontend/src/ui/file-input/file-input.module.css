@@ -1,0 +1,76 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+
+.remove {
+  font-size: 12px;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  margin: 10px;
+  z-index: 1;
+}
+
+.input {
+  grid-column: 1;
+  grid-row: 1;
+  border-radius: 16px;
+  justify-items: center;
+}
+
+.input.error {
+  border-color: var(--red-alert);
+}
+
+.inputWrapper {
+  justify-items: center;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.image {
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  row-gap: 10px;
+}
+
+.icon {
+  height: 48px;
+  width: 48px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-content: center;
+  background-color: #e7f0fe;
+  color: #afccf1;
+  font-size: 26px;
+}
+
+.text {
+  margin: 0;
+}
+
+.pickFileMessage {
+  color: var(--dark-gray-3);
+  font-size: 14px;
+}
+
+.fileSize {
+  color: var(--dark-gray-4);
+  font-size: 13px;
+}
+
+.errorMessage {
+  color: var(--red-alert);
+  text-align: center;
+  font-size: 14px;
+}

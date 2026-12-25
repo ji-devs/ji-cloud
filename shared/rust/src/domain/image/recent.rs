@@ -13,6 +13,7 @@ make_path_parts!(UserRecentImageListPath => "/v1/user/me/recent/image");
 
 /// Over-the-wire representation of a single recent image.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserRecentImageResponse {
     /// The image's ID.
     pub id: ImageId,
@@ -33,6 +34,7 @@ make_path_parts!(UserRecentImageUpsertPath => "/v1/user/me/recent/image");
 /// Request to add an entry to the recent user images list,
 /// see ['recent::Put'](crate::api::endpoints::image::recent::Put).
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserRecentImageUpsertRequest {
     /// The image's ID.
     pub id: ImageId,
@@ -50,6 +52,7 @@ pub struct UserRecentImageUpsertRequest {
 ///
 /// This query is optional.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserRecentImageListRequest {
     /// Indicates how many recent items to retrieve.
     pub limit: u16,
@@ -58,6 +61,7 @@ pub struct UserRecentImageListRequest {
 /// Response for listing a user's recent images,
 /// see ['recent::List'](crate::api::endpoints::image::recent::List).
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UserRecentImageListResponse {
     /// The images returned.
     pub images: Vec<UserRecentImageResponse>,

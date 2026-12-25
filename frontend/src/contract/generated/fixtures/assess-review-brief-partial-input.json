@@ -1,0 +1,24 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "activities": [],
+    "age_band": null,
+    "age_ranges": [],
+    "allow_general_knowledge": false,
+    "difficulty": null,
+    "jig_type": null,
+    "language": "en",
+    "question_count": 5,
+    "source_capacity": null,
+    "source_ids": [],
+    "sources": [],
+    "sources_done": false,
+    "theme": null,
+    "topic": "Purim"
+  },
+  "direction": "input",
+  "value": {
+    "question_count": 5,
+    "topic": "Purim"
+  }
+}

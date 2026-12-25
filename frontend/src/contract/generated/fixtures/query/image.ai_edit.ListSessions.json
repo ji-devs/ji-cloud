@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.ai_edit.ListSessions",
+  "query": "sourceImageId=00000000-0000-4000-8000-00000000001a",
+  "type": "ImageAiSessionListQuery",
+  "value": {
+    "sourceImageId": "00000000-0000-4000-8000-00000000001a"
+  }
+}

@@ -1,0 +1,7 @@
+.row {
+  display: contents;
+  --row-background-color: #cfd5ea;
+}
+.row[data-even] {
+  --row-background-color: #e9ebf5;
+}

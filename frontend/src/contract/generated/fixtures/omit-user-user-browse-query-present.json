@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": [
+      "masterTeacher"
+    ],
+    "blocked": true,
+    "flagged": true,
+    "page": 2,
+    "pageLimit": 2,
+    "userId": "00000000-0000-4000-8000-000000000001"
+  }
+}

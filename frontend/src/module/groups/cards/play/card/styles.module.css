@@ -1,0 +1,162 @@
+@layer host, slotted;
+
+/* The rules of play-card and empty-card in one sheet, so that each component's own rules follow the shared ones
+   (elements/src/module/_groups/cards/play/card/styles.ts, card.ts, empty.ts). */
+
+@layer host {
+  .host {
+    --img-padding: 10rem;
+    --border-radius: 16px;
+  }
+
+  .host[data-size="matching"],
+  .host[data-size="quiz-option"] {
+    --card-size: 253rem;
+    --border-size: 4.75rem;
+  }
+
+  .host[data-size="flashcards"] {
+    --card-size: 500rem;
+    --border-size: 16rem;
+    --border-radius: 16%;
+  }
+
+  .host[data-size="memory"] {
+    --card-size: 188rem;
+    --border-size: 3rem;
+  }
+
+  .host[data-size="quiz-target"] {
+    --card-size: 431rem;
+    --border-size: 4.75rem;
+  }
+
+  .host {
+    cursor: pointer;
+  }
+
+  .host[data-has-transform] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    transition-duration: 0s;
+  }
+
+  .empty {
+    cursor: default;
+  }
+}
+
+.section {
+  width: var(--card-size);
+  height: var(--card-size);
+}
+
+.content {
+  border-radius: var(--border-radius);
+  border-style: solid;
+  border-width: var(--border-size);
+  background-color: white;
+
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* play-card */
+
+.host[data-side="right"] > .flipper {
+  z-index: 1000;
+}
+
+.host[data-side="left"] > .flipper {
+  z-index: 1001;
+}
+
+.flipper {
+  transition: transform 0.8s;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+  /* Inherited by everything inside: the card itself is the click target. */
+  pointer-events: none;
+}
+
+/* In Firefox a double click on a card, or a drag from it, marks no text; in Chrome and Safari it does
+   (elements/src/module/_groups/cards/play/card/card.ts:99-101, shadow roots under pointer-events: none). */
+@supports (-moz-appearance: none) {
+  .flipper {
+    user-select: none;
+  }
+}
+
+@keyframes positive {
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+.host[data-effect="positive"] .flipper {
+  animation: positive 0.35s ease-in-out;
+}
+
+.front,
+.back {
+  position: absolute;
+  -webkit-backface-visibility: hidden; /* Safari */
+  backface-visibility: hidden;
+}
+
+.back {
+  transform: rotateY(180deg);
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.backImage {
+  object-fit: cover;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+@layer slotted {
+  .slotParent > [data-component="ImgJi"] {
+    --img-size: calc(var(--card-size) - ((var(--border-size) * 2) + var(--img-padding)));
+    width: var(--img-size);
+    height: var(--img-size);
+  }
+
+  .slotParent > [data-component="ImgJi"],
+  .slotParent > [data-component="ImgUi"] {
+    object-fit: contain;
+  }
+}
+
+.host[data-flipped] > .flipper {
+  transform: rotateY(0deg);
+}
+
+/* empty-card */
+
+.translucent {
+  border: solid 2rem var(--light-blue-4);
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+.questionMark {
+  border-style: dashed;
+}
+
+.questionMarkIcon {
+  width: 61.78rem;
+  height: 97.75rem;
+}

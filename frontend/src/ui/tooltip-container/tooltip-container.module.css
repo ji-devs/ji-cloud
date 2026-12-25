@@ -1,0 +1,98 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .host[data-arrowanchor="tl"],
+  .host[data-arrowanchor="tr"],
+  .host[data-arrowanchor="bl"],
+  .host[data-arrowanchor="br"],
+  .host[data-arrowanchor="ml"],
+  .host[data-arrowanchor="mr"] {
+    flex-direction: row;
+  }
+
+  .host[data-arrowanchor="tl"],
+  .host[data-arrowanchor="tr"] {
+    align-items: flex-start;
+  }
+  .host[data-arrowanchor="ttl"],
+  .host[data-arrowanchor="bbl"] {
+    align-items: flex-start;
+  }
+  .host[data-arrowanchor="bl"],
+  .host[data-arrowanchor="br"],
+  .host[data-arrowanchor="ttr"],
+  .host[data-arrowanchor="bbr"] {
+    align-items: flex-end;
+  }
+
+  .host[data-color="blue"] {
+    --tooltip-bg-color: var(--dark-blue-5);
+    --tooltip-border-color: var(--light-blue-3);
+  }
+  .host[data-color="dark-blue"] {
+    --tooltip-bg-color: var(--dark-blue-8);
+    --tooltip-border-color: var(--light-blue-8);
+  }
+  .host[data-color="green"] {
+    --tooltip-bg-color: var(--main-green);
+    --tooltip-border-color: #4bb972;
+  }
+  .host[data-color="red"] {
+    --tooltip-bg-color: var(--light-red-1);
+    --tooltip-border-color: var(--light-red-1);
+  }
+  .host[data-color="light-orange"] {
+    --tooltip-bg-color: var(--light-orange-1);
+    --tooltip-border-color: var(--light-orange-1);
+  }
+}
+
+.main {
+  background-color: var(--tooltip-bg-color);
+  border: solid 3px var(--tooltip-border-color);
+}
+.tri {
+  fill: var(--tooltip-bg-color);
+}
+.triPath {
+  stroke: var(--tooltip-bg-color);
+}
+.triRepaintPath {
+  stroke: var(--tooltip-border-color);
+}
+
+.main {
+  border-radius: 25px;
+  padding: 8px 16px;
+  max-width: 96vw;
+  box-sizing: border-box;
+}
+
+.tri,
+.triRepaint {
+  position: absolute;
+  top: -10px;
+}
+
+.triRepaint {
+  fill-opacity: 0;
+}
+
+.triPath {
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.triRepaintPath {
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

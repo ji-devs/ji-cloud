@@ -1,0 +1,41 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    gap: 24rem;
+    padding: 10rem 20rem;
+    border-radius: 20rem;
+    background: #ffffff;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+    font-family: Poppins, sans-serif;
+    font-size: 18rem;
+    color: var(--dark-blue-8, #192150);
+  }
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8rem;
+}
+
+.swatch {
+  width: 28rem;
+  height: 18rem;
+  border-radius: 6rem;
+  display: inline-block;
+}
+
+.inside {
+  background: #f3f8fe;
+  border: 2rem solid #5662a3;
+}
+
+.band {
+  background: #ffe1a7;
+}
+
+.off {
+  background: rgba(255, 102, 57, 0.35);
+}

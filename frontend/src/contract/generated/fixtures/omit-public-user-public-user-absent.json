@@ -1,0 +1,21 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": null,
+    "circles": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "courseCount": 2,
+    "familyName": "text",
+    "following": true,
+    "givenName": "text",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "jigCount": 2,
+    "playlistCount": 2,
+    "profileImage": null,
+    "resourceCount": 2,
+    "totalAssetCount": 2,
+    "username": "text"
+  }
+}

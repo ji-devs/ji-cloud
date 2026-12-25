@@ -1,0 +1,36 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "ageRanges": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "audioBackground": "funForKids",
+    "audioEffects": {
+      "feedbackNegative": [
+        "bang"
+      ],
+      "feedbackPositive": [
+        "correct"
+      ]
+    },
+    "authorId": "00000000-0000-4000-8000-000000000001",
+    "categories": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "defaultPlayerSettings": {
+      "direction": "ltr",
+      "dragAssist": true,
+      "scoring": true
+    },
+    "description": "text",
+    "displayName": "text",
+    "language": "text",
+    "otherKeywords": "text",
+    "privacyLevel": "public",
+    "theme": "Blank"
+  }
+}

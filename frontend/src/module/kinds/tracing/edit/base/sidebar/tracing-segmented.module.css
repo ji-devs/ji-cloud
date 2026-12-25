@@ -1,0 +1,42 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    gap: 4px;
+    font-family: Poppins, sans-serif;
+  }
+}
+
+.option {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 2px;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--dark-blue-8, #192150);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.host[role="tablist"] .option {
+  border-radius: 12px 12px 0 0;
+  border-bottom: none;
+  background: #e7f0fe;
+}
+
+.option.on,
+.host[role="tablist"] .option.on {
+  background: var(--main-blue, #5590fc);
+  border-color: var(--main-blue, #5590fc);
+  color: #ffffff;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--dark-blue-4, #5662a3);
+  outline-offset: 2px;
+}

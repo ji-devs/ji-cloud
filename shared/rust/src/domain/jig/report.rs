@@ -11,6 +11,7 @@ use super::JigId;
 
 wrap_uuid! {
     /// Wrapper type around [`Uuid`](Uuid), represents the ID of a curation comment.
+    #[cfg_attr(feature = "ts", ts(rename = "JigReportReportId"))]
     pub struct ReportId
 }
 
@@ -18,6 +19,7 @@ make_path_parts!(GetJigReportPath => "/v1/jig/{}/report/{}" => JigId, ReportId);
 
 /// Jig report details
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct JigReport {
@@ -32,14 +34,17 @@ pub struct JigReport {
 
     /// Optional id of reporter
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub reporter_id: Option<Uuid>,
 
     /// Optional name for reporter
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub reporter_name: Option<String>,
 
     /// Optional email of reporter
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub reporter_email: Option<String>,
 
     /// When report was submitted
@@ -50,6 +55,7 @@ make_path_parts!(CreateJigReportPath => "/v1/jig/{}/report" => JigId);
 
 /// Request for reporting a jig
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct CreateJigReport {
     /// Description of the jig.
@@ -58,6 +64,7 @@ pub struct CreateJigReport {
 
 /// Request for reporting a jig
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigReportEmail {
     /// Display name of the jig.
@@ -78,6 +85,7 @@ pub struct JigReportEmail {
 
 /// Type of report
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug, EnumIter)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]

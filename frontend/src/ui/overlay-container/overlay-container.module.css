@@ -1,0 +1,12 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    /* at least 5 for the asset player's animated main */
+    z-index: 5;
+  }
+}

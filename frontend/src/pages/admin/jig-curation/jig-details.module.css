@@ -1,0 +1,19 @@
+.thumbnail {
+  display: grid;
+  grid-template-columns: 150px auto;
+  gap: 4px;
+  align-items: center;
+}
+.regenerate {
+  height: 30px;
+  width: 30px;
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+}
+.regenerate:hover {
+  background-color: #00a4581f;
+}
+.regenerate:active {
+  background-color: #00a4583b;
+}

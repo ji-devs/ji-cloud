@@ -34,6 +34,7 @@ use super::{
 
 /// AssetType
 #[derive(Copy, Clone, Eq, PartialEq, Serialize, Deserialize, Debug, Display)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
 pub enum AssetType {
@@ -155,6 +156,7 @@ impl PathPart for AssetType {
 
 /// AssetId
 #[derive(Copy, Clone, Eq, PartialEq, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum AssetId {
     /// JIG ID
@@ -265,6 +267,7 @@ impl AssetId {
 
 /// Asset
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum Asset {
     /// JIG ID associated with the module.
@@ -587,6 +590,7 @@ impl Asset {
 
 /// Special parameter for allowing implicit `me` as a user.
 #[derive(Clone, Eq, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(type = "\"me\" | string"))]
 pub enum UserOrMe {
     /// We should use the user found in the session auth.
     Me,
@@ -647,6 +651,7 @@ impl<'de> serde::Deserialize<'de> for UserOrMe {
 
 /// Sort browse results by timestamp
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug, Display)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "AssetOrderBy"))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -662,6 +667,7 @@ pub enum OrderBy {
 
 /// Access level for the jig.
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -708,6 +714,7 @@ impl Default for PrivacyLevel {
 
 /// Whether the data is draft or live.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]

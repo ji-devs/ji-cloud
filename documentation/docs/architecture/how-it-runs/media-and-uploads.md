@@ -30,13 +30,13 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
     `Canvas` 1920×1080, `Sticker` 1440×810, `UserProfile` 256×256; thumbnails 256×144. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
 
 !!! note "Size limits"
-    images and audio 30 MB, animations 40 MB, PDFs 10 MB. An upload that never finishes is deleted after 3 days by the media-clean job.
+    images and audio 30 MB, animations 40 MB, PDFs 10 MB. An upload that never finishes is deleted after 3 days by the media-clean job. The same job deletes pictures and recordings of KidZone students that no JIG has used for a day.
 
 !!! note "Three libraries"
     global (admin-curated, tagged, searchable through Algolia), user (one user's own files) and web (imported by URL).
 
 !!! note "Thumbnails share the bucket"
-    [module](../product/glossary.md#module) screenshots land in `screenshot/{asset}/{module}/full.jpg` and `thumb.jpg`. Anyone can open them, so JIGs that students make never get one. Their cards show the activity itself, opened with the viewer's pass and `screenshot=true` (`first_screen` in `frontend/apps/crates/components/src/kidzone/student_jig.rs`).
+    [module](../product/glossary.md#module) screenshots land in `screenshot/{asset}/{module}/full.jpg` and `thumb.jpg`. Anyone can open them, so JIGs that students make never get one. Their cards show the activity itself, opened with the viewer's pass and `screenshot=true` (`frontend/src/ui/kidzone/first-screen.tsx`).
 
 ## Images made with AI
 
@@ -63,7 +63,7 @@ Each generation is a row in `image_generation` (description, options, cost), whi
 ## Where this lives in the code
 
 - [`backend/api/src/service/image_dispatch.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_dispatch.rs) (which service edits or creates, one call, its cost)
-- [`backend/api/src/service/image_generate.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_generate.rs) and [`components/src/image/search/generate`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/apps/crates/components/src/image/search/generate) ("Generate with AI")
+- [`backend/api/src/service/image_generate.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_generate.rs) and [`frontend/src/module/systems/image-search/generate`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/systems/image-search/generate) ("Generate with AI")
 - [`backend/api/src/service/image_ai_edit.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/image_ai_edit.rs) ("Edit a copy with AI")
 - [`shared/rust/src/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/media.rs) (`media_key`, `FileKind`, `MediaLibrary`)
 - [`backend/api/src/service/upload.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/upload.rs)
@@ -78,4 +78,4 @@ Each generation is a row in `image_generation` (description, options, cost), whi
 - [`backend/api/src/db/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/media.rs)
 - [`backend/api/src/image_search.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/image_search.rs)
 
-*Checked against the code at commit 3f232e6 (2026-12-17), and updated for later changes up to commit dcf516d.*
+*Checked against the code on 2026-12-25.*

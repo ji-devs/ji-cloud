@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.generate.ListGenerated",
+  "query": "q=%D7%9B%D7%9C%D7%91+%26+cat",
+  "type": "GeneratedImageListQuery",
+  "value": {
+    "q": "כלב & cat"
+  }
+}

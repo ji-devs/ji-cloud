@@ -1,0 +1,58 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    z-index: 10000;
+    box-sizing: border-box;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background-color: #ececec;
+    font-family: Poppins, sans-serif;
+  }
+}
+.start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: #192150;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+}
+:where(.host) button {
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.changeLook {
+  padding: 6px 16px;
+  border: 1px solid #192150;
+  background-color: #ffffff;
+  color: #192150;
+  font-size: 13px;
+}
+.publish {
+  padding: 10px 24px;
+  border: 0;
+  background-color: #fd6b71;
+  color: #ffffff;
+  font-size: 15px;
+}
+.publish:hover {
+  background-color: #e94f56;
+}

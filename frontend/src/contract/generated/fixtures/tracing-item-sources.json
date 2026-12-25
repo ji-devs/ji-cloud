@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": [
+    {
+      "BuiltIn": {
+        "case": "Upper",
+        "set": "HebrewCursive"
+      }
+    },
+    "Upload"
+  ]
+}

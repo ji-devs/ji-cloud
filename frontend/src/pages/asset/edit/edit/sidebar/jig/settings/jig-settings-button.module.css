@@ -1,0 +1,40 @@
+@layer host, slotted;
+.button {
+  background-color: transparent;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  align-items: center;
+}
+.button:hover,
+.button:active {
+  color: var(--main-blue);
+}
+.label {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+.img {
+  display: inline-block;
+  height: 30px;
+  width: 30px;
+  grid-column: 1;
+  grid-row: 1;
+}
+.img.active {
+  display: none;
+}
+.button:hover .img.active,
+.button:active .img.active {
+  display: inline-block;
+}
+.button:hover .img.inactive,
+.button:active .img.inactive {
+  display: none;
+}

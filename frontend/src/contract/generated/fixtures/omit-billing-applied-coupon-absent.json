@@ -1,0 +1,8 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "coupon_from": "2024-05-01T12:30:00Z",
+    "coupon_name": "text"
+  }
+}

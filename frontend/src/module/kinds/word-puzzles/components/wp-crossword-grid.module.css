@@ -1,0 +1,89 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: inline-block;
+    background: white;
+    border-radius: 20rem;
+    padding: 20rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+  }
+  .host[data-rtl] {
+    font-family: var(--wp-font, "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif);
+  }
+  .host[data-flat] {
+    background: #f3f8fe;
+    box-shadow: none;
+  }
+}
+
+.grid {
+  display: grid;
+  padding: 2px 0 0 2px;
+  outline: none;
+  border-radius: 6px;
+}
+
+.grid:focus-visible {
+  box-shadow: 0 0 0 3px #2565d5;
+}
+
+.row {
+  display: contents;
+}
+
+.black {
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.sq {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--cell);
+  height: var(--cell);
+  margin: -1px 0 0 -1px;
+  display: grid;
+  place-content: center;
+  background: white;
+  border: 2px solid #5662a3;
+  font-size: calc(var(--cell) * 0.5);
+  font-weight: 700;
+  color: #192150;
+  padding: 0;
+  font-family: inherit;
+}
+
+.host[data-interactive] .sq {
+  cursor: pointer;
+}
+
+.sq.word {
+  background: #d8e7fa;
+}
+
+.sq.active {
+  background: #fff1a8;
+  border: 3px solid #2565d5;
+  z-index: 1;
+}
+
+.sq.wrong {
+  color: #c2410c;
+}
+
+.num {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-size: max(11px, calc(var(--cell) * 0.22));
+  font-weight: 600;
+  color: #5662a3;
+  line-height: 1;
+}
+
+.host[data-rtl] .num {
+  left: auto;
+  right: 4px;
+}

@@ -1,0 +1,31 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": "masterTeacher",
+    "bio": "text",
+    "circles": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "countryLong": "text",
+    "countryShort": "text",
+    "courseCount": 2,
+    "familyName": "text",
+    "following": true,
+    "givenName": "text",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "jigCount": 2,
+    "languagesSpoken": [
+      "text"
+    ],
+    "organization": "text",
+    "persona": [
+      "text"
+    ],
+    "playlistCount": 2,
+    "profileImage": "00000000-0000-4000-8000-000000000001",
+    "resourceCount": 2,
+    "totalAssetCount": 2,
+    "username": "text"
+  }
+}

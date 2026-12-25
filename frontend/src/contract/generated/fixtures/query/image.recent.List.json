@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.recent.List",
+  "query": "limit=12",
+  "type": "UserRecentImageListRequest",
+  "value": {
+    "limit": 12
+  }
+}

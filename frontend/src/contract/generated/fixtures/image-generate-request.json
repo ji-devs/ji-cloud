@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "prompt": "כלב עם כובע",
+    "shape": "square",
+    "style": "coloringPage",
+    "transparent": true
+  }
+}

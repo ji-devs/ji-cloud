@@ -1,0 +1,21 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "authorId": "me",
+    "authorName": "text",
+    "blocked": true,
+    "categories": "00000000-0000-4000-8000-000000000001",
+    "isPublished": true,
+    "language": "text",
+    "otherKeywords": "text",
+    "page": 2,
+    "pageLimit": 2,
+    "privacyLevel": [
+      "public"
+    ],
+    "q": "text",
+    "resourceTypes": "00000000-0000-4000-8000-000000000001",
+    "translatedKeywords": "text"
+  }
+}

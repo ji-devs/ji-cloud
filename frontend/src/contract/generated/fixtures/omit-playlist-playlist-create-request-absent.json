@@ -1,0 +1,9 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "description": "text",
+    "displayName": "text",
+    "language": "text"
+  }
+}

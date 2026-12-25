@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.cover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  background-color: #6ca1fc3d;
+  background-position: center center;
+  background-repeat: no-repeat;
+  z-index: 1000;
+}

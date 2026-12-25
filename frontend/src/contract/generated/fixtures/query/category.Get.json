@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "category.Get",
+  "query": "ids=00000000-0000-4000-8000-0000000000c1%2C00000000-0000-4000-8000-0000000000c2&scope=Descendants",
+  "type": "GetCategoryRequest",
+  "value": {
+    "ids": "00000000-0000-4000-8000-0000000000c1,00000000-0000-4000-8000-0000000000c2",
+    "scope": "Descendants"
+  }
+}

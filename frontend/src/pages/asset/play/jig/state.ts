@@ -1,0 +1,188 @@
+// The state of one JIG player.
+//
+// Owns: every value the player keeps while it is on the page, and its initial value from the URL. What changes it is
+// jig/actions. Consumers: jig-player and its parts, sidebar. Cases: state.test.ts, actions.test.ts.
+import {
+  decodePlayersNameHash,
+  type Audio,
+  type Category,
+  type CategoryId,
+  type DraftOrLive,
+  type JigId,
+  type JigPlayerOptions,
+  type JigPlaySession,
+  type JigResponse,
+  type ModuleAssistType,
+  type ModuleId,
+  type PlayerNavigationHandler,
+  type PlaylistResponse,
+  type ResourceType,
+  type TextDirection,
+  type VideoPlaybackId,
+  type WasmModuleAssist,
+} from "../../../../contract/index";
+import type { AudioHandle } from "../../../../lib/audio/index";
+import { initialPlayerDirection } from "../../../../lib/direction";
+import { newJigPlaySession } from "../../../../lib/jig-codes";
+import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { getUserId } from "../../../../lib/user";
+import type { AssessReviewPlay } from "./assess-review";
+import type { JigPlayerEnv, Loader } from "./env";
+import { orCrash } from "./storage-crash";
+import type { Timer } from "./timer";
+
+/** The help a module gives: its instructions, or feedback on what was done. It has a text, a sound or both. */
+export interface PlayModuleAssist {
+  readonly text: string | undefined;
+  readonly audio: Audio | undefined;
+  readonly alwaysShow: boolean;
+  readonly type: ModuleAssistType;
+}
+
+export interface JigPlayerState {
+  readonly env: JigPlayerEnv;
+  readonly jigId: JigId;
+  /** null until it has loaded, and for good when the person may not play it. */
+  readonly jig: Mutable<JigResponse | null>;
+  /** null until it has loaded. */
+  readonly jigLiked: Mutable<boolean | null>;
+  readonly loader: Loader;
+  /** The index of the open module; null while the module of the URL is not known to be in the JIG. */
+  readonly activeModule: Mutable<number | null>;
+  /** Whether the public play count was raised, and the user's. */
+  playTracked: boolean;
+  userPlayTracked: boolean;
+  readonly startModuleId: ModuleId | null;
+  /** Who handles back and forward: the player or, when it has steps of its own, the module. */
+  readonly navigationHandler: Mutable<PlayerNavigationHandler | null>;
+  readonly timer: Mutable<Timer | null>;
+  readonly points: Mutable<number>;
+  readonly maxPoints: Mutable<number>;
+  /** The frame of the open module while it is in the page. */
+  iframe: HTMLIFrameElement | null;
+  /** Whether the open module has started: its Play button was clicked, or it needs none. Not related to `paused`. */
+  readonly started: Mutable<boolean>;
+  readonly paused: Mutable<boolean>;
+  readonly done: Mutable<boolean>;
+  bgAudio: AudioHandle | null;
+  readonly bgAudioPlaying: Mutable<boolean>;
+  /** Names the current frame; reports of an earlier frame's videos do not carry it. */
+  videoSession: string;
+  /** The background music waits while one plays. */
+  readonly playingVideos: Set<VideoPlaybackId>;
+  assistAudio: AudioHandle | null;
+  /** Whether the sound of assistAudio has not ended. */
+  assistAudioPlaying: boolean;
+  /** Whether a timer was ever started. */
+  timerStarted: boolean;
+  /** Whether the player has been removed from the page. */
+  removed: boolean;
+  readonly resourceTypes: Mutable<readonly ResourceType[]>;
+  readonly categories: Mutable<readonly Category[]>;
+  /** The full label of each category: its parents' names and its own, with a "/" between them. */
+  readonly categoryLabels: Mutable<ReadonlyMap<CategoryId, string>>;
+  readonly playlists: Mutable<readonly PlaylistResponse[]>;
+  readonly moduleAssist: Mutable<PlayModuleAssist | null>;
+  readonly moduleAssistVisible: Mutable<boolean>;
+  readonly isFullScreen: Mutable<boolean>;
+  session: JigPlaySession;
+  readonly loginPopupShown: Mutable<boolean>;
+  readonly draftOrLive: DraftOrLive;
+  readonly playToken: string | null;
+  readonly playersName: string | null;
+  readonly isStudent: boolean;
+  readonly quota: boolean;
+  /** The URL's own value, which takes precedence over the JIG's. */
+  readonly urlDirection: TextDirection | undefined;
+  readonly direction: Mutable<TextDirection>;
+  readonly urlScoring: boolean | null;
+  readonly scoring: Mutable<boolean>;
+  /** Nothing reads it (PB-Q-asset-play-02). */
+  readonly dragAssist: Mutable<boolean>;
+  /** Assess & Review JIGs: the bank and this play's deal. */
+  assessReview: AssessReviewPlay | undefined;
+  /** Goes up with every deal. */
+  readonly assessReviewVersion: Mutable<number>;
+}
+
+function textDirection(direction: JigPlayerOptions["direction"]): TextDirection | undefined {
+  if (direction === null) return undefined;
+  return direction === "RightToLeft" ? "rtl" : "ltr";
+}
+
+/**
+ * The options of the address with the player's name, which may be in its hash. For the router: a crash here must not
+ * happen while a component is made.
+ * Legacy behavior: a malformed escape in the hash crashes the player
+ * (frontend/apps/crates/entry/asset/play/src/jig/state.rs:142-146, PB-T032-003).
+ */
+export function withPlayersName(options: JigPlayerOptions): JigPlayerOptions {
+  return { ...options, players_name: options.players_name ?? orCrash(() => decodePlayersNameHash(window.location.hash)) ?? null };
+}
+
+export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, options: JigPlayerOptions, env: JigPlayerEnv): JigPlayerState {
+  const urlDirection = textDirection(options.direction);
+  return {
+    env,
+    jigId,
+    jig: createMutable<JigResponse | null>(null),
+    jigLiked: createMutable<boolean | null>(null),
+    loader: env.createLoader(),
+    // With a module in the URL nothing is opened until the JIG has loaded, so the first module does not load in vain.
+    activeModule: createMutable<number | null>(moduleId === null ? 0 : null),
+    playTracked: false,
+    userPlayTracked: false,
+    startModuleId: moduleId,
+    navigationHandler: createMutable<PlayerNavigationHandler | null>(null),
+    timer: createMutable<Timer | null>(null),
+    points: createMutable(0),
+    maxPoints: createMutable(0),
+    iframe: null,
+    started: createMutable(false),
+    paused: createMutable(false),
+    done: createMutable(false),
+    bgAudio: null,
+    bgAudioPlaying: createMutable(true),
+    videoSession: "",
+    playingVideos: new Set(),
+    assistAudio: null,
+    assistAudioPlaying: false,
+    timerStarted: false,
+    removed: false,
+    resourceTypes: createMutable<readonly ResourceType[]>([]),
+    categories: createMutable<readonly Category[]>([]),
+    categoryLabels: createMutable<ReadonlyMap<CategoryId, string>>(new Map()),
+    playlists: createMutable<readonly PlaylistResponse[]>([]),
+    moduleAssist: createMutable<PlayModuleAssist | null>(null),
+    moduleAssistVisible: createMutable(false),
+    isFullScreen: createMutable(false),
+    session: newJigPlaySession(),
+    loginPopupShown: createMutable(false),
+    draftOrLive: options.draft_or_live === "Draft" ? "draft" : "live",
+    playToken: options.play_token,
+    playersName: options.players_name,
+    isStudent: options.is_student,
+    quota: options.quota,
+    urlDirection,
+    direction: createMutable(initialPlayerDirection(urlDirection)),
+    urlScoring: options.scoring,
+    scoring: createMutable(options.scoring ?? false),
+    dragAssist: createMutable(options.drag_assist ?? false),
+    assessReview: undefined,
+    assessReviewVersion: createMutable(0),
+  };
+}
+
+/** Whether the like button is shown and its state is asked for: a signed-in user, a published JIG of someone else. */
+export function canLoadLikedStatus(jig: JigResponse): boolean {
+  const userId = getUserId();
+  return userId !== null && jig.jigData.draftOrLive === "live" && jig.authorId !== userId;
+}
+
+export function playModuleAssist(assist: WasmModuleAssist, type: ModuleAssistType): PlayModuleAssist {
+  return { text: assist.text, audio: assist.audio, alwaysShow: assist.always_show, type };
+}
+
+export function isAudioOnly(assist: PlayModuleAssist): boolean {
+  return assist.audio !== undefined && assist.text === undefined;
+}

@@ -1,0 +1,264 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+    perspective: 2000px;
+  }
+  /* --line-color is that of the borders of the categories and of the lines. */
+  .host[data-kind="jig"] {
+    --line-color: var(--light-orange-3);
+  }
+  .host[data-kind="resource"] {
+    --line-color: #beedfe;
+  }
+  .host[data-kind="playlist"] {
+    --line-color: var(--green-3);
+  }
+}
+
+@layer slotted {
+  @media (max-width: 768px) {
+    .wrapper > [data-slot="front"] {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .wrapper > [data-slot="front"] {
+    z-index: 3;
+  }
+  .thumbnails [data-slot="thumbnails"] {
+    border-radius: 8px;
+    margin: 1px;
+  }
+  .collapsibles > [data-slot="categories"] {
+    border-bottom: solid 1px var(--line-color);
+    --closed-height: 36px;
+  }
+  .additionalResourcesItems > [data-slot="additional-resources"] {
+    color: var(--dark-gray-5);
+    text-decoration: none;
+    font-size: 14px;
+    display: flex;
+    column-gap: 6px;
+  }
+  .back [data-slot="snippet"] {
+    display: grid;
+    row-gap: 4px;
+    padding-bottom: 10px;
+    font-size: 13px;
+    font-weight: 300;
+    word-break: break-word;
+  }
+  .extraActions > [data-slot="actions"] {
+    text-decoration: none;
+    font-size: 16px;
+    height: 32px;
+    width: 32px;
+    display: inline-grid;
+    place-content: center;
+    color: var(--dark-blue-1);
+  }
+  .extraActions > [data-slot="actions"]:hover {
+    color: var(--dark-blue-2);
+  }
+}
+
+@keyframes jump {
+  0% {
+    transform: scaleX(-1) translateY(0px);
+  }
+  20% {
+    transform: scaleX(-1) translateY(0px);
+  }
+  36% {
+    transform: scaleX(-1) translateY(-78px);
+  }
+  52% {
+    transform: scaleX(-1) translateY(-55px);
+  }
+  70% {
+    transform: scaleX(-1) translateY(-64px);
+  }
+  90% {
+    transform: scaleX(-1) translateY(-58px);
+  }
+  100% {
+    transform: scaleX(-1) translateY(-60px);
+  }
+}
+
+.wrapper {
+  display: grid;
+  transition: transform 0.4s;
+  transform-style: preserve-3d;
+  width: 280px;
+  height: 280px;
+  perspective: 1000px;
+  position: relative;
+}
+.host:hover .wrapper,
+.host[data-flipped] .wrapper {
+  transform: rotateY(180deg);
+}
+.back {
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 20px;
+  box-shadow: 0 3px 12px 0 rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  position: absolute;
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  /* Off the plane of the front, so that Safari does not mix the two sides. */
+  transform: rotateY(180deg) translateZ(1px);
+  z-index: 4;
+  scrollbar-color: var(--light-gray-2) transparent;
+}
+.host[data-kind="jig"] .back {
+  background-color: var(--light-orange-1);
+}
+.host[data-kind="resource"] .back {
+  background-color: #e3f5fd;
+}
+.host[data-kind="playlist"] .back {
+  background-color: #e9fae5;
+}
+.scrollableContent {
+  padding: 16px 5px 16px 16px;
+  margin-right: 5px;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: grid;
+  align-content: start;
+}
+.scrollableContent::-webkit-scrollbar-track {
+  background-color: transparent;
+  position: absolute;
+  margin: 15px;
+}
+.scrollableContent::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollableContent::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: var(--light-gray-2);
+}
+.thumbnails {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: space-between;
+  align-items: center;
+}
+.arrow {
+  color: var(--dark-gray-6);
+}
+.carousel {
+  aspect-ratio: 16/9;
+  height: 110px;
+  /* Safari needs a grid here. */
+  display: grid;
+}
+@media (max-width: 768px) {
+  .wrapper {
+    width: var(--mobile-result-width, 280px);
+    height: var(--mobile-result-height, 280px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .carousel {
+    max-width: 100%;
+    min-width: 0;
+    max-height: 90px;
+  }
+}
+.name {
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+}
+.publishedAt {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--dark-gray-5);
+  display: flex;
+  align-items: center;
+  column-gap: 6px;
+}
+.details {
+  border-bottom: solid 1px var(--line-color);
+}
+.additionalResourcesItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 0;
+}
+.description {
+  font-size: 13px;
+  font-weight: 300;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.detailsTitle,
+.authorSection {
+  font-size: 13px;
+  font-weight: 500;
+}
+.authorSection {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+.author {
+  display: flex;
+  align-items: center;
+  column-gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.author:hover {
+  color: var(--main-blue);
+}
+.resultActions {
+  height: 40px;
+  box-shadow: 0 3px 12px 0 rgba(0, 0, 0, 0.12);
+  display: grid;
+  place-content: center;
+  grid-template-columns: 50% 50%;
+  padding: 0 16px;
+}
+.extraActions {
+  display: flex;
+  align-items: center;
+}
+.primaryAction {
+  margin-left: auto;
+  align-self: center;
+}
+.jiggling {
+  position: absolute;
+  top: 0%;
+  left: 5%;
+  /* Below .premium: on one level with it Safari does not turn the card correctly. */
+  z-index: 1;
+}
+.host:hover .jiggling {
+  animation: jump 1s ease-in-out;
+  transform: scaleX(-1) translateY(-60px) translateZ(1px);
+}
+.premium {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  width: 100%;
+  top: -26px;
+  pointer-events: none;
+  z-index: 2;
+  transform: translateZ(1px);
+}

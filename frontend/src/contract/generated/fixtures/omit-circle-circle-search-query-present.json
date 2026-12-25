@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "creatorId": "me",
+    "creatorName": "text",
+    "page": 2,
+    "pageLimit": 2,
+    "q": "text"
+  }
+}

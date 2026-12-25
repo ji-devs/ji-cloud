@@ -16,6 +16,7 @@ use super::_groups::design::Text;
 
 /// The body for [`DragDrop`](crate::domain::module::ModuleKind::DragDrop) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -105,6 +106,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`DragDrop`](crate::domain::module::ModuleKind::DragDrop) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropContent"))]
 pub struct Content {
     /// The instructions for the module.
     pub instructions: ModuleAssist,
@@ -143,6 +145,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -153,6 +156,7 @@ pub struct EditorState {
 
 /// drag & drop sticker w/ metadata
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Item {
     /// the sticker
     pub sticker: Sticker,
@@ -163,6 +167,7 @@ pub struct Item {
 
 /// Represents a possible placement for a sticker
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TargetTransform {
     /// Index of the sticker in the list of stickers
     pub sticker_idx: usize,
@@ -173,6 +178,7 @@ pub struct TargetTransform {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, EnumIs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropItemKind"))]
 /// The mode
 pub enum ItemKind {
     /// Just part of the scene
@@ -183,6 +189,7 @@ pub enum ItemKind {
 
 /// drag & drop sticker w/ metadata
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Interactive {
     /// audio
     pub audio: Option<Audio>,
@@ -193,12 +200,14 @@ pub struct Interactive {
 
 /// drag & drop trace w/ metadata
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TargetArea {
     /// the trace
     pub trace: Trace,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropMode"))]
 /// The mode
 pub enum Mode {
     #[allow(missing_docs)]
@@ -271,6 +280,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DragDropStep"))]
 pub enum Step {
     /// Step 1
     One,

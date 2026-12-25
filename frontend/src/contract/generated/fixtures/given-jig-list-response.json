@@ -1,0 +1,36 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "jigs": [
+      {
+        "code": 1234,
+        "codeExpiresAt": "2024-05-01T12:30:00Z",
+        "id": "00000000-0000-4000-8000-000000000091",
+        "instructions": "Play twice",
+        "instructionsAudio": "00000000-0000-4000-8000-0000000000a1",
+        "jig": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "module": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "is_complete": true,
+            "kind": "Memory",
+            "stable_id": "00000000-0000-4000-8000-000000000004"
+          }
+        },
+        "playedCount": 3,
+        "title": "Animals"
+      },
+      {
+        "code": null,
+        "codeExpiresAt": null,
+        "id": "00000000-0000-4000-8000-000000000092",
+        "instructions": "",
+        "instructionsAudio": null,
+        "jig": null,
+        "playedCount": 0,
+        "title": "Gone"
+      }
+    ]
+  }
+}

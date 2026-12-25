@@ -1,0 +1,16 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "question_id": "00000000-0000-4000-8000-0000000009e2",
+    "questions": [
+      {
+        "answer": "A top",
+        "audio": null,
+        "id": "00000000-0000-4000-8000-0000000009e2",
+        "question": "What do we spin?",
+        "source_ref": null
+      }
+    ]
+  }
+}

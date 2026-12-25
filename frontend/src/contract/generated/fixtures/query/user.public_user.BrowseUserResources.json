@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.public_user.BrowseUserResources",
+  "query": "page=0&pageLimit=4",
+  "type": "BrowsePublicUserResourcesQuery",
+  "value": {
+    "page": 0,
+    "pageLimit": 4
+  }
+}

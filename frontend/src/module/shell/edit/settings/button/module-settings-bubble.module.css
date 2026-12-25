@@ -1,0 +1,52 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: relative;
+    top: 10px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(-50%);
+  }
+}
+
+.rect {
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  padding: 10px 8px;
+  box-shadow: 0px 3px 6px rgba(0, 0, 0, 0.08);
+  color: var(--dark-gray-6);
+  background: #ffe1a7;
+  border: 3px solid #fdd994;
+  font-size: 13px;
+}
+
+.tri,
+.triRepaint {
+  position: absolute;
+  top: -10px;
+}
+
+.tri {
+  fill: #ffe1a7;
+}
+.triRepaint {
+  fill-opacity: 0;
+}
+
+.triPath,
+.triRepaintPath {
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.triPath {
+  stroke: #ffe1a7;
+}
+.triRepaintPath {
+  stroke: #fdd994;
+}

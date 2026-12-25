@@ -1,0 +1,171 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+.input,
+.select,
+.button {
+  font-family: inherit;
+}
+
+.select,
+.input {
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #afcbf4;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #2040a3;
+  background: white;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.iconButton {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid #d3ddea;
+  background: white;
+  color: #798b96;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.iconButton.on {
+  border-color: #2565d5;
+  background: #e7f0fe;
+  color: #2565d5;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5662a3;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.hint {
+  font-size: 12px;
+  color: #606060;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: white;
+  border: 1px solid #d3ddea;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.row.selected {
+  box-shadow: 0 0 0 2px #2565d5;
+}
+
+.top,
+.bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.num {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5662a3;
+  white-space: nowrap;
+}
+
+.word {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  color: #192150;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 0 5px;
+  color: #6d28d9;
+  background: #f3eefe;
+  border: 1px solid #c4b5fd;
+}
+
+.tag.edited {
+  color: #1f7a42;
+  background: #f0fcf5;
+  border-color: #9cddb2;
+}
+
+.iconButton {
+  width: 30px;
+  height: 30px;
+}
+
+.input {
+  flex: 1;
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #272727;
+}
+
+.row.edited .input {
+  border-color: #9cddb2;
+}
+
+.refresh {
+  color: #5662a3;
+}
+
+.refresh:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.refresh.spin .icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refresh.spin .icon {
+    animation: none;
+  }
+}

@@ -1,1 +1,0 @@
-// hack for /static/ in rollup

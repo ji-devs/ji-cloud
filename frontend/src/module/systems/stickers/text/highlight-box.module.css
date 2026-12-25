@@ -1,0 +1,26 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+}
+
+.svg {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.rectLine {
+  stroke: var(--orange-1);
+  stroke-width: 3;
+  stroke-dasharray: 4px;
+}
+.fillRect {
+  fill-opacity: 0;
+}

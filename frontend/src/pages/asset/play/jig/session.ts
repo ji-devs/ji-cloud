@@ -1,0 +1,46 @@
+// The play session the player collects from the modules and sends for a play with a code.
+//
+// Owns: the JSON form of a module's report (it arrives as the module frame's serde-wasm-bindgen value: maps, and
+// undefined for an absent option) and how reports are collected. Consumers: jig/actions, jig/assess-review.
+// Cases: session.test.ts.
+import type { JigPlaySession, JigPlaySessionModule, WasmForm } from "../../../../contract/index";
+import { jigPlaySessionModuleStableId } from "../../../../lib/jig-codes";
+
+/** A module's report as the API takes it. */
+export function reportFromFrame(report: WasmForm<JigPlaySessionModule>): JigPlaySessionModule {
+  if ("Matching" in report) {
+    return { Matching: { stable_module_id: report.Matching.stable_module_id, rounds: report.Matching.rounds.map(objectOf) } };
+  }
+  if ("CardQuiz" in report) {
+    return { CardQuiz: { stable_module_id: report.CardQuiz.stable_module_id, rounds: [...report.CardQuiz.rounds] } };
+  }
+  if ("DragDrop" in report) {
+    return { DragDrop: { stable_module_id: report.DragDrop.stable_module_id, items: objectOf(report.DragDrop.items) } };
+  }
+  if ("FindAnswer" in report) return { FindAnswer: { ...report.FindAnswer } };
+  if ("Tracing" in report) {
+    const { stable_module_id, items } = report.Tracing;
+    return { Tracing: { stable_module_id, items: items.map((item) => ({ ...item, best_score: item.best_score ?? null })) } };
+  }
+  return { WordPuzzles: { ...report.WordPuzzles, best_score: report.WordPuzzles.best_score ?? null } };
+}
+
+function objectOf<V>(map: ReadonlyMap<number, V>): { [key: number]: V } {
+  return Object.fromEntries(map);
+}
+
+/**
+ * Tracing reports after every try, so its latest report replaces the earlier ones; any other report is added.
+ * Legacy behavior: a Tracing report also removes another kind's report with the same module id
+ * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:543-549, PB-T070-play-tracing-replaces-any).
+ */
+export function addReport(session: JigPlaySession, report: JigPlaySessionModule): JigPlaySession {
+  const id = jigPlaySessionModuleStableId(report);
+  const kept = "Tracing" in report ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
+  return { ...session, modules: [...kept, report] };
+}
+
+/** `visited` is a set. */
+export function addVisited(session: JigPlaySession, stableModuleId: string): JigPlaySession {
+  return session.visited.includes(stableModuleId) ? session : { ...session, visited: [...session.visited, stableModuleId] };
+}

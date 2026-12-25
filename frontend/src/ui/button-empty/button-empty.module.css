@@ -1,0 +1,13 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.button {
+  all: inherit;
+  display: contents;
+  cursor: pointer;
+}

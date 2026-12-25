@@ -1,0 +1,56 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "assistant_text": "Done: the hat is blue.",
+    "base_variation_id": "00000000-0000-4000-8000-0000000000e0",
+    "cost_micro_usd": 62500,
+    "created_at": "2024-05-01T12:30:00Z",
+    "error": null,
+    "finished_at": "2024-05-01T12:30:00Z",
+    "had_mask": true,
+    "id": "00000000-0000-4000-8000-0000000000f1",
+    "message": "Make the hat blue",
+    "result_variation_ids": [
+      "00000000-0000-4000-8000-0000000000e1"
+    ],
+    "service_calls": [
+      {
+        "cost_micro_usd": 50000,
+        "operation": "edit",
+        "prompt": "Change the hat to blue",
+        "service": "gemini",
+        "summary": "Gemini: edit from Source · 2K · 1 result · $0.05"
+      }
+    ],
+    "service_cost_micro_usd": 50000,
+    "status": "Failed",
+    "status_text": null
+  },
+  "direction": "input",
+  "value": {
+    "assistant_text": "Done: the hat is blue.",
+    "base_variation_id": "00000000-0000-4000-8000-0000000000e0",
+    "cost_micro_usd": 62500,
+    "created_at": "2024-05-01T12:30:00Z",
+    "error": null,
+    "finished_at": "2024-05-01T12:30:00Z",
+    "had_mask": true,
+    "id": "00000000-0000-4000-8000-0000000000f1",
+    "message": "Make the hat blue",
+    "recraft_calls": [
+      {
+        "cost_micro_usd": 50000,
+        "operation": "edit",
+        "prompt": "Change the hat to blue",
+        "service": "gemini",
+        "summary": "Gemini: edit from Source · 2K · 1 result · $0.05"
+      }
+    ],
+    "recraft_cost_micro_usd": 50000,
+    "result_variation_ids": [
+      "00000000-0000-4000-8000-0000000000e1"
+    ],
+    "status": "Failed",
+    "status_text": null
+  }
+}
