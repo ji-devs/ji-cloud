@@ -21,6 +21,16 @@ import { HOST_DISPLAY_NAMES, HOST_IMAGE_NAMES, hostType, type EmbedHostType, typ
 const STR_SELECT_TITLE = "Click to embed:";
 const STR_DELETE = "Delete";
 const STR_BACK = "Back";
+/** What to do about a link that cannot be shown. */
+const STR_BAD_LINK = "We can’t use this link. Please check that you copied all of it.";
+const STR_PUBLISH = "Please use the link from File > Share > Publish to web.";
+const STR_BAD_LINKS: Partial<Record<EmbedHostType, string>> = {
+  GoogleDoc: STR_PUBLISH,
+  GoogleSheet: STR_PUBLISH,
+  GoogleSlide: STR_PUBLISH,
+  GoogleForm: "Please use the link from the form’s Send button.",
+  Thinglink: "Please use a link that starts with https://www.thinglink.com/card/",
+};
 const IMAGES = "module/_common/edit/widgets/sidebar/embed";
 
 export interface EmbedSelectProps<T> {
@@ -105,6 +115,7 @@ function Option<T>(props: { readonly state: EmbedSelectState<T>; readonly type: 
 function Host<T>(props: { readonly state: EmbedSelectState<T>; readonly host: PartialEmbedHost; readonly type: EmbedHostType }): JSX.Element {
   const { state, host, type } = untrack(() => ({ ...props }));
   const error = createMutable(false);
+  const hint = (): string => (error.signal() ? (STR_BAD_LINKS[type] ?? STR_BAD_LINK) : "");
   return (
     <div class={styles["host"]}>
       <ButtonRect kind="text" color="blue" testId="embedSelect.back" host={{ ref: onCapture("click", () => goBack(state)) }}>
@@ -114,14 +125,16 @@ function Host<T>(props: { readonly state: EmbedSelectState<T>; readonly host: Pa
       <Gap size={44} />
       <ImgUi path={`${IMAGES}/rectangle/${HOST_IMAGE_NAMES[type]}.png`} host={{ class: styles["hostImage"], "data-testid": "embedSelect.image" }} />
       <Gap size={16} />
-      <InputWrapper label={`Add a ${HOST_DISPLAY_NAMES[type]} link`} error={error.signal()} host={{ class: styles["inputWrapper"], "data-testid": "embedSelect.wrapper" }}>
+      <InputWrapper label={`Add a ${HOST_DISPLAY_NAMES[type]} link`} hint={hint()} error={error.signal()} host={{ class: styles["inputWrapper"], "data-testid": "embedSelect.wrapper" }}>
         <LinkInput state={state} host={host} error={error} />
       </InputWrapper>
       <Gap size={24} />
-      <ButtonRect kind="text" color="blue" testId="embedSelect.delete" host={{ ref: onCapture("click", () => deleteEmbed(state)) }}>
-        <FaIcon icon="fa-light fa-trash-can" />
-        {STR_DELETE}
-      </ButtonRect>
+      <Show when={state.embed.signal() !== null}>
+        <ButtonRect kind="text" color="blue" testId="embedSelect.delete" host={{ ref: onCapture("click", () => deleteEmbed(state)) }}>
+          <FaIcon icon="fa-light fa-trash-can" />
+          {STR_DELETE}
+        </ButtonRect>
+      </Show>
       {host.kind === "Youtube" ? <YoutubeOptions state={state} youtube={host.embed} /> : undefined}
     </div>
   );

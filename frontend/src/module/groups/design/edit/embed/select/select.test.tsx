@@ -127,3 +127,22 @@ it.each<EmbedHost>([{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }, { Suto
   show(EMBED_SELECT_ALL, host);
   expect([all("option").length, all("url").length]).toEqual([8, 0]);
 });
+
+it("says what is wrong with a link, and has nothing to delete before there is an embed", () => {
+  show();
+  const slides = all("option")[5];
+  if (slides === undefined) throw new Error("no option");
+  click(slides);
+  expect(all("delete")).toEqual([]);
+  type(url(), "https://docs.google.com/presentation/d/abc/edit");
+  expect(hasError()).toBe(true);
+  expect(one("wrapper").textContent).toContain("Publish to web");
+  type(url(), " ");
+  expect(hasError()).toBe(false);
+  expect(one("wrapper").textContent).not.toContain("Publish to web");
+});
+
+it("says that a clip ends before it starts", () => {
+  show(EMBED_SELECT_VIDEO_ONLY, youtube({ start_at: 75, end_at: 60 }));
+  expect(document.body.textContent).toContain("The end has to come after the start.");
+});

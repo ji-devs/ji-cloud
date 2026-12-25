@@ -19,11 +19,17 @@ export interface YoutubeOptionsProps<T> {
   youtube: PartialVideoEmbed;
 }
 
+const STR_BACKWARDS = "The end has to come after the start.";
+
 /** Only with a good link: without one there is no video to clip. */
 export function YoutubeOptions<T>(props: YoutubeOptionsProps<T>): JSX.Element {
   const { state, youtube } = untrack(() => ({ ...props }));
-  const time = (label: string, testId: string, at: Mutable<number | null>): JSX.Element => (
-    <InputWrapper label={label} host={{ class: styles["inputWrapper"] }}>
+  const isBackwards = (): boolean => {
+    const end = youtube.endAt.signal();
+    return end !== null && end <= (youtube.startAt.signal() ?? 0);
+  };
+  const time = (label: string, testId: string, at: Mutable<number | null>, error: () => boolean): JSX.Element => (
+    <InputWrapper label={label} hint={error() ? STR_BACKWARDS : ""} error={error()} host={{ class: styles["inputWrapper"] }}>
       <InputMinutesSeconds value={at.signal()} onInputNumber={({ value }) => setTime(state, at, value)} host={{ "data-testid": testId }} />
     </InputWrapper>
   );
@@ -32,8 +38,8 @@ export function YoutubeOptions<T>(props: YoutubeOptionsProps<T>): JSX.Element {
       <div>
         <InputCheckbox label="Clip video" checked={youtube.clip.signal()} onToggle={({ value }) => setClip(state, youtube, value)} host={{ "data-testid": "embedSelect.clip" }} />
         <Show when={youtube.clip.signal()}>
-          {time("Start time", "embedSelect.start", youtube.startAt)}
-          {time("End time", "embedSelect.end", youtube.endAt)}
+          {time("Start time", "embedSelect.start", youtube.startAt, () => false)}
+          {time("End time", "embedSelect.end", youtube.endAt, isBackwards)}
         </Show>
       </div>
     </Show>

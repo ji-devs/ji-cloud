@@ -27,7 +27,7 @@ export function LinkInput<T>(props: LinkInputProps<T>): JSX.Element {
     const link = EMBED_URL_PARSERS[host.kind].tryParse(element.value);
     // Only this host's field logs (select/embeds/vimeo.rs:28).
     if (host.kind === "Vimeo") logInfo(`${element.value} = ${link.ok ? `Ok(VimeoUrl(${JSON.stringify(link.value)}))` : "Err()"}`);
-    error.set(!link.ok);
+    error.set(!link.ok && element.value.trim() !== "");
     setLink(state, url, link);
   };
   return (
