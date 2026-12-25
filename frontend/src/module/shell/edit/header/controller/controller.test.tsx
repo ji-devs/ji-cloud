@@ -38,8 +38,8 @@ it.each<[string, string, KeyboardEventInit, number]>([
   ["Ctrl+Z", MAC, { ctrlKey: true, key: "z" }, 1],
   ["Ctrl+Z", WINDOWS, { ctrlKey: true, key: "z" }, 1],
   ["Ctrl+Shift+Z on macOS", MAC, { ctrlKey: true, shiftKey: true, key: "Z" }, 3],
-  ["Ctrl+Shift+Z elsewhere", WINDOWS, { ctrlKey: true, shiftKey: true, key: "Z" }, 2],
-  ["Ctrl+Y on macOS", MAC, { ctrlKey: true, key: "y" }, 2],
+  ["Ctrl+Shift+Z elsewhere", WINDOWS, { ctrlKey: true, shiftKey: true, key: "Z" }, 3],
+  ["Ctrl+Y on macOS", MAC, { ctrlKey: true, key: "y" }, 3],
   ["Ctrl+Y elsewhere", WINDOWS, { ctrlKey: true, key: "y" }, 3],
   ["Cmd+Z", MAC, { metaKey: true, key: "z" }, 1],
   ["Cmd+Shift+Z", MAC, { metaKey: true, shiftKey: true, key: "Z" }, 3],
@@ -71,9 +71,12 @@ it("the arrows undo and redo while they can, and show it; Preview calls back", (
   expect(onPreview).toHaveBeenCalledTimes(1);
 });
 
-it("the keys work also when the focused field stops the event", () => {
+it("the keys leave a text field to the browser, and work also when a focused element stops the event", () => {
   const { at } = mount();
-  const field = document.body.appendChild(document.createElement("input"));
+  const text = document.body.appendChild(document.createElement("textarea"));
+  text.dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, key: "z", bubbles: true }));
+  expect(at()).toBe(2);
+  const field = document.body.appendChild(document.createElement("button"));
   field.addEventListener("keydown", (event) => event.stopPropagation());
   field.dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, key: "z", bubbles: true }));
   expect(at()).toBe(1);
