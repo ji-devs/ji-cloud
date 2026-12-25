@@ -70,10 +70,9 @@ function erase(): void {
   const end = control.selectionEnd ?? 0;
   if (start === end) {
     if (start === 0) return;
-    // Legacy behavior: elements/src/core/hebrew-buttons/hebrew-keyboard/hebrew-keyboard.ts:241 (PB-T070-cards-keyboard-erase-unit):
-    // one UTF-16 unit goes, so a character of two units leaves half of itself.
-    control.value = control.value.slice(0, start - 1) + control.value.slice(start);
-    control.setSelectionRange(start - 1, start - 1);
+    // A whole character, which may be two units long. A vowel is a character of its own.
+    const length = [...control.value.slice(0, start)].at(-1)?.length ?? 1;
+    control.setRangeText("", start - length, start, "end");
   } else {
     control.setRangeText("", start, end, "end");
   }

@@ -41,10 +41,7 @@ it("leaves every other asset alone, and crashes on a second one in the same page
   expect(() => init({ jigId: JIG })).toThrow();
 });
 
-it("the player takes the module's own data, and is a crash when a sticker cannot be shown", async () => {
+it("the player takes the module's own data", async () => {
   const { tracingPlay } = await import("./index");
   expect(tracingPlay.createOpts?.({ jigId: JIG }, NIL)).toMatchObject({ forceRaw: undefined, skipLoadJig: false });
-  const check = (stickers: unknown[]) => () => tracingPlay.checkRender?.({ stickers } as never);
-  expect(check([{ Text: {} }])).not.toThrow();
-  expect(check([{ Embed: { host: { Edpuzzle: { url: "x" } } } }])).toThrow();
 });

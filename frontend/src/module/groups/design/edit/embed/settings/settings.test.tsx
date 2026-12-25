@@ -23,14 +23,16 @@ function show(...hosts: readonly EmbedHost[]) {
   return { ...board, container };
 }
 
-it("each option toggles and saves; play on click is the opposite of autoplay", () => {
+it("each option saves; the video plays on a click or automatically", () => {
   const { saves } = show(youtube());
-  expect(buttons().map(({ dataset }) => dataset["label"])).toEqual(["play on click", "play with captions", "play without sound", "clicking next", "after video"]);
+  expect(buttons().map(({ dataset }) => dataset["label"])).toEqual(["play on click", "play automatically", "play with captions", "play without sound", "clicking next", "after video"]);
   expect(active()).toEqual(["play on click", "clicking next"]);
   click("play on click");
+  click("play automatically");
+  click("play automatically");
   click("play with captions");
   click("play without sound");
-  expect(active()).toEqual(["play with captions", "play without sound", "clicking next"]);
+  expect(active()).toEqual(["play automatically", "play with captions", "play without sound", "clicking next"]);
   expect(saves).toEqual([
     [youtube({ autoplay: true })],
     [youtube({ autoplay: true, captions: true })],
@@ -40,14 +42,31 @@ it("each option toggles and saves; play on click is the opposite of autoplay", (
   expect(saves.at(-1)).toEqual([youtube({ autoplay: true, muted: true })]);
 });
 
-it("the next action is taken back by a second click, and null is saved again", () => {
+it("the chosen next action again changes nothing", () => {
   const { saves } = show(youtube());
   click("clicking next");
   click("after video");
-  expect(active()).toEqual(["play on click", "after video"]);
   click("after video");
+  expect(active()).toEqual(["play on click", "after video"]);
+  click("clicking next");
   expect(active()).toEqual(["play on click", "clicking next"]);
-  expect(saves).toEqual([[youtube()], [youtube({ done_action: "Next" })], [youtube()]]);
+  expect(saves).toEqual([[youtube({ done_action: "Next" })], [youtube()]]);
+});
+
+it("new captions bring the picture of a playing video back; without sound they do not", () => {
+  const { embed } = show(youtube());
+  embed.get()?.playingStarted.set(true);
+  click("play without sound");
+  expect(embed.get()?.playingStarted.get()).toBe(true);
+  click("play with captions");
+  expect(embed.get()?.playingStarted.get()).toBe(false);
+});
+
+it("asks for an embed once it is deleted while its settings show", () => {
+  const { embed, container } = show(youtube());
+  embed.set(null);
+  flush();
+  expect([buttons().length, container.textContent]).toEqual([0, "Please select an embed in step 2 before editing settings"]);
 });
 
 it("a saved loop has no button, and any choice replaces it", () => {

@@ -9,6 +9,7 @@ export interface MenuTabState {
   readonly kind: MenuTabKind;
   /** Whether the tab shows its icon only while another one is active. */
   readonly sizeable: boolean;
+  /** May be a getter that reads signals. */
   readonly enabled: boolean;
   /** Reactive. */
   readonly active: () => boolean;

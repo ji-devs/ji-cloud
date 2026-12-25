@@ -7,7 +7,7 @@
 import type { WysiwygElement, WysiwygLeaf } from "../../../contract/index";
 
 export interface ParagraphStyles {
-  textAlign?: "center" | "right";
+  textAlign?: "left" | "center" | "right";
 }
 
 export interface RunStyles {
@@ -20,15 +20,15 @@ export interface RunStyles {
   fontWeight?: number;
 }
 
-// Legacy behavior: elements/src/core/wysiwyg/styles.ts:44-45 (PB-Q-text-21): Left has no style, so a Hebrew paragraph
-// (dir="auto") is on the right while "align left" is the active button.
+/** Without an alignment a paragraph starts where its first letter does (dir="auto"). */
 export function paragraphStyles(element: Pick<WysiwygElement, "align">): ParagraphStyles {
+  if (element.align === "Left") return { textAlign: "left" };
   if (element.align === "Center") return { textAlign: "center" };
   if (element.align === "Right") return { textAlign: "right" };
   return {};
 }
 
-// Legacy behavior: elements/src/core/wysiwyg/styles.ts:55 (PB-Q-text-11): a size of 0 is stored but counts as none here.
+/** A size of 0, which older texts can have, is none. */
 export function runStyles(leaf: WysiwygLeaf): RunStyles {
   const styles: RunStyles = {};
   if (leaf.underline) styles.textDecoration = "underline";

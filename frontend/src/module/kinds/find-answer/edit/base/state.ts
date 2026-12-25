@@ -14,7 +14,7 @@ import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
 import { ImageTag } from "../../../../systems/image-search/tag";
-import { addText, setCurrentTextValue, stopCurrentTextEditing } from "../../../../systems/stickers/actions";
+import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import type { StickerIndexChange } from "../../../../systems/stickers/callbacks";
 import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Sticker, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
@@ -164,7 +164,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
     onChange: (value) => setCurrentTextValue(stickers, value),
-    onBlur: () => stopCurrentTextEditing(stickers),
+    onBlur: () => leaveCurrentText(stickers),
   });
 
   const questionField = createMutable(content.question_field);

@@ -13,7 +13,7 @@ import { createStickersWithEmbed } from "../../../../groups/design/edit/kind/bas
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
-import { addText, setCurrentTextValue, stopCurrentTextEditing } from "../../../../systems/stickers/actions";
+import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import { stickerToRaw, type EmbedSticker, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
 import { embedBody, type RawData, type Step } from "../../body";
@@ -44,7 +44,7 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
     onChange: (value) => setCurrentTextValue(stickers, value),
-    onBlur: () => stopCurrentTextEditing(stickers),
+    onBlur: () => leaveCurrentText(stickers),
   });
   const backgrounds = createBackgrounds(content.backgrounds, themeId.signal, {
     onChange: (changed) => modifyBase((base) => void (base.backgrounds = changed)),
@@ -69,9 +69,8 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
     textEditor,
     embed,
 
-    // Legacy behavior: entry/module/embed/edit/src/base/state.rs:204-209 (PB-Q-embed-11): only the settings need an embed;
-    // the preview opens without one.
-    allowedStepChange: (_from, to) => to !== "Three" || embed.get() !== null,
+    // The settings and the preview are of the embed.
+    allowedStepChange: (_from, to) => to === "One" || to === "Two" || embed.get() !== null,
     canContinueNext: () => canContinue.signal(),
     continueNext: () => (step.get() === "Two" || step.get() === "Three" ? continueNextFn.run() : false),
     getAssetId: () => assetId,

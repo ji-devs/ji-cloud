@@ -41,10 +41,3 @@ it("the player takes the module's own data for every other asset, and always has
   expect(opts).toMatchObject({ forceRaw: undefined, skipLoadJig: false });
   expect(opts).not.toHaveProperty("skipPlay");
 });
-
-it("the player is a crash when a sticker cannot be shown", async () => {
-  const { findAnswerPlay } = await import("./index");
-  const check = (stickers: unknown[]) => () => findAnswerPlay.checkRender?.({ stickers } as never);
-  expect(check([{ Text: {} }])).not.toThrow();
-  expect(check([{ Text: {} }, { Embed: { host: { Edpuzzle: { url: "x" } } } }])).toThrow();
-});

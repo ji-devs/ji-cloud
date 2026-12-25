@@ -110,13 +110,16 @@
   background-color: #0000006e;
   grid-column: 1;
   grid-row: 1;
-  place-content: center;
   z-index: 1;
 }
 .host[data-loading] .loaderOverlay {
-  display: grid;
+  display: block;
 }
+/* In view also when the list is long and scrolled. */
 .loader {
+  position: sticky;
+  top: 35vh;
+  margin: 35px auto;
   border: 16px solid #f3f3f3;
   border-top: 16px solid #3498db;
   border-radius: 50%;

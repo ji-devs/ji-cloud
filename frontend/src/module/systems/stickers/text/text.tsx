@@ -20,7 +20,7 @@ import { isSelected, type Stickers } from "../state";
 import { HighlightBox } from "./highlight-box";
 import { MeasuredText } from "./measured-text";
 import { TextMenu } from "./menu/menu";
-import type { Text } from "./state";
+import { shownValue, type Text } from "./state";
 
 export interface TextRenderOptions {
   readonly base: BaseRenderOptions;
@@ -61,7 +61,7 @@ export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
   return (
     <>
       <MeasuredText
-        valueAsString={text.value.signal()}
+        valueAsString={shownValue(text)}
         themeId={text.editor.themeId()}
         onSize={(size) => text.transform.size.set(size)}
         handle={(api) => { measurer = api; }}
@@ -119,7 +119,7 @@ function ShownText<T>(props: { stickers: Stickers<T>; index: () => number | null
   };
   return (
     <WysiwygOutputRenderer
-      valueAsString={text.value.signal()}
+      valueAsString={shownValue(text)}
       themeId={text.editor.themeId()}
       handle={(api) => { renderer = api; }}
       host={{

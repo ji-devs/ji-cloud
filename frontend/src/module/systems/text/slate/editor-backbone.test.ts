@@ -1,7 +1,6 @@
 // The toolbar's operations on a Slate document, without the page: ./editor-backbone.ts.
 import { Editor, Transforms, type Descendant } from "slate";
 import { expect, test } from "vitest";
-import type { ControlName } from "../types";
 import { EditorBackbone, WRONG_LEVEL_MESSAGE } from "./editor-backbone";
 
 function withContent(content: Descendant[]): EditorBackbone {
@@ -20,16 +19,40 @@ test("a control on part of a run splits it", () => {
   expect(backbone.editor.children).toEqual([{ children: [{ text: "Hello", element: "H1", weight: 700 }, { text: " world", element: "H1" }] }]);
 });
 
-test("with a caret only the alignment changes (PB-Q-text-03)", () => {
+test("at a caret a control counts for the letters typed next, and the alignment for the paragraph", () => {
   const backbone = oneRun();
-  select(backbone, 3, 3);
-  const leafControls: readonly (readonly [ControlName, string | number | boolean])[] = [
-    ["font", '"A"'], ["element", "P1"], ["weight", 700], ["fontSize", 24], ["color", "#FF0000FF"], ["highlightColor", "#FF0000FF"], ["italic", true], ["underline", true],
-  ];
-  for (const [key, value] of leafControls) backbone.setValue(key, value);
+  select(backbone, 5, 5);
+  backbone.setValue("weight", 700);
+  backbone.setValue("italic", true);
   expect(backbone.editor.children).toEqual([{ children: [{ text: "Hello world", element: "H1" }] }]);
+  expect(backbone.getSelectedLeaf()).toMatchObject({ weight: 700, italic: true, element: "H1" });
+  backbone.setValue("weight", undefined);
+  backbone.editor.insertText("!");
+  expect(backbone.editor.children).toEqual([{ children: [{ text: "Hello", element: "H1" }, { text: "!", element: "H1", italic: true }, { text: " world", element: "H1" }] }]);
   backbone.setValue("align", "Right");
-  expect(backbone.editor.children).toEqual([{ align: "Right", children: [{ text: "Hello world", element: "H1" }] }]);
+  expect(backbone.editor.children).toMatchObject([{ align: "Right" }]);
+});
+
+test("in an empty paragraph a control changes the paragraph", () => {
+  const backbone = withContent([{ children: [{ text: "", element: "H1" }] }]);
+  select(backbone, 0, 0);
+  backbone.setValue("fontSize", 30);
+  expect(backbone.editor.children).toEqual([{ children: [{ text: "", element: "H1", fontSize: 30 }] }]);
+});
+
+test("a text style changes the selected letters, or at a caret the paragraph, and their own formats go", () => {
+  const content = (): Descendant[] => [
+    { align: "Center", children: [{ text: "ab", element: "H1", weight: 700, underline: true }, { text: "cd", element: "H2", italic: true }] },
+    { children: [{ text: "ef", element: "H1", italic: true }] },
+  ];
+  const atCaret = withContent(content());
+  select(atCaret, 1, 1);
+  atCaret.setTextStyle("P1");
+  expect(atCaret.editor.children).toEqual([{ children: [{ text: "abcd", element: "P1" }] }, content()[1]]);
+  const selected = withContent(content());
+  select(selected, 0, 1);
+  selected.setTextStyle("P2");
+  expect(selected.editor.children).toMatchObject([{ children: [{ text: "a", element: "P2" }, { text: "b", weight: 700 }, { text: "cd", italic: true }] }, {}]);
 });
 
 test("undefined removes the key, and runs that became equal join", () => {
@@ -49,7 +72,10 @@ test("the shortcuts turn a mark on and off by the first run of the selection", (
   expect(backbone.getSelectedLeaf()).toMatchObject({ italic: true, underline: true });
   backbone.keyMaps.get("i")?.();
   expect(backbone.editor.children).toEqual([{ children: [{ text: "Hello", element: "H1", underline: true }, { text: " world", element: "H1" }] }]);
-  expect([...backbone.keyMaps.keys()]).toEqual(["u", "i"]);
+  backbone.keyMaps.get("b")?.();
+  expect(backbone.getSelectedLeaf()).toMatchObject({ weight: 700 });
+  backbone.keyMaps.get("b")?.();
+  expect(backbone.getSelectedLeaf()).not.toHaveProperty("weight");
 });
 
 test("the box colour is not of the document", () => {

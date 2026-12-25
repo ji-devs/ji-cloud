@@ -10,7 +10,7 @@ class Player implements YoutubePlayer {
   pauseVideo = vi.fn();
   mute = vi.fn();
   unMute = vi.fn();
-  setLoop = vi.fn();
+  loadVideoById = vi.fn();
   getPlayerState = () => 1;
   constructor(_container: HTMLElement, options: YoutubePlayerOptions) {
     made.push({ options, player: this });
@@ -26,7 +26,6 @@ const rejections: unknown[] = [];
 const onRejection = (reason: unknown) => rejections.push(reason);
 beforeEach(() => {
   rejections.length = 0;
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
   process.on("unhandledRejection", onRejection);
 });
 afterEach(() => {
@@ -40,13 +39,11 @@ it("makes the player once the API has loaded, and at once afterwards", async () 
   mount(() => <VideoYoutubePlayer videoId="v" hideControls start={3} end={null} />);
   expect(document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]')).toHaveLength(1);
   expect(made).toHaveLength(0);
-  expect(console.log).toHaveBeenCalledExactlyOnceWith("TODO: captions change");
   window.YT = { Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } };
   window.onYouTubeIframeAPIReady?.();
   expect(lastMade().options).toMatchObject({ videoId: "v", playerVars: { autoplay: 0, rel: 0, controls: 0, start: 3, end: undefined } });
   mount(() => <VideoYoutubePlayer videoId="w" />);
   expect(made).toHaveLength(2);
-  expect(lastMade().player.unMute).toHaveBeenCalledTimes(1);
   await settle();
   expect(rejections).toEqual([]);
   expect(document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]')).toHaveLength(1);
@@ -72,7 +69,6 @@ it("reports the states, loops after the end and applies muted when it is ready",
   options.events.onStateChange({ data: 0 });
   expect(calls).toEqual(["ready", "playing", "ended"]);
   expect(player.playVideo).toHaveBeenCalledTimes(1);
-  expect(player.setLoop).toHaveBeenCalledExactlyOnceWith(true);
   expect(player.mute).toHaveBeenCalled();
   setMuted(false);
   flush();
@@ -89,23 +85,45 @@ it("a player that has left the page tells nobody what YouTube still reports, and
     </Show>
   ));
   const { options, player } = lastMade();
+  options.events.onReady();
+  heard.mockClear();
   setShown(false);
   flush();
-  options.events.onReady();
   for (const data of [-1, 0, 1, 2, 3, 5]) options.events.onStateChange({ data });
   expect(heard).not.toHaveBeenCalled();
   expect(player.playVideo).toHaveBeenCalledTimes(1);
 });
 
-it("a player without its methods yet rejects once, skips the later steps and shows no crash overlay", async () => {
+it("a player without its methods yet waits until it is ready, and then starts if it was told to", async () => {
   class UnreadyPlayer {}
   const PlayerState = window.YT?.PlayerState ?? {};
-  Reflect.set(window, "YT", { Player: UnreadyPlayer, PlayerState });
-  const { container } = mount(() => <VideoYoutubePlayer videoId="v" loop />);
+  let options: YoutubePlayerOptions | undefined;
+  const player: Partial<YoutubePlayer> = new UnreadyPlayer();
+  Reflect.set(window, "YT", { Player: function (_container: HTMLElement, given: YoutubePlayerOptions) { options = given; return player; }, PlayerState });
+  let handle: VideoYoutubePlayerHandle | undefined;
+  const [autoplay, setAutoplay] = createSignal(false);
+  const [muted, setMuted] = createSignal(false);
+  mount(() => <VideoYoutubePlayer videoId="v" autoplay={autoplay()} muted={muted()} handle={(api) => (handle = api)} />);
+  handle?.play();
+  handle?.pause();
+  setAutoplay(true);
+  setMuted(true);
+  flush();
+  expect(handle?.playerState()).toBeUndefined();
   await settle();
-  expect(rejections).toEqual([expect.any(TypeError)]);
-  expect(String(rejections[0])).toContain("unMute is not a function");
-  expect(console.log).not.toHaveBeenCalled();
-  expect(document.querySelector("panic-message")).toBeNull();
-  expect(container.querySelector('[data-component="VideoYoutubePlayer"]')).not.toBeNull();
+  expect(rejections).toEqual([]);
+  const [playVideo, mute] = [vi.fn(), vi.fn()];
+  Object.assign(player, { playVideo, mute });
+  options?.events.onReady();
+  expect([playVideo.mock.calls.length, mute.mock.calls.length]).toEqual([1, 1]);
+  Reflect.set(window, "YT", { Player, PlayerState });
+});
+
+it("a looping clip starts its next round at its start, and keeps its end", () => {
+  mount(() => <VideoYoutubePlayer videoId="v" loop start={3} end={9} />);
+  const { options, player } = lastMade();
+  options.events.onReady();
+  options.events.onStateChange({ data: 0 });
+  expect(player.loadVideoById).toHaveBeenCalledExactlyOnceWith({ videoId: "v", startSeconds: 3, endSeconds: 9 });
+  expect(player.playVideo).not.toHaveBeenCalled();
 });

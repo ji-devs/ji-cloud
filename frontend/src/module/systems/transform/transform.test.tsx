@@ -232,3 +232,11 @@ it("takes the focus, and reports a blur a moment after it is gone", () => {
   vi.advanceTimersByTime(0);
   expect(onBlur).toHaveBeenCalledTimes(1);
 });
+
+it("leaves the focus in a field that is being typed in", () => {
+  const field = document.body.appendChild(document.createElement("textarea"));
+  field.focus();
+  show();
+  vi.advanceTimersByTime(0);
+  expect(document.activeElement).toBe(field);
+});

@@ -1,5 +1,5 @@
-// YouTube's play button, drawn over an embed that does not play (elements/src/module/video/youtube-play-button.ts).
-// Consumers: ./embed.tsx, for every host (PB-Q-embed-13). Cases: embed.test.tsx.
+// YouTube's play button, drawn over a YouTube video that does not play (elements/src/module/video/youtube-play-button.ts).
+// Consumers: ./embed.tsx. Cases: embed.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { hostAttrs, type HostProps } from "../../../../ui/host";
 import styles from "./video-youtube-play-button.module.css";

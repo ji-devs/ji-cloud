@@ -22,7 +22,7 @@ export const LETTERS: readonly KeyInfo[] = [
   { id: "dalet", name: "Dalet", char: "\u05D3" },
   { id: "hay", name: "Hay", char: "\u05D4" },
   { id: "vav", name: "Vav", char: "\u05D5" },
-  { id: "vav-holam", name: "Cholom", char: "\uFB4B" },
+  { id: "vav-holam", name: "Cholam", char: "\uFB4B" },
   { id: "vav-shuruk", name: "Shuruk", char: "\uFB35" },
   { id: "zayin", name: "Zayin", char: "\u05D6" },
   { id: "chet", name: "Chet", char: "\u05D7" },
@@ -51,13 +51,13 @@ export const LETTERS: readonly KeyInfo[] = [
   { id: "tav", name: "Tav", char: "\u05EA" },
 ];
 
-/** The id and name of "sheva" start with a left-to-right mark, which is part of its image's path. */
+/** The id of "sheva" starts with a left-to-right mark, which is part of its image's path. */
 export const NIQQUDS: readonly KeyInfo[] = [
   { id: "dagesh", name: "Dagesh", char: "\u05BC" },
   { id: "patach", name: "Patach", char: "\u05B7" },
   { id: "kamatz", name: "Kamatz", char: "\u05B8" },
   { id: "kamatz-katan", name: "Kamatz katan", char: "\u05C7" },
-  { id: "\u200Esheva", name: "\u200Esheva", char: "\u05B0" },
+  { id: "\u200Esheva", name: "Sheva", char: "\u05B0" },
   { id: "chirik", name: "Chirik", char: "\u05B4" },
   { id: "tsere", name: "Tsere", char: "\u05B5" },
   { id: "segol", name: "Segol", char: "\u05B6" },
@@ -71,7 +71,7 @@ export const NIQQUDS: readonly KeyInfo[] = [
 export const PUNCTUATIONS: readonly KeyInfo[] = [
   { id: "dot", name: "Dot", char: "." },
   { id: "comma", name: "Comma", char: "," },
-  { id: "geresh", name: "Beth", char: "`" },
+  { id: "geresh", name: "Geresh", char: "\u05F3" },
 ];
 
 export const CANTILLATIONS: readonly KeyInfo[] = [

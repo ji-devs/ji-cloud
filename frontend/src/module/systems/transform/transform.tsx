@@ -55,8 +55,11 @@ export function Transform(props: TransformProps): JSX.Element {
   });
   routedOnSettled(() => {
     live.box = box ?? null;
-    // The box takes the focus, so that leaving it is noticed.
-    const timer = setTimeout(() => box?.element.focus(), 0);
+    // The box takes the focus, so that leaving it is noticed, but not from a field in the sidebar that is being typed in.
+    const timer = setTimeout(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) box?.element.focus({ preventScroll: true });
+    }, 0);
     return () => clearTimeout(timer);
   });
   routedOnCleanup(() => {

@@ -10,14 +10,17 @@ import { Editable, Slate, type RenderElementProps, type RenderLeafProps } from "
 import { paragraphStyles, runStyles } from "../text-styles";
 import type { EditorBackbone } from "./editor-backbone";
 
-// Legacy behavior: elements/src/core/wysiwyg/slate-wysiwyg-react/Element.ts:8 (PB-Q-text-09): all props go on the <p>, not their `attributes`, so it has
-// attributes="[object Object]" and element="[object Object]", and neither Slate's ref nor data-slate-node.
-function renderElement(props: RenderElementProps): ReactElement {
-  return createElement("p", { style: paragraphStyles(props.element), dir: "auto", ...props });
+function renderElement({ attributes, children, element }: RenderElementProps): ReactElement {
+  return createElement("p", { style: paragraphStyles(element), ...attributes, dir: "auto" }, children);
 }
 
 function renderLeaf(props: RenderLeafProps): ReactElement {
   return createElement("span", { type: props.leaf.element, style: runStyles(props.leaf), ...props.attributes, children: props.children });
+}
+
+/** With a Hebrew keyboard layout `key` is a Hebrew letter, so the place of the key counts. */
+function latinLetter(key: string, code: string): string {
+  return /^[a-z]$/i.test(key) ? key.toLowerCase() : code.replace(/^Key/, "").toLowerCase();
 }
 
 export interface EditorComponentProps {
@@ -36,8 +39,8 @@ export class EditorComponent extends Component<EditorComponentProps, { value: De
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (!event.ctrlKey) return;
-    const act = this.props.backbone.keyMaps.get(event.key);
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const act = this.props.backbone.keyMaps.get(latinLetter(event.key, event.nativeEvent.code));
     if (act === undefined) return;
     event.preventDefault();
     act();

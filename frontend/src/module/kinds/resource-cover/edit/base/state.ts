@@ -9,7 +9,7 @@ import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
-import { addText, setCurrentTextValue, stopCurrentTextEditing } from "../../../../systems/stickers/actions";
+import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
 import { resourceCoverBody, type RawData, type Step } from "../../body";
@@ -32,7 +32,7 @@ export function createBase({ raw, history, step, themeId, assetId, moduleId }: B
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
     onChange: (value) => setCurrentTextValue(stickers, value),
-    onBlur: () => stopCurrentTextEditing(stickers),
+    onBlur: () => leaveCurrentText(stickers),
   });
 
   const backgrounds = createBackgrounds(content.backgrounds, themeId.signal, {

@@ -4,7 +4,7 @@
 // preview sends is read (serde of shared/rust/src/domain/module/body/video.rs).
 // Consumers: entries/module/video/play. Cases: index.test.ts.
 import { VIDEO_MODES, VIDEO_STEPS } from "../../../../lib/module-body/video";
-import { BaseView, checkRender } from "../../../groups/design/play/kind/base/base";
+import { BaseView } from "../../../groups/design/play/kind/base/base";
 import { createBase, type Base } from "../../../groups/design/play/kind/base/state";
 import type { PlayKind } from "../../../shell/play/entry/state";
 import { startPlayer } from "../../../shell/play/kind/start";
@@ -26,7 +26,6 @@ export const videoPlay: PlayKind<RawData, Mode, Step, Base> = {
     base: readField(value, "base", readDesignBaseContent),
   })),
   initFromRaw: createBase,
-  checkRender,
   View: BaseView,
 };
 

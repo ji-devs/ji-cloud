@@ -92,7 +92,7 @@ it("a YouTube film gets the saved times and no controls, and says when it is rea
     pauseVideo = () => void actions.push("pause");
     mute = vi.fn();
     unMute = vi.fn();
-    setLoop = vi.fn();
+    loadVideoById = vi.fn();
     getPlayerState = () => 1;
     constructor(_container: HTMLElement, options: YoutubePlayerOptions) {
       made.push(options);

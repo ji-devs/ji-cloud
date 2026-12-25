@@ -59,8 +59,6 @@ export function createTab(base: DesignExt, kind: CustomBackgroundTabKind): Custo
   }
   return {
     kind,
-    // Known difference: one search per tab, always. The Rust editor sends the first one twice in about a third of the runs
-    // (custom_background/state.rs:96, PB-C10-overlay-double-search).
     images: createImageSearch(
       { kind: "Overlay", tagsPriority: base.getImageTagPriorities(), keepAlive: true },
       { onSelect: (image) => setLayer(base.getBackgrounds(), "Two", imageBackground(image)) },
