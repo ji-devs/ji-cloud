@@ -23,7 +23,7 @@ it("prefers the page of the address, and ignores one of another site", () => {
   expect(rememberedPage()).toBeUndefined();
 });
 
-it.each(["/", "/user/login?redirect=%2Fa", "/user/continue-registration", "//x"])("does not keep %s, and drops the page before it", (page) => {
+it.each(["/", "/user/login?redirect=%2Fa", "/user/continue-registration", "//x", "/\t/x"])("does not keep %s, and drops the page before it", (page) => {
   rememberPage("/a");
   rememberPage(page);
   expect(rememberedPage()).toBeUndefined();
@@ -43,6 +43,7 @@ it("forgets after an hour, and reads nothing from a broken value", () => {
 it("a page that needs a login is kept; one that is not allowed is not", () => {
   window.history.replaceState(null, "", "/asset/edit/jig-gallery?x=1");
   const navigate = vi.fn();
+  rememberPage("/a");
   redirectToNoAuth(403, navigate);
   expect(rememberedPage()).toBeUndefined();
   redirectToNoAuth(401, navigate);

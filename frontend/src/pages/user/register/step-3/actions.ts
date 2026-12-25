@@ -72,7 +72,10 @@ export async function createProfile(run: Run, client: Pick<Client, "withAuthStat
   const { result, status } = await run(client.withAuthStatus("user.profile.Create", {}, request));
   if (result.ok) {
     saveCsrfToken(result.value.csrf);
-    goToUrl(takeReturnPage() ?? routeToString({ User: { Welcome: { subscribed: false } } }));
+    const page = takeReturnPage();
+    // A page of another app, and one that has to see the new user, needs a page load.
+    if (page !== undefined) createBrowserAuthEnv().assign(`${window.location.origin}${page}`);
+    else goToUrl(routeToString({ User: { Welcome: { subscribed: false } } }));
     return;
   }
   const message = errorMessage(status);

@@ -11,9 +11,9 @@ import { NO_AUTH_ROUTE, redirect } from "./routes";
 /** Someone who gave up should not land on an old page much later. */
 const VALID_MS = 60 * 60 * 1000;
 
-/** Whether it is a path of this site: text right behind the origin could otherwise make it another host. */
+/** Whether it is a path of this site: text right behind the origin could otherwise make it another host. Browsers drop tabs and line breaks. */
 function isPath(page: string): boolean {
-  return /^\/(?![/\\])/.test(page);
+  return /^\/(?![/\\])/.test(page) && !/[\t\n\r]/.test(page);
 }
 
 /** Whether it is a page to come back to: not the home page, where one lands anyway, and not a step of signing in. */
@@ -71,5 +71,6 @@ export function loginRoute(basicTriedOauth = false): Route {
 /** The page asks to log in. One that the user is not allowed to see (403) is not worth coming back to. */
 export function redirectToNoAuth(status: number, navigate?: (href: string) => void): void {
   if (status === 401) rememberPage();
+  else forgetPage();
   redirect(NO_AUTH_ROUTE, navigate);
 }

@@ -295,7 +295,7 @@ it("goes on to the page the login was opened for, also with Google and after sig
   answer(CREATE_PATH, 201, { csrf: "NEW" });
   press("register.submit");
   await settle();
-  expect(here()).toBe("/home/search");
+  expect(page.assigned.slice(1)).toEqual([`${window.location.origin}/home/search`]);
 });
 
 const PROFILE = { email: "g@x.io", name: null, profilePicture: "https://img.example/p.png", givenName: " Dana ", familyName: "Levi", locale: null };
