@@ -9,12 +9,16 @@ import { untrack } from "solid-js";
 import type { Client, Image, ImageSearchQuery, UserProfile, WebImageSearchQuery } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { AsyncLoader, LoaderTask, Run } from "../../../lib/async-loader";
-import { expectOkJi, panic, unwrapOkJi } from "../../../lib/crash";
+import { panic, unwrapOkJi } from "../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../lib/env";
 import { uploadUserImage } from "../../../lib/image-upload";
+import { error as toastError } from "../../../ui/toasts/toasts";
 import { generatedMode, RECENT_COUNT, stickerMode, webMode, type ImageSearchState } from "./state";
 import { ImageTag } from "./tag";
 import { webToImage } from "./types";
+
+const STR_WEB_IMAGE_FAILED = "We couldn’t add this image. It may be too large, or its website doesn’t allow it. Please try another one.";
+const STR_UPLOAD_FAILED = "We couldn’t upload this image. Please try again, or try another one.";
 
 /** log::info! and log::error!: builds with a logger only. */
 export function logInfo(message: string): void {
@@ -82,7 +86,9 @@ export function clearSelected(state: ImageSearchState): void {
 
 export function onWebImageClick(state: ImageSearchState, url: string): void {
   loadHolding(state, state.loader, async (run, client) => {
-    setSelected(state, expectOkJi(await run(webToImage(url, client)), "Couldn't upload image"));
+    const image = await run(webToImage(url, client));
+    if (image.ok) setSelected(state, image.value);
+    else toastError(STR_WEB_IMAGE_FAILED);
   });
 }
 
@@ -204,7 +210,10 @@ export function uploadFile(state: ImageSearchState, file: File): void {
     const uploaded = await run(uploadUserImage("Sticker", file, null, client));
     if (uploaded.ok) setSelected(state, { id: uploaded.value, lib: "User", kind: file.type === "image/gif" ? "gif" : "png" });
     else if (uploaded.error === "Aborted") logInfo("aborted!");
-    else logError("got error!", uploaded.error);
+    else {
+      logError("got error!", uploaded.error);
+      toastError(STR_UPLOAD_FAILED);
+    }
   });
 }
 

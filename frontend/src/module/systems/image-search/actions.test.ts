@@ -2,11 +2,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Image } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { uploadUserImage } from "../../../lib/image-upload";
+import { error as toastError } from "../../../ui/toasts/toasts";
 import { attach, fetchInitData, loadNextPage, onWebImageClick, release, search, setSelected, uploadFile } from "./actions";
 import { createImageSearch, dropImageSearch, RECENT_COUNT, type ImageSearchOptions, type ImageSearchState } from "./state";
 import { ImageTag } from "./tag";
 
 vi.mock("../../../lib/image-upload");
+vi.mock("../../../ui/toasts/toasts", () => ({ error: vi.fn() }));
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
@@ -268,6 +270,18 @@ it("a state its caller keeps goes on after the view's end, until the caller drop
   dropImageSearch(state);
   expect(call(0).signal.aborted).toBe(true);
   expect(call(-1).signal.aborted).toBe(true);
+});
+
+it("says when a web image could not be copied, and is ready for another one", async () => {
+  const onSelect = vi.fn();
+  const state = await started({}, 1, onSelect);
+  onWebImageClick(state, "https://e.com/a.png");
+  await settle();
+  await call(0).answer(500, {});
+  await settle();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(vi.mocked(toastError).mock.calls).toEqual([["We couldn’t add this image. It may be too large, or its website doesn’t allow it. Please try another one."]]);
+  expect(state.loader.isLoading()).toBe(false);
 });
 
 it("searches the web with the chosen type, and copies a clicked web image before it selects it", async () => {
