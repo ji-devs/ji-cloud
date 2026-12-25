@@ -33,7 +33,10 @@ pub(super) async fn create(
     let file =
         super::super::read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
             .await?;
-    let size = query.size;
+    let size = match query.background {
+        Some(true) => ImageSize::Canvas,
+        _ => query.size,
+    };
 
     let user_id = claims.user_id();
 

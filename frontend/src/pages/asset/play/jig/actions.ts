@@ -147,12 +147,8 @@ function applyJigSettings(state: JigPlayerState, jig: JigResponse): void {
     if (index !== -1) state.activeModule.setNeq(index);
   }
   state.direction.setNeq(loadedPlayerDirection(state.urlDirection, settings.direction));
-  if (state.urlScoring === null) {
-    state.scoring.setNeq(settings.scoring);
-    // Legacy behavior: the URL's scoring decides here, not its drag_assist
-    // (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:352-354, PB-Q-asset-play-02).
-    state.dragAssist.setNeq(settings.dragAssist);
-  }
+  if (state.urlScoring === null) state.scoring.setNeq(settings.scoring);
+  if (state.urlDragAssist === null) state.dragAssist.setNeq(settings.dragAssist);
   state.maxPoints.set(jig.maxScore);
 }
 
@@ -195,7 +191,7 @@ export function toggleBackgroundAudio(state: JigPlayerState): void {
 
 function syncBackgroundAudio(state: JigPlayerState): void {
   if (state.bgAudio === null) return;
-  if (state.bgAudioPlaying.get() && state.playingVideos.size === 0) state.bgAudio.play();
+  if (state.bgAudioPlaying.get() && state.playingVideos.size === 0 && !state.isStopped) state.bgAudio.play();
   else state.bgAudio.pause();
 }
 
@@ -272,6 +268,8 @@ export function navigateToIndex(state: JigPlayerState, index: number): void {
   state.activeModule.set(index);
   state.timer.set(null);
   state.done.set(false);
+  // The new module has not been paused.
+  setStopped(state, false);
   setPaused(state, false);
 }
 
@@ -369,21 +367,31 @@ function setTimer(state: JigPlayerState, seconds: number): void {
   state.timer.set(startTimer(seconds, () => sendToModule(state, "TimerDone")));
 }
 
+/** The pause button. */
 export function togglePaused(state: JigPlayerState): void {
-  setPaused(state, !state.paused.get());
+  const isStopped = !state.paused.get();
+  setPaused(state, isStopped);
+  if (!isStopped) return;
+  setStopped(state, true);
+  sendToModule(state, "Pause");
 }
 
-/**
- * Stops or resumes the timer and every sound.
- * Legacy behavior: the background music goes on while the player is paused
- * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:447-464, PB-Q-asset-play-37).
- */
+function setStopped(state: JigPlayerState, isStopped: boolean): void {
+  if (state.isStopped === isStopped) return;
+  state.isStopped = isStopped;
+  syncBackgroundAudio(state);
+}
+
+/** Stops or resumes the timer and every sound but the background music; resuming also resumes what the pause button stopped. */
 export function setPaused(state: JigPlayerState, paused: boolean): void {
   state.paused.set(paused);
   setTimerPaused(state, paused);
   const except = state.bgAudio === null ? [] : [state.bgAudio];
   if (paused) state.env.mixer.pauseAllExcept(except);
   else state.env.mixer.playAllExcept(except);
+  if (paused || !state.isStopped) return;
+  setStopped(state, false);
+  sendToModule(state, "Play");
 }
 
 export function setTimerPaused(state: JigPlayerState, paused: boolean): void {

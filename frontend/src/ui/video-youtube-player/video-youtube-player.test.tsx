@@ -7,6 +7,7 @@ import type { YoutubePlayer, YoutubePlayerOptions } from "./youtube-api";
 const made: { options: YoutubePlayerOptions; player: YoutubePlayer }[] = [];
 class Player implements YoutubePlayer {
   playVideo = vi.fn();
+  pauseVideo = vi.fn();
   mute = vi.fn();
   unMute = vi.fn();
   setLoop = vi.fn();

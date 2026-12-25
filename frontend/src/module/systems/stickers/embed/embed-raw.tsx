@@ -8,7 +8,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Embed, YoutubeEmbed } from "../../../../contract/index";
-import { VideoPlaybackReporter } from "../../../../lib/iframe";
+import { followPlayerPause, VideoPlaybackReporter } from "../../../../lib/iframe";
 import { onCapture, onWindowCapture } from "../../../../lib/listen";
 import { aabbNoRotationTransformPx } from "../../../../lib/math/bounds";
 import { rotationMatrixString } from "../../../../lib/math/transform";
@@ -16,7 +16,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { emitted, routedMemo, routedOnCleanup, routedOnSettled } from "../../../../lib/routed";
 import { isScreenshotUrl } from "../../../../lib/screenshot";
 import { resizeInfo, type Pair } from "../../../../lib/stage";
-import { VideoYoutubePlayer } from "../../../../ui/video-youtube-player/video-youtube-player";
+import { VideoYoutubePlayer, type VideoYoutubePlayerHandle } from "../../../../ui/video-youtube-player/video-youtube-player";
 import { VideoYoutubeThumbnail } from "../../../../ui/video-youtube-thumbnail/video-youtube-thumbnail";
 import { px } from "../../transform/state";
 import { effectiveTransform, type BaseRawRenderOptions } from "../render-options";
@@ -95,6 +95,8 @@ function Thumbnail(props: { videoId: string; isDrawn: boolean }): JSX.Element {
 function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() => void) | undefined }): JSX.Element {
   const { youtube } = props;
   const playback = new VideoPlaybackReporter();
+  let player: VideoYoutubePlayerHandle | undefined;
+  followPlayerPause(playback, { pause: () => player?.pause(), play: () => player?.play() });
   const isLooping = youtube.done_action === "Loop";
   routedOnCleanup(() => playback.setPlaying(false));
   return (
@@ -106,6 +108,7 @@ function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() =
       muted={youtube.muted}
       start={youtube.start_at}
       end={youtube.end_at}
+      handle={(api) => { player = api; }}
       onYoutubePlaying={() => playback.setPlaying(true)}
       onYoutubePaused={() => playback.setPlaying(false)}
       onYoutubeEnded={() => {
@@ -121,6 +124,7 @@ function Vimeo(props: { src: string }): JSX.Element {
   let frame: HTMLIFrameElement | undefined;
   const playback = new VideoPlaybackReporter();
   const connection = connectVimeo(() => frame, playback);
+  followPlayerPause(playback, connection);
   onWindowCapture("message", (event) => connection.onMessage(event));
   routedOnSettled(() => connection.ping());
   routedOnCleanup(() => playback.setPlaying(false));

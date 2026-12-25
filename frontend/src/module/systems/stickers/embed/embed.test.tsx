@@ -22,7 +22,7 @@ const play = vi.fn();
 vi.mock("../../../../ui/video-youtube-player/video-youtube-player", () => ({
   VideoYoutubePlayer: (props: VideoYoutubePlayerProps) => {
     player = props;
-    props.handle?.({ play, playerState: () => playerState });
+    props.handle?.({ play, pause: vi.fn(), playerState: () => playerState });
     return <span data-component="VideoYoutubePlayer" {...props.host} />;
   },
 }));
@@ -191,6 +191,21 @@ describe("in a player", () => {
     dispose();
     flush();
     expect(report).toHaveBeenCalledTimes(4);
+  });
+
+  it("a video that plays pauses with the JIG player, and goes on with it", () => {
+    mount(() => <StickerEmbedRaw embedTags={VIDEO_PLAYER_EMBED_TAGS} embed={embed({ Youtube: video })} />);
+    const calls: string[] = [];
+    player?.handle?.({ play: () => calls.push("play"), pause: () => calls.push("pause"), playerState: () => "playing" });
+    const say = (data: string) => window.dispatchEvent(new MessageEvent("message", { data: { data } }));
+    say("Pause");
+    say("Play");
+    expect(calls).toEqual([]);
+    player?.onYoutubePlaying?.();
+    say("Pause");
+    player?.onYoutubePaused?.();
+    say("Play");
+    expect(calls).toEqual(["pause", "play"]);
   });
 
   it("gives the player every saved option", () => {

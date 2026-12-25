@@ -3,7 +3,7 @@
 // Owns: vimeo_command and the message listener of components/src/stickers/embed/dom.rs:617-697. Vimeo's own player API
 // over postMessage: https://developer.vimeo.com/player/sdk/reference is its library, whose wire form this is.
 // External contract: to the frame, for the origin https://player.vimeo.com, objects { method, value? }: ping,
-// addEventListener (play, pause, ended, error) and getPaused; from it, objects or JSON text with { event } or
+// addEventListener (play, pause, ended, error), getPaused, play and pause; from it, objects or JSON text with { event } or
 // { method, value }.
 // Consumers: ./embed-raw.tsx. Cases: vimeo-protocol.test.ts.
 import type { VideoPlaybackReporter } from "../../../../lib/iframe";
@@ -38,6 +38,8 @@ function readData(data: unknown): object | undefined {
 export interface VimeoConnection {
   /** Asks the frame to answer: when it is put in the page, and at each load of it. */
   ping(): void;
+  play(): void;
+  pause(): void;
   /** Every message of the window. */
   onMessage(event: MessageEvent): void;
 }
@@ -50,6 +52,8 @@ export function connectVimeo(frame: () => HTMLIFrameElement | undefined, playbac
   };
   return {
     ping: () => send("ping"),
+    play: () => send("play"),
+    pause: () => send("pause"),
     onMessage: (message) => {
       if (message.origin !== VIMEO_ORIGIN) return;
       const player = frame()?.contentWindow ?? null;

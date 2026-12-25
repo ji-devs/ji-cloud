@@ -63,6 +63,8 @@ export interface JigPlayerState {
   /** Whether the open module has started: its Play button was clicked, or it needs none. Not related to `paused`. */
   readonly started: Mutable<boolean>;
   readonly paused: Mutable<boolean>;
+  /** Paused with the pause button, which stops the music and the videos too; an assist only stops the timer and the sounds. */
+  isStopped: boolean;
   readonly done: Mutable<boolean>;
   bgAudio: AudioHandle | null;
   readonly bgAudioPlaying: Mutable<boolean>;
@@ -97,6 +99,7 @@ export interface JigPlayerState {
   readonly direction: Mutable<TextDirection>;
   readonly urlScoring: boolean | null;
   readonly scoring: Mutable<boolean>;
+  readonly urlDragAssist: boolean | null;
   /** Nothing reads it (PB-Q-asset-play-02). */
   readonly dragAssist: Mutable<boolean>;
   /** Assess & Review JIGs: the bank and this play's deal. */
@@ -140,6 +143,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     iframe: null,
     started: createMutable(false),
     paused: createMutable(false),
+    isStopped: false,
     done: createMutable(false),
     bgAudio: null,
     bgAudioPlaying: createMutable(true),
@@ -167,6 +171,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     direction: createMutable(initialPlayerDirection(urlDirection)),
     urlScoring: options.scoring,
     scoring: createMutable(options.scoring ?? false),
+    urlDragAssist: options.drag_assist,
     dragAssist: createMutable(options.drag_assist ?? false),
     assessReview: undefined,
     assessReviewVersion: createMutable(0),
