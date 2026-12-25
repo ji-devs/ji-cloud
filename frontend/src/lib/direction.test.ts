@@ -40,11 +40,4 @@ describe("player direction", () => {
     expect(arrowNavigation(undefined, "ArrowLeft")).toBeUndefined();
     expect(arrowNavigation(undefined, "ArrowRight")).toBeUndefined();
   });
-
-  it("PB-Q-asset-play-03: the URL override mirrors the bar but does not change the arrow keys", () => {
-    const jig = "ltr";
-    const shown = loadedPlayerDirection("rtl", jig);
-    expect(shown).toBe("rtl");
-    expect(arrowNavigation(jig, "ArrowRight")).toBe("forward");
-  });
 });

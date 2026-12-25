@@ -37,7 +37,6 @@ describe("the requests at load", () => {
     await signIn(OTHER_USER);
     const state = player();
     expect(harness.names()).toEqual([]);
-    expect(harness.env.viewedJig).toHaveBeenCalledWith(JIG_ID);
     await settle();
     expect(harness.names()).toEqual(["withAuth category.Get"]);
     expect(harness.requests[0]?.data).toEqual({ ids: "", scope: "Descendants" });
@@ -49,10 +48,12 @@ describe("the requests at load", () => {
     expect(harness.names().slice(3)).toEqual(["noAuth jig.GetLive"]);
     await harness.answer("jig.GetLive", makeJig(["Memory"]));
     expect(harness.names().slice(4)).toEqual(["withAuth jig.Liked"]);
+    expect(harness.env.viewedJig).not.toHaveBeenCalled();
     expect(state.jig.get()).toBeNull();
     await harness.answer("jig.Liked", { is_liked: true });
     expect(state.jig.get()?.id).toBe(JIG_ID);
     expect(state.jigLiked.get()).toBe(true);
+    expect(harness.env.viewedJig).toHaveBeenCalledWith(JIG_ID);
     expect(harness.names()).toHaveLength(5);
   });
 

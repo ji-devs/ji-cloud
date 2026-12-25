@@ -5,7 +5,6 @@ import { Show } from "solid-js";
 import type { CategoryId, JigResponse } from "../../../../../contract/index";
 import { ageRange } from "../../../../../lib/ages";
 import { getLink, publishedAtString } from "../../../../../lib/asset";
-import { unwrapJi } from "../../../../../lib/crash";
 import { onCapture } from "../../../../../lib/listen";
 import { emitted, routedMemo } from "../../../../../lib/routed";
 import { AgeRange } from "../../../../../ui/age-range/age-range";
@@ -23,7 +22,8 @@ export interface SidebarInfoPopupProps {
   state: SidebarState;
   /** Read once. */
   jig: JigResponse;
-  authorHref: string;
+  /** Undefined for a JIG without an author. */
+  authorHref: string | undefined;
 }
 
 export function SidebarInfoPopup(props: SidebarInfoPopupProps): JSX.Element {
@@ -31,12 +31,10 @@ export function SidebarInfoPopup(props: SidebarInfoPopupProps): JSX.Element {
   const player = state.player;
   const { categories, additionalResources } = jig.jigData;
   const ages = routedMemo(() => ageRange(state.allAges.signal(), jig.jigData.ageRanges));
-  // Legacy behavior: a category without a label crashes the page
-  // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/info.rs:140, PB-Q-asset-play-11).
-  const category = (id: CategoryId): JSX.Element => {
-    const label = routedMemo(() => unwrapJi(player.categoryLabels.signal().get(id)));
-    return <JigInfoCategory label={emitted(label)} />;
-  };
+  // A category the page does not know is left out.
+  const category = (id: CategoryId): JSX.Element => (
+    <Show when={player.categoryLabels.signal().get(id)}>{(label) => <JigInfoCategory label={label()} />}</Show>
+  );
   // Legacy behavior: whether there are playlists is read once, when the popup opens
   // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/info.rs:162, PB-Q-asset-play-45).
   const showPlaylists = player.playlists.get().length > 0;

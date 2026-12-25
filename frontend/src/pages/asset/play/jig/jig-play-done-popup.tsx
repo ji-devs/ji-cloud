@@ -16,7 +16,7 @@ export const STR_REVIEW = "Questions to review";
 export interface JigPlayDonePopupProps {
   /** Without it no score shows. */
   score?: number | undefined;
-  /** Without it the cup is gold. It may be above 100. */
+  /** Without it the cup is gold. */
   percentage?: number | undefined;
   /** The questions missed in this play; none hides the list. */
   reviewItems?: readonly ReviewItem[] | undefined;

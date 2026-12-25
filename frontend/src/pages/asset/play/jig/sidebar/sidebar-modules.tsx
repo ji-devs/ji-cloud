@@ -1,12 +1,6 @@
 // The modules of the JIG in the sidebar, with live thumbnails; a click opens one
 // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/mod.rs:72-116). Consumers: sidebar.
 // Cases: ../jig-player.test.tsx.
-//
-// Legacy behavior: a click only changes the open module. The timer and its indicator, the end popup, the pause and who
-// handles back and forward stay (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/mod.rs:96-98,
-// PB-Q-asset-play-06).
-// Legacy behavior: when the last module is skipped, no visible one is drawn as the last
-// (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/mod.rs:83,92-95, PB-Q-asset-play-49).
 import type { JSX } from "@solidjs/web";
 import type { LiteModule } from "../../../../../contract/index";
 import { onCapture } from "../../../../../lib/listen";
@@ -14,7 +8,7 @@ import { MODULE_KIND_STR } from "../../../../../lib/module-kind";
 import { emitted, routedMemo } from "../../../../../lib/routed";
 import { ModuleThumbnail } from "../../../../../ui/module-thumbnail/module-thumbnail";
 import { SidebarModule } from "../../../../../ui/sidebar-module/sidebar-module";
-import { skipsIndex } from "../actions";
+import { jumpToIndex, playsBetween, skipsIndex } from "../actions";
 import type { JigPlayerState } from "../state";
 
 export interface SidebarModulesProps {
@@ -31,11 +25,15 @@ export function SidebarModules(props: SidebarModulesProps): JSX.Element {
       player.assessReviewVersion.signal();
       return skipsIndex(player, index);
     });
+    const isLast = routedMemo(() => {
+      player.assessReviewVersion.signal();
+      return !playsBetween(player, index + 1, modules.length);
+    });
     return (
       <SidebarModule
         module={MODULE_KIND_STR[module.kind]}
         index={index}
-        isLastModule={index === modules.length - 1}
+        isLastModule={emitted(isLast) === true}
         selected={player.activeModule.signal() === index}
         window={
           <ModuleThumbnail
@@ -49,7 +47,7 @@ export function SidebarModules(props: SidebarModulesProps): JSX.Element {
         }
         host={{
           style: { display: emitted(isSkipped) === true ? "none" : undefined },
-          ref: onCapture("click", () => player.activeModule.set(index)),
+          ref: onCapture("click", () => jumpToIndex(player, index)),
         }}
       />
     );

@@ -19,7 +19,7 @@ import {
   type WasmModuleAssist,
 } from "../../../../contract/index";
 import { audioPathBackground, audioPathLib } from "../../../../lib/audio/index";
-import { panic, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { arrowNavigation, loadedPlayerDirection } from "../../../../lib/direction";
 import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { postToModulePlayer, postToPlayerPopup, VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
@@ -33,7 +33,7 @@ import type { Run } from "./env";
 import { logWarn } from "./log";
 import { increasePlayedCount, initDailyPlayCount, playRestricted, STR_FREE_ACCOUNT_LIMIT } from "./restrictions";
 import { addReport, addVisited, reportFromFrame } from "./session";
-import { canLoadLikedStatus, playModuleAssist, type JigPlayerState, type PlayModuleAssist } from "./state";
+import { canLoadLikedStatus, isAudioOnly, playModuleAssist, type JigPlayerState, type PlayModuleAssist } from "./state";
 import { startTimer } from "./timer";
 
 /** The paywall dialog shows each line on its own, the empty first and last ones included. */
@@ -42,45 +42,33 @@ export const STR_PREMIUM = `
                             Upgrade now for UNLIMITED JIGs and resources.
                         `;
 
-const TODO_MESSAGE = "not yet implemented";
-
-type Answer<T> = { ok: true; value: T } | { ok: false; error: unknown };
-
 // ---------- loading ----------
 
 /**
  * Loads everything the player shows. The requests go out one after the other: categories, metadata, playlists, then
- * the JIG and what depends on it.
- * Legacy behavior: a failed answer of the first three, or of the JIG, crashes the page
- * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:369-419, PB-Q-asset-play-24).
+ * the JIG and what depends on it. The first three are only for the information popup, so the JIG plays without them.
  */
 export function loadData(state: JigPlayerState): void {
   initDailyPlayCount();
   state.loader.load(async (run, client) => {
     logWarn("load categories");
-    const categories = okOrTodo(await run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" })));
-    state.categories.set(categories.categories);
-    state.categoryLabels.set(categoryLabels(categories.categories));
+    const categories = await run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" }));
+    if (categories.ok) {
+      state.categories.set(categories.value.categories);
+      state.categoryLabels.set(categoryLabels(categories.value.categories));
+    }
 
-    const metadata = okOrTodo(await run(client.withAuth("meta.Get", {})));
-    state.resourceTypes.set(metadata.resource_types);
+    const metadata = await run(client.withAuth("meta.Get", {}));
+    if (metadata.ok) state.resourceTypes.set(metadata.value.resource_types);
 
-    const playlists = okOrTodo(await run(client.noAuth("jig.GetJigPlaylists", { jig_id: state.jigId })));
+    const playlists = await run(client.noAuth("jig.GetJigPlaylists", { jig_id: state.jigId }));
     logWarn("inside call");
-    state.playlists.set(playlists.playlists);
+    if (playlists.ok) state.playlists.set(playlists.value.playlists);
 
     // Legacy behavior: a load on the loader that runs this task, so it replaces the task, which has nothing left to
     // do (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:268-280, PB-Q-asset-play-25).
     loadJig(state);
   });
-  // Legacy behavior: the JIG counts as viewed before it has loaded, so also when the person may not play it
-  // (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:275, PB-Q-asset-play-26).
-  state.env.viewedJig(state.jigId);
-}
-
-/** `todo!()` on an error. */
-function okOrTodo<T>(answer: Answer<T>): T {
-  return answer.ok ? answer.value : panic(TODO_MESSAGE);
 }
 
 /** Every category of the tree by id, with its parents' names before its own. */
@@ -99,19 +87,19 @@ export function categoryLabels(categories: readonly Category[]): Map<CategoryId,
 
 function loadJig(state: JigPlayerState): void {
   state.loader.load(async (run, client) => {
-    let jig: JigResponse;
     let liked = false;
-    if (state.draftOrLive === "live") {
-      const answer = await run(client.noAuth("jig.GetLive", { jig_id: state.jigId }));
-      jig = okOrTodo(answer);
-      if (canLoadLikedStatus(jig)) {
-        const status = await run(client.withAuth("jig.Liked", { jig_id: state.jigId }));
-        liked = status.ok && status.value.is_liked;
-      }
-    } else {
-      jig = okOrTodo(await run(client.noAuth("jig.GetDraft", { jig_id: state.jigId })));
+    const answer = await run(client.noAuth(state.draftOrLive === "live" ? "jig.GetLive" : "jig.GetDraft", { jig_id: state.jigId }));
+    if (!answer.ok) {
+      state.loadFailed.set(true);
+      return;
+    }
+    const jig = answer.value;
+    if (state.draftOrLive === "live" && canLoadLikedStatus(jig)) {
+      const status = await run(client.withAuth("jig.Liked", { jig_id: state.jigId }));
+      liked = status.ok && status.value.is_liked;
     }
     if (!mayPlay(state, jig)) return;
+    state.env.viewedJig(state.jigId);
     applyJigSettings(state, jig);
     if (jig.jigData.assessReview !== undefined) {
       const data = await fetchQuestionBank(run, client, state.jigId, state.draftOrLive);
@@ -120,6 +108,8 @@ function loadJig(state: JigPlayerState): void {
         dealAssessReview(state);
       }
     }
+    const active = state.activeModule.get();
+    if (active !== null) state.activeModule.setNeq(playedIndex(state, jig, active));
     state.jig.set(jig);
     state.jigLiked.set(liked);
   });
@@ -168,13 +158,22 @@ function updateMaxPoints(state: JigPlayerState): void {
   if (state.assessReview !== undefined) state.maxPoints.set(availablePoints(state.assessReview, state.session));
 }
 
-/**
- * Whether this play skips the module at `index`.
- * Legacy behavior: only back and forward pass over it; the first module, the start module of the URL, a jump and a
- * replay open it (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:156-175,338-344, PB-Q-asset-play-48).
- */
-export function skipsIndex(state: JigPlayerState, index: number): boolean {
-  return skipsModule(state.assessReview, state.jig.get()?.jigData.modules[index]?.stable_id);
+/** Whether this play skips the module at `index`. */
+export function skipsIndex(state: JigPlayerState, index: number, jig: JigResponse | null = state.jig.get()): boolean {
+  return skipsModule(state.assessReview, jig?.jigData.modules[index]?.stable_id);
+}
+
+/** Whether any module from `from` up to and without `to` is played. */
+export function playsBetween(state: JigPlayerState, from: number, to: number): boolean {
+  for (let index = from; index < to; index++) if (!skipsIndex(state, index)) return true;
+  return false;
+}
+
+/** The module to open for `index`: the next one that is played, else the last one before it. */
+function playedIndex(state: JigPlayerState, jig: JigResponse, index: number): number {
+  const isPlayed = (at: number): boolean => !skipsIndex(state, at, jig);
+  const indices = jig.jigData.modules.map((_module, at) => at).filter(isPlayed);
+  return indices.find((at) => at >= index) ?? indices.at(-1) ?? index;
 }
 
 /** The questions to review after this play; undefined for a JIG that is not Assess & Review. */
@@ -214,7 +213,7 @@ function videoPlaybackChanged(state: JigPlayerState, { session, video, playing }
 // ---------- navigation ----------
 
 export function navigateForwardOrHandle(state: JigPlayerState): void {
-  if (state.navigationHandler.get() === "Module") sendToModule(state, "Next");
+  if (state.navigationHandler.get() === "Module") sendStepToModule(state, "Next");
   else navigateForward(state);
 }
 
@@ -241,8 +240,14 @@ function finish(state: JigPlayerState): void {
 }
 
 export function navigateBackOrHandle(state: JigPlayerState): void {
-  if (state.navigationHandler.get() === "Module") sendToModule(state, "Previous");
+  if (state.navigationHandler.get() === "Module") sendStepToModule(state, "Previous");
   else navigateBack(state);
+}
+
+/** A step within the module. Like a step to another module, it ends the pause of the pause button. */
+function sendStepToModule(state: JigPlayerState, message: "Next" | "Previous"): void {
+  if (state.isStopped) setPaused(state, false);
+  sendToModule(state, message);
 }
 
 function navigateBack(state: JigPlayerState): void {
@@ -253,29 +258,32 @@ function navigateBack(state: JigPlayerState): void {
   }
 }
 
-/**
- * An arrow key.
- * Legacy behavior: the JIG's own direction decides, not the one the bar is shown in
- * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:138-154, PB-Q-asset-play-03).
- */
+/** An arrow key. It goes the way the bar is shown. */
 export function navigateFromKeyboardEvent(state: JigPlayerState, event: KeyEvent): void {
-  const navigation = arrowNavigation(state.jig.get()?.jigData.defaultPlayerSettings.direction, event.key);
+  const navigation = arrowNavigation(state.jig.get() === null ? undefined : state.direction.get(), event.key);
   if (navigation === "back") navigateBackOrHandle(state);
   else if (navigation === "forward") navigateForwardOrHandle(state);
 }
 
 export function navigateToIndex(state: JigPlayerState, index: number): void {
   state.activeModule.set(index);
-  state.timer.set(null);
+  clearTimer(state);
   state.done.set(false);
   // The new module has not been paused.
   setStopped(state, false);
   setPaused(state, false);
 }
 
+/** A jump, by the sidebar or a link in a module. A place the JIG does not have is ignored. */
+export function jumpToIndex(state: JigPlayerState, index: number): void {
+  const jig = state.jig.get();
+  if (jig === null || jig.jigData.modules[index] === undefined) return;
+  state.navigationHandler.set(null);
+  navigateToIndex(state, playedIndex(state, jig, index));
+}
+
 function navigateToModule(state: JigPlayerState, moduleId: ModuleId): void {
-  const index = state.jig.get()?.jigData.modules.findIndex(({ id }) => id === moduleId) ?? -1;
-  if (index !== -1) navigateToIndex(state, index);
+  jumpToIndex(state, state.jig.get()?.jigData.modules.findIndex(({ id }) => id === moduleId) ?? -1);
 }
 
 /**
@@ -289,7 +297,8 @@ export function replayJig(state: JigPlayerState): void {
   dealAssessReview(state);
   state.navigationHandler.set(null);
   setModuleAssist(state, undefined);
-  navigateToIndex(state, 0);
+  const jig = state.jig.get();
+  navigateToIndex(state, jig === null ? 0 : playedIndex(state, jig, 0));
 }
 
 // ---------- assist ----------
@@ -297,9 +306,16 @@ export function replayJig(state: JigPlayerState): void {
 /** Takes the module's assist and hides the one before it; an assist without text and sound is none. */
 export function setModuleAssist(state: JigPlayerState, assist: readonly [WasmModuleAssist, ModuleAssistType] | undefined): void {
   state.moduleAssistVisible.setNeq(false);
+  state.assistWaits = false;
   dropAssistAudio(state);
   const hasContent = assist !== undefined && (assist[0].text !== undefined || assist[0].audio !== undefined);
   state.moduleAssist.set(hasContent ? playModuleAssist(...assist) : null);
+}
+
+/** Shows a module's new assist, or keeps it until the player goes on, when the module was paused while it loaded. */
+export function offerAssist(state: JigPlayerState): void {
+  if (state.isStopped) state.assistWaits = true;
+  else showAssist(state, true);
 }
 
 /** Shows or hides the assist; the player is paused while it is shown, and the module is told when it is hidden. */
@@ -323,36 +339,25 @@ export function playAssistAudio(state: JigPlayerState): void {
   if (assist === null || assist.audio === undefined) return;
   const before = state.assistAudio;
   state.assistAudio = state.env.mixer.playOnEnded(audioPathLib(assist.audio), false, () => {
-    state.assistAudioPlaying = false;
     assistAudioEnded(state, assist);
-    if (state.removed) disposePlayer(state);
   });
-  state.assistAudioPlaying = true;
   before?.drop();
 }
 
-/**
- * Legacy behavior: an assist that is only a sound tells the module twice that it is done, here and as it is hidden,
- * unless it is Feedback (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:244-249,225,
- * PB-T070-play-assist-done-twice).
- */
+/** An assist without a popup is over with its sound; a popup stays until it is closed. */
 function assistAudioEnded(state: JigPlayerState, assist: PlayModuleAssist): void {
-  if (assist.type === "Feedback" && assist.text === undefined) setModuleAssist(state, undefined);
-  // Instructions of a module with a timer show a default text, which stays until it is closed.
-  if (!hasDefaultText(state, assist) && assist.text === undefined) {
-    moduleAssistDone(state, assist);
-    showAssist(state, false);
-  }
+  if (!hasAssistPopup(state, assist)) showAssist(state, false);
 }
 
-function hasDefaultText(state: JigPlayerState, assist: PlayModuleAssist): boolean {
+/** Whether the assist shows a popup. Instructions without a text that must be seen, or that hold a timer back, show a default text. */
+export function hasAssistPopup(state: JigPlayerState, assist: PlayModuleAssist): boolean {
+  if (!isAudioOnly(assist)) return true;
   return (state.timer.get() !== null || assist.alwaysShow) && assist.type === "Instructions";
 }
 
 export function dropAssistAudio(state: JigPlayerState): void {
   const audio = state.assistAudio;
   state.assistAudio = null;
-  state.assistAudioPlaying = false;
   audio?.drop();
 }
 
@@ -362,8 +367,14 @@ function moduleAssistDone(state: JigPlayerState, assist: PlayModuleAssist): void
 
 // ---------- timer and pause ----------
 
+/** Stops the timer that is shown and takes it away. */
+function clearTimer(state: JigPlayerState): void {
+  state.timer.get()?.stop();
+  state.timer.set(null);
+}
+
 function setTimer(state: JigPlayerState, seconds: number): void {
-  state.timerStarted = true;
+  state.timer.get()?.stop();
   state.timer.set(startTimer(seconds, () => sendToModule(state, "TimerDone")));
 }
 
@@ -392,6 +403,9 @@ export function setPaused(state: JigPlayerState, paused: boolean): void {
   if (paused || !state.isStopped) return;
   setStopped(state, false);
   sendToModule(state, "Play");
+  if (!state.assistWaits) return;
+  state.assistWaits = false;
+  showAssist(state, true);
 }
 
 export function setTimerPaused(state: JigPlayerState, paused: boolean): void {
@@ -433,9 +447,7 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
     state.session = addReport(state.session, report);
     if ("WordPuzzles" in report) updateMaxPoints(state);
   } else if ("JumpToIndex" in message) {
-    // Legacy behavior: the index is not checked against the modules
-    // (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:561-563, PB-Q-asset-play-22).
-    navigateToIndex(state, message.JumpToIndex);
+    jumpToIndex(state, message.JumpToIndex);
   } else if ("JumpToId" in message) {
     navigateToModule(state, message.JumpToId);
   } else if ("ModuleAssist" in message) {
@@ -465,12 +477,16 @@ function startModule(state: JigPlayerState, config: StartConfig, stableModuleId:
   trackPlay(state);
   state.started.setNeq(true);
   state.session = addVisited(state.session, stableModuleId);
+  // Paused while it was loading: it has not heard of that yet.
+  if (!state.isStopped) return;
+  setTimerPaused(state, true);
+  sendToModule(state, "Pause");
 }
 
 /** Counts the play once, for the public count and, one request later, for the signed-in user. */
 function trackPlay(state: JigPlayerState): void {
   if (state.draftOrLive === "draft" || state.userPlayTracked) return;
-  increasePlayedCount();
+  if (state.quota && !state.isStudent) increasePlayedCount();
   state.userPlayTracked = true;
   const trackPublic = !state.playTracked;
   state.playTracked = true;
@@ -496,7 +512,7 @@ export function reloadModule(state: JigPlayerState): void {
   const url = parseUrl(iframe.src);
   url.searchParams.set(VIDEO_PLAYBACK_SESSION_PARAM, state.videoSession);
   iframe.src = url.href;
-  state.timer.set(null);
+  clearTimer(state);
 }
 
 export function parseUrl(href: string): URL {
@@ -509,15 +525,11 @@ export function closePlayer(): void {
 }
 
 /**
- * Stops the sounds once the player is removed. A running load goes on to its end, because it holds the player
+ * Stops the timer and the sounds once the player is removed. A running load goes on to its end, because it holds the player
  * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:268,280,616).
- * Legacy behavior: the sounds outlive the player. A timer that was ever started holds it, so they play on for good, and
- * an assist's sound holds it until that sound ends (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:234-251,432-437,
- * frontend/apps/crates/entry/asset/play/src/jig/timer.rs:22-43, PB-T070-play-sounds-outlive-player).
  */
 export function disposePlayer(state: JigPlayerState): void {
-  state.removed = true;
-  if (state.timerStarted || state.assistAudioPlaying) return;
+  clearTimer(state);
   dropAssistAudio(state);
   state.bgAudio?.drop();
   state.bgAudio = null;

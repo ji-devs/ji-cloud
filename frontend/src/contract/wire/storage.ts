@@ -213,8 +213,6 @@ export function encodePlayedWithoutLoginCount(count: number): string {
   return String(count);
 }
 
-// Legacy behavior: frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:90 (PB-Q-asset-play-34): a stored
-// value u32 cannot parse crashes the player through unwrap_ji.
 /** Reads PLAYED_WITHOUT_LOGIN_COUNT (restrictions.rs:85-92): absent is 0. */
 export function decodePlayedWithoutLoginCount(stored: string | null): number {
   if (stored === null) return 0;
@@ -239,8 +237,6 @@ export function encodePlayedDay(value: PlayedDay): string {
   return JSON.stringify({ day: value.day, count: value.count });
 }
 
-// Legacy behavior: frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:112 (PB-Q-asset-play-34): a stored
-// value serde_json cannot read as PlayedDay panics the player through unwrap().
 /**
  * Reads PLAYED_TODAY_FREE as serde_json did: an object with a string `day` and a u32 `count`; other keys ignored.
  * Not reproduced (JSON.parse hides the difference): serde_json also failed on a count written as 3.0 or 3e0 and on
@@ -313,11 +309,9 @@ export function encodePlayersNameHash(name: string): string {
   return `${PLAYERS_NAME_HASH_PREFIX}${encodeURIComponent(name)}`;
 }
 
-// Legacy behavior: frontend/apps/crates/entry/asset/play/src/jig/state.rs:142-146 (PB-T032-003): a malformed escape
-// in the hash crashes the player through unwrap_ji.
 /**
  * Reads the player's name from location.hash (asset/play jig/state.rs:142-146): only a hash that starts with
- * "#players_name="; the rest is decodeURIComponent'ed whole ("+" stays, "&x=1" stays); malformed escapes crash.
+ * "#players_name="; the rest is decodeURIComponent'ed whole ("+" stays, "&x=1" stays); malformed escapes are refused.
  */
 export function decodePlayersNameHash(hash: string): string | undefined {
   if (!hash.startsWith(PLAYERS_NAME_HASH_PREFIX)) return undefined;

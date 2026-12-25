@@ -32,8 +32,7 @@ export function DoneDialog(props: DoneDialogProps): JSX.Element {
     <DialogOverlay open={true} autoClose={false}>
       <JigPlayDonePopup
         host={{ "data-testid": "player.done" }}
-        // Legacy behavior: a point is shown as 100, while the percentage is of the points themselves
-        // (frontend/apps/crates/entry/asset/play/src/jig/dom.rs:605-618, PB-Q-asset-play-17).
+        // A point is shown as 100; the percentage is of the points themselves.
         score={scoring ? state.points.signal() * 100 : undefined}
         percentage={scoring ? scorePercentage(state.points.signal(), state.maxPoints.signal()) : undefined}
         reviewItems={reviewItems}

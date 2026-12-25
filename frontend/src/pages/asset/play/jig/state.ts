@@ -28,7 +28,7 @@ import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { getUserId } from "../../../../lib/user";
 import type { AssessReviewPlay } from "./assess-review";
 import type { JigPlayerEnv, Loader } from "./env";
-import { orCrash } from "./storage-crash";
+import { readOr } from "./storage-value";
 import type { Timer } from "./timer";
 
 /** The help a module gives: its instructions, or feedback on what was done. It has a text, a sound or both. */
@@ -44,6 +44,8 @@ export interface JigPlayerState {
   readonly jigId: JigId;
   /** null until it has loaded, and for good when the person may not play it. */
   readonly jig: Mutable<JigResponse | null>;
+  /** The JIG could not be had: it is not there, or there is no connection. */
+  readonly loadFailed: Mutable<boolean>;
   /** null until it has loaded. */
   readonly jigLiked: Mutable<boolean | null>;
   readonly loader: Loader;
@@ -73,12 +75,8 @@ export interface JigPlayerState {
   /** The background music waits while one plays. */
   readonly playingVideos: Set<VideoPlaybackId>;
   assistAudio: AudioHandle | null;
-  /** Whether the sound of assistAudio has not ended. */
-  assistAudioPlaying: boolean;
-  /** Whether a timer was ever started. */
-  timerStarted: boolean;
-  /** Whether the player has been removed from the page. */
-  removed: boolean;
+  /** The assist came while the player was paused with the pause button; it shows once the player goes on. */
+  assistWaits: boolean;
   readonly resourceTypes: Mutable<readonly ResourceType[]>;
   readonly categories: Mutable<readonly Category[]>;
   /** The full label of each category: its parents' names and its own, with a "/" between them. */
@@ -113,14 +111,9 @@ function textDirection(direction: JigPlayerOptions["direction"]): TextDirection 
   return direction === "RightToLeft" ? "rtl" : "ltr";
 }
 
-/**
- * The options of the address with the player's name, which may be in its hash. For the router: a crash here must not
- * happen while a component is made.
- * Legacy behavior: a malformed escape in the hash crashes the player
- * (frontend/apps/crates/entry/asset/play/src/jig/state.rs:142-146, PB-T032-003).
- */
+/** The options of the address with the player's name, which may be in its hash. A name that cannot be read counts as none. */
 export function withPlayersName(options: JigPlayerOptions): JigPlayerOptions {
-  return { ...options, players_name: options.players_name ?? orCrash(() => decodePlayersNameHash(window.location.hash)) ?? null };
+  return { ...options, players_name: options.players_name ?? readOr(() => decodePlayersNameHash(window.location.hash), undefined) ?? null };
 }
 
 export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, options: JigPlayerOptions, env: JigPlayerEnv): JigPlayerState {
@@ -129,6 +122,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     env,
     jigId,
     jig: createMutable<JigResponse | null>(null),
+    loadFailed: createMutable(false),
     jigLiked: createMutable<boolean | null>(null),
     loader: env.createLoader(),
     // With a module in the URL nothing is opened until the JIG has loaded, so the first module does not load in vain.
@@ -150,9 +144,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     videoSession: "",
     playingVideos: new Set(),
     assistAudio: null,
-    assistAudioPlaying: false,
-    timerStarted: false,
-    removed: false,
+    assistWaits: false,
     resourceTypes: createMutable<readonly ResourceType[]>([]),
     categories: createMutable<readonly Category[]>([]),
     categoryLabels: createMutable<ReadonlyMap<CategoryId, string>>(new Map()),

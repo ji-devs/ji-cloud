@@ -253,10 +253,10 @@ function questionRecords(session: JigPlaySession): [id: QuestionId, right: boole
   return records;
 }
 
-/** questions_to_review: the questions missed in any of their records, in record order, at most MAX_REVIEW_QUESTIONS. */
-export function questionsToReview(session: JigPlaySession): QuestionId[] {
+/** questions_to_review: the questions missed in any of their records, in record order, at most MAX_REVIEW_QUESTIONS of those that `isKnown` accepts. */
+export function questionsToReview(session: JigPlaySession, isKnown: (id: QuestionId) => boolean = () => true): QuestionId[] {
   const missed = questionRecords(session).filter(([, right]) => !right).map(([id]) => id);
-  return [...new Set(missed)].slice(0, MAX_REVIEW_QUESTIONS);
+  return [...new Set(missed)].filter(isKnown).slice(0, MAX_REVIEW_QUESTIONS);
 }
 
 export interface QuestionStats {

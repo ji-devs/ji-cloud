@@ -38,18 +38,14 @@ export function loadedPlayerDirection(urlDirection: TextDirection | undefined, j
 /** What an arrow key does in the JIG player. */
 export type ArrowNavigation = "back" | "forward";
 
-// Legacy behavior: frontend/apps/crates/entry/asset/play/src/jig/actions.rs:134-150 (PB-Q-asset-play-03): the arrow
-// keys follow the JIG's own default_player_settings.direction, not the URL override that drives the mirroring, so
-// with ?direction=rtl on an ltr JIG the bar is mirrored but ArrowRight still goes forward.
 /**
- * navigate_from_keyboard_event: before the JIG has loaded (`jigDirection` undefined) no key does anything
- * (actions.rs:135, `if let Some(jig) = self.jig.get_cloned()`); in an ltr JIG ArrowLeft goes back and ArrowRight
- * forward, in an rtl JIG the other way round; any other key does nothing. `jigDirection` must be the loaded JIG's
- * default_player_settings.direction, never the player's (URL-overridden) direction.
+ * navigate_from_keyboard_event: before the JIG has loaded (`direction` undefined) no key does anything; from left to
+ * right ArrowLeft goes back and ArrowRight forward, from right to left the other way round; any other key does nothing.
+ * `direction` is the one the player's bar is shown in.
  */
-export function arrowNavigation(jigDirection: TextDirection | undefined, key: Key): ArrowNavigation | undefined {
-  if (jigDirection === undefined) return undefined;
-  if (key === "ArrowLeft") return jigDirection === "ltr" ? "back" : "forward";
-  if (key === "ArrowRight") return jigDirection === "ltr" ? "forward" : "back";
+export function arrowNavigation(direction: TextDirection | undefined, key: Key): ArrowNavigation | undefined {
+  if (direction === undefined) return undefined;
+  if (key === "ArrowLeft") return direction === "ltr" ? "back" : "forward";
+  if (key === "ArrowRight") return direction === "ltr" ? "forward" : "back";
   return undefined;
 }

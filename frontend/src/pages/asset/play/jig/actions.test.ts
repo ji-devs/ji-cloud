@@ -7,6 +7,7 @@ import {
   navigateForwardOrHandle,
   navigateFromKeyboardEvent,
   navigateToIndex,
+  offerAssist,
   onModuleMessage,
   playAssistAudio,
   questionsToReviewOf,
@@ -92,23 +93,25 @@ describe("navigation", () => {
     expect([state.activeModule.get(), state.done.get()]).toEqual([0, false]);
   });
 
-  it("jumps to an index unchecked and to an id only when the JIG has it", () => {
+  it("jumps to an index or an id only when the JIG has it", () => {
     const state = loadedPlayer(harness, makeJig(["Cover", "Memory", "Poster"]));
     onModuleMessage(state, { JumpToId: moduleId(2) });
     expect(state.activeModule.get()).toBe(2);
     onModuleMessage(state, { JumpToId: moduleId(9) });
     expect(state.activeModule.get()).toBe(2);
     onModuleMessage(state, { JumpToIndex: 40 });
-    expect(state.activeModule.get()).toBe(40);
+    expect(state.activeModule.get()).toBe(2);
+    onModuleMessage(state, { JumpToIndex: 1 });
+    expect(state.activeModule.get()).toBe(1);
   });
 
-  it("follows the JIG's own direction with the arrow keys, not the URL's", () => {
+  it("follows the shown direction with the arrow keys, also when it is the URL's", () => {
     const state = loadedPlayer(harness, makeJig(["Cover", "Memory"]), { direction: "RightToLeft" });
-    onModuleMessage(state, { KeyEvent: key("ArrowRight") });
+    onModuleMessage(state, { KeyEvent: key("ArrowLeft") });
     expect(state.activeModule.get()).toBe(1);
     onModuleMessage(state, { KeyEvent: key("ArrowUp") });
     expect(state.activeModule.get()).toBe(1);
-    onModuleMessage(state, { KeyEvent: key("ArrowLeft") });
+    onModuleMessage(state, { KeyEvent: key("ArrowRight") });
     expect(state.activeModule.get()).toBe(0);
   });
 });
@@ -146,7 +149,7 @@ describe("a play with a code", () => {
 describe("the first start of a module", () => {
   it("counts the play once: the public count, then the user's", async () => {
     await signIn(fixtures.userProfile);
-    const state = loadedPlayer(harness, makeJig(["Memory"]));
+    const state = loadedPlayer(harness, makeJig(["Memory"]), { quota: true, is_student: false });
     onModuleMessage(state, START());
     onModuleMessage(state, START());
     await settle();
@@ -158,7 +161,7 @@ describe("the first start of a module", () => {
   });
 
   it("counts only the public play for a person without an account, and none of a draft", async () => {
-    onModuleMessage(loadedPlayer(harness, makeJig(["Memory"])), START());
+    onModuleMessage(loadedPlayer(harness, makeJig(["Memory"]), { quota: true, is_student: false }), START());
     await settle();
     await harness.answer("jig.Play", null);
     expect(harness.names()).toEqual(["noAuth jig.Play"]);
@@ -212,14 +215,14 @@ describe("the timer", () => {
     expect(time()).toBe(8);
   });
 
-  it("goes on after it was replaced, and still tells the open module about its end", () => {
+  it("ends when another module opens, which hears nothing of it", () => {
     const state = loadedPlayer(harness, makeJig(["Memory", "Cover"]));
     const sent = withFrame(state);
     onModuleMessage(state, { ResetTimer: 1 });
     navigateToIndex(state, 1);
     expect(state.timer.get()).toBeNull();
     vi.advanceTimersByTime(2000);
-    expect(sent).toEqual(["TimerDone"]);
+    expect(sent).toEqual([]);
   });
 });
 
@@ -293,6 +296,21 @@ describe("the assist", () => {
     expect(state.moduleAssist.get()).toBeNull();
   });
 
+  it("waits, like the module and its timer, while the player was paused before the module started", () => {
+    const state = loadedPlayer(harness, makeJig(["Memory"]));
+    const sent = withFrame(state);
+    togglePaused(state);
+    onModuleMessage(state, START("Player", 5));
+    expect(sent).toEqual(["Pause", "Pause"]);
+    expect(state.timer.get()?.paused).toBe(true);
+    setModuleAssist(state, [assist({ audio: AUDIO }), "InActivity"]);
+    offerAssist(state);
+    expect(state.moduleAssistVisible.get()).toBe(false);
+    togglePaused(state);
+    expect(state.moduleAssistVisible.get()).toBe(true);
+    state.timer.get()?.stop();
+  });
+
   it("hides with the end of its sound when it has no text", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     const sent = withFrame(state);
@@ -301,8 +319,7 @@ describe("the assist", () => {
     harness.end(0);
     expect(state.moduleAssistVisible.get()).toBe(false);
     expect(state.paused.get()).toBe(false);
-    // Once for the sound and once for hiding.
-    expect(sent).toEqual([{ ModuleAssistDone: "InActivity" }, { ModuleAssistDone: "InActivity" }]);
+    expect(sent).toEqual([{ ModuleAssistDone: "InActivity" }]);
   });
 
   it("keeps instructions with the default text open after the sound", () => {
@@ -349,20 +366,14 @@ describe("the removal of the player", () => {
     expect(harness.sounds).toEqual(["1 drop", "0 drop"]);
   });
 
-  it("stops no sound after a timer was ever started", () => {
+  it("stops the timer", () => {
     vi.useFakeTimers();
-    const state = playing(5);
-    navigateToIndex(state, 0);
-    disposePlayer(state);
-    harness.end(1);
-    expect(harness.sounds).toEqual([]);
+    disposePlayer(playing(5));
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("stops the sounds only when the assist's sound has ended", () => {
-    const state = playing();
-    disposePlayer(state);
-    expect(harness.sounds).toEqual([]);
-    harness.end(1);
+  it("stops the sounds", () => {
+    disposePlayer(playing());
     expect(harness.sounds).toEqual(["1 drop", "0 drop"]);
   });
 });
@@ -427,8 +438,9 @@ describe("an Assess & Review play", () => {
     expect(state.activeModule.get()).toBe(2);
     navigateBackOrHandle(state);
     expect(state.activeModule.get()).toBe(0);
+    // A jump to one goes to the next that is played.
     onModuleMessage(state, { JumpToIndex: 1 });
-    expect(state.activeModule.get()).toBe(1);
+    expect(state.activeModule.get()).toBe(2);
   });
 
   it("gets a new deal and its points with a replay", () => {
@@ -450,16 +462,13 @@ describe("an Assess & Review play", () => {
   });
 });
 
-it("crashes the page when a request at load fails", async () => {
+it("plays without what only the information needs, and says so when the JIG cannot be had", async () => {
   const state = loadedPlayer(harness, makeJig(["Memory"]));
-  const crashes: unknown[] = [];
-  const onRejection = (error: unknown): void => void crashes.push(error);
-  process.on("unhandledRejection", onRejection);
   loadData(state);
   await settle();
-  await harness.fail("category.Get");
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  process.off("unhandledRejection", onRejection);
-  expect(crashes).toHaveLength(1);
-  expect(document.querySelector("panic-message")).not.toBeNull();
+  for (const key of ["category.Get", "meta.Get", "jig.GetJigPlaylists"] as const) await harness.fail(key);
+  expect(state.loadFailed.get()).toBe(false);
+  await harness.fail("jig.GetLive");
+  expect(state.loadFailed.get()).toBe(true);
+  expect(harness.env.viewedJig).not.toHaveBeenCalled();
 });

@@ -15,7 +15,7 @@ import { rethrowIfCrash, unwrapOkJi } from "../../../../lib/crash";
 import { getLocalStorage } from "../../../../lib/storage";
 import { getPlanTier, getUser, isUserSet } from "../../../../lib/user";
 import { logInfo } from "./log";
-import { orCrash } from "./storage-crash";
+import { readOr } from "./storage-value";
 
 export const PLAYED_WITHOUT_LOGIN_ALLOWED = 2;
 export const PLAYED_FREE_ACCOUNT_ALLOWED_DAILY = 5;
@@ -40,7 +40,6 @@ export function playRestricted(): Restricted | undefined {
   logInfo(`play_restricted: is_user_set=${userSet}`);
   if (userSet) {
     const isFree = getPlanTier() === "Free";
-    // The count is read for a paid plan too: a corrupt value crashes there as well.
     const count = getFreePlayedToday();
     logInfo(`play_restricted: is_free=${isFree}, free_count=${count}, limit=${PLAYED_FREE_ACCOUNT_ALLOWED_DAILY}`);
     return isFree && count >= PLAYED_FREE_ACCOUNT_ALLOWED_DAILY ? "FreeAccountLimit" : undefined;
@@ -50,21 +49,15 @@ export function playRestricted(): Restricted | undefined {
   return count >= PLAYED_WITHOUT_LOGIN_ALLOWED ? "NoAccountLimit" : undefined;
 }
 
-/**
- * Counts one play.
- * Legacy behavior: it counts also when the player has no quota or plays as a student, and at the first Start of a
- * module, not when the JIG opens (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:584-586,
- * PB-Q-asset-play-19).
- */
+/** Counts one play, at the first Start of a module. Only for a player with a quota that is no student's. */
 export function increasePlayedCount(): void {
   if (!isUserSet()) setPlayedWithoutLogin(getPlayedWithoutLogin() + 1);
   else if (getPlanTier() === "Free") setFreePlayedToday(getFreePlayedToday() + 1);
 }
 
-// Legacy behavior: a corrupt stored value crashes the player
-// (frontend/apps/crates/entry/asset/play/src/jig/restrictions.rs:90,112, PB-Q-asset-play-34).
+// A stored value that cannot be read counts as no plays.
 function getPlayedWithoutLogin(): number {
-  return orCrash(() => decodePlayedWithoutLoginCount(read(STORAGE_KEY_PLAYED_WITHOUT_LOGIN_COUNT)));
+  return readOr(() => decodePlayedWithoutLoginCount(read(STORAGE_KEY_PLAYED_WITHOUT_LOGIN_COUNT)), 0);
 }
 
 function setPlayedWithoutLogin(count: number): void {
@@ -72,7 +65,7 @@ function setPlayedWithoutLogin(count: number): void {
 }
 
 function getFreePlayedToday(): number {
-  return orCrash(() => freePlaysToday(read(STORAGE_KEY_PLAYED_TODAY_FREE), playedDayToday(new Date())));
+  return readOr(() => freePlaysToday(read(STORAGE_KEY_PLAYED_TODAY_FREE), playedDayToday(new Date())), 0);
 }
 
 function setFreePlayedToday(count: number): void {
