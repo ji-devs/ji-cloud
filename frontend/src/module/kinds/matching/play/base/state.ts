@@ -37,19 +37,15 @@ export interface Base extends PlayBase, CardsGameBase<Game> {
 
 /**
  * The dealt pairs in groups of `nChoices`, one group a round, in the order of the deal. A pair left alone at the end gets
- * company from the round before.
- * Legacy behavior: entry/module/matching/play/src/base/state.rs:72-81 (PB-Q-matching-37): with one card a round that
- * empties the round before, and an empty round cannot be finished.
+ * company from the round before, if that one has a pair to spare.
  */
 export function groupDealtPairs(dealt: readonly number[], nChoices: number): number[][] {
   const size = Math.max(nChoices, 1);
   const groups: number[][] = [];
   for (let at = 0; at < dealt.length; at += size) groups.push(dealt.slice(at, at + size));
   const last = groups.at(-1);
-  if (groups.length > 1 && last?.length === 1) {
-    const moved = groups.at(-2)?.pop();
-    if (moved !== undefined) last.unshift(moved);
-  }
+  const before = groups.at(-2);
+  if (last?.length === 1 && before !== undefined && before.length > 1) last.unshift(...before.splice(-1));
   return groups;
 }
 
@@ -58,10 +54,16 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
   const { base: content, player_settings } = unwrapJi(args.raw.content);
   const { moduleId, stableModuleId, playPhase, themeId } = args;
   const questionIds = content.question_ids ?? [];
-  const dealt = dealtPairIndices(questionIds);
+  const dealt = dealtPairIndices(questionIds, content.pairs);
   const dealtGroups = dealt === undefined ? undefined : groupDealtPairs(dealt, player_settings.n_choices);
   const settings = dealtGroups === undefined ? player_settings : { ...player_settings, n_rounds: dealtGroups.length };
+  const isEmpty = content.pairs.length === 0 || dealt?.length === 0;
   const phase = createMutable<Phase<Game>>({ kind: "Init" });
+
+  const end = (): void => {
+    phase.set({ kind: "Ending" });
+    setPlayPhase(playPhase, { Ending: "Next" });
+  };
 
   const base: Base = {
     moduleId,
@@ -82,14 +84,13 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
     playReport: { stable_module_id: stableModuleId, rounds: [] },
     getModuleAssist: () => content.instructions,
     handleModuleAssistEnded: (type) => {
-      if (type !== "Feedback") return;
-      phase.set({ kind: "Ending" });
-      setPlayPhase(playPhase, { Ending: "Next" });
+      if (type === "Feedback") end();
+    },
+    play: () => {
+      if (isEmpty) end();
     },
     getModuleConfig: () => ({ ...DEFAULT_MODULE_CONFIG, timer: settings.time_limit }),
   };
-  // Legacy behavior: entry/module/matching/play/src/base/state.rs:105 (PB-C10-matching-nrounds0): a play without rounds is
-  // over before this line, which then puts an empty board on the page for good.
-  phase.set({ kind: "Playing", game: createGame(base) });
+  if (!isEmpty) phase.set({ kind: "Playing", game: createGame(base) });
   return base;
 }

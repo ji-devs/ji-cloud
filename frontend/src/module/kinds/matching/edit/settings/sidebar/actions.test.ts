@@ -39,7 +39,7 @@ it.each<[string, number, number, number]>([
   ["no round", 8, 0, 1],
   ["more rounds than the bank has pairs", 8, 99, 2],
   ["a bank that is no multiple of four", 10, 3, 2],
-  ["a bank of three pairs", 3, 5, 0],
+  ["a bank of three pairs", 3, 5, 1],
   ["a number over the old type", 8, 0xffff_ffff, 2],
 ])("clamps the rounds of an Assess & Review activity: %s", (_name, count, typed, rounds) => {
   const { state, settings, saved } = setup({ count, assessReview: true, settings: { n_choices: 4 } });

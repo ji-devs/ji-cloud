@@ -12,22 +12,27 @@ export interface Choice {
   readonly side: Side;
 }
 
+type PairAt = readonly [CardsCard, CardsCard];
+
 export interface MainSettingsState {
   readonly base: Base;
   /** Shuffled once: a change of the settings keeps the order. */
-  readonly pairs: readonly (readonly [CardsCard, CardsCard])[];
+  readonly pairs: readonly PairAt[];
+  /** The pairs in the order of the lower row. */
+  readonly bottomOrder: readonly PairAt[];
 }
 
 export function createMainSettingsState(base: Base): MainSettingsState {
   const pairs = base.pairs.get().map(([left, right]) => [cardToRaw(left), cardToRaw(right)] as const);
   base.extra.settings.random.shuffle(pairs);
-  return { base, pairs };
+  return { base, pairs, bottomOrder: base.extra.settings.random.shuffle([...pairs]) };
 }
 
-/** Reactive: the cards of a row, new objects for every change. The two rows have the same order (PB-Q-matching-24). */
-export function choices({ base, pairs }: MainSettingsState, row: "top" | "bottom"): Choice[] {
+/** Reactive: the cards of a row, new objects for every change. */
+export function choices({ base, pairs, bottomOrder }: MainSettingsState, row: "top" | "bottom"): Choice[] {
   const { swap, nChoices } = base.extra.settings;
   const topSide: Side = swap.signal() ? "right" : "left";
   const side = row === "top" ? topSide : negateSide(topSide);
-  return pairs.slice(0, nChoices.signal()).map(([left, right]) => ({ card: side === "left" ? left : right, side }));
+  const shown = pairs.slice(0, nChoices.signal());
+  return (row === "top" ? shown : bottomOrder.filter((pair) => shown.includes(pair))).map(([left, right]) => ({ card: side === "left" ? left : right, side }));
 }

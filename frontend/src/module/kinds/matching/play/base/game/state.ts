@@ -1,13 +1,13 @@
 // A Matching game: the deck, the round on the board and how a round is dealt.
 //
-// Owns: entry/module/matching/play/src/base/game/state.rs. Draw order (lib/random): the deck, then for every round the
-// other pairs, the round's pairs, the top row and the bottom row; a dealt round draws only for its rows.
+// Owns: entry/module/matching/play/src/base/game/state.rs. Draw order (lib/random): for every round the pairs, the top row
+// and the bottom row; a dealt round draws only for its rows.
 // Consumers: ./actions.ts, ./game.tsx, ./card. Cases: ../state.test.ts.
 import type { CardsCard } from "../../../../../../contract/index";
+import type { PlayOutcome } from "../../../../../../lib/audio";
 import { createAsyncLoader, type AsyncLoader } from "../../../../../../lib/async-loader";
-import { index, unwrapJi } from "../../../../../../lib/crash";
+import { index } from "../../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
-import { subtractOne } from "../../../../../../lib/overflow";
 import { questionId } from "../../../../../groups/cards/play/assess-review";
 import { createAudioSlot, type AudioSlot } from "../../../../../shell/play/audio-slot";
 import type { Base } from "../state";
@@ -31,12 +31,12 @@ export interface Game {
   readonly base: Base;
   /** The one sound of the game. */
   readonly audio: AudioSlot;
-  /** The wait for the last sound. */
+  /** The sounds after a drop, and the wait before the next round. */
   readonly transition: AsyncLoader;
-  /** The pairs that were not yet the target of a round since the last shuffle. */
-  remaining: CardPairId[];
-  /** The pairs that were. */
-  used: CardPairId[];
+  /** The end of the sound of the card that was taken last. */
+  cardSound: Promise<PlayOutcome> | undefined;
+  /** In how many rounds each pair was, by its index in the module. */
+  readonly timesShown: number[];
   readonly current: Mutable<Current | undefined>;
   roundsPlayed: number;
 }
@@ -47,35 +47,25 @@ export function createGameState(base: Base): Game {
     base,
     audio: createAudioSlot(),
     transition: createAsyncLoader(),
-    remaining: [],
-    used: [],
+    cardSound: undefined,
+    timesShown: base.rawPairs.map(() => 0),
     current: createMutable<Current | undefined>(undefined),
     roundsPlayed: 0,
   };
 }
 
-function dealRound({ base, remaining, used }: Game): CardPairId[] {
-  const group = base.dealtGroups?.shift();
-  if (group !== undefined) {
-    // Legacy behavior: entry/module/matching/play/src/base/game/state.rs:85-91 (PB-Q-matching-38): more question ids than
-    // pairs, and one of them dealt, is a crash.
-    return group.map((id) => {
-      const [left, right] = index(base.rawPairs, id);
-      return { left, right, id };
-    });
-  }
-  // Legacy behavior: entry/module/matching/play/src/base/game/state.rs:92-114 (PB-Q-matching-29): only one pair of a round
-  // leaves the deck, so the others can come again.
-  const { random } = base;
-  const amount = Math.min(base.settings.n_choices, base.rawPairs.length);
-  const target = unwrapJi(remaining.pop());
-  // Legacy behavior: entry/module/matching/play/src/base/game/state.rs:102 (PB-Q-matching-31): with no cards a round,
-  // `amount - 1` wraps and every other pair joins the target; the build with overflow checks crashes.
-  const others = random.shuffle([...remaining, ...used]).slice(0, subtractOne(amount));
-  others.push(target);
-  random.shuffle(others);
-  used.push(target);
-  return others;
+/** The pairs of the next round: the dealt ones, or those that were shown least so far. */
+function dealRound({ base, timesShown }: Game): CardPairId[] {
+  const shuffled = (): number[] => {
+    const ids = base.random.shuffle([...timesShown.keys()]);
+    ids.sort((a, b) => index(timesShown, a) - index(timesShown, b));
+    return ids.slice(0, Math.max(base.settings.n_choices, 1));
+  };
+  return (base.dealtGroups?.shift() ?? shuffled()).map((id) => {
+    timesShown[id] = index(timesShown, id) + 1;
+    const [left, right] = index(base.rawPairs, id);
+    return { left, right, id };
+  });
 }
 
 /** Current::new: deals a round and opens its report. */
