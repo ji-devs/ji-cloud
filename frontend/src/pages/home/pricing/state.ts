@@ -3,16 +3,19 @@
 // Owns: the tab, the billing interval and the file with the discounts. Consumers: pricing. Cases: pricing.test.tsx.
 import type { HomePricingRoute, Route } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
-import { rethrowIfCrash, unwrapJi } from "../../../lib/crash";
+import { rethrowIfCrash } from "../../../lib/crash";
 import { createMutable, type Mutable } from "../../../lib/mutable";
 import { configCdnUrl } from "../../../lib/path";
 import { pushState, routeToString } from "../../../lib/routes";
+import { error } from "../../../ui/toasts/toasts";
 import { DEFAULT_PRICING_CONFIG, parsePricingConfig, type PricingConfig } from "./config";
 import type { Interval, PlanPrice } from "./prices";
 
 export interface PricingState {
   readonly route: Mutable<HomePricingRoute>;
   readonly config: Mutable<PricingConfig>;
+  /** The file has not come: a trial started now would lose the promotion code. */
+  readonly configPending: Mutable<boolean>;
   readonly interval: Mutable<Interval>;
   readonly loader: AsyncLoader;
 }
@@ -21,6 +24,7 @@ export function createPricingState(route: HomePricingRoute): PricingState {
   return {
     route: createMutable(route),
     config: createMutable(DEFAULT_PRICING_CONFIG),
+    configPending: createMutable(true),
     interval: createMutable<Interval>("annually"),
     loader: createAsyncLoader(),
   };
@@ -36,14 +40,16 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string | und
   }
 }
 
-/**
- * Loads the discounts. The time in the URL goes past every cache.
- * Legacy behavior: a file that cannot be loaded or read is a crash (pricing/dom.rs:28-33, PB-Q-home-26).
- */
+const STR_NO_DISCOUNTS = "The current discounts could not be loaded. Please reload the page to see them.";
+
+/** Loads the discounts. The time in the URL goes past every cache. Without the file the full prices stay. */
 export function loadConfig(state: PricingState): void {
   state.loader.load(async (run, _client, signal) => {
     const text = await run(fetchText(`${configCdnUrl("pricing.json")}?${Date.now()}`, signal));
-    state.config.set(unwrapJi(parsePricingConfig(unwrapJi(text))));
+    const config = text === undefined ? undefined : parsePricingConfig(text);
+    if (config === undefined) error(STR_NO_DISCOUNTS);
+    else state.config.set(config);
+    state.configPending.set(false);
   });
 }
 
@@ -53,10 +59,7 @@ export function chooseTab(state: PricingState, route: HomePricingRoute): void {
   pushState({ Home: { Pricing: route } });
 }
 
-/**
- * Where a trial of a plan starts. Legacy behavior: the code stands in the URL as it is
- * (frontend/apps/crates/utils/src/routes.rs:1021, PB-Q-home-30).
- */
+/** Where a trial of a plan starts. */
 export function trialHref(step: "Subscribe1" | "SchoolStart", { plan }: PlanPrice, promoCode: string): string {
   const code = promoCode === "" ? null : promoCode;
   const route: Route = step === "Subscribe1" ? { User: { Subscribe1: [plan, code] } } : { User: { SchoolStart: [plan, code] } };

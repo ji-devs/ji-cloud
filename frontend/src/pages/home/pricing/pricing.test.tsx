@@ -4,7 +4,8 @@ import type { HomePricingRoute } from "../../../contract/index";
 import { byText, click, component, get, mount, unmountAll } from "../../../ui/overlay/testing";
 import { Pricing } from "./pricing";
 
-const mock = vi.hoisted(() => ({ crash: vi.fn() }));
+const mock = vi.hoisted(() => ({ crash: vi.fn(), toast: vi.fn() }));
+vi.mock("../../../ui/toasts/toasts", async (original) => ({ ...(await original<object>()), error: mock.toast }));
 vi.mock("../../../ui/page-header/page-header", () => ({ PageHeader: () => null }));
 vi.mock("../../../ui/page-footer/page-footer", () => ({ PageFooter: () => null }));
 vi.mock("../../../lib/crash", async (original) => ({ ...(await original<object>()), handleCrash: mock.crash }));
@@ -91,13 +92,22 @@ it("a school pays by its number of teachers; its tab starts over, the interval s
   expect(price()).toBe("$150.00");
 });
 
-it("a file that cannot be read or loaded is a crash (PB-Q-home-26)", async () => {
-  file = () => Promise.resolve(new Response("<html>", { status: 404 }));
+it.each([
+  ["read", () => Promise.resolve(new Response("<html>", { status: 404 }))],
+  ["loaded", () => Promise.reject(new TypeError("Failed to fetch"))],
+])("a file that cannot be %s leaves the full prices and says so", async (_what, answer) => {
+  file = answer;
   await open();
-  expect(mock.crash).toHaveBeenCalledTimes(1);
-  file = () => Promise.reject(new TypeError("Failed to fetch"));
+  expect(mock.crash).not.toHaveBeenCalled();
+  expect(mock.toast).toHaveBeenCalledWith(expect.stringContaining("discounts could not be loaded"));
+  expect(get('[data-slot="pro-action"]', HTMLElement).dataset["disabled"]).toBeUndefined();
+  expect(hrefOf("pro-action")).toBe("/user/subscribe-1/individual-pro-annually");
+});
+
+it("a trial cannot be started before the promotion codes are there", async () => {
+  file = () => new Promise(() => undefined);
   await open();
-  expect(mock.crash).toHaveBeenCalledTimes(2);
+  expect(get('[data-slot="pro-action"]', HTMLElement).dataset["disabled"]).toBe("");
 });
 
 it("the table of the schools has one column and the questions stand below", async () => {
