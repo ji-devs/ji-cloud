@@ -29,10 +29,7 @@ import { CardMenu } from "./card-menu";
 import styles from "./card.module.css";
 import { pairIndex, type MainCard } from "./state";
 
-/**
- * Legacy behavior: card/dom.rs:271-273 with lookup.rs:42 (PB-Q-memory-09): the editor asks for the size of the longest text
- * without a card size, which gives one size for every length.
- */
+/** The largest size of a text in the editor; a longer text gets smaller until it fits. */
 const TEXT_FONT_SIZE = getCardFontSize(0, null);
 
 export interface CardProps<RawData extends CardsRawData, Extra> {
