@@ -38,10 +38,10 @@ it("gives a duplicate the audio of its source, and one audio to both until the m
   expect(last()?.items[0]?.kind).toEqual({ Interactive: { audio: AUDIO, target_transform: null } });
 });
 
-it("keeps the targets when a sticker is deleted, so they belong to the next one", () => {
+it("deletes the targets of a sticker with it", () => {
   const { base, last } = createTestBase({ items: [item("a", "Interactive"), item("b", "Interactive")], item_targets: [target(0, 0)] });
   deleteIndex(base.stickers, 0);
-  expect(last()?.item_targets).toEqual([target(0, 0)]);
+  expect(last()).not.toHaveProperty("item_targets");
 });
 
 it("places only the targets whose sticker is there", () => {

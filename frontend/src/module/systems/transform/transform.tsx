@@ -6,7 +6,7 @@
 // Cases: transform.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { keyEventFromDom } from "../../../lib/keyboard";
+import { isForField, keyEventFromDom } from "../../../lib/keyboard";
 import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { invertRotationMatrixString } from "../../../lib/math/transform";
 import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
@@ -45,8 +45,8 @@ export function Transform(props: TransformProps): JSX.Element {
   const { live, callbacks } = state;
   let box: TransformBoxHandle | undefined;
 
-  onWindowCapture("keydown", (event) => onTransformKeyDown(state, keyEventFromDom(event)));
-  onWindowCapture("keyup", (event) => onTransformKeyUp(state, keyEventFromDom(event)));
+  onWindowCapture("keydown", (event) => onTransformKeyDown(state, keyEventFromDom(event), isForField(event)));
+  onWindowCapture("keyup", (event) => onTransformKeyUp(state, keyEventFromDom(event), isForField(event)));
   onWindowCapture("pointerup", (event) => {
     if (event.isPrimary) stopTrackingAction(state);
   });

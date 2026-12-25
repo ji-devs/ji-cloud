@@ -42,9 +42,14 @@ async function stopRecording(state: AudioInputState): Promise<void> {
   await fileChange(state, file);
 }
 
+/** Opens the file chooser of the box above the button. */
+function chooseFile({ target }: Event): void {
+  if (target instanceof Element) target.closest('[data-component="AudioInput"]')?.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+}
+
 export function MainAction(props: MainActionProps): JSX.Element {
   const { state, mode, addMethod } = untrack(() => ({ state: props.state, mode: props.mode, addMethod: props.addMethod }));
-  const action = (kind: AudioInputActionKind, onClick: () => void): JSX.Element => <AudioInputAction kind={kind} host={{ ref: onCapture("click", onClick) }} />;
+  const action = (kind: AudioInputActionKind, onClick: (event: Event) => void): JSX.Element => <AudioInputAction kind={kind} host={{ ref: onCapture("click", onClick) }} />;
   switch (mode.kind) {
     case "Uploading":
       return (
@@ -56,12 +61,7 @@ export function MainAction(props: MainActionProps): JSX.Element {
       if (addMethod === "Record") {
         return action("record", () => void record(state));
       }
-      // Legacy behavior: "Add sound" adds nothing, it goes back to recording
-      // (frontend/apps/crates/components/src/audio/input/components/main_action.rs:55-58, PB-Q-shared-board-110).
-      return action("add-sound", () => {
-        setModeNeq(state, { kind: "Empty" });
-        state.addMethod.set("Record");
-      });
+      return action("add-sound", chooseFile);
     case "Recording":
       return action("stop", () => void stopRecording(state));
     case "Stopped":

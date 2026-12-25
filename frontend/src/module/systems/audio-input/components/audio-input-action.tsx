@@ -15,7 +15,7 @@ const STR_LABELS: Readonly<Record<AudioInputActionKind, string>> = {
   preview: "Preview",
   play: "Play",
   stop: "Stop",
-  "add-sound": "Add sound",
+  "add-sound": "Add audio",
 };
 
 export interface AudioInputActionProps {

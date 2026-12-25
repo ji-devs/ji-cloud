@@ -235,6 +235,7 @@ pub async fn save_bank(
     questions: Vec<QuestionInput>,
 ) -> anyhow::Result<SaveBank> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? else {
         return Ok(SaveBank::NotFound);
     };
@@ -292,6 +293,7 @@ pub async fn update_settings(
     reshuffle_every_play: Option<bool>,
 ) -> anyhow::Result<Option<AssessReviewSettings>> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? else {
         return Ok(None);
     };
@@ -333,6 +335,7 @@ pub async fn set_theme(
     module_ids: Option<Vec<ModuleId>>,
 ) -> anyhow::Result<bool> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? else {
         return Ok(false);
     };
@@ -447,6 +450,7 @@ pub async fn start_build(
     state: &serde_json::Value,
 ) -> anyhow::Result<StartBuild> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     let Some(row) = get(&mut txn, jig_id, DraftOrLive::Draft).await? else {
         return Ok(StartBuild::NotFound);
     };
@@ -525,6 +529,7 @@ pub async fn cancel_build(
     job_id: AiCreatorJobId,
 ) -> anyhow::Result<()> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     sqlx::query!(
         //language=SQL
         r#"delete from ai_creator_job where id = $1"#,
@@ -576,6 +581,7 @@ pub async fn finalize_build(
     fields: BuildFields,
 ) -> anyhow::Result<()> {
     let mut txn = pool.begin().await?;
+    super::lock(&mut txn, jig_id.0).await?;
     let row = get(&mut txn, jig_id, DraftOrLive::Draft)
         .await?
         .context("the JIG has no draft")?;
