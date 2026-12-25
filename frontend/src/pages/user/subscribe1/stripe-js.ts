@@ -8,6 +8,8 @@ import { rethrowIfCrash } from "../../../lib/crash";
 
 export interface StripePaymentElement {
   mount(element: HTMLElement): void;
+  /** "loaderror" when the form cannot be loaded, "ready" once it shows. */
+  on(event: "ready" | "loaderror", handler: () => void): void;
 }
 
 export interface StripeElements {

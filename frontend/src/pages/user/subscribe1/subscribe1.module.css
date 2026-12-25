@@ -28,6 +28,14 @@
   font-weight: bold;
   color: var(--dark-blue-4);
 }
+.blocked {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--dark-gray-6);
+  background-color: var(--light-red-alert);
+}
 .promoLabel {
   margin-bottom: 0.25rem;
   font-size: 15px;

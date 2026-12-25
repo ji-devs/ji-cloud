@@ -74,6 +74,15 @@ it("stops a click anywhere inside while disabled before a bubbling listener on t
   expect(click).toHaveBeenCalledTimes(1);
 });
 
+it("a disabled link leads nowhere, also with the keyboard", () => {
+  const [disabled, setDisabled] = createSignal(true);
+  mount(() => <ButtonRect disabled={disabled()} href="#x">Go</ButtonRect>);
+  expect(get("a", HTMLAnchorElement).hasAttribute("href")).toBe(false);
+  setDisabled(false);
+  flush();
+  expect(get("a", HTMLAnchorElement).getAttribute("href")).toBe("#x");
+});
+
 it("is a link when it has an href, also an empty one, and opens in the top frame", () => {
   mount(() => <ButtonRect href="">Go</ButtonRect>);
   expect(get("a", HTMLAnchorElement).target).toBe("_top");

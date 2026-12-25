@@ -1,6 +1,6 @@
 // The Solid computations product code uses, each routing its own crash.
 //
-// Owns: routedMemo, routedEffect, routedRenderEffect, routedOnSettled, routedOnCleanup and emitted, the only way
+// Owns: routedMemo, routedEffect, routedRenderEffect, routedOnSettled, routedOnCleanup, withoutOwner and emitted, the only way
 // code outside this module and ui/crash-boundary.tsx creates a memo, an effect, a settled callback or an owner
 // cleanup (check-source). A Solid computation stands for one Rust signal task. A panic in one task leaves every
 // other task running, and the panicked task panics once more on its next wake, then never runs again
@@ -45,6 +45,7 @@ import {
   NotReadyError,
   onCleanup,
   onSettled,
+  runWithOwner,
   type Accessor,
   type EffectOptions,
   type Owner,
@@ -347,6 +348,11 @@ export function routedOnCleanup(fn: () => void): void {
       routeCleanupError(error);
     }
   });
+}
+
+/** Runs what makes a root of its own (render) so that it does not go with the component whose code happens to run it. */
+export function withoutOwner(fn: () => void): void {
+  runWithOwner(null, fn);
 }
 
 function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
