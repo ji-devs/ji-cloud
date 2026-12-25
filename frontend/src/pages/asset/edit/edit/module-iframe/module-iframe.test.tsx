@@ -48,11 +48,12 @@ it("gets its empty URL only once it is in the page, which makes the old history 
   expect(writes).toEqual([["", true]]);
 });
 
-it("stays empty when the draft cannot be read (PB-Q-asset-edit-37)", async () => {
+it("says so when the draft cannot be read", async () => {
   const frame = open();
   await settle();
   expect(server.sent).toEqual([DRAFT]);
   expect(frame.getAttribute("src")).toBe("");
+  expect(document.querySelector('[data-testid="toast.item"]')).not.toBeNull();
 });
 
 it("lets the request finish when it goes away: the task held the loader", async () => {

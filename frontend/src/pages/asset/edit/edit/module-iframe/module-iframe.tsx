@@ -10,6 +10,7 @@ import { REMOTE_TARGET, spaIframe } from "../../../../../lib/env";
 import { createMutable } from "../../../../../lib/mutable";
 import { routedOnSettled } from "../../../../../lib/routed";
 import { routeToString } from "../../../../../lib/routes";
+import { toastOnErr } from "../../../../../ui/toasts/toasts";
 
 export interface ModuleIframeProps {
   /** All read once: another module is another frame. */
@@ -25,9 +26,7 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
   const kind = createMutable<ModuleKind | null>(null);
   const loader = props.createLoader();
   loader.load(async (run, client) => {
-    const response = await run(client.withAuth("module.GetDraft", { asset_type: assetIdType(assetId), module_id: moduleId }));
-    // Legacy behavior: a failed request leaves the frame empty, without a word
-    // (entry/asset/edit/src/edit/module_iframe/actions.rs:27-29, PB-Q-asset-edit-37).
+    const response = toastOnErr(await run(client.withAuth("module.GetDraft", { asset_type: assetIdType(assetId), module_id: moduleId })));
     if (response.ok) kind.set(bodyToBodyByKind(response.value.module.body).kind);
   });
   let frame: HTMLIFrameElement | undefined;
