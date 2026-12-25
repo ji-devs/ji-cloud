@@ -1154,7 +1154,7 @@ pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), err
 
     // Lock after `within_jig_limit` (which locks the author's row) to keep the
     // user-then-JIG lock order.
-    lock_for_publish(&mut txn, jig_id.0).await?;
+    lock(&mut txn, jig_id.0).await?;
 
     let (draft_id, live_id) = get_draft_and_live_ids(&mut *txn, jig_id)
         .await
@@ -1379,9 +1379,14 @@ select draft_id, live_id from jig where id = $1
     .map(|it| (it.draft_id, it.live_id))
 }
 
-/// Locks the jig row for the rest of the transaction, so concurrent
-/// publishes of the same jig run one after the other.
-pub(crate) async fn lock_for_publish(txn: &mut PgConnection, jig_id: Uuid) -> sqlx::Result<()> {
+/// Locks the jig row for the rest of the transaction, so concurrent writes of
+/// the same jig run one after the other.
+///
+/// Every transaction that writes to a jig, its `jig_data` or its modules locks
+/// this row first. Changing a module also changes `jig_data` and then `jig`, by
+/// triggers, so a transaction that locked them in another order would deadlock
+/// with one that saves the jig itself.
+pub(crate) async fn lock(txn: &mut PgConnection, jig_id: Uuid) -> sqlx::Result<()> {
     sqlx::query!(
         //language=SQL
         "select id from jig where id = $1 for no key update",
@@ -1404,7 +1409,7 @@ pub(crate) async fn lock_for_publish(txn: &mut PgConnection, jig_id: Uuid) -> sq
 /// they are (status 2 with no translations) unless their text changes, so we
 /// don't pay to translate past content.
 ///
-/// The caller must hold a lock on the jig row (see `lock_for_publish`) from
+/// The caller must hold a lock on the jig row (see `lock`) from
 /// before it read `old_live_id`, or a concurrent publish can delete that row
 /// first and leave nothing to carry over.
 pub(crate) async fn carry_over_translations(
