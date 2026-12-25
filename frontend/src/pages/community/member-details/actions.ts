@@ -3,23 +3,22 @@
 // Consumers: member-details. Cases: member-details.test.tsx.
 import type { Client, PatchProfileRequest, PublicUser, UserProfile } from "../../../contract/index";
 import type { Run } from "../../../lib/async-loader";
-import { unwrapOkJi } from "../../../lib/crash";
 import { countryFromGoogleLocation } from "../../../lib/location";
 import { setUser } from "../../../lib/user";
-import { orTodo } from "../or-todo";
+import { acting, loading, orFail } from "../request-failed";
 import type { MemberDetailsState } from "./state";
 
 /** Three rounds, one after the other (actions.rs:33-62, PB-Q-community-32). */
 export function loadData(state: MemberDetailsState): void {
-  state.loader.load(async (run, client) => {
+  state.loader.load(loading(async (run, client) => {
     await loadMember(state, run, client);
     await loadCreations(state, run, client);
     await loadNetwork(state, run, client);
-  });
+  }));
 }
 
 async function loadMember(state: MemberDetailsState, run: Run, client: Client): Promise<void> {
-  const member = orTodo(await run(client.withAuth("user.public_user.Get", { user_id: state.memberId })));
+  const member = orFail(await run(client.withAuth("user.public_user.Get", { user_id: state.memberId })));
   state.isFollowing.set(member.following);
   state.member.set(member);
 }
@@ -28,19 +27,19 @@ async function loadMember(state: MemberDetailsState, run: Run, client: Client): 
 async function loadCreations(state: MemberDetailsState, run: Run, client: Client): Promise<void> {
   const query = { authorId: state.memberId, draftOrLive: "live" } as const;
   const jigs = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("jig.Browse", {}, query)));
+    const answer = orFail(await run(client.withAuth("jig.Browse", {}, query)));
     state.jigs.set({ items: answer.jigs, count: answer.totalJigCount });
   };
   const playlists = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("playlist.Browse", {}, query)));
+    const answer = orFail(await run(client.withAuth("playlist.Browse", {}, query)));
     state.playlists.set({ items: answer.playlists, count: answer.totalPlaylistCount });
   };
   const resources = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("resource.Browse", {}, query)));
+    const answer = orFail(await run(client.withAuth("resource.Browse", {}, query)));
     state.resources.set({ items: answer.resources, count: answer.totalResourceCount });
   };
   const courses = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("course.Browse", {}, query)));
+    const answer = orFail(await run(client.withAuth("course.Browse", {}, query)));
     state.courses.set({ items: answer.courses, count: answer.totalCourseCount });
   };
   await run(Promise.all([jigs(), playlists(), resources(), courses()]));
@@ -49,25 +48,25 @@ async function loadCreations(state: MemberDetailsState, run: Run, client: Client
 async function loadNetwork(state: MemberDetailsState, run: Run, client: Client): Promise<void> {
   const path = { user_id: state.memberId };
   const circles = async (): Promise<void> => {
-    const answer = orTodo(await run(client.withAuth("circle.Browse", {}, { users: state.memberId })));
+    const answer = orFail(await run(client.withAuth("circle.Browse", {}, { users: state.memberId })));
     state.circles.set({ items: answer.circles, count: answer.totalCircleCount });
   };
   const following = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("user.public_user.BrowseFollowing", path, {})));
+    const answer = orFail(await run(client.withAuth("user.public_user.BrowseFollowing", path, {})));
     state.following.set({ items: answer.followings, count: answer.totalFollowingCount });
   };
   const followers = async (): Promise<void> => {
-    const answer = unwrapOkJi(await run(client.withAuth("user.public_user.BrowseFollowers", path, {})));
+    const answer = orFail(await run(client.withAuth("user.public_user.BrowseFollowers", path, {})));
     state.followers.set({ items: answer.followers, count: answer.totalFollowerCount });
   };
   await run(Promise.all([circles(), following(), followers()]));
 }
 
 export function setFollowing(state: MemberDetailsState, follow: boolean): void {
-  state.loader.load(async (run, client) => {
-    orTodo(await run(client.withAuth(follow ? "user.public_user.Follow" : "user.public_user.Unfollow", { user_id: state.memberId })));
+  state.loader.load(acting(async (run, client) => {
+    orFail(await run(client.withAuth(follow ? "user.public_user.Follow" : "user.public_user.Unfollow", { user_id: state.memberId })));
     state.isFollowing.set(follow);
-  });
+  }));
 }
 
 /** Legacy behavior: every popup sends the whole profile (actions.rs:227-253, PB-Q-community-39). */
@@ -125,12 +124,12 @@ export function profileToPublicUser(profile: UserProfile): PublicUser {
   };
 }
 
-/** Legacy behavior: the popup closes before the request, so a failed one loses the edit (actions.rs:227-230, PB-Q-community-40). */
+/** The popup stays open until the profile is saved. */
 export function saveProfileChanges(state: MemberDetailsState, profile: UserProfile): void {
-  state.activePopup.set(null);
-  state.loader.load(async (run, client) => {
-    orTodo(await run(client.withAuth("user.profile.Patch", {}, profileToPatchProfileRequest(profile))));
+  state.loader.load(acting(async (run, client) => {
+    orFail(await run(client.withAuth("user.profile.Patch", {}, profileToPatchProfileRequest(profile))));
+    state.activePopup.set(null);
     setUser(profile);
     state.member.set(profileToPublicUser(profile));
-  });
+  }));
 }

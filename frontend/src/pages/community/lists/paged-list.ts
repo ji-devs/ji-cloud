@@ -3,8 +3,9 @@
 //
 // Consumers: members-list, circles-list, courses-list, community-pagination. Cases: paged-list.test.ts.
 import type { Client } from "../../../contract/index";
-import { createAsyncLoader, type Run } from "../../../lib/async-loader";
+import { createAsyncLoader, type LoaderTask, type Run } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
+import { acting, loading } from "../request-failed";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -44,6 +45,8 @@ export function createPagedList<T>(options: PagedListOptions<T>): PagedList<T> {
   const activePage = createMutable(1);
   const totalPages = createMutable(0);
   const totalCount = createMutable<number | null>(null);
+  // The page shown last, to go back to when another one can't load.
+  let loaded: { readonly page: number; readonly items: readonly T[] } | undefined;
   return {
     items,
     activePage,
@@ -51,13 +54,24 @@ export function createPagedList<T>(options: PagedListOptions<T>): PagedList<T> {
     totalCount,
     load: () => {
       if (options.clearsWhileLoading) items.set(null);
-      loader.load(async (run, client) => {
+      const page = activePage.get();
+      const browse: LoaderTask = async (run, client) => {
         // Legacy behavior: page 0 asks for page 4294967295, u32 arithmetic (members_list/dom.rs:95-103, PB-Q-community-15).
-        const answer = await options.browse({ page: (activePage.get() - 1) >>> 0, pageLimit: ITEMS_PER_PAGE }, run, client);
+        const answer = await options.browse({ page: (page - 1) >>> 0, pageLimit: ITEMS_PER_PAGE }, run, client);
+        loaded = { page, items: answer.items };
         items.set(answer.items);
         totalPages.set(pageCount(answer.total, ITEMS_PER_PAGE));
         totalCount.set(answer.total);
-      });
+      };
+      const last = loaded;
+      if (last === undefined) loader.load(loading(browse));
+      else
+        loader.load(
+          acting(browse, () => {
+            activePage.set(last.page);
+            items.set(last.items);
+          }),
+        );
     },
   };
 }

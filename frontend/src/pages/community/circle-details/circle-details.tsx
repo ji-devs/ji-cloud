@@ -147,7 +147,7 @@ function Membership(props: { state: CircleDetailsState }): JSX.Element {
 function Member(props: { state: CircleDetailsState; member: PublicUser; circle: Circle; isAdmin: boolean; currentUserId: UserId | null }): JSX.Element {
   const { member, state } = props;
   const madeCircle = props.circle.createdBy === member.id;
-  const remove = (): void => void removeMember(state, member.id);
+  const remove = (): void => void removeMember(state, member);
   return (
     <MemberCard
       member={member}
