@@ -7,7 +7,6 @@ import { onCapture } from "../../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { Backgrounds } from "../../../../../systems/backgrounds/backgrounds";
-import { checkStickersShown } from "../../../../../systems/stickers/embed/shown-host";
 import { EDITOR_EMBED_TAGS } from "../../../../../systems/stickers/embed/tags";
 import { stickersToRaw } from "../../../../../systems/stickers/state";
 import { Stickers } from "../../../../../systems/stickers/stickers";
@@ -76,14 +75,8 @@ export function Main(props: MainProps): JSX.Element {
 function Canvas(props: CanvasProps): JSX.Element {
   const { base, step } = untrack(() => ({ ...props }));
   const [stickers, themeId] = [stickersToRaw(base.stickers), base.themeId.get()];
-  // Legacy behavior: edit/src/base/main/dom.rs:66-76 (PB-Q-shared-board-508): a sticker that cannot be shown is one crash of the
-  // whole view, so no sticker and no board appears.
-  const canShow = routedMemo(() => {
-    checkStickersShown(stickers);
-    return true;
-  });
   return (
-    <Show when={emitted(canShow)}>
+    <>
       <StickersRaw stickers={stickers} themeId={themeId} embedTags={EDITOR_EMBED_TAGS} />
       <TracingEditCanvas
         strip={step === "Two" ? <Strip base={base} /> : undefined}
@@ -94,7 +87,7 @@ function Canvas(props: CanvasProps): JSX.Element {
           </div>
         }
       />
-    </Show>
+    </>
   );
 }
 

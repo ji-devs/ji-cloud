@@ -3,7 +3,6 @@
 // Owns: render_sticker_embed_raw and render_vimeo of components/src/stickers/embed/dom.rs:404-697. A video tells the JIG
 // player when it plays, so that the background music pauses; the other pages tell nothing.
 // Consumers: stickers/sticker-raw.tsx, the video and embed players.
-// An embed that cannot be shown is one crash and leaves nothing on the board.
 // Cases: embed.test.tsx, vimeo-protocol.test.ts.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
@@ -31,6 +30,8 @@ const FILL = { display: "block", width: "100%", height: "100%" } as const;
 
 export interface EmbedRawRenderOptions {
   readonly base?: BaseRawRenderOptions | undefined;
+  /** Whether a video that starts by itself may do so now, read reactively. Default: at once. */
+  readonly canAutoplay?: (() => boolean) | undefined;
   /** A YouTube video reached its end; also at each round of a loop. */
   readonly onEnded?: (() => void) | undefined;
 }
@@ -68,31 +69,31 @@ export function StickerEmbedRaw(props: StickerEmbedRawProps): JSX.Element {
             ...base?.mixin?.style,
           }}
         >
-          <Host shown={shown} embedTags={embedTags} onEnded={props.opts?.onEnded} />
+          <Host shown={shown} embedTags={embedTags} opts={props.opts} />
         </span>
       )}
     </Show>
   );
 }
 
-function Host(props: { shown: ShownHost; embedTags: EmbedTags; onEnded: (() => void) | undefined }): JSX.Element {
+function Host(props: { shown: ShownHost; embedTags: EmbedTags; opts: EmbedRawRenderOptions | undefined }): JSX.Element {
   const { shown, embedTags } = props;
   if ("youtube" in shown) {
     if (isScreenshotUrl()) return <Thumbnail videoId={shown.videoId} isDrawn={embedTags.thumbnail} />;
-    if (!embedTags.player) return <span data-testid="board.embedPlayer" data-host={HOST_NAMES.Youtube} style={FILL} />;
-    return <Youtube youtube={shown.youtube} videoId={shown.videoId} onEnded={props.onEnded} />;
+    if (!embedTags.player || shown.videoId === undefined) return <span data-testid="board.embedPlayer" data-host={HOST_NAMES.Youtube} style={FILL} />;
+    return <Youtube youtube={shown.youtube} videoId={shown.videoId} opts={props.opts} />;
   }
   if (shown.kind === "Vimeo") return <Vimeo src={shown.src} />;
   return <iframe data-testid="board.embedPlayer" data-host={HOST_NAMES[shown.kind]} src={shown.src} style={FILL} />;
 }
 
 /** A screenshot does not wait for YouTube. */
-function Thumbnail(props: { videoId: string; isDrawn: boolean }): JSX.Element {
+function Thumbnail(props: { videoId: string | undefined; isDrawn: boolean }): JSX.Element {
   const host = { "data-testid": "board.embedThumbnail", "data-host": HOST_NAMES.Youtube, style: { width: "100%", height: "100%" } } as const;
-  return props.isDrawn ? <VideoYoutubeThumbnail videoId={props.videoId} host={host} /> : <span {...host} />;
+  return props.isDrawn && props.videoId !== undefined ? <VideoYoutubeThumbnail videoId={props.videoId} host={host} /> : <span {...host} />;
 }
 
-function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() => void) | undefined }): JSX.Element {
+function Youtube(props: { youtube: YoutubeEmbed; videoId: string; opts: EmbedRawRenderOptions | undefined }): JSX.Element {
   const { youtube } = props;
   const playback = new VideoPlaybackReporter();
   let player: VideoYoutubePlayerHandle | undefined;
@@ -102,7 +103,7 @@ function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() =
   return (
     <VideoYoutubePlayer
       videoId={props.videoId}
-      autoplay={youtube.autoplay}
+      autoplay={youtube.autoplay && (props.opts?.canAutoplay?.() ?? true)}
       loop={isLooping}
       captions={youtube.captions}
       muted={youtube.muted}
@@ -113,14 +114,14 @@ function Youtube(props: { youtube: YoutubeEmbed; videoId: string; onEnded: (() =
       onYoutubePaused={() => playback.setPlaying(false)}
       onYoutubeEnded={() => {
         if (!isLooping) playback.setPlaying(false);
-        props.onEnded?.();
+        props.opts?.onEnded?.();
       }}
       host={{ "data-testid": "board.embedPlayer", "data-host": HOST_NAMES.Youtube, style: FILL }}
     />
   );
 }
 
-function Vimeo(props: { src: string }): JSX.Element {
+function Vimeo(props: { src: string | undefined }): JSX.Element {
   let frame: HTMLIFrameElement | undefined;
   const playback = new VideoPlaybackReporter();
   const connection = connectVimeo(() => frame, playback);
@@ -133,6 +134,8 @@ function Vimeo(props: { src: string }): JSX.Element {
       data-testid="board.embedPlayer"
       data-host={HOST_NAMES.Vimeo}
       src={props.src}
+      // Vimeo needs encrypted-media for a copy-protected video.
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       style={FILL}
       ref={[(element: HTMLIFrameElement) => { frame = element; }, onCapture("load", () => connection.ping())]}
     />

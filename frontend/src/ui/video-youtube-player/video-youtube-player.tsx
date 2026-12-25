@@ -4,8 +4,7 @@
 // Cases: video-youtube-player.test.tsx, C-3p-3p-youtube.
 import type { JSX } from "@solidjs/web";
 import { createUniqueId } from "solid-js";
-import { unwrapJi } from "../../lib/crash";
-import { routedEffect, routedOnCleanup } from "../../lib/routed";
+import { routedEffect, routedOnCleanup, routedOnSettled } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./video-youtube-player.module.css";
 import { withYoutubeApi, type YoutubePlayer } from "./youtube-api";
@@ -13,17 +12,18 @@ import { withYoutubeApi, type YoutubePlayer } from "./youtube-api";
 export type YoutubeStateName = "unstarted" | "ended" | "playing" | "paused" | "buffering" | "cued";
 
 export interface VideoYoutubePlayerHandle {
-  /** Does nothing before the player exists; a TypeError while it exists but is not ready. */
+  /** Does nothing before the player is ready. */
   play(): void;
   /** As play. */
   pause(): void;
-  /** A crash before the player exists; a TypeError until it is ready. */
+  /** Undefined until the player is ready. */
   playerState(): YoutubeStateName | undefined;
 }
 
 export interface VideoYoutubePlayerProps {
-  /** The video, options, start and end are those at the time the player is made; a later change is not applied. */
+  /** The video, captions, start and end are those at the time the player is made; a later change is not applied. */
   videoId?: string | undefined;
+  /** A change to true starts the video. */
   autoplay?: boolean | undefined;
   /** Plays again after the end; YouTube's own loop works for playlists only. */
   loop?: boolean | undefined;
@@ -48,9 +48,7 @@ export interface VideoYoutubePlayerProps {
 /** The props that are applied to a mounted player. */
 interface Applied {
   readonly muted: boolean;
-  readonly loop: boolean;
   readonly autoplay: boolean;
-  readonly captions: boolean;
 }
 
 const STATE_NAMES: readonly YoutubeStateName[] = ["unstarted", "ended", "playing", "paused", "buffering", "cued"];
@@ -67,16 +65,34 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
   const id = createUniqueId();
   let container: HTMLDivElement | undefined;
   let player: YoutubePlayer | undefined;
+  /** YouTube adds the methods when the player is ready. */
+  let isReady = false;
+  const ready = (): YoutubePlayer | undefined => (isReady ? player : undefined);
   // YouTube still reports from a player whose element has left the page. In the old build the listeners left with the
   // element (stickers/embed/dom.rs:92-131), so nobody outside hears those reports; its own replay and mute stay.
   let gone = false;
+  /** The clip of the player as it was made. */
+  let made: { readonly videoId?: string | undefined; readonly start?: number | undefined; readonly end?: number | undefined } = {};
 
-  const play = () => player?.playVideo();
-  props.handle?.({ play, pause: () => player?.pauseVideo(), playerState: () => stateName(unwrapJi(player).getPlayerState()) });
+  const play = (): void => ready()?.playVideo();
+  props.handle?.({
+    play,
+    pause: () => ready()?.pauseVideo(),
+    playerState: () => {
+      const state = ready()?.getPlayerState();
+      return state === undefined ? undefined : stateName(state);
+    },
+  });
+  /** The next round of a loop. Only loading the video anew keeps the start and the end of a clip. */
+  const playAgain = (): void => {
+    const { videoId, start, end } = made;
+    if (videoId === undefined || (start === undefined && end === undefined)) play();
+    else ready()?.loadVideoById({ videoId, startSeconds: start ?? 0, endSeconds: end });
+  };
 
   const dispatch = (name: YoutubeStateName | undefined) => {
     if (gone) {
-      if (name === "ended" && props.loop === true) play();
+      if (name === "ended" && props.loop === true) playAgain();
       return;
     }
     switch (name) {
@@ -92,7 +108,7 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
         return props.onYoutubeCued?.();
       case "ended":
         props.onYoutubeEnded?.();
-        if (props.loop === true) play();
+        if (props.loop === true) playAgain();
         return;
       case undefined:
         return;
@@ -103,22 +119,27 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
   const init = () => {
     const api = window.YT;
     if (api === undefined || container === undefined) return;
+    const isAutoplay = props.autoplay === true;
+    made = { videoId: props.videoId, start: props.start ?? undefined, end: props.end ?? undefined };
     player = new api.Player(container, {
-      videoId: props.videoId,
+      videoId: made.videoId,
       playerVars: {
-        autoplay: flag(props.autoplay),
+        autoplay: flag(isAutoplay),
         rel: 0,
         showinfo: 0,
         modestbranding: 1,
         cc_load_policy: flag(props.captions),
         controls: props.hideControls === true ? 0 : 1,
-        start: props.start ?? undefined,
-        end: props.end ?? undefined,
+        start: made.start,
+        end: made.end,
       },
       events: {
         onStateChange: (event) => dispatch(stateName(event.data)),
         onReady: () => {
+          isReady = true;
           if (props.muted === true) player?.mute();
+          // Told to start while it was not ready yet.
+          if (!gone && !isAutoplay && props.autoplay === true) play();
           if (!gone) props.onReady?.();
         },
       },
@@ -130,25 +151,18 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
     stopWaiting?.();
   });
 
-  // Legacy behavior: elements/src/module/video/youtube-player.ts:80-128 (PB-T070-youtube-unmute): each update runs its
-  // steps in this order on the player as it is. A player made while the API was already loaded has no methods yet, so
-  // unMute (or mute) throws and the later steps of that update do not run. The error leaves as an unhandled promise
-  // rejection, as from the element's update; thrown in the effect it would be a crash of the page (lib/crash).
-  const update = async (next: Applied, prev: Applied | undefined): Promise<void> => {
-    if (prev === undefined) stopWaiting = withYoutubeApi(init);
-    if (next.muted !== prev?.muted) {
-      if (next.muted) player?.mute();
-      else player?.unMute();
-    }
-    if (next.loop !== prev?.loop) player?.setLoop(next.loop);
-    if (next.autoplay !== prev?.autoplay && next.autoplay) player?.playVideo();
-    // Legacy behavior: youtube-player.ts:106-108 (PB-Q-video-20): new captions on a mounted player are only logged.
-    if (next.captions !== prev?.captions) console.log("TODO: captions change");
-  };
+  routedOnSettled(() => {
+    stopWaiting = withYoutubeApi(init);
+  });
   routedEffect<Applied>(
-    () => ({ muted: props.muted === true, loop: props.loop === true, autoplay: props.autoplay === true, captions: props.captions === true }),
+    () => ({ muted: props.muted === true, autoplay: props.autoplay === true }),
     (next, prev) => {
-      void update(next, prev);
+      if (prev === undefined) return;
+      if (next.muted !== prev.muted) {
+        if (next.muted) ready()?.mute();
+        else ready()?.unMute();
+      }
+      if (next.autoplay && !prev.autoplay) play();
     },
   );
   return (

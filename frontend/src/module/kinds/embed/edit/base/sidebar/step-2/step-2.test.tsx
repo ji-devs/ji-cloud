@@ -77,15 +77,14 @@ it("offers its hosts, and neither the other tabs nor Continue without an embed",
   expect(state()).toEqual(["embed", false]);
 });
 
-it("opens the other tabs once an embed is there, and makes the tabs anew", () => {
+it("opens the other tabs once an embed is there, and keeps the tab with its fields", () => {
   const { base, state } = open(TEXT);
   const before = at(tabs(), 0);
   addEmbed(base.stickers, YOUTUBE);
   flush();
   expect(disabled()).toEqual([false, false, false]);
   expect(state()).toEqual(["embed", true]);
-  expect(at(tabs(), 0)).not.toBe(before);
-  expect(options()).toEqual([]);
+  expect(at(tabs(), 0)).toBe(before);
 });
 
 it("goes with Continue over the texts to the images, and stays there without the embed", () => {
@@ -95,10 +94,10 @@ it("goes with Continue over the texts to the images, and stays there without the
   expect(next()).toBe(false);
   deleteIndex(base.stickers, 0);
   flush();
-  expect([...state(), ...disabled(), hasComponent("ImageSearch")]).toEqual(["image", true, false, true, true, true]);
+  expect([...state(), ...disabled(), hasComponent("ImageSearch")]).toEqual(["image", false, false, true, true, true]);
 });
 
-it("makes the open tab anew when it is clicked, and when another sticker is deleted", () => {
+it("makes the open tab anew when it is clicked, not when another sticker is deleted", () => {
   const { base, sidebar } = open(EMBED, TEXT);
   click(at(tabs(), 2));
   const search = () => document.querySelector('[data-component="ImageSearch"]');
@@ -109,13 +108,12 @@ it("makes the open tab anew when it is clicked, and when another sticker is dele
   expect(second).not.toBe(first);
   deleteIndex(base.stickers, 1);
   flush();
-  expect(search()).not.toBeNull();
-  expect(search()).not.toBe(second);
+  expect(search()).toBe(second);
 });
 
 const aborted = (): boolean[] => requests.map((signal) => signal.aborted);
 
-it("ends the image search with its tab, not with the view that another sticker's deletion makes anew", async () => {
+it("ends the image search with its tab", async () => {
   const { base } = open(EMBED, TEXT);
   click(at(tabs(), 2));
   await vi.waitFor(() => expect(aborted()).toEqual([false]));

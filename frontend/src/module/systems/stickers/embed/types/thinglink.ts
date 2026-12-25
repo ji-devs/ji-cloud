@@ -1,5 +1,5 @@
 // ThingLink cards (components/src/stickers/embed/types/thinglink.rs). Cases: types.test.ts.
-// Legacy behavior: the id pattern also takes "|" (frontend/apps/crates/components/src/stickers/embed/types/thinglink.rs:101, PB-Q-embed-16).
+// The pattern takes a "|", for links that were saved with one.
 import { shareLinkParser } from "./url";
 
 export const THINGLINK_URL = shareLinkParser({

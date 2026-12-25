@@ -77,9 +77,8 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
     textEditor,
     embed,
 
-    // Legacy behavior: entry/module/video/edit/src/base/state.rs:203-208 (PB-Q-video-11): only the settings need an embed;
-    // the preview opens without one.
-    allowedStepChange: (_from, to) => to !== "Three" || embed.get() !== null,
+    // The settings and the preview are of the video.
+    allowedStepChange: (_from, to) => to === "One" || to === "Two" || embed.get() !== null,
     canContinueNext: () => canContinue.signal(),
     continueNext: () => (step.get() === "Two" || step.get() === "Three" ? continueNextFn.run() : false),
     getAssetId: () => assetId,

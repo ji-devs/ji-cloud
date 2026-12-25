@@ -10,7 +10,6 @@ import { createBase, type Base } from "../../../groups/design/play/kind/base/sta
 import type { PlayKind } from "../../../shell/play/entry/state";
 import { startPlayer } from "../../../shell/play/kind/start";
 import { rawDecoder, readDesignBaseContent, readEditorState, readField } from "../../../shell/play/raw-data";
-import { checkStickersShown } from "../../../systems/stickers/embed/shown-host";
 import { resourceCoverBody, type Mode, type RawData, type Step } from "../body";
 import { ResourceCoverView } from "./base/base";
 import { init, settings } from "./debug";
@@ -28,7 +27,6 @@ export const resourceCoverPlay: PlayKind<RawData, Mode, Step, Base> = {
     base: readField(value, "base", readDesignBaseContent),
   })),
   initFromRaw: createBase,
-  checkRender: (base) => checkStickersShown(base.stickers),
   View: ResourceCoverView,
 };
 

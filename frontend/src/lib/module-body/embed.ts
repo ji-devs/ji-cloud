@@ -4,7 +4,7 @@
 // Checked by: module-body.test.ts against contract/generated/fixtures/module-body.json.
 import { bodyToBodyByKind, embedBody, type EmbedContent, type EmbedMode, type EmbedModuleData, type EmbedStep } from "../../contract/index";
 import { contentBodyExt, modeExt, stepExt, type BodyExt, type ModeExt, type StepExt } from "./body";
-import { defaultDesignBaseContent } from "./design";
+import { defaultDesignBaseContent, hasEmbed } from "./design";
 
 /** `impl ModeExt for Mode` */
 export const EMBED_MODES: ModeExt<EmbedMode> = modeExt<EmbedMode>("Quiz", {
@@ -36,4 +36,5 @@ export const embedBodyExt: BodyExt<EmbedModuleData, EmbedMode, EmbedStep> = cont
   }),
   mode: (content) => content.mode,
   themed: (content) => content.base,
+  isContentComplete: ({ base }) => hasEmbed(base.stickers),
 });

@@ -1,6 +1,4 @@
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { identityTransform } from "../../../../lib/module-body/body";
-import { textFromStr } from "../../../../lib/module-body/design";
 
 const NIL = "00000000-0000-0000-0000-000000000000";
 const JIG = "00000000-0000-4000-8000-0000000000b0";
@@ -28,15 +26,6 @@ it("leaves every other asset alone, and crashes on a second one in the same page
   expect(settings()).toEqual({ skipLoadJig: false });
   expect(() => init({ jigId: NIL })).toThrow();
   expect(settings()).toEqual({ skipLoadJig: false });
-});
-
-it("the player crashes before it shows anything of a poster with an embed that cannot be shown", async () => {
-  const { posterPlay } = await import("./index");
-  const text = { Text: textFromStr("Hello") };
-  const embed = { Embed: { host: { Edpuzzle: { url: "x" } }, transform: identityTransform() } };
-  const check = (stickers: unknown[]) => () => posterPlay.checkRender?.({ stickers } as never);
-  expect(check([text])).not.toThrow();
-  expect(check([text, embed])).toThrow();
 });
 
 it("the player takes the module's own data for every other asset", async () => {

@@ -5,7 +5,6 @@
 import { createBase } from "../../../groups/design/play/kind/base/state-cover-poster";
 import type { PlayKind } from "../../../shell/play/entry/state";
 import { startPlayer } from "../../../shell/play/kind/start";
-import { checkStickersShown } from "../../../systems/stickers/embed/shown-host";
 import { posterBody, type Mode, type RawData, type Step } from "../body";
 import { PosterView, type Base } from "./base/base";
 import { init, settings } from "./debug";
@@ -21,7 +20,6 @@ export const posterPlay: PlayKind<RawData, Mode, Step, Base> = {
   },
   decodeRaw,
   initFromRaw: createBase,
-  checkRender: (base) => checkStickersShown(base.stickers),
   View: PosterView,
 };
 

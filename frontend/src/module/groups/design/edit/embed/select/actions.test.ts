@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 import type { EmbedHost } from "../../../../../../contract/index";
-import { createMutable } from "../../../../../../lib/mutable";
 import { EMBED_URL_PARSERS, embedHostToRaw } from "../../../../../systems/stickers/embed/types/types";
 import { createEmbedBoard, VIDEO_ID, youtube } from "../testing";
-import { deleteEmbed, setClip, setLink, setTime, toggleHost } from "./actions";
+import { chooseHost, deleteEmbed, followEmbed, goBack, setClip, setLink, setTime } from "./actions";
 import { createEmbedSelect, EMBED_SELECT_ALL, EMBED_SELECT_VIDEO_ONLY, type EmbedHostType } from "./state";
 
 const DOC = "2PACX-1vRrrIu56i3JhBHBGDsiWfBNwJT5mMpy4Cv45rxa_jt9qMJvMFSldyeEboMXYaniqNfAdU93rUhVKXQL";
@@ -45,7 +44,7 @@ it("offers videos to a Video, and more to an Embed", () => {
 it.each(EMBED_SELECT_ALL)("%s: the first good link adds the embed, the next one changes it", (type) => {
   const [first, second, saved] = LINKS[type];
   const { state, saves, stickers, embed, paste } = pick();
-  toggleHost(state, type);
+  chooseHost(state, type);
   paste("not a link");
   expect([saves, embed.get()]).toEqual([[], null]);
   paste(first);
@@ -56,62 +55,69 @@ it.each(EMBED_SELECT_ALL)("%s: the first good link adds the embed, the next one 
   expect(embed.get()).toBe(added);
 });
 
-it.each<[EmbedHostType, boolean]>([
-  ["GoogleDoc", true],
-  ["GoogleForm", true],
-  ["GoogleSlide", true],
-  ["GoogleSheet", false],
-  ["Youtube", false],
-  ["Quizlet", false],
-])("%s: a new link replaces the whole host: %s", (type, isReplaced) => {
+it.each(EMBED_SELECT_ALL)("%s: a new link changes the host in place", (type) => {
   const [first, second, saved] = LINKS[type];
   const { embed, paste } = pick(saved(first));
   const before = embed.get()?.host.get();
   paste(second);
   const after = embed.get()?.host.get();
-  expect(after === before).toBe(!isReplaced);
+  expect(after).toBe(before);
   expect(after && embedHostToRaw(after)).toEqual(saved(second));
 });
 
-it("a wrong link keeps the last good one, saves again and stops the playing", () => {
+it("a wrong link changes and saves nothing", () => {
   const { state, stickers, embed, saves, paste } = pick(youtube());
-  embed.get()?.playingStarted.set(true);
   embed.get()?.isPlaying.set(true);
   paste("nothing");
-  expect(saves).toEqual([[youtube()]]);
-  expect([embed.get()?.playingStarted.get(), embed.get()?.isPlaying.get()]).toEqual([false, false]);
+  expect([saves, embed.get()?.isPlaying.get()]).toEqual([[], true]);
   expect(state.host.get()?.embed.url.get()).toBeNull();
   // Opened again, the picker has the good link.
   expect(createEmbedSelect(EMBED_SELECT_ALL, stickers, embed).host.get()?.embed.url.get()).toBe(VIDEO_ID);
 });
 
-it("a saved Edpuzzle, Puzzel or Sutori embed changes in place", () => {
-  const card = "1460006433054523395";
-  for (const [host, link] of [[{ Edpuzzle: { url: "x" } }, card], [{ Puzzel: { url: "x" } }, card], [{ Sutori: { url: "x" } }, DOC]] satisfies [EmbedHost, string][]) {
-    const { embed, paste } = pick(host);
-    const before = embed.get()?.host.get();
-    paste(link);
-    expect(embed.get()?.host.get()).toBe(before);
-    expect(before?.embed.url.get()).toBe(link);
+it("a saved Edpuzzle, Puzzel or Sutori embed shows the list, and another host replaces it", () => {
+  for (const host of [{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }, { Sutori: { url: "x" } }] satisfies EmbedHost[]) {
+    const { state, saves, paste } = pick(host);
+    expect(state.host.get()).toBeNull();
+    chooseHost(state, "Youtube");
+    paste(VIDEO_ID);
+    expect(saves).toEqual([[youtube()]]);
   }
 });
 
-it("a click on the chosen host takes the choice back and deletes the embed", () => {
-  const { state, saves } = pick(youtube());
-  toggleHost(state, "Youtube");
-  expect([state.host.get(), saves]).toEqual([null, [[]]]);
-  toggleHost(state, "Vimeo");
-  toggleHost(state, "Youtube");
-  expect(state.host.get()?.kind).toBe("Youtube");
+it("going back keeps the embed; its own host opens with its link, another one without", () => {
+  const { state, saves, paste } = pick(youtube({ start_at: 3 }));
+  goBack(state);
+  expect([state.host.get(), saves]).toEqual([null, []]);
+  chooseHost(state, "Youtube");
+  expect(state.host.get()?.embed.url.get()).toBe(VIDEO_ID);
+  goBack(state);
+  chooseHost(state, "Vimeo");
+  expect([state.host.get()?.embed.url.get(), saves]).toEqual([null, []]);
+  paste("317852618");
+  expect(saves).toEqual([[LINKS.Vimeo[2]("317852618")]]);
 });
 
-it("deletes the first embed of the list, not the one the picker edits; without one it only goes back", () => {
+it("follows the board: the list without an embed, the other embed after a delete, and its own embed as it is filled in", () => {
+  const { state, embed } = pick(youtube());
+  const [chosen, own] = [state.host.get(), embed.get()];
+  followEmbed(state, own, null);
+  expect(state.host.get()).toBe(chosen);
+  followEmbed(state, own, own);
+  expect(state.host.get()).toBe(chosen);
+  followEmbed(state, null, own);
+  expect(state.host.get()).toBeNull();
+  followEmbed(state, own, pick(youtube()).embed.get());
+  expect(state.host.get()?.embed.url.get()).toBe(VIDEO_ID);
+});
+
+it("deletes the embed the picker edits; without one it only goes back", () => {
   const { state, saves } = pick(youtube({ url: "7BvLp4VdW1A" }), youtube());
   expect(state.host.get()?.embed.url.get()).toBe(VIDEO_ID);
   deleteEmbed(state);
-  expect([state.host.get(), saves]).toEqual([null, [[youtube()]]]);
+  expect([state.host.get(), saves]).toEqual([null, [[youtube({ url: "7BvLp4VdW1A" })]]]);
   const empty = pick();
-  toggleHost(empty.state, "Quizlet");
+  chooseHost(empty.state, "Quizlet");
   deleteEmbed(empty.state);
   expect([empty.state.host.get(), empty.saves]).toEqual([null, []]);
 });
@@ -129,18 +135,9 @@ it("turning the clip off clears its times and saves; turning it on only shows th
   expect(saves.slice(1)).toEqual([[youtube({ start_at: 65 })], [youtube({ start_at: 65, end_at: 70 })], [youtube({ start_at: 65 })]]);
 });
 
-it("saves a changed time also while the link is wrong", () => {
-  const { state, saves, video, paste } = pick(youtube({ start_at: 3 }));
-  paste("nothing");
-  setTime(state, video().startAt, 4);
-  expect(saves.at(-1)).toEqual([youtube({ start_at: 4 })]);
-});
-
-it("a time below zero becomes a large one; a fraction of a second throws and saves nothing", () => {
-  const { state, saves } = pick(youtube());
-  const time = createMutable<number | null>(null);
-  setTime(state, time, -60);
-  expect([time.get(), saves.length]).toEqual([4294967236, 1]);
-  expect(() => setTime(state, time, 90.6)).toThrow("unwrap_throw");
-  expect([time.get(), saves.length]).toEqual([4294967236, 1]);
+it("saves whole seconds from zero on", () => {
+  const { state, saves, video } = pick(youtube());
+  setTime(state, video().startAt, -60);
+  setTime(state, video().startAt, 20.7);
+  expect(saves).toEqual([[youtube({ start_at: 0 })], [youtube({ start_at: 21 })]]);
 });

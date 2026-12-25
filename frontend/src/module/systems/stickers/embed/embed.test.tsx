@@ -1,15 +1,13 @@
-import type { JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmbedHost, GroupsDesignSticker } from "../../../../contract/index";
-import { handleCrash, portingDefects } from "../../../../lib/crash";
+import { handleCrash } from "../../../../lib/crash";
 import { VideoPlaybackReporter } from "../../../../lib/iframe";
 import { EMPTY_RESIZE_INFO, setResizeInfo } from "../../../../lib/stage";
-import { CrashBoundary } from "../../../../ui/crash-boundary";
 import { click, component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import type { VideoYoutubePlayerProps, YoutubeStateName } from "../../../../ui/video-youtube-player/video-youtube-player";
 import { Stickers } from "../stickers";
-import { StickerRaw, StickersRaw } from "../stickers-raw";
+import { StickersRaw } from "../stickers-raw";
 import { createBoard, embed, setStage, text } from "../testing";
 import { StickerEmbedRaw } from "./embed-raw";
 import { StickerEmbed } from "./embed";
@@ -62,13 +60,16 @@ describe("in an editor", () => {
     if (sticker?.kind !== "Embed") throw new Error("no embed");
     const state = sticker.embed;
     mount(() => <StickerEmbed stickers={stickers} index={() => 0} embed={state} embedTags={embedTags} onEnded={onEnded} />);
-    return state;
+    return Object.assign(state, { stickers });
   }
 
-  it("shows the thumbnail with a play button, and the box although nothing is selected", () => {
-    show({ Youtube: video });
+  it("shows the thumbnail with a play button, and the box once it is clicked", () => {
+    const { stickers } = show({ Youtube: video });
     const { style } = test("board.embedThumbnail");
     expect([style.left, style.top, style.width, style.height]).toEqual(["240px", "135px", "480px", "270px"]);
+    expect(hasComponent("TransformBox")).toBe(false);
+    click(test("board.embedSelect"));
+    expect(stickers.selectedIndex.get()).toBe(0);
     expect(component("TransformBox").dataset["resizelevel"]).toBe("keep-aspect-ratio");
     expect(test("board.embedPlay").parentElement?.style.position).toBe("relative");
     expect(hasComponent("VideoYoutubePlayer")).toBe(false);
@@ -93,11 +94,11 @@ describe("in an editor", () => {
     vi.advanceTimersByTime(1);
     flush();
     expect(has("board.embedThumbnail")).toBe(true);
-    // The player stays in the page, hidden, and is told to go on.
+    // The player stays in the page, hidden, and goes on.
     expect(component("VideoYoutubePlayer").style.display).toBe("none");
-    play.mockClear();
+    expect(player?.autoplay).toBe(false);
     click(test("board.embedPlay"));
-    expect(play).toHaveBeenCalledTimes(1);
+    expect(player?.autoplay).toBe(true);
     player?.onYoutubeEnded?.();
     flush();
     expect([state.isPlaying.get(), onEnded.mock.calls.length]).toEqual([false, 1]);
@@ -105,22 +106,17 @@ describe("in an editor", () => {
     expect(state.isPlaying.get()).toBe(true);
   });
 
-  it("does not mind a player that is not ready", () => {
-    play.mockImplementation(() => {
-      throw new TypeError("playVideo is not a function");
-    });
-    show({ Youtube: video });
-    click(test("board.embedPlay"));
-    expect(play).toHaveBeenCalled();
-    expect(hasComponent("VideoYoutubePlayer")).toBe(true);
+  it("a paused video stays paused when the board is made anew", () => {
+    const state = show({ Youtube: video });
+    state.playingStarted.set(true);
+    flush();
+    expect([hasComponent("VideoYoutubePlayer"), player?.autoplay, has("board.embedThumbnail")]).toEqual([true, false, true]);
   });
 
-  it("gives a playing page its bare id as the address", () => {
+  it("shows a page of another site without a play button", () => {
     show({ GoogleSheet: { url: SHEET } });
-    expect(test("board.embedThumbnail").getAttribute("src")).toBe(`https://docs.google.com/spreadsheets/d/e/${SHEET}/pubhtml?widget=true&amp;headers=false`);
-    click(test("board.embedPlay"));
-    expect(test("board.embedPlayer").getAttribute("src")).toBe(SHEET);
-    expect(test("board.embedPlayer").dataset["host"]).toBe("google-sheet");
+    expect(test("board.embedThumbnail").getAttribute("src")).toBe(`https://docs.google.com/spreadsheets/d/e/${SHEET}/pubhtml?widget=true&headers=false`);
+    expect([has("board.embedPlay"), has("board.embedSelect")]).toEqual([false, true]);
   });
 });
 
@@ -135,7 +131,7 @@ describe("of a kind without YouTube elements", () => {
     const box = test("board.embedThumbnail");
     expect([box.childNodes.length, box.style.left, box.style.width]).toEqual([0, "240px", "480px"]);
     expect([has("board.embedPlay"), hasComponent("VideoYoutubePlayButton"), hasComponent("VideoYoutubePlayer")]).toEqual([false, false, false]);
-    expect(hasComponent("TransformBox")).toBe(true);
+    expect(has("board.embedSelect")).toBe(true);
   });
 
   it("the editor shows the frame of another host, which cannot be played either", () => {
@@ -144,9 +140,10 @@ describe("of a kind without YouTube elements", () => {
     expect([has("board.embedPlay"), hasComponent("VideoYoutubePlayButton")]).toEqual([false, false]);
   });
 
-  it("the editor still crashes for a YouTube link without an id", () => {
+  it("the editor shows a YouTube link without an id as an empty box", () => {
     edit({ Youtube: { ...video, url: "https://example.com/" } });
-    expect(vi.mocked(handleCrash)).toHaveBeenCalledTimes(1);
+    expect(has("board.embedThumbnail")).toBe(true);
+    expect(vi.mocked(handleCrash)).not.toHaveBeenCalled();
   });
 
   it("the player has an empty box, and the thumbnail in a screenshot", () => {
@@ -256,47 +253,22 @@ describe("in a player", () => {
 });
 
 describe("a saved sticker that cannot be shown", () => {
-  const bad: [string, EmbedHost, string | RegExp][] = [
-    ["Edpuzzle", { Edpuzzle: { url: "5f8e1b2c3d4e5f6a7b8c9d0e" } }, "not yet implemented"],
-    ["Puzzel", { Puzzel: { url: "abc" } }, "not yet implemented"],
-    ["a YouTube link without an id", { Youtube: { ...video, url: "https://example.com/" } }, /./],
-    ["a Vimeo link without an id", { Vimeo: { ...video, url: "https://example.com/" } }, /./],
+  const bad: [string, EmbedHost][] = [
+    ["Edpuzzle", { Edpuzzle: { url: "5f8e1b2c3d4e5f6a7b8c9d0e" } }],
+    ["Puzzel", { Puzzel: { url: "abc" } }],
+    ["a YouTube link without an id", { Youtube: { ...video, url: "https://example.com/" } }],
+    ["a Vimeo link without an id", { Vimeo: { ...video, url: "https://example.com/" } }],
   ];
-  /** The page with the sticker. The overlay of a crash takes its place in the document, but it lives on. */
-  let view: HTMLElement;
-  const stickers = () => view.querySelectorAll('[data-testid="board.sticker"]').length;
-  const rest = () => view.querySelector("#rest")?.textContent;
-  const crashes = () => vi.mocked(handleCrash).mock.calls.map(([error]) => (error instanceof Error ? error.message : String(error)));
-  const page = (sticker: () => JSX.Element): void => {
-    view = mount(() => (
-      <CrashBoundary>
-        <p id="rest">rest</p>
-        {sticker()}
-      </CrashBoundary>
-    )).container;
-  };
-
-  it.each(bad)("%s is one routed crash, and the rest of the page stays", (_, host, message) => {
-    page(() => <StickerRaw sticker={{ Embed: embed(host) }} themeId="Chalkboard" embedTags={VIDEO_PLAYER_EMBED_TAGS} />);
-    expect(crashes()).toEqual([expect.stringMatching(message)]);
-    expect(portingDefects()).toBe(0);
-    expect([stickers(), rest()]).toEqual([0, "rest"]);
-  });
-
-  it("crashes the same way in a screenshot", () => {
-    isScreenshot = true;
-    page(() => <StickerEmbedRaw embedTags={VIDEO_PLAYER_EMBED_TAGS} embed={embed({ Youtube: { ...video, url: "https://example.com/" } })} />);
-    expect([crashes().length, portingDefects(), stickers(), rest()]).toEqual([1, 0, 0, "rest"]);
-  });
-
-  it("shows the good ones of a list without a bad one", () => {
-    page(() => <StickersRaw stickers={[text("a"), { Embed: embed({ Quizlet: { url: "603057919" } }) }]} themeId="Chalkboard" embedTags={VIDEO_PLAYER_EMBED_TAGS} />);
-    expect([crashes(), stickers()]).toEqual([[], 2]);
-  });
-
-  it.each(bad)("%s takes the stickers drawn with it, in one crash", (_, host) => {
-    const list: GroupsDesignSticker[] = [text("a"), { Embed: embed(host) }, { Embed: embed(host) }, text("b")];
-    page(() => <StickersRaw stickers={list} themeId="Chalkboard" embedTags={VIDEO_PLAYER_EMBED_TAGS} />);
-    expect([crashes().length, portingDefects(), stickers(), rest()]).toEqual([1, 0, 0, "rest"]);
+  it.each(bad)("%s keeps its place empty, among the others", (_, host) => {
+    const list: GroupsDesignSticker[] = [text("a"), { Embed: embed(host) }, text("b")];
+    for (const shot of [false, true]) {
+      isScreenshot = shot;
+      const { container } = mount(() => <StickersRaw stickers={list} themeId="Chalkboard" embedTags={VIDEO_PLAYER_EMBED_TAGS} />);
+      expect(container.querySelectorAll('[data-testid="board.sticker"]')).toHaveLength(3);
+      expect(container.querySelector("iframe")?.hasAttribute("src") ?? false).toBe(false);
+      expect(hasComponent("VideoYoutubePlayer")).toBe(false);
+      unmountAll();
+    }
+    expect(vi.mocked(handleCrash)).not.toHaveBeenCalled();
   });
 });

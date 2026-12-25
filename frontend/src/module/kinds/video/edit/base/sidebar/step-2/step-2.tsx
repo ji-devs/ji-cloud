@@ -5,7 +5,7 @@
 // Consumers: ../../../state.ts. Cases: step-2.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
-import { emitted, routedEffect, routedMemo } from "../../../../../../../lib/routed";
+import { routedEffect } from "../../../../../../../lib/routed";
 import { MenuTabs } from "../../../../../../../ui/menu-tabs/menu-tabs";
 import { createMenuTab } from "../../../../../../../ui/tabs/state";
 import { Tab } from "../../../../../../../ui/tabs/tab";
@@ -37,23 +37,16 @@ export function Step2(props: { readonly sidebar: SidebarState<Base> }): JSX.Elem
     () => ({ isEmpty: base.embed.signal() === null, kind: state.tab.signal().kind }),
     ({ isEmpty, kind }) => {
       tabKind.set(kind);
-      base.canContinue.setNeq(kind !== "video" || !isEmpty);
+      base.canContinue.setNeq(!isEmpty);
     },
   );
-  // Legacy behavior: entry/module/video/edit/src/base/sidebar/step_2/dom.rs:52-60 (PB-Q-video-08): a new object, and so new
-  // tabs with a new body, each time the embed is set: the field of the link loses the focus when the first valid link
-  // adds the video.
-  const embed = routedMemo(() => ({ isEmpty: base.embed.signal() === null }));
-  return (
-    <Show when={emitted(embed)} keyed>
-      {({ isEmpty }) => <Tabs state={state} isEmpty={isEmpty} />}
-    </Show>
-  );
+  return <Tabs state={state} />;
 }
 
-function Tabs(props: { readonly state: Step2State; readonly isEmpty: boolean }): JSX.Element {
-  const { state, isEmpty } = untrack(() => ({ ...props }));
+function Tabs(props: { readonly state: Step2State }): JSX.Element {
+  const state = untrack(() => props.state);
   const { base } = state.sidebar;
+  const isEmpty = (): boolean => base.embed.signal() === null;
   const body = (tab: Step2Tab): JSX.Element => {
     switch (tab.kind) {
       case "video":
@@ -73,7 +66,9 @@ function Tabs(props: { readonly state: Step2State; readonly isEmpty: boolean }):
               state={createMenuTab({
                 kind,
                 sizeable: false,
-                enabled: kind === "video" || !isEmpty,
+                get enabled() {
+                  return kind === "video" || !isEmpty();
+                },
                 active: () => state.tab.signal().kind === kind,
                 onClick: () => openTab(state, kind),
               })}
