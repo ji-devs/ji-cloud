@@ -315,7 +315,7 @@ describe("the assist", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     const sent = withFrame(state);
     togglePaused(state);
-    onModuleMessage(state, START("Player", null));
+    onModuleMessage(state, START("Player", undefined));
     setModuleAssist(state, [assist({ audio: AUDIO }), "Instructions"]);
     offerAssist(state);
     showAssist(state, true);

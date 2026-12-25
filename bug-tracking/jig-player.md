@@ -17,7 +17,7 @@
 ## Other GitHub issues: bugs and tasks
 
 - [ ] **[#3741](https://github.com/ji-devs/ji-cloud/issues/3741)** Some iPhones: home page search bar is cut off, and games are stretched in landscape. **Value: 3** *(needs an iPad or iPhone to check)*
-- [ ] **[#4097](https://github.com/ji-devs/ji-cloud/issues/4097)** Scoring - share a JIG that was published with scoring to a student, scoring not showing. **Value: 3**
+- [ ] **[#4097](https://github.com/ji-devs/ji-cloud/issues/4097)** Scoring - share a JIG that was published with scoring to a student, scoring not showing. **Value: 3** **Note:** looks right in the code after the player fixes, but not tried with a real scored JIG.
 - [x] **[#3319](https://github.com/ji-devs/ji-cloud/issues/3319)** Player: after Pause, going back or forward can play sound while still paused. **Value: 2**<br>Related: PB-Q-asset-play-06
 - [ ] **[#3442](https://github.com/ji-devs/ji-cloud/issues/3442)** iPad player - opening the i button - info is cut off. **Value: 2** *(needs an iPad or iPhone to check)*
 - [ ] **[#3779](https://github.com/ji-devs/ji-cloud/issues/3779)** Phone player: make the forward arrow stand out from the back arrow. **Value: 2**
