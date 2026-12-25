@@ -33,7 +33,7 @@ it("links to the file of the JIGs or playlists", () => {
   expect(link()).toBe("/v1/admin/export/playlists");
 });
 
-it("puts the filters of the users into the link, in the API's own order", () => {
+it("puts the filters of the users into the link, with the whole of the last day", () => {
   mount(() => <ExportPage />);
   choose("Users");
   expect(link()).toBe("/v1/admin/export/users?date_filter_type=onlynew");
@@ -41,7 +41,7 @@ it("puts the filters of the users into the link, in the API's own order", () => 
   choose("Blocked only");
   setDateInput(1, "2024-03-02");
   setDateInput(0, "2024-01-31");
-  expect(link()).toBe("/v1/admin/export/users?date_filter_type=either&from_date=2024-01-31T00:00:00Z&to_date=2024-03-02T00:00:00Z&blocked=true");
+  expect(link()).toBe("/v1/admin/export/users?date_filter_type=either&from_date=2024-01-31T00:00:00Z&to_date=2024-03-03T00:00:00Z&blocked=true");
   choose("Active only");
   expect(link()).toContain("&blocked=false");
   choose("All users");
