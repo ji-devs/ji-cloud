@@ -87,6 +87,7 @@ function drawClickDetection({ clickCtx: ctx, freeItems }: PuzzleGame, info: Resi
   freeItems.forEach((item, at) => {
     moveTo(ctx, item, info);
     ctx.fillStyle = `#${at.toString(16).padStart(6, "0")}`;
+    ctx.beginPath();
     if (!drawSingleShape(ctx, info, item.raw.hotspot.shape)) ctx.fill();
     ctx.restore();
   });

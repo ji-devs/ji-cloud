@@ -41,7 +41,7 @@ function say(state: PlayState, { inner, phase }: PlayTrace): void {
     // Lit for a moment, unless another area is tapped before.
     const tapped = state.currentSet.get();
     setTimeout(() => {
-      if (state.currentSet.get() === tapped) onEnded();
+      if (state.currentSet.get() === tapped && state.game.base.playPhase.get() === "Playing") onEnded();
     }, SILENT_AREA_LIT);
     return;
   }
