@@ -4,8 +4,9 @@
 // Cases: ./sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Repeat, Show } from "solid-js";
-import type { CheckAnswers, CrosswordInput, Directions, WordListShows } from "../../../../../../contract/index";
+import type { CheckAnswers, CrosswordInput, Directions, WordLanguage, WordListShows } from "../../../../../../contract/index";
 import { hostAttrs, type HostProps } from "../../../../../../ui/host";
+import { readingArrow } from "../../../common/arrows";
 import { WpOption } from "../../../components/wp-option";
 import styles from "./wp-settings.module.css";
 
@@ -70,6 +71,8 @@ export interface PerPlay {
 }
 
 export interface WpSettingsProps {
+  /** The arrows point the way it is read. */
+  readonly language: WordLanguage;
   readonly directions: Directions;
   readonly shows: WordListShows;
   readonly timer: TimerKind;
@@ -181,7 +184,7 @@ export function WpSettings(props: WpSettingsProps): JSX.Element {
                   onChange={(event) => props.onDirection(value, event.currentTarget.checked)}
                 />
                 <span class={styles["arrow"]} aria-hidden="true">
-                  {arrow}
+                  {readingArrow(arrow, props.language)}
                 </span>
                 {label}
               </label>

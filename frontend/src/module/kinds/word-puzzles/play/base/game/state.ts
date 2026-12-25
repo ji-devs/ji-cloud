@@ -7,7 +7,7 @@ import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import type { WordColor } from "../../../common/colors";
 import type { Board } from "../../../../../systems/word-puzzles/crossword";
 import type { GridCell, Selection } from "../../../common/selection";
-import type { Base, Puzzle } from "../state";
+import { canPlay, type Base, type Puzzle } from "../state";
 import { refreshTiles } from "./crossword";
 
 export interface ScoreInfo {
@@ -44,7 +44,7 @@ export interface CrosswordState {
   readonly board: Board;
   /** By square; undefined for an empty or black one. */
   readonly typed: Mutable<readonly (string | undefined)[]>;
-  /** The squares that do not change any more: solved words and hinted letters. */
+  /** The squares that do not change any more: solved words, and hinted letters, which look different. */
   readonly locked: Mutable<readonly boolean[]>;
   /** The squares shown as wrong after a check. */
   readonly wrong: Mutable<readonly number[]>;
@@ -52,6 +52,8 @@ export interface CrosswordState {
   readonly entry: Mutable<number>;
   /** The active square. */
   readonly cell: Mutable<number>;
+  /** Gives the keyboard to the grid, once it is shown. */
+  focusGrid: () => void;
   /** The letter tiles of the selected entry. */
   readonly tiles: Mutable<readonly string[]>;
 }
@@ -100,6 +102,7 @@ function createPlay(puzzle: Puzzle): WordSearchState | CrosswordState {
     wrong: createMutable<readonly number[]>([]),
     entry: createMutable(0),
     cell: createMutable(board.entries[0]?.cells[0] ?? 0),
+    focusGrid: () => undefined,
     tiles: createMutable<readonly string[]>([]),
   };
 }
@@ -127,4 +130,5 @@ export function createGame(base: Base, puzzle: Puzzle): Game {
   return game;
 }
 
-export const isPlaying = ({ phase }: Game): boolean => phase.get().kind === "Playing";
+/** The attempt is on, and the instructions are out of the way. */
+export const isPlaying = ({ base, phase }: Game): boolean => phase.get().kind === "Playing" && canPlay(base, base.playPhase.get());

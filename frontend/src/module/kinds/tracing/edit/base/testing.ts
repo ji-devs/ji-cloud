@@ -31,19 +31,21 @@ export function createTestBase(content: Partial<TracingContent> | null = {}, ste
     () => undefined,
   );
   const stepMutable = createMutable<Step>(step);
-  const base = createBase({
+  const args: Omit<Parameters<typeof createBase>[0], "raw"> = {
     step: stepMutable,
     stepsCompleted: createMutable<ReadonlySet<Step>>(new Set()),
     themeId: createMutable(raw.content?.base.theme ?? "Chalkboard"),
     assetId: JIG_ID,
     moduleId: MODULE,
     asset: JIG_ASSET,
-    raw,
     source: "Load",
     history,
     moduleKind: "Tracing",
-  });
-  return { base, history, step: stepMutable, saves, last: () => saves.at(-1), labels: () => base.items.get().map(({ label }) => label) };
+  };
+  const base = createBase({ ...args, raw });
+  /** What the shell does after Undo and Redo. */
+  const reopen = () => createBase({ ...args, raw: history.getCurrent(), source: "History" });
+  return { base, reopen, history, step: stepMutable, saves, last: () => saves.at(-1), labels: () => base.items.get().map(({ label }) => label) };
 }
 
 export function glyph(label: string, changes: Partial<TracingGlyph> = {}): TracingGlyph {

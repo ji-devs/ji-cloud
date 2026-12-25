@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { unwrapJi } from "../../../../../lib/crash";
-import { canPlay, finish, hasTriesLeft, itemReport, recordTry } from "./state";
+import { canPlay, finish, goToItem, hasTriesLeft, itemReport, recordTry } from "./state";
 import { activity, captureMessages, JIG, lineItem } from "./testing";
 
 afterEach(() => vi.restoreAllMocks());
@@ -47,8 +47,19 @@ it("ends with the feedback when there is one, else at once", () => {
   expect([base.feedback.get(), base.playPhase.get()]).toEqual([feedback, "Playing"]);
   base.handleModuleAssistEnded?.("Instructions");
   expect(base.playPhase.get()).toBe("Playing");
+  base.handleNavigation?.("Previous");
+  finish(base);
   base.handleModuleAssistEnded?.("Feedback");
   expect(base.playPhase.get()).toEqual({ Ending: "Next" });
+});
+
+it("a student who goes back while the feedback plays stays there", () => {
+  const base = activity();
+  finish(base);
+  base.playPhase.set("Playing");
+  goToItem(base, 0);
+  base.handleModuleAssistEnded?.("Feedback");
+  expect(base.playPhase.get()).toBe("Playing");
 });
 
 it("moves through the items itself, and beyond them asks the JIG player", () => {

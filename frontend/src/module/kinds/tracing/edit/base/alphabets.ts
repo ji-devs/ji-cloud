@@ -8,12 +8,13 @@ import { uploadUserImage } from "../../../../../lib/image-upload";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { imageLibUrl } from "../../../../../lib/path";
 import { isGlyphReady, isGlyphUpdateValid, readyCount, validateAlphabet } from "../../../../../lib/tracing-alphabet";
+import { error as toastError } from "../../../../../ui/toasts/toasts";
 import type { ItemSource } from "../../body";
 import { DEFAULT_LANE_WIDTH } from "../../common/items";
 import { STATUS_CONFLICT } from "../../config";
-import { STR_ERROR_HIDE, STR_ERROR_LANGUAGE, STR_ERROR_LANGUAGE_EXISTS, STR_ERROR_SAVE_GLYPH, STR_ERROR_UPLOAD } from "../strings";
+import { STR_ERROR_HIDE, STR_ERROR_LANGUAGE, STR_ERROR_LANGUAGE_EXISTS, STR_ERROR_NEW_ALPHABET, STR_ERROR_READ_ALPHABET, STR_ERROR_SAVE_GLYPH, STR_ERROR_UPLOAD } from "../strings";
 import { caseOf, requestSource } from "./actions";
-import { createAddLanguage, type AddLanguageState, type AlphabetEditor, type Base, type ManageLanguagesState } from "./state";
+import { createAddLanguage, sharedId, type AddLanguageState, type AlphabetEditor, type Base, type ManageLanguagesState } from "./state";
 import { refreshBoard } from "./strokes";
 
 /** What the "Add another language" dialog sends. */
@@ -44,16 +45,27 @@ export async function loadAlphabets(base: Base): Promise<void> {
 }
 
 function isSourceAlphabet(base: Base, id: TracingAlphabetId): boolean {
-  const source = base.source.get();
-  return typeof source === "object" && "SharedAlphabet" in source && source.SharedAlphabet.id === id;
+  return sharedId(base.source.get()) === id;
 }
 
-/** Legacy behavior: edit/src/base/alphabets.rs:62-79 (PB-Q-tracing-14, PB-Q-tracing-15): a failure shows nothing, and `then` is not called. */
-export async function loadAlphabet(base: Base, id: TracingAlphabetId, then?: (alphabet: TracingAlphabet) => void): Promise<void> {
+/** Undefined when it cannot be read; the letters then say so when it is the source. */
+export async function loadAlphabet(base: Base, id: TracingAlphabetId): Promise<TracingAlphabet | undefined> {
+  if (isSourceAlphabet(base, id)) base.alphabetFailed.setNeq(false);
   const { result } = await api.withAuthStatus("tracing_alphabet.Get", { tracing_alphabet_id: id });
-  if (!result.ok) return;
-  if (isSourceAlphabet(base, id)) base.alphabet.set(result.value.alphabet);
-  then?.(result.value.alphabet);
+  const alphabet = result.ok ? result.value.alphabet : undefined;
+  if (isSourceAlphabet(base, id)) {
+    if (alphabet !== undefined) base.alphabet.set(alphabet);
+    // The letters that were read before are still good.
+    base.alphabetFailed.setNeq(alphabet === undefined && base.alphabet.get() === null);
+  }
+  return alphabet;
+}
+
+/** Opens the stroke tool on an alphabet, or says that it cannot be read. */
+async function drawAlphabet(base: Base, id: TracingAlphabetId, failure: string): Promise<void> {
+  const alphabet = await loadAlphabet(base, id);
+  if (alphabet === undefined) toastError(failure);
+  else openAlphabetEditor(base, alphabet);
 }
 
 /** The value of the Alphabet select: a built-in set, an action, or the id of a shared alphabet. */
@@ -76,15 +88,20 @@ function sourceOfValue(value: string, letterCase: LetterCase): ItemSource {
   }
 }
 
-/** One after the other. Legacy behavior: edit/src/base/alphabets.rs:124-144 (PB-Q-tracing-16): an error stays until the form is sent. */
+/** One after the other. */
 export async function uploadPictures(dialog: AddLanguageState, files: readonly File[]): Promise<void> {
   dialog.uploading.set(true);
+  dialog.error.set(null);
   for (const file of files) {
     const uploaded = await uploadUserImage("Sticker", file, null);
     if (uploaded.ok) dialog.pictures.set([...dialog.pictures.get(), { id: uploaded.value, url: imageLibUrl("User", "Resized", uploaded.value) }]);
     else dialog.error.set(STR_ERROR_UPLOAD);
   }
   dialog.uploading.set(false);
+}
+
+export function removePicture(dialog: AddLanguageState, index: number): void {
+  dialog.pictures.set(dialog.pictures.get().toSpliced(index, 1));
 }
 
 const CASES = { upper: "Upper", lower: "Lower" } as const;
@@ -129,7 +146,7 @@ export async function addLanguage(base: Base, dialog: AddLanguageState, language
   }
   base.dialog.set(null);
   void loadAlphabets(base);
-  void loadAlphabet(base, result.value.id, (alphabet) => openAlphabetEditor(base, alphabet));
+  await drawAlphabet(base, result.value.id, STR_ERROR_NEW_ALPHABET);
 }
 
 /** At the first letter without strokes. */
@@ -146,10 +163,8 @@ export function openAlphabetEditor(base: Base, alphabet: TracingAlphabet): void 
 
 /** "Draw strokes" of the alphabet that is the source. */
 export function editCurrentAlphabet(base: Base): void {
-  const source = base.source.get();
-  if (typeof source === "object" && "SharedAlphabet" in source) {
-    void loadAlphabet(base, source.SharedAlphabet.id, (alphabet) => openAlphabetEditor(base, alphabet));
-  }
+  const id = sharedId(base.source.get());
+  if (id !== undefined) void drawAlphabet(base, id, STR_ERROR_READ_ALPHABET);
 }
 
 export function stepAlphabetGlyph(base: Base, delta: 1 | -1): void {

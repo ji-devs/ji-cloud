@@ -303,6 +303,15 @@ select cte.jig_id                                          as "jig_id: JigId",
                             coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                             coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                         ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                    when kind = 6 then
+                        coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                    when kind = 8 then
+                        coalesce(jsonb_array_length(
+                            case contents->'content'->>'mode'
+                                when 'Crossword' then contents->'content'->'crossword'->'entries'
+                                else contents->'content'->'words'
+                            end
+                        ), 0) * 2
                     when kind = 9 then
                         coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                     when kind = 10 then
@@ -542,6 +551,15 @@ select id,
                             coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                             coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                         ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                    when kind = 6 then
+                        coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                    when kind = 8 then
+                        coalesce(jsonb_array_length(
+                            case contents->'content'->>'mode'
+                                when 'Crossword' then contents->'content'->'crossword'->'entries'
+                                else contents->'content'->'words'
+                            end
+                        ), 0) * 2
                     when kind = 9 then
                         coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                     when kind = 10 then
@@ -780,6 +798,15 @@ select jig.id                                              as "jig_id: JigId",
                         coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                         coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                     ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                when kind = 6 then
+                    coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                when kind = 8 then
+                    coalesce(jsonb_array_length(
+                        case contents->'content'->>'mode'
+                            when 'Crossword' then contents->'content'->'crossword'->'entries'
+                            else contents->'content'->'words'
+                        end
+                    ), 0) * 2
                 when kind = 9 then
                     coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                 when kind = 10 then

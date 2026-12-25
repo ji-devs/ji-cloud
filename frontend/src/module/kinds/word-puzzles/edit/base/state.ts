@@ -4,6 +4,7 @@
 // Cases: actions.test.ts.
 import type {
   CrosswordLayout,
+  GridSize,
   ModuleAssist,
   ThemeId,
   Topic,
@@ -12,6 +13,7 @@ import type {
   WordPuzzlesPlaySettings,
   WordSearchLayout,
 } from "../../../../../contract/index";
+import { DEFAULT_COUNTDOWN_SECONDS } from "../../../../../lib/module-body/word-puzzles/domain";
 import { clampedQuestionsPerPlay, perPlayRange } from "../../../../../lib/assess-review";
 import { unwrapJi } from "../../../../../lib/crash";
 import { crosswordMatches, MIN_CROSSWORD_ENTRIES, wordSearchMatches } from "../../../../../lib/module-body/word-puzzles";
@@ -22,6 +24,7 @@ import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
 import { wordPuzzlesBody, type RawData, type Step } from "../../body";
+import { DEFAULT_WORD_COUNT, WORD_COUNTS } from "../../config";
 
 /** The tabs of the crossword's sidebar. */
 export type ContentTab = "Words" | "Clues";
@@ -31,8 +34,8 @@ export type Panel = "WordSound" | "WordPicture" | "ClueSound" | "CluePicture";
 
 export type SuggestState =
   | { readonly kind: "Idle" | "Error" | "RateLimited" }
-  /** Waiting for words for this topic. */
-  | { readonly kind: "Loading"; readonly topic: string }
+  /** Waiting for words for this topic. It becomes the puzzle's with the words, so a failed request changes nothing. */
+  | { readonly kind: "Loading"; readonly topic: Topic }
   | { readonly kind: "Suggested"; readonly count: number; readonly topic: string; readonly age: string };
 
 export interface Base extends BaseExt<Step>, DesignExt {
@@ -58,12 +61,22 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly crossword: Mutable<CrosswordLayout | null>;
   readonly playSettings: Mutable<WordPuzzlesPlaySettings>;
 
-  /** "Number of words" of the next suggestion. Legacy behavior: edit/src/base/state.rs:129 (PB-Q-word-puzzles-19): not saved. */
+  /** "Number of words" of the next suggestion. */
   readonly count: Mutable<number>;
+  /** The size to make the word search with, also while a wrong word keeps it from being made. */
+  readonly gridSize: Mutable<GridSize>;
+  /** The seeds of the last layouts, so that a word that is right again brings its old places back. */
+  readonly seeds: { wordSearch: number | undefined; crossword: number | undefined };
+  /** The countdown that "Count down" starts with: the last one chosen. */
+  countdownSeconds: number;
+  /** The row being typed in, with the text its layout was made for. */
+  readonly typed: Mutable<{ readonly id: string; readonly text: string } | undefined>;
   readonly tab: Mutable<ContentTab>;
   readonly selected: Mutable<number | undefined>;
   readonly panel: Mutable<Panel | undefined>;
   readonly suggest: Mutable<SuggestState>;
+  /** Counts the requests for words: only the answer to the last one is taken. */
+  suggestRun: number;
   /** The note was closed or a row edited: "Suggest more words" shows in its place. */
   readonly noteClosed: Mutable<boolean>;
   /** Whether suggestions are configured: false until the probe answers, and after a 501. Hides every suggestion control. */
@@ -75,6 +88,19 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly clueError: Mutable<string | undefined>;
   /** A change of topic, age or language that waits for the Replace prompt. */
   readonly pending: Mutable<Topic | undefined>;
+}
+
+/** Undo and redo make the editor again over the same history; what an earlier one still waits for must not be saved. */
+const openBases = new WeakMap<HistoryState<RawData>, Base>();
+export const isOpen = (base: Base): boolean => openBases.get(base.history) === base;
+
+/** The choice nearest to the words there are. */
+const countFor = (words: number): number => (words === 0 ? DEFAULT_WORD_COUNT : (WORD_COUNTS.find((count) => count >= words) ?? Math.max(...WORD_COUNTS)));
+
+/** Reactive: the words as the layouts have them, without the letters typed since. */
+export function drawnWords({ words, typed }: Base): readonly WordItem[] {
+  const row = typed.signal();
+  return row === undefined ? words.signal() : words.signal().map((word) => (word.id === row.id ? { ...word, text: row.text } : word));
 }
 
 /** What the Continue check reads. */
@@ -107,6 +133,8 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   const content = unwrapJi(args.raw.content);
   const bank = content.assess_review ?? null;
   const assessReview = bank !== null || ("jig" in asset && (asset.jig.jigData.assessReview ?? null) !== null);
+  const before = openBases.get(history);
+  const { timer } = content.play_settings;
   const base: Base = {
     history,
     step,
@@ -126,11 +154,16 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     crossword: createMutable(content.crossword),
     playSettings: createMutable(content.play_settings),
 
-    count: createMutable(8),
+    count: createMutable(before?.count.get() ?? countFor(content.words.length)),
+    gridSize: createMutable(content.word_search?.grid_size ?? before?.gridSize.get() ?? "Auto"),
+    seeds: { wordSearch: content.word_search?.seed ?? before?.seeds.wordSearch, crossword: content.crossword?.seed ?? before?.seeds.crossword },
+    countdownSeconds: typeof timer === "string" ? (before?.countdownSeconds ?? DEFAULT_COUNTDOWN_SECONDS) : timer.CountDown.seconds,
+    typed: createMutable<{ readonly id: string; readonly text: string } | undefined>(undefined),
     tab: createMutable<ContentTab>("Words"),
     selected: createMutable<number | undefined>(undefined),
     panel: createMutable<Panel | undefined>(undefined),
     suggest: createMutable<SuggestState>({ kind: "Idle" }),
+    suggestRun: 0,
     noteClosed: createMutable(content.words.length > 0),
     suggestionsAvailable: createMutable(false),
     clueLoading: createMutable<ReadonlySet<string>>(new Set()),
@@ -141,6 +174,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     allowedStepChange: () => true,
     // The tip of the content step is about typing a topic, which an Assess & Review puzzle does not have.
     hidesStepHelp: (of) => assessReview && of === "One",
+    modeLabel: () => wordPuzzlesBody.modes.label(base.mode.signal()),
     canContinueNext: () =>
       step.signal() !== "One" ||
       isReady({
@@ -163,6 +197,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     },
     getImageTagPriorities: () => null,
   };
+  openBases.set(history, base);
   return base;
 }
 

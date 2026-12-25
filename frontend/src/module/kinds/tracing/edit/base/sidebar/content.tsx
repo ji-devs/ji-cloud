@@ -20,6 +20,7 @@ import {
   STR_ADD_ANOTHER_SHAPE,
   STR_ADD_LANGUAGE,
   STR_ALPHABET,
+  STR_ALPHABET_FAILED,
   STR_CASE_LABEL,
   STR_CASE_LOWER,
   STR_CASE_UPPER,
@@ -38,14 +39,16 @@ import {
   STR_PREVIOUS,
   STR_REMOVE_SHAPE,
   STR_SHAPE_SOUND,
+  STR_SHARED_ALPHABET,
   STR_TAB_LETTERS,
   STR_TAB_NUMBERS,
   STR_TAB_SHAPES,
   STR_TAB_UPLOAD,
+  STR_TRY_AGAIN,
 } from "../../strings";
 import { addUploadItem, caseOf, isSourceRtl, removeCurrentUploadItem, selectGlyph, selectTab, setCase, setItemAudio, setItemPicture, sourceGlyphs, sourceHasCase } from "../actions";
-import { closeAlphabetEditor, editCurrentAlphabet, selectAlphabet, stepAlphabetGlyph } from "../alphabets";
-import type { AlphabetEditor, Base, ContentTab } from "../state";
+import { closeAlphabetEditor, editCurrentAlphabet, loadAlphabet, selectAlphabet, stepAlphabetGlyph } from "../alphabets";
+import { sharedId, type AlphabetEditor, type Base, type ContentTab } from "../state";
 import { clearStrokes, deleteStroke, moveStroke, selectStroke, setEditingStrokes, setLaneWidth, setToolMode } from "../strokes";
 import styles from "./content.module.css";
 import { TracingLetterGrid, type GridGlyph } from "./tracing-letter-grid";
@@ -108,6 +111,14 @@ function alphabetValue(source: ItemSource): string {
   return source.BuiltIn.set === "HebrewCursive" ? "hebrew_cursive" : "english";
 }
 
+/** The shared alphabets; the one that is chosen too when it is not in the list, such as a hidden one. */
+function sharedOptions(base: Base): { readonly value: string; readonly label: string }[] {
+  const options = base.alphabets.signal().map(({ id, name }) => ({ value: id, label: name }));
+  const chosen = sharedId(base.source.signal());
+  if (chosen === undefined || options.some(({ value }) => value === chosen)) return options;
+  return [...options, { value: chosen, label: base.alphabet.signal()?.name ?? STR_SHARED_ALPHABET }];
+}
+
 const CASES: readonly SegmentedOption<"upper" | "lower">[] = [
   { value: "upper", label: STR_CASE_UPPER },
   { value: "lower", label: STR_CASE_LOWER },
@@ -121,8 +132,7 @@ function AlphabetControls(props: PartProps): JSX.Element {
     return { has: sourceHasCase(base), value: caseOf(base.source.signal()) };
   });
   const drawing = routedMemo(() => {
-    const source = base.source.signal();
-    const id = typeof source === "object" && "SharedAlphabet" in source ? source.SharedAlphabet.id : undefined;
+    const id = sharedId(base.source.signal());
     return { canEdit: base.alphabets.signal().some((alphabet) => alphabet.id === id && alphabet.can_edit) };
   });
   return (
@@ -134,7 +144,7 @@ function AlphabetControls(props: PartProps): JSX.Element {
           { value: "english", label: STR_ENGLISH },
           { value: "hebrew_print", label: STR_HEBREW_PRINT },
           { value: "hebrew_cursive", label: STR_HEBREW_CURSIVE },
-          ...base.alphabets.signal().map(({ id, name }) => ({ value: id, label: name })),
+          ...sharedOptions(base),
           { value: "add", label: STR_ADD_LANGUAGE },
           ...(base.isAdmin ? [{ value: "manage", label: STR_MANAGE_LANGUAGES }] : []),
         ]}
@@ -173,14 +183,28 @@ function gridGlyphs(base: Base): GridGlyph[] {
   });
 }
 
-/** Legacy behavior: edit/src/base/sidebar/content.rs:203-251 (PB-Q-tracing-14): empty, without a word, when an alphabet cannot be read. */
 function Grid(props: PartProps): JSX.Element {
   const base = untrack(() => props.base);
   const rtl = routedMemo(() => {
     base.source.signal();
     return isSourceRtl(base);
   });
-  return <TracingLetterGrid glyphs={gridGlyphs(base)} rtl={emitted(rtl) ?? false} onSelect={(label) => selectGlyph(base, label)} />;
+  return (
+    <Show
+      when={base.alphabetFailed.signal()}
+      fallback={<TracingLetterGrid glyphs={gridGlyphs(base)} rtl={emitted(rtl) ?? false} onSelect={(label) => selectGlyph(base, label)} />}
+    >
+      <div role="alert">{STR_ALPHABET_FAILED}</div>
+      <ActionButton
+        kind="outline"
+        label={STR_TRY_AGAIN}
+        onClick={() => {
+          const id = sharedId(base.source.get());
+          if (id !== undefined) void loadAlphabet(base, id);
+        }}
+      />
+    </Show>
+  );
 }
 
 /** The sound of the current item, with an input of its own for each item. */
@@ -228,9 +252,8 @@ function UploadBody(props: PartProps): JSX.Element {
       },
     },
   );
-  // Legacy behavior: edit/src/base/sidebar/content.rs:306-331 (PB-Q-tracing-32): a new object, and so a new stroke tool, with each
-  // change of the items; a drag of its lane width slider ends at the first step.
-  const filled = routedMemo(() => ({ has: base.items.signal().length > 0 }));
+  // The same stroke tool while the shapes change, or a drag of its slider would end at the first step.
+  const filled = routedMemo(() => ({ has: base.items.signal().length > 0 }), { equals: (a, b) => a?.has === b?.has });
   return (
     <TracingSidebarSection>
       <TracingSidebarSection heading={STR_PICTURE}>
@@ -265,7 +288,7 @@ function StrokeToolPanel(props: PartProps & { readonly withDone?: boolean }): JS
       onSelect={(index) => selectStroke(base, index)}
       onDelete={(index) => deleteStroke(base, index)}
       onMove={(from, to) => moveStroke(base, from, to)}
-      onLaneWidth={(laneWidth) => setLaneWidth(base, laneWidth)}
+      onLaneWidth={(laneWidth, isCommit) => setLaneWidth(base, laneWidth, isCommit)}
     >
       {withDone === true ? <ActionButton kind="filled" label={STR_DONE_EDITING} onClick={() => setEditingStrokes(base, false)} /> : null}
     </TracingStrokeTool>

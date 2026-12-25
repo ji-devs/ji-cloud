@@ -8,10 +8,11 @@ import { Match, Show, Switch, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnCleanup, routedOnSettled } from "../../../../../../lib/routed";
 import { ButtonRect, type ButtonRectHandle } from "../../../../../../ui/button-rect/button-rect";
-import { WpCrosswordGrid, type WpCrosswordGridHandle } from "../../../components/wp-crossword-grid";
+import { WpCrosswordGrid } from "../../../components/wp-crossword-grid";
 import { WpWordSearchGrid, type GridLine } from "../../../components/wp-word-search-grid";
 import { keyboardRows } from "../../../../../systems/word-puzzles/alphabet";
 import { wordColor } from "../../../common/colors";
+import { loadHebrewFont } from "../../../common/hebrew-font";
 import { isRtlLanguage, isTimerOn } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { GOOD_SCORE } from "../../../common/scoring";
 import { selectionCells } from "../../../common/selection";
@@ -21,10 +22,9 @@ import { canPlay, finish, newGame, playAudio, playInstructions, wordById, type B
 import { clockSeconds, disposeGame, endAttempt, showsFinish, startClock } from "./actions";
 import { canCheck, canHint, checkAnswers, crosswordHint, pressKey, selectEntry, tapSquare } from "./crossword";
 import styles from "./game.module.css";
-import { loadHebrewFont } from "./hebrew-font";
-import type { CrosswordState, Game, ScoreInfo, WordSearchState } from "./state";
+import { isPlaying, type CrosswordState, type Game, type ScoreInfo, type WordSearchState } from "./state";
 import { clueItems, currentClue, foundLines, listItems, squares } from "./view-model";
-import { cellDown, cellMove, cellUp, wordSearchHint } from "./word-search";
+import { cellCancel, cellDown, cellMove, cellUp, wordSearchHint } from "./word-search";
 import { WpBanner } from "./wp-banner";
 import { WpCluePanel } from "./wp-clue-panel";
 import { WpKeyboard } from "./wp-keyboard";
@@ -45,8 +45,8 @@ const LIST_SHOWS = { Words: "words", Pictures: "pictures", SoundOnly: "sound", C
 /** Grids of up to 10 cells have the full cell size; larger ones keep the size of a grid of 10. */
 const cellSize = (full: number, count: number): number => Math.floor(Math.min((full * 10) / count, full));
 
-/** Reactive: the attempt is on. */
-const isOn = ({ phase }: Game): boolean => phase.signal().kind === "Playing";
+/** Reactive: the attempt is on, and the instructions are out of the way. */
+const isOn = ({ base, phase }: Game): boolean => phase.signal().kind === "Playing" && canPlay(base, base.playPhase.signal());
 
 interface PartProps<Play> {
   readonly game: Game;
@@ -65,6 +65,10 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
       if (canPlay(base, phase)) startClock(game);
     },
   );
+  /** A click on a letter, a clue or a button leaves the keyboard with the crossword. */
+  const keepFocus = (event: MouseEvent): void => {
+    if (play.kind === "Crossword" && isPlaying(game)) event.preventDefault();
+  };
   return (
     <span
       class={styles["host"]}
@@ -74,9 +78,12 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
       dir={isRtl ? "rtl" : "ltr"}
       lang={isRtl ? "he" : undefined}
       style={isRtl ? { "--wp-font": HEBREW_FONT } : {}}
+      onMouseDown={keepFocus}
     >
       <div class={styles["banner"]}>
-        <WpBanner>{base.banner}</WpBanner>
+        <Show when={base.banner !== ""}>
+          <WpBanner>{base.banner}</WpBanner>
+        </Show>
       </div>
       <div class={styles["timer"]}>
         <Show when={isTimerOn(base.settings.timer)}>
@@ -158,6 +165,7 @@ function WordSearch(props: PartProps<WordSearchState>): JSX.Element {
       onCellDown={(cell) => cellDown(game, play, cell)}
       onCellMove={(cell) => cellMove(game, play, cell)}
       onCellUp={(cell) => cellUp(game, play, cell)}
+      onCellCancel={() => cellCancel(play)}
     />
   );
 }
@@ -188,10 +196,9 @@ function Crossword(props: PartProps<CrosswordState>): JSX.Element {
   const { game, play } = untrack(() => ({ game: props.game, play: props.play }));
   const { base } = game;
   const { board } = play;
-  let grid: WpCrosswordGridHandle | undefined;
   // Play with the keyboard alone starts in the grid.
   routedOnSettled(() => {
-    setTimeout(() => grid?.focus(), GRID_FOCUS_MS);
+    setTimeout(() => play.focusGrid(), GRID_FOCUS_MS);
   });
   const shown = routedMemo(() =>
     squares(base, board, {
@@ -204,7 +211,8 @@ function Crossword(props: PartProps<CrosswordState>): JSX.Element {
   );
   return (
     <WpCrosswordGrid
-      handle={(api) => { grid = api; }}
+      handle={(api) => { play.focusGrid = api.focus; }}
+      emptyLabel={base.strings.emptySquare}
       rows={board.rows}
       cols={board.cols}
       rtl={isRtlLanguage(base.language)}
@@ -243,7 +251,10 @@ function CluePanel(props: PartProps<CrosswordState>): JSX.Element {
       hasAudio={emitted(clue)?.hasAudio ?? false}
       across={emitted(across) ?? []}
       down={emitted(down) ?? []}
-      onClue={(entry) => selectEntry(game, play, entry)}
+      onClue={(entry) => {
+        selectEntry(game, play, entry);
+        play.focusGrid();
+      }}
       onPlayClue={playClue}
       input={
         settings.crossword_input === "Keyboard" ? (
@@ -287,9 +298,15 @@ function CheckButton(props: PartProps<CrosswordState>): JSX.Element {
   );
 }
 
-function scoreHeading({ strings }: Base, { play }: Game, { score }: ScoreInfo): string {
+function scoreHeading({ strings, total }: Base, { play }: Game, { score, found }: ScoreInfo): string {
   if (score < GOOD_SCORE) return strings.niceTry;
-  return play.kind === "WordSearch" ? strings.greatJob : strings.crosswordSolved;
+  return play.kind === "Crossword" && found >= total ? strings.crosswordSolved : strings.greatJob;
+}
+
+/** A first attempt without a point is nothing to keep. */
+function bestLine({ strings }: Base, { isBest, score, best }: ScoreInfo): string {
+  if (!isBest) return `${strings.yourBestIs} ${best}%`;
+  return score > 0 ? strings.savedBest : "";
 }
 
 function scoreRows({ strings, settings, total }: Base, { play }: Game, { found, hints, seconds }: ScoreInfo): ScoreRow[] {
@@ -315,8 +332,8 @@ function ScoreCard(props: { readonly game: Game; readonly info: ScoreInfo }): JS
       stars={info.stars}
       starsLabel={strings.stars}
       rows={scoreRows(base, game, info)}
-      bestLine={info.isBest ? strings.savedBest : `${strings.yourBestIs} ${info.best}%`}
-      savedBest={info.isBest}
+      bestLine={bestLine(base, info)}
+      savedBest={info.isBest && info.score > 0}
       grid={<MiniGrid game={game} />}
       actions={
         <>
@@ -344,6 +361,7 @@ function MiniGrid(props: { readonly game: Game }): JSX.Element {
   return (
     <WpCrosswordGrid
       flat
+      emptyLabel={base.strings.emptySquare}
       rows={board.rows}
       cols={board.cols}
       rtl={isRtl}

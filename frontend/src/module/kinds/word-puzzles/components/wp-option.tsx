@@ -1,4 +1,4 @@
-// One option of a select, with its `selected` attribute as the old elements set it.
+// One option of a select that follows its value.
 //
 // Owns: the `<option ?selected=...>` of elements/src/module/word-puzzles/edit/{canvas,settings,sidebar}.ts.
 // Consumers: edit/base/main/wp-grid-size.tsx, edit/base/sidebar/wp-topic-box.tsx, edit/base/sidebar/wp-settings.tsx.
@@ -12,16 +12,12 @@ export interface WpOptionProps {
   readonly children?: JSX.Element;
 }
 
-/**
- * Legacy behavior: only a change of `selected` reaches the select (canvas.ts:165), and as the attribute, which an option the
- * user once picked no longer follows. So a choice the editor drops stays on screen (PB-Q-word-puzzles-01).
- */
 export function WpOption(props: WpOptionProps): JSX.Element {
   let option: HTMLOptionElement | undefined;
   routedEffect(
     () => props.selected,
     (isSelected) => {
-      option?.toggleAttribute("selected", isSelected);
+      if (isSelected && option !== undefined) option.selected = true;
     },
   );
   return (

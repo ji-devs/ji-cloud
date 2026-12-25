@@ -5,7 +5,8 @@
 import type { CrosswordLayout, WordItem, WordLanguage, WordPuzzlesMode } from "../../../../../../contract/index";
 import { MIN_CROSSWORD_ENTRIES } from "../../../../../../lib/module-body/word-puzzles";
 import { wordErrors } from "../../../../../../lib/module-body/word-puzzles/validation";
-import { isRtlLanguage, trimText, wordErrorMessage } from "../../../../../../lib/module-body/word-puzzles/domain";
+import { trimText, wordErrorMessage } from "../../../../../../lib/module-body/word-puzzles/domain";
+import { readingArrow } from "../../../common/arrows";
 import { STR_DONT_FIT, STR_TOO_FEW_PLACED, STR_TRY_REARRANGE, STR_WORD_DOESNT_FIT } from "../../strings";
 import type { ClueRow } from "./wp-clue-rows";
 import type { WordRow } from "./wp-word-rows";
@@ -51,7 +52,6 @@ export interface ClueRowsInput {
 
 export function clueRows(layout: CrosswordLayout | null, { words, selected, loading, language }: ClueRowsInput): ClueRow[] {
   if (layout === null) return [];
-  const acrossArrow = isRtlLanguage(language) ? "←" : "→";
   return clueOrder(layout, words).flatMap(({ index, number, across }) => {
     const word = words[index];
     if (word === undefined) return [];
@@ -59,10 +59,11 @@ export function clueRows(layout: CrosswordLayout | null, { words, selected, load
     return {
       id,
       number,
-      arrow: across ? acrossArrow : "↓",
+      arrow: readingArrow(across ? "→" : "↓", language),
       direction: across ? "Across" : "Down",
       word: text,
-      edited: clue.origin === "Teacher",
+      // A clue that is still empty is nobody's.
+      writtenBy: trimText(clue.text) === "" ? undefined : clue.origin,
       clue: clue.text,
       hasImage: clue.image !== null,
       hasAudio: clue.audio !== null,

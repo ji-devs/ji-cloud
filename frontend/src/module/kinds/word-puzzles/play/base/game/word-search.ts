@@ -5,15 +5,11 @@
 import { HINT_FLASH_MS } from "../../../config";
 import { createRng } from "../../../../../systems/word-puzzles/rng";
 import { matchWord, selectionCells, snapDirections, snapSelection, startSelection, type GridCell, type Selection } from "../../../common/selection";
-import { markHint, wordFound } from "./actions";
+import { markHint, wordsFound } from "./actions";
 import { isPlaying, type Game, type WordSearchState } from "./state";
 
 const U32_MAX = 0xffff_ffff;
 
-/**
- * Legacy behavior: entry/module/word-puzzles/play/src/base/game/word_search.rs:12-16 (PB-Q-word-puzzles-30): the grid takes a
- * selection before the play has started, with the clock at 0.
- */
 export function cellDown(game: Game, { selection }: WordSearchState, [row, col]: GridCell): void {
   if (isPlaying(game)) selection.set(startSelection(row, col));
 }
@@ -27,6 +23,9 @@ export function cellMove({ base }: Game, { selection, layout }: WordSearchState,
 
 const isSame = (a: Selection, b: Selection): boolean => a.row === b.row && a.col === b.col && a.dir === b.dir && a.length === b.length;
 
+/** The selection was given up: nothing counts as found. */
+export const cellCancel = ({ selection }: WordSearchState): void => void selection.set(undefined);
+
 /** Highlights the cells that were selected, not the stored placement: the same letters elsewhere count too. */
 export function cellUp(game: Game, play: WordSearchState, cell: GridCell): void {
   cellMove(game, play, cell);
@@ -36,7 +35,7 @@ export function cellUp(game: Game, play: WordSearchState, cell: GridCell): void 
   const id = matchWord(selection, play.layout, words, game.found.get(), language);
   if (id === undefined) return;
   play.foundCells.update((cells) => [...cells, selectionCells(selection)]);
-  wordFound(game, id);
+  wordsFound(game, [id]);
 }
 
 /** Flashes the first letter of a random word that was not found yet. */

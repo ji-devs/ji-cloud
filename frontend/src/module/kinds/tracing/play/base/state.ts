@@ -15,11 +15,11 @@ import type {
 } from "../../../../../contract/index";
 import { unwrapJi } from "../../../../../lib/crash";
 import { postToJigPlayer } from "../../../../../lib/iframe";
+import { pointsForScore } from "../../../../../lib/jig-codes";
 import { moduleAssistHasContent } from "../../../../../lib/module-body/body";
 import { validateItem } from "../../../../../lib/module-body/tracing/validation";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { setPlayPhase, type InitFromRawArgs, type InitSource, type ModulePlayPhase, type PlayBase } from "../../../../shell/play/entry/state";
-import { MAX_POINTS_PER_ITEM } from "../../../../shell/play/scoring";
 import type { RawData } from "../../body";
 import { allowsAnother, nounForSource, type ItemNoun } from "../../common/items";
 import type { CursorKind } from "../../components/cursors/cursors";
@@ -53,13 +53,11 @@ export interface Base extends PlayBase {
   readonly color: Mutable<number>;
   /** In the JIG player the activity waits for the instructions. */
   readonly initSource: InitSource;
+  /** The last item is done, and the student has not gone back to one. */
+  isFinished: boolean;
 }
 
-/**
- * Base::new.
- * Legacy behavior: play/src/base/state.rs:66-72,82 (PB-Q-tracing-23): an item that is not valid is left out without a word, and
- * a new visit starts with an empty report, whatever the student scored before.
- */
+/** Base::new. An item that is not valid is left out. A new visit starts with an empty report, which the JIG player adds to. */
 export function createBase(args: InitFromRawArgs<RawData>): Base {
   const content = unwrapJi(args.raw.content);
   const { moduleId, stableModuleId, playPhase, themeId, source: initSource } = args;
@@ -82,9 +80,11 @@ export function createBase(args: InitFromRawArgs<RawData>): Base {
     cursor: createMutable<CursorKind>("pencil"),
     color: createMutable(0),
     initSource,
+    isFinished: false,
     getModuleAssist: () => content.base.instructions,
     handleModuleAssistEnded: (type) => {
-      if (type === "Feedback") setPlayPhase(playPhase, { Ending: "Next" });
+      // A student who went back to an item meanwhile stays there.
+      if (type === "Feedback" && base.isFinished) setPlayPhase(playPhase, { Ending: "Next" });
     },
     handleNavigation: (message) => {
       const index = base.game.get()?.index;
@@ -106,7 +106,9 @@ export function createBase(args: InitFromRawArgs<RawData>): Base {
 /** Starts a new try at an item; nothing when there is no such item. */
 export function goToItem(base: Base, index: number): void {
   const item = base.items[index];
-  if (item !== undefined) base.game.set(createGame(base, index, item));
+  if (item === undefined) return;
+  base.isFinished = false;
+  base.game.set(createGame(base, index, item));
 }
 
 export function isLastItem(base: Base, index: number): boolean {
@@ -118,11 +120,6 @@ export function itemReport(base: Base, index: number): ItemReport {
   return { best: item?.best_score ?? null, tries: item?.tries ?? 0 };
 }
 
-/** The points of the JIG player for a best score. */
-function pointsFor(best: number | null): number {
-  return Math.floor(((best ?? 0) * MAX_POINTS_PER_ITEM + 50) / 100);
-}
-
 /**
  * Records a finished try, sends the report, and returns the best score before it. The report goes out after every try, so a
  * student who leaves early keeps the best score; points only when the best score brings more of them.
@@ -132,7 +129,7 @@ export function recordTry(base: Base, index: number, score: number): number | nu
   const best = Math.max(previous ?? 0, score);
   const report = base.playReport;
   report.items = report.items.map((item, i) => (i === index ? { ...item, best_score: best, tries: Math.min(tries + 1, MAX_TRIES) } : item));
-  const earned = pointsFor(best) - pointsFor(previous);
+  const earned = pointsForScore(best) - pointsForScore(previous);
   if (earned > 0) postToJigPlayer({ AddPoints: earned });
   const items = report.items.map((item) => ({ ...item, best_score: item.best_score ?? undefined }));
   postToJigPlayer({ AddCodeSessionInfo: { Tracing: { stable_module_id: report.stable_module_id, items } } });
@@ -141,6 +138,7 @@ export function recordTry(base: Base, index: number, score: number): number | nu
 
 /** The last item is done: the feedback, or the end of the activity. */
 export function finish(base: Base): void {
+  base.isFinished = true;
   if (moduleAssistHasContent(base.endFeedback)) base.feedback.set(base.endFeedback);
   else setPlayPhase(base.playPhase, { Ending: "Next" });
 }

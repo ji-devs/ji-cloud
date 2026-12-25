@@ -13,7 +13,7 @@ import { audioMixer } from "../../../../lib/audio";
 import { unwrapOkJi } from "../../../../lib/crash";
 import { postReadyToPlayer, postToJigPlayer, readIframeMessage } from "../../../../lib/iframe";
 import { isMoveKey, keyEventFromDom } from "../../../../lib/keyboard";
-import { onCapture, onWindowCapture } from "../../../../lib/listen";
+import { onCapture, onWindow, onWindowCapture } from "../../../../lib/listen";
 import { moduleAssistHasContent } from "../../../../lib/module-body/body";
 import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../lib/routed";
 import { isScreenshotUrl } from "../../../../lib/screenshot";
@@ -48,9 +48,15 @@ export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: Page
 
   // Legacy behavior: components/src/module/_common/play/entry/dom.rs:35-45 (PB-Q-shared-board-126): arrow keys go to
   // the parent window whether or not a JIG player is there, while the module loads too.
+  // An arrow key that the module itself used, as in a crossword, does not move the JIG player on.
+  const usedKeys = new Set<string>();
+  onWindow("keydown", ({ key, defaultPrevented }) => {
+    if (defaultPrevented) usedKeys.add(key);
+    else usedKeys.delete(key);
+  });
   onWindowCapture("keyup", (event) => {
     const keyEvent = keyEventFromDom(event);
-    if (isMoveKey(keyEvent.key)) postToJigPlayer({ KeyEvent: keyEvent });
+    if (!usedKeys.delete(event.key) && isMoveKey(keyEvent.key)) postToJigPlayer({ KeyEvent: keyEvent });
   });
 
   return (
@@ -135,6 +141,8 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
 
   if (jigPlayer) {
     onWindowCapture("message", (event) => {
+      // A module opened as the page itself hears its own messages.
+      if (event.source === window) return;
       const message = readIframeMessage("module-player-action", event);
       if (message === undefined) {
         logInfo(LOG_OTHER_MESSAGE);

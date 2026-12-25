@@ -6,7 +6,7 @@ import { FINISH_AFTER_SECONDS, TICK_MS, TOAST_MS, WELL_DONE_MS } from "../../../
 import { wordColor } from "../../../common/colors";
 import { score, stars } from "../../../common/scoring";
 import { nOfM } from "../../../common/strings";
-import { finish, playAudio, recordAttempt, wordById } from "../state";
+import { finish, playInTurn, recordAttempt, wordById } from "../state";
 import { checkAnswers } from "./crossword";
 import { isPlaying, type Game } from "./state";
 
@@ -39,24 +39,21 @@ export function clockSeconds({ base }: Game, elapsed: number): number {
 
 export const showsFinish = (elapsed: number): boolean => elapsed >= FINISH_AFTER_SECONDS;
 
-/**
- * A word was found, or solved in a crossword.
- * Legacy behavior: entry/module/word-puzzles/play/src/base/game/actions.rs:67-91 (PB-Q-word-puzzles-28): a check that solves
- * several words starts all their sounds at once and leaves only the last toast.
- */
-export function wordFound(game: Game, id: string): void {
-  const { base, found } = game;
-  if (found.get().includes(id)) return;
-  const color = wordColor(found.get().length);
-  const count = found.update((ids) => [...ids, id]).length;
+/** Words were found, or solved in a crossword, where a check can solve several at once: one toast, and their sounds in turn. */
+export function wordsFound(game: Game, found: readonly string[]): void {
+  const { base } = game;
+  const ids = found.filter((id) => !game.found.get().includes(id));
+  if (ids.length === 0) return;
+  const color = wordColor(game.found.get().length);
+  const count = game.found.update((before) => [...before, ...ids]).length;
   base.isFirstPlay = false;
   game.showsTip.setNeq(false);
-  const word = wordById(base, id);
-  if (word === undefined) return;
-  const audio = base.settings.play_word_sound ? word.audio : null;
-  if (audio !== null) playAudio(base, audio, id);
-  game.status.set(`${base.strings.found}: ${word.text}. ${nOfM(base.strings, count, base.total)}`);
-  game.toast.set({ word: word.text, color, playsSound: audio !== null });
+  const words = ids.flatMap((id) => wordById(base, id) ?? []);
+  const sounds = base.settings.play_word_sound ? words.flatMap(({ id, audio }) => (audio === null ? [] : { id, audio })) : [];
+  playInTurn(base, sounds);
+  const names = words.map(({ text }) => text).join(", ");
+  game.status.set(`${base.strings.found}: ${names}. ${nOfM(base.strings, count, base.total)}`);
+  game.toast.set({ word: names, color, playsSound: sounds.length > 0 });
   clearTimeout(game.toastTimer);
   game.toastTimer = setTimeout(() => game.toast.set(undefined), TOAST_MS);
   if (count >= base.total && !game.isEnding) endAttempt(game);

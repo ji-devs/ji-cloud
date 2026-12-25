@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { flatten, parsePath } from "../../../../lib/module-body/tracing/path";
 import { validateItem } from "../../../../lib/module-body/tracing/validation";
 import { GLYPH_SETS, glyphStrokes, glyphToItem } from "../../../systems/tracing/glyphs";
+import { DOT_RATIO } from "../config";
 import { sampleItems } from "../sample-items";
 import { expectedStrokes, lineLength, resample } from "./geometry";
 import { createTry, pointerDown, pointerMove, pointerUp } from "./scoring";
@@ -14,9 +15,9 @@ function flat(path: string, step: number) {
   return flatten(parsed.value, step);
 }
 
-it("only i, j and י have dots", () => {
-  const dotted = ALL.filter(({ glyph }) => expectedStrokes(glyphStrokes(glyph)).some((line) => lineLength(line) < glyph.lane_width));
-  expect(dotted.map(({ name }) => name)).toEqual(["english_lower:i", "english_lower:j", "hebrew_print:י", "hebrew_cursive:י"]);
+it("only i and j have dots", () => {
+  const dotted = ALL.filter(({ glyph }) => expectedStrokes(glyphStrokes(glyph)).some((line) => lineLength(line) < glyph.lane_width * DOT_RATIO));
+  expect(dotted.map(({ name }) => name)).toEqual(["english_lower:i", "english_lower:j"]);
 });
 
 it("replaying every glyph's own strokes scores 100, also when strict", () => {

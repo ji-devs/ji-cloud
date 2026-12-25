@@ -4,6 +4,7 @@
 // Cases: ./sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import type { Origin } from "../../../../../../contract/index";
 import { DIR_AUTO } from "../../../../../../ui/direction";
 import { hostAttrs, type HostProps } from "../../../../../../ui/host";
 import { MAX_CLUE_CHARS } from "../../../../../../lib/module-body/word-puzzles/domain";
@@ -23,7 +24,8 @@ export interface ClueRow {
   /** For a screen reader. */
   readonly direction: string;
   readonly word: string;
-  readonly edited: boolean;
+  /** Undefined: there is no text yet. */
+  readonly writtenBy: Origin | undefined;
   readonly clue: string;
   readonly hasImage: boolean;
   readonly hasAudio: boolean;
@@ -61,7 +63,7 @@ export function WpClueRows(props: WpClueRowsProps): JSX.Element {
       <ol class={styles["list"]} aria-label={STR_CLUES}>
         <For each={props.rows} keyed={({ id }) => id}>
           {(row, index) => (
-            <li class={[styles["row"], { [styles["selected"] ?? ""]: row().selected, [styles["edited"] ?? ""]: row().edited }]}>
+            <li class={[styles["row"], { [styles["selected"] ?? ""]: row().selected, [styles["edited"] ?? ""]: row().writtenBy === "Teacher" }]}>
               <div class={styles["top"]}>
                 <span class={styles["num"]} aria-label={`${row().number} ${row().direction}`}>
                   {/* Three text nodes, as in sidebar.ts:1037. */}
@@ -70,7 +72,11 @@ export function WpClueRows(props: WpClueRowsProps): JSX.Element {
                 <span class={styles["word"]} dir={DIR_AUTO}>
                   {row().word}
                 </span>
-                <span class={[styles["tag"], { [styles["edited"] ?? ""]: row().edited }]}>{row().edited ? STR_EDITED : STR_SUGGESTED}</span>
+                <Show when={row().writtenBy}>
+                  {(writtenBy) => (
+                    <span class={[styles["tag"], { [styles["edited"] ?? ""]: writtenBy() === "Teacher" }]}>{writtenBy() === "Teacher" ? STR_EDITED : STR_SUGGESTED}</span>
+                  )}
+                </Show>
                 <button
                   type="button"
                   form=""

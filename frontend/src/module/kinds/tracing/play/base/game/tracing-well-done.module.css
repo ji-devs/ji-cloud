@@ -6,6 +6,8 @@
     inset: 0;
     z-index: 10;
     display: flex;
+    flex-direction: column;
+    gap: 24rem;
     align-items: center;
     justify-content: center;
     pointer-events: none;
@@ -21,4 +23,8 @@
   font-size: 56rem;
   font-weight: 800;
   color: #1f9d55;
+}
+
+.host > button {
+  pointer-events: auto;
 }

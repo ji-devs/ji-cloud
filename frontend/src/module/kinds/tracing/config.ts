@@ -16,6 +16,8 @@ export const DIRECTION_MONOTONIC = Math.fround(0.7);
 export const LINE_WIDTH_RATIO = 0.14;
 /** Lane border width = lane width + this many units. */
 export const LANE_BORDER_EXTRA = 12;
+/** An expected stroke shorter than this share of the lane width is a dot, which a tap completes. */
+export const DOT_RATIO = 0.5;
 /** A student stroke shorter than this share of the lane width is a tap and is ignored, unless it completes a dot. */
 export const MIN_STROKE_RATIO = 0.5;
 /**
@@ -33,8 +35,9 @@ export const TWO_STARS = 70;
 export const OOPS_HIDE_MS = 1000;
 /** A rejected stroke fades out over this long; tracing-board.module.css has the same number. */
 export const REJECT_FADE_MS = 300;
-/** "Well done!" shows this long when the score card is off. */
+/** "Well done!" shows this long when the score card is off; longer when the student can try again. */
 export const WELL_DONE_MS = 1500;
+export const WELL_DONE_AGAIN_MS = 4000;
 /** Wand sparkles fade over this long; tracing-board.module.css has the same number. */
 export const SPARKLE_MS = 400;
 /** The answer of the server when an alphabet of that name exists. */
@@ -49,8 +52,9 @@ export function tolerance(laneWidth: number, strictness: Strictness): number {
   return Math.fround(Math.fround(lane / 2) + Math.fround(STRICTNESS_FACTOR[strictness] * lane));
 }
 
-/** Stars for a score: 3 at 90 or more, 2 at 70 or more, 1 below. */
-export function stars(score: number): 1 | 2 | 3 {
+/** Stars for a score: 3 at 90 or more, 2 at 70 or more, 1 below. A try that does not pass has one at most, and none for 0. */
+export function stars(score: number, passed: boolean): 0 | 1 | 2 | 3 {
+  if (!passed) return score > 0 ? 1 : 0;
   if (score >= THREE_STARS) return 3;
   return score >= TWO_STARS ? 2 : 1;
 }

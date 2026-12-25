@@ -104,11 +104,11 @@ it("a banner asks for a letter, then a button opens and closes the stroke tool",
   expect([base.editingStrokes.get(), hasComponent("TracingSelectionStrip")]).toEqual([false, true]);
 });
 
-it("the button is made anew with each change of the board", () => {
+it("the button stays while another letter is chosen", () => {
   const { base } = open({ items: [item("A"), item("B")] });
   const before = byText("Edit stroke order");
   click(byText("B"));
-  expect(byText("Edit stroke order")).not.toBe(before);
+  expect(byText("Edit stroke order")).toBe(before);
   expect(base.current.get()).toBe(1);
 });
 
@@ -122,7 +122,7 @@ it("the board takes a stroke only while the strokes are edited", () => {
   expect(base.items.get()[0]?.strokes).toHaveLength(2);
 });
 
-it("has neither strip nor button on the Upload tab and while an alphabet is drawn", () => {
+it("has neither strip nor button on an empty Upload tab and while an alphabet is drawn", () => {
   const { base } = open();
   const shown = (): boolean[] => [hasComponent("TracingSelectionStrip"), hasComponent("TracingBanner"), hasComponent("ButtonRect")];
   openAlphabetEditor(base, alphabet([glyph("Б")]));
@@ -132,6 +132,23 @@ it("has neither strip nor button on the Upload tab and while an alphabet is draw
   selectTab(base, "upload");
   flush();
   expect(shown()).toEqual([false, false, false]);
+});
+
+it("lists the uploaded shapes, to choose and order them", () => {
+  const { base, labels } = open({ source: "Upload", selection: "Pick", items: [item("Shape 1"), item("Shape 2")] });
+  expect([chips(), component("TracingSelectionStrip").querySelector('[role="radiogroup"]')]).toEqual([["Shape 1*", "Shape 2"], null]);
+  click(byText("Shape 2"));
+  expect([base.current.get(), boardLabel()]).toEqual([1, "Tracing board, Shape 2"]);
+  byText("Shape 2").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true, cancelable: true }));
+  flush();
+  expect([labels(), document.activeElement?.textContent]).toEqual([["Shape 2", "Shape 1"], "Shape 2"]);
+});
+
+it("keeps the mode checked until the question is answered", () => {
+  const { base } = open({ selection: "Pick", items: [item("A"), item("B")] });
+  click(byText("One letter"));
+  const checked = (): string | undefined => component("TracingSelectionStrip").querySelector<HTMLInputElement>("input:checked")?.value;
+  expect([checked(), base.pending.get()]).toEqual(["pick", { mode: "one", itemCount: 1 }]);
 });
 
 it("Settings names the band by the strictness, and Try it yourself opens the last step", () => {

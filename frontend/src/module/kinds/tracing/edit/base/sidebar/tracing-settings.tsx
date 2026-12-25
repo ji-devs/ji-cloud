@@ -58,10 +58,16 @@ function isSameAttempts(a: Attempts, b: Attempts): boolean {
   return a === "Unlimited" || b === "Unlimited" ? a === b : a.Limited === b.Limited;
 }
 
+/** With the limit that is set, also when it is another one. */
+function attemptChoices(attempts: Attempts): readonly Choice<Attempts>[] {
+  if (attempts === "Unlimited" || ATTEMPTS.some(({ value }) => isSameAttempts(value, attempts))) return ATTEMPTS;
+  return [...ATTEMPTS, { value: attempts, label: String(attempts.Limited) }];
+}
+
 export interface TracingSettingsProps {
   readonly settings: TracingPlaySettings;
-  /** Each time the slider moves. */
-  readonly onPassingScore: (score: number) => void;
+  /** Each time the slider moves, and with `isCommit` when it is let go. */
+  readonly onPassingScore: (score: number, isCommit: boolean) => void;
   readonly onChange: (change: Partial<TracingPlaySettings>) => void;
   /** More controls, below. */
   readonly children?: JSX.Element;
@@ -86,7 +92,8 @@ export function TracingSettings(props: TracingSettingsProps): JSX.Element {
           max="100"
           step="5"
           value={String(props.settings.passing_score)}
-          onInput={(event) => props.onPassingScore(Number(event.currentTarget.value))}
+          onInput={(event) => props.onPassingScore(Number(event.currentTarget.value), false)}
+          onChange={(event) => props.onPassingScore(Number(event.currentTarget.value), true)}
         />
       </label>
       <Segments
@@ -95,8 +102,7 @@ export function TracingSettings(props: TracingSettingsProps): JSX.Element {
         isOn={(value) => value === props.settings.strictness}
         onPick={(strictness) => props.onChange({ strictness })}
       />
-      {/* Legacy behavior: elements/src/module/tracing/edit/settings.ts:216-220 (PB-Q-tracing-18): another limit has none selected. */}
-      <Segments legend={STR_ATTEMPTS} choices={ATTEMPTS} isOn={(value) => isSameAttempts(value, props.settings.attempts)} onPick={(attempts) => props.onChange({ attempts })} />
+      <Segments legend={STR_ATTEMPTS} choices={attemptChoices(props.settings.attempts)} isOn={(value) => isSameAttempts(value, props.settings.attempts)} onPick={(attempts) => props.onChange({ attempts })} />
       <fieldset class={styles["group"]}>
         <legend class={styles["legend"]}>{STR_OUT_OF_ORDER}</legend>
         <For each={OUT_OF_ORDERS}>

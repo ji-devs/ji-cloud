@@ -424,6 +424,26 @@ describe("replay", () => {
     expect(harness.names()).toEqual(["noAuth jig.Play"]);
   });
 
+  it("of one activity counts its points only once, and joins what Tracing reports of its visits", () => {
+    const state = loadedPlayer(harness, makeJig(["Tracing", "CardQuiz"]));
+    const report = (...scores: (number | undefined)[]): ModuleToJigPlayerMessage => ({
+      AddCodeSessionInfo: { Tracing: { stable_module_id: stableId(0), items: scores.map((best_score, i) => ({ item_id: `i${i}`, best_score, tries: best_score === undefined ? 0 : 1 })) } },
+    });
+    onModuleMessage(state, START("Module"));
+    onModuleMessage(state, { AddPoints: 2 });
+    onModuleMessage(state, report(100, undefined));
+    onModuleMessage(state, START("Module"));
+    onModuleMessage(state, { AddPoints: 1 });
+    onModuleMessage(state, report(60, undefined));
+    expect(state.points.get()).toBe(2);
+    onModuleMessage(state, { AddPoints: 1 });
+    onModuleMessage(state, report(60, 50));
+    expect(state.points.get()).toBe(3);
+    expect(state.session.modules).toEqual([
+      { Tracing: { stable_module_id: stableId(0), items: [{ item_id: "i0", best_score: 100, tries: 2 }, { item_id: "i1", best_score: 50, tries: 1 }] } },
+    ]);
+  });
+
   it("of one module reloads its frame with a new video session and keeps the points", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     onModuleMessage(state, { ResetTimer: 5 });

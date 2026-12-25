@@ -23,7 +23,7 @@
   background: white;
 }
 
-.current .text {
+.box .text {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -94,9 +94,7 @@
   cursor: pointer;
 }
 
-/* Legacy behavior: elements word-puzzles/play/clue-panel.ts:38-45 (PB-Q-word-puzzles-42): the box of the current clue also styles the
-   current entry of the lists, over the rules of an entry. */
-.current {
+.box {
   display: flex;
   gap: 27rem;
   align-items: center;

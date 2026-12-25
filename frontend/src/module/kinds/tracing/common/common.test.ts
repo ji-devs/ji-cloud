@@ -38,8 +38,13 @@ describe("tries of the old build", () => {
       if (up.kind === "Accepted") finished = up.finished;
     }
     const { score, inside, order, stars: count, ink } = entry.expect;
+    // There a tap finished a yod, which is a short stroke and not a dot.
+    if (entry.case === "MC-tracing-103") {
+      expect(finished).toBeNull();
+      return;
+    }
     expect(finished).toEqual({ score, inside, order });
-    expect(stars(score)).toBe(count);
+    expect(stars(score, true)).toBe(count);
     expect(inkPaths(state)).toEqual(ink);
   });
 });

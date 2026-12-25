@@ -47,6 +47,13 @@ function input(element: HTMLInputElement | undefined, value: string): void {
   flush();
 }
 
+/** Drags a slider and lets it go. */
+function slide(element: HTMLInputElement | undefined, value: string): void {
+  input(element, value);
+  element?.dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+}
+
 it("the grid shows the current item, the others, and picks on a click", () => {
   const { labels } = open({ selection: "Pick", items: [item("A"), item("C")] });
   expect(grid().slice(0, 4)).toEqual(["A*", "B", "C*", "D"]);
@@ -93,10 +100,23 @@ it("an alphabet that the author can edit has Draw strokes, and letters without s
   const { base } = open({ source: { SharedAlphabet: { id: ALPHABET_ID, case: "Upper" } } });
   await settle();
   base.alphabet.set(alphabet([glyph("Б"), glyph("в", { strokes: [] })]));
+  base.alphabetFailed.set(false);
   flush();
   expect(grid()).toEqual(["Б", "в-"]);
   expect(all<HTMLElement>("TracingLetterGrid", "button").map(({ title }) => title)).toEqual(["Б", "Strokes not drawn yet"]);
   expect(byText("Draw strokes")).toBeDefined();
+});
+
+it("says when the letters cannot be read, and tries again", async () => {
+  const { base } = open({ source: { SharedAlphabet: { id: "00000000-0000-4000-8000-0000000000c9", case: "Upper" } } });
+  await settle();
+  flush();
+  expect([hasComponent("TracingLetterGrid"), all<HTMLSelectElement>("TracingSelect", "select")[0]?.selectedOptions[0]?.textContent]).toEqual([false, "Shared alphabet"]);
+  stubApi(() => [200, { alphabet: alphabet([glyph("Б")], { id: "00000000-0000-4000-8000-0000000000c9" }), can_edit: false }]);
+  click(byText("Try again"));
+  await settle();
+  flush();
+  expect([base.alphabetFailed.get(), grid()]).toEqual([false, ["Б"]]);
 });
 
 it("the stroke tool lists, selects, orders and deletes the strokes, and Done closes it", () => {
@@ -115,7 +135,7 @@ it("the stroke tool lists, selects, orders and deletes the strokes, and Done clo
   if (remove === undefined) throw new Error("no delete");
   click(remove);
   expect(last()?.items[0]?.strokes).toEqual([LINE]);
-  input(all<HTMLInputElement>("TracingStrokeTool", "input")[0], "200");
+  slide(all<HTMLInputElement>("TracingStrokeTool", "input")[0], "200");
   expect(last()?.items[0]?.lane_width).toBe(200);
   click(byText("Edit points"));
   expect([byText("Edit points").getAttribute("aria-pressed"), byText("Draw stroke").getAttribute("aria-pressed")]).toEqual(["true", "false"]);
@@ -125,7 +145,7 @@ it("the stroke tool lists, selects, orders and deletes the strokes, and Done clo
   expect([base.editingStrokes.get(), hasComponent("TracingLetterGrid")]).toEqual([false, true]);
 });
 
-it("Upload has a stroke tool once there is a shape, made anew with each change", () => {
+it("Upload has a stroke tool once there is a shape, which stays while the shape changes", () => {
   const { labels } = open({ source: "Upload" });
   expect([hasComponent("TracingStrokeTool"), hasComponent("ImageSearch")]).toEqual([false, true]);
   click(byText("+ Add another shape"));
@@ -133,7 +153,7 @@ it("Upload has a stroke tool once there is a shape, made anew with each change",
   const [slider] = all<HTMLInputElement>("TracingStrokeTool", "input");
   input(slider, "100");
   const [next] = all<HTMLInputElement>("TracingStrokeTool", "input");
-  expect([next === slider, next?.value]).toEqual([false, "100"]);
+  expect([next === slider, next?.value]).toEqual([true, "100"]);
   click(byText("Remove this shape"));
   expect([labels(), hasComponent("TracingStrokeTool")]).toEqual([[], false]);
 });
@@ -153,7 +173,7 @@ it("the panel of an alphabet goes from letter to letter and shows an error", () 
   expect([base.alphabetEditor.get(), hasComponent("TracingStrokeTool")]).toEqual([null, false]);
 });
 
-it("the settings are saved one by one, and another limit of tries has no radio", () => {
+it("the settings are saved one by one, and another limit of tries has a radio too", () => {
   const settings = createTestBase().base.playSettings.get();
   const { last, base, state } = open({ items: [item("A")], play_settings: { ...settings, attempts: { Limited: 2 } } }, "Three");
   flush();
@@ -162,15 +182,17 @@ it("the settings are saved one by one, and another limit of tries has no radio",
     if (control === null) throw new Error(`no control ${text}`);
     return control;
   };
-  expect([state.tabKind.get(), radio("Unlimited").checked, radio("1").checked, radio("3").checked, radio("Medium").checked]).toEqual(["play-settings", false, false, false, true]);
+  expect([state.tabKind.get(), radio("Unlimited").checked, radio("1").checked, radio("2").checked, radio("3").checked, radio("Medium").checked]).toEqual(["play-settings", false, false, true, false, true]);
   radio("Strict").click();
   radio("3").click();
   all<HTMLInputElement>("TracingSettings", 'input[type="radio"]').at(-1)?.click();
   radio("Show score to student").click();
-  input(all<HTMLInputElement>("TracingSettings", 'input[type="range"]')[0], "85");
+  slide(all<HTMLInputElement>("TracingSettings", 'input[type="range"]')[0], "85");
   expect(last()?.play_settings).toEqual({ ...settings, strictness: "Strict", attempts: { Limited: 3 }, out_of_order: "ContinueLosePoints", show_score: false, passing_score: 85 });
   expect(component("TracingSettings").textContent).toContain("85%");
   expect(base.continueNext()).toBe(true);
   flush();
-  expect([state.tabKind.get(), hasComponent("TracingSettings"), base.continueNext()]).toEqual(["instructions", false, false]);
+  expect([state.tabKind.get(), hasComponent("TracingSettings"), base.continueNext()]).toEqual(["instructions", false, true]);
+  flush();
+  expect([state.tabKind.get(), base.continueNext()]).toEqual(["feedback", false]);
 });

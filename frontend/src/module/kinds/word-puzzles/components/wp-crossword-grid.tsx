@@ -13,8 +13,10 @@ import styles from "./wp-crossword-grid.module.css";
 export interface CrosswordSquare {
   readonly letter: string;
   readonly number?: number | undefined;
-  /** In the selected word, the active square, typed wrong, or part of a solved word. */
-  readonly state?: "word" | "active" | "wrong" | "locked" | undefined;
+  /** In the selected word, the active square, or part of a solved word. */
+  readonly state?: "word" | "active" | "locked" | undefined;
+  /** Typed wrong, or filled by a hint and so not to be changed. */
+  readonly mark?: "wrong" | "hinted" | undefined;
   /** The color of the solved word. */
   readonly color?: string | undefined;
   /** What a screen reader says before the letter. */
@@ -38,13 +40,14 @@ export interface WpCrosswordGridProps {
   /** Without the card behind it, on the score card. */
   readonly flat?: boolean | undefined;
   readonly label: string;
+  /** What a screen reader says for a square without a letter. */
+  readonly emptyLabel: string;
   readonly onSquareTap?: (index: number) => void;
   readonly onKey?: (key: string) => void;
   readonly handle?: (api: WpCrosswordGridHandle) => void;
   readonly host?: HostProps;
 }
 
-const STR_EMPTY = "empty";
 /** The opacity of a solved word's color behind its letters. */
 const LOCKED_ALPHA = "47";
 const NAMED_KEYS = ["Backspace", "Delete", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
@@ -101,9 +104,9 @@ export function WpCrosswordGrid(props: WpCrosswordGridProps): JSX.Element {
                       {(square) => (
                         <span
                           role="gridcell"
-                          class={[styles["sq"], styles[square().state ?? ""]]}
+                          class={[styles["sq"], styles[square().state ?? ""], styles[square().mark ?? ""]]}
                           style={lockedStyle(square())}
-                          aria-label={`${square().label} ${square().letter === "" ? STR_EMPTY : square().letter}`}
+                          aria-label={`${square().label} ${square().letter === "" ? props.emptyLabel : square().letter}`}
                           aria-selected={square().state === "active" ? "true" : "false"}
                           onPointerDown={(event) => tap(event, index())}
                         >

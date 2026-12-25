@@ -23,11 +23,7 @@ export interface AppBase<RawData, Mode, Step, Base extends BaseExt<Step>> extend
    * back to false, so the post-preview page is left only by undo or redo, which make a new AppBase.
    */
   readonly jigIsPostPreview: Mutable<boolean>;
-  /**
-   * The mode the module was opened with, for the line under the title.
-   * Legacy behavior: shared/rust/src/domain/module/body/word_puzzles.rs:281 (PB-BH2-word-puzzles-heading): Word Puzzles
-   * can change its mode while it is open, and the line stays until the editor is opened again.
-   */
+  /** The mode the module was opened with, for the line under the title. */
   readonly mode: Mode | undefined;
 }
 

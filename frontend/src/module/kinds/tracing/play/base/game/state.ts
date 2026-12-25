@@ -55,6 +55,8 @@ export interface Game {
   oopsTimer: Timer | null;
   /** Shows where to start after a rejected stroke has faded. */
   rejectTimer: Timer | null;
+  /** Moves on after "Well done!". */
+  wellDoneTimer: Timer | null;
   audioPlayed: boolean;
   /** The best score before this try. */
   readonly bestBefore: number | null;
@@ -87,6 +89,7 @@ export function createGame(base: Base, index: number, item: TraceItem): Game {
     oops: createMutable(false),
     oopsTimer: null,
     rejectTimer: null,
+    wellDoneTimer: null,
     audioPlayed: false,
     bestBefore: itemReport(base, index).best,
     locked,

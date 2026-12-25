@@ -4,9 +4,9 @@
 // Cases: crossword.test.ts.
 import { gridLetters } from "../../../../../../lib/module-body/word-puzzles/validation";
 import { letterTiles, normalizeKey } from "../../../../../systems/word-puzzles/alphabet";
-import { entriesAt, entryAt, firstOpenCell, isBoardFull, isEntryRight, wrongCells } from "../../../../../systems/word-puzzles/crossword";
+import { entriesAt, entryAt, firstOpenCell, isBoardFull, isEntryRight, wrongCells, type Board } from "../../../../../systems/word-puzzles/crossword";
 import { wordById } from "../state";
-import { markHint, wordFound } from "./actions";
+import { markHint, wordsFound } from "./actions";
 import { isPlaying, type CrosswordState, type Game } from "./state";
 
 /** Spreads the entries' numbers over the seeds of their tiles. */
@@ -37,13 +37,13 @@ export function tapSquare(game: Game, play: CrosswordState, square: number): voi
   refreshTiles(game, play);
 }
 
-/** The letters of the selected word, shuffled, and two decoys. */
-export function refreshTiles({ base, found }: Game, { board, entry, tiles }: CrosswordState): void {
+/** The letters of the selected word, shuffled, and two decoys; the same each time the word is selected. */
+export function refreshTiles({ base }: Game, { board, entry, tiles }: CrosswordState): void {
   const at = entry.get();
   const selected = board.entries[at];
   if (selected === undefined) return;
   const letters = gridLetters(wordById(base, selected.wordId)?.text ?? "", base.language);
-  tiles.set(letterTiles(letters, base.language, (Math.imul(at + 1, TILE_SEED_MIX) ^ found.get().length) >>> 0));
+  tiles.set(letterTiles(letters, base.language, Math.imul(at + 1, TILE_SEED_MIX) >>> 0));
 }
 
 const isLocked = ({ locked }: CrosswordState, cell: number): boolean => locked.get()[cell] ?? false;
@@ -119,18 +119,21 @@ function typeLetter(game: Game, play: CrosswordState, letter: string): void {
 /** Locks and counts every entry through the square that is right now. */
 function solveEntriesAt(game: Game, play: CrosswordState, cell: number): void {
   const { across, down } = entriesAt(play.board, cell);
-  if (across !== undefined) solveIfRight(game, play, across);
-  if (down !== undefined) solveIfRight(game, play, down);
+  solveRight(game, play, [across, down].filter((entry) => entry !== undefined));
 }
 
-function solveIfRight(game: Game, play: CrosswordState, entry: number): void {
-  const { board, typed, locked } = play;
-  const solved = board.entries[entry];
-  if (solved === undefined || game.found.get().includes(solved.wordId) || !isEntryRight(board, entry, typed.get())) return;
+/** Locks and counts those of the entries that are right. */
+function solveRight(game: Game, play: CrosswordState, entries: readonly number[]): void {
+  const right = entries.filter((entry) => isEntryRight(play.board, entry, play.typed.get()));
+  const solved = right.flatMap((entry) => play.board.entries[entry] ?? []).filter(({ wordId }) => !game.found.get().includes(wordId));
+  for (const entry of solved) lock(play, entry);
+  wordsFound(game, solved.map(({ wordId }) => wordId));
+}
+
+function lock({ board, typed, locked }: CrosswordState, solved: Board["entries"][number]): void {
   locked.update((squares) => squares.map((isSquareLocked, cell) => isSquareLocked || solved.cells.includes(cell)));
   // The word as it is written, with its Hebrew final forms.
   typed.update((letters) => letters.map((letter, cell) => (solved.cells.includes(cell) ? board.solution[cell] : letter)));
-  wordFound(game, solved.wordId);
 }
 
 /** Check: the wrong letters are marked; the right words are locked and count as solved. */
@@ -138,7 +141,7 @@ export function checkAnswers(game: Game, play: CrosswordState): void {
   const { board, typed, locked, wrong } = play;
   const isSquareLocked = locked.get();
   wrong.set(wrongCells(board, typed.get()).filter((cell) => isSquareLocked[cell] !== true));
-  for (const entry of board.entries.keys()) solveIfRight(game, play, entry);
+  solveRight(game, play, [...board.entries.keys()]);
 }
 
 /** can_check: every square has a letter. */
@@ -162,6 +165,6 @@ export function crosswordHint(game: Game, play: CrosswordState): void {
   locked.update((squares) => squares.with(cell, true));
   const next = stepInEntry(play, cell, "forward");
   if (next !== undefined) play.cell.setNeq(next);
-  solveIfRight(game, play, entry);
   if (game.base.settings.check_answers === "AsTheyType") solveEntriesAt(game, play, cell);
+  else solveRight(game, play, [entry]);
 }

@@ -6,13 +6,14 @@ import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
 import type { GridSize, WordPuzzlesMode } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
-import { emitted, routedMemo } from "../../../../../../lib/routed";
+import { emitted, routedEffect, routedMemo } from "../../../../../../lib/routed";
 import { Backgrounds } from "../../../../../systems/backgrounds/backgrounds";
 import type { Step } from "../../../body";
 import { isRtlLanguage } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { autoSize, gridWords, wasEnlarged } from "../../../../../systems/word-puzzles/word-search";
 import { WpCrosswordGrid } from "../../../components/wp-crossword-grid";
 import { WpWordSearchGrid } from "../../../components/wp-word-search-grid";
+import { loadHebrewFont } from "../../../common/hebrew-font";
 import { EDIT_CW_CELL, EDIT_WS_CELL, HEBREW_FONT } from "../../../config";
 import {
   STR_AR_CAPTION,
@@ -26,7 +27,7 @@ import {
   STR_WS_CAPTION_FRESH,
 } from "../../strings";
 import { setGridSize, shuffle } from "../actions";
-import type { Base } from "../state";
+import { drawnWords, type Base } from "../state";
 import styles from "./main.module.css";
 import { allLines, answerSquares, emptyMessage, examples, type Example } from "./view-model";
 import { WpEditCanvas } from "./wp-edit-canvas";
@@ -50,6 +51,12 @@ interface CanvasProps extends MainProps {
 
 export function Main(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
+  routedEffect(
+    () => isRtlLanguage(base.topic.signal().language),
+    (isHebrew) => {
+      if (isHebrew) loadHebrewFont();
+    },
+  );
   const shown = routedMemo(
     (): { readonly step: Step; readonly mode: WordPuzzlesMode } => {
       const [step, mode, crossword, wordSearch] = [base.step.signal(), base.mode.signal(), base.crossword.signal(), base.wordSearch.signal()];
@@ -76,14 +83,14 @@ export function MainBackground(props: MainProps): JSX.Element {
   return <Backgrounds state={props.base.backgrounds} />;
 }
 
-/** Reactive: names the Hebrew font for what is drawn. Legacy behavior: edit/src/base/main/dom.rs:216 (PB-Q-word-puzzles-34): it is not loaded here. */
+/** Reactive: names the Hebrew font for what is drawn. */
 const fontOf = ({ topic }: Base): JSX.CSSProperties => (isRtlLanguage(topic.signal().language) ? { "--wp-font": HEBREW_FONT } : {});
 
 /** Reactive. */
-const listOf = ({ words, topic }: Base) => ({ words: words.signal(), language: topic.signal().language });
+const listOf = (base: Base) => ({ words: drawnWords(base), language: base.topic.signal().language });
 
-function gridSizeValue(size: GridSize | undefined): string {
-  return size === undefined || size === "Auto" ? "auto" : String(size.Fixed);
+function gridSizeValue(size: GridSize): string {
+  return size === "Auto" ? "auto" : String(size.Fixed);
 }
 
 function WordSearchCanvas(props: CanvasProps): JSX.Element {
@@ -108,9 +115,10 @@ function WordSearchCanvas(props: CanvasProps): JSX.Element {
     const layout = base.wordSearch.signal();
     return hasTools && layout !== null && wasEnlarged(layout) ? STR_ENLARGED : "";
   };
+  // The size of the grid that is shown, which can be larger than the first one tried.
   const auto = routedMemo(() => {
-    const { words, language } = listOf(base);
-    return autoSize(gridWords(words, language));
+    const [{ words, language }, layout] = [listOf(base), base.wordSearch.signal()];
+    return layout?.grid_size === "Auto" ? layout.size : autoSize(gridWords(words, language));
   });
   const grid = routedMemo(() => {
     const [layout, list, { directions }] = [base.wordSearch.signal(), listOf(base), base.playSettings.signal()];
@@ -126,7 +134,7 @@ function WordSearchCanvas(props: CanvasProps): JSX.Element {
       empty={emitted(empty) ?? ""}
       toolbarStart={
         hasTools ? (
-          <WpGridSize value={gridSizeValue(base.wordSearch.signal()?.grid_size)} auto={emitted(auto) ?? 0} onChange={(value) => setGridSize(base, FIXED_SIZES[value] ?? "Auto")} />
+          <WpGridSize value={gridSizeValue(base.gridSize.signal())} auto={emitted(auto) ?? 0} onChange={(value) => setGridSize(base, FIXED_SIZES[value] ?? "Auto")} />
         ) : undefined
       }
       toolbarEnd={
@@ -205,6 +213,7 @@ function CrosswordCanvas(props: CanvasProps): JSX.Element {
             rtl={isRtl}
             cell={Math.floor(Math.min((EDIT_CW_CELL * 10) / Math.max(rows, cols, 1), EDIT_CW_CELL))}
             label={STR_CROSSWORD_PREVIEW}
+            emptyLabel=""
             squares={squares}
           />
         )}

@@ -10,7 +10,7 @@ import type { BaseInit, BaseInitFromRawArgs } from "../../../../shell/edit/entry
 import type { RawData, Step } from "../../body";
 import { AGE_BAND_LABEL } from "../../../../../lib/module-body/word-puzzles/domain";
 import { hasQueryParam, settings as debugSettings } from "../debug";
-import { ensureLayouts, regenerate, syncDefaultInstructions } from "./actions";
+import { completeOpened, regenerate } from "./actions";
 import { Main, MainBackground } from "./main/main";
 import { Overlay } from "./overlay/overlay";
 import { WordPuzzlesSidebar } from "./sidebar/sidebar";
@@ -26,20 +26,11 @@ export function initFromRaw(args: BaseInitFromRawArgs<RawData, Step>): BaseInit<
     base.suggest.set({ kind: "Suggested", count: base.words.get().length, topic: text, age: AGE_BAND_LABEL[age] });
     base.noteClosed.set(false);
   }
-  // Undo and redo start from the history, so they add nothing to it.
-  const isNew = args.source !== "History";
-  if (base.assessReview) {
-    // The sample grid is never saved, so every base makes its own.
-    regenerate(base);
-    if (isNew) syncDefaultInstructions(base);
-  } else {
-    if (isNew) {
-      // Legacy behavior: edit/src/base/actions.rs:60-68 (PB-Q-word-puzzles-07, PB-Q-word-puzzles-15).
-      ensureLayouts(base);
-      syncDefaultInstructions(base);
-    }
-    probeSuggestions(base);
-  }
+  // The sample grid is never saved, so every base makes its own.
+  if (base.assessReview) regenerate(base);
+  completeOpened(base);
+  // Clues that come after an undo would be a new step of the history, and nothing could be redone any more.
+  if (!base.assessReview) probeSuggestions(base, args.source !== "History");
   const sidebar = createSidebarState(base);
   return {
     forceStep: isDebug ? debugSettings().step : undefined,

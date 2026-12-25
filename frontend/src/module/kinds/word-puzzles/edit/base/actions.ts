@@ -11,7 +11,7 @@ import { bankPlayForContent } from "../../common/bank-play";
 import { generateCrossword } from "../../../../systems/word-puzzles/crossword";
 import { defaultInstructions, MAX_CLUE_CHARS, newWordItem, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
 import { generateWordSearch, gridWords } from "../../../../systems/word-puzzles/word-search";
-import { modifyContent, type Base, type Panel } from "./state";
+import { modifyContent, saveContent, type Base, type Panel } from "./state";
 import { fetchMissingClues } from "./suggest";
 
 const U32_MAX = 0xffff_ffff;
@@ -19,17 +19,23 @@ const U8_MAX = 0xff;
 
 export const randomSeed = (): number => Math.floor(random.next() * U32_MAX);
 
-/** Saves the content. In an Assess & Review JIG without a layout, as each play makes its own. */
+/** Saves the content as one step of the history. */
 export function save(base: Base): void {
+  modifyContent(base.history, writeInto(base));
+}
+
+/** The content as the editor has it. In an Assess & Review JIG without a layout, as each play makes its own. */
+function writeInto(base: Base): Parameters<typeof modifyContent>[1] {
   const { assessReview } = base;
-  modifyContent(base.history, (content) => {
+  return (content) => {
+    content.base.instructions = base.instructions.get();
     content.mode = base.mode.get();
     content.topic = base.topic.get();
     content.words = [...base.words.get()];
     content.word_search = assessReview ? null : base.wordSearch.get();
     content.crossword = assessReview ? null : base.crossword.get();
     content.play_settings = base.playSettings.get();
-  });
+  };
 }
 
 /** words_fit: every word can be used in this mode, however many there are. */
@@ -41,27 +47,30 @@ function wordsFit(base: Base, mode: WordPuzzlesMode): boolean {
 
 /**
  * Makes the layouts from the words again. Each keeps its seed, but for the one that gets a new one; a layout whose words do
- * not all fit its mode is cleared. In an Assess & Review JIG this makes the sample.
- * Legacy behavior: edit/src/base/actions.rs:142-186 (PB-Q-word-puzzles-02): a cleared layout loses its seed and grid size.
+ * not all fit its mode is cleared until they do. In an Assess & Review JIG this makes the sample.
  */
 export function regenerate(base: Base, newSeedFor?: WordPuzzlesMode): void {
   if (base.assessReview) {
     regenerateSample(base);
     return;
   }
+  base.typed.set(undefined);
   const { language } = base.topic.get();
   const words = gridWords(base.words.get(), language);
   const { directions } = base.playSettings.get();
+  const { seeds } = base;
+  if (newSeedFor === "WordSearch") seeds.wordSearch = undefined;
+  if (newSeedFor === "Crossword") seeds.crossword = undefined;
 
-  const wordSearch = base.wordSearch.get();
-  const canSearch = wordsFit(base, "WordSearch");
-  const searchSeed = wordSearch === null || newSeedFor === "WordSearch" ? undefined : wordSearch.seed;
-  base.wordSearch.set(canSearch ? (generateWordSearch(words, wordSearch?.grid_size ?? "Auto", directions, language, searchSeed ?? randomSeed()) ?? null) : null);
+  if (wordsFit(base, "WordSearch")) {
+    seeds.wordSearch ??= randomSeed();
+    base.wordSearch.set(generateWordSearch(words, base.gridSize.get(), directions, language, seeds.wordSearch) ?? null);
+  } else base.wordSearch.set(null);
 
-  const crossword = base.crossword.get();
-  const canCross = wordsFit(base, "Crossword");
-  const crossSeed = crossword === null || newSeedFor === "Crossword" ? undefined : crossword.seed;
-  base.crossword.set(canCross ? generateCrossword(words, crossSeed ?? randomSeed()) : null);
+  if (wordsFit(base, "Crossword")) {
+    seeds.crossword ??= randomSeed();
+    base.crossword.set(generateCrossword(words, seeds.crossword));
+  } else base.crossword.set(null);
   fetchMissingClues(base);
 }
 
@@ -91,18 +100,26 @@ export function setPerPlay(base: Base, wanted: number): void {
   });
 }
 
-/** Makes the layouts where one is missing or does not match the words. An Assess & Review JIG saves none. */
-export function ensureLayouts(base: Base): void {
-  if (base.assessReview) return;
+/** Makes the layouts where one is missing or does not match the words; gives whether that changed one. An Assess & Review JIG saves none. */
+function ensureLayouts(base: Base): boolean {
+  if (base.assessReview) return false;
   const words = base.words.get();
   const { language } = base.topic.get();
   const [wordSearch, crossword] = [base.wordSearch.get(), base.crossword.get()];
   const isSearchStale = wordSearch === null || !wordSearchMatches(wordSearch, words, language);
   const isCrossStale = crossword === null || !crosswordMatches(crossword, words, language);
-  if ((isSearchStale && wordsFit(base, "WordSearch")) || (isCrossStale && wordsFit(base, "Crossword"))) {
-    regenerate(base);
-    save(base);
-  }
+  if (!(isSearchStale && wordsFit(base, "WordSearch")) && !(isCrossStale && wordsFit(base, "Crossword"))) return false;
+  regenerate(base);
+  // Words that fit into no grid leave everything as it was.
+  return JSON.stringify([wordSearch, crossword]) !== JSON.stringify([base.wordSearch.get(), base.crossword.get()]);
+}
+
+/** Completes a module that was opened: its layouts, and the instructions while they were never written. No step of the history. */
+export function completeOpened(base: Base): void {
+  const isChanged = ensureLayouts(base);
+  const { text } = base.instructions.get();
+  if (text === null) followDefaultInstructions(base);
+  if (isChanged || base.instructions.get().text !== text) saveContent(base.history, writeInto(base));
 }
 
 /** Shuffle grid and Rearrange: a new seed. */
@@ -112,16 +129,16 @@ export function shuffle(base: Base): void {
   save(base);
 }
 
-/** Legacy behavior: edit/src/base/actions.rs:291-303 (PB-Q-word-puzzles-01): dropped while there is no layout. */
+/** Without a layout the size waits for the words to be right. */
 export function setGridSize(base: Base, gridSize: GridSize): void {
-  const layout = base.wordSearch.get();
-  if (base.assessReview || layout === null) return;
-  base.wordSearch.set({ ...layout, grid_size: gridSize });
+  if (base.assessReview) return;
+  base.gridSize.set(gridSize);
+  if (base.wordSearch.get() === null) return;
   regenerate(base);
   save(base);
 }
 
-/** Switches the game. The words and settings stay. Several steps of the history (PB-Q-word-puzzles-16). */
+/** Switches the game. The words and settings stay. */
 export function setMode(base: Base, mode: WordPuzzlesMode): void {
   if (base.mode.get() === mode) return;
   const oldDefault = currentDefaultInstructions(base);
@@ -130,8 +147,8 @@ export function setMode(base: Base, mode: WordPuzzlesMode): void {
   base.panel.set(undefined);
   if (base.assessReview) regenerate(base);
   else ensureLayouts(base);
+  followDefaultInstructions(base, oldDefault);
   save(base);
-  syncDefaultInstructions(base, oldDefault);
   fetchMissingClues(base);
 }
 
@@ -141,11 +158,10 @@ function changeWord(base: Base, index: number, change: (word: WordItem) => WordI
   base.words.update((words) => words.map((word, at) => (at === index ? change(word) : word)));
 }
 
-/**
- * Typing in a row: shown and checked now, saved when the row is left.
- * Legacy behavior: edit/src/base/actions.rs:329-335 (PB-Q-word-puzzles-03): the stored layout is drawn with the new text.
- */
+/** Typing in a row: shown and checked now, saved when the row is left. Until then the layout shows the text it was made for. */
 export function inputWord(base: Base, index: number, text: string): void {
+  const word = base.words.get()[index];
+  if (word !== undefined && base.typed.get()?.id !== word.id) base.typed.set({ id: word.id, text: word.text });
   changeWord(base, index, (word) => ({ ...word, text }));
   base.noteClosed.setNeq(true);
 }
@@ -185,10 +201,10 @@ export function removeWord(base: Base, index: number): void {
   save(base);
 }
 
-/** Legacy behavior: edit/src/base/actions.rs:419-424 (PB-Q-word-puzzles-04): a selected row turns an open panel into the sound one. */
+/** An open panel stays, for the row that is selected now. */
 export function selectWord(base: Base, index: number, panel?: Panel): void {
   base.selected.setNeq(index);
-  if (panel !== undefined || base.panel.get() !== undefined) base.panel.setNeq(panel ?? "WordSound");
+  if (panel !== undefined) base.panel.setNeq(panel);
 }
 
 /** Changes a word and saves. */
@@ -220,37 +236,38 @@ function currentDefaultInstructions({ mode, topic }: Base): string {
 }
 
 /**
- * Keeps the instructions at the default of the topic until the teacher writes their own: they follow while they are empty or
- * the last default.
- * Legacy behavior: edit/src/base/actions.rs:487-510 (PB-Q-word-puzzles-14, PB-Q-word-puzzles-15): not while the topic is empty,
- * and instructions that the teacher deleted come back.
+ * Keeps the instructions at the default of the topic until the teacher writes their own: they follow while they were never
+ * written (null; a deleted text is "") or are the last default. They start with the first topic.
  */
-export function syncDefaultInstructions(base: Base, oldDefault?: string): void {
-  if (trimText(base.topic.get().text) === "") return;
+export function followDefaultInstructions(base: Base, oldDefault?: string): void {
   const current = base.instructions.get();
   const { text } = current;
-  const follows = text === null || trimText(text) === "" || text === oldDefault;
+  const follows = text === null ? trimText(base.topic.get().text) !== "" : text === oldDefault;
   const newDefault = currentDefaultInstructions(base);
-  if (!follows || text === newDefault) return;
-  const instructions = { ...current, text: newDefault };
-  base.instructions.set(instructions);
-  modifyContent(base.history, (content) => {
-    content.base.instructions = instructions;
-  });
+  if (follows && text !== newDefault) base.instructions.set({ ...current, text: newDefault });
+}
+
+/** Another topic, with the instructions that follow it, and in another language with new layouts. Not saved. */
+export function changeTopic(base: Base, topic: Topic): void {
+  const oldDefault = currentDefaultInstructions(base);
+  const isNewLanguage = topic.language !== base.topic.get().language;
+  base.topic.set(topic);
+  // The rows are checked against the new alphabet.
+  if (isNewLanguage) regenerate(base);
+  followDefaultInstructions(base, oldDefault);
 }
 
 export function setTopic(base: Base, topic: Topic): void {
-  const oldDefault = currentDefaultInstructions(base);
-  base.topic.set(topic);
+  changeTopic(base, topic);
   save(base);
-  syncDefaultInstructions(base, oldDefault);
 }
 
 // ---- settings ----
 
 export function updateSettings(base: Base, change: Partial<WordPuzzlesPlaySettings>): void {
   const before = base.playSettings.get().directions;
-  const { directions } = base.playSettings.update((settings) => ({ ...settings, ...change }));
+  const { directions, timer } = base.playSettings.update((settings) => ({ ...settings, ...change }));
+  if (typeof timer !== "string") base.countdownSeconds = timer.CountDown.seconds;
   const isChanged =
     directions.across !== before.across || directions.down !== before.down || directions.diagonal !== before.diagonal || directions.backwards !== before.backwards;
   if (isChanged) regenerate(base);
