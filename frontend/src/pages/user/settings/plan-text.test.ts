@@ -11,6 +11,7 @@ const PLAN: PlanInfo = {
   price: 1799,
   coupon: null,
   currentPeriodEnd: "2026-03-05T10:00:00Z",
+  isStripeCustomer: true,
 };
 const coupon = (percent?: number, to?: string): PlanInfo["coupon"] => ({
   coupon_name: "SPRING",

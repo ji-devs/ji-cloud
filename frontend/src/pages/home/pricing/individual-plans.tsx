@@ -24,12 +24,12 @@ export interface IndividualPlansProps {
 }
 
 export function IndividualPlans(props: IndividualPlansProps): JSX.Element {
-  const { config, interval } = props.state;
+  const { config, configPending, interval } = props.state;
   const wide = createMutable(isWide());
   onWindowCapture("resize", () => wide.set(isWide()));
   // Read in the href, so that another interval or the prices file changes the link and does not make a new one.
   const trial = (slot: string, plan: () => PlanPrice, promoCode: () => string): JSX.Element => (
-    <ButtonRect kind="filled" color="blue" href={trialHref("Subscribe1", plan(), promoCode())} host={{ "data-slot": slot }}>
+    <ButtonRect kind="filled" color="blue" disabled={configPending.signal()} href={trialHref("Subscribe1", plan(), promoCode())} host={{ "data-slot": slot }}>
       {wide.signal() ? STR_START_TRIAL : STR_START_TRIAL_SHORT}
     </ButtonRect>
   );

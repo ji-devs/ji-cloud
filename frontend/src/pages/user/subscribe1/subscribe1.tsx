@@ -25,6 +25,7 @@ const STR_WELCOME_BACK = "Welcome back to Jigzi!";
 const STR_RETURNING_DISCOUNT = "As a returning subscriber you still get our 20% new user intro discount.";
 const STR_REMINDER = "Get a reminder 24 hours before your trial ends.";
 const STR_PAYMENT_METHOD = "Payment method";
+const STR_NO_STRIPE = "The payment form could not be loaded. Turn off any ad blocker for this page, then reload it.";
 const STR_PROMO_CODE = "Promo code";
 const STR_ADD_LATER = "Add later";
 const STR_START_SUBSCRIPTION = "Start subscription";
@@ -60,6 +61,9 @@ export function Subscribe1Page(props: Subscribe1PageProps): JSX.Element {
           <h2 class={styles["heading"]}>{STR_PAYMENT_METHOD}</h2>
           <Show when={state.clientSecret.signal()} keyed>
             {(secret) => <div data-testid="subscribe1.paymentForm" ref={(element) => mountStripe(state, element, secret)} />}
+          </Show>
+          <Show when={state.isStripeBlocked.signal()}>
+            <p class={styles["blocked"]} role="alert">{STR_NO_STRIPE}</p>
           </Show>
           <PromoCode state={state} />
           <Gap size={48} />
@@ -118,7 +122,7 @@ function Actions(props: { readonly state: Subscribe1State; readonly isReturning:
           {STR_ADD_LATER}
         </ButtonRect>
       </Show>
-      <ButtonRect kind="filled" color="red" size="large" host={{ ref: onCapture("click", () => void start()) }}>
+      <ButtonRect kind="filled" color="red" size="large" disabled={state.stripe.signal() === null} host={{ ref: onCapture("click", () => void start()) }}>
         {isReturning ? STR_START_SUBSCRIPTION : STR_START_TRIAL}
       </ButtonRect>
     </div>

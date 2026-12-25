@@ -15,7 +15,6 @@ export interface Subscribe2PageProps {
 }
 
 export function Subscribe2Page(props: Subscribe2PageProps): JSX.Element {
-  // Legacy behavior: every visit subscribes, also a reload or Back (subscribe2/dom.rs:13, PB-Q-user-account-50).
   void subscribe({ planType: props.planType, params: props.params, promo: props.promo });
   return <div data-component="Subscribe2" />;
 }

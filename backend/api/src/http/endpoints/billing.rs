@@ -119,6 +119,11 @@ async fn create_subscription(
             .await
             .map_err(|_| BillingError::InvalidSetupIntentId)?;
 
+        // Any other status means that Stripe hasn't accepted the payment method (yet).
+        if setup_intent.status != stripe::SetupIntentStatus::Succeeded {
+            return Err(BillingError::InvalidSetupIntentId);
+        }
+
         let payment_method_id = setup_intent
             .payment_method
             .ok_or(BillingError::InternalServerError(
@@ -564,10 +569,9 @@ async fn create_customer_portal_link(
         .await?
         .ok_or(error::BillingError::NotFound("Account not found".into()))?;
 
-    let customer_id = match account.stripe_customer_id {
-        Some(customer_id) => customer_id,
-        None => return Err(error::BillingError::Forbidden),
-    };
+    let customer_id = account
+        .stripe_customer_id
+        .ok_or_else(|| error::BillingError::NotFound("Stripe customer not found".into()))?;
 
     let create_session = stripe::CreateBillingPortalSession::new(customer_id.into());
 

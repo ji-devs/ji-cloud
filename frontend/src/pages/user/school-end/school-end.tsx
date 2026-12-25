@@ -3,11 +3,10 @@
 //
 // Consumers: pages/user/router.tsx. Cases: school-end.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
-import { getSchoolId } from "../../../lib/auth";
-import { unwrapJi } from "../../../lib/crash";
+import { For } from "solid-js";
+import { createBrowserAuthEnv, getSchoolId, getUserId, navigateToLogin } from "../../../lib/auth";
 import { onCapture } from "../../../lib/listen";
-import { emitted, routedMemo } from "../../../lib/routed";
+import { routedOnSettled } from "../../../lib/routed";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FileInput } from "../../../ui/file-input/file-input";
 import { InputSelect } from "../../../ui/input-select/input-select";
@@ -15,9 +14,9 @@ import { InputSelectOption } from "../../../ui/input-select-option/input-select-
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { AuthPage } from "../auth-page";
 import { Gap } from "../gap";
-import { goToWelcome, save } from "./actions";
+import { goToWelcome, loadSchool, save } from "./actions";
 import styles from "./school-end.module.css";
-import { createSchoolEndState, stringToOption, type SchoolEndState } from "./state";
+import { createSchoolEndState, shownOrganizationType, shownText, stringToOption, type SchoolEndState } from "./state";
 
 const STR_TITLE = "Jigzi School page setup";
 const STR_PUBLIC = "This info will be public on your page in the Jigzi Community";
@@ -31,18 +30,20 @@ const STR_SKIP = "Skip this step";
 const STR_DONE = "Done";
 const STR_ORGANIZATION_TYPES = ["Jewish day school", "Supplementary school", "Synagogue", "Organization", "Community center", "Youth group", "Other"] as const;
 
-/** Legacy behavior: a user without a school is a crash (school_end/state.rs:19, PB-Q-user-account-37). */
+/** Without a school there is nothing to set up. */
 export function SchoolEndPage(): JSX.Element {
-  const state = routedMemo(() => createSchoolEndState(unwrapJi(getSchoolId())));
-  return (
-    <Show when={emitted(state)} keyed>
-      {(ready) => <SchoolEnd state={ready} />}
-    </Show>
-  );
+  const schoolId = getSchoolId();
+  if (schoolId !== null) return <SchoolEnd state={createSchoolEndState(schoolId)} />;
+  routedOnSettled(() => {
+    if (getUserId() === null) navigateToLogin(createBrowserAuthEnv());
+    else goToWelcome();
+  });
+  return null;
 }
 
 function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
   const { state } = props;
+  routedOnSettled(() => loadSchool(state));
   return (
     <div data-component="SchoolEnd">
       <AuthPage img="entry/user/side/main.webp">
@@ -52,7 +53,7 @@ function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
           <h4 class={styles["subtitle"]}>{STR_PUBLIC}</h4>
           <Gap size={24} />
           <div class={styles["inputs"]}>
-            <InputSelect label={STR_ORGANIZATION_TYPE} placeholder={STR_CHOOSE_ONE} value={state.organizationType.signal() ?? ""} host={{ "data-testid": "schoolEnd.organizationType" }}>
+            <InputSelect label={STR_ORGANIZATION_TYPE} placeholder={STR_CHOOSE_ONE} value={shownOrganizationType(state)} host={{ "data-testid": "schoolEnd.organizationType" }}>
               <For each={STR_ORGANIZATION_TYPES}>
                 {(type) => (
                   <InputSelectOption
@@ -70,7 +71,7 @@ function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
               <input
                 type="url"
                 placeholder={STR_WEBSITE_PLACEHOLDER}
-                value={state.website.signal() ?? ""}
+                value={shownText(state, "website")}
                 form=""
                 data-shadow
                 data-testid="schoolEnd.website"
@@ -80,7 +81,7 @@ function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
             <InputWrapper label={STR_DESCRIPTION}>
               <textarea
                 placeholder={STR_DESCRIPTION_PLACEHOLDER}
-                value={state.description.signal() ?? ""}
+                value={shownText(state, "description")}
                 form=""
                 data-shadow
                 data-testid="schoolEnd.description"
@@ -88,12 +89,8 @@ function SchoolEnd(props: { readonly state: SchoolEndState }): JSX.Element {
               />
             </InputWrapper>
             <div>
-              {/* Legacy behavior: a logo that was taken out again, or replaced by a file that is refused, is still
-                  uploaded (school_end/dom.rs:88-92, PB-Q-user-account-39). */}
               <FileInput
-                onChange={(file) => {
-                  if (file !== undefined) state.profileImage.setNeq(file);
-                }}
+                onChange={(file) => state.profileImage.set(file ?? null)}
                 previewImages
                 accept="image/*"
                 testId="schoolEnd.logo"

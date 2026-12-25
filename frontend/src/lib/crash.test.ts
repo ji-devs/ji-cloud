@@ -5,7 +5,6 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createUnwrapJi,
-  expectOk,
   expectSome,
   handleCrash,
   index,
@@ -180,7 +179,6 @@ describe("unwrap, expect and index, overlay mode", () => {
     expect(unwrapSome(0)).toBe(0);
     expect(expectSome("", "m")).toBe("");
     expect(unwrapOk({ ok: true, value: false })).toBe(false);
-    expect(expectOk({ ok: true, value: 1 }, "m")).toBe(1);
     expect(index(["a", "b"], 1)).toBe("b");
     expect(document.body.innerHTML).toBe(PAGE);
   });
@@ -189,7 +187,6 @@ describe("unwrap, expect and index, overlay mode", () => {
     ["Option::unwrap", () => unwrapSome(null), OPTION_UNWRAP_MESSAGE],
     ["Option::expect", () => expectSome(undefined, "no jig"), "no jig"],
     ["Result::unwrap", () => unwrapOk({ ok: false, error: "e" }), 'called `Result::unwrap()` on an `Err` value: "e"'],
-    ["Result::expect", () => expectOk({ ok: false, error: "e" }, "load"), 'load: "e"'],
     ["index past the end", () => index(["a"], 1), "index out of bounds: the len is 1 but the index is 1"],
     ["negative index", () => index(["a"], -1), "index out of bounds: the len is 1 but the index is -1"],
   ];

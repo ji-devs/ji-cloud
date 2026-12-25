@@ -66,6 +66,7 @@ export function makeAccount(subscription: Partial<Subscription> | null, payment:
   return {
     account_id: uuid(41),
     account_type: "Individual",
+    stripe_customer_id: "cus_1",
     created_at: "2026-01-01T00:00:00Z",
     ...(subscription === null ? {} : { subscription: made }),
     ...(payment === undefined ? {} : { payment_method: payment }),

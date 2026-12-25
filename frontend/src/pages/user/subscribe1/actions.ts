@@ -1,11 +1,13 @@
 // What the first subscribe step sends (frontend/apps/crates/entry/user/src/subscribe1/actions.rs).
 // Cases: subscribe1.test.tsx.
+import type { Route } from "../../../contract/index";
 import { createBrowserAuthEnv, getUserId, navigateToLogin } from "../../../lib/auth";
-import { unwrapJi } from "../../../lib/crash";
 import { pagesUrl } from "../../../lib/env";
 import { goTo, routeToString } from "../../../lib/routes";
 import { SETTINGS } from "../../../lib/settings";
+import { trim } from "../../../lib/trim";
 import { toastOnBillingErr } from "../../../ui/payment-toasts/payment-toasts";
+import { error } from "../../../ui/toasts/toasts";
 import type { Subscribe1State } from "./state";
 import { confirmSetup, createStripe } from "./stripe";
 
@@ -23,23 +25,29 @@ export function startIntent(state: Subscribe1State): void {
 
 export function mountStripe(state: Subscribe1State, element: HTMLElement, clientSecret: string): void {
   state.loader.load(async (run) => {
-    state.stripe.set(await createStripe(run, SETTINGS.remoteTarget, element, clientSecret));
+    const stripe = await createStripe(run, SETTINGS.remoteTarget, element, clientSecret);
+    if (stripe === undefined) state.isStripeBlocked.set(true);
+    else state.stripe.set(stripe);
   });
 }
 
-/**
- * Legacy behavior: the submit takes the loader that may still be setting Stripe up. A click that early cancels the
- * set-up and crashes on the missing form; nothing is sent (subscribe1/actions.rs:38-48, PB-Q-user-account-44).
- */
+/** Nothing before Stripe's form is there. */
 export function submit(state: Subscribe1State): void {
+  const stripe = state.stripe.get();
+  if (stripe === null) return;
   state.loader.load(async (run) => {
-    // Legacy behavior: the promo code goes into the URL as it was typed (utils/src/routes.rs:1028-1039, PB-Q-user-account-43).
-    const returnUrl = `${pagesUrl(SETTINGS.remoteTarget)}${routeToString({ User: { Subscribe2: [state.routePlanType, null, state.promo.get()] } })}`;
-    await confirmSetup(run, unwrapJi(state.stripe.get()), returnUrl);
+    const returnUrl = `${pagesUrl(SETTINGS.remoteTarget)}${routeToString(subscribe2Route(state))}`;
+    const refusal = await confirmSetup(run, stripe, returnUrl);
+    if (refusal !== undefined) error(refusal);
   });
+}
+
+function subscribe2Route(state: Subscribe1State): Route {
+  const promo = state.promo.get();
+  return { User: { Subscribe2: [state.routePlanType, null, promo === null ? null : trim(promo)] } };
 }
 
 /** A school can subscribe without a payment method (PB-Q-user-account-48). */
 export function addLater(state: Subscribe1State): void {
-  goTo({ User: { Subscribe2: [state.routePlanType, null, state.promo.get()] } });
+  goTo(subscribe2Route(state));
 }

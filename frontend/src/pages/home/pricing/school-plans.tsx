@@ -23,7 +23,7 @@ export interface SchoolPlansProps {
 }
 
 export function SchoolPlans(props: SchoolPlansProps): JSX.Element {
-  const { config, interval } = props.state;
+  const { config, configPending, interval } = props.state;
   const level = createMutable(DEFAULT_LEVEL);
   const plan = (): PlanPrice => index(SCHOOL_LEVELS, level.signal())[interval.signal()];
   return (
@@ -39,7 +39,13 @@ export function SchoolPlans(props: SchoolPlansProps): JSX.Element {
             interval={INTERVAL_NAME[interval.signal()]}
             onSelect={(at) => level.set(at)}
             startButton={
-              <ButtonRect kind="filled" color="blue" href={trialHref("SchoolStart", plan(), config.signal().promoCodeSchool)} host={{ "data-slot": "start-button" }}>
+              <ButtonRect
+                kind="filled"
+                color="blue"
+                disabled={configPending.signal()}
+                href={trialHref("SchoolStart", plan(), config.signal().promoCodeSchool)}
+                host={{ "data-slot": "start-button" }}
+              >
                 {STR_START_TRIAL}
               </ButtonRect>
             }
