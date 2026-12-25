@@ -3,7 +3,8 @@
 //
 // Consumers: home, help-center. Cases: height-iframe.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { useIframeListener } from "../../lib/iframe";
+import { readIframeMessage } from "../../lib/iframe";
+import { onWindowCapture } from "../../lib/listen";
 import { createMutable } from "../../lib/mutable";
 
 const PADDING_PX = 30;
@@ -15,17 +16,11 @@ export interface HeightIframeProps {
 
 export function HeightIframe(props: HeightIframeProps): JSX.Element {
   const height = createMutable(INITIAL_HEIGHT_PX);
-  let frame: HTMLIFrameElement | undefined;
-  useIframeListener("home-iframe", () => frame, (message) => {
-    if (message.kind === "scrollHeight") height.set(message.height + PADDING_PX);
+  // Legacy behavior: a message of any window counts
+  // (frontend/apps/crates/entry/home/src/home/dom/iframe.rs:47-53, PB-Q-home-24).
+  onWindowCapture("message", (event) => {
+    const message = readIframeMessage("home-iframe", event);
+    if (message?.kind === "scrollHeight") height.set(message.height + PADDING_PX);
   });
-  return (
-    <iframe
-      ref={(element) => {
-        frame = element;
-      }}
-      style={{ width: "100%", "border-style": "none", height: `${height.signal()}px` }}
-      src={props.src}
-    />
-  );
+  return <iframe style={{ width: "100%", "border-style": "none", height: `${height.signal()}px` }} src={props.src} />;
 }
