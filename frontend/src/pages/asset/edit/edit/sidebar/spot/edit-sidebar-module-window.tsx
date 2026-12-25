@@ -18,6 +18,8 @@ export interface EditSidebarModuleWindowProps {
   readonly state?: WindowState | undefined;
   /** The kind's id string; "" for an empty spot. */
   readonly activeModuleKind?: string | undefined;
+  /** Marked as the place for a drag that is elsewhere on the panel. */
+  readonly isDropTarget?: boolean | undefined;
   readonly coverOnly?: boolean | undefined;
   readonly incomplete?: boolean | undefined;
   /** Its root carries data-slot="thumbnail". */
@@ -40,10 +42,8 @@ export function EditSidebarModuleWindow(props: EditSidebarModuleWindowProps): JS
       setDragOver(false);
       props.onDrop?.(data);
     },
-    // Legacy behavior: the drag events did not bubble, and a thumbnail was an element of its own over the window: a
-    // drag over it neither marks the window nor drops on it (frontend/apps/crates/utils/src/drag.rs:286-312,
-    // PB-Q-asset-edit-10).
-    accepts: (hit) => hit.closest('[data-slot="thumbnail"]') === null,
+    // A drop on a filled window is one on the panel.
+    accepts: () => state() === "empty",
   });
   return (
     <span
@@ -53,7 +53,7 @@ export function EditSidebarModuleWindow(props: EditSidebarModuleWindowProps): JS
       data-coveronly={props.coverOnly === true ? "" : undefined}
       data-incomplete={props.incomplete === true ? "" : undefined}
     >
-      <div class={[styles["wrapper"], dragOver() ? styles["dragOver"] : undefined]}>
+      <div class={[styles["wrapper"], dragOver() || props.isDropTarget === true ? styles["dragOver"] : undefined]}>
         <Switch>
           <Match when={state() === "empty"}>
             <p class={styles["dragHereText"]}>{props.coverOnly === true ? STR_EMPTY_COVER : STR_EMPTY}</p>

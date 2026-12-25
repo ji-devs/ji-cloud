@@ -5,7 +5,7 @@
 // Consumers: game.tsx. Cases: actions.test.ts.
 import { audioMixer, audioPathCdn, audioPathLib, audioPathNegative, audioPathPositive, type AudioPath, type PlayOutcome } from "../../../../../../../lib/audio";
 import { FLIPPED_AUDIO_EFFECT } from "../../../../../../groups/cards/play/card/card-dom";
-import { partnerOf, type Base } from "../../state";
+import { exchangePartners, partnerOf, type Base } from "../../state";
 
 /** How long two cards that do not match stay turned over (actions.rs:127). */
 export const MISMATCH_DELAY_MS = 2000;
@@ -53,7 +53,7 @@ function playUntilEnded(state: Base, path: AudioPath): Promise<PlayOutcome> {
 /** Starts in the next microtask, as a spawned future. */
 export async function evaluate(state: Base, id1: number, id2: number): Promise<void> {
   await Promise.resolve();
-  if (partnerOf(state, id1) === id2) {
+  if (partnerOf(state, id1) === id2 || exchangePartners(state, id1, id2)) {
     const foundIndex = state.foundPairs.get().length;
     const foundPairs = state.foundPairs.update((found) => [...found, [id1, id2]]);
     for (const id of [id1, id2]) state.cards.find((card) => card.id === id)?.foundIndex.set(foundIndex);

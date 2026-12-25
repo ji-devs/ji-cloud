@@ -97,6 +97,13 @@ export function movableIndex({ sidebar, spot }: SpotState): number | undefined {
   return index > 0 && index < movableEnd(spots) ? index : undefined;
 }
 
+/** The empty spot for something dropped beside the windows: the first spot is for the cover only. */
+export function emptySpotFor(spots: readonly SidebarSpot[], isCover: boolean): SidebarSpot | undefined {
+  const cover = spots[0];
+  if (isCover && cover !== undefined && cover.item === null) return cover;
+  return spots.slice(1).find(({ item }) => item === null);
+}
+
 /** The number of spots without the empty one at the end. */
 export function movableEnd(spots: readonly SidebarSpot[]): number {
   const last = spots.at(-1);
