@@ -10,6 +10,7 @@ import { hostAttrs } from "../../../ui/host";
 import { InputPassword } from "../../../ui/input-password/input-password";
 import { TitleJi } from "../../../ui/title-ji/title-ji";
 import { AuthPage } from "../auth-page";
+import { onEnter } from "../on-enter";
 import { PasswordStrength, STR_STRENGTH } from "../password-strength";
 import { STR_PASSWORD_CREATE_LABEL, STR_PASSWORD_PLACEHOLDER, STR_SUBMIT } from "../strings";
 import styles from "./reset-password.module.css";
@@ -26,9 +27,7 @@ export function PasswordResetPage(props: { /** Read once. */ readonly token: str
       <AuthPage img="entry/user/side/main.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>
-          {/* Legacy behavior: Enter in the field does nothing, because it has no form owner. The box is a <div>: a <form>
-              would own it here (reset.ts:55-61, PB-Q-user-auth-06). */}
-          <div>
+          <div ref={onEnter(() => changePassword(state))}>
             <div class={styles["passwordWrapper"]}>
               <PasswordStrength strength={state.password.strength()} />
               <InputPassword

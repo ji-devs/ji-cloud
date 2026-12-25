@@ -35,6 +35,7 @@ export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: L
       </Show>
       <WindowLoaderBlock visible={state.loader.isLoading()} />
       <UserLogin
+        onEnter={() => signinEmail(state)}
         alert={state.basicTriedOauth ? <p data-slot="alert">{STR_BASIC_TRIED_OAUTH}</p> : null}
         email={
           <InputWrapper
@@ -57,7 +58,10 @@ export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: L
             placeholder={STR_PASSWORD_PLACEHOLDER}
             hint={state.passwordError.signal() ?? undefined}
             error={state.passwordError.signal() !== null}
-            onInput={({ value }) => state.password.set(value)}
+            onInput={({ value }) => {
+              state.password.set(value);
+              state.passwordError.setNeq(null);
+            }}
             testId="login.password"
             host={{ "data-slot": "password" }}
           />

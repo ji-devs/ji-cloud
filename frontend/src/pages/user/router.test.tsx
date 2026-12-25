@@ -110,25 +110,30 @@ it("shows the email's error only after a submit, and then follows the input; not
   expect(sent).toHaveLength(0);
 });
 
-it("sends an empty password", async () => {
+it("asks for a missing password and sends nothing", async () => {
   open("/user/login");
   type(email(), "user@example.org");
   submit();
   await settle();
-  expect(sent[0]?.authorization).toBe(`Basic ${btoa("user@example.org:")}`);
+  expect(pageText()).toContain("Please enter your password");
+  expect(sent).toHaveLength(0);
+  type(password(), "x");
+  expect(pageText()).not.toContain("Please enter your password");
 });
 
-it("marks both fields after any failure; only the email's error goes away on input", async () => {
+it("marks both fields after any failure, each until it changes", async () => {
   answer = json(500, {});
   open("/user/login");
   type(email(), "user@example.org");
+  type(password(), "wrong");
   submit();
   await settle();
   const message = "Invalid email or password combination";
   expect(pageText().split(message)).toHaveLength(3);
-  type(email(), "other@example.org");
   type(password(), "x");
   expect(pageText().split(message)).toHaveLength(2);
+  type(email(), "other@example.org");
+  expect(pageText().split(message)).toHaveLength(1);
   expect(page.assigned).toEqual([]);
 });
 
@@ -136,6 +141,7 @@ it("continues an unfinished registration in place", async () => {
   answer = json(200, { register: { csrf: "token-2", needs_email_verification: true } });
   open("/user/login");
   type(email(), "user@example.org");
+  type(password(), "secret");
   submit();
   // The registration pages belong to a later slice: the router crashes there.
   await settle();
@@ -167,10 +173,14 @@ it("shows the alert only for basic_tried_oauth", () => {
   expect(email()).toBeTruthy();
 });
 
-it("has no form around the fields, so Enter submits nothing", () => {
+it("Enter in a field logs in, once while it is held down", async () => {
   open("/user/login");
-  expect(email().form).toBeNull();
-  expect(password().form).toBeNull();
+  type(email(), "user@example.org");
+  type(password(), "secret");
+  password().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  password().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, repeat: true }));
+  await settle();
+  expect(sent).toHaveLength(1);
 });
 
 it("mounts the page again on every URL change", () => {
@@ -211,6 +221,22 @@ it("sends the reset email, says so, and is empty again when reopened", async () 
   flush();
   await settle();
   expect(field().value).toBe("");
+});
+
+it("says when the reset email could not be sent, and can try again", async () => {
+  answer = json(500, {});
+  open("/user/login");
+  byText("Forgot your password?").click();
+  flush();
+  await settle();
+  type(find<HTMLInputElement>('form input[name="email"]'), "user@example.org");
+  byText("Reset password").click();
+  await settle();
+  expect(pageText()).toContain("We couldn’t send the email. Please try again in a moment.");
+  answer = () => new Response(null, { status: 204 });
+  byText("Reset password").click();
+  await settle();
+  expect(pageText()).toContain("Check your inbox");
 });
 
 it("starts an empty reset dialog when the button is pressed while one is open, also after a sent email", async () => {

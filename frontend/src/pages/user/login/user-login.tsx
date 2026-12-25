@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { OrDivider } from "../../../ui/or-divider/or-divider";
 import { AuthPage } from "../auth-page";
+import { onEnter } from "../on-enter";
 import styles from "./user-login.module.css";
 
 const STR_TITLE = "Login";
@@ -16,6 +17,8 @@ export interface UserLoginProps {
   readonly passwordForgot?: JSX.Element;
   readonly submit?: JSX.Element;
   readonly register?: JSX.Element;
+  /** Enter in a field. */
+  readonly onEnter: () => void;
   readonly host?: HostProps;
 }
 
@@ -29,9 +32,7 @@ export function UserLogin(props: UserLoginProps): JSX.Element {
         <div class={styles["insideWrapper"]}>
           {props.google}
           <OrDivider />
-          {/* Legacy behavior: Enter in a field does nothing, because the fields have no form owner. The box is a <div>:
-              a <form> would own them here (login.ts:118-124, PB-Q-user-auth-06). */}
-          <div class={styles["fields"]}>
+          <div class={styles["fields"]} ref={onEnter(() => props.onEnter())}>
             {props.email}
             <div class={styles["spacer"]} />
             {props.password}

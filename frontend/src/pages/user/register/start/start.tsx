@@ -12,6 +12,7 @@ import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
 import { OrDivider } from "../../../../ui/or-divider/or-divider";
 import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { AuthPage } from "../../auth-page";
+import { onEnter } from "../../on-enter";
 import { ButtonGoogle } from "../../button-google";
 import { PasswordStrength, STR_STRENGTH } from "../../password-strength";
 import { STR_CONTINUE, STR_EMAIL_LABEL, STR_PASSWORD_CREATE_LABEL, STR_PASSWORD_PLACEHOLDER } from "../../strings";
@@ -44,9 +45,7 @@ export function RegisterStart(props: { /** Read once. */ readonly loginBeforeReg
           <div class={styles["insideWrapper"]}>
             <ButtonGoogle label={STR_GOOGLE_LABEL} host={{ ref: onCapture("click", () => registerGoogle(state)) }} />
             <OrDivider />
-            {/* Legacy behavior: Enter in a field does nothing, because the fields have no form owner. The box is a <div>: a
-                <form> would own them here (start.ts:93-99, PB-Q-user-auth-06). */}
-            <div>
+            <div ref={onEnter(() => registerEmail(state))}>
               <InputWrapper label={STR_EMAIL_LABEL} hint={shownError(state, "email") ?? undefined} error={shownError(state, "email") !== null}>
                 <input
                   type="email"
