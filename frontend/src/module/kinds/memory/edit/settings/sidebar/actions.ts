@@ -62,8 +62,7 @@ export function setPairsToDisplay(base: Base, value: number): boolean {
   const wanted = clampPerPlay(base, value);
   const count = base.pairs.get().length;
   const isMoreThanMax = wanted > MAX_LIST_WORDS && count > MAX_LIST_WORDS;
-  // Legacy behavior: settings/sidebar/actions.rs:76-101 (PB-Q-memory-34): with fewer than two pairs the number is 2.
-  const pairs = Math.max(MIN_LIST_WORDS, Math.min(MAX_LIST_WORDS, wanted, count));
+  const pairs = Math.min(MAX_LIST_WORDS, count, Math.max(MIN_LIST_WORDS, wanted));
   showAllPairs.setNeq(false);
   pairsToDisplay.setNeq(pairs);
   pushSettings(base, (settings) => {

@@ -27,14 +27,9 @@ function endGame(state: Base): void {
 
 export function Stage(props: StageProps): JSX.Element {
   const state = untrack(() => props.state);
-  // Legacy behavior: entry/module/memory/play/src/base/state.rs:142-166 (PB-T045-001, PB-Q-memory-28): a game without
-  // cards is over as it appears: the throttle lets its first value through, and that is already the end. It happens
-  // here and not in an effect, so that it comes before the shell's first feedback message and before the play starts.
-  const isEmpty = state.cards.length === 0;
-  if (isEmpty) endGame(state);
   return (
     <span data-slot="main">
-      <Show when={!isEmpty}>
+      <Show when={state.cards.length > 0}>
         <RunningStage state={state} />
       </Show>
     </span>
