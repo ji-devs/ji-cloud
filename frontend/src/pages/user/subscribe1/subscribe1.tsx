@@ -110,7 +110,7 @@ function Actions(props: { readonly state: Subscribe1State; readonly isReturning:
   const { state, isReturning } = props;
   const start = async (): Promise<void> => {
     if (isReturning) {
-      const isConfirmed = await confirm({ title: STR_WELCOME_BACK, message: STR_CONFIRM_MESSAGE, confirmText: STR_CONFIRM, cancelText: STR_CANCEL });
+      const isConfirmed = await confirm({ title: STR_WELCOME_BACK, message: STR_CONFIRM_MESSAGE, confirmText: STR_CONFIRM, cancelText: STR_CANCEL, confirmColor: "blue" });
       if (!isConfirmed) return;
     }
     submit(state);

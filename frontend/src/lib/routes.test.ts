@@ -601,13 +601,19 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     return { anchor, child };
   }
 
-  it("link! / on_click_go_to_url!: capture phase, before a child's handler, which cannot stop it (PB-Q-classroom-31)", async () => {
+  it("link! / on_click_go_to_url!: capture phase, before a child's handler, which cannot stop it; not for a new tab or a link inside", async () => {
     const { routes } = await load("/start");
     const props = routes.linkProps(SEARCH);
     expect({ href: props.href, target: props.target }).toEqual({ href: "/home/search", target: "_top" });
     const log: string[] = [];
     const { anchor, child } = anchorWith(props, log);
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    const newTab = new MouseEvent("click", { bubbles: true, ctrlKey: true });
+    child.dispatchEvent(newTab);
+    const inner = anchor.appendChild(document.createElement("a"));
+    inner.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(routes.routerUrl()).toBe(`${window.location.origin}/start`);
+    log.length = 0;
     child.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
     expect(log).toEqual(["child:/home/search"]);

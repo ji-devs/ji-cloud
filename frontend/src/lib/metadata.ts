@@ -4,12 +4,14 @@
 // Cases: metadata.test.ts.
 import type { Affiliation, AgeRange, Category, CategoryId, ImageStyle, ImageTag, MetadataResponse, ResourceType } from "../contract/index";
 import { createAsyncLoader, type LoaderTask } from "./async-loader";
-import { unwrapOkJi } from "./crash";
 
 interface Metadata {
   readonly meta: MetadataResponse;
   readonly categoryLabelLookup: ReadonlyMap<CategoryId, string>;
 }
+
+const FIRST_RETRY_MS = 2_000;
+const LAST_RETRY_MS = 30_000;
 
 let loading: Promise<Metadata> | undefined;
 
@@ -20,25 +22,29 @@ function addCategoryLabels(categories: readonly Category[], lookup: Map<Category
   }
 }
 
-async function load(...[run, client]: Parameters<LoaderTask>): Promise<Metadata> {
-  // join!: both requests go out together, and either failure crashes the loading task alone. The answer to the other
-  // request then wakes the crashed task, which panics once more (lib/async-loader).
+async function load(...[run, client]: Parameters<LoaderTask>): Promise<Metadata | undefined> {
   const [meta, category] = await Promise.all([
-    run(client.noAuth("meta.Get", {})).then(unwrapOkJi),
-    run(client.noAuth("category.Get", {}, { ids: "", scope: "Descendants" })).then(unwrapOkJi),
+    run(client.noAuth("meta.Get", {})),
+    run(client.noAuth("category.Get", {}, { ids: "", scope: "Descendants" })),
   ]);
+  if (!meta.ok || !category.ok) return undefined;
   const categoryLabelLookup = new Map<CategoryId, string>();
-  addCategoryLabels(category.categories, categoryLabelLookup);
-  return { meta, categoryLabelLookup };
+  addCategoryLabels(category.value.categories, categoryLabelLookup);
+  return { meta: meta.value, categoryLabelLookup };
 }
 
-/** get_metadata: every caller shares the one load. */
-// Legacy behavior: after a failed load nobody who asked, or asks later, ever gets an answer, and nothing is asked
-// again (frontend/apps/crates/utils/src/metadata.rs:70-108, PB-Q-_shared-chrome-16).
+/** Every caller shares the one load, which asks again after a failure until it has the lists. */
 function getMetadata(): Promise<Metadata> {
   loading ??= new Promise((resolve) => {
-    // spawn_local: one task, which nothing replaces or cancels.
-    createAsyncLoader().load(async (...task) => resolve(await load(...task)));
+    const loader = createAsyncLoader();
+    const attempt = (wait: number): void => {
+      loader.load(async (...task) => {
+        const metadata = await load(...task);
+        if (metadata !== undefined) return resolve(metadata);
+        setTimeout(() => attempt(Math.min(wait * 2, LAST_RETRY_MS)), wait);
+      });
+    };
+    attempt(FIRST_RETRY_MS);
   });
   return loading;
 }

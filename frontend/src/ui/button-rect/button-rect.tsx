@@ -9,8 +9,8 @@ import { onCapture } from "../../lib/listen";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./button-rect.module.css";
 
-/** "black" has no rule: the page header passes it and the text takes the inherited color (PB-Q-_shared-chrome-68). */
-export type ButtonRectColor = "red" | "blue" | "green" | "grey" | "white" | "black";
+/** "inherit" is the color of the text around the button. */
+export type ButtonRectColor = "red" | "blue" | "green" | "grey" | "white" | "inherit";
 export type ButtonRectKind = "filled" | "text" | "outline";
 /**
  * "small" and "medium" have no rule: the text keeps the size around it, and the button gets no height, padding or rounded

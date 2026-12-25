@@ -6,7 +6,6 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { ImageId } from "../../contract/index";
 import { createAsyncLoader } from "../../lib/async-loader";
-import { unwrapOkJi } from "../../lib/crash";
 import { uploadUserImage } from "../../lib/image-upload";
 import { onCapture } from "../../lib/listen";
 import { createMutable, type Mutable } from "../../lib/mutable";
@@ -17,10 +16,12 @@ import { FaButton } from "../fa-button/fa-button";
 import { FileInput } from "../file-input/file-input";
 import { PopupBody } from "../popup-body/popup-body";
 import { ProfileImage } from "../profile-image/profile-image";
+import { error as toastError } from "../toasts/toasts";
 import styles from "./editable-profile-image.module.css";
 
 const STR_HEADING = "Profile picture";
 const STR_SAVE = "Save";
+const STR_FAILED = "We couldn’t upload this picture. Please try again in a moment.";
 const STR_DELETE = "Delete";
 
 export interface EditableProfileImageProps {
@@ -32,7 +33,7 @@ export interface EditableProfileImageProps {
 }
 
 export function EditableProfileImage(props: EditableProfileImageProps): JSX.Element {
-  // What the popup shows. Kept while the popup is closed, so an unsaved choice is there when it opens again.
+  // What the popup shows: the saved picture, each time it opens.
   const image = createMutable<ImageId | File | null>(null);
   const isOpen = createMutable(false);
   const loader = createAsyncLoader();
@@ -40,18 +41,28 @@ export function EditableProfileImage(props: EditableProfileImageProps): JSX.Elem
     () => ({ imageId: props.imageId }),
     ({ imageId }) => image.set(imageId),
   );
+  const open = (): void => {
+    image.set(props.imageId);
+    isOpen.set(true);
+  };
   const save = (): void => {
     // Not cancelled when the popup closes: the task holds the state.
     loader.load(async (run, client) => {
       const chosen = image.get();
-      props.onSave(chosen instanceof File ? unwrapOkJi(await run(uploadUserImage("UserProfile", chosen, null, client))) : chosen);
+      const saved = chosen instanceof File ? await run(uploadUserImage("UserProfile", chosen, null, client)) : ({ ok: true, value: chosen } as const);
+      if (!saved.ok) {
+        // A picture that is too large has had its message.
+        if (saved.error !== "TooLarge") toastError(STR_FAILED);
+        return;
+      }
+      props.onSave(saved.value);
       isOpen.set(false);
     });
   };
   return (
     <div data-component="EditableProfileImage" data-slot="profile-image">
       <ProfileImage imageId={props.imageId ?? undefined} givenName={props.givenName} familyName={props.familyName} host={{ class: styles["image"] }} />
-      <FaButton icon="fa-light fa-pen" testId="editableProfileImage.edit" host={{ class: styles["edit"], ref: onCapture("click", () => isOpen.set(true)) }} />
+      <FaButton icon="fa-light fa-pen" testId="editableProfileImage.edit" host={{ class: styles["edit"], ref: onCapture("click", open) }} />
       <Show when={isOpen.signal()}>
         <Dialog onClose={() => isOpen.set(false)}>
           <EditPopup image={image} isSaving={loader.isLoading()} onSave={save} onClose={() => isOpen.set(false)} />

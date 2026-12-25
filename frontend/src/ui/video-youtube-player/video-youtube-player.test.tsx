@@ -40,12 +40,13 @@ it("makes the player once the API has loaded, and at once afterwards", async () 
   mount(() => <VideoYoutubePlayer videoId="v" hideControls start={3} end={null} />);
   expect(document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]')).toHaveLength(1);
   expect(made).toHaveLength(0);
-  expect(console.log).toHaveBeenCalledExactlyOnceWith("TODO: captions change");
   window.YT = { Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } };
   window.onYouTubeIframeAPIReady?.();
   expect(lastMade().options).toMatchObject({ videoId: "v", playerVars: { autoplay: 0, rel: 0, controls: 0, start: 3, end: undefined } });
   mount(() => <VideoYoutubePlayer videoId="w" />);
   expect(made).toHaveLength(2);
+  expect(lastMade().player.unMute).not.toHaveBeenCalled();
+  lastMade().options.events.onReady();
   expect(lastMade().player.unMute).toHaveBeenCalledTimes(1);
   await settle();
   expect(rejections).toEqual([]);
@@ -97,15 +98,16 @@ it("a player that has left the page tells nobody what YouTube still reports, and
   expect(player.playVideo).toHaveBeenCalledTimes(1);
 });
 
-it("a player without its methods yet rejects once, skips the later steps and shows no crash overlay", async () => {
-  class UnreadyPlayer {}
-  const PlayerState = window.YT?.PlayerState ?? {};
-  Reflect.set(window, "YT", { Player: UnreadyPlayer, PlayerState });
-  const { container } = mount(() => <VideoYoutubePlayer videoId="v" loop />);
+it("a change before the player is ready waits for it", async () => {
+  const [muted, setMuted] = createSignal(false);
+  mount(() => <VideoYoutubePlayer videoId="v" muted={muted()} />);
+  const { options, player } = lastMade();
+  setMuted(true);
+  flush();
+  expect(player.mute).not.toHaveBeenCalled();
+  options.events.onReady();
+  expect(player.mute).toHaveBeenCalledTimes(1);
+  expect(player.unMute).not.toHaveBeenCalled();
   await settle();
-  expect(rejections).toEqual([expect.any(TypeError)]);
-  expect(String(rejections[0])).toContain("unMute is not a function");
-  expect(console.log).not.toHaveBeenCalled();
-  expect(document.querySelector("panic-message")).toBeNull();
-  expect(container.querySelector('[data-component="VideoYoutubePlayer"]')).not.toBeNull();
+  expect(rejections).toEqual([]);
 });

@@ -279,12 +279,12 @@ describe("status side effects and failures", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("a connection failure is Connection with status 0 with auth, credentials or a password, and a crash without them (PB-AUD-012)", async () => {
+  it("a connection failure is Connection with status 0", async () => {
     const offline = () => Promise.reject(new TypeError("Failed to fetch"));
     expect(await setup(offline).client.withAuthStatus("jig.Publish", { jig_id: JIG })).toEqual({ result: { ok: false, error: { kind: "Connection" } }, status: 0 });
     expect(await setup(offline).client.noAuthWithCredentialsStatus("session.Create", {})).toEqual({ result: { ok: false, error: { kind: "Connection" } }, status: 0 });
     expect(await setup(offline).client.noAuthWithCredentials("session.Create", {})).toEqual({ ok: false, error: { kind: "Connection" } });
-    await expect(setup(offline).client.noAuth("jig.Browse", {})).rejects.toBeInstanceOf(Crash);
+    expect(await setup(offline).client.noAuth("jig.Browse", {})).toEqual({ ok: false, error: { kind: "Connection" } });
     expect(await setup(offline).client.withBasicToken("a", "b", "session.Create", {})).toEqual({ ok: false, error: { kind: "Connection" } });
   });
 
@@ -315,8 +315,8 @@ describe("a request that cannot be built takes the old error route (awsm_web ret
     expect(sent).toHaveLength(0);
   });
 
-  it("no auth: unwrap_ji (a crash), as for a network failure", async () => {
-    await expect(setup(() => text(200, ""), malformed).client.noAuth("jig.Browse", {})).rejects.toBeInstanceOf(Crash);
+  it("no auth: the same Connection error", async () => {
+    expect(await setup(() => text(200, ""), malformed).client.noAuth("jig.Browse", {})).toEqual({ ok: false, error: { kind: "Connection" } });
   });
 
   it("a body JSON cannot write is the same Connection error", async () => {

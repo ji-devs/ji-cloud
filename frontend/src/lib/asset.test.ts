@@ -71,9 +71,9 @@ describe("publishedAtString", () => {
     expect(publishedAtString(ago(ms), true)).toBe(short);
   });
 
-  it("a time in the future wraps around", () => {
+  it("a time in the future is now", () => {
     // (2^64 - 1000) / YEAR_MS = 584942417, which fits u32.
-    expect(publishedAtString(ago(-1000), false)).toBe("584942417 years ago");
+    expect(publishedAtString(ago(-1000), false)).toBe("0 hours ago");
   });
 });
 

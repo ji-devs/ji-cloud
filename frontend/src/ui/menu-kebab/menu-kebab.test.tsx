@@ -48,12 +48,14 @@ it("opens on its button, stays open on a line and closes outside", () => {
   expect([isOpen(), onClose.mock.calls.length]).toEqual([false, 1]);
 });
 
-it("reopens when its button is pressed while open (PB-Q-_shared-chrome-69)", () => {
+it("closes when its button is pressed while open", () => {
   const events: string[] = [];
   mount(() => <MenuKebab testId="kebab" onOpen={() => events.push("open")} onClose={() => events.push("close")} />);
   press('[data-testid="kebab"]');
   press('[data-testid="kebab"]');
-  expect(events).toEqual(["open", "close", "open"]);
+  expect(events).toEqual(["open", "close"]);
+  expect(isOpen()).toBe(false);
+  press('[data-testid="kebab"]');
   expect(isOpen()).toBe(true);
 });
 

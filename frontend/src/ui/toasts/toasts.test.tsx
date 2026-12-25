@@ -57,3 +57,12 @@ it("names each toast and its kind for the browser suite", () => {
   const hooks = [...document.querySelectorAll<HTMLElement>('[data-testid="toast.item"]')].map((toast) => [toast.dataset["kind"], toast.textContent.trim()]);
   expect(hooks).toEqual([["success", "a"], ["notice", "b"]]);
 });
+
+it("shows a toast also after the content of the body was replaced", () => {
+  success("a");
+  flush();
+  document.body.innerHTML = "";
+  error("b");
+  flush();
+  expect(shown()).toContain("b");
+});

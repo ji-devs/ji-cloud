@@ -5,7 +5,7 @@
 import type { JSX } from "@solidjs/web";
 import { createUniqueId } from "solid-js";
 import { unwrapJi } from "../../lib/crash";
-import { routedEffect, routedOnCleanup } from "../../lib/routed";
+import { routedEffect, routedOnCleanup, routedOnSettled } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./video-youtube-player.module.css";
 import { withYoutubeApi, type YoutubePlayer } from "./youtube-api";
@@ -50,7 +50,6 @@ interface Applied {
   readonly muted: boolean;
   readonly loop: boolean;
   readonly autoplay: boolean;
-  readonly captions: boolean;
 }
 
 const STATE_NAMES: readonly YoutubeStateName[] = ["unstarted", "ended", "playing", "paused", "buffering", "cued"];
@@ -70,6 +69,7 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
   // YouTube still reports from a player whose element has left the page. In the old build the listeners left with the
   // element (stickers/embed/dom.rs:92-131), so nobody outside hears those reports; its own replay and mute stay.
   let gone = false;
+  let isReady = false;
 
   const play = () => player?.playVideo();
   props.handle?.({ play, pause: () => player?.pauseVideo(), playerState: () => stateName(unwrapJi(player).getPlayerState()) });
@@ -118,7 +118,8 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
       events: {
         onStateChange: (event) => dispatch(stateName(event.data)),
         onReady: () => {
-          if (props.muted === true) player?.mute();
+          isReady = true;
+          apply(applied(), undefined);
           if (!gone) props.onReady?.();
         },
       },
@@ -130,27 +131,23 @@ export function VideoYoutubePlayer(props: VideoYoutubePlayerProps): JSX.Element 
     stopWaiting?.();
   });
 
-  // Legacy behavior: elements/src/module/video/youtube-player.ts:80-128 (PB-T070-youtube-unmute): each update runs its
-  // steps in this order on the player as it is. A player made while the API was already loaded has no methods yet, so
-  // unMute (or mute) throws and the later steps of that update do not run. The error leaves as an unhandled promise
-  // rejection, as from the element's update; thrown in the effect it would be a crash of the page (lib/crash).
-  const update = async (next: Applied, prev: Applied | undefined): Promise<void> => {
-    if (prev === undefined) stopWaiting = withYoutubeApi(init);
+  // A player has its methods from its ready event on.
+  const apply = (next: Applied, prev: Applied | undefined): void => {
     if (next.muted !== prev?.muted) {
       if (next.muted) player?.mute();
       else player?.unMute();
     }
     if (next.loop !== prev?.loop) player?.setLoop(next.loop);
     if (next.autoplay !== prev?.autoplay && next.autoplay) player?.playVideo();
-    // Legacy behavior: youtube-player.ts:106-108 (PB-Q-video-20): new captions on a mounted player are only logged.
-    if (next.captions !== prev?.captions) console.log("TODO: captions change");
   };
-  routedEffect<Applied>(
-    () => ({ muted: props.muted === true, loop: props.loop === true, autoplay: props.autoplay === true, captions: props.captions === true }),
-    (next, prev) => {
-      void update(next, prev);
-    },
-  );
+  // New captions on a mounted player change nothing: the player takes them only when it is made (PB-Q-video-20).
+  const applied = (): Applied => ({ muted: props.muted === true, loop: props.loop === true, autoplay: props.autoplay === true });
+  routedOnSettled(() => {
+    stopWaiting = withYoutubeApi(init);
+  });
+  routedEffect<Applied>(applied, (next, prev) => {
+    if (isReady) apply(next, prev);
+  });
   return (
     <span {...host}>
       <div id={id} ref={container} />

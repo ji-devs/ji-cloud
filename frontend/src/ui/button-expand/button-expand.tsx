@@ -25,7 +25,7 @@ export function ButtonExpand(props: ButtonExpandProps): JSX.Element {
   };
   return (
     <span {...root}>
-      <ImgUi path={expanded.signal() ? "core/buttons/expand-all.svg" : "core/buttons/collapse-all.svg"} host={{ onClick: toggle }} />
+      <ImgUi path={expanded.signal() ? "core/buttons/collapse-all.svg" : "core/buttons/expand-all.svg"} host={{ onClick: toggle }} />
     </span>
   );
 }

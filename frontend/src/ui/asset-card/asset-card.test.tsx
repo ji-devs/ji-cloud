@@ -90,7 +90,7 @@ it("leaves out counts of zero", () => {
 });
 
 it("counts a playlist's items as units and names a resource's type once the metadata is in", async () => {
-  expect(slot(show({ playlist: PLAYLIST }), "middle-indicator")[0]?.textContent).toBe("1 Units");
+  expect(slot(show({ playlist: PLAYLIST }), "middle-indicator")[0]?.textContent).toBe("1 Unit");
   dispose?.();
   document.body.innerHTML = "";
   const card = show({ resource: RESOURCE });

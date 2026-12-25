@@ -438,6 +438,8 @@ function stubPlaces(): void {
 
 async function pickPlace(): Promise<void> {
   type("register.location", "tel");
+  // The field waits for a pause in the typing.
+  await new Promise((resolve) => setTimeout(resolve, 270));
   await settle();
   find('[data-component="InputLocation"] li').dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   await settle();

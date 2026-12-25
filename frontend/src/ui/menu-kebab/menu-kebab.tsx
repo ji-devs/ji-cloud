@@ -1,10 +1,5 @@
 // The three-dot menu button with its lines (elements/src/core/menu/kebab.ts). Consumers: gallery cards, JIG editor
 // sidebar, cards editor.
-//
-// Legacy behavior: the button cannot close an open menu: the mousedown on it closes (the guard looks up an element id
-// that does not exist, kebab.ts:88-91) and its click opens again (PB-Q-_shared-chrome-69).
-// Legacy behavior: offsetVertical, offsetHorizontal and positioningEnabled are accepted and unused (kebab.ts:39-51,
-// PB-Q-_shared-chrome-69).
 import type { JSX } from "@solidjs/web";
 import { addWindowListener } from "../../lib/listen";
 import { routedEffect, routedMemo } from "../../lib/routed";
@@ -12,6 +7,7 @@ import { AnchoredOverlay } from "../anchored-overlay/anchored-overlay";
 import { ButtonIcon } from "../button-icon/button-icon";
 import { elementProperty } from "../element-property";
 import { hostAttrs, type HostProps } from "../host";
+import { onToggleClick } from "../toggle-click";
 import styles from "./menu-kebab.module.css";
 
 export interface MenuKebabHandle {
@@ -21,14 +17,11 @@ export interface MenuKebabHandle {
 
 export interface MenuKebabProps {
   visible?: boolean | undefined;
-  offsetVertical?: number | undefined;
-  offsetHorizontal?: number | undefined;
-  positioningEnabled?: boolean | undefined;
   /** Where the lines are when they render outside this component: a mousedown on one of them does not close. */
   customContainer?: HTMLElement | null | undefined;
   /** The button was clicked and the menu opened. */
   onOpen?: (() => void) | undefined;
-  /** The button was clicked and the menu closed, or a mousedown fell outside the lines. */
+  /** A mousedown fell outside the lines, or the button was clicked without one. */
   onClose?: (() => void) | undefined;
   /** data-testid of the anchor icon's root. */
   testId?: string | undefined;
@@ -56,10 +49,10 @@ export function MenuKebab(props: MenuKebabProps): JSX.Element {
   // A menu that is created visible has no outside listener until it is closed and opened (kebab.ts:98-108).
   routedEffect(() => isVisible(), (value) => (value ? addWindowListener("mousedown", onGlobalMouseDown, {}) : undefined), { defer: true });
 
-  const toggle = (): void => {
-    const next = !visible.get();
-    visible.setNeq(next);
-    if (next) props.onOpen?.();
+  const toggle = (open: boolean): void => {
+    if (open === visible.get()) return;
+    visible.setNeq(open);
+    if (open) props.onOpen?.();
     else props.onClose?.();
   };
 
@@ -75,7 +68,7 @@ export function MenuKebab(props: MenuKebabProps): JSX.Element {
         anchor={
           <ButtonIcon
             icon={visible.signal() ? "circle-kebab-blue" : "circle-kebab-grey"}
-            host={{ class: styles["button"], "data-slot": "anchor", "data-testid": props.testId, onClick: toggle }}
+            host={{ class: styles["button"], "data-slot": "anchor", "data-testid": props.testId, ref: onToggleClick(() => visible.get(), toggle) }}
           />
         }
         overlay={

@@ -245,14 +245,13 @@ describe("fonts", () => {
     expect(added.map((f) => f.spec.family)).toEqual(["Caveat - Medium", "Caveat - Medium"]);
   });
 
-  it("PB-T050C1-001: an unknown name throws after being queued; later names in the call are not loaded", () => {
+  it("finds a name in another case, and an unknown one stops nothing", async () => {
     const { host, added } = fakeHost();
-    const loader = createFontLoader(host);
-    expect(() => loader.loadFonts(["Shesek FM Regular", "Alef-Regular", "Caveat - Medium"])).toThrow(TypeError);
-    expect(added.map((f) => f.spec.family)).toEqual(["Shesek FM Regular"]);
-    // Queued anyway: a second call does not throw for it again.
     vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(() => loader.loadFonts(["Alef-Regular"])).not.toThrow();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await createFontLoader(host).loadFonts(["Alef-Regular", "No such font", "Caveat - Medium"]);
+    expect(added.map((f) => f.spec.family)).toEqual(["Alef-Regular", "Caveat - Medium"]);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("FontFace arguments: url(...) format('...'), unicodeRange only when non-empty", () => {

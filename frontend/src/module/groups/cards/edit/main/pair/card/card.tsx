@@ -129,7 +129,7 @@ export function Card<RawData extends CardsRawData, Extra>(props: CardProps<RawDa
         </Show>
         <Show when={step === "One"}>
           <MenuKebab
-            positioningEnabled={false}
+           
             customContainer={state.menuContainer.signal()}
             visible={state.menuOpen.signal()}
             onOpen={() => state.menuOpen.setNeq(true)}

@@ -47,5 +47,9 @@ it("removes the earlier file for one that is too large and of the wrong type, an
   const { textContent } = component("FileInput");
   expect(textContent).toContain(STR_FILE_TOO_LARGE);
   expect(textContent).toContain(STR_WRONG_FILE_TYPE);
-  expect(textContent).not.toContain("Upload or drag");
+  expect(textContent).toContain("Upload or drag");
+  const field = component("InputFile");
+  expect(field.style.border).toContain("--red-alert");
+  click(field);
+  expect(component("FileInput").textContent).not.toContain(STR_FILE_TOO_LARGE);
 });

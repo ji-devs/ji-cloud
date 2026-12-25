@@ -1816,13 +1816,26 @@ const PREVENTABLE: AddEventListenerOptions = { capture: true, passive: false };
 
 /** A ref callback that adds a native click listener with `PREVENTABLE` (Solid's onClick is delegated, bubble). */
 function clickRef(handler: (event: MouseEvent) => void): (element: HTMLElement) => void {
-  return (element) => element.addEventListener("click", handler, PREVENTABLE);
+  return (element) =>
+    element.addEventListener(
+      "click",
+      (event) => {
+        if (isForThisLink(event, element)) handler(event);
+      },
+      PREVENTABLE,
+    );
+}
+
+/** Not one that opens a new tab or window, and not one on a link inside this one, such as the author's on a card. */
+function isForThisLink(event: MouseEvent, element: HTMLElement): boolean {
+  if (element instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return false;
+  const link = event.target instanceof Element ? event.target.closest("a") : null;
+  return link === null || link === element || !element.contains(link);
 }
 
 /**
  * `on_click_go_to_url!` (routes.rs:1236-1253) as a ref callback: on click, cancel the browser's navigation and go
- * to the route. Legacy behavior: no check of modifier keys, so ctrl/cmd/shift-click navigates in place too
- * (PB-Q-classroom-31).
+ * to the route.
  */
 export function onClickGoTo(route: Route): (element: HTMLElement) => void {
   return clickRef((event) => {

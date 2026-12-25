@@ -28,7 +28,7 @@ export function Step2<RawData extends CardsRawData, Extra>(props: Step2Props<Raw
       optionType="cards"
       action={
         <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => openCustomBackground(state)) }}>
-          <FaIcon icon="fa-light fa-paint-brush" />
+          <FaIcon icon="fa-light fa-paintbrush" />
           {STR_CHANGE_BACKGROUND}
         </ButtonRect>
       }

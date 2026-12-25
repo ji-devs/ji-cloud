@@ -2,10 +2,6 @@
 // (elements/src/core/inputs/primitives/select/{options-collection-mixin,option-item-mixin,base-option,
 // base-select}.ts). Consumers: BaseSelect, BaseOption.
 // Cases: input-select/input-select.test.tsx.
-//
-// Legacy behavior (all PB-Q-_shared-chrome-61, options-collection-mixin.ts:28-73): options are kept in registration
-// order and never leave the list, so replaced options stay in the keyboard order; the first arrow key marks an
-// option active without telling the select, so Enter then opens or closes the list instead of choosing.
 import { createContext } from "solid-js";
 import { type Mutable } from "../../lib/mutable";
 
@@ -21,7 +17,8 @@ export interface OptionItem {
 
 export interface OptionsContainer {
   isMultiple(): boolean;
-  register(item: OptionItem): void;
+  /** Returns what takes the option out again. */
+  register(item: OptionItem): () => void;
   optionSelected(): void;
   optionDeselected(): void;
   optionActivated(): void;
@@ -33,7 +30,8 @@ export const OptionsContext = createContext<OptionsContainer | null>(null);
 
 /** The options of a select. */
 interface OptionCollection {
-  register(item: OptionItem): void;
+  /** Returns what takes the option out again. */
+  register(item: OptionItem): () => void;
   clearActive(): void;
   up(): void;
   down(): void;
@@ -44,7 +42,13 @@ interface OptionCollection {
 function createOptionCollection(): OptionCollection {
   const items: OptionItem[] = [];
   return {
-    register: (item) => { items.push(item); },
+    register(item) {
+      items.push(item);
+      return () => {
+        if (item.active.get()) item.setInactive();
+        items.splice(items.indexOf(item), 1);
+      };
+    },
     clearActive() {
       // At most one is active.
       items.find((item) => item.active.get())?.setInactive();
@@ -56,7 +60,7 @@ function createOptionCollection(): OptionCollection {
         items[at - 1]?.setActive();
         return;
       }
-      if (items[0]?.active.get() === false) items.at(-1)?.active.setNeq(true);
+      if (items[0]?.active.get() === false) items.at(-1)?.setActive();
     },
     down() {
       for (const [at, item] of items.slice(0, -1).entries()) {
@@ -65,7 +69,7 @@ function createOptionCollection(): OptionCollection {
         items[at + 1]?.setActive();
         return;
       }
-      if (items.at(-1)?.active.get() === false) items[0]?.active.setNeq(true);
+      if (items.at(-1)?.active.get() === false) items[0]?.setActive();
     },
     toggleSelected() {
       items.find((item) => item.active.get())?.toggleSelected();
@@ -128,8 +132,8 @@ export interface SelectCallbacks {
 export interface SelectModel extends OptionsContainer {
   close(): void;
   toggleOpen(): void;
-  /** `code` of a keydown inside the select. */
-  keyDown(code: string): void;
+  /** `code` of a keydown inside the select; true when it did something. */
+  keyDown(code: string): boolean;
 }
 
 export function createSelectModel(open: Mutable<boolean>, callbacks: SelectCallbacks): SelectModel {
@@ -174,9 +178,13 @@ export function createSelectModel(open: Mutable<boolean>, callbacks: SelectCallb
           else model.toggleOpen();
           break;
         case "Escape":
+          if (!open.get()) return false;
           model.close();
           break;
+        default:
+          return false;
       }
+      return true;
     },
   };
   return model;

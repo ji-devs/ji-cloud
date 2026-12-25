@@ -15,6 +15,7 @@ import { hostAttrs, type HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
 import { OverlayTooltipInfo } from "../overlay-tooltip-info/overlay-tooltip-info";
 import { OverlayHandle } from "../overlay/overlay-handle";
+import { onToggleClick } from "../toggle-click";
 import styles from "./jigzi-help.module.css";
 
 /** components/src/jigzi_help/actions.rs:10 */
@@ -60,11 +61,9 @@ export function JigziHelp(props: JigziHelpProps): JSX.Element {
   return (
     <span
       {...host}
-      ref={onCapture("click", () => {
-        // Legacy behavior: components/src/jigzi_help/dom.rs:41-44 (PB-Q-_shared-chrome-41): with the tooltip open, the
-        // mousedown of this click has just closed it, so the gear cannot be used to close it.
-        setIsClosed(false);
-        setIsShown(true);
+      ref={onToggleClick(showTooltip, (open) => {
+        if (open) setIsClosed(false);
+        setIsShown(open);
       })}
     >
       <ImgUi path="module/_common/edit/header/jiggling-gear.png" host={{ class: styles["gear"] }} />{" "}

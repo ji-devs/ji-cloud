@@ -21,7 +21,8 @@ function google(fetchFields: () => Promise<void> = () => Promise.resolve()): Ret
 const field = (): HTMLInputElement => get("input", HTMLInputElement);
 const lines = (): (string | null)[] => [...document.querySelectorAll("li")].map((line) => line.textContent);
 async function settle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
+  // The field waits for a pause in the typing.
+  await new Promise((resolve) => setTimeout(resolve, 270));
   flush();
 }
 async function write(text: string): Promise<void> {
@@ -98,20 +99,24 @@ it("closes the list by Escape, an empty text and leaving the field; ArrowDown as
   });
 });
 
-it("shows the suggestions that come last, also those of an earlier text", async () => {
+it("asks once the typing pauses, and shows the suggestions for the newest text only", async () => {
   const answers: ((value: { suggestions: object[] }) => void)[] = [];
   const fetchSuggestions = google();
   fetchSuggestions.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
   const answer = (at: number, text: string): void => answers[at]?.({ suggestions: [{ placePrediction: { placeId: text, text: { text }, secondaryText: {} } }] });
   mount(() => <InputLocation />);
+  await write("P");
   await write("Par");
+  await settle();
   await write("Paris");
+  await settle();
+  expect(fetchSuggestions).toHaveBeenCalledTimes(2);
   answer(1, "late text");
   await settle();
   expect(lines()).toEqual(["late text"]);
   answer(0, "early text");
   await settle();
-  expect(lines()).toEqual(["early text"]);
+  expect(lines()).toEqual(["late text"]);
 });
 
 it.each([

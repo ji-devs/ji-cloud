@@ -30,6 +30,9 @@
   .host[data-color="grey"]:hover {
     --color: var(--dark-gray-4);
   }
+  .host[data-color="inherit"] {
+    --color: inherit;
+  }
   .host[data-color="white"] {
     --color: var(--white);
   }

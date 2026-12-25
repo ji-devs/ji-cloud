@@ -26,12 +26,15 @@ export interface PageHeaderProfileProps {
 }
 
 export function PageHeaderProfile(props: PageHeaderProfileProps): JSX.Element {
-  // Legacy behavior: the dropdown stays open on Escape, on scroll and when one of its links is clicked; only a
-  // mousedown outside it or the trigger closes it (page-header-profile.ts:198-213, PB-Q-_shared-chrome-27).
   const [open, setOpen] = createSignal(false);
   const root = hostAttrs("PageHeaderProfile", styles["host"], () => props.host);
   return (
-    <span {...root}>
+    <span
+      {...root}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
       <div class={styles["wrapper"]}>
         {props.help}
         <AnchoredOverlay
@@ -54,7 +57,7 @@ export function PageHeaderProfile(props: PageHeaderProfileProps): JSX.Element {
             </div>
           }
           overlay={
-            <div class={styles["overlay"]} data-slot="overlay">
+            <div class={styles["overlay"]} data-slot="overlay" onClick={() => setOpen(false)}>
               <div class={styles["info"]}>
                 {props.overlayProfileImage}
                 <span class={styles["name"]}>{props.name ?? ""}</span>

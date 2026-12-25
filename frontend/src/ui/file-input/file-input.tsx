@@ -53,8 +53,7 @@ export function FileInput(props: FileInputProps): JSX.Element {
     setValue({ file });
     props.onChange(file);
   };
-  // Legacy behavior: components/src/file_input/actions.rs:8-24 (PB-Q-_shared-chrome-48): an invalid file removes the
-  // earlier one, and its error stays until another file is chosen.
+  // An invalid file removes the earlier one. Its error goes when the box is clicked to choose again.
   const onFile = (file: File) => {
     const tooLarge = file.size > (props.maxSize ?? MAX_SIZE_MB5);
     const wrongType = !validateAccepts(props.accept ?? "", file.type);
@@ -63,6 +62,10 @@ export function FileInput(props: FileInputProps): JSX.Element {
     report(tooLarge || wrongType ? undefined : file);
   };
   const hasError = () => isTooLarge() || isWrongType();
+  const clearErrors = () => {
+    setIsTooLarge(false);
+    setIsWrongType(false);
+  };
 
   return (
     <span {...host}>
@@ -76,9 +79,8 @@ export function FileInput(props: FileInputProps): JSX.Element {
         testId={props.testId}
         host={{
           class: [styles["input"], { [styles["error"] ?? ""]: hasError() }],
-          // Legacy behavior: components/src/file_input/dom.rs:41-44 (PB-T070-ui-file-input-error-border): the inline
-          // border hides the error colour of the class, so an error never turns the border red.
-          style: (props.showBorder ?? true) ? { border: "dashed 2px var(--light-blue-4)" } : {},
+          style: (props.showBorder ?? true) ? { border: `dashed 2px var(${hasError() ? "--red-alert" : "--light-blue-4"})` } : {},
+          ref: onCapture("click", clearErrors),
         }}
       >
         <Show
@@ -87,8 +89,8 @@ export function FileInput(props: FileInputProps): JSX.Element {
           fallback={
             <div class={styles["empty"]}>
               <FaIcon icon="fa-light fa-cloud-arrow-up" host={{ class: styles["icon"] }} />
+              <p class={[styles["text"], styles["pickFileMessage"]]}>{props.labelPrimary ?? STR_LABEL_PRIMARY}</p>
               <Show when={!hasError()}>
-                <p class={[styles["text"], styles["pickFileMessage"]]}>{props.labelPrimary ?? STR_LABEL_PRIMARY}</p>
                 <p class={[styles["text"], styles["fileSize"]]}>{props.labelSecondary ?? `${STR_LABEL_SECONDARY}${STR_MAX_SIZE}`}</p>
               </Show>
               <Show when={isTooLarge()}>

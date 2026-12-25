@@ -129,14 +129,13 @@ const PUBLISHED_AT_UNITS = [
 const HOUR_UNIT = PUBLISHED_AT_UNITS[3];
 
 /** published_at_string: "3 D ago", or "3 days ago". `time` is the API's RFC 3339 text. */
-// Legacy behavior: a time in the future (a client clock behind the server's) wraps around u64 and u32 to a huge
-// number of years (frontend/apps/crates/utils/src/asset.rs:160-163, PB-T070-LIB-03).
+// A time in the future, by a clock behind the server's, is now.
 export function publishedAtString(time: string, short: boolean): string {
-  const elapsed = BigInt.asUintN(64, BigInt(Date.now()) - BigInt(Math.floor(Date.parse(time))));
-  const unit = PUBLISHED_AT_UNITS.find(({ ms }) => elapsed >= BigInt(ms)) ?? HOUR_UNIT;
-  const count = BigInt.asUintN(32, elapsed / BigInt(unit.ms));
+  const elapsed = Math.max(0, Date.now() - Math.floor(Date.parse(time)));
+  const unit = PUBLISHED_AT_UNITS.find(({ ms }) => elapsed >= ms) ?? HOUR_UNIT;
+  const count = Math.floor(elapsed / unit.ms);
   if (short) return `${count} ${unit.short} ago`;
-  return count === 1n ? `1 ${unit.long} ago` : `${count} ${unit.long}s ago`;
+  return count === 1 ? `1 ${unit.long} ago` : `${count} ${unit.long}s ago`;
 }
 
 // ---------- player options ----------

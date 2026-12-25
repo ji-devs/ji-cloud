@@ -47,6 +47,8 @@ export function createBrowserAuthEnv(): AuthEnv {
 // USER is a OnceCell<Mutable<Option<UserProfile>>>: unset until init, then None (signed out) or the profile.
 // `currentUser` is the synchronous read (lock_ref sees a write at once); the signal is the reactive read, which in
 // Solid 2 sees a write after the next flush. Mutable::set notifies even for the same value, hence equals: false.
+const RETRY_WAITS_MS = [500, 1_500];
+
 let initialized = false;
 let currentUser: UserProfile | null = null;
 const [userSignal, setUserSignal] = createSignal<UserProfile | null>(null, { equals: false });
@@ -57,14 +59,16 @@ function requireInit(): void {
 }
 
 /**
- * user::init (user.rs:15-29): GET /v1/user/me/profile without the 401/403 redirect. Any Ok answer signs the
- * user in; every Err (signed out, server error, offline) is signed out. Only the first call sets the user
- * (`let _ = USER.set(...)`); later calls request again and change nothing.
+ * Asks once per page start who is signed in, without the 401/403 redirect. An answer that is no answer to that (no
+ * connection, a server error) is asked for again a few times; then the page starts as for a visitor.
  */
 export async function initUser(env: Pick<AuthEnv, "client">): Promise<void> {
-  const { result } = await env.client.withAuthStatus("user.profile.Get", {});
-  // Legacy behavior: `Ok(user) if status != 401 || status != 403` is always true, so only Ok counts
-  // (user.rs:20, PB-Q-_shared-chrome-14); a failed request reads as signed out (PB-Q-_shared-chrome-15).
+  let { result, status } = await env.client.withAuthStatus("user.profile.Get", {});
+  for (const wait of RETRY_WAITS_MS) {
+    if (result.ok || (status !== 0 && status < 500)) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    ({ result, status } = await env.client.withAuthStatus("user.profile.Get", {}));
+  }
   if (initialized) return;
   initialized = true;
   writeUser(result.ok ? result.value : null);
@@ -163,10 +167,15 @@ export function completeLogin(env: Pick<AuthEnv, "location" | "assign">, csrf: s
 
 /** navigate_to_login (utils/src/window.rs:3-18): the login page, coming back to the current path and query. */
 export function navigateToLogin(env: Pick<AuthEnv, "location" | "assign">): void {
+  env.assign(loginHref(env));
+}
+
+/** The login page, which leads back to this one. */
+export function loginHref(env: Pick<AuthEnv, "location">): string {
   const { origin, pathname, search } = env.location();
   // LoginQuery::redirect (routes.rs:249-254): basic_tried_oauth stays false.
   const route: Route = { User: { Login: { redirect: `${pathname}${search}`, basic_tried_oauth: false } } };
-  env.assign(`${origin}${routeToString(route)}`);
+  return `${origin}${routeToString(route)}`;
 }
 
 /**
@@ -176,9 +185,8 @@ export function navigateToLogin(env: Pick<AuthEnv, "location" | "assign">): void
 export async function logout(env: AuthEnv): Promise<void> {
   // A 401/403 here navigates to /user/no-auth and never resumes, so the token stays (PB-Q-_shared-chrome-12).
   const server = await env.client.withAuth("session.Delete", {});
-  // Legacy behavior: the token is removed even when the server call failed (actions.rs:24, PB-Q-_shared-chrome-18).
-  const local = removeToken();
-  if (local && server.ok) {
+  // While the session lives, the page still needs its token.
+  if (server.ok && removeToken()) {
     navigateToLogin(env);
   } else {
     env.alert(STR_LOGOUT_ERROR);

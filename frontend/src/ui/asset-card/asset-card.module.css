@@ -195,7 +195,6 @@
     pointer-events: none;
 }
 
-/* Legacy behavior: a course has no tint (asset-card.ts:187-195, PB-Q-_shared-chrome-36). */
 .host[data-kind="jig"] .bottomIndicator {
     background-color: #fff6d9;
 }
@@ -206,4 +205,8 @@
 
 .host[data-kind="playlist"] .bottomIndicator {
     background-color: #e9fae5;
+}
+
+.host[data-kind="course"] .bottomIndicator {
+    background-color: #f1ebfc;
 }

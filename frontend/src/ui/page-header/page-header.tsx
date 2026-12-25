@@ -8,14 +8,13 @@ import { createSignal, createUniqueId, For, Show } from "solid-js";
 import type { Route, UserProfile } from "../../contract/index";
 import { event as analyticsEvent } from "../../lib/analytics";
 import { createAsyncLoader } from "../../lib/async-loader";
-import { createBrowserAuthEnv, logout, navigateToLogin } from "../../lib/auth";
+import { createBrowserAuthEnv, loginHref, logout, userSignalOf } from "../../lib/auth";
 import { onCapture, onWindow } from "../../lib/listen";
 import { canCreateCodes } from "../../lib/paywall";
 import { rememberPage } from "../../lib/return-page";
 import { routedOnCleanup, routedOnSettled } from "../../lib/routed";
 import { routeToString } from "../../lib/routes";
 import { getLocalStorage } from "../../lib/storage";
-import { getUser } from "../../lib/user";
 import { ButtonRect } from "../button-rect/button-rect";
 import { FaIcon } from "../fa-icon/fa-icon";
 import { hostAttrs, type HostProps } from "../host";
@@ -78,10 +77,8 @@ export interface PageHeaderProps {
 
 export function PageHeader(props: PageHeaderProps): JSX.Element {
   showBetaTooltipOnce(getLocalStorage());
-  // Legacy behavior: the user is read once, so a later profile edit does not show in the header
-  // (components/src/page_header/actions.rs:13-19, PB-Q-_shared-chrome-23).
-  const user = getUser();
-  const isAdmin = user !== null && (user.scopes ?? []).includes("Admin");
+  const user = userSignalOf();
+  const isAdmin = (): boolean => (user()?.scopes ?? []).includes("Admin");
 
   const [navOpen, setNavOpen] = createSignal(false);
   const linksId = createUniqueId();
@@ -104,7 +101,7 @@ export function PageHeader(props: PageHeaderProps): JSX.Element {
 
   const root = hostAttrs("PageHeader", styles["host"], () => props.host);
   return (
-    <span {...root} data-admin={isAdmin ? "" : undefined}>
+    <span {...root} data-admin={isAdmin() ? "" : undefined}>
       <a class={styles["logoAnchor"]} href="/">
         <ImgUi path="core/page-header/logo.svg" host={{ class: styles["logo"] }} />
       </a>
@@ -159,7 +156,7 @@ export function PageHeader(props: PageHeaderProps): JSX.Element {
         </Show>
       </div>
       <div class={styles["end"]}>
-        <div class={styles["user"]}>{user === null ? <LoggedOut /> : <LoggedIn user={user} isAdmin={isAdmin} />}</div>
+        <div class={styles["user"]}><Show when={user()} fallback={<LoggedOut />}>{(signedIn) => <LoggedIn user={signedIn()} isAdmin={isAdmin()} />}</Show></div>
       </div>
       {/* Legacy behavior: nothing fills this tab, so it stays an empty box (page-header.ts:267-269, PB-Q-_shared-chrome-22). */}
       <span class={styles["beta"]} />
@@ -170,11 +167,9 @@ export function PageHeader(props: PageHeaderProps): JSX.Element {
 function LoggedOut(): JSX.Element {
   return (
     <>
-      {/* Legacy behavior: "black" has no colour rule, so the text keeps the inherited colour
-          (components/src/page_header/dom.rs:285, PB-Q-_shared-chrome-68). */}
       <ButtonRect
         kind="text"
-        color="black"
+        color="inherit"
         href={routeToString({ User: { Register: { login_before_register: false } } })}
         host={{
           "data-slot": "user",
@@ -186,23 +181,13 @@ function LoggedOut(): JSX.Element {
       >
         {STR_SIGN_UP}
       </ButtonRect>
-      {/* Legacy behavior: the href has no redirect, a plain click adds one, and the event is sent after the
-          navigation has started (dom.rs:292-307, PB-Q-_shared-chrome-24). */}
       <ButtonRect
         kind="text"
-        color="black"
-        href={routeToString({ User: { Login: { redirect: "", basic_tried_oauth: false } } })}
+        color="inherit"
+        href={loginHref(createBrowserAuthEnv())}
         host={{
           "data-slot": "user",
-          ref: onCapture(
-            "click",
-            (event) => {
-              event.preventDefault();
-              navigateToLogin(createBrowserAuthEnv());
-              analyticsEvent("Header Login Click");
-            },
-            { passive: false },
-          ),
+          ref: onCapture("click", () => analyticsEvent("Header Login Click")),
         }}
       >
         {STR_LOGIN}
@@ -211,10 +196,23 @@ function LoggedOut(): JSX.Element {
   );
 }
 
-/** One line of the dropdown: an icon and a text, both cells of the dropdown's grid. */
-function MenuLink(props: { slot: "user-links" | "setting-links"; route: Route; icon: JSX.Element; text: string; ref?: (element: HTMLElement) => void }): JSX.Element {
+/**
+ * One line of the dropdown: an icon and a text, both cells of the dropdown's grid. With `refused` it is a button that tells
+ * why the page is closed to the user, without an address that a new tab could open.
+ */
+function MenuLink(props: { slot: "user-links" | "setting-links"; route: Route; icon: JSX.Element; text: string; refused?: (() => void) | undefined }): JSX.Element {
   return (
-    <a data-slot={props.slot} href={routeToString(props.route)} target="_top" ref={(element) => props.ref?.(element)}>
+    <a
+      data-slot={props.slot}
+      href={props.refused === undefined ? routeToString(props.route) : undefined}
+      role={props.refused === undefined ? undefined : "button"}
+      tabindex={props.refused === undefined ? undefined : "0"}
+      target="_top"
+      onClick={() => props.refused?.()}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") props.refused?.();
+      }}
+    >
       {props.icon}
       {props.text}
     </a>
@@ -231,7 +229,7 @@ function LoggedIn(props: { user: UserProfile; isAdmin: boolean }): JSX.Element {
     );
     analyticsEvent("Header Logout Click");
   };
-  const hasClassmate = props.isAdmin || (props.user.scopes ?? []).includes("ClassMate");
+  const hasClassmate = (): boolean => props.isAdmin || (props.user.scopes ?? []).includes("ClassMate");
   const image = (slot: "profile-image" | "overlay-profile-image"): JSX.Element => (
     <ProfileImage
       imageId={props.user.profile_image ?? undefined}
@@ -262,40 +260,20 @@ function LoggedIn(props: { user: UserProfile; isAdmin: boolean }): JSX.Element {
           <MenuLink slot="user-links" route={{ Asset: "JigGallery" }} icon={<ImgUi path="core/page-header/jig-icon.svg" />} text={STR_MY_JIGS} />
           <MenuLink slot="user-links" route={{ Asset: "PlaylistGallery" }} icon={<ImgUi path="core/page-header/nav-icon-assets.svg" />} text={STR_MY_PLAYLISTS} />
           <MenuLink slot="user-links" route={{ Asset: "ResourceGallery" }} icon={<ImgUi path="core/page-header/nav-icon-resource.svg" />} text={STR_MY_RESOURCES} />
-          {/* Legacy behavior: only the click is stopped; the href still opens the page in a new tab
-              (dom.rs:199-216, PB-Q-_shared-chrome-28). */}
           <MenuLink
             slot="user-links"
             route={{ Classroom: { Codes: "Jigs" } }}
             icon={<ImgUi path="core/page-header/nav-icon-classes.svg" />}
             text={STR_CLASSES}
-            ref={onCapture(
-              "click",
-              (event) => {
-                if (canCreateCodes()) return;
-                event.preventDefault();
-                dialogLimit(STR_CODES_PAYWALL);
-              },
-              { passive: false },
-            )}
+            refused={canCreateCodes() ? undefined : () => dialogLimit(STR_CODES_PAYWALL)}
           />
-          {/* The icon is wider than it is tall, and the menu's icon column is 18px.
-              Legacy behavior: only the click is stopped, so a new tab opens the page all the same
-              (components/src/page_header/dom.rs:217-236, PB-Q-_shared-chrome-28). */}
+          {/* The icon is wider than it is tall, and the menu's icon column is 18px. */}
           <MenuLink
             slot="user-links"
             route={{ Classroom: "Home" }}
             icon={<FaIcon icon="fa-light fa-chalkboard-user" host={{ style: { "font-size": "14px" } }} />}
             text={STR_CLASSMATE}
-            ref={onCapture(
-              "click",
-              (event) => {
-                if (hasClassmate) return;
-                event.preventDefault();
-                dialogComingSoon(STR_CLASSMATE_SOON);
-              },
-              { passive: false },
-            )}
+            refused={hasClassmate() ? undefined : () => dialogComingSoon(STR_CLASSMATE_SOON)}
           />
           <MenuLink slot="user-links" route={{ User: "Likes" }} icon={<ImgUi path="core/page-header/nav-icon-likes.svg" />} text={STR_LIKES} />
         </>

@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { rethrowIfCrash } from "../../lib/crash";
 import { createMutable } from "../../lib/mutable";
-import { routedEffect } from "../../lib/routed";
+import { routedEffect, routedOnCleanup } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./input-location.module.css";
 import { placesLibrary } from "./places-api";
@@ -13,6 +13,8 @@ const STR_LOADING = "Loading...";
 
 /** A click on a suggestion comes after the blur of the field (location.ts:236-243). */
 const BLUR_DELAY_MS = 200;
+/** Google is asked once the typing pauses. */
+const TYPING_PAUSE_MS = 250;
 
 interface Prediction {
   readonly description: string;
@@ -58,7 +60,14 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
     ({ text }) => value.set(text),
   );
 
+  /** Only the answer to the newest question counts. */
+  let asked = 0;
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  routedOnCleanup(() => clearTimeout(typing));
   const closeList = (): void => {
+    clearTimeout(typing);
+    asked += 1;
+    loading.set(false);
     predictions.set([]);
     activeIndex.set(-1);
   };
@@ -68,9 +77,12 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
       closeList();
       return;
     }
+    clearTimeout(typing);
+    const question = ++asked;
     if (predictions.get().length === 0) loading.set(true);
     try {
       const { suggestions } = await placesLibrary().AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: text, includedPrimaryTypes: ["geocode"] });
+      if (question !== asked) return;
       predictions.set(
         suggestions.flatMap(({ placePrediction }) =>
           // Countries have no second part, and are left out.
@@ -79,6 +91,7 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
       );
     } catch (error) {
       rethrowIfCrash(error);
+      if (question !== asked) return;
       predictions.set([]);
     }
     activeIndex.set(-1);
@@ -116,7 +129,12 @@ export function InputLocation(props: InputLocationProps): JSX.Element {
     const text = event.currentTarget.value;
     value.set(text);
     props.onInput?.({ value: text });
-    void fetchPredictions(text);
+    clearTimeout(typing);
+    if (text.trim() === "") closeList();
+    else {
+      if (predictions.get().length === 0) loading.set(true);
+      typing = setTimeout(() => void fetchPredictions(text), TYPING_PAUSE_MS);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {

@@ -14,10 +14,10 @@ function findAge(ages: readonly AgeRange[], selected: readonly AgeRangeId[]): st
 }
 
 /** AgeRangeVecExt::range. `ages` is the metadata list, in its order. */
-// Legacy behavior: with several ages selected of which the list knows one, from and to are the same label
-// (frontend/apps/crates/utils/src/ages.rs:18-23, PB-Q-_shared-chrome-78).
+// An age that the list does not have is not counted.
 export function ageRange(ages: readonly AgeRange[], selected: readonly AgeRangeId[]): AgeRangeLabels {
   if (selected.length === ages.length || selected.length === 0) return [STR_ALL_AGES, undefined];
-  if (selected.length === 1) return [findAge(ages, selected), undefined];
+  const known = ages.filter((age) => selected.includes(age.id)).length;
+  if (known <= 1) return [findAge(ages, selected), undefined];
   return [findAge(ages, selected), findAge([...ages].reverse(), selected)];
 }

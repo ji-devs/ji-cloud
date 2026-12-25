@@ -131,10 +131,10 @@ it("copies the code and the student's link of this environment (PB-Q-classroom-1
   expect(mock.write.mock.calls).toEqual([["000123"], [expect.stringMatching(/^http:\/\/localhost:\d+\/kids\/000123$/)]]);
 });
 
-it("saves the sessions as a file without an extension (PB-Q-classroom-14)", async () => {
+it("saves the sessions as a CSV file", async () => {
   await open();
   click(byText("Export CSV"));
-  expect(mock.download).toHaveBeenCalledWith("Class-A_000123_My-JIG", "blob:1");
+  expect(mock.download).toHaveBeenCalledWith("Class-A_000123_My-JIG.csv", "blob:1");
   expect(blobs[0]?.type).toBe("text/csv");
   expect(await blobs[0]?.text()).toMatch(/^Student's Name,.*\nDana,/);
 });

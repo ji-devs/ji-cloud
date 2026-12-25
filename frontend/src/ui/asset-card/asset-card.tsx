@@ -39,6 +39,7 @@ import styles from "./asset-card.module.css";
 const STR_PLAYED = "Plays";
 const STR_VIEWED = "Views";
 const STR_LIKED = "Likes";
+const STR_UNIT = "Unit";
 const STR_UNITS = "Units";
 const STR_DRAFT = "Draft";
 const STR_PRIVATE = "Private";
@@ -151,11 +152,12 @@ function hasMiddleIndicator(asset: Asset, jigBadge: string | undefined): boolean
   return !("resource" in asset) || firstResource(asset) !== undefined;
 }
 
-// Legacy behavior: "1 Units" (components/src/asset_card/mod.rs:95, 124, PB-Q-_shared-chrome-36).
+const units = (list: readonly unknown[]): string => `${list.length} ${list.length === 1 ? STR_UNIT : STR_UNITS}`;
+
 function middleIndicatorText(asset: Asset, jigBadge: string | undefined, resourceTypes: readonly ResourceType[] | undefined): string {
   if ("jig" in asset) return jigBadge ?? "";
-  if ("playlist" in asset) return `${asset.playlist.playlistData.items.length} ${STR_UNITS}`;
-  if ("course" in asset) return `${asset.course.courseData.units.length} ${STR_UNITS}`;
+  if ("playlist" in asset) return units(asset.playlist.playlistData.items);
+  if ("course" in asset) return units(asset.course.courseData.units);
   const typeId = firstResource(asset)?.resourceTypeId;
   return resourceTypes?.find((type) => type.id === typeId)?.display_name ?? "";
 }
@@ -191,8 +193,7 @@ function Ages(props: { asset: Asset; empty: boolean }): JSX.Element {
   );
 }
 
-// Legacy behavior: a card inside a link nests this one in it (components/src/asset_card/mod.rs:150-160,
-// PB-Q-_shared-chrome-38).
+// A card is often inside a link of its own, whose listener would take the click.
 function AuthorLink(props: { asset: Asset }): JSX.Element {
   const author = (): { name: string; href: string } | undefined => {
     const id = assetAuthorId(props.asset);

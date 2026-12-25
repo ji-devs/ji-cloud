@@ -53,6 +53,20 @@ it("does not open by itself when an earlier visit closed it", () => {
   expect(isOpen()).toBe(false);
 });
 
+it("the gear closes the tip that it opened", () => {
+  show();
+  const press = () => {
+    mouseDown(component("JigziHelp"));
+    click(component("JigziHelp"));
+  };
+  press();
+  expect(isOpen()).toBe(true);
+  press();
+  expect(isOpen()).toBe(false);
+  press();
+  expect(isOpen()).toBe(true);
+});
+
 it("ignores I don't want help for the debug id", () => {
   show("debug");
   wait(INFO_TOOLTIP_DELAY_MS);

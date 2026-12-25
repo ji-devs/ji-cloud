@@ -36,7 +36,9 @@ export function BaseSelect(props: BaseSelectProps): JSX.Element {
     onOptionDeselected: () => props.onOptionDeselected?.(),
   });
   return (
-    <span {...root} role="listbox" tabindex={0} onKeyDown={(event) => model.keyDown(event.code)}>
+    <span {...root} role="listbox" tabindex={0} onKeyDown={(event) => {
+        if (model.keyDown(event.code)) event.preventDefault();
+      }}>
       <OptionsContext value={model}>
         <AnchoredOverlay
           open={open.signal()}

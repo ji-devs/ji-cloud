@@ -326,11 +326,13 @@ export function createFontLoader<Face>(host: FontHost<Face>, configs: () => Font
     // Filter first, then queue and create each face in turn (elements/src/_themes/themes.ts:180-204).
     for (const name of names.filter((n) => !queued.has(n))) {
       queued.add(name);
-      const font = configs()[name];
-      // Legacy behavior: frontend/elements/src/_themes/themes.ts:185 (PB-T050C1-001): a name fonts.json does not
-      // have (the print cards pass 'Alef-Regular', 'OpenSans-Regular') throws a TypeError after it is queued, so
-      // the names after it in the same call are never loaded.
-      if (font === undefined) throw new TypeError(`Cannot destructure property 'file' of 'FONTS[name]' as it is undefined.`);
+      // Font families are matched without regard to case, as in CSS: the themes say 'Alef-Regular', fonts.json 'Alef-regular'.
+      const known = Object.entries(configs()).find(([key]) => key.toLowerCase() === name.toLowerCase());
+      if (known === undefined) {
+        console.warn(`unknown font: ${name}`);
+        continue;
+      }
+      const [, font] = known;
       const face = host.createFace(fontFaceSpec(name, font));
       // load() starts the download now instead of on first use; its promise is not awaited (themes.ts:200-201).
       host.load(face);

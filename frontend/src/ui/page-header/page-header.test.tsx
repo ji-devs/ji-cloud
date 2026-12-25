@@ -116,10 +116,7 @@ it("offers Sign up and Login to a signed-out visitor; Login comes back to the pa
   open(null);
   const login = [...document.querySelectorAll('[data-slot="user"] a')].find((a) => text(a) === "Login");
   if (login === undefined) throw new Error("no login");
-  const event = click(login);
-  expect(event.defaultPrevented).toBe(true);
-  expect(page.assigned).toHaveLength(1);
-  expect(new URL(page.assigned[0] ?? "").searchParams.get("redirect")).toBe("/home/pricing?x=1");
+  expect(new URL(login.getAttribute("href") ?? "").searchParams.get("redirect")).toBe("/home/pricing?x=1");
   expect(document.querySelector('[data-testid="header.profile"]')).toBeNull();
 });
 
@@ -141,7 +138,7 @@ it.each([
   open({ scopes: [...scopes] });
   expect(links("user-links").map(text)).toEqual(["My JIGs", "My playlists", "My resources", "My classes", "ClassMate", "My likes"]);
   const link = links("user-links")[4];
-  expect([link?.getAttribute("href"), link?.target]).toEqual(["/classroom", "_top"]);
+  expect([link?.getAttribute("href"), link?.target]).toEqual([isOpen ? "/classroom" : null, "_top"]);
   expect(link?.querySelector<HTMLElement>('[data-component="FaIcon"]')?.dataset["icon"]).toBe("fa-light fa-chalkboard-user");
   if (link === undefined) throw new Error("no ClassMate link");
   // `click` stops the browser's own step after the page had its say.
@@ -149,11 +146,11 @@ it.each([
   expect(page.soon.map((message) => message.includes("ClassMate is coming soon!"))).toEqual(isOpen ? [] : [true]);
 });
 
-it("keeps the user it was created with", () => {
+it("follows a change of the user", () => {
   open({ given_name: "Ada" });
   setUser({ ...fixtures.r2UserProfileListsFull, given_name: "Grace" });
   flush();
-  expect(find('[data-testid="header.profile"]').textContent).toContain("Ada");
+  expect(find('[data-testid="header.profile"]').textContent).toContain("Grace");
 });
 
 it("answers My classes with the paywall on a free plan", () => {
@@ -173,7 +170,8 @@ it("answers My classes with the paywall on a free plan", () => {
   });
   const classes = links("user-links").find((a) => text(a) === "My classes");
   if (classes === undefined) throw new Error("no classes link");
-  expect(click(classes).defaultPrevented).toBe(true);
+  expect(classes.getAttribute("href")).toBeNull();
+  click(classes);
   expect(page.limits).toHaveLength(1);
   expect(page.limits[0]).toContain("Upgrade now for UNLIMITED sharing options.");
 });
@@ -189,6 +187,16 @@ it("logs out to the login page, and alerts when the server refuses", async () =>
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(page.alerts).toEqual(["Error logging out!"]);
   expect(page.assigned).toHaveLength(1);
+});
+
+it("closes the profile menu with Escape", () => {
+  open({ given_name: "Ada" });
+  const isMenuOpen = () => find('[data-slot="anchor"]').hasAttribute("data-open");
+  click(find('[data-slot="anchor"]'));
+  expect(isMenuOpen()).toBe(true);
+  find('[data-slot="anchor"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  flush();
+  expect(isMenuOpen()).toBe(false);
 });
 
 it("shows the Student Code tab on the home page only", () => {

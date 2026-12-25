@@ -134,12 +134,9 @@ export class EditablePlaylist {
     return new EditablePlaylist(id, emptyValues(), null);
   }
 
-  // Legacy behavior: a loaded playlist does not fill otherKeywords, so the next save of a record made from an id clears them
-  // (frontend/apps/crates/utils/src/editable_asset/editable_playlist.rs:103-126, PB-T070-LIB-01).
-  /** fill_from_playlist: everything but the id, authorName and otherKeywords. */
+  /** Everything but the id and authorName. */
   fill(playlist: PlaylistResponse): void {
-    const { otherKeywords: _notFilled, ...values } = valuesOf(playlist);
-    fillFields<Omit<PlaylistValues, "otherKeywords">>(this, values);
+    fillFields<PlaylistValues>(this, valuesOf(playlist));
   }
 
   deepClone(): EditablePlaylist {

@@ -90,7 +90,7 @@ function Settings(props: { state: ShareState }): JSX.Element {
 function Options(props: { state: ShareState }): JSX.Element {
   // Of this view only: opening the view again shows the first label.
   const playlistLinkCopied = createMutable(false);
-  const disabled = () => props.state.isUrlLoading.signal();
+  const disabled = () => props.state.isUrlLoading.signal() || props.state.shareUrl.signal() === "";
   const copiedLabel = () => `${"playlist" in props.state.asset ? "Playlist" : assetTypeName(props.state)} link copied`;
   const ifCanShare = (action: () => void) => () => {
     if (props.state.canShare()) action();

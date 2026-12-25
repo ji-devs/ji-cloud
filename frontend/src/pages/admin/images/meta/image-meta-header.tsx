@@ -50,8 +50,7 @@ export function ImageMetaHeader(props: ImageMetaHeaderProps): JSX.Element {
         <div class={styles["right"]}>
           <ButtonRectIcon size="small" color="blue" iconBefore="plus" host={{ onClick: () => props.onAdd() }}>{STR_ADD}</ButtonRectIcon>
           <InputSearch value="" onSearch={(detail) => props.onSearch(detail)} />
-          {/* The old color "orange" had no rule: white text without a background (header.ts:141-146). */}
-          <ButtonRect size="small" color="black" host={{ onClick: () => props.onPublish() }}>{STR_PUBLISH}</ButtonRect>
+          <ButtonRect size="regular" color="blue" host={{ onClick: () => props.onPublish() }}>{STR_PUBLISH}</ButtonRect>
         </div>
       </aside>
     </span>

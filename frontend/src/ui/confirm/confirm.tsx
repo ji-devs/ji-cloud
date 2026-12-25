@@ -7,7 +7,7 @@ import { unwrapSome } from "../../lib/crash";
 import { openDialog } from "../../lib/dialog";
 import { onCapture } from "../../lib/listen";
 import { routedOnSettled } from "../../lib/routed";
-import { ButtonRect } from "../button-rect/button-rect";
+import { ButtonRect, type ButtonRectColor } from "../button-rect/button-rect";
 import { FaButton } from "../fa-button/fa-button";
 import { PopupBody } from "../popup-body/popup-body";
 import styles from "./confirm.module.css";
@@ -21,6 +21,8 @@ export interface ConfirmOptions {
   confirmText?: string;
   /** Default "Cancel". */
   cancelText?: string;
+  /** Default "red", for what cannot be undone. */
+  confirmColor?: ButtonRectColor;
 }
 
 const STR_TITLE = "Warning";
@@ -29,9 +31,8 @@ const STR_CONFIRM = "Yes";
 const STR_CANCEL = "Cancel";
 
 /**
- * Shows the question in #root; resolves with true for the confirm button, false for cancel and the X.
- * Legacy behavior: components/src/confirm/mod.rs:51-103 (PB-Q-_shared-chrome-49): Escape closes the native dialog but
- * neither resolves the promise nor removes the element.
+ * Shows the question in #root; resolves with true for the confirm button, false for cancel, the X, Escape and a click beside
+ * the window.
  */
 export function confirm(options: ConfirmOptions = {}): Promise<boolean> {
   const root = unwrapSome(document.getElementById("root"));
@@ -54,7 +55,16 @@ function ConfirmDialog(props: { options: ConfirmOptions; onAnswer: (value: boole
     if (dialog !== undefined) openDialog(dialog, "showModal");
   });
   return (
-    <dialog ref={dialog} class={styles["dialog"]}>
+    <dialog
+      ref={[
+        (element) => (dialog = element),
+        onCapture("cancel", () => props.onAnswer(false)),
+        onCapture("click", (event) => {
+          if (event.target === dialog) props.onAnswer(false);
+        }),
+      ]}
+      class={styles["dialog"]}
+    >
       <PopupBody
         host={{ class: styles["popup"] }}
         close={<FaButton icon="fa-regular fa-xmark" host={{ "data-slot": "close", ref: onCapture("click", () => props.onAnswer(false)) }} />}
@@ -62,10 +72,10 @@ function ConfirmDialog(props: { options: ConfirmOptions; onAnswer: (value: boole
         body={
           <div data-slot="body" class={styles["body"]}>
             <p class={styles["message"]}>{props.options.message ?? STR_MESSAGE}</p>
-            <ButtonRect size="regular" color="red" kind="outline" host={{ ref: onCapture("click", () => props.onAnswer(false)) }}>
+            <ButtonRect size="regular" color="blue" kind="outline" host={{ ref: onCapture("click", () => props.onAnswer(false)) }}>
               {props.options.cancelText ?? STR_CANCEL}
             </ButtonRect>
-            <ButtonRect size="regular" color="red" kind="filled" host={{ ref: onCapture("click", () => props.onAnswer(true)) }}>
+            <ButtonRect size="regular" color={props.options.confirmColor ?? "red"} kind="filled" host={{ ref: onCapture("click", () => props.onAnswer(true)) }}>
               {props.options.confirmText ?? STR_CONFIRM}
             </ButtonRect>
           </div>

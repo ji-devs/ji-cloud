@@ -1,9 +1,6 @@
 // A text that turns into an input of its own width on a double click (elements/src/core/inputs/primitives/text-content.ts).
 // Enter or a mousedown elsewhere reports the text, Escape takes it back. Consumer: the admin categories page. Cases:
 // input-text-content.test.tsx.
-//
-// Legacy behavior: every Enter and every mousedown elsewhere reports the text, also an unchanged one, and that mousedown
-// logs "dispatching?"; setSelectionRange(0, -1) selects all (text-content.ts:80-90,121-127, PB-Q-_shared-chrome-66).
 import type { JSX } from "@solidjs/web";
 import { addWindowListener } from "../../lib/listen";
 import { routedEffect, routedMemo, routedOnCleanup, routedOnSettled } from "../../lib/routed";
@@ -18,7 +15,7 @@ export interface InputTextContentProps {
   /** The click that opens the field. */
   clickMode?: "single" | "double" | undefined;
   onInput?: ((detail: { value: string }) => void) | undefined;
-  /** Enter, or a mousedown outside while the field is open. Also with an unchanged text. */
+  /** Enter, or a mousedown outside while the field is open, when the text has changed. */
   onChange?: ((detail: { value: string }) => void) | undefined;
   /** Escape. */
   onReset?: (() => void) | undefined;
@@ -42,12 +39,11 @@ export function InputTextContent(props: InputTextContentProps): JSX.Element {
   const report = (): void => {
     if (input === undefined) return;
     const text = input.value;
-    props.onChange?.({ value: text });
+    if (text !== (props.value ?? "")) props.onChange?.({ value: text });
     editing.setNeq(false);
   };
   const onGlobalMouseDown = (event: MouseEvent): void => {
     if (host !== undefined && event.composedPath().includes(host)) return;
-    console.log("dispatching?");
     report();
   };
   const removeGlobalListener = (): void => {
@@ -61,7 +57,7 @@ export function InputTextContent(props: InputTextContentProps): JSX.Element {
     if (input === undefined) return;
     input.focus();
     input.value = props.value ?? "";
-    input.setSelectionRange(0, -1);
+    input.select();
     resizeInput();
   };
 

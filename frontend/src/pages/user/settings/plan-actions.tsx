@@ -124,7 +124,7 @@ const chargeMessage = (price: string, interval: BillingInterval): string =>
 
 async function askAndChange(state: SettingsState, plan: PlanInfo, to: PlanType, title: string): Promise<boolean> {
   const message = chargeMessage(discountedPrice(to, plan), planOf(to).interval);
-  const isConfirmed = await confirm({ title, message, confirmText: STR_CONFIRM, cancelText: STR_CANCEL });
+  const isConfirmed = await confirm({ title, message, confirmText: STR_CONFIRM, cancelText: STR_CANCEL, confirmColor: "blue" });
   if (isConfirmed) changeTo(state, to);
   return isConfirmed;
 }
@@ -136,8 +136,8 @@ const upgradeTo = askAndChange;
 async function togglePaused(state: SettingsState, isPaused: boolean): Promise<void> {
   const isConfirmed = await confirm(
     isPaused
-      ? { title: STR_RESUME, message: STR_RESUME_MESSAGE, confirmText: STR_RESUME_CONFIRM, cancelText: STR_CANCEL }
-      : { title: STR_PAUSE, message: STR_PAUSE_MESSAGE, confirmText: STR_PAUSE_CONFIRM, cancelText: STR_CANCEL },
+      ? { title: STR_RESUME, message: STR_RESUME_MESSAGE, confirmText: STR_RESUME_CONFIRM, cancelText: STR_CANCEL, confirmColor: "blue" }
+      : { title: STR_PAUSE, message: STR_PAUSE_MESSAGE, confirmText: STR_PAUSE_CONFIRM, cancelText: STR_CANCEL, confirmColor: "blue" },
   );
   if (isConfirmed) setPaused(state, !isPaused);
 }

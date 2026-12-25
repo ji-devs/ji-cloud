@@ -24,7 +24,7 @@ const LOOK: { readonly [kind in ToastKind]: { icon: string; background: string; 
   Notice: { icon: "fa-solid fa-exclamation", background: "var(--light-blue-3)", circle: "var(--main-blue)" },
 };
 
-let isMounted = false;
+let mounted: { readonly container: HTMLElement; readonly dispose: () => void } | undefined;
 const [toasts, setToasts] = createSignal<readonly Toast[]>([], { ownedWrite: true });
 
 /** toasts::success and success_string. */
@@ -43,14 +43,15 @@ export function notice(msg: string): void {
 }
 
 function enqueue(toast: Toast): void {
-  // Legacy behavior: utils/src/toasts.rs:76-91,115-155 (PB-Q-_shared-chrome-17): the list is mounted in the body once,
-  // so after a crash replaced the body's content no later toast shows.
-  if (!isMounted) {
-    isMounted = true;
+  // A crash can replace the content of the body, with the list in it.
+  if (mounted?.container.isConnected !== true) {
+    mounted?.dispose();
     const container = document.createElement("div");
     Object.assign(container.style, { position: "fixed", zIndex: "10000", bottom: "16px", right: "10px", display: "grid", justifyItems: "end", gap: "16px" });
     document.body.appendChild(container);
-    withoutOwner(() => void render(() => <For each={toasts()}>{(item) => <ToastView toast={item} />}</For>, container));
+    withoutOwner(() => {
+      mounted = { container, dispose: render(() => <For each={toasts()}>{(item) => <ToastView toast={item} />}</For>, container) };
+    });
   }
   setToasts((list) => [...list, toast]);
   setTimeout(() => setToasts((list) => list.filter((item) => item !== toast)), TOAST_MS);

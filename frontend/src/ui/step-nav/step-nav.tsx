@@ -1,8 +1,5 @@
 // One numbered step of an editor's step bar (elements/src/core/nav/step-nav.ts). Consumers: module editor sidebar and
 // preview header; the click listener is on the host.
-//
-// Legacy behavior: a locked step is locked for the eye only; the caller's click handler decides, and nothing tells
-// assistive technology that it is disabled (step-nav.ts:114-126, PB-Q-_shared-chrome-81).
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { hostAttrs, type HostProps } from "../host";
@@ -31,6 +28,7 @@ export function StepNav(props: StepNavProps): JSX.Element {
       data-completed={props.completed ?? false}
       data-active={props.active ?? false}
       data-dense={props.dense ?? false}
+      aria-disabled={props.locked === true ? "true" : undefined}
       data-locked={props.locked ?? false}
       data-last={props.last ?? false}
     >

@@ -428,7 +428,7 @@ it("needs a finished activity to go on", () => {
   expect(hasButton("Save for later")).toBe(false);
 });
 
-it("saves half an emoji, left by the delete key, as the server can read it", async () => {
+it("the delete key takes a whole emoji, and half a one is saved as the server can read it", async () => {
   const { studio } = openNew();
   makeWords();
   openKeyboard();
@@ -438,8 +438,8 @@ it("saves half an emoji, left by the delete key, as the server can read it", asy
     field.focus();
     field.setSelectionRange(5, 5);
     pressKey("Erase");
-    // The box itself is left as the key made it
-    expect(field.value).toBe("cat\ud83d");
+    expect(field.value).toBe("cat");
+    type(field, "cat\ud83d");
   }
   goToSay();
   type(instructions(), "go\ud83d");
