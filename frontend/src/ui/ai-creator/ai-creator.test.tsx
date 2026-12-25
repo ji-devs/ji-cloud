@@ -34,11 +34,13 @@ async function shown(): Promise<boolean> {
 
 it.each([
   [200, true],
-  [500, true],
+  [500, false],
+  [401, false],
+  [0, false],
   [404, false],
   [501, false],
 ])("asks the API once for a signed-in user: status %d", async (status, visible) => {
-  mock.ask.mockResolvedValue({ result: {}, status });
+  mock.ask.mockResolvedValue({ result: { ok: status === 200 }, status });
   expect(await shown()).toBe(visible);
   expect(mock.ask.mock.calls).toEqual([["ai_creator.Suggestions", {}]]);
 });

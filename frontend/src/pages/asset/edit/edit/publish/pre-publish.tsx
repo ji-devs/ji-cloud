@@ -97,7 +97,7 @@ function Form(props: FormProps): JSX.Element {
   return (
     <EditPublish
       assetDisplayName={form.assetName}
-      savedAsDraft={form.isAssessReview}
+      savedAsDraft={form.prefilled !== undefined}
       resourceOnTop={asset.kind === "resource"}
       img={<ModuleThumbnail assetId={editableAssetId(asset)} module={asset.cover.get()} fallback="Asset" draftOrLive="draft" live host={{ "data-slot": "img" }} />}
       editCover={<FaIcon icon="fa-thin fa-pen" host={{ "data-slot": "edit-cover", ref: onCapture("click", () => navigateToCover(form)) }} />}
@@ -199,7 +199,7 @@ function NameField(props: FormProps): JSX.Element {
   return (
     <InputWrapper
       label={STR_NAME_LABEL[form.asset.kind]}
-      tag={prefilledTag(form, STR_TAG_FROM_BRIEF)}
+      tag={prefilledTag(form, "name", displayName.signal(), STR_TAG_FROM_BRIEF)}
       error={form.submissionTried.signal() && displayName.signal() === ""}
       hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}
       host={{ "data-slot": "name" }}
@@ -225,7 +225,7 @@ function DescriptionField(props: FormProps): JSX.Element {
   return (
     <InputWrapper
       label={STR_DESCRIPTION_LABEL}
-      tag={prefilledTag(form, STR_TAG_WRITTEN_BY_AI)}
+      tag={prefilledTag(form, "description", description.signal(), STR_TAG_WRITTEN_BY_AI)}
       hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}
       host={{ "data-slot": "description" }}
     >

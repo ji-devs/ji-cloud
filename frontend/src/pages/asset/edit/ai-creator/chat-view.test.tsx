@@ -93,6 +93,7 @@ it("shows dots while a turn is out, and sends nothing meanwhile", async () => {
   expect(turns(server).map(({ user_text, typed }) => [user_text, typed])).toEqual([["Purim", true]]);
   expect(get('[data-testid="aiBoundary.input"]', HTMLInputElement).value).toBe("more");
   expect(texts("chip")).toEqual(["Ages 1", "Ages 2"]);
+  expect(state.draft).toBe("");
   await choose(byText("Ages 1"));
   expect(turns(server)[1]?.brief.age_ranges).toEqual([AGE]);
 });
@@ -130,20 +131,20 @@ it("the activities: ticked at first, a summary, and none cannot be used", async 
   expect(part("useActivities").textContent).toBe("Use these 1");
 });
 
-it("on release Word Puzzles has no tile, and only the summary counts it (PB-Q-ai-creator-37)", async () => {
+it("on release Word Puzzles has no tile, and is not ticked", async () => {
   page.target = "release";
   await openAt({ ...FULL_BRIEF, activities: ["Matching", "WordPuzzles"] }, { step: "Ready" });
   server.on(CHAT, { body: answer({ ...FULL_BRIEF, activities: [] }, { step: "Activities" }) });
   await choose(byText("Change the split"));
   expect(texts("activity").join()).not.toContain("Word Puzzles");
-  expect(document.body.textContent).toContain("2 activities · about 10 questions each");
+  expect(document.body.textContent).toContain("1 activity · about 20 questions each");
   expect(part("useActivities").textContent).toBe("Use these 1");
   click(get('[data-testid="aiBoundary.activity"][aria-pressed="true"]', HTMLElement));
-  expect(document.body.textContent).toContain("1 activities");
+  expect(document.body.textContent).toContain("Pick at least one");
   expect([part("useActivities").textContent, part("useActivities")]).toEqual(["Use these 0", expect.objectContaining({ disabled: true })]);
 });
 
-it("the plan stays and is drawn again with every message; Write the questions needs no more (PB-Q-ai-creator-04)", async () => {
+it("a plan stays as it was made; Write the questions needs no more", async () => {
   await openAt(FULL_BRIEF, { step: "Ready", theme_preview: "Jigzi" });
   expect(texts("chip")).toEqual(["Write the questions", "Change the split", "Make it 30 questions"]);
   const plan = part("plan");
@@ -151,8 +152,8 @@ it("the plan stays and is drawn again with every message; Write the questions ne
   server.on(CHAT, { body: answer({ ...FULL_BRIEF, question_count: 30 }, { step: "Ready", theme_preview: "Jigzi" }) });
   await choose(byText("Make it 30 questions"));
   expect(turns(server)[1]?.brief.question_count).toBe(30);
-  expect(plan.isConnected).toBe(false);
-  expect(texts("plan").map((text) => text.slice(0, 12))).toEqual(["30 questions", "30 questions"]);
+  expect(plan.isConnected).toBe(true);
+  expect(texts("plan").map((text) => text.slice(0, 12))).toEqual(["20 questions", "30 questions"]);
   expect(texts("chip")).toEqual(["Write the questions", "Change the split", "Make it 20 questions"]);
 });
 
@@ -174,7 +175,7 @@ it("the upload card: a link that cannot be read, its chips, and the material lef
   await settle();
   expect(texts("chip")).toEqual(["Try another link", "Write it all for me"]);
   await choose(byText("Try another link"));
-  expect(texts("source")).toEqual(["example.orgexample.orgCan't read"]);
+  expect(texts("source")).toEqual(["example.orgWeb pageCan't read✕"]);
   expect(parts("useSources")).toEqual([]);
   await choose(part("skipSources"));
   expect(turns(server)[1]).toMatchObject({ user_text: "I don't have anything — write it all for me", brief: { sources_done: true, source_ids: [] } });
@@ -187,6 +188,21 @@ it("replies of the AI are sent as if they were typed; a failed turn offers Try a
   expect(turns(server)[1]).toMatchObject({ user_text: "Pesach", typed: true });
   expect(texts("bubble").at(-1)).toBe("The AI Creator isn't available right now. Please try again later.");
   expect(texts("chip")).toEqual(["Try again"]);
+});
+
+it("what the last message offers cannot be used while a turn is out, and what is typed is kept", async () => {
+  await openAt({ jig_type: "assess_review" }, { assistant_text: "Which one?", chips: ["Purim"] });
+  expect(texts("chip")).toEqual(["Purim", "Something else", "Next week's parsha"]);
+  server.hold(CHAT, {});
+  click(byText("Purim"));
+  flush();
+  expect(byText("Something else").closest("[inert]")).not.toBeNull();
+  const field = get('[data-testid="aiBoundary.input"]', HTMLInputElement);
+  field.value = "for grade 3";
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  unmountAll();
+  mount(() => <ChatView state={state} onClose={close} />);
+  expect(get('[data-testid="aiBoundary.input"]', HTMLInputElement).value).toBe("for grade 3");
 });
 
 it("Build it myself leaves the chat, but not while a build is starting", async () => {

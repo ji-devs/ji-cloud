@@ -1,10 +1,9 @@
 // The plan of the JIG: the questions, the activities they go into and the theme
 // (elements/src/entry/asset/ai-creator/widgets.ts:664-762 and frontend/apps/crates/entry/asset/edit/src/ai_creator/
 // dom.rs:287-311). Consumer: widget.tsx. Cases: chat-view.test.tsx.
-//
-// Legacy behavior: "1 activities" and "1 questions" (widgets.ts:738, PB-Q-ai-creator-13).
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import type { AssessReviewBrief, ThemeId } from "../../../../contract/index";
 import { buildPerPlay } from "../../../../lib/assess-review";
 import { mediaUi } from "../../../../lib/path";
 import { themeIdStr, themeLabel } from "../../../../lib/themes";
@@ -13,8 +12,8 @@ import { activityLabel } from "../edit/assess-review/requests";
 import { activityIcon } from "./activity-icon";
 import { topicText } from "./brief";
 import card from "./card.module.css";
+import { plural } from "./lines";
 import styles from "./plan.module.css";
-import type { AiCreatorState } from "./state";
 
 const STR_FROM_LESSON = "from your lesson";
 const STR_BY_AI = "written by AI";
@@ -26,10 +25,9 @@ function lookOf(theme: string): string {
   return ` “${theme}”, a Jigzi theme I'll use for `;
 }
 
-/** It shows the brief as it is when it is drawn (widget.tsx draws it again with every message of the AI). */
-export function Plan(props: { readonly state: AiCreatorState }): JSX.Element {
-  const brief = props.state.brief.get();
-  const theme = props.state.themePreview.get();
+/** Both are read once: a plan stays as it was made. */
+export function Plan(props: { readonly brief: AssessReviewBrief; readonly theme: ThemeId | null }): JSX.Element {
+  const { brief, theme } = props;
   const count = brief.question_count ?? 0;
   const { activities } = brief;
   const source = brief.source_ids.length > 0 ? STR_FROM_LESSON : STR_BY_AI;
@@ -38,8 +36,8 @@ export function Plan(props: { readonly state: AiCreatorState }): JSX.Element {
     <span {...root}>
       <div data-testid="aiBoundary.plan" class={[card["card"], styles["card"]]}>
         <div class={styles["count"]}>
-          <span class={styles["number"]}>{`${count} questions`}</span>
-          <span>{`→ ${source}, shared out across ${activities.length} activities`}</span>
+          <span class={styles["number"]}>{plural(count, "question", "questions")}</span>
+          <span>{`→ ${source}, shared out across ${plural(activities.length, "activity", "activities")}`}</span>
         </div>
         <div class={styles["activities"]}>
           <For each={activities}>

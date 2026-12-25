@@ -4,7 +4,7 @@
 // activities' names and the messages of a failed request. None of these requests stops when its page goes away.
 // Consumers: question-bank.ts, settings.ts, assess-review-links.tsx, theme-picker.tsx, ../ai-panel/, pages/asset/edit/ai-creator. Cases: assess-review.test.ts.
 import type { LiteModule, ModuleKind, QuestionBankResponse } from "../../../../../contract/index";
-import { isActivityKind, readBank } from "../../../../../lib/assess-review";
+import { isActivityKind, MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, readBank } from "../../../../../lib/assess-review";
 import { moduleKindAsStr } from "../../../../../lib/module-kind";
 import { callScreenshotService } from "../../../../../lib/screenshot";
 import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
@@ -13,9 +13,8 @@ import type { AssetEditState } from "../state";
 
 export const STR_UNAVAILABLE = "The AI Creator isn't available right now. Please try again later.";
 const STR_RATE_LIMITED = "That's a lot of requests in a short time. Please try again in a little while.";
-// Legacy behavior: the limits are 80 and 40 (assess_review.rs:54, PB-Q-assess-review-30).
-const STR_INVALID =
-  "Please check the questions: each needs a question and an answer (up to 300 and 100 characters), and no two answers can be the same.";
+const STR_NOT_SAVED = "Your changes couldn't be saved. Check your connection and try again.";
+const STR_INVALID = `Please check the questions: each needs a question and an answer (up to ${MAX_QUESTION_CHARS} and ${MAX_ANSWER_CHARS} characters), and no two answers can be the same.`;
 
 const SHORT_LABELS: Partial<Readonly<Record<ModuleKind, string>>> = { CardQuiz: "MC", Matching: "Ma", Memory: "Me", WordPuzzles: "WP", Flashcards: "Fl" };
 const ACTIVITY_LABELS: Partial<Readonly<Record<ModuleKind, string>>> = {
@@ -40,6 +39,11 @@ export function statusText(status: number): string {
   return status === 429 ? STR_RATE_LIMITED : STR_UNAVAILABLE;
 }
 
+/** Why a save failed, which has nothing to do with the AI. */
+export function saveFailedText(status: number): string {
+  return status === 400 || status === 429 ? statusText(status) : STR_NOT_SAVED;
+}
+
 /** load_bank: the draft's bank, and with it whether a build is unfinished. Undefined for a JIG of another type, or a failure. */
 export async function loadDraftBank({ deps, jigId }: AssetEditState): Promise<QuestionBankResponse | undefined> {
   const { result, status } = await deps.client.withAuthStatus("ai_creator.QuestionBankGetDraft", { jig_id: jigId });
@@ -50,11 +54,18 @@ export async function loadDraftBank({ deps, jigId }: AssetEditState): Promise<Qu
 /** fetch_bank: the bank of a finished JIG. A build that never finished opens the AI Creator's panel, and there is no bank. */
 export async function fetchBank(editor: AssetEditState): Promise<QuestionBankResponse | undefined> {
   const data = await loadDraftBank(editor);
-  if (data !== undefined && data.unfinished_job !== null) {
-    editor.aiUnfinished.setNeq(true);
-    return undefined;
-  }
-  return data;
+  return openUnfinished(editor, data) ? undefined : data;
+}
+
+/** Whether a build of this JIG is not finished; the panel then opens. */
+export async function loadUnfinishedBuild(editor: AssetEditState): Promise<boolean> {
+  return openUnfinished(editor, await loadDraftBank(editor));
+}
+
+function openUnfinished(editor: AssetEditState, data: QuestionBankResponse | undefined): boolean {
+  if (data === undefined || data.unfinished_job === null) return false;
+  editor.aiUnfinished.setNeq(true);
+  return true;
 }
 
 /**

@@ -8,9 +8,11 @@
 import type { Client, LiteModule, ModuleKind } from "../../../../../../contract/index";
 import type { Run } from "../../../../../../lib/async-loader";
 import { panic, unwrapJi, unwrapOkJi } from "../../../../../../lib/crash";
+import { sideEffectStatusCode } from "../../../../../../lib/side-effect-status-code";
 import { newBody } from "../../../../../../lib/module-body/index";
 import { moduleKindFromStr } from "../../../../../../lib/module-kind";
 import { notice, toastOnErr } from "../../../../../../ui/toasts/toasts";
+import { loadUnfinishedBuild } from "../../assess-review/requests";
 import { goToRoute, goToRouteJig, pushRouteJig, replaceRoute, setRouteJig } from "../../actions";
 import { courseEditRoute, createSpot, landingRoute, routeModuleId, type AssetEditState, type SidebarSpot, type SpotItem } from "../../state";
 import { setHighlight } from "../actions";
@@ -20,6 +22,7 @@ import { deleteUnit, editUnit, updateUnitIndex } from "./course-actions";
 import { savePlaylist, spotFromAssetJson } from "./playlist-actions";
 import { createSpotState, emptySpotFor, movableEnd, type SpotState } from "./state";
 
+const STR_BUILDING = "The AI Creator is still building this JIG. You can add activities when it's done.";
 const STR_COVER_ONLY = "The first spot is for the cover. Drop the activity below it.";
 
 /** The largest index a module or a unit can have: the index of their update requests is a u16. */
@@ -151,7 +154,14 @@ async function createModuleForSpot({ sidebar }: SpotState, index: number, kind: 
   setHighlight(sidebar, null);
   const { jigId, spots } = sidebar.editor;
   const place = itemsBefore(spots.get(), index);
-  const module = unwrapOkJi(await run(client.withAuth("module.Create", {}, { jigId, body: newBody(kind) })));
+  const { result, status } = await run(client.withAuthStatus("module.Create", {}, { jigId, body: newBody(kind) }));
+  // Refused while the AI Creator is building this JIG, which another tab may have started: the build then shows here too.
+  if (status === 403 && (await loadUnfinishedBuild(sidebar.editor))) {
+    notice(STR_BUILDING);
+    return undefined;
+  }
+  await sideEffectStatusCode(status);
+  const module = unwrapOkJi(result);
   if (place > MAX_INDEX) unwrapJi(null);
   unwrapOkJi(await run(updateModule(client, module.id, { jigId, body: null, index: place, isComplete: null })));
   sidebar.collapsed.set(true);

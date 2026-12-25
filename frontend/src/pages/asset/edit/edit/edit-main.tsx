@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import type { AssetEditRoute, CourseEditRoute, JigEditRoute, ModuleId, PlaylistEditRoute, ResourceEditRoute } from "../../../../contract/index";
 import { AiPanel } from "./ai-panel/ai-panel";
 import { createAiPanel } from "./ai-panel/state";
-import { createQuestionBank } from "./assess-review/question-bank";
+import { openQuestionBank } from "./assess-review/question-bank";
 import { QuestionBankPage } from "./assess-review/question-bank-page";
 import { SettingsPage } from "./assess-review/settings-page";
 import { UnitEditor } from "./course/unit-editor/unit-editor";
@@ -41,9 +41,9 @@ export function EditMain(props: EditMainProps): JSX.Element {
       case "AiCreator":
         return <AiPanel state={createAiPanel(editor)} />;
       case "QuestionBank":
-        return <QuestionBankPage state={createQuestionBank(editor)} />;
+        return <QuestionBankPage state={openQuestionBank(editor)} />;
       case "AssessReview":
-        return <SettingsPage editor={editor} picker={editor.openThemePicker.replace(false)} />;
+        return <SettingsPage editor={editor} />;
       default:
         return frame(page.Module);
     }

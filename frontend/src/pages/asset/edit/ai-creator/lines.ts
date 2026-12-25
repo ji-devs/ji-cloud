@@ -2,7 +2,7 @@
 // ai_creator/actions.rs:41-83,307-396 and dom.rs:89-99). The AI's own words replace a step's first line (turns.ts).
 //
 // Consumers: turns.ts, chat-view.tsx. Cases: chat.test.ts.
-import type { ChatResponse, ChatStep, SuggestionsResponse } from "../../../../contract/index";
+import type { ChatResponse, ChatStep, SourceKind, SuggestionsResponse } from "../../../../contract/index";
 import { defaultActivities } from "./brief";
 import type { Widget } from "./state";
 
@@ -24,6 +24,10 @@ const STR_PLAN = "Here's the plan.";
 const STR_PLAN_WORDS = "Here's the plan. Word puzzle answers must be one word, so I'll keep those answers short.";
 const STR_READY = "Ready to build?";
 
+const STR_PDF = "PDF";
+const STR_TEXT = "Text";
+const STR_WEB_PAGE = "Web page";
+
 const STR_SUBTITLE_TYPE = "Start here: pick the kind of JIG";
 const STR_SUBTITLE_START = "Assess & Review · suggestions for this week";
 const STR_SUBTITLE_SOURCES = "Assess & Review · optional: add your material";
@@ -39,6 +43,10 @@ export function greeting(givenName: string): string {
 
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+export function sourceKindText(kind: SourceKind): string {
+  return { Pdf: STR_PDF, Text: STR_TEXT, Link: STR_WEB_PAGE }[kind];
 }
 
 /** today_label: "FRIDAY 27 NOVEMBER", in the browser's time zone. */
@@ -62,19 +70,18 @@ export function subtitle(step: ChatStep, missing: number): string {
   }
 }
 
-// Legacy behavior: the line about a holiday mentions the parsha also when there is none
-// (ai_creator/actions.rs:325-331, PB-Q-ai-creator-23).
 function topicLine(suggestions: SuggestionsResponse | null): Line {
   const holiday = suggestions?.holiday ?? null;
+  const hasParsha = (suggestions?.parsha ?? null) !== null;
   if (holiday !== null) {
     const days = holiday.days_until;
     const when = days === 7 ? "in a week" : days === 0 ? "today" : `in ${plural(days, "day", "days")}`;
     return {
-      text: `Great choice. **${holiday.name} starts ${when}** — want to make one for it? Or on this week's parsha? I'll turn it into one JIG with several activities.`,
+      text: `Great choice. **${holiday.name} starts ${when}** — want to make one for it?${hasParsha ? " Or on this week's parsha?" : ""} I'll turn it into one JIG with several activities.`,
       widget: { kind: "Suggestions" },
     };
   }
-  return (suggestions?.parsha ?? null) === null ? { text: STR_TOPIC } : { text: STR_PARSHA, widget: { kind: "Suggestions" } };
+  return hasParsha ? { text: STR_PARSHA, widget: { kind: "Suggestions" } } : { text: STR_TOPIC };
 }
 
 function countLine({ source_ids, sources }: ChatResponse["brief"]): string {
@@ -84,15 +91,14 @@ function countLine({ source_ids, sources }: ChatResponse["brief"]): string {
   return `Got it — I read ${lesson}. I'll only ask about what's in it, so the review matches what your class learned. ${STR_COUNT}`;
 }
 
-// Legacy behavior: the number of activities is that of the first selection, also after "Change the split" with others
-// ticked (ai_creator/actions.rs:362-371, PB-Q-ai-creator-14).
-function activitiesLine(count: number): string {
+function activitiesLine(count: number, isFirstChoice: boolean): string {
+  if (!isFirstChoice) return "Which activities should the questions go into? Your last choice is still ticked — tap to change.";
   const picked = defaultActivities().length === 4 ? "four" : "three";
   return `${count} it is. Which activities should the questions go into? Every question has one answer, so it can work in any of these. I've picked ${picked} to start — tap to change.`;
 }
 
-/** step_lines */
-export function stepLines({ step, brief, recommended_count }: ChatResponse, suggestions: SuggestionsResponse | null): readonly Line[] {
+/** step_lines. `isFirstChoice`: the ticked activities are the ones that the page starts with. */
+export function stepLines({ step, brief, recommended_count, theme_preview }: ChatResponse, suggestions: SuggestionsResponse | null, isFirstChoice = true): readonly Line[] {
   const count = brief.question_count ?? 0;
   switch (step) {
     case "Type":
@@ -104,10 +110,10 @@ export function stepLines({ step, brief, recommended_count }: ChatResponse, sugg
     case "Count":
       return [{ text: countLine(brief), widget: { kind: "CountChips" } }];
     case "Activities":
-      return [{ text: activitiesLine(count), widget: { kind: "Activities" } }];
+      return [{ text: activitiesLine(count, isFirstChoice), widget: { kind: "Activities" } }];
     case "Ready":
       return [
-        { text: brief.activities.includes("WordPuzzles") ? STR_PLAN_WORDS : STR_PLAN, widget: { kind: "Plan" } },
+        { text: brief.activities.includes("WordPuzzles") ? STR_PLAN_WORDS : STR_PLAN, widget: { kind: "Plan", brief, theme: theme_preview } },
         { text: STR_READY, widget: { kind: "ReadyChips" } },
       ];
     case "ShortLesson": {

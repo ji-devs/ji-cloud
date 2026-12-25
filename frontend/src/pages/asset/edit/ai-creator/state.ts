@@ -2,8 +2,8 @@
 // (frontend/apps/crates/entry/asset/edit/src/ai_creator/mod.rs and actions.rs:141-191,461-499).
 //
 // The server keeps nothing: each turn sends the brief and the history, and its answer has the next step (turns.ts).
-// The chat of the JIG last worked on is kept in memory, so closing its panel does not lose it.
-// Legacy behavior: a reload starts a new chat (ai_creator/mod.rs:189-216, PB-Q-ai-creator-21).
+// The chat of the JIG last worked on is kept in memory, so closing its panel does not lose it. Its brief is also in the session
+// storage: after a reload the chat goes on from there, without its messages.
 // Consumers: every file of this directory. Cases: chat.test.ts.
 import type {
   AiCreatorJobId,
@@ -20,17 +20,20 @@ import type {
 import { getUser } from "../../../../lib/auth";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { EMPTY_BRIEF, missingFields, type Age } from "./brief";
+import { removeBrief, saveBrief } from "./session";
 
 /** Why a source could not be used. */
 export type SourceProblem = "TooLarge" | "Unreadable" | "UnreadableLink" | "Unsupported";
 
 /** What a message of the AI shows under its text. */
 export type Widget =
-  | { readonly kind: "TypeCards" | "Suggestions" | "AgeChips" | "Upload" | "CountChips" | "Activities" | "Plan" | "ReadyChips" | "Retry" }
+  | { readonly kind: "TypeCards" | "Suggestions" | "AgeChips" | "Upload" | "CountChips" | "Activities" | "ReadyChips" | "Retry" }
+  /** The plan as it was when the AI showed it. */
+  | { readonly kind: "Plan"; readonly brief: AssessReviewBrief; readonly theme: ThemeId | null }
   | { readonly kind: "ShortLesson"; readonly recommended: number }
   | { readonly kind: "SourceProblem"; readonly problem: SourceProblem }
-  /** Quick replies in the AI's own words: each is sent as if it were typed. */
-  | { readonly kind: "ModelChips"; readonly labels: readonly string[] };
+  /** Quick replies in the AI's own words, each sent as if it were typed; what the step offers stands below them. */
+  | { readonly kind: "ModelChips"; readonly labels: readonly string[]; readonly step: Widget | undefined };
 
 /** A file in a message of the teacher; `error` is empty when it was accepted. */
 export interface FileChip {
@@ -46,6 +49,8 @@ export type EntryContent =
 export type Entry = EntryContent & { readonly id: number };
 
 export interface SourceView {
+  /** The name of the file, the title of the page, or its host until that is known. */
+  readonly name: string;
   /** The type, the number of pages or the host. */
   readonly meta: string;
   readonly status: "reading" | "read" | "error";
@@ -54,7 +59,6 @@ export interface SourceView {
 
 /** A source that the teacher added. */
 export interface Source {
-  readonly name: string;
   readonly kind: SourceKind;
   /** The size of a PDF; 0 for the others, which have no limit together. */
   readonly pdfBytes: number;
@@ -87,22 +91,27 @@ export interface AiCreatorState {
   /** What was said, for the server. */
   readonly history: ChatMessage[];
   readonly step: Mutable<ChatStep>;
+  /** Whether the topic was known at the last answer: the step "Start" asks for the topic, then for the age group. */
+  hadTopic: boolean;
   /** A turn is out. */
   readonly pending: Mutable<boolean>;
-  /**
-   * Legacy behavior: this and `step` only change with an answer, so after a failed turn the panel shows the new value
-   * and still lists it as missing (ai_creator/actions.rs:178-193,278, PB-Q-ai-creator-08).
-   */
+  /** The required fields without a value. */
   readonly missing: Mutable<readonly BriefField[]>;
-  /** The theme of the plan. */
-  readonly themePreview: Mutable<ThemeId | null>;
   readonly suggestions: Mutable<SuggestionsResponse | null>;
+  /** Settles when the suggestions are there, or when there are none. */
+  listsLoaded: Promise<void>;
   readonly ages: Mutable<readonly Age[]>;
   readonly sources: Mutable<readonly Source[]>;
   /** The ticked activities, in the order they were ticked. */
   readonly tiles: Mutable<readonly ModuleKind[]>;
   /** A build is starting. */
   readonly building: Mutable<boolean>;
+  /** The server no longer has the material: nothing is built until the teacher adds it again or goes on without it. */
+  readonly sourcesExpired: Mutable<boolean>;
+  /** The chat is on the page. */
+  isShown: boolean;
+  /** What is typed in the chat's field and not sent. */
+  draft: string;
   /** A file is dragged over the upload card. */
   readonly dragging: Mutable<boolean>;
   /** For "Try again" (turns.ts). */
@@ -128,14 +137,18 @@ export function createAiCreator(debug: boolean, jigId: JigId | null): AiCreatorS
     active: createMutable(-1),
     history: [],
     step: createMutable<ChatStep>("Type"),
+    hadTopic: false,
     pending: createMutable(false),
     missing: createMutable<readonly BriefField[]>(missingFields(EMPTY_BRIEF)),
-    themePreview: createMutable<ThemeId | null>(null),
     suggestions: createMutable<SuggestionsResponse | null>(null),
+    listsLoaded: Promise.resolve(),
     ages: createMutable<readonly Age[]>([]),
     sources: createMutable<readonly Source[]>([]),
     tiles: createMutable<readonly ModuleKind[]>([]),
     building: createMutable(false),
+    sourcesExpired: createMutable(false),
+    isShown: true,
+    draft: "",
     dragging: createMutable(false),
     lastTurn: undefined,
   };
@@ -156,6 +169,7 @@ export function keptChat(jigId: JigId): AiCreatorState | undefined {
 
 /** forget: its build started, or it starts over. The next chat is a new one. */
 export function forgetChat(): void {
+  if (kept !== undefined && kept.jigId !== null) removeBrief(kept.jigId);
   kept = undefined;
 }
 
@@ -182,6 +196,12 @@ export function pushAi(state: AiCreatorState, text: string, widget?: Widget): vo
   state.active.set(push(state, { kind: "Ai", text, widget }));
 }
 
+/** A message that leaves the widget of the last one in use. */
+export function pushNote(state: AiCreatorState, text: string): void {
+  state.history.push({ role: "Assistant", text });
+  push(state, { kind: "Ai", text, widget: undefined });
+}
+
 export function pushUser(state: AiCreatorState, text: string, file?: FileChip): void {
   if (text !== "") state.history.push({ role: "User", text });
   push(state, { kind: "User", text, file });
@@ -197,7 +217,9 @@ export function updateBrief(state: AiCreatorState, field: RowField, tag: Tag, ch
     const changed = { ...brief, ...change };
     return changed.topic === brief.topic ? changed : { ...changed, theme: null };
   });
+  state.missing.set(missingFields(state.brief.get()));
   setTag(state, field, tag);
+  keepBrief(state);
 }
 
 /** sources_changed: the brief gets the sources that were read. Other sources than before need a new estimate. */
@@ -208,9 +230,15 @@ export function syncSources(state: AiCreatorState): void {
     ...brief,
     source_capacity: ids.length === brief.source_ids.length && ids.every((id, at) => id === brief.source_ids[at]) ? brief.source_capacity : null,
     source_ids: ids,
-    sources: read.map(({ name, kind, pages }) => ({ name, kind, pages })),
+    sources: read.map(({ view, kind, pages }) => ({ name: view.get().name, kind, pages })),
   }));
   if (read.length > 0) setTag(state, "sources", "uploaded");
+  keepBrief(state);
+}
+
+/** For a reload of the page. */
+function keepBrief({ jigId, brief, started }: AiCreatorState): void {
+  if (jigId !== null && started.get() === null && brief.get().jig_type !== null) saveBrief(jigId, brief.get());
 }
 
 export function readSources(state: AiCreatorState): readonly Source[] {

@@ -97,6 +97,8 @@ export interface AssetEditState {
   readonly aiUnfinished: Mutable<boolean>;
   /** Counts the requests of a page to open the sidebar; sidebar.tsx opens it on a change. */
   readonly sidebarRequests: Mutable<number>;
+  /** Counts the presses of the preview's Publish; sidebar.tsx does what its own Publish does. */
+  readonly publishRequests: Mutable<number>;
   /** The frame of the last opened module editor, the only window whose messages count. */
   moduleFrame: HTMLIFrameElement | null;
 }
@@ -138,6 +140,7 @@ export function createAssetEditState(assetId: AssetId, route: AssetEditRoute, de
     openThemePicker: createMutable(false),
     aiUnfinished: createMutable(false),
     sidebarRequests: createMutable(0),
+    publishRequests: createMutable(0),
     moduleFrame: null,
   };
 }

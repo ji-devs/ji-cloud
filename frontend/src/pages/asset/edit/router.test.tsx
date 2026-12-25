@@ -79,7 +79,7 @@ beforeEach(async () => {
     const [status, body] = (queue.length > 1 ? queue.shift() : queue[0]) ?? [500, {}];
     return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
   });
-  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 0 }) } });
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
 });
 afterEach(() => {
   dispose?.();

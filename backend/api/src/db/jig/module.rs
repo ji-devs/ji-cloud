@@ -75,12 +75,15 @@ select draft_id from jig where jig.id = $1 for no key update
     .await?
     .map(|it| it.draft_id);
 
-    // Assess & Review JIGs: an activity added from the module picker is filled from the bank.
+    // Assess & Review JIGs: a new activity, from the module picker or a copy, is filled from the bank.
     let (body, is_complete) = match draft_id {
         Some(draft_id) if is_activity_kind(body.kind()) => {
             match assess_review::draft_bank_if_assess_review(&mut txn, draft_id).await? {
                 Some(bank) => {
-                    let body = derived_new_activity(&mut txn, draft_id, &bank, body.kind()).await?;
+                    let derived =
+                        derived_new_activity(&mut txn, draft_id, &bank, body.kind()).await?;
+                    // A copied activity keeps its settings; its questions are the bank's.
+                    let body = bodies::guard_update(Some(derived), body, &bank);
                     let is_complete = body.is_complete();
                     (body, is_complete)
                 }

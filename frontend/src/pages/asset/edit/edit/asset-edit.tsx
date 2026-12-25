@@ -41,8 +41,6 @@ export function AssetEdit(props: AssetEditProps): JSX.Element {
     return editor.showOnboarding.signal() && page !== "AiCreator" && page !== "QuestionBank" && page !== "AssessReview" ? route : undefined;
   };
   // An unfinished build replaces the JIG's modules when it is done, so nothing else can be edited until then.
-  // Legacy behavior: a route that is set again changes nothing, so "Change look" from the settings page itself does not open
-  // the theme picker (entry/asset/edit/src/edit/dom.rs:51-61, PB-T117-change-look-on-settings).
   const shownRoute = routedMemo<AssetEditRoute>(
     () => {
       const route = editor.route.signal();

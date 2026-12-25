@@ -24,7 +24,10 @@ export function AssessReviewLinks(props: AssessReviewLinksProps): JSX.Element {
   // check_unfinished: a build that never finished opens its panel. The request goes out after the save of the publish
   // form, which the same draft starts (utils/src/editable_asset/editable_jig.rs:136-172). The links settle before the
   // form's effects run, so it steps back twice: behind those effects, and behind the save that they queue.
-  routedOnSettled(() => queueMicrotask(() => queueMicrotask(() => void fetchBank(editor))));
+  // The two pages of the links read the bank themselves, and find the same.
+  const opening = jigEditRoute(editor.route.get());
+  const isRead = opening === "QuestionBank" || opening === "AssessReview";
+  if (!isRead) routedOnSettled(() => queueMicrotask(() => queueMicrotask(() => void fetchBank(editor))));
   const page = () => jigEditRoute(editor.route.signal());
   return (
     <span

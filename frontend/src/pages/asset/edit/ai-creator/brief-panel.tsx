@@ -21,7 +21,7 @@ export function BriefPanel(props: { readonly state: AiCreatorState }): JSX.Eleme
   const [editing, setEditing] = createSignal<RowField | undefined>(undefined);
   const view = routedMemo(() => briefView(state));
   const rows = routedMemo(() => briefRows(state.brief.signal(), state.tags.signal(), state.ages.signal()));
-  // No row opens while a turn is out: its answer would overwrite the edit.
+  // No row opens and none is saved while a turn is out: its answer would overwrite the edit.
   const isBusy = () => state.building.signal() || state.pending.signal();
   const save = (field: RowField, values: readonly string[]): void => {
     setEditing(undefined);
@@ -53,6 +53,7 @@ export function BriefPanel(props: { readonly state: AiCreatorState }): JSX.Eleme
             <BriefRow
               row={row()}
               isOpen={editing() === row().field}
+              isBusy={isBusy()}
               onOpen={() => {
                 if (!isBusy()) setEditing(row().field);
               }}

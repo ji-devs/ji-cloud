@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { AssetPlayerOptions } from "../../../../lib/asset";
 import { PlayerPopup } from "../../../../ui/player-popup/player-popup";
-import { goToRouteJig, navigateToPublish } from "./actions";
+import { goToRouteJig } from "./actions";
 import { PreviewBar } from "./assess-review/preview-bar";
 import type { AssetEditState } from "./state";
 
@@ -19,7 +19,8 @@ export function PreviewPopup(props: PreviewPopupProps): JSX.Element {
   const close = (): void => editor.playJig.set(null);
   const { asset } = editor;
   // Read when the preview opens.
-  const isAssessReview = asset.kind === "jig" && asset.assessReview.get() !== null;
+  const assessReview = asset.kind === "jig" ? asset.assessReview.get() : null;
+  const isAssessReview = assessReview !== null;
   return (
     <>
       <PlayerPopup
@@ -31,6 +32,7 @@ export function PreviewPopup(props: PreviewPopupProps): JSX.Element {
       />
       <Show when={isAssessReview}>
         <PreviewBar
+          isReshuffled={assessReview?.reshuffle_every_play !== false}
           onChangeLook={() => {
             close();
             editor.openThemePicker.set(true);
@@ -38,7 +40,7 @@ export function PreviewPopup(props: PreviewPopupProps): JSX.Element {
           }}
           onPublish={() => {
             close();
-            navigateToPublish(editor);
+            editor.publishRequests.update((requests) => requests + 1);
           }}
         />
       </Show>
