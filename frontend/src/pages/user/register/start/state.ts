@@ -39,6 +39,7 @@ export function shownError(state: RegisterStartState, field: "email" | "password
 
 export function registerEmail(state: RegisterStartState): void {
   state.triedToSubmit.set(true);
+  state.email.recheck();
   const email = state.email.getValue();
   const password = state.password.getValue();
   if (!state.password.passwordAcceptable() || !state.email.emailAcceptable()) return;

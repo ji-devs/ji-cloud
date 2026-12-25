@@ -142,10 +142,14 @@ it.each([
   ["the server fails", json(500, {})],
   ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
 ])("does not blame the password when %s", async (_name, failure) => {
-  answer = failure;
+  answer = json(401, {});
   open("/user/login");
   type(email(), "user@example.org");
-  type(password(), "right");
+  type(password(), "wrong");
+  submit();
+  await settle();
+  expect(pageText()).toContain("Invalid email or password");
+  answer = failure;
   submit();
   await settle();
   expect(pageText()).toContain("We couldn’t log you in.");
