@@ -34,7 +34,7 @@ import { shouldGetIframeData } from "../../../../lib/iframe";
 import type { BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { getParam, isParamBool } from "../../../../lib/routes";
-import { DEFAULT_THEME_ID } from "../../../../lib/themes";
+import { DEFAULT_THEME_ID, fontsUsed } from "../../../../lib/themes";
 import { logWarn } from "../log";
 
 /** Positive and Negative keep the student on the module; Next moves on. */
@@ -109,6 +109,8 @@ export interface PlayKind<RawData, Mode, Step, Base extends PlayBase> {
   createOpts?(assetId: AssetId, moduleId: ModuleId): StateOpts<RawData>;
   /** Reads the module data the editor's preview sends (serde-wasm-bindgen 0.3.1); an error is another message. */
   readonly decodeRaw: (value: unknown) => Result<RawData, string>;
+  /** The CSS list of fonts that the kind uses besides those in the content and its theme. */
+  extraFonts?(raw: RawData): string;
   /** Base::new. Has no Solid owner: only Mutables and plain functions. */
   initFromRaw(args: InitFromRawArgs<RawData>): Base | Promise<Base>;
   /**
@@ -133,6 +135,8 @@ export interface Ready<Base extends PlayBase> {
    * the API, also when no JIG player is around it.
    */
   readonly jigPlayer: boolean;
+  /** The fonts to load before the activity shows; all of them when absent. */
+  readonly fontFamilies?: readonly string[] | undefined;
 }
 
 export interface GenericState<RawData, Mode, Step, Base extends PlayBase> {
@@ -246,6 +250,10 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
   const phase = createMutable<InitPhase<RawData, Base>>({ kind: "Loading" });
   const loader = createAsyncLoader();
 
+  /** A Legacy activity gets its texts later, from the media server, so it can use any font. */
+  const fontsOf = (raw: RawData): string[] | undefined =>
+    kind.body.isLegacy ? undefined : fontsUsed(`${JSON.stringify(raw)},${kind.extraFonts?.(raw) ?? ""}`, kind.body.getTheme(raw) ?? DEFAULT_THEME_ID);
+
   /** InitFromRawArgs::new, then the kind's own state. */
   const init = async (asset: Asset, stableModuleId: StableModuleId, raw: RawData, source: InitSource): Promise<Base> => {
     const theme = kind.body.getTheme(raw);
@@ -272,7 +280,7 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
           const module = unwrapJi(findLiteModule(asset, moduleId));
           assertSameModule(module, moduleId);
           const base = await run(init(asset, module.stable_id, raw, "IframeData"));
-          phase.set({ kind: "Ready", ready: { base, jigPlayer: false } });
+          phase.set({ kind: "Ready", ready: { base, jigPlayer: false, fontFamilies: fontsOf(raw) } });
           startPlayback(base);
         });
       },
@@ -301,7 +309,7 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
     // The stand-in JIG has no modules.
     const stableModuleId = module?.stable_id ?? (skipLoadJig ? moduleId : panic("module not found in its jig"));
     const base = await run(init(asset, stableModuleId, raw, direct !== undefined ? "ForceRaw" : "Load"));
-    phase.set({ kind: "Ready", ready: { base, jigPlayer: direct === undefined } });
+    phase.set({ kind: "Ready", ready: { base, jigPlayer: direct === undefined, fontFamilies: fontsOf(raw) } });
   });
 
   return { kind, opts, phase };

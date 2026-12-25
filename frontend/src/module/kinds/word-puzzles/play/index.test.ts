@@ -25,6 +25,8 @@ it("gives the nil JIG the sample of its query, and nothing to another nil asset"
     base: { theme: "Blank" },
     play_settings: { word_list_shows: "SoundOnly", timer: { CountDown: { seconds: 180 } }, crossword_input: "LetterTiles", check_answers: "AsTheyType", show_score: false, hints: false },
   });
+  if (options?.forceRaw === undefined) throw new Error("no sample");
+  expect(wordPuzzlesPlay.extraFonts?.(options.forceRaw)).toContain("Assistant-SemiBold");
   expect(() => wordPuzzlesPlay.createOpts?.({ jigId: NIL }, JIG)).toThrow();
   vi.resetModules();
   const again = await import("./index");

@@ -114,6 +114,7 @@ function PlayerPage<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPag
     <ModulePageIframe
       host={{ "data-testid": "player.modulePage" }}
       legacy={props.kind.body.isLegacy}
+      fontFamilies={props.ready.fontFamilies}
       onModuleResize={(info) => {
         setResizeInfo(info);
         setHasResizedOnce(true);

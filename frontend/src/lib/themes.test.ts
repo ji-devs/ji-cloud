@@ -12,6 +12,7 @@ import {
   fontFaceSpec,
   fontFamilyNames,
   fontFileUrl,
+  fontsUsed,
   hexNumberToRgb,
   hexStringToNumber,
   printFontNames,
@@ -220,6 +221,21 @@ describe("fonts", () => {
     await loader.loadFonts(["Caveat - Medium"]);
     expect(added).toHaveLength(1);
     expect(log).toHaveBeenCalledTimes(2);
+  });
+
+  it("the fonts of an activity load first; the others wait until a text uses them", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    // "Alef-regular" is "Alef-Regular" in the theme.
+    const used = fontsUsed(JSON.stringify({ text: { children: [{ font: "Caveat - Medium" }] } }), "Blank");
+    expect(used).toEqual(["Shesek FM Regular", "Caveat - Medium", ...used.filter((name) => /^alef-(regular|bold)$/i.test(name))]);
+    expect(used).toHaveLength(4);
+    expect(fontsUsed(JSON.stringify({ font: "'RubikDirt', 'Tinos-Regular'" }), "Blank")).not.toContain("Rubik");
+    expect(fontsUsed(JSON.stringify({ font: "'RubikDirt', 'Tinos-Regular'" }), "Blank")).toEqual(expect.arrayContaining(["RubikDirt", "Tinos-Regular"]));
+    const { host, added } = fakeHost();
+    const loader = createFontLoader(host);
+    await loader.loadFontsFirst(used);
+    expect(added.filter((face) => face.loaded).map((face) => face.spec.family)).toEqual(used);
+    expect(added.map((face) => face.spec.family).sort()).toEqual(fontFamilyNames().sort());
   });
 
   it("legacy behavior: a name repeated within one call creates one face per occurrence (filter ran before queueing)", async () => {
