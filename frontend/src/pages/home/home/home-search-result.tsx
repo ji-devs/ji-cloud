@@ -2,9 +2,6 @@
 // back (elements/src/entry/home/home/search-results/search-result.ts).
 //
 // Consumers: flippable-asset-card. Cases: flippable-asset-card.test.tsx.
-//
-// The old element also took the plays, the likes, the language, "new" and "by the Ji team"; it showed the first four
-// nowhere and no page gave it the last (PB-Q-home-16).
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { CarouselSingle, type CarouselSingleHandle } from "../../../ui/carousel-single/carousel-single";
@@ -24,7 +21,8 @@ export interface HomeSearchResultProps {
   kind: SearchKind;
   name: string;
   authorName: string;
-  authorLink: string;
+  /** undefined for an asset without an author. */
+  authorLink: string | undefined;
   publishedAt: string;
   description: string;
   showAdditionalResources: boolean;
@@ -93,9 +91,13 @@ export function HomeSearchResult(props: HomeSearchResultProps): JSX.Element {
                 </HomeSearchResultDetails>
               </Show>
               <div class={styles["authorSection"]}>
-                <a class={styles["author"]} data-slot="left-side" href={props.authorLink}>
-                  {props.authorName}
-                </a>
+                <Show when={props.authorLink}>
+                  {(link) => (
+                    <a class={styles["author"]} data-slot="left-side" href={link()}>
+                      {props.authorName}
+                    </a>
+                  )}
+                </Show>
               </div>
             </div>
           </div>

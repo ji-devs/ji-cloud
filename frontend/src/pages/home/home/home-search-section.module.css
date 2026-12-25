@@ -16,14 +16,6 @@
   .center3 > [data-slot="search-bar"] {
     overflow: hidden;
   }
-  .host[data-mode="results"] .center3 > [data-slot="ai-creator"] {
-    display: none;
-  }
-}
-
-/* The bar of ui/asset-search-bar, over its :focus-within (search-focus.ts). */
-.host[data-focus-lost] .center3 > [data-slot="search-bar"] > span > div {
-  border-color: #ffffff;
 }
 
 .widthHolder {
@@ -75,9 +67,14 @@
 .resultsCount {
   font-weight: bold;
 }
-.help {
-  grid-column: 2;
-  grid-row: 1;
+.user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--dark-gray-6);
+  font-size: 16px;
 }
 @media (max-width: 1000px) {
   .host[data-mode="results"] .widthHolder {

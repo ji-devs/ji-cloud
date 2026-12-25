@@ -70,7 +70,7 @@ function AgeSelect(props: { selected: SearchSelected }): JSX.Element {
   });
   const value = routedMemo(() => {
     const known = available.signal();
-    const names = known.length === 0 ? [] : [...ageRanges.signal()].map((id) => unwrapJi(known.find((age) => age.id === id)).display_name);
+    const names = [...ageRanges.signal()].flatMap((id) => known.find((age) => age.id === id)?.display_name ?? []);
     return names.length === 0 ? STR_ALL_AGES : names.join(", ");
   });
   return (

@@ -7,7 +7,6 @@ import { Show } from "solid-js";
 import type { Asset, AssetId, SearchQueryParams } from "../../../contract/index";
 import { defaultJigPlayerOptions, defaultPlayerOptionsFromId, type AssetPlayerOptions } from "../../../lib/asset";
 import { getUserId, isUserSet } from "../../../lib/auth";
-import { onCapture } from "../../../lib/listen";
 import type { Mutable } from "../../../lib/mutable";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { aiCreatorAvailable, openAiCreator } from "../../../ui/ai-creator/ai-creator";
@@ -17,15 +16,13 @@ import { PageFooter } from "../../../ui/page-footer/page-footer";
 import { PageHeader } from "../../../ui/page-header/page-header";
 import { PlayerPopup } from "../../../ui/player-popup/player-popup";
 import { HeightIframe } from "../height-iframe";
-import { fetchData, loadSelectedUser, search } from "./actions";
+import { fetchData, loadSelectedUser, search, searchEverybody } from "./actions";
 import { HomeFull } from "./home-full";
 import { HomeSearchSection } from "./home-search-section";
 import { HomeStrip } from "./home-strip";
-import { createSearchFocus } from "./search-focus";
 import { SearchResultsView } from "./search-results-view";
 import { createHome, type Home as HomeState } from "./state";
 
-const WIX_URL = "https://corinne4371.wixstudio.io/basic/blank";
 const CONTENT_URL = "https://www.jewishinteractive.org/jigzi-home";
 const CONTENT_LOGGED_IN_URL = "https://www.jewishinteractive.org/jigzi-home-logged-in";
 
@@ -39,46 +36,31 @@ export function Home(props: HomeProps): JSX.Element {
   // In the order of the old tasks: the searches of the page go out before the public user and the question of the AI Creator.
   fetchData(state);
   loadSelectedUser(state);
-  // Boxed: every search makes a new header and new results (PB-Q-home-14, PB-Q-home-45).
+  // Boxed: every search makes new results.
   const mode = routedMemo(() => ({ results: state.mode.signal() }));
-  const isHome = (): boolean => state.mode.signal() === null;
+  const isHome = routedMemo(() => state.mode.signal() === null);
   const playing = routedMemo(() => {
     const id = state.playAsset.signal();
     return id === null ? undefined : { id };
   });
-  const aiCreator = aiCreatorAvailable();
-  const searchFocus = createSearchFocus();
-  const searchFromBar = (): void => {
-    const wasHome = state.mode.get() === null;
-    search(state);
-    if (wasHome) searchFocus.onBarMoved();
-  };
+  // Only the start page has a place for it.
+  const aiCreator = props.search === undefined ? aiCreatorAvailable() : undefined;
   return (
     <HomeFull>
-      <Show when={emitted(mode)} keyed>
-        {({ results }) => <PageHeader activePage={results === null ? "home" : "content"} />}
-      </Show>
+      <PageHeader activePage={emitted(isHome) === true ? "home" : "content"} />
       <HomeSearchSection
-        mode={isHome() ? "home" : "results"}
+        mode={emitted(isHome) === true ? "home" : "results"}
         resultsCount={state.totalAssetsCount.signal()}
-        user={state.selectedUser.signal()?.givenName ?? ""}
-        isFocusLost={searchFocus.isLost()}
-        host={{ ref: onCapture("focusin", searchFocus.onFocusIn) }}
-        searchBar={<AssetSearchBar selected={state.selected} onSearch={searchFromBar} />}
+        user={state.selected.userId.signal() === null ? "" : (state.selectedUser.signal()?.givenName ?? "")}
+        onSearchEverybody={() => searchEverybody(state)}
+        searchBar={<AssetSearchBar selected={state.selected} onSearch={() => search(state)} />}
         aiCreator={
-          <Show when={aiCreator.signal()}>
+          <Show when={aiCreator?.signal() === true}>
             <AiCreatorHomeButton onOpen={openAiCreator} host={{ "data-slot": "ai-creator" }} />
           </Show>
         }
       />
-      {/* Legacy behavior: the element of this and of the box below was never defined, so they are plain boxes
-          (frontend/apps/crates/entry/home/src/home/dom/mod.rs:37-69). The frame is an empty page of 200 pixels (PB-Q-home-41). */}
-      <span>
-        <Show when={isHome()}>
-          <iframe src={WIX_URL} style={{ width: "100%", height: "200px", border: "0" }} />
-        </Show>
-      </span>
-      <Show when={isHome() && isUserSet()}>
+      <Show when={emitted(isHome) === true && isUserSet()}>
         <Strips state={state} />
       </Show>
       <span style={{ display: "block", "margin-top": "32px" }}>

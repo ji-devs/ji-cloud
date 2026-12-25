@@ -26,6 +26,7 @@ export function SearchResultsView(props: SearchResultsViewProps): JSX.Element {
   return (
     <HomeSearchResults
       loading={results.loading.signal()}
+      failed={results.failed.signal()}
       query={results.query}
       isRated={results.ratedOnly}
       jigCount={results.jigs.total.signal()}

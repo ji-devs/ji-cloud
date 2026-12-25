@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SearchQueryParams, UserProfile } from "../../../contract/index";
-import { fetchData, loadMore, loadSelectedUser, search } from "./actions";
+import { fetchData, loadMore, loadSelectedUser, search, searchEverybody } from "./actions";
 import { createHome, type Home } from "./state";
 import { answerOf, makeJig, makePlaylist, makeResource, settle, type FakeApi } from "./testing";
 
@@ -50,65 +50,91 @@ async function searched(params: SearchQueryParams): Promise<Home> {
   return state;
 }
 
-it("searches for what the URL says, without its language (PB-Q-home-03)", async () => {
+it("searches for what the URL says, and adds nothing to the history", async () => {
+  const entries = window.history.length;
   const state = await searched(PARAMS);
-  expect(keys()).toEqual(["jig.Count", "jig.Search", "resource.Search", "playlist.Search"]);
-  const query = { q: "aleph", page: 0, isRated: true, ageRanges: "a1", affiliations: "f1", categories: "c1,c2", authorId: "u9" };
-  for (const [, , request] of fake.calls.slice(1)) expect(request).toEqual(query);
+  expect(window.history.length).toBe(entries);
+  expect(keys()).toEqual(["jig.Search", "resource.Search", "playlist.Search"]);
+  const query = { q: "aleph", page: 0, language: "he", isRated: true, ageRanges: "a1", affiliations: "f1", categories: "c1,c2", authorId: "u9" };
+  for (const [, , request] of fake.calls) expect(request).toEqual(query);
   expect(new URLSearchParams(window.location.search).get("q")).toBe("aleph");
   expect(window.location.pathname).toBe("/home/search");
   const results = state.mode.get();
   expect(results?.loading.get()).toBe(false);
   expect([results?.jigs.total.get(), results?.playlists.total.get(), results?.resources.total.get()]).toEqual([2, 1, 1]);
-  expect(state.totalAssetsCount.get()).toBe(1234);
-  expect(mock.track.mock.calls).toEqual([["Search", { Query: "aleph", Ages: "0-12", Language: "All languages" }]]);
+  expect(mock.track.mock.calls).toEqual([["Search", { Query: "aleph", Ages: "0-12", Language: "he" }]]);
   expect(mock.crash).not.toHaveBeenCalled();
 });
 
-it("the profile's affiliations replace those of the URL, its ages only fill in (PB-Q-home-08)", async () => {
+it("the profile adds nothing to the search of a URL; its ages are chosen on the start page", async () => {
   mock.user = { affiliations: ["f7", "f8"], age_ranges: ["a2"] };
-  await searched(PARAMS);
-  expect(fake.calls[1]?.[2]).toMatchObject({ affiliations: "f7,f8", ageRanges: "a1" });
-  await searched({ ...PARAMS, age_ranges: [] });
-  expect(fake.calls[5]?.[2]).toMatchObject({ ageRanges: "a2" });
+  await searched({ ...PARAMS, age_ranges: [], affiliations: [] });
+  expect(fake.calls[0]?.[2]).not.toHaveProperty("affiliations");
+  expect(fake.calls[0]?.[2]).not.toHaveProperty("ageRanges");
+  const state = createHome(undefined);
+  fetchData(state);
+  await settle();
+  expect([...state.selected.ageRanges.get()]).toEqual(["a2"]);
+  expect([...state.selected.affiliations.get()]).toEqual([]);
 });
 
-it("more of a section asks for its next page of what the bar holds now (PB-Q-home-46)", async () => {
+it("more of a section asks for its next page of what was searched for", async () => {
   const state = await searched(PARAMS);
   const jigs = state.mode.get()?.jigs;
   if (jigs === undefined) throw new Error("no results");
   state.selected.query.set("bet");
-  loadMore(jigs, state.selected);
+  expect(jigs.hasMore.get()).toBe(true);
+  loadMore(jigs);
   await settle();
-  expect(fake.calls.at(-1)).toMatchObject(["jig.Search", {}, { q: "bet", page: 1 }]);
+  expect(fake.calls.at(-1)).toMatchObject(["jig.Search", {}, { q: "aleph", page: 1 }]);
+  expect(jigs.hasMore.get()).toBe(false);
   expect(jigs.list.get()).toHaveLength(2);
   expect(jigs.nextPage).toBe(2);
 });
 
-it("more of a section puts the page back where it was, in whole pixels", async () => {
+it("more of a section puts the page back where it was", async () => {
   const state = await searched(PARAMS);
   const jigs = state.mode.get()?.jigs;
   if (jigs === undefined) throw new Error("no results");
   document.documentElement.scrollTop = 664.5;
-  loadMore(jigs, state.selected);
+  loadMore(jigs);
   document.documentElement.scrollTop = 900;
   await settle();
-  expect(document.documentElement.scrollTop).toBe(664);
+  expect(document.documentElement.scrollTop).toBe(664.5);
   document.documentElement.scrollTop = 0;
 });
 
-it("a search that fails is a crash that leaves the page loading (PB-Q-home-06)", async () => {
+it("a kind that cannot be loaded is one message beside the others; without any, the search failed", async () => {
   delete fake.answers["playlist.Search"];
-  const state = await searched(PARAMS);
-  expect(mock.crash).toHaveBeenCalledTimes(1);
-  expect(state.mode.get()?.loading.get()).toBe(true);
+  const partly = (await searched(PARAMS)).mode.get();
+  expect([partly?.loading.get(), partly?.failed.get(), partly?.jigs.total.get()]).toEqual([false, false, 2]);
+  expect(mock.toast).toHaveBeenCalledTimes(1);
+  fake.answers = {};
+  const failed = (await searched(PARAMS)).mode.get();
+  expect([failed?.loading.get(), failed?.failed.get()]).toEqual([false, true]);
+  expect(mock.toast).toHaveBeenCalledTimes(2);
+  expect(mock.crash).not.toHaveBeenCalled();
 });
 
-it("an age that the metadata does not have is a crash after the results (PB-Q-home-07)", async () => {
-  const state = await searched({ ...PARAMS, age_ranges: ["gone"] });
-  expect(state.mode.get()?.loading.get()).toBe(false);
-  expect(mock.crash).toHaveBeenCalledTimes(1);
-  expect(mock.track).not.toHaveBeenCalled();
+it("an empty page ends the section, whatever the server counts", async () => {
+  fake.answers = { ...FOUND, "jig.Search": { jigs: [], pages: 5, totalJigCount: 90 } };
+  expect((await searched(PARAMS)).mode.get()?.jigs.hasMore.get()).toBe(false);
+});
+
+it("an age that does not exist is left out", async () => {
+  await searched({ ...PARAMS, age_ranges: ["gone", "a2"] });
+  expect(fake.calls[0]?.[2]).toMatchObject({ ageRanges: "a2" });
+  expect(window.location.search).not.toContain("gone");
+  expect(mock.track.mock.calls[0]?.[1]).toMatchObject({ Ages: "13-17" });
+  expect(mock.crash).not.toHaveBeenCalled();
+});
+
+it("leaves the assets of one person again", async () => {
+  const state = await searched(PARAMS);
+  searchEverybody(state);
+  await settle();
+  expect(fake.calls.at(-1)?.[2]).not.toHaveProperty("authorId");
+  expect(window.location.search).not.toContain("userId");
 });
 
 it("every search starts over with new results", async () => {
@@ -129,18 +155,19 @@ it("the home page loads the strips, a signed-in person's own after the featured 
   expect(keys()).toEqual(["jig.Count", "playlist.Featured", "jig.Featured", "jig.ListLiked", "jig.ListPlayed"]);
   expect(state.featuredPlaylists.get()).toHaveLength(1);
   expect(state.featured.get()).toEqual([]);
-  // The one that failed stays as it was, with a toast (PB-Q-home-12).
-  expect(state.liked.get()).toBeNull();
+  // The one that failed is empty, with a message.
+  expect(state.liked.get()).toEqual([]);
   expect(mock.toast).toHaveBeenCalledWith({ ok: false, error: { kind: "Connection" } });
   expect(state.played.get()).toHaveLength(1);
   expect(window.location.pathname).toBe("/");
 });
 
-it("signed out it asks for the featured ones only (PB-Q-home-11)", async () => {
+it("signed out it asks for the number of JIGs only", async () => {
   const state = createHome(undefined);
   fetchData(state);
   await settle();
-  expect(keys()).toEqual(["jig.Count", "playlist.Featured", "jig.Featured"]);
+  expect(keys()).toEqual(["jig.Count"]);
+  expect(state.totalAssetsCount.get()).toBe(1234);
 });
 
 it("asks whose assets are searched when the URL names somebody", async () => {

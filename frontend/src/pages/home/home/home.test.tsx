@@ -67,18 +67,18 @@ const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<H
 const frames = (): string[] => all("iframe").map((frame) => new URL(frame.getAttribute("src") ?? "").pathname);
 const sections = (): HTMLElement[] => all('[data-component="HomeSearchResultsSection"]');
 
-it("signed out it has the search, the number of lessons and the pages of the marketing site", async () => {
+it("signed out it has the search, the number of JIGs and a page of the marketing site", async () => {
   mount(() => <Home />);
   await settle();
   expect(get("h1", HTMLElement).textContent).toBe("Joyful Jewish Learning");
-  expect(get("h4", HTMLElement).textContent.replace(/\s+/g, " ")).toBe(`Make learning awesome with ${new Intl.NumberFormat().format(1234)} lessons`);
-  expect(frames()).toEqual(["/basic/blank", "/jigzi-home"]);
+  expect(get("h4", HTMLElement).textContent.replace(/\s+/g, " ")).toBe(`Make learning awesome with ${new Intl.NumberFormat().format(1234)} JIGs`);
+  expect(frames()).toEqual(["/jigzi-home"]);
   expect(hasComponent("AiCreatorHomeButton")).toBe(true);
   expect(sections()).toEqual([]);
   expect(get("#header", HTMLElement).textContent).toBe("home");
 });
 
-it("signed in it has a strip for each list: loading, hidden when empty, or with its cards", async () => {
+it("signed in it has a strip for each list: hidden when empty or not loaded, or with its cards", async () => {
   mock.user = { id: "u1" };
   fake.answers = { ...fake.answers, "jig.ListPlayed": undefined };
   mount(() => <Home />);
@@ -87,9 +87,9 @@ it("signed in it has a strip for each list: loading, hidden when empty, or with 
     ["Top Playlists", "", 1, false],
     ["Top JIGs", "", 1, false],
     ["My likes", "none", 0, false],
-    ["Recently played", "", 0, true],
+    ["Recently played", "none", 0, false],
   ]);
-  expect(frames()[1]).toBe("/jigzi-home-logged-in");
+  expect(frames()[0]).toBe("/jigzi-home-logged-in");
 });
 
 it("plays a JIG with the quota, a playlist without, and closes the popup", async () => {
@@ -122,34 +122,15 @@ it("a search replaces what is below the bar and keeps the bar, with its text and
   expect(frames()).toEqual([]);
 });
 
-it.each([
-  ["Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36", true],
-  ["Mozilla/5.0 Version/26.0 Safari/605.1.15", false],
-])("after a search from the start page the bar is without its focus edge until the focus comes from outside, in Chromium only: %s", async (userAgent, isLost) => {
-  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
-  mount(() => <Home />);
+it("the header stays in the page from one search to the next", async () => {
+  mount(() => <Home search={PARAMS} />);
   await settle();
-  const lost = (): boolean => component("HomeSearchSection").dataset["focusLost"] !== undefined;
-  const input = get("input", HTMLInputElement);
-  const button = get('[data-slot="search-bar"] button', HTMLButtonElement);
-  const submit = async (): Promise<void> => {
-    get("form", HTMLFormElement).dispatchEvent(new Event("submit", { cancelable: true }));
-    flush();
-    await settle();
-  };
-  input.focus();
-  expect(lost()).toBe(false);
-  await submit();
-  expect(lost()).toBe(isLost);
-  button.focus();
-  flush();
-  expect(lost()).toBe(isLost);
-  button.blur();
-  input.focus();
-  flush();
-  expect(lost()).toBe(false);
-  await submit();
-  expect(lost()).toBe(false);
+  const header = get("#header", HTMLElement);
+  click(byText("Top rated"));
+  await settle();
+  expect(fake.calls.filter(([key]) => key === "jig.Search")).toHaveLength(2);
+  expect(get("#header", HTMLElement)).toBe(header);
+  expect(hasComponent("AiCreatorHomeButton")).toBe(false);
 });
 
 it("opened on a search it makes nothing of the home page first, neither its header nor its frames", async () => {

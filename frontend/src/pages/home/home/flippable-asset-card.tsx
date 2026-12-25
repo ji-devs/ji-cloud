@@ -60,10 +60,8 @@ export function FlippableAssetCard(props: FlippableAssetCardProps): JSX.Element 
       premium={assetPremium(asset)}
       flipped={flipped.signal()}
       publishedAt={publishedAt === null ? "" : publishedAtString(publishedAt, false)}
-      // Legacy behavior: without an author the link is there, empty
-      // (elements/src/entry/home/home/search-results/search-result.ts:430, PB-Q-home-17).
       authorName={hasAuthor ? (author.name ?? "") : ""}
-      authorLink={hasAuthor ? routeToString({ Community: { Members: { Member: author.id ?? "" } } }) : ""}
+      authorLink={hasAuthor ? routeToString({ Community: { Members: { Member: author.id ?? "" } } }) : undefined}
       description={assetDescription(asset)}
       showAdditionalResources={resources.length > 0 && kind !== "resource"}
       front={<AssetCard asset={asset} bottomIndicator="AuthorName" host={{ "data-slot": "front" }} />}
@@ -74,9 +72,7 @@ export function FlippableAssetCard(props: FlippableAssetCardProps): JSX.Element 
       actions={
         <>
           <Share asset={asset} onActiveChange={(active) => flipped.set(active)} />
-          {/* Legacy behavior: signed out, an asset that has no author gets the link to edit it
-              (frontend/apps/crates/entry/home/src/home/dom/flippable_asset_card.rs:155, PB-Q-home-18). */}
-          <Show when={author.id === userId} fallback={<Like asset={asset} />}>
+          <Show when={userId !== null && author.id === userId} fallback={<Like asset={asset} isSignedIn={userId !== null} />}>
             <a
               data-slot="actions"
               title={STR_EDIT}
@@ -156,7 +152,7 @@ function Share(props: { asset: Asset; onActiveChange: (active: boolean) => void 
   );
 }
 
-function Like(props: { asset: Asset }): JSX.Element {
+function Like(props: { asset: Asset; isSignedIn: boolean }): JSX.Element {
   const { asset } = props;
   const liked = createMutable(assetIsLiked(asset));
   return (
@@ -166,7 +162,7 @@ function Like(props: { asset: Asset }): JSX.Element {
         "data-slot": "actions",
         title: STR_LIKE,
         style: { color: liked.signal() ? "var(--dark-red-2)" : "var(--main-blue)" },
-        ref: onCapture("click", () => toggleLike(assetId(asset), liked)),
+        ref: onCapture("click", () => toggleLike(assetId(asset), liked, props.isSignedIn)),
       }}
     />
   );
