@@ -11,7 +11,7 @@ import { unwrapJi } from "../../../lib/crash";
 import { onCapture } from "../../../lib/listen";
 import type { MediaLibOptions } from "../../../lib/path";
 import { canUseImage } from "../../../lib/paywall";
-import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
+import { emitted, routedMemo, routedOnCleanup, routedOnSettled } from "../../../lib/routed";
 import { trim } from "../../../lib/trim";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { ImgJi } from "../../../ui/img-ji/img-ji";
@@ -19,7 +19,7 @@ import { ImgUi } from "../../../ui/img-ui/img-ui";
 import { InputCheckbox } from "../../../ui/input-checkbox/input-checkbox";
 import { InputSearch } from "../../../ui/input-search/input-search";
 import { dialogImageTheme } from "../../../ui/paywall-dialog/paywall-dialog";
-import { attach, clearSelected, fetchInitData, loadNextPage, logError, onWebImageClick, release, search, setSelected, uploadFile } from "./actions";
+import { clearSelected, fetchInitData, loadNextPage, logError, onWebImageClick, release, search, setSelected, uploadFile } from "./actions";
 import { openGenerate } from "./generate/actions";
 import { ImageGenerate } from "./generate/image-generate";
 import { ImageGenerateCard } from "./generate/image-generate-card";
@@ -64,7 +64,6 @@ export interface ImageSearchProps {
 
 export function ImageSearch(props: ImageSearchProps): JSX.Element {
   const state = untrack(() => props.state);
-  routedOnSettled(() => attach(state));
   routedOnCleanup(() => release(state));
   const root = hostAttrs("ImageSearch", undefined, () => props.host);
   return (
@@ -110,8 +109,6 @@ function LoadedImageSearch(props: Pick<ImageSearchProps, "state" | "action">): J
   const action = untrack(() => props.action);
   routedOnSettled(() => fetchInitData(state));
 
-  // Legacy behavior: the second "Loading.." text (dom.rs:94-105) has no slot in the element, so it never shows
-  // (frontend/apps/crates/components/src/image/search/dom.rs:94-105, PB-T070-image-search-loading-text-hidden).
   return (
     <ImageSelect
       label={imageSearchKindLabel(kind)}
@@ -198,10 +195,9 @@ function LibraryImage(props: { state: ImageSearchState; image: PremiumableImage;
       onCapture("click", () => {
         if (!refused()) setSelected(state, { id, lib, kind });
       }),
-      // Legacy behavior: the drag of a refused image goes on, without the payload
-      // (frontend/apps/crates/components/src/image/search/dom.rs:170-177, PB-T070-image-drag-premium-continues).
       onCapture("dragstart", (event) => {
-        if (!refused()) setDragData(event, { Image: { id, lib, kind } });
+        if (refused()) event.preventDefault();
+        else setDragData(event, { Image: { id, lib, kind } });
       }),
     ],
   };
@@ -252,15 +248,14 @@ function SourceOptions(props: { state: ImageSearchState }): JSX.Element {
 
 function Filters(props: { state: ImageSearchState }): JSX.Element {
   const state = untrack(() => props.state);
-  // Legacy behavior: every new result builds the filters anew, so the panel closes and the selected styles look
-  // unselected while they still filter; the next click on one selects it again and changes nothing
-  // (frontend/apps/crates/components/src/image/search/dom.rs:295-306, PB-T070-image-search-filters-reset).
+  // By the source alone: a new result leaves the open panel as it is.
+  const source = routedMemo(() => state.searchMode.signal().kind);
   return (
     <span data-slot="filters">
-      <Show when={state.searchMode.signal()} keyed>
-        {(mode) => {
-          if (mode.kind === "Generated") return undefined;
-          return mode.kind === "Sticker" ? <StickerFilters state={state} /> : <WebFilters state={state} />;
+      <Show when={emitted(source)} keyed>
+        {(kind) => {
+          if (kind === "Generated") return undefined;
+          return kind === "Sticker" ? <StickerFilters state={state} /> : <WebFilters state={state} />;
         }}
       </Show>
     </span>
@@ -288,6 +283,7 @@ function StickerFilters(props: { state: ImageSearchState }): JSX.Element {
           {(style) => (
             <ImageSearchStyleOption
               label={style.display_name}
+              selected={state.selectedStyles.has(style.id)}
               onToggle={({ value }) => {
                 if (value) state.selectedStyles.add(style.id);
                 else state.selectedStyles.delete(style.id);

@@ -6,7 +6,7 @@ import { canUseImage } from "../../../lib/paywall";
 import { dialogImageTheme } from "../../../ui/paywall-dialog/paywall-dialog";
 import { search } from "./actions";
 import { ImageSearch } from "./image-search";
-import { createImageSearch, type ImageSearchCallbacks, type ImageSearchOptions, type ImageSearchState } from "./state";
+import { createImageSearch, stickerMode, webMode, type ImageSearchCallbacks, type ImageSearchOptions, type ImageSearchState } from "./state";
 import { IMAGE_SEARCH_DATA_TRANSFER } from "./types";
 
 vi.mock("../../../lib/image-upload");
@@ -162,7 +162,7 @@ it("asks for the next page when the last image comes into view, once per change 
   expect(watched.at(-1)?.getAttribute("data-image-id")).toBe(uuid(3));
 });
 
-it("a new result closes the filters and shows the styles unselected, though they still filter", async () => {
+it("a new result leaves the filters open, and the styles stay chosen after a look at the web", async () => {
   const state = await open();
   await settle();
   one('[data-component="ImageSearchFilters"] button').click();
@@ -175,9 +175,15 @@ it("a new result closes the filters and shows the styles unselected, though they
   await settle();
   expect(requests.at(-1)).toContain(`styles=${uuid(40)}`);
   expect([...state.selectedStyles]).toEqual([uuid(40)]);
-  expect(option.isConnected).toBe(false);
-  expect(one('[data-component="ImageSearchFilters"]').hasAttribute("data-open")).toBe(false);
-  expect(all('[data-component="ImageSearchStyleOption"] [data-component="ImgUi"]')).toHaveLength(0);
+  expect(option.isConnected).toBe(true);
+  expect(one('[data-component="ImageSearchFilters"]').hasAttribute("data-open")).toBe(true);
+  state.searchMode.set(webMode());
+  flush();
+  state.searchMode.set(stickerMode());
+  flush();
+  one('[data-component="ImageSearchFilters"] button').click();
+  flush();
+  expect(all('[data-component="ImageSearchStyleOption"] [data-component="ImgUi"]')).toHaveLength(1);
 });
 
 it("the checkbox searches stickers only, and stays checked with the new filters", async () => {
@@ -273,7 +279,6 @@ it("uploads the chosen file, selects it and puts it first in the recent list", a
   await open({}, { onSelect });
   await settle();
   vi.mocked(uploadUserImage).mockResolvedValue({ ok: true, value: uuid(8) });
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
   const input = one('[data-testid="imageSearch.upload"] input[type="file"]');
   const file = new File(["x"], "a.png", { type: "image/png" });
   Object.defineProperty(input, "files", { value: [file] });
