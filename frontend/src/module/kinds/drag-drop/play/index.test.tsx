@@ -35,12 +35,13 @@ it("the debug URL shows the fixture without a request and without the play butto
   window.history.replaceState(null, "", `/module/drag-drop/play/jig/${NIL}/${NIL}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
   await startDragDropPlay();
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  flush();
+  await vi.waitFor(() => {
+    flush();
+    const shown = [...document.querySelectorAll<HTMLElement>('[data-testid="fakeSticker"]')];
+    expect(shown.map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["Hello World this is a long line of text", ""], ["picture", "pointer"]]);
+  }, 4000);
   expect(request).not.toHaveBeenCalled();
   expect(document.querySelector('[data-testid="player.start"]')).toBeNull();
-  const shown = [...document.querySelectorAll<HTMLElement>('[data-testid="fakeSticker"]')];
-  expect(shown.map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["Hello World this is a long line of text", ""], ["picture", "pointer"]]);
 
   // A second player URL, here one with a hash, crashes and leaves the running game.
   const reported: unknown[] = [];
