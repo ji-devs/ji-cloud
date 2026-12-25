@@ -182,6 +182,7 @@ export function setRange(base: Base, change: { readonly from?: string; readonly 
 
 export function selectItem(base: Base, index: number): void {
   if (index >= base.items.get().length) return;
+  restoreEmptyItem(base);
   base.current.set(index);
   base.strokeTool.mode.setNeq("draw");
   base.strokeTool.selected.set(null);

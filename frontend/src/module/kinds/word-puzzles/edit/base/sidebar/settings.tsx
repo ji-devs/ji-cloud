@@ -51,7 +51,8 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
     {
       save: (value, alsoHistory) => {
         // A deleted text is not one that was never written: it does not follow the topic any more.
-        const instructions = { ...value, text: value.text ?? "" };
+        const isDeleted = value.text === null && base.instructions.get().text !== null;
+        const instructions = isDeleted ? { ...value, text: "" } : value;
         base.instructions.set(instructions);
         (alsoHistory ? modifyContent : saveContent)(base.history, (content) => {
           content.base.instructions = instructions;
