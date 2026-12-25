@@ -5,7 +5,6 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { CourseResponse, CourseUnit } from "../../../../contract/index";
-import { unwrapJi } from "../../../../lib/crash";
 import { onCapture, onWindowCapture } from "../../../../lib/listen";
 import { createMutable } from "../../../../lib/mutable";
 import { emitted, routedMemo } from "../../../../lib/routed";
@@ -61,9 +60,9 @@ export function UnitPopup(props: UnitPopupProps): JSX.Element {
                 <h1 class={styles["name"]}>{name}</h1>
                 <p class={styles["text"]}>
                   <Description text={description.text} />
-                  <ButtonEmpty host={{ class: styles["readMore"], ref: onCapture("click", () => infoShown.set(true)) }}>
-                    {description.isCut ? `  ${STR_READ_MORE}` : " "}
-                  </ButtonEmpty>
+                  <Show when={description.isCut}>
+                    <ButtonEmpty host={{ class: styles["readMore"], ref: onCapture("click", () => infoShown.set(true)) }}>{`  ${STR_READ_MORE}`}</ButtonEmpty>
+                  </Show>
                 </p>
               </>
             )}
@@ -129,21 +128,16 @@ function UnitButtons(props: { state: CoursePlayerState; course: CourseResponse }
 interface UnitText {
   readonly name: string;
   readonly fullDescription: string;
-  readonly description: { readonly isCut: boolean };
 }
 
 // Legacy behavior: the old element name was not defined, so this is an inline element that only the class styles
 // (frontend/apps/crates/entry/asset/play/src/course/player_popup/dom.rs:229-253, PB-AUD-007, PB-Q-asset-play-30).
 function UnitInfo(props: { text: UnitText | undefined; onClose: () => void }): JSX.Element {
-  // Legacy behavior: the button to this popup is there also for a description that is not cut, and then the popup has
-  // no texts, which crashes (frontend/apps/crates/entry/asset/play/src/course/player_popup/dom.rs:68-82,239,243,
-  // PB-Q-asset-play-09). Once for both: the crash of the name held back the task of the description.
-  const text = routedMemo<UnitText>(() => unwrapJi(props.text?.description.isCut === true ? props.text : undefined));
   return (
     <span class={styles["popupInfo"]} data-testid="player.unitInfo">
       <FaButton icon="fa-light fa-xmark" host={{ class: styles["faButton"], ref: onCapture("click", () => props.onClose()) }} />
-      <div class={styles["popupName"]}>{emitted(text)?.name}</div>
-      <div class={styles["popupDescription"]}>{emitted(text)?.fullDescription}</div>
+      <div class={styles["popupName"]}>{props.text?.name}</div>
+      <div class={styles["popupDescription"]}>{props.text?.fullDescription}</div>
       <ButtonEmpty host={{ class: styles["popupClose"], ref: onCapture("click", () => props.onClose()) }}>{STR_CLOSE}</ButtonEmpty>
     </span>
   );

@@ -1,5 +1,7 @@
 # Bug tracking
 
+**Progress: 10/1,603 completed**
+
 Everything we know that needs fixing in Jigzi, with a checkbox for each item:
 
 - **1,247 known bugs**, with numbers such as `PB-Q-memory-08`. The new SolidJS frontend copied the old one exactly, bugs included, so that nothing changed for users by surprise. 1,168 are confirmed; the 79 marked *(not checked)* were only read in the code.
@@ -11,6 +13,8 @@ This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracki
 
 - **Where to start:** work from the top down: priority 1, then 2, then 3.
 - **Fixing something:** tick its box (`[x]`) in the same commit as the fix. A security item with a `PB-` number has a second box under "Fix first" in its area's file: tick both.
+- **Never delete, shorten or move an entry.** When something is fixed, only change `[ ]` to `[x]`. A short note at the end of an entry is fine.
+- **Progress line:** keep the line under the title up to date. It counts the lines of this page and `bug-tracking/*.md` that start with `- [x]`, out of all that start with `- [x]` or `- [ ]`. Count them, don't add up. The total must never go down.
 - **Looking up a number:** search `bug-tracking/` for it.
 - **Known bugs:** comments and tests in the code carry the number. Fix the bug, remove those comments, and change the tests that expect the old behavior.
 - **GitHub issues:** the issue itself says what is done, what is left and where to look. Claude uses the `check-issue` skill before reading one. Close the issue once the fix is on sandbox.
@@ -26,7 +30,7 @@ This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracki
 Fix these first. Unless noted, they were found by reading the code and have not been tried. They were there before the new frontend, so jigzi.org has them too.
 
 - [x] **Sign-in link can lead to another site** (PB-Q-user-auth-01). After signing in, the text in `?redirect=` is put right behind the site's address without a check, so `?redirect=.example.com` leads to `jigzi.org.example.com`. Accept only a value that starts with a single `/`. [auth.ts:163](frontend/src/lib/auth.ts#L163)
-- [ ] **Drafts can be read without signing in** by anyone who knows the ID. This holds for JIGs, playlists, resources, courses and their activities; only the JIGs that students make are protected. Decide whether previews need this, and otherwise check who is asking. [jig.rs:117](backend/api/src/http/endpoints/jig.rs#L117), [playlist.rs:102](backend/api/src/http/endpoints/playlist.rs#L102), [resource.rs:102](backend/api/src/http/endpoints/resource.rs#L102), [course.rs:92](backend/api/src/http/endpoints/course.rs#L92), [module.rs:86](backend/api/src/http/endpoints/module.rs#L86)
+- [ ] **Drafts can be read without signing in** by anyone who knows the ID. This holds for JIGs, playlists, resources, courses and their activities; only the JIGs that students make are protected. Decide whether previews need this, and otherwise check who is asking. [jig.rs:117](backend/api/src/http/endpoints/jig.rs#L117), [playlist.rs:102](backend/api/src/http/endpoints/playlist.rs#L102), [resource.rs:102](backend/api/src/http/endpoints/resource.rs#L102), [course.rs:92](backend/api/src/http/endpoints/course.rs#L92), [module.rs:86](backend/api/src/http/endpoints/module.rs#L86) **Note:** left open, because it needs a decision: the previews of the editors and the players load drafts without signing in, so anyone who shares a draft's link with a colleague relies on it. To close it, the previews must send the sign-in first (`noAuth` in [edit](frontend/src/module/shell/edit/entry/state.ts#L84) and [play](frontend/src/module/shell/play/entry/state.ts#L205)); once that is live, the API can check.
 - [ ] **A subscription can start without an accepted card** (PB-Q-user-account-49). Coming back from Stripe, the page subscribes whatever status Stripe reports (seen in tests with made-up answers), and the API doesn't look at the status of the setup intent either. Check it in the API. [actions.ts:14](frontend/src/pages/user/subscribe2/actions.ts#L14), [billing.rs:118](backend/api/src/http/endpoints/billing.rs#L118)
 - [ ] **Printing cards puts their text into the page as markup** (PB-T105-print-apostrophe). This is only on jigzi.org, in the old frontend: text in a card could add its own elements to the print page. The new frontend drops them. Fixed on jigzi.org once it gets the new frontend.
 - [x] **Messages are accepted from any window** (PB-Q-asset-edit-22, PB-Q-asset-play-32). The JIG editor, the player and the popup around a player don't check where a message comes from. Low risk: someone could open the publish page or send points. [jig-player.tsx:225](frontend/src/pages/asset/play/jig/jig-player.tsx#L225), [player-popup.tsx:6](frontend/src/ui/player-popup/player-popup.tsx#L6)
