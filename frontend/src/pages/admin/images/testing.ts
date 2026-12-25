@@ -106,6 +106,9 @@ export function named(name: string, text: string, root: ParentNode = document): 
   return found;
 }
 
+/** The message shown last. */
+export const lastToast = (): string | undefined => textsOf('[data-testid="toast.item"]').at(-1);
+
 export const isLoading = (): boolean => document.querySelector('[data-component="WindowLoaderBlock"] section') !== null;
 export const hasCrashed = (): boolean => document.querySelector("panic-message") !== null;
 
