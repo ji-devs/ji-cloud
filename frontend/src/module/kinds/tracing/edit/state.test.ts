@@ -39,7 +39,7 @@ it.each([
   if (phase.kind !== "Base") throw new Error(`the phase is ${phase.kind}`);
   const { base } = phase.appBase;
   expect([phase.appBase.step.get(), base.themeId.get(), base.selection.get(), base.items.get().map(({ label }) => label)]).toEqual([step, "Chalkboard", "Pick", ["A", "B", "C", "ל", "House"]]);
-  setPassingScore(base, 40);
+  setPassingScore(base, 40, true);
   await settle();
   expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
   expect(() => createState({ jigId: NIL }, NIL)).toThrow();

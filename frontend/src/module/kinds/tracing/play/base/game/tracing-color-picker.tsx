@@ -21,7 +21,6 @@ export function TracingColorPicker(props: TracingColorPickerProps): JSX.Element 
   const value = (): number => props.value ?? 0;
   let group: HTMLElement | undefined;
 
-  /** Legacy behavior: elements/src/module/tracing/play/color-picker.ts:55-65 (PB-Q-tracing-20): the JIG player hears the key too. */
   function onKeyDown(event: KeyboardEvent): void {
     const count = PENCIL_COLORS.length;
     let next: number;

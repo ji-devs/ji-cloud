@@ -1,13 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { settle } from "../../../../shell/edit/testing";
-import { addLanguage, closeAlphabetEditor, editCurrentAlphabet, openAlphabetEditor, selectAlphabet, setAlphabetHidden, stepAlphabetGlyph, uploadPictures, type NewLanguage } from "./alphabets";
+import { addLanguage, closeAlphabetEditor, editCurrentAlphabet, openAlphabetEditor, removePicture, selectAlphabet, setAlphabetHidden, stepAlphabetGlyph, uploadPictures, type NewLanguage } from "./alphabets";
 import type { AddLanguageState, Base } from "./state";
 import { deleteStroke } from "./strokes";
 import { alphabet, ALPHABET_ID, createTestBase, glyph, item, LINE, stubApi, summary, type SentRequest } from "./testing";
 
 vi.mock(import("../../../../../lib/auth"), async (original) => ({ ...(await original()), getUser: () => null }));
-const mock = vi.hoisted(() => ({ uploadUserImage: vi.fn() }));
+const mock = vi.hoisted(() => ({ uploadUserImage: vi.fn(), toastError: vi.fn() }));
 vi.mock("../../../../../lib/image-upload", () => mock);
+vi.mock(import("../../../../../ui/toasts/toasts"), async (original) => ({ ...(await original()), error: mock.toastError }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -71,6 +72,21 @@ it("creates a language, then opens its first letter without strokes", async () =
   expect([base.dialog.get(), base.alphabetEditor.get()?.index.get(), base.board.get()]).toMatchObject([null, 1, { toolOpen: true, label: "Tracing board, б", guideOutline: "M0 0 L100 100" }]);
 });
 
+it("says so when a new language or the alphabet of the source cannot be read", async () => {
+  stubApi(({ method }) => (method === "POST" ? [201, { id: ALPHABET_ID }] : undefined));
+  const { base } = createTestBase({ source: SHARED });
+  await settle();
+  expect([base.alphabetFailed.get(), mock.toastError.mock.calls]).toEqual([true, []]);
+  await addLanguage(base, addDialog(base), LANGUAGE);
+  editCurrentAlphabet(base);
+  await settle();
+  expect(mock.toastError.mock.calls).toEqual([
+    ["The language was added, but could not be opened. Choose it from the Alphabet list, then press Draw strokes."],
+    ["The alphabet could not be opened. Please try again."],
+  ]);
+  expect(base.alphabetEditor.get()).toBeNull();
+});
+
 it.each([
   [409, "A language with this name already exists."],
   [500, "The language could not be added."],
@@ -102,6 +118,8 @@ it("uploads the pictures in turn, and goes on after one that fails", async () =>
   expect(mock.uploadUserImage.mock.calls).toEqual(files.map((file) => ["Sticker", file, null]));
   expect([dialog.pictures.get().map(({ id }) => id), dialog.error.get(), dialog.uploading.get()]).toEqual([["one", "three"], "A picture could not be uploaded.", false]);
   await addLanguage(base, dialog, { name: "Mine", direction: "rtl", source: { kind: "pictures", labels: [" a ", "b"] } });
+  removePicture(dialog, 0);
+  expect(dialog.pictures.get().map(({ id }) => id)).toEqual(["three"]);
   const picture = (id: string, label: string) => ({ label, case: null, guide: { Image: { id, lib: "User", kind: "png" } }, lane_width: 160 });
   expect(sent.find(({ method }) => method === "POST")?.body).toEqual({ name: "Mine", direction: "rtl", source: "Pictures", has_case: false, glyphs: [picture("one", "a"), picture("three", "b")] });
 });

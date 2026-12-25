@@ -106,7 +106,7 @@ it("a rejected stroke fades, then the right start shows; a touch before that can
   drawLine([[500, 780], [500, 180]]);
   expect([inkLines(), rings()]).toEqual([1, 0]);
   pass(300);
-  expect([inkLines(), rings(), bubbles()]).toEqual([0, 1, ["Start at number 1"]]);
+  expect([inkLines(), rings(), bubbles()]).toEqual([0, 1, ["Start here"]]);
   pointerEvent("pointerdown", [500, 780]);
   expect([rings(), bubbles()]).toEqual([0, []]);
   pointerEvent("pointermove", [500, 480]);
@@ -127,9 +127,28 @@ it("Start over clears the drawing, and does not count as a try", () => {
 it("without the score card it says Well done and moves on by itself", () => {
   play({ settings: { show_score: false } });
   drawLine(LINE);
-  expect([text("TracingWellDone"), text("TracingBanner")]).toEqual(["Well done!", "Trace the letter A"]);
-  pass(1500);
+  expect(text("TracingBanner")).toBe("Trace the letter A");
+  // Longer while there is a "Try again" to press.
+  pass(3999);
+  expect(text("TracingWellDone")).toBe("Well done!Try again");
+  pass(1);
   expect([text("TracingWellDone"), text("TracingBanner")]).toEqual([undefined, "Trace the letter BB"]);
+  unmountAll();
+  const base = play({ settings: { show_score: false } });
+  drawLine(LINE);
+  click(byText("Try again"));
+  drawLine([[500, 180], [500, 400]]);
+  pass(4000);
+  expect([base.game.get()?.index, inkLines()]).toEqual([0, 1]);
+  unmountAll();
+  const once = play({ settings: { show_score: false, attempts: { Limited: 1 } } });
+  drawLine(LINE);
+  expect(text("TracingWellDone")).toBe("Well done!");
+  once.handleNavigation?.("Next");
+  flush();
+  drawLine([[500, 180], [500, 400]]);
+  pass(1500);
+  expect([once.game.get()?.index, inkLines()]).toEqual([1, 1]);
 });
 
 it("the student can change the color in the middle of a line, unless the activity has no colors", () => {

@@ -9,7 +9,7 @@ import { moduleImageUrl } from "../../../../../lib/path";
 import { deleteStrokePoint, drawnPointsToStroke, moveStrokePoint, strokePoints, type Point } from "../../common/geometry";
 import { DEFAULT_LANE_WIDTH } from "../../common/items";
 import { STR_BOARD_LABEL } from "../strings";
-import { currentItem, moved, save } from "./actions";
+import { currentItem, moved, restoreEmptyItem, save } from "./actions";
 import { saveGlyph } from "./alphabets";
 import type { AlphabetEditor, Base, BoardProps, ToolMode } from "./state";
 
@@ -25,12 +25,14 @@ interface Drawn {
 
 const NOTHING: Drawn = { strokes: [], lane_width: DEFAULT_LANE_WIDTH, guide: null, label: "" };
 
-/**
- * Null: the stroke tool is closed.
- * Legacy behavior: edit/src/base/strokes.rs:37-49 (PB-Q-tracing-10): that of an alphabet stays open on every step.
- */
+/** The alphabet that is being drawn, on the Content step: its letters are shared, so no other step may touch them. */
+function openEditor(base: Base): AlphabetEditor | null {
+  return base.step.get() === "Two" ? base.alphabetEditor.get() : null;
+}
+
+/** Null: the stroke tool is closed. */
 function toolTarget(base: Base): ToolTarget | null {
-  const editor = base.alphabetEditor.get();
+  const editor = openEditor(base);
   if (editor !== null) return editor;
   const isOpen = base.step.get() === "Two" && base.items.get().length > 0 && (base.tab.get() === "upload" || base.editingStrokes.get());
   return isOpen ? "item" : null;
@@ -38,7 +40,7 @@ function toolTarget(base: Base): ToolTarget | null {
 
 /** What the board shows: with the tool closed too, the current item. */
 function drawnOn(base: Base): Drawn {
-  const editor = base.alphabetEditor.get();
+  const editor = openEditor(base);
   return (editor === null ? currentItem(base) : editor.alphabet.get().glyphs[editor.index.get()]) ?? NOTHING;
 }
 
@@ -80,10 +82,8 @@ export function toolUp(base: Base): void {
   const stroke = drawnPointsToStroke(points);
   const { strokes } = drawnOn(base);
   if (stroke === null || strokes.length >= MAX_STROKES_PER_ITEM) return;
-  setTarget(base, [...strokes, stroke], true);
-  // Legacy behavior: edit/src/base/strokes.rs:160-168 (PB-Q-tracing-05): selected after the board was refreshed, so the board and
-  // the list show the selection only with the next change.
   base.strokeTool.selected.set(strokes.length);
+  setTarget(base, [...strokes, stroke], true);
 }
 
 function updatePreview(base: Base): void {
@@ -103,13 +103,13 @@ export function commitStrokes(base: Base): void {
   setTarget(base, drawnOn(base).strokes, true);
 }
 
-/** Legacy behavior: edit/src/base/strokes.rs:206-219 (PB-Q-tracing-06): a stroke that goes with its last points stays selected. */
 export function deletePoint(base: Base, stroke: number, index: number): void {
   const { strokes } = drawnOn(base);
   const old = strokes[stroke];
   if (old === undefined) return;
   const shorter = deleteStrokePoint(old, index);
-  // A stroke with fewer than two points goes.
+  // A stroke with fewer than two points goes, and the selection with it.
+  if (shorter === null) base.strokeTool.selected.set(null);
   setTarget(base, shorter === null ? strokes.toSpliced(stroke, 1) : strokes.with(stroke, shorter), true);
 }
 
@@ -132,14 +132,15 @@ export function moveStroke(base: Base, from: number, to: number): void {
   setTarget(base, strokes, true);
 }
 
-/** Legacy behavior: edit/src/base/strokes.rs:243-246 (PB-Q-tracing-07): the item stays, empty and not complete. */
+/** To draw them again; a letter that stays empty gets its own strokes back when the tool closes. */
 export function clearStrokes(base: Base): void {
   base.strokeTool.selected.set(null);
   setTarget(base, [], true);
 }
 
-export function setLaneWidth(base: Base, laneWidth: number): void {
-  setTarget(base, drawnOn(base).strokes, true, Math.min(Math.max(Math.fround(laneWidth), MIN_LANE_WIDTH), MAX_LANE_WIDTH));
+/** `isCommit` saves; without it only the board follows, while the slider is dragged. */
+export function setLaneWidth(base: Base, laneWidth: number, isCommit: boolean): void {
+  setTarget(base, drawnOn(base).strokes, isCommit, Math.min(Math.max(Math.fround(laneWidth), MIN_LANE_WIDTH), MAX_LANE_WIDTH));
 }
 
 export function setToolMode(base: Base, mode: ToolMode): void {
@@ -149,7 +150,9 @@ export function setToolMode(base: Base, mode: ToolMode): void {
 
 export function setEditingStrokes(base: Base, isEditing: boolean): void {
   base.editingStrokes.setNeq(isEditing);
+  base.strokeTool.mode.setNeq("draw");
   base.strokeTool.selected.set(null);
+  if (!isEditing) restoreEmptyItem(base);
   refreshBoard(base);
 }
 

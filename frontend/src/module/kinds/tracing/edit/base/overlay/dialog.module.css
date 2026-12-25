@@ -91,6 +91,7 @@
 }
 
 .picture {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -102,6 +103,22 @@
   object-fit: contain;
   background: #f3f8fe;
   border-radius: 8px;
+}
+
+.pictureRemove {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.3);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .pictureName {

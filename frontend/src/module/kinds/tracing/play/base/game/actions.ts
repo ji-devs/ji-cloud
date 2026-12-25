@@ -5,11 +5,10 @@ import { audioMixer, audioPathLib } from "../../../../../../lib/audio";
 import { isInIframe, postToJigPlayer } from "../../../../../../lib/iframe";
 import { boardInk } from "../../../common/board";
 import { point, type Point } from "../../../common/geometry";
-import { allowsAnother } from "../../../common/items";
 import { currentStroke, inkOf, pointerDown, pointerMove, pointerUp, resetTry, setInkColor, type TryScore } from "../../../common/scoring";
-import { OOPS_HIDE_MS, REJECT_FADE_MS, stars, WELL_DONE_MS } from "../../../config";
+import { OOPS_HIDE_MS, REJECT_FADE_MS, stars, WELL_DONE_AGAIN_MS, WELL_DONE_MS } from "../../../config";
 import { STR_START_AT_NUMBER, STR_START_HERE } from "../../strings";
-import { finish, goToItem, isLastItem, itemReport, recordTry } from "../state";
+import { finish, goToItem, hasTriesLeft, isLastItem, itemReport, recordTry } from "../state";
 import type { Game } from "./state";
 
 function isTracing(game: Game): boolean {
@@ -72,15 +71,11 @@ export function setColor(game: Game, color: number): void {
   setInkColor(game.tryState, color);
 }
 
-/**
- * Moves the ring and the parked cursor to the right start.
- * Legacy behavior: play/src/base/game/actions.rs:127-133 (PB-Q-tracing-21): it says "Start at number N" also when the activity
- * shows no numbers.
- */
+/** Moves the ring and the parked cursor to the right start, and names its number where the board shows the numbers. */
 function showWhereToStart(game: Game, stroke: number): void {
   game.rejectedHint = true;
   game.showRing.setNeq(true);
-  game.startLabel.set(`${STR_START_AT_NUMBER} ${stroke + 1}`);
+  game.startLabel.set(game.base.settings.show_start ? `${STR_START_AT_NUMBER} ${stroke + 1}` : STR_START_HERE);
 }
 
 /** The bubble shows while off track, and hides a second after the point is back inside. */
@@ -115,7 +110,7 @@ function finishTry(game: Game, score: TryScore): void {
   const { base, index } = game;
   const { settings } = base;
   const previous = recordTry(base, index, score.score);
-  const { best, tries } = itemReport(base, index);
+  const { best } = itemReport(base, index);
   const passed = score.score >= settings.passing_score;
   const unlockedNow = settings.unlock_cursors && passed && !base.cursorsUnlocked.get();
   if (unlockedNow) base.cursorsUnlocked.set(true);
@@ -124,33 +119,43 @@ function finishTry(game: Game, score: TryScore): void {
 
   if (!settings.show_score) {
     game.phase.set({ kind: "WellDone" });
-    // Legacy behavior: play/src/base/game/actions.rs:190-197 (PB-Q-tracing-19): nothing stops this, so a student who moved on
-    // meanwhile is moved again.
-    setTimeout(() => next(game), WELL_DONE_MS);
+    game.wellDoneTimer = setTimeout(() => {
+      // The student may have moved on meanwhile.
+      if (base.game.get() === game) next(game);
+    }, canTryAgain(game) ? WELL_DONE_AGAIN_MS : WELL_DONE_MS);
     return;
   }
   game.phase.set({
     kind: "ScoreCard",
     info: {
       score,
-      stars: stars(score.score),
+      stars: stars(score.score, passed),
       passed,
       savedBest: previous === null || score.score > previous,
       best: best ?? score.score,
       unlockedNow,
-      triesLeft: allowsAnother(settings.attempts, tries),
+      triesLeft: canTryAgain(game),
       isLast: isLastItem(base, index),
       ink: game.ink.get(),
     },
   });
 }
 
+/** Whether another try is left after this one. */
+export function canTryAgain({ base, index }: Game): boolean {
+  return hasTriesLeft(base, index);
+}
+
 export function tryAgain(game: Game): void {
+  if (game.base.isFinished) return;
+  if (game.wellDoneTimer !== null) clearTimeout(game.wellDoneTimer);
   goToItem(game.base, game.index);
 }
 
 /** The next item, or the end after the last one. */
 export function next(game: Game): void {
+  // The last score card stays while the feedback plays.
+  if (game.base.isFinished) return;
   if (isLastItem(game.base, game.index)) finish(game.base);
   else goToItem(game.base, game.index + 1);
 }

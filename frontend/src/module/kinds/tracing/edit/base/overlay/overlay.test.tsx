@@ -101,10 +101,14 @@ it("adds a language from a font, with or without its capitals", async () => {
   expect(document.querySelector('[role="alert"]')?.textContent).toBe("A language with this name already exists.");
 });
 
-it("a Hebrew font sets right to left, and a later one does not set it back", async () => {
+it("the direction is that of the last font, until the teacher chooses one", async () => {
   openAdd();
   await pickFont({ script: "Hebrew", hasBothCases: false, glyphs: [{ label: "א", case: null, outline: "M0 0" }] });
   expect(radio("Right → left").checked).toBe(true);
+  await pickFont(BOTH);
+  expect(radio("Left → right").checked).toBe(true);
+  radio("Right → left").click();
+  flush();
   await pickFont(BOTH);
   expect(radio("Right → left").checked).toBe(true);
 });
@@ -132,6 +136,12 @@ it("pictures need a name each", () => {
   expect(submitButton().disabled).toBe(true);
   type(document.querySelector('[aria-label="Letter 2"]'), "b");
   expect(submitButton().disabled).toBe(false);
+  document.querySelector<HTMLElement>('[aria-label="Remove letter 1"]')?.click();
+  flush();
+  expect([dialog.add.pictures.get().map(({ id }) => id), document.querySelector<HTMLInputElement>('[aria-label="Letter 1"]')?.value]).toEqual([["2"], "b"]);
+  dialog.add.saving.set(true);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  expect(base.dialog.get()).not.toBeNull();
   dialog.add.uploading.set(true);
   flush();
   expect([submitButton().disabled, document.querySelector('[role="status"]')?.textContent]).toEqual([true, "Uploading…"]);

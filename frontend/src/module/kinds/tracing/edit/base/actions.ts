@@ -5,13 +5,13 @@
 import type { Audio, BuiltInSet, Guide, Image, LetterCase, Selection, Stroke } from "../../../../../contract/index";
 import { MAX_ITEMS } from "../../../../../lib/module-body/tracing";
 import { isGlyphReady } from "../../../../../lib/tracing-alphabet";
-import type { ItemSource, TraceItem, TracingPlaySettings } from "../../body";
+import { tracingBody, type ItemSource, type RawData, type TraceItem, type TracingPlaySettings } from "../../body";
 import { glyphSetForSource, glyphStrokes, isRtl } from "../../../../systems/tracing/glyphs";
 import { DEFAULT_LANE_WIDTH, hasCase } from "../../common/items";
 import { newItem } from "../../../../systems/tracing/trace-item";
 import { STR_SHAPE } from "../strings";
 import { loadAlphabet } from "./alphabets";
-import { modifyContent, tabForSource, type Base, type ContentTab } from "./state";
+import { modifyContent, tabForSource, type Base, type ContentTab, type PendingChange } from "./state";
 import { refreshBoard } from "./strokes";
 
 export type SelectionMode = "one" | "range" | "pick";
@@ -70,19 +70,31 @@ export function sourceHasCase(base: Base): boolean {
   return "BuiltIn" in source ? hasCase(source.BuiltIn.set) : (base.alphabet.get()?.has_case ?? false);
 }
 
-/** The item of that label with its id, sound and edits, or a new one. */
+/** The item of that label with its id, sound and edits, or a new one. One without strokes gets those of the letter again. */
 function itemFor(base: Base, { label, strokes, laneWidth, guide }: SourceGlyph): TraceItem {
   const existing = base.items.get().find((item) => item.label === label);
-  return existing ?? { ...newItem(crypto.randomUUID(), label, strokes, laneWidth), guide };
+  if (existing !== undefined) return existing.strokes.length > 0 ? existing : { ...existing, strokes, lane_width: laneWidth };
+  return { ...newItem(crypto.randomUUID(), label, strokes, laneWidth), guide };
 }
 
 const lastIndex = (items: readonly TraceItem[]): number => Math.max(items.length - 1, 0);
 
-/** Legacy behavior: edit/src/base/actions.rs:171-178 (PB-Q-tracing-30): the stroke tool keeps its mode and its selected stroke. */
 function setItems(base: Base, items: readonly TraceItem[], current: number): void {
   base.items.set(items);
   base.current.set(Math.min(current, lastIndex(items)));
   base.editingStrokes.setNeq(false);
+  // Another item starts with drawing.
+  base.strokeTool.mode.setNeq("draw");
+  base.strokeTool.selected.setNeq(null);
+  save(base);
+}
+
+/** The current item as the source has it, when its strokes were all taken away. */
+export function restoreEmptyItem(base: Base): void {
+  const [item, index] = [currentItem(base), base.current.get()];
+  const glyph = sourceGlyphs(base).find(({ label, ready }) => ready && label === item?.label);
+  if (item === undefined || item.strokes.length > 0 || glyph === undefined) return;
+  base.items.set(base.items.get().with(index, itemFor(base, glyph)));
   save(base);
 }
 
@@ -128,19 +140,27 @@ function pickGlyph(base: Base, glyph: SourceGlyph): void {
   else if (items.length < MAX_ITEMS) setItems(base, [...items, itemFor(base, glyph)], items.length);
 }
 
-/**
- * Legacy behavior: edit/src/base/actions.rs:260-286 (PB-Q-tracing-08, PB-Q-tracing-09): One and A range drop the other items
- * without a question, and a range without a current item is stored as "" to "".
- */
+/** One and A range keep only the current item, so they ask first when there are others. */
 export function setSelectionMode(base: Base, mode: SelectionMode): void {
-  const current = currentItem(base);
-  base.rangeAnchor = null;
   if (mode === "pick") {
+    base.rangeAnchor = null;
     base.selection.set("Pick");
     save(base);
     return;
   }
-  const label = current?.label ?? "";
+  const others = base.items.get().length - 1;
+  if (others > 0) base.pending.set({ mode, itemCount: others });
+  else applySelectionMode(base, mode);
+}
+
+/** The first letter that can be chosen, as From and To show it. */
+const firstLabel = (base: Base): string => sourceGlyphs(base).find(({ ready }) => ready)?.label ?? "";
+
+function applySelectionMode(base: Base, mode: "one" | "range"): void {
+  const current = currentItem(base);
+  base.pending.set(null);
+  base.rangeAnchor = null;
+  const label = current?.label ?? (mode === "range" ? firstLabel(base) : "");
   base.selection.set(mode === "one" ? "One" : { Range: { from: label, to: label } });
   if (mode === "range") setItems(base, rangeItems(base, label, label), 0);
   else setItems(base, current === undefined ? [] : [current], 0);
@@ -153,7 +173,7 @@ export function rangeOf(selection: Selection): { readonly from: string; readonly
 export function setRange(base: Base, change: { readonly from?: string; readonly to?: string }): void {
   const range = rangeOf(base.selection.get());
   if (range === undefined) return;
-  const { from, to } = { ...range, ...change };
+  const { from, to } = { from: range.from || firstLabel(base), to: range.to || firstLabel(base), ...change };
   base.rangeAnchor = null;
   const items = rangeItems(base, from, to);
   base.selection.set({ Range: { from, to } });
@@ -163,6 +183,7 @@ export function setRange(base: Base, change: { readonly from?: string; readonly 
 export function selectItem(base: Base, index: number): void {
   if (index >= base.items.get().length) return;
   base.current.set(index);
+  base.strokeTool.mode.setNeq("draw");
   base.strokeTool.selected.set(null);
   refreshBoard(base);
 }
@@ -200,14 +221,21 @@ export function requestSource(base: Base, source: ItemSource): void {
   else applySource(base, source);
 }
 
+/** The answer was yes. */
+export function applyPending(base: Base, change: PendingChange): void {
+  if ("source" in change) applySource(base, change.source);
+  else applySelectionMode(base, change.mode);
+}
+
 export function applySource(base: Base, source: ItemSource): void {
   base.pending.set(null);
   base.rangeAnchor = null;
   base.tab.set(tabForSource(source));
-  let load: (() => Promise<void>) | undefined;
+  let load: (() => Promise<unknown>) | undefined;
   if (typeof source === "object" && "SharedAlphabet" in source && base.alphabet.get()?.id !== source.SharedAlphabet.id) {
     const { id } = source.SharedAlphabet;
     base.alphabet.set(null);
+    base.alphabetFailed.set(false);
     load = () => loadAlphabet(base, id);
   }
   base.source.set(source);
@@ -252,12 +280,19 @@ export function setItemPicture(base: Base, image: Image): void {
   updateCurrentItem(base, { guide: { Image: image } });
 }
 
-/** Legacy behavior: edit/src/base/actions.rs:391-407 (PB-Q-tracing-03): after one was removed, two shapes can have the same name. */
+/** The name of a new shape: the first number after the last one that is free. */
+function shapeName(items: readonly TraceItem[]): string {
+  const names = new Set(items.map(({ label }) => label));
+  let number = items.length + 1;
+  while (names.has(`${STR_SHAPE} ${number}`)) number++;
+  return `${STR_SHAPE} ${number}`;
+}
+
 export function addUploadItem(base: Base): void {
   const items = base.items.get();
   if (items.length >= MAX_ITEMS) return;
   base.selection.set("Pick");
-  setItems(base, [...items, newItem(crypto.randomUUID(), `${STR_SHAPE} ${items.length + 1}`, [], DEFAULT_LANE_WIDTH)], items.length);
+  setItems(base, [...items, newItem(crypto.randomUUID(), shapeName(items), [], DEFAULT_LANE_WIDTH)], items.length);
 }
 
 export function removeCurrentUploadItem(base: Base): void {
@@ -265,18 +300,27 @@ export function removeCurrentUploadItem(base: Base): void {
   if (index < items.length) setItems(base, items.toSpliced(index, 1), index);
 }
 
-/** Legacy behavior: edit/src/base/sidebar/settings.rs:112-128 (PB-Q-tracing-12): each step of a slider is a step of the history. */
 export function updatePlaySettings(base: Base, change: Partial<TracingPlaySettings>): void {
   base.playSettings.set({ ...base.playSettings.get(), ...change });
   save(base);
 }
 
-/** In steps of 5, 0 to 100. */
-export function setPassingScore(base: Base, score: number): void {
-  updatePlaySettings(base, { passing_score: Math.min(Math.max(Math.round(score / 5) * 5, 0), 100) });
+/** In steps of 5, 0 to 100. `isCommit` saves; without it only the page follows, while the slider is dragged. */
+export function setPassingScore(base: Base, score: number, isCommit: boolean): void {
+  const change = { passing_score: Math.min(Math.max(Math.round(score / 5) * 5, 0), 100) };
+  if (isCommit) updatePlaySettings(base, change);
+  else base.playSettings.set({ ...base.playSettings.get(), ...change });
 }
 
-/** "Try it yourself". Legacy behavior: edit/src/base/actions.rs:419-422 (PB-Q-tracing-11): the step is set without a step change. */
+/** "Try it yourself": the settings are done, and the activity opens on the preview again. */
 export function goToPreview(base: Base): void {
+  base.stepsCompleted.update((completed) => new Set(completed).add("Three"));
+  const modify = (raw: RawData): void => {
+    tracingBody.setEditorStateStep(raw, "Four");
+    tracingBody.insertEditorStateStepCompleted(raw, "Three");
+  };
+  // In a published JIG it waits for the next change, as with any other step.
+  if (base.isPublished) base.history.changeCurrent(modify);
+  else base.history.saveCurrentModify(modify);
   base.step.set("Four");
 }

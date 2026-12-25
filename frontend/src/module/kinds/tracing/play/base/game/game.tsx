@@ -37,7 +37,7 @@ import {
   STR_YOUR_BEST_IS,
 } from "../../strings";
 import { canPlay, isLastItem } from "../state";
-import { next, playAudioOnce, setColor, startOver, traceDown, traceMove, traceUp, tryAgain } from "./actions";
+import { canTryAgain, next, playAudioOnce, setColor, startOver, traceDown, traceMove, traceUp, tryAgain } from "./actions";
 import styles from "./game.module.css";
 import type { Game, ScoreInfo } from "./state";
 import { TracingBestChip } from "./tracing-best-chip";
@@ -160,7 +160,17 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
       </div>
       <Switch>
         <Match when={game.phase.signal().kind === "WellDone"}>
-          <TracingWellDone>{STR_WELL_DONE}</TracingWellDone>
+          <TracingWellDone
+            action={
+              canTryAgain(game) ? (
+                <ButtonRect kind="outline" color="blue" size="large" host={{ ref: onCapture("click", () => tryAgain(game)) }}>
+                  {STR_TRY_AGAIN}
+                </ButtonRect>
+              ) : null
+            }
+          >
+            {STR_WELL_DONE}
+          </TracingWellDone>
         </Match>
         <Match when={scoreCard()} keyed>
           {(info) => <Score game={game} info={info} />}
@@ -187,10 +197,6 @@ function scoreActions(game: Game, info: ScoreInfo): readonly ScoreAction[] {
   return [again(hasNewCursors ? STR_TRY_AGAIN_NEW_CURSOR : STR_TRY_AGAIN, false), onward(true)];
 }
 
-/**
- * Legacy behavior: play/src/base/game/dom.rs:250-283 (PB-Q-tracing-31): the last card stays, and its buttons still work, so a
- * second press on "Done" sends the feedback again.
- */
 function Score(props: { readonly game: Game; readonly info: ScoreInfo }): JSX.Element {
   const { game, info } = untrack(() => ({ game: props.game, info: props.info }));
   let filledButton: ButtonRectHandle | undefined;

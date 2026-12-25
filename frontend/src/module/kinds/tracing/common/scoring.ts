@@ -9,6 +9,7 @@ import {
   BEST_FIT_MARGIN_RATIO,
   COVERAGE_COMPLETE,
   DIRECTION_MONOTONIC,
+  DOT_RATIO,
   MIN_STROKE_RATIO,
   PROJECTION_WINDOW_RATIO,
   RESAMPLE_STEP,
@@ -62,7 +63,7 @@ export interface StrokeProgress {
   complete: boolean;
   /** Right order and direction, never rejected. */
   rightFirstTime: boolean;
-  /** Shorter than the lane width. */
+  /** Shorter than half the lane width. */
   readonly isDot: boolean;
 }
 
@@ -138,7 +139,7 @@ export function createTry(item: Pick<TraceItem, "strokes" | "lane_width">, stric
 
 /** Clears the drawing and starts the try over. */
 export function resetTry(state: TryState): void {
-  state.progress = state.expected.map((line) => ({ coverage: 0, complete: false, rightFirstTime: true, isDot: lineLength(line) < state.config.laneWidth }));
+  state.progress = state.expected.map((line) => ({ coverage: 0, complete: false, rightFirstTime: true, isDot: lineLength(line) < f32(state.config.laneWidth * DOT_RATIO) }));
   state.kept = [];
   state.active = null;
   state.finished = null;

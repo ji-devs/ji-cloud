@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flush } from "solid-js";
 import type { ItemSource } from "../../body";
-import { addUploadItem, applySource, goToPreview, moveItem, removeCurrentUploadItem, requestSource, selectGlyph, selectItem, selectTab, setCase, setItemAudio, setItemPicture, setPassingScore, setRange, setSelectionMode, updatePlaySettings } from "./actions";
+import { addUploadItem, applyPending, applySource, goToPreview, moveItem, removeCurrentUploadItem, requestSource, selectGlyph, selectItem, selectTab, setCase, setItemAudio, setItemPicture, setPassingScore, setRange, setSelectionMode, updatePlaySettings } from "./actions";
+import { setEditingStrokes } from "./strokes";
 import { alphabet, createTestBase, glyph, item, stubApi } from "./testing";
 
 vi.mock(import("../../../../../lib/auth"), async (original) => ({ ...(await original()), getUser: () => null }));
@@ -51,19 +52,21 @@ it("Pick adds and takes out, and stops at 50", () => {
   expect(full.saves).toEqual([]);
 });
 
-it("One and A range keep only the current item, and Pick keeps all", () => {
+it("One and A range ask before they keep only the current item, and Pick keeps all", () => {
   const items = ["A", "B", "C"].map((label) => item(label));
   const one = createTestBase({ selection: "Pick", items });
   selectItem(one.base, 1);
   setSelectionMode(one.base, "pick");
   expect(one.labels()).toEqual(["A", "B", "C"]);
   setSelectionMode(one.base, "range");
+  expect([one.labels(), one.base.selection.get(), one.base.pending.get()]).toEqual([["A", "B", "C"], "Pick", { mode: "range", itemCount: 2 }]);
+  applyPending(one.base, { mode: "range", itemCount: 2 });
   expect([one.labels(), one.last()?.selection]).toEqual([["B"], { Range: { from: "B", to: "B" } }]);
   setSelectionMode(one.base, "one");
-  expect([one.labels(), one.last()?.selection]).toEqual([["B"], "One"]);
+  expect([one.labels(), one.last()?.selection, one.base.pending.get()]).toEqual([["B"], "One", null]);
   const none = createTestBase();
   setSelectionMode(none.base, "range");
-  expect([none.labels(), none.last()?.selection]).toEqual([[], { Range: { from: "", to: "" } }]);
+  expect([none.labels(), none.last()?.selection]).toEqual([["A"], { Range: { from: "A", to: "A" } }]);
 });
 
 it("a chip moves to another place and becomes the current one", () => {
@@ -114,7 +117,7 @@ it("adds shapes with a picture and a name by their number, and takes the current
   selectItem(base, 0);
   removeCurrentUploadItem(base);
   addUploadItem(base);
-  expect(labels()).toEqual(["Shape 2", "Shape 3", "Shape 3"]);
+  expect(labels()).toEqual(["Shape 2", "Shape 3", "Shape 4"]);
 });
 
 it("saves the sound of the current item, and each setting", () => {
@@ -123,7 +126,9 @@ it("saves the sound of the current item, and each setting", () => {
   setItemAudio(base, AUDIO);
   expect(last()?.items.map(({ audio }) => audio)).toEqual([null, AUDIO]);
   const before = saves.length;
-  setPassingScore(base, 83);
+  setPassingScore(base, 40, false);
+  expect([base.playSettings.get().passing_score, saves.length - before]).toEqual([40, 0]);
+  setPassingScore(base, 83, true);
   expect(last()?.play_settings.passing_score).toBe(85);
   updatePlaySettings(base, { attempts: { Limited: 3 } });
   expect(last()?.play_settings).toMatchObject({ passing_score: 85, attempts: { Limited: 3 } });
@@ -136,7 +141,7 @@ it("saves the sound of the current item, and each setting", () => {
 });
 
 it("Continue waits on the Content step for complete items, and Try it yourself opens the last step", () => {
-  const { base, step } = createTestBase({ items: [] });
+  const { base, step, last } = createTestBase({ items: [] });
   step.set("Two");
   flush();
   expect(base.canContinueNext()).toBe(false);
@@ -149,4 +154,23 @@ it("Continue waits on the Content step for complete items, and Try it yourself o
   goToPreview(base);
   flush();
   expect([step.get(), base.canContinueNext(), base.continueNext()]).toEqual(["Four", true, false]);
+  expect([last()?.editor_state, [...base.stepsCompleted.get()]]).toEqual([{ step: "Four", steps_completed: ["Three"] }, ["Three"]]);
+});
+
+it("the same letter gets its strokes again after they were cleared, and keeps its sound", () => {
+  const { base } = createTestBase({ items: [item("A", { strokes: [], audio: AUDIO })] });
+  selectGlyph(base, "A");
+  expect(base.items.get()[0]).toMatchObject({ id: "id-A", audio: AUDIO });
+  expect(base.items.get()[0]?.strokes).toHaveLength(3);
+});
+
+it("undo goes on with the item that was open, and not back to before the first content", () => {
+  const { base, history, reopen } = createTestBase({ selection: "Pick", items: ["A", "B", "C"].map((label) => item(label)) });
+  selectItem(base, 2);
+  setEditingStrokes(base, true);
+  setItemAudio(base, AUDIO);
+  history.undo();
+  const again = reopen();
+  expect([again.current.get(), again.editingStrokes.get(), again.items.get()[2]?.audio]).toEqual([2, true, null]);
+  expect(createTestBase(null).history.undoable()).toBe(false);
 });
