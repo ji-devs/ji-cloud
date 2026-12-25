@@ -40,7 +40,7 @@ export function createTab<RawData extends CardsRawData, Extra>(base: CardsBase<R
   }
 }
 
-/** Legacy behavior: step_3/state.rs:92-137 (PB-Q-memory-12): a change saved without an undo step is not in the next one. */
+/** Legacy behavior: step_3/state.rs:92-137 (PB-Q-memory-12): one undo step for all that was typed until the field is left. */
 function saveAssist<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>, kind: "instructions" | "feedback") {
   return (assist: ModuleAssist, alsoHistory: boolean): void => {
     const modify = (raw: RawData): void => {

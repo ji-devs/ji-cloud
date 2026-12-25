@@ -1382,10 +1382,12 @@ select draft_id, live_id from jig where id = $1
 /// Locks the jig row for the rest of the transaction, so concurrent writes of
 /// the same jig run one after the other.
 ///
-/// Every transaction that writes to a jig, its `jig_data` or its modules locks
-/// this row first. Changing a module also changes `jig_data` and then `jig`, by
-/// triggers, so a transaction that locked them in another order would deadlock
-/// with one that saves the jig itself.
+/// Writes of a jig's settings and modules, publishing and assess-review all
+/// lock this row first. Changing a module also changes `jig_data` and then
+/// `jig`, by triggers, so a transaction that locked them in another order would
+/// deadlock with one that saves the jig itself. Deleting a jig and saving a
+/// student's jig don't lock it first; the module endpoints can't reach a
+/// student's jig.
 pub(crate) async fn lock(txn: &mut PgConnection, jig_id: Uuid) -> sqlx::Result<()> {
     sqlx::query!(
         //language=SQL
