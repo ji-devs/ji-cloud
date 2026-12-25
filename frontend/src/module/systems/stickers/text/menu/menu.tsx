@@ -6,7 +6,6 @@
 // the page while nothing changes, so it stays unticked.
 // Legacy behavior: components/src/stickers/text/menu/dom.rs:324-327,400-401,510-511 (PB-Q-text-31): "Disappear" is OnClick(Appear), and "No effect" on
 // either page clears the hiding whichever kind it was.
-// Legacy behavior: components/src/stickers/text/menu/dom.rs:64-69 (PB-Q-text-25): deleting here leaves the selection on the index.
 // Cases: ../text.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch, untrack } from "solid-js";

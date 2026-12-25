@@ -44,8 +44,6 @@ function StickerRow<T>(props: { stickers: StickersState<T>; index: () => number;
     if (selected === null || stickers.list.get()[selected] !== props.item) return;
     const text = getAsText(stickers, selected);
     if (text !== null && (text.isEditing.get() || !text.canDelete.get())) return;
-    // Every sticker listens: without this the one that takes this place would be deleted by the same key press.
-    stickers.selectedIndex.set(null);
     deleteIndex(stickers, selected);
   });
   const row = (): JSX.Element => {
