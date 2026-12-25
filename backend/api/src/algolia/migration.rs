@@ -7,6 +7,8 @@ use sqlx::PgConnection;
 
 use hashfn::hashfn;
 
+use super::ext::RankingSettings;
+
 pub const JIG_INDEX: &str = "jig_index";
 pub const MEDIA_INDEX: &str = "media_index";
 pub const PLAYLIST_INDEX: &str = "playlist_index";
@@ -28,6 +30,7 @@ pub(crate) async fn media_index(
                 .single(Attribute("name".to_owned()))
                 .single(Attribute("translated_description".to_owned()))
                 .single(Attribute("translated_name".to_owned()))
+                .single(Attribute("translated_english".to_owned()))
                 .finish(),
         ),
         attributes_for_faceting: Some(vec![
@@ -69,6 +72,7 @@ pub(crate) async fn jig_index(
                 .single(Attribute("language".to_owned()))
                 .single(Attribute("other_keywords".to_owned()))
                 .single(Attribute("translated_name".to_owned()))
+                .single(Attribute("translated_english".to_owned()))
                 // Search inside JIGs: activity text comes last (decision Q8),
                 // unordered so a match late in an activity ranks the same as
                 // an early one.
@@ -124,6 +128,23 @@ pub(crate) async fn jig_index(
         // As above: don't fail startup, retry on the next start.
         log::error!(
             "failed to apply jig index language settings (will retry on next start): {:?}",
+            error
+        );
+        return Ok(());
+    }
+
+    // The JIGs with the name searched for and the searcher's own come first (`JigsToPutFirst`).
+    let ranked = match ext.get_settings::<RankingSettings>(jig_index).await {
+        Ok(ranking) => {
+            ext.set_settings(jig_index, &ranking.with_filters_first())
+                .await
+        }
+        Err(error) => Err(error),
+    };
+    if let Err(error) = ranked {
+        // As above: don't fail startup, retry on the next start.
+        log::error!(
+            "failed to apply jig index ranking (will retry on next start): {:?}",
             error
         );
         return Ok(());
