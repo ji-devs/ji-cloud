@@ -50,13 +50,11 @@ it("has the first question in the sticker of an activity that plays at once", ()
   expect([shown(), stickerRefs[0]?.measurer?.getTextValue()]).toEqual([["Where?"], "Where?"]);
 });
 
-it.each<[string, QuestionField]>([["a picture", { Text: 0 }], ["no sticker", { Text: 3 }]])("crashes when the field of the question is %s and the activity plays", (_what, field) => {
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
+it.each<[string, QuestionField]>([["a picture", { Text: 0 }], ["no sticker", { Text: 3 }]])("has the question in the banner when its field is %s", (_what, field) => {
   const base = open([{ Sprite: sprite() }], field);
-  expect(count("panic-message")).toBe(0);
   base.playPhase.set("Playing");
   flush();
-  expect(count("panic-message")).toBe(1);
+  expect([count("panic-message"), count('[data-testid="findAnswer.questionBanner"]')]).toEqual([0, 1]);
 });
 
 it("shows only the board without a question", () => {

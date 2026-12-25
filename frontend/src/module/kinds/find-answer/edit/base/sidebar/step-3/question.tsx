@@ -166,19 +166,23 @@ function TitleField(props: PartProps): JSX.Element {
   const { base } = untrack(() => props.state.sidebar);
   const { title, isEditingTitle } = untrack(() => props.question);
   const listen = (element: HTMLInputElement): void => {
-    // Legacy behavior: step_3/dom.rs:636-639 (PB-C11-fa-webkit-long-title): the field is written with every key, and WebKit then
-    // reports no change when it is left.
     onCapture("input", () => {
       element.value = limitText(MAX_QUESTION_TITLE_LENGTH, element.value);
     })(element);
-    onCapture("change", () => {
+    const save = (): void => {
       const value = element.value.trim();
-      title.set(value);
       // Also when the title is the one it had: the field shows it without the spaces around it.
       element.value = value;
+      if (value === (title.get() ?? "")) return;
+      title.set(value);
       saveQuestion(base, props.index, props.question);
+    };
+    onCapture("change", save)(element);
+    onCapture("blur", () => {
+      // WebKit reports no change of a field that was written over with a key.
+      save();
+      isEditingTitle.setNeq(false);
     })(element);
-    onCapture("blur", () => isEditingTitle.setNeq(false))(element);
     focusLater(element);
   };
   return (

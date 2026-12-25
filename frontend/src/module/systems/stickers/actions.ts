@@ -63,6 +63,18 @@ export function moveToFront<T>(stickers: Stickers<T>, index: number): void {
   moveTo(stickers, index, stickers.list.get().length - 1);
 }
 
+/** On top of the others, and the selection stays on its sticker. */
+export function raiseToTop<T>(stickers: Stickers<T>, index: number): void {
+  const list = stickers.list.get();
+  const selected = stickers.selectedIndex.get();
+  const selectedItem = selected === null ? undefined : list[selected];
+  const last = list.length - 1;
+  moveFromTo(stickers, index, last);
+  if (selectedItem !== undefined) stickers.selectedIndex.setNeq(stickers.list.get().indexOf(selectedItem));
+  callChange(stickers);
+  callIndexChange(stickers, { kind: "Move", oldIndex: index, newIndex: last });
+}
+
 /** The selection stays on its sticker; it ends with the sticker that is deleted. */
 export function deleteIndex<T>(stickers: Stickers<T>, index: number): void {
   const list = stickers.list.get();

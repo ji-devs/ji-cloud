@@ -68,9 +68,14 @@ it("starts no time without a limit, and listens to no other message", () => {
   expect([at(base), posts()]).toEqual([1, []]);
 });
 
-it("does nothing without a question", () => {
+it("shows the question in the banner when its place is no text", () => {
+  expect(activity({ question_field: { Text: 7 } }).questionField).toEqual({ Dynamic: null });
+});
+
+it("hands over to the player without a question", () => {
   const base = activity({ questions: [] });
   expect(nextQuestionIndex(createGame(base))).toBeUndefined();
   base.handleNavigation?.("Next");
-  expect(posts()).toEqual([]);
+  base.handleNavigation?.("Previous");
+  expect(posts()).toEqual(["Next", "Previous"]);
 });

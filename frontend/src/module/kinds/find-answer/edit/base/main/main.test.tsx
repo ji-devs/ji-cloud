@@ -4,8 +4,7 @@ import type { FindAnswerContent, FindAnswerStep } from "../../../../../../contra
 import { defaultDesignBaseContent, textFromStr } from "../../../../../../lib/module-body/design";
 import { getResizeInfo, setResizeInfo } from "../../../../../../lib/stage";
 import { get, mount, stubBrowser, unmountAll } from "../../../../../../ui/overlay/testing";
-import { selectIndex } from "../../../../../systems/stickers/actions";
-import { getAsText } from "../../../../../systems/stickers/state";
+import { moveBackward, selectIndex } from "../../../../../systems/stickers/actions";
 import { sprite } from "../../../../../systems/stickers/testing";
 import { ellipse, question, shapes } from "../../../play/base/testing";
 import { createTracePhase, LAYOUT } from "../state";
@@ -32,11 +31,7 @@ function open(content: Partial<FindAnswerContent>, step: FindAnswerStep = "Three
     flush();
   };
   const marks = (): (readonly [boolean, boolean])[] =>
-    [0, 1].map((index) => {
-      const text = getAsText(test.base.stickers, index);
-      if (text === null) throw new Error(`no text ${index}`);
-      return [text.highlight.get(), text.canDelete.get()];
-    });
+    test.base.stickers.list.get().flatMap((sticker) => (sticker.kind === "Text" ? [[sticker.text.highlight.get(), sticker.text.canDelete.get()] as const] : []));
   return { ...test, choose, marks };
 }
 const texts = ({ base }: ReturnType<typeof open>): (string | null)[] => base.questions.get().map(({ questionText }) => questionText.get());
@@ -55,31 +50,40 @@ it("has the design grid and the stickers, and the areas over them while they are
   expect(seen()).toEqual([3, 0]);
 });
 
-it("marks the sticker of the question, which cannot be deleted, and leaves the mark when another takes its place", () => {
+it("marks the sticker of the question, which cannot be deleted, and gives the mark to the one that takes its place", () => {
   const { base, marks } = open({ question_field: { Text: 0 } });
   expect(marks()).toEqual([[true, false], [false, true]]);
   base.questionField.set({ Text: 1 });
   flush();
-  expect(marks()).toEqual([[true, false], [true, false]]);
+  expect(marks()).toEqual([[false, true], [true, false]]);
 });
 
-it("makes a text that is selected in the third step the first question, and opens it", () => {
-  const test = open(DYNAMIC);
-  test.choose(2);
+it("keeps the sticker of the question on top, once the stickers are changed", () => {
+  const { base, saves, choose } = open({ question_field: { Text: 0 } });
+  expect(saves).toEqual([]);
+  choose(2);
+  moveBackward(base.stickers, 2);
+  flush();
+  expect([base.questionField.get(), base.stickers.selectedIndex.get(), base.stickers.list.get().map(({ kind }) => kind)]).toEqual([{ Text: 2 }, 0, ["Sprite", "Text", "Text"]]);
+});
+
+it("makes the first question when its sticker is selected in the third step, and opens it", () => {
+  const test = open({ question_field: { Text: 1 } });
+  test.choose(0);
   expect(texts(test)).toEqual([]);
   test.choose(1);
-  expect([texts(test), test.base.currentQuestion.get(), test.last()?.questions[0]?.question_text]).toEqual([["Two"], 0, "Two"]);
-  test.choose(0);
-  expect(texts(test)).toEqual(["Two"]);
+  expect([texts(test), test.base.currentQuestion.get(), test.last()?.questions[0]?.question_text]).toEqual([[null], 0, ""]);
+  test.choose(1);
+  expect(texts(test)).toEqual([null]);
 });
 
 it("makes no question in another step", () => {
-  const test = open(DYNAMIC, "Two");
+  const test = open({ question_field: { Text: 1 } }, "Two");
   test.choose(1);
   test.step.set("Three");
   flush();
   expect(texts(test)).toEqual([]);
   // Selecting it again does.
   test.choose(1);
-  expect(texts(test)).toEqual(["Two"]);
+  expect(texts(test)).toEqual([null]);
 });
