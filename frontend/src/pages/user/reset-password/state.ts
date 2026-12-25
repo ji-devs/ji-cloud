@@ -1,6 +1,7 @@
 // The password reset page's state and its one request (frontend/apps/crates/entry/user/src/reset_password/{state,actions}.rs).
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
+import { loginRoute } from "../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../lib/routes";
 import { createPasswordHandler, type PasswordHandler } from "../password-handler";
 
@@ -30,7 +31,7 @@ export function changePassword(state: PasswordResetState): void {
   state.loader.load(async (run, client) => {
     const password = state.password.getValue();
     const { result } = await run(client.noAuthStatus("user.ChangePassword", {}, { change: { token: state.token, password, force_logout: true } }));
-    if (result.ok) goToUrl(routeToString({ User: { Login: { redirect: "", basic_tried_oauth: false } } }));
+    if (result.ok) goToUrl(routeToString(loginRoute()));
     else state.password.setError(STR_ERROR_RESETTING);
   });
 }

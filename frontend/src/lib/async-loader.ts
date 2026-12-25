@@ -65,8 +65,8 @@ function boundEnv(running: Running): ClientEnv {
     });
   return {
     ...env,
-    redirectToNoAuth: () => {
-      if (!signal.aborted && !running.crashed) env.redirectToNoAuth();
+    redirectToNoAuth: (status) => {
+      if (!signal.aborted && !running.crashed) env.redirectToNoAuth(status);
     },
     unwrapOkJi: (result) => {
       dropped();

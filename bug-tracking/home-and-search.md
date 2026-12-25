@@ -6,7 +6,7 @@
 
 - [ ] **[#3297](https://github.com/ji-devs/ji-cloud/issues/3297)** Search: a JIG whose name matches exactly should come first. **Value: 5**
 - [ ] **[#2510](https://github.com/ji-devs/ji-cloud/issues/2510)** Search returns unrelated results because all translations are searched together (images and JIGs). **Value: 4**
-- [ ] **[#3772](https://github.com/ji-devs/ji-cloud/issues/3772)** Search: assets shown as "All Ages" are not found when an age is chosen. **Value: 4**
+- [x] **[#3772](https://github.com/ji-devs/ji-cloud/issues/3772)** Search: assets shown as "All Ages" are not found when an age is chosen. **Value: 4**
 
 ## Other GitHub issues: bugs and tasks
 

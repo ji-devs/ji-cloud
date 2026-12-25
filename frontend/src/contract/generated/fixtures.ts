@@ -186,6 +186,7 @@ import type {
   UpgradeSubscriptionPlanRequest,
   UserColorResponse,
   UserColorValueRequest,
+  UserImageCreateRequest,
   UserImageListQuery,
   UserLookupQuery,
   UserOrMe,
@@ -4949,6 +4950,15 @@ export const omitImageImageUpdateRequestPresent = {
     2
   ]
 } satisfies ImageUpdateRequest;
+
+export const omitImageUserCreateRequestAbsent = {
+  "size": "Sticker"
+} satisfies UserImageCreateRequest;
+
+export const omitImageUserCreateRequestPresent = {
+  "background": true,
+  "size": "Sticker"
+} satisfies UserImageCreateRequest;
 
 export const omitJigCodesJigPlaySessionAbsent = {
   "modules": [],

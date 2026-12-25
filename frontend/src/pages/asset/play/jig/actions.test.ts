@@ -247,16 +247,18 @@ describe("the background music", () => {
     expect(harness.sounds.at(-1)).toBe("0 play");
   });
 
-  it("follows its button, and goes on while the player is paused", () => {
+  it("follows its button, and stops with the videos while the player is paused", () => {
     const state = playing();
+    const sent = withFrame(state);
     togglePaused(state);
     expect(harness.env.mixer.pauseAllExcept).toHaveBeenLastCalledWith([state.bgAudio]);
     togglePaused(state);
     expect(harness.env.mixer.playAllExcept).toHaveBeenLastCalledWith([state.bgAudio]);
-    expect(harness.sounds).toEqual([]);
-    toggleBackgroundAudio(state);
-    toggleBackgroundAudio(state);
     expect(harness.sounds).toEqual(["0 pause", "0 play"]);
+    expect(sent).toEqual(["Pause", "Play"]);
+    toggleBackgroundAudio(state);
+    toggleBackgroundAudio(state);
+    expect(harness.sounds.slice(2)).toEqual(["0 pause", "0 play"]);
   });
 });
 

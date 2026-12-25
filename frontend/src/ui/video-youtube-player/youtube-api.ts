@@ -7,6 +7,7 @@
 export interface YoutubePlayer {
   // YouTube adds the methods when the player is ready: until then a call is a TypeError.
   playVideo: () => void;
+  pauseVideo: () => void;
   mute: () => void;
   unMute: () => void;
   setLoop: (loop: boolean) => void;

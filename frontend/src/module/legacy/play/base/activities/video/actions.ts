@@ -1,7 +1,7 @@
 // The start and the end of the film (entry/module/legacy/play/src/base/activities/video/actions.rs).
 // Consumers: video.tsx. Cases: video.test.tsx.
 import type { Pair } from "../../../../../../lib/stage";
-import { logInfo, logWarn } from "../../../../../shell/play/log";
+import { logInfo } from "../../../../../shell/play/log";
 import { navigate } from "../../actions";
 import type { Video, VideoApi } from "./state";
 
@@ -39,9 +39,4 @@ export function directApi(element: HTMLVideoElement): VideoApi {
     play: () => void element.play(),
     pause: () => element.pause(),
   };
-}
-
-// Legacy behavior: entry/module/legacy/play/src/base/activities/video/actions.rs:43-45 (PB-Q-legacy-19): a YouTube film that reached the saved end is not paused.
-export function youtubeApi(play: () => void): VideoApi {
-  return { play, pause: () => logWarn("TODO: https://github.com/ji-devs/ji-cloud/issues/1841") };
 }

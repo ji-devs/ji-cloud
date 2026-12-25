@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import type { CommunityRoute, Route } from "../../contract/index";
 import { event as analyticsEvent } from "../../lib/analytics";
 import { onCapture } from "../../lib/listen";
+import { currentPage } from "../../lib/return-page";
 import { onClickGoTo, routeToString } from "../../lib/routes";
 import { getUser } from "../../lib/user";
 import { FaIcon } from "../../ui/fa-icon/fa-icon";
@@ -42,7 +43,7 @@ export function CommunityNav(props: CommunityNavProps): JSX.Element {
     if (user === null || typeof route !== "object" || !("Members" in route)) return false;
     return route.Members !== "List" && route.Members.Member === user.id;
   };
-  const profile: Route = user === null ? { User: { Login: { redirect: "", basic_tried_oauth: false } } } : { Community: { Members: { Member: user.id } } };
+  const profile: Route = user === null ? { User: { Login: { redirect: currentPage(), basic_tried_oauth: false } } } : { Community: { Members: { Member: user.id } } };
   const icon = (name: string): JSX.Element => <FaIcon icon={name} />;
   return (
     <nav data-slot="nav">
