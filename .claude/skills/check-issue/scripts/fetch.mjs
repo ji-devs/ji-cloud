@@ -21,25 +21,37 @@ async function gh(...args) {
   return stdout;
 }
 const one = async (url) => JSON.parse(await gh(url));
-const all = async (url) => JSON.parse(await gh('--paginate', '--slurp', `${url}${url.includes('?') ? '&' : '?'}per_page=100`)).flat();
+async function all(url) {
+  const items = [];
+  for (let page = 1; ; page++) {
+    const batch = await one(`${url}${url.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+    items.push(...batch);
+    if (batch.length < 100) return items;
+  }
+}
 
 /** Signs of text meant to be missed by a person. Finding none proves nothing. */
 export function hiddenText(text) {
   const found = [];
   if (/[\u200b\u2060-\u2064\ufeff]/u.test(text)) found.push('zero-width characters');
-  if (/[\u{e0000}-\u{e007f}]/u.test(text)) found.push('invisible tag characters');
-  if (/[\u202a-\u202e]/u.test(text)) found.push('text direction overrides');
+  if (/[\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(text)) found.push('invisible tag characters');
+  if (/[\u202a-\u202e\u2066-\u2069]/u.test(text)) found.push('text direction overrides');
   if (/<!--/.test(text)) found.push('HTML comments');
   if (/[A-Za-z0-9+/]{200,}/.test(text)) found.push('a long encoded string');
   return found;
 }
 
-/** One text file out of parts by different authors. */
+/**
+ * One text file out of parts by different authors. Every line someone wrote starts with "| ", so a text can't
+ * contain a line that passes for the header of another person's comment.
+ */
 export function render(parts) {
   return parts
-    .map(({ kind, user, association, text }) => `=== ${kind} by ${user ?? 'unknown'} (${association ?? 'unknown'}) ===\n${text ?? ''}\n`)
+    .map(({ kind, user, association, text }) => `=== ${kind} by ${user ?? 'unknown'} (${association ?? 'unknown'}) ===\n${quote(text ?? '')}\n`)
     .join('\n');
 }
+
+const quote = (text) => text.split(/\r\n|[\n\r\v\f\x85\u2028\u2029]/).map((line) => `| ${line}`).join('\n');
 
 const part = (kind, x, text = x.body) => ({ kind, user: x.user?.login, association: x.author_association, text });
 
@@ -47,6 +59,8 @@ async function save(root, number) {
   const issue = await one(`${REPO}/issues/${number}`);
   const isPull = Boolean(issue.pull_request);
   const pull = `${REPO}/pulls/${number}`;
+  // Before the rest: if a commit arrives meanwhile, merging with this sha fails instead of merging it unscanned.
+  const headSha = isPull ? (await one(pull)).head.sha : undefined;
   const [comments, reviews, inline, commits, diff] = await Promise.all([
     all(`${REPO}/issues/${number}/comments`),
     isPull ? all(`${pull}/reviews`) : [],
@@ -72,6 +86,7 @@ async function save(root, number) {
   return {
     number,
     kind: isPull ? 'pull request' : 'issue',
+    headSha,
     files: Object.keys(files).map((name) => path.join(dir, name)),
     textsFromOutsideTheTeam: outsiders,
     hiddenText: hiddenText(everything),
@@ -94,4 +109,12 @@ async function main(args) {
   for (const n of new Set(args)) console.log(JSON.stringify(await save(root, n), null, 2));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(await fs.realpath(process.argv[1])).href) await main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(await fs.realpath(process.argv[1])).href) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (e) {
+    // Not the error itself: it can carry the text that was fetched.
+    console.error(`Failed, so nothing is cleared (${e?.code ?? 'unknown error'}). Check the number and that "gh api rate_limit" works.`);
+    process.exit(1);
+  }
+}
