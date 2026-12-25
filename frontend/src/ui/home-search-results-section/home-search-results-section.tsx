@@ -15,7 +15,7 @@ import styles from "./home-search-results-section.module.css";
 
 type Kind = "jig" | "resource" | "playlist";
 
-const TITLES: Readonly<Record<Kind, string>> = { jig: "JIGs", resource: "Resource Library", playlist: "Playlists" };
+const TITLES: Readonly<Record<Kind, string>> = { jig: "JIGs", resource: "Resources", playlist: "Playlists" };
 const IMAGES: Readonly<Record<Kind, string>> = { jig: "jig-section.png", resource: "resources.webp", playlist: "playlist-section.svg" };
 const STR_RETURN_TO_START = "Return to start of results";
 

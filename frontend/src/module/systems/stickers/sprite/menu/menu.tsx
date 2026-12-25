@@ -1,9 +1,6 @@
 // The menu of a selected picture: duplicate, reorder, effects, animations and delete, and the pages of the animations.
 //
 // Owns: components/src/stickers/sprite/menu/dom.rs. Consumers: ../sprite.tsx hands it to the transform box.
-// Legacy behavior: a click on the box of the chosen option unticks it in the page while nothing changes, so it stays
-// unticked (frontend/apps/crates/components/src/stickers/sprite/menu/dom.rs:252-258, PB-Q-text-24 for the text menu).
-// Legacy behavior: "No effect" on either hiding page clears the hiding whichever kind it was (PB-Q-text-31).
 // Cases: sprite.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Switch } from "solid-js";
@@ -15,6 +12,7 @@ import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { deleteIndex, duplicate, moveBackward, moveForward, moveToBack, moveToFront } from "../../actions";
 import { callChange, type Stickers } from "../../state";
 import { StickerMenuLine } from "../../sticker-menu-line";
+import { StickerMenuOption } from "../../sticker-menu-option";
 import { isSameHidden } from "../../text/state";
 import { toggleFlipHorizontal, toggleFlipVertical, toggleRemoveWhite } from "../actions";
 import type { SpriteSticker } from "../state";
@@ -88,18 +86,22 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
     if (!isSameHidden(sprite.hidden.get(), value)) sprite.hidden.set(value);
     callChange(stickers);
   };
-  const hiddenOptions = (options: readonly HiddenOption[], toHidden: (value: ShowHideAnimation) => StickerHidden): JSX.Element => (
-    <For each={options}>
-      {({ label, value }) => {
-        const hidden = value === null ? null : toHidden(value);
-        return <Option label={label} checked={isSameHidden(sprite.hidden.signal(), hidden)} onChoose={() => setHidden(hidden)} />;
-      }}
-    </For>
-  );
   const isHidden = (kind: "OnClick" | "UntilClick"): boolean => {
     const hidden = sprite.hidden.signal();
     return hidden !== null && kind in hidden;
   };
+  /** "No effect" is about its own page: hiding on a click and showing on a click are two effects. */
+  const hiddenOptions = (kind: "OnClick" | "UntilClick", options: readonly HiddenOption[], toHidden: (value: ShowHideAnimation) => StickerHidden): JSX.Element => (
+    <For each={options}>
+      {({ label, value }) =>
+        value === null ? (
+          <StickerMenuOption label={label} checked={!isHidden(kind)} onChoose={() => { if (isHidden(kind)) setHidden(null); }} />
+        ) : (
+          <StickerMenuOption label={label} checked={isSameHidden(sprite.hidden.signal(), toHidden(value))} onChoose={() => setHidden(toHidden(value))} />
+        )
+      }
+    </For>
+  );
 
   return (
     <div style={{ display: "flex", "flex-direction": "column", gap: "10px", "align-items": "start" }}>
@@ -123,34 +125,25 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
         </Match>
         <Match when={phase.signal() === "animations"}>
           {back("main")}
-          <Option label={STR_HIDE_ON_CLICK} checked={isHidden("OnClick")} onChoose={() => phase.set("on-click")} />
-          <Option label={STR_SHOW_ON_CLICK} checked={isHidden("UntilClick")} onChoose={() => phase.set("until-click")} />
-          <Option label={STR_HOVER_EFFECT} checked={sprite.hoverAnimation.signal() !== null} onChoose={() => phase.set("hover-animation")} />
+          <StickerMenuOption label={STR_HIDE_ON_CLICK} checked={isHidden("OnClick")} onChoose={() => phase.set("on-click")} />
+          <StickerMenuOption label={STR_SHOW_ON_CLICK} checked={isHidden("UntilClick")} onChoose={() => phase.set("until-click")} />
+          <StickerMenuOption label={STR_HOVER_EFFECT} checked={sprite.hoverAnimation.signal() !== null} onChoose={() => phase.set("hover-animation")} />
         </Match>
         <Match when={phase.signal() === "hover-animation"}>
           {back("animations")}
           <For each={HOVER_OPTIONS}>
-            {({ label, value }) => <Option label={label} checked={sprite.hoverAnimation.signal() === value} onChoose={() => setHover(value)} />}
+            {({ label, value }) => <StickerMenuOption label={label} checked={sprite.hoverAnimation.signal() === value} onChoose={() => setHover(value)} />}
           </For>
         </Match>
         <Match when={phase.signal() === "on-click"}>
           {back("animations")}
-          {hiddenOptions(ON_CLICK_OPTIONS, (value) => ({ OnClick: value }))}
+          {hiddenOptions("OnClick", ON_CLICK_OPTIONS, (value) => ({ OnClick: value }))}
         </Match>
         <Match when={phase.signal() === "until-click"}>
           {back("animations")}
-          {hiddenOptions(UNTIL_CLICK_OPTIONS, (value) => ({ UntilClick: value }))}
+          {hiddenOptions("UntilClick", UNTIL_CLICK_OPTIONS, (value) => ({ UntilClick: value }))}
         </Match>
       </Switch>
     </div>
-  );
-}
-
-function Option(props: { label: string; checked: boolean; onChoose: () => void }): JSX.Element {
-  return (
-    <span data-testid="board.menuOption" style={{ "white-space": "nowrap" }} ref={onCapture("click", () => props.onChoose())}>
-      <input type="checkbox" checked={props.checked} />
-      {props.label}
-    </span>
   );
 }

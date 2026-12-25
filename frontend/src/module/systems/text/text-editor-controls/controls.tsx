@@ -16,7 +16,7 @@ import { HebrewButtons } from "../../../../ui/hebrew-buttons/hebrew-buttons";
 import { InputSelectOption } from "../../../../ui/input-select-option/input-select-option";
 import { InputSelect } from "../../../../ui/input-select/input-select";
 import { setControlValue, toggleBold, toggleItalic, toggleUnderline, type TextEditor } from "../state";
-import { ALIGNS, BOLD_WEIGHT, ELEMENT_TYPES, fontToCss } from "../types";
+import { ALIGNS, BOLD_WEIGHT, ELEMENT_TYPES, fontToCss, type ControlsState } from "../types";
 import { ColorControls } from "./color-controls";
 import { TextEditorControls } from "./text-editor-controls";
 import { TextEditorControlsButton, type TextControlKind } from "./text-editor-controls-button";
@@ -36,9 +36,6 @@ const WEIGHT_OPTIONS: readonly number[] = [200, 400, 700, 900];
 const ELEMENT_KINDS: Readonly<Record<WysiwygElementType, TextControlKind>> = { H1: "h1", H2: "h2", P1: "p1", P2: "p2" };
 const ALIGN_KINDS: Readonly<Record<WysiwygAlign, TextControlKind>> = { Left: "align-left", Center: "align-center", Right: "align-right" };
 
-/** The size a change that is no u8 becomes (text_editor_controls.rs:70). */
-const FALLBACK_FONT_SIZE = 24;
-
 function readableWeight(weight: number): string {
   switch (weight) {
     case 200:
@@ -54,14 +51,6 @@ function readableWeight(weight: number): string {
   }
 }
 
-// Legacy behavior: components/src/text_editor/dom/text_editor_controls/text_editor_controls.rs:70 (PB-Q-text-10): the control goes up to 300, a u8 to 255,
-// so one step past 255 is 24.
-/** `value.parse::<u8>().unwrap_or(24)` */
-export function parseFontSize(value: string): number {
-  const size = /^\+?\d+$/.test(value) ? Number(value) : FALLBACK_FONT_SIZE;
-  return size > 0xff ? FALLBACK_FONT_SIZE : size;
-}
-
 export interface TextEditorControlsPanelProps {
   /** Read once. */
   editor: TextEditor;
@@ -70,13 +59,17 @@ export interface TextEditorControlsPanelProps {
 /** TextEditor::render_controls. */
 export function TextEditorControlsPanel(props: TextEditorControlsPanelProps): JSX.Element {
   const editor = props.editor;
-  const controls = editor.controls.signal;
+  /** null while no text is edited. */
+  const controls = (): ControlsState | null => (editor.wysiwygRef.signal() === null ? null : editor.controls.signal());
   const fonts = routedMemo(() => textEditorFontMenu(editor.themeId()));
 
   const button = (kind: TextControlKind, isActive: () => boolean, onClick: () => void): JSX.Element => (
     <TextEditorControlsButton kind={kind} active={isActive()} host={{ ref: onCapture("click", onClick) }} />
   );
-  const weight = (): string => readableWeight(controls().weight);
+  const weight = (): string => {
+    const now = controls();
+    return now === null ? "" : readableWeight(now.weight);
+  };
 
   return (
     <TextEditorControls
@@ -89,11 +82,11 @@ export function TextEditorControlsPanel(props: TextEditorControlsPanelProps): JS
         />
       }
       font={
-        <InputSelect label={STR_FONT_LABEL} value={controls().font} host={{ "data-testid": "text.font", "data-value": controls().font }}>
+        <InputSelect label={STR_FONT_LABEL} value={controls()?.font ?? ""} host={{ "data-testid": "text.font", "data-value": controls()?.font ?? "" }}>
           <For each={emitted(fonts)}>
             {(font) => (
               <InputSelectOption
-                selected={controls().font === font}
+                selected={controls()?.font === font}
                 onSelected={({ selected }) => { if (selected) setControlValue(editor, { key: "font", value: fontToCss(font) }); }}
                 host={{ "data-testid": "text.option", style: { "font-family": fontToCss(font) } }}
               >
@@ -108,7 +101,7 @@ export function TextEditorControlsPanel(props: TextEditorControlsPanelProps): JS
           <For each={WEIGHT_OPTIONS}>
             {(option) => (
               <InputSelectOption
-                selected={controls().weight === option}
+                selected={controls()?.weight === option}
                 onSelected={({ selected }) => { if (selected) setControlValue(editor, { key: "weight", value: option }); }}
                 host={{ "data-testid": "text.option", style: { "font-weight": option } }}
               >
@@ -120,26 +113,26 @@ export function TextEditorControlsPanel(props: TextEditorControlsPanelProps): JS
       }
       fontSize={
         <TextEditorControlsInputNumber
-          value={controls().fontSize}
-          onChange={({ value }) => setControlValue(editor, { key: "fontSize", value: parseFontSize(value) })}
+          value={controls()?.fontSize}
+          onChange={(value) => setControlValue(editor, { key: "fontSize", value })}
         />
       }
       elements={
         <For each={ELEMENT_TYPES}>
-          {(element) => button(ELEMENT_KINDS[element], () => controls().element === element, () => setControlValue(editor, { key: "element", value: element }))}
+          {(element) => button(ELEMENT_KINDS[element], () => controls()?.element === element, () => setControlValue(editor, { key: "element", value: element }))}
         </For>
       }
       marks={
         <>
-          {button("bold", () => controls().weight === BOLD_WEIGHT, () => toggleBold(editor))}
-          {button("italic", () => controls().italic, () => toggleItalic(editor))}
-          {button("underline", () => controls().underline, () => toggleUnderline(editor))}
+          {button("bold", () => controls()?.weight === BOLD_WEIGHT, () => toggleBold(editor))}
+          {button("italic", () => controls()?.italic === true, () => toggleItalic(editor))}
+          {button("underline", () => controls()?.underline === true, () => toggleUnderline(editor))}
         </>
       }
       colors={<ColorControls editor={editor} />}
       aligns={
         <For each={ALIGNS}>
-          {(align) => button(ALIGN_KINDS[align], () => controls().align === align, () => setControlValue(editor, { key: "align", value: align }))}
+          {(align) => button(ALIGN_KINDS[align], () => controls()?.align === align, () => setControlValue(editor, { key: "align", value: align }))}
         </For>
       }
     />

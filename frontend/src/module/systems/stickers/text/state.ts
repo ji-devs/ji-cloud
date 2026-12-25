@@ -4,10 +4,11 @@
 // Consumers: stickers/state.ts, ./text.tsx, ./menu/menu.tsx, find-answer (canDelete, highlight, the renderer handles).
 // No React is reachable from here.
 // Cases: text.test.tsx.
-import { rethrowIfCrash, type HoverAnimation, type StickerHidden, type Text as RawText, type Transform } from "../../../../contract/index";
+import { createWysiwygValue, rethrowIfCrash, wysiwygRendererText, type HoverAnimation, type StickerHidden, type Text as RawText, type Transform } from "../../../../contract/index";
 import { unwrapOkJi } from "../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { TextEditor } from "../../text/state";
+import { DEFAULT_ELEMENT } from "../../text/types";
 import type { WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
 import { createTransformState, type TransformState } from "../../transform/state";
 
@@ -60,6 +61,22 @@ export function textToRaw(text: Text): RawText {
     hover_animation: text.hoverAnimation.get(),
     hidden: text.hidden.get(),
   };
+}
+
+/** The stored value to show in an editor: a text without a value is an empty line, which can be opened. */
+export const shownValue = (text: Text): string => text.value.signal() || JSON.stringify(createWysiwygValue("", DEFAULT_ELEMENT));
+
+/** Whether nothing of a stored value shows: no letters and no box colour. */
+export function isInvisibleText(stored: string): boolean {
+  if (stored === "") return true;
+  try {
+    const value: unknown = JSON.parse(stored);
+    const hasBox = typeof value === "object" && value !== null && Boolean(Reflect.get(value, "boxColor"));
+    return !hasBox && wysiwygRendererText(stored).trim() === "";
+  } catch (error) {
+    rethrowIfCrash(error);
+    return false;
+  }
 }
 
 /** Text::set_value */

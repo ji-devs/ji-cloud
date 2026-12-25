@@ -1,18 +1,29 @@
 import { flush } from "solid-js";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createMutable } from "../../../lib/mutable";
-import { get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
+import { byText, click, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { HomeSearchSection } from "./home-search-section";
 
 beforeEach(stubBrowser);
 afterEach(unmountAll);
 
-it("the words, the number and the spaces are text nodes of their own; the space after the number is in it", () => {
-  const count = createMutable(7);
+it("says how many JIGs there are once that is known", () => {
+  const count = createMutable<number | null>(null);
   mount(() => <HomeSearchSection mode="home" resultsCount={count.signal()} user="" searchBar={<form data-slot="search-bar" />} />);
-  const nodes = (parent: Element): unknown[] => [...parent.childNodes].map((node) => (node instanceof Element ? nodes(node) : node.textContent)).filter((text) => text !== "");
-  expect(nodes(get("h4", HTMLElement))).toEqual(["Make learning awesome with", " ", [" ", "7", " "], " ", "lessons"]);
+  const text = (): string => get("h4", HTMLElement).textContent;
+  expect(text()).toBe("Make learning awesome");
+  count.set(7);
+  flush();
+  expect(text()).toBe("Make learning awesome with 7 JIGs");
   count.set(12);
   flush();
-  expect(nodes(get("h4", HTMLElement))).toEqual(["Make learning awesome with", " ", [" ", "12", " "], " ", "lessons"]);
+  expect(text()).toBe("Make learning awesome with 12 JIGs");
+});
+
+it("names the person whose assets are searched, with a way out", () => {
+  const everybody = vi.fn();
+  mount(() => <HomeSearchSection mode="results" resultsCount={null} user="Dana" onSearchEverybody={everybody} searchBar={<form data-slot="search-bar" />} />);
+  expect(get("p", HTMLElement).textContent).toContain("Searching within Dana's creations");
+  click(byText("Search all JIGs"));
+  expect(everybody).toHaveBeenCalledTimes(1);
 });

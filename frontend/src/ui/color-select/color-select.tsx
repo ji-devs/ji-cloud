@@ -23,6 +23,7 @@ const STR_SYSTEM_COLORS_LABEL = "General colors";
 const STR_THEME_COLORS_LABEL = "Theme colors";
 const STR_USER_COLORS_LABEL = "My colors";
 const STR_ADD_COLOR = "Add color";
+const STR_REMOVE_COLOR = "Remove color";
 
 /** The delete button is inside the colour, which hears its click first. */
 const isDeleteButton = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[data-testid="colorSelect.delete"]') !== null;
@@ -30,6 +31,8 @@ const isDeleteButton = (target: EventTarget | null): boolean => target instanceo
 export interface ColorSelectProps {
   /** Read once. */
   state: ColorSelector;
+  /** Whether a button takes the chosen colour away again: the value null. */
+  removable?: boolean | undefined;
   host?: HostProps | undefined;
 }
 
@@ -81,6 +84,11 @@ export function ColorSelect(props: ColorSelectProps): JSX.Element {
           {STR_ADD_COLOR}
         </ButtonRect>
       </InputColor>
+      <Show when={props.removable === true && state.value.signal() !== null}>
+        <ButtonRect kind="text" color="blue" host={{ "data-testid": "colorSelect.remove", ref: onCapture("click", () => setSelected(state, null)) }}>
+          {STR_REMOVE_COLOR}
+        </ButtonRect>
+      </Show>
     </span>
   );
 }

@@ -106,7 +106,7 @@ it("a search with words, ages, a language and Top rated starts from the first pa
   await click(button("Top rated"));
   expect(searches()).toEqual(["?page=0", "?q=aleph&page=0&language=he&ageRanges=age-2", "?q=aleph&page=0&language=he&ageRanges=age-2&isRated=true"]);
   expect(results()).toEqual([]);
-  expect(one('[data-component="HomeSearchResults"] h1').textContent).toContain('matches for "aleph".Try selecting All instead of Top Rated');
+  expect(one('[data-component="HomeSearchResults"] h1').textContent).toContain('matches for "aleph".Try selecting All instead of Top rated');
 });
 
 it("a failed search is told, and the page stays", async () => {

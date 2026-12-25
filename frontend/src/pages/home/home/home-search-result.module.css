@@ -101,6 +101,14 @@
 .host[data-flipped] .wrapper {
   transform: rotateY(180deg);
 }
+/* For the keyboard. A rule of its own, because an older browser drops the whole rule. */
+.host:has(.back :focus-visible) .wrapper {
+  transform: rotateY(180deg);
+}
+.back :focus-visible {
+  outline: solid 2px var(--main-blue);
+  outline-offset: 2px;
+}
 .back {
   width: 100%;
   height: 100%;

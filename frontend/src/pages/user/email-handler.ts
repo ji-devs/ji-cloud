@@ -19,6 +19,8 @@ export interface EmailHandler {
   /** Trims and stores the value and recomputes the error, which drops one from setError. */
   updateValue(value: string): void;
   setError(error: string): void;
+  /** Drops an error from setError: a new try starts. */
+  recheck(): void;
 }
 
 export function createEmailHandler(): EmailHandler {
@@ -34,6 +36,7 @@ export function createEmailHandler(): EmailHandler {
       error.set(getError(value.get()));
     },
     setError: error.set,
+    recheck: () => error.set(getError(value.get())),
   };
 }
 

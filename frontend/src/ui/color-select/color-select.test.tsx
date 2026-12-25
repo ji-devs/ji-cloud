@@ -93,3 +93,9 @@ it("a colour whose delete button shows adds no Tab stop: neither the colour nor 
   expect(item.querySelector('[data-testid="colorSelect.delete"]')).not.toBeNull();
   expect([item, ...item.querySelectorAll<HTMLElement>("*")].filter((element) => element.tabIndex >= 0)).toEqual([]);
 });
+
+it("shows the other colours when the user's own cannot be loaded", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
+  await mount();
+  expect(sections()).toEqual(["Theme colors", "General colors"]);
+});

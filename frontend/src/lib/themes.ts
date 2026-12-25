@@ -226,8 +226,6 @@ export function themeRootVars(configs: ThemeConfigs = themeConfigs()): [string, 
       const [h, s, l] = rgbToHsl(...hexNumberToRgb(hexStringToNumber(hexAt(mapping))));
       return `${h}, ${s}%, ${l + amount > 100 ? 100 : l + amount}%`;
     };
-    // Legacy behavior: frontend/elements/src/_themes/themes.ts:97-99 (PB-Q-text-20): an index past fontFamilies
-    // (purim-sweets p1) writes the string "undefined".
     const fontFamily = (mapping: number): string => String(theme.fontFamilies[mapping]);
     for (const key of TEXT_EDITOR_KEYS) {
       const value = theme.textEditor[key];
@@ -260,8 +258,6 @@ export function wysiwygThemeVars(id: ThemeId): [string, string][] {
   const out: [string, string][] = [];
   for (const key of TEXT_EDITOR_KEYS) {
     const variant = theme.textEditor[key];
-    // Legacy behavior: frontend/elements/src/core/wysiwyg/wysiwyg-theme.ts:23 (PB-Q-text-20): purim-sweets p1 has no
-    // font at its index, so the property is the string "undefined".
     out.push([`--${key}-color`, String(theme.colors[variant.fontColor])]);
     out.push([`--${key}-font`, String(theme.fontFamilies[variant.fontFamily])]);
     out.push([`--${key}-font-size`, `${variant.fontSize}rem`]);

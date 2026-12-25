@@ -7,12 +7,9 @@ import { AnimationsHover } from "../../../ui/animations-hover/animations-hover";
 
 export interface StickerAnimationProps {
   animation: HoverAnimation | null;
-  /** BaseRawRenderOptions.effects. Read once. */
-  effects?: boolean | undefined;
   children?: JSX.Element;
 }
 
 export function StickerAnimation(props: StickerAnimationProps): JSX.Element {
-  if (props.effects === false) return <span>{props.children}</span>;
   return <AnimationsHover effect={props.animation === null ? undefined : HOVER_ANIMATION_STR[props.animation]}>{props.children}</AnimationsHover>;
 }

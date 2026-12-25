@@ -64,16 +64,19 @@ export function ShareAsset(props: ShareAssetProps): JSX.Element {
           </Switch>
         </OverlayContent>
       </OverlayHandle>
-      <Show when={state.qrDialog.signal()} keyed>
-        {(qr) => (
-          <QrDialog
-            code={qr.code}
-            jigName={unwrapJi(assetJig(state.asset)).jigData.displayName}
-            codeName={qr.codeName}
-            onClose={() => state.qrDialog.set(undefined)}
-          />
-        )}
-      </Show>
+      {/* Outside a card that turns or cuts off what is in it. */}
+      <OverlayHandle>
+        <Show when={state.qrDialog.signal()} keyed>
+          {(qr) => (
+            <QrDialog
+              code={qr.code}
+              jigName={unwrapJi(assetJig(state.asset)).jigData.displayName}
+              codeName={qr.codeName}
+              onClose={() => state.qrDialog.set(undefined)}
+            />
+          )}
+        </Show>
+      </OverlayHandle>
     </span>
   );
 }

@@ -99,6 +99,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Two things differ from the golden: a search without a choice has no "?", and of a damaged one the words are kept. */
+const SEARCH_PATH = "/home/search?";
+const EMPTY_SEARCH = { q: "", language: null, is_rated: null, user_id: null, age_ranges: [], affiliations: [], categories: [] };
 /** Of the pages under /user: no default is written, and an address that says nothing sensible opens the page anyway. */
 const USER_PAGES: Readonly<Record<string, Route>> = {
   "/user/login": { User: { Login: { redirect: "", basic_tried_oauth: false } } },
@@ -108,8 +111,9 @@ const USER_PAGES: Readonly<Record<string, Route>> = {
   "/user/register-oauth": { User: { RegisterOauth: { Google: "" } } },
   "/user/login-oauth": { User: { LoginOauth: { Google: "" } } },
 };
-const printed = (url: string): string => url.replace(/^(\/user\/(?:login|register|welcome))\?(?:login_before_register=false|subscribed=false)?$/, "$1");
+const printed = (url: string): string => (url === SEARCH_PATH ? "/home/search" : url.replace(/^(\/user\/(?:login|register|welcome))\?(?:login_before_register=false|subscribed=false)?$/, "$1"));
 function expectedOf({ url, fromUrl }: { readonly url: string; readonly fromUrl: RouteFromUrl }): RouteFromUrl {
+  if (!("route" in fromUrl) && url.startsWith(SEARCH_PATH)) return { route: { Home: { Search: EMPTY_SEARCH } }, url: "/home/search" };
   const path = url.split("?")[0] ?? "";
   if (path.startsWith("/user/send-email-confirmation/")) {
     const email = decodeURIComponent(path.slice("/user/send-email-confirmation/".length));
@@ -223,6 +227,10 @@ describe("from_url against the real crates (fixtures/route-queries.json: serde_q
         expect("route" in outcome, JSON.stringify(outcome)).toBe(true);
         if (!("route" in outcome)) return;
         expect(PARSED[kind](outcome.route)).toEqual(row.ok);
+        return;
+      }
+      if (kind === "SearchQueryParams") {
+        expect("route" in outcome && PARSED[kind](outcome.route)).toEqual({ ...EMPTY_SEARCH, q: new URLSearchParams(input).get("q") ?? "" });
         return;
       }
       const opened = USER_PAGES[new URL(ORIGIN + row.url).pathname];

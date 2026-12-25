@@ -11,6 +11,7 @@ const STR_WE_FOUND = "We found";
 const STR_NONE_FOUND = "Oh snap! We couldn't find any matches";
 const STR_FOR = "for";
 const STR_AND = "and";
+const STR_FAILED = "Sorry, the results could not be loaded. Please check your connection and search again.";
 const STR_LOADING = "So many great JIGs and resources to sift through...";
 
 type Kind = "jig" | "playlist" | "resource";
@@ -23,6 +24,8 @@ const NOUNS: Readonly<Record<Kind, readonly [one: string, many: string]>> = {
 
 export interface HomeSearchResultsProps {
   loading?: boolean | undefined;
+  /** The search did not work. */
+  failed?: boolean | undefined;
   query?: string | undefined;
   /** Whether only top rated assets were searched. Default true. */
   isRated?: boolean | undefined;
@@ -40,14 +43,8 @@ interface Found {
   readonly kind: Kind;
   readonly count: number;
   /** What stands between this type and the one before it. */
-  readonly separator: readonly JSX.Element[];
+  readonly separator: string;
 }
-
-/**
- * A comment, as Lit leaves beside every value of a template. Chromium's accessibility tree keeps a text node of one space
- * only between two things that are drawn, so with a comment beside it the space is not read out.
- */
-const unseen = (): JSX.Element => document.createComment("");
 
 function foundTypes(props: HomeSearchResultsProps): readonly Found[] {
   const counts: readonly { kind: Kind; count: number }[] = [
@@ -56,12 +53,9 @@ function foundTypes(props: HomeSearchResultsProps): readonly Found[] {
     { kind: "resource", count: props.resourceCount ?? 0 },
   ];
   const found = counts.filter(({ count }) => count > 0);
-  return found.map(({ kind, count }, at) => ({ kind, count, separator: at === 0 ? [] : at === found.length - 1 ? [" ", unseen(), STR_AND, unseen(), " "] : [", "] }));
+  return found.map(({ kind, count }, at) => ({ kind, count, separator: at === 0 ? "" : at === found.length - 1 ? ` ${STR_AND} ` : ", " }));
 }
 
-// Legacy behavior: the words, the numbers and the spaces are text nodes of their own, so a screen reader of Chrome reads
-// "We found2 Playlistsand12 JIGsfor a" (elements/src/entry/home/home/search-results/search-results.ts:97-134,
-// PB-Q-home-found-read-out).
 export function HomeSearchResults(props: HomeSearchResultsProps): JSX.Element {
   const root = hostAttrs("HomeSearchResults", styles["host"], () => props.host);
   let sections: HTMLElement | undefined;
@@ -73,22 +67,22 @@ export function HomeSearchResults(props: HomeSearchResultsProps): JSX.Element {
   return (
     <span {...root}>
       <Show when={props.loading !== true} fallback={<h1 class={styles["heading"]}>{STR_LOADING}</h1>}>
-        <Show when={found().length > 0} fallback={<NoneFound query={props.query ?? ""} isRated={props.isRated ?? true} />}>
+        <Show when={found().length > 0} fallback={props.failed === true ? <h1 class={styles["heading"]}>{STR_FAILED}</h1> : <NoneFound query={props.query ?? ""} isRated={props.isRated ?? true} />}>
           <h1 class={styles["heading"]}>
-            {[STR_WE_FOUND, " "]}
+            {`${STR_WE_FOUND} `}
             <For each={found()}>
               {({ kind, count, separator }) => (
                 <>
                   {separator}
                   <a class={styles["count"]} href={`#${kind}`} onClick={(event) => scrollToKind(event, kind)}>
-                    {[String(count), " ", NOUNS[kind][count === 1 ? 0 : 1]]}
+                    {`${count} ${NOUNS[kind][count === 1 ? 0 : 1]}`}
                   </a>
                 </>
               )}
             </For>
             <Show when={(props.query ?? "").trim() !== ""}>
-              {[" ", STR_FOR, " "]}
-              <span>{props.query}</span>
+              {` ${STR_FOR} `}
+              <span>{`"${props.query}"`}</span>
             </Show>
           </h1>
         </Show>
@@ -113,11 +107,11 @@ function NoneFound(props: { query: string; isRated: boolean }): JSX.Element {
     <h1 class={styles["heading"]}>
       {STR_NONE_FOUND}
       <Show when={props.query.trim() !== ""}>
-        {[" ", STR_FOR, " "]}
-        <span>"{props.query}"</span>.
+        {` ${STR_FOR} `}
+        <span>{`"${props.query}"`}</span>.
         <Show when={props.isRated}>
           <br />
-          Try selecting <strong>All</strong> instead of <strong>Top Rated</strong>
+          Try selecting <strong>All</strong> instead of <strong>Top rated</strong>
         </Show>
       </Show>
     </h1>

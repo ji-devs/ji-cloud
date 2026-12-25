@@ -1,15 +1,11 @@
 import { flush } from "solid-js";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { createMutable } from "../../lib/mutable";
 import { get, mount, unmountAll } from "../overlay/testing";
 import { InputMinutesSeconds } from "./input-minutes-seconds";
 
-beforeEach(() => {
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
-});
 afterEach(() => {
   unmountAll();
-  vi.restoreAllMocks();
 });
 
 const field = (name: "minutes" | "seconds"): HTMLInputElement => get(`[data-field="${name}"]`, HTMLInputElement);
@@ -46,36 +42,29 @@ it.each<[number | null, string[]]>([
   expect(shown()).toEqual(fields);
 });
 
-it("reports no time until both fields are typed, and does not limit the seconds", () => {
+it("counts an empty field as nothing, and does not limit the seconds", () => {
   const { reports } = show(null);
   type("minutes", "1");
+  expect(shown()).toEqual(["1", ""]);
   type("seconds", "75");
-  expect(reports).toEqual([null, 135]);
-  // The typed text stays, while the number of minutes behind it is 2 now.
+  expect(reports).toEqual([60, 135]);
+  // The typed text stays.
   expect(shown()).toEqual(["1", "75"]);
   type("seconds", "5");
-  expect(reports).toEqual([null, 135, 125]);
+  expect(reports).toEqual([60, 135, 65]);
 });
 
-it("forgets the other field when one is cleared", () => {
-  const { reports } = show(null);
-  type("minutes", "1");
-  type("seconds", "30");
+it("keeps the other field when one is cleared", () => {
+  const { reports } = show(90);
+  type("seconds", "");
+  expect(shown()).toEqual(["1", ""]);
   type("minutes", "");
-  expect(shown()).toEqual(["", "30"]);
-  type("minutes", "2");
-  expect(shown()).toEqual(["2", "30"]);
-  type("seconds", "30");
-  expect(reports).toEqual([null, 90, null, null, 150]);
+  type("seconds", "20");
+  expect(shown()).toEqual(["", "20"]);
+  expect(reports).toEqual([60, null, 20]);
 });
 
-it("empties the other field too when nothing was typed in it", () => {
-  show(90);
-  type("minutes", "");
-  expect(shown()).toEqual(["", ""]);
-});
-
-it("takes a new value from its caller only while nothing was typed", () => {
+it("shows a new value of its caller, also after something was typed", () => {
   const { value } = show(65);
   value.set(70);
   flush();
@@ -83,5 +72,12 @@ it("takes a new value from its caller only while nothing was typed", () => {
   type("minutes", "3");
   value.set(10);
   flush();
-  expect(shown()).toEqual(["3", "10"]);
+  expect(shown()).toEqual(["0", "10"]);
+});
+
+it("keeps a typed fraction that its caller rounds", () => {
+  const value = createMutable<number | null>(null);
+  mount(() => <InputMinutesSeconds value={value.signal()} onInputNumber={(detail) => value.set(detail.value === null ? null : Math.round(detail.value))} />);
+  type("seconds", "20.7");
+  expect([value.get(), ...shown()]).toEqual([21, "", "20.7"]);
 });

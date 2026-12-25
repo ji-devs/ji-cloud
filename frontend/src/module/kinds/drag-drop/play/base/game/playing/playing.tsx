@@ -6,11 +6,10 @@
 // Legacy behavior: playing/dom.rs:40-99 (PB-Q-drag-drop-09): the items keep the order of the module, so a dragged one goes
 // under the items after it.
 import type { JSX } from "@solidjs/web";
-import { For, Match, Show, Switch, untrack } from "solid-js";
+import { For, Match, Switch, untrack } from "solid-js";
 import { onCapture, onWindowCapture } from "../../../../../../../lib/listen";
 import { createMutable, type Mutable } from "../../../../../../../lib/mutable";
-import { emitted, routedEffect, routedMemo } from "../../../../../../../lib/routed";
-import { checkStickersShown } from "../../../../../../systems/stickers/embed/shown-host";
+import { routedEffect, routedMemo } from "../../../../../../../lib/routed";
 import { PLAYER_EMBED_TAGS } from "../../../../../../systems/stickers/embed/tags";
 import { stickerButtonStyle, type StickerMixin } from "../../../../../../systems/stickers/render-options";
 import { StickerRaw } from "../../../../../../systems/stickers/stickers-raw";
@@ -38,29 +37,20 @@ export function Playing(props: { readonly game: Game }): JSX.Element {
     },
   );
 
-  // Legacy behavior: playing/dom.rs:40-99 (PB-Q-shared-board-508): a sticker that cannot be shown is one crash of the whole view,
-  // so no item and no area appears. The backgrounds stay.
-  const canShow = routedMemo(() => {
-    checkStickersShown(base.items.map((item) => item.sticker));
-    return true;
-  });
-
   return (
-    <Show when={emitted(canShow)}>
-      <span class={styles["playing"]}>
-        <TracesShow state={createTracesShowState(base.targetAreas.map((area) => area.trace), { kind: "hidden" })} />
-        <For each={state.items}>
-          {(item, at) => (
-            <Switch>
-              <Match when={item.kind === "Static" && item.sticker}>{(sticker) => <StickerRaw sticker={sticker()} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} />}</Match>
-              <Match when={item.kind === "Interactive" && item.item}>
-                {(interactive) => <DraggableItem state={state} itemIndex={at()} item={interactive()} targetsReady={targetsReady} />}
-              </Match>
-            </Switch>
-          )}
-        </For>
-      </span>
-    </Show>
+    <span class={styles["playing"]}>
+      <TracesShow state={createTracesShowState(base.targetAreas.map((area) => area.trace), { kind: "hidden" })} />
+      <For each={state.items}>
+        {(item, at) => (
+          <Switch>
+            <Match when={item.kind === "Static" && item.sticker}>{(sticker) => <StickerRaw sticker={sticker()} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} />}</Match>
+            <Match when={item.kind === "Interactive" && item.item}>
+              {(interactive) => <DraggableItem state={state} itemIndex={at()} item={interactive()} targetsReady={targetsReady} />}
+            </Match>
+          </Switch>
+        )}
+      </For>
+    </span>
   );
 }
 

@@ -7,7 +7,7 @@ import type { EmbedSticker } from "../../../../../systems/stickers/embed/state";
 import { newPartialUrlEmbed, newPartialVideoEmbed, partialEmbedHost, type EmbedHostKind, type PartialEmbedHost } from "../../../../../systems/stickers/embed/types/types";
 import type { Sticker, Stickers } from "../../../../../systems/stickers/state";
 
-/** EmbedHostType: the hosts that have a place in the picker. A saved Edpuzzle, Puzzel or Sutori embed has none. */
+/** EmbedHostType: the hosts that have a place in the picker. */
 export type EmbedHostType = Exclude<EmbedHostKind, "Edpuzzle" | "Puzzel" | "Sutori">;
 
 /** EmbedSelectList::all, in the order of the picker. */
@@ -47,14 +47,23 @@ export interface EmbedSelectState<T = Sticker> {
   readonly typeList: readonly EmbedHostType[];
 }
 
-/**
- * EmbedSelect::new: starts from the embed that is on the board now.
- * Legacy behavior: a video's options are the board's own Mutables, but the link is a copy, so a link typed wrongly is
- * forgotten here and the last good one comes back (frontend/apps/crates/components/src/module/_groups/design/edit/embed/select/state.rs:88-91, PB-Q-embed-04).
- */
+/** EmbedSelect::new: starts from the embed that is on the board now. */
 export function createEmbedSelect<T>(typeList: readonly EmbedHostType[], stickers: Stickers<T>, embed: Mutable<EmbedSticker | null>): EmbedSelectState<T> {
-  const current = embed.get();
-  return { stickers, embed, host: createMutable(current === null ? null : partialEmbedHost(current.host.get())), typeList };
+  return { stickers, embed, host: createMutable(hostToEdit(embed.get())), typeList };
+}
+
+/**
+ * The host of an embed, to fill in: a video's options are the board's own Mutables, the link is a copy. Null, which shows
+ * the list, without an embed and for a saved one that has no place in the picker.
+ */
+export function hostToEdit(embed: EmbedSticker | null): PartialEmbedHost | null {
+  const host = embed?.host.get();
+  return host === undefined || hostType(host) === undefined ? null : partialEmbedHost(host);
+}
+
+/** partial_to_type: undefined for a saved Edpuzzle, Puzzel or Sutori embed. */
+export function hostType({ kind }: Pick<PartialEmbedHost, "kind">): EmbedHostType | undefined {
+  return kind === "Edpuzzle" || kind === "Puzzel" || kind === "Sutori" ? undefined : kind;
 }
 
 /** type_to_partial: a host without a link. */

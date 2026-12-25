@@ -60,9 +60,7 @@ const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", qu
 
 function decodeEntity(name: string): string | undefined {
   if (Object.hasOwn(NAMED, name)) return NAMED[name];
-  // Legacy behavior: a plus sign before the number is accepted
-  // (frontend/apps/crates/entry/home/src/home/dom/search_snippet.rs:124-127, PB-Q-home-51).
-  const number = /^#(?:[xX]\+?([0-9a-fA-F]+)|\+?([0-9]+))$/.exec(name);
+  const number = /^#(?:[xX]([0-9a-fA-F]+)|([0-9]+))$/.exec(name);
   if (number === null) return undefined;
   const code = number[1] === undefined ? parseInt(number[2] ?? "", 10) : parseInt(number[1], 16);
   const isCharacter = code !== 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);

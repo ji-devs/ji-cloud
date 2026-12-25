@@ -37,7 +37,6 @@ export function goToPage(state: UsersState, page: number): void {
   });
 }
 
-/** Legacy behavior: the router does not see this URL, so Back changes the address alone (users/actions.rs:93-96, PB-Q-admin-people-30). */
 export function navigateTo(state: UsersState, route: AdminUsersRoute): void {
   state.route.set(route);
   pushState({ Admin: { Users: route } });

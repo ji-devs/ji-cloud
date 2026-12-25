@@ -27,10 +27,8 @@ export interface SearchResultsSectionProps {
 export function SearchResultsSection(props: SearchResultsSectionProps): JSX.Element {
   const { state, section } = props;
   const userId = getUserId();
-  // Boxed: both buttons are made anew whenever the list or the total was set.
-  // Legacy behavior: they stay when the pages hold fewer assets than the total says
-  // (frontend/apps/crates/entry/home/src/home/search_results/search_results_section/state.rs:39-46, PB-Q-home-36).
-  const more = routedMemo(() => (section.list.signal().length === section.total.signal() ? undefined : { load: () => loadMore(section, state.selected) }));
+  // Boxed: both buttons are made anew after every page.
+  const more = routedMemo(() => (section.list.signal().length > 0 && section.hasMore.signal() ? { load: () => loadMore(section) } : undefined));
   return (
     <HomeSearchResultsSection
       kind={section.kind}

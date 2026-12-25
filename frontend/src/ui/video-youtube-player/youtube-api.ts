@@ -10,7 +10,7 @@ export interface YoutubePlayer {
   pauseVideo: () => void;
   mute: () => void;
   unMute: () => void;
-  setLoop: (loop: boolean) => void;
+  loadVideoById: (clip: { readonly videoId: string; readonly startSeconds: number; readonly endSeconds: number | undefined }) => void;
   getPlayerState: () => number;
 }
 

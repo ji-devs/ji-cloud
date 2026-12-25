@@ -14,7 +14,7 @@ const TAKEN: Readonly<Partial<Record<EmbedHostKind, readonly string[]>>> = {
     "https://www.youtube.com/embed/UQosz5VNsjY",
     "UQosz5VNsjY",
     "https://www.youtube.com/watch?app=desktop&feature=youtu.be&v=7BvLp4VdW1A",
-    "https://m.youtube.com/watch?v=0op1YgeiDl8-",
+    "https://m.youtube.com/watch?v=0op1YgeiDl8",
     "חשבון פשוטhttps://www.youtube.com/watch?v=lgZtuGgAZvo",
   ],
   Vimeo: [

@@ -35,12 +35,6 @@ export interface BaseRawRenderOptions {
    * signals. Window listeners of the Rust mixin are onWindowCapture calls in the caller's component.
    */
   readonly mixin?: StickerMixin | undefined;
-  /**
-   * false: a saved hide, show or hover effect does nothing, and the sticker always shows. Default true. Read once.
-   * Legacy behavior: elements/src/_bundles/module/{video,embed}/play/imports.ts:1-6 (PB-C5-video-embed-effects): the pages of the
-   * Video and Embed players do not define the elements animations-hide and animations-hover.
-   */
-  readonly effects?: boolean | undefined;
 }
 
 /** The transform to draw, reactive: the override's, else the sticker's own. */

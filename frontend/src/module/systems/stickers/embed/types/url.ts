@@ -8,8 +8,10 @@ import { expectJi } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 
 export interface UrlParser {
-  /** try_parse: the text itself when an id can be read from it. */
+  /** try_parse: the text itself when a good id can be read from it. */
   tryParse(text: string): Result<string, string>;
+  /** The id of a saved text, also one that tryParse refuses today; undefined without any. */
+  findId(url: string): string | undefined;
   /** get_id: a saved text without an id crashes. */
   getId(url: string): string;
 }
@@ -19,9 +21,14 @@ export const WORD = String.raw`\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}`;
 
 const EMBED_IFRAME_BASE = "<iframe ";
 
-export function urlParser(getIdFromUrl: (url: string) => string | undefined, invalid: string): UrlParser {
+/** `isGoodId` is what a new link must meet; a saved one is read with `getIdFromUrl` alone. */
+export function urlParser(getIdFromUrl: (url: string) => string | undefined, isGoodId: (id: string) => boolean, invalid: string): UrlParser {
   return {
-    tryParse: (text) => (getIdFromUrl(text) === undefined ? { ok: false, error: "" } : { ok: true, value: text }),
+    tryParse: (text) => {
+      const id = getIdFromUrl(text);
+      return id !== undefined && isGoodId(id) ? { ok: true, value: text } : { ok: false, error: "" };
+    },
+    findId: getIdFromUrl,
     getId: (url) => expectJi(getIdFromUrl(url), invalid),
   };
 }
@@ -37,7 +44,7 @@ function cut(text: string, from: number, length: number): string | undefined {
 
 const byteLength = (text: string): number => new TextEncoder().encode(text).length;
 
-/** The parser of the hosts that differ only in the start of their links and in their id. */
+/** The parser of the hosts that differ only in the start of their links and in their id. No host has a "|" in its ids. */
 export function shareLinkParser(options: { readonly shareUrlBase: string; readonly idLength: number; readonly id: RegExp; readonly invalid: string }): UrlParser {
   const { shareUrlBase, idLength, id, invalid } = options;
   const getIdFromUrl = (url: string): string | undefined => {
@@ -54,7 +61,7 @@ export function shareLinkParser(options: { readonly shareUrlBase: string; readon
     const found = cut(url, start + shareUrlBase.length, idLength);
     return found !== undefined && id.test(found) ? found : undefined;
   };
-  return urlParser(getIdFromUrl, invalid);
+  return urlParser(getIdFromUrl, (found) => !found.includes("|"), invalid);
 }
 
 /** A host that keeps nothing but its link. */

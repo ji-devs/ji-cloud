@@ -1,6 +1,6 @@
 // The video id in a YouTube link that a teacher pasted (get_id_from_url in components/src/stickers/embed/types/youtube.rs).
 //
-// Owns: findYoutubeId, youtubeId and videoIdFromQuery. The saved value is the pasted text, never the id. Consumers:
+// Owns: findYoutubeId, isYoutubeId, youtubeId and videoIdFromQuery. The saved value is the pasted text, never the id. Consumers:
 // ui/unit-thumbnail, ui/unit-value-view, the YouTube and Vimeo stickers of the boards (module/systems/stickers/embed/types).
 // Cases: youtube.test.ts (the Rust file's own test list), types.test.ts of the stickers.
 import { expectJi } from "./crash";
@@ -12,8 +12,7 @@ const EMBED_IFRAME_BASE = "<iframe ";
 const EMBED_URL_BASE = "https://www.youtube.com/embed/";
 const ID_LENGTH = 11;
 
-// Rust's \w. Legacy behavior: the pattern also takes "|"
-// (frontend/apps/crates/components/src/stickers/embed/types/youtube.rs:185, PB-Q-shared-board-526).
+// Rust's \w, and a "|": links were saved with such ids. A new one must pass isYoutubeId.
 const ID = new RegExp(String.raw`^[\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}|\-]{${ID_LENGTH}}$`, "u");
 
 function idAfter(text: string, base: string): string | undefined {
@@ -40,10 +39,12 @@ export function findYoutubeId(url: string): string | undefined {
   if (url.startsWith(REGULAR_URL_BASE)) return idAfter(url, REGULAR_URL_BASE);
   if (url.startsWith(SHARE_URL_BASE) && new TextEncoder().encode(url).length >= SHARE_URL_BASE.length + ID_LENGTH) return idAfter(url, SHARE_URL_BASE);
   if (url.startsWith(EMBED_IFRAME_BASE) || url.startsWith(EMBED_URL_BASE)) return idAfter(url, EMBED_URL_BASE);
-  // Legacy behavior: this id is not checked, so it may have any length
-  // (frontend/apps/crates/components/src/stickers/embed/types/youtube.rs:136-149, PB-Q-embed-17).
+  // Not checked, so it may have any length: such links were saved.
   return url.includes(ANY_YOUTUBE_DOMAIN) ? videoIdFromQuery(url) : undefined;
 }
+
+/** Whether YouTube could have made this id. */
+export const isYoutubeId = (id: string): boolean => /^[\w-]{11}$/.test(id);
 
 /** YoutubeUrl::get_id: a saved text without an id crashes. */
 export function youtubeId(url: string): string {

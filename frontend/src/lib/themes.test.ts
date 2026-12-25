@@ -157,10 +157,8 @@ describe("CSS custom properties", () => {
     expect(themeRootVars()).toHaveLength(72 * 26);
   });
 
-  it("PB-Q-text-20: purim-sweets p1 writes the string undefined", () => {
-    const vars = new Map(themeRootVars());
-    expect(vars.get("--theme-purim-sweets-p1-font-family")).toBe("undefined");
-    expect(new Map(wysiwygThemeVars("PurimSweets")).get("--p1-font")).toBe("undefined");
+  it("every theme has the fonts its text styles name", () => {
+    for (const id of THEME_IDS) for (const [name, value] of wysiwygThemeVars(id)) expect(value, `${id} ${name}`).not.toBe("undefined");
   });
 
   it("wysiwygThemeVars (wysiwyg-theme.ts)", () => {

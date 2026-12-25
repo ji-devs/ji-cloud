@@ -13,7 +13,8 @@ const STR_NO_PASSWORD = "Please enter your password";
 
 export function signinEmail(state: LoginState): void {
   state.triedToSubmit.set(true);
-  if (state.password.get() === "") state.passwordError.set(STR_NO_PASSWORD);
+  state.email.recheck();
+  state.passwordError.set(state.password.get() === "" ? STR_NO_PASSWORD : null);
   if (!state.email.emailAcceptable() || state.password.get() === "") return;
   state.endsWithPage.set(false);
   state.loader.load(async (step, client) => {

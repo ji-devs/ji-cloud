@@ -75,11 +75,12 @@ it("shows the texts of the third step in the module's theme", () => {
   expect(look()).not.toBe(chalkboard);
 });
 
-it("shows neither stickers nor areas in the third step when a sticker cannot be shown", () => {
+it("shows the areas in the third step also when an embed has no video", () => {
   const video = { url: "https://example.com/", start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null };
   open("Three", [{ Embed: { host: { Youtube: video }, transform: identityTransform() } }]);
-  expect([stickers(), shapes().length]).toEqual([0, 0]);
-  expect(handleCrash).toHaveBeenCalledOnce();
+  expect(stickers()).toBe(2);
+  expect(shapes().length).toBeGreaterThan(0);
+  expect(handleCrash).not.toHaveBeenCalled();
 });
 
 it("shows the preview of an area until it ends", () => {

@@ -56,8 +56,8 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
         ...opts?.mixin?.style,
       }}
     >
-      <StickerHidden hidden={sprite.hidden} effects={opts?.effects}>
-        <StickerAnimation animation={sprite.hover_animation} effects={opts?.effects}>
+      <StickerHidden hidden={sprite.hidden}>
+        <StickerAnimation animation={sprite.hover_animation}>
           <Show when={src.signal()} keyed>
             {(url) => (
               <img

@@ -11,7 +11,7 @@ const STR_ALL = "All";
 export interface RatedToggleProps {
   /** Read once. */
   selected: SearchSelected;
-  /** Every click searches, also one on the side that is already chosen. */
+  /** The other side was chosen. */
   onSearch: () => void;
   slot?: string | undefined;
 }
@@ -20,6 +20,7 @@ export function RatedToggle(props: RatedToggleProps): JSX.Element {
   const { ratedOnly } = props.selected;
   const choose = (rated: boolean) =>
     onCapture("click", () => {
+      if (ratedOnly.get() === rated) return;
       ratedOnly.set(rated);
       props.onSearch();
     });

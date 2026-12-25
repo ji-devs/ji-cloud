@@ -7,7 +7,6 @@ import { Show, untrack } from "solid-js";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../../../../lib/routed";
 import { finish } from "../../../../../../groups/design/play/kind/base/game/hints/actions";
 import type { HintsState } from "../../../../../../groups/design/play/kind/base/game/hints/state";
-import { checkStickersShown } from "../../../../../../systems/stickers/embed/shown-host";
 import { PLAYER_EMBED_TAGS } from "../../../../../../systems/stickers/embed/tags";
 import { StickersRaw } from "../../../../../../systems/stickers/stickers-raw";
 import { createTracesShowState } from "../../../../../../systems/traces/show/state";
@@ -31,19 +30,12 @@ export function Hints(props: { readonly state: HintsState<Game> }): JSX.Element 
     },
   );
 
-  // Legacy behavior: hints/dom.rs:12-46 (PB-Q-shared-board-508): a sticker that cannot be shown is one crash of the whole view,
-  // so no sticker and no highlight appears. The time of the hints runs all the same, and the play then crashes too.
-  const canShow = routedMemo(() => {
-    checkStickersShown(base.items.map((item) => item.sticker));
-    return true;
-  });
-
   return (
-    <Show when={emitted(canShow)}>
+    <>
       <StickersRaw stickers={base.items.map((item) => item.sticker)} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} />
       <Show when={emitted(isPlaying) === true}>
         <TracesShow state={createTracesShowState(base.targetAreas.map((area) => area.trace), { kind: "cutout" })} />
       </Show>
-    </Show>
+    </>
   );
 }
