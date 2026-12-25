@@ -44,9 +44,9 @@ grep -E '^[A-Za-z0-9_]+=.' .env | grep -vE '^(ANTHROPIC_API_KEY|FONTAWESOME_NPM_
 
     Anyone who can use the environment can read its variables, and with `LOCAL_API_AUTH_OVERRIDE` they act as you on sandbox. Don't share it.
 
-!!! warning "Triage issues in an environment without variables"
+!!! note "Issues are scanned first"
 
-    The repo is public, so anyone can write an issue or comment, including text meant to trick Claude into posting your keys. The allowed domains don't prevent that, because GitHub is always reachable. For issues and other people's pull requests, create a second environment with the same network access and setup script but **no environment variables**: that work doesn't need them.
+    The repo is public, so anyone can write an issue, including text meant to trick Claude into posting your keys. Claude uses the `check-issue` skill before it reads one: an agent that can only read files scans it, and anything suspicious is left for you. A scan can miss things. To rule out leaking keys, triage in a second environment without variables.
 
 Then start a session with only the `ji-cloud` repo: with more than one, the session hook below doesn't run.
 
