@@ -2,8 +2,7 @@
 //
 // Owns: entry/module/legacy/play/src/debug.rs. External contract: the URL
 // /module/legacy/play/jig/debug?game_id=<game>&slide_index=<index>[&example=true], which the browser tests open.
-// Legacy behavior: entry/module/legacy/play/src/debug.rs:79 (PB-Q-legacy-27): without game_id the slide of an empty game id
-// is asked for, which is a crash.
+// Without game_id the page says that it can't be loaded.
 // Consumers: index.ts. Cases: debug.test.ts.
 import type { AssetId, LegacyModuleData, Result } from "../../../contract/index";
 import { assetIdUuid } from "../../../lib/asset-id";

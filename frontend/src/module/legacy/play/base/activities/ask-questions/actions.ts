@@ -1,7 +1,7 @@
 // The answers of Ask Questions (entry/module/legacy/play/src/base/activities/ask_questions/actions.rs).
 // Consumers: state.ts, ask-questions.tsx. Cases: ask-questions.test.tsx.
 import { logInfo } from "../../../../../shell/play/log";
-import { ASK_QUESTION_WAIT_RE_ASK, WRONG_TRIES_UNTIL_HINT } from "../../../config";
+import { ASK_QUESTION_IDLE_LIMIT, ASK_QUESTION_IDLE_RE_ASK, ASK_QUESTION_WAIT_RE_ASK, WRONG_TRIES_UNTIL_HINT } from "../../../config";
 import { allowStageClick, navigate } from "../../actions";
 import { playClipOnEnded, randomNegativeUrl, randomPositiveUrl, stopClip } from "../../audio/actions";
 import { activityMediaUrl } from "../../state";
@@ -46,11 +46,8 @@ function clickWrong(state: AskQuestions, item: QuestionItem): void {
     clearTimeout(item.reAskTimer);
     item.reAskTimer = setTimeout(() => ask(item), ASK_QUESTION_WAIT_RE_ASK);
   });
-  // Legacy behavior: entry/module/legacy/play/src/base/activities/ask_questions/actions.rs:79-83 (PB-Q-legacy-06): the count before this click decides, so the hint comes with
-  // the third wrong click.
-  const count = state.wrongCount;
-  state.wrongCount = count + 1;
-  if (count >= WRONG_TRIES_UNTIL_HINT) {
+  state.wrongCount += 1;
+  if (state.wrongCount >= WRONG_TRIES_UNTIL_HINT) {
     state.phase.setNeq("Hint");
     state.wrongCount = 0;
   }
@@ -62,10 +59,17 @@ function stopAsking(item: QuestionItem): void {
   item.reAskTimer = undefined;
 }
 
-// Legacy behavior: entry/module/legacy/play/src/base/activities/ask_questions/actions.rs:98-102 (PB-Q-legacy-05): a question that nobody answers is not asked again; only a
-// wrong answer brings it back.
+/** A question that nobody answers is asked again, a few times. */
 function ask(item: QuestionItem): void {
   stopClip(item.base.audio);
   const { question_filename: file } = item.raw;
-  if (file !== null) playClipOnEnded(item.base.audio, activityMediaUrl(item.base, file), () => undefined);
+  if (file === null) return;
+  playClipOnEnded(item.base.audio, activityMediaUrl(item.base, file), () => {
+    if (item.idleAsks >= ASK_QUESTION_IDLE_LIMIT) return;
+    clearTimeout(item.reAskTimer);
+    item.reAskTimer = setTimeout(() => {
+      item.idleAsks += 1;
+      ask(item);
+    }, ASK_QUESTION_IDLE_RE_ASK);
+  });
 }

@@ -172,7 +172,7 @@ describe("the pool of the window that plays", () => {
     expect(onEnded).not.toHaveBeenCalled();
   });
 
-  it("a sound that fails to load ends nothing (PB-Q-legacy-04), except under playUntilEnded", async () => {
+  it("a sound that fails to load ends nothing, except where that was asked for", async () => {
     const onEnded = vi.fn();
     audioMixer.playOnEnded(audioPathUrl(url("a")), false, onEnded);
     elementOf("a").fail();

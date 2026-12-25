@@ -230,9 +230,9 @@ export const audioMixer = {
   /** Plays until the handle is dropped or the sound ends; the caller keeps the handle. */
   play: (path: AudioPath, isLoop: boolean): AudioHandle => handleOf(mixer().start(path, { isLoop, settleOnError: false }, NO_CALLBACK)),
 
-  /** `onEnded` runs at most once, and not after the handle was dropped. */
-  playOnEnded: (path: AudioPath, isLoop: boolean, onEnded: () => void): AudioHandle =>
-    handleOf(mixer().start(path, { isLoop, settleOnError: false }, () => ({ ended: onEnded }))),
+  /** `onEnded` runs at most once, and not after the handle was dropped; with `settleOnError` also for a sound that cannot play. */
+  playOnEnded: (path: AudioPath, isLoop: boolean, onEnded: () => void, settleOnError = false): AudioHandle =>
+    handleOf(mixer().start(path, { isLoop, settleOnError }, () => ({ ended: onEnded }))),
 
   /** Plays once; `ended` settles also when the sound cannot play. The caller keeps the handle until then. */
   playUntilEnded(path: AudioPath): { handle: AudioHandle; ended: Promise<PlayOutcome> } {

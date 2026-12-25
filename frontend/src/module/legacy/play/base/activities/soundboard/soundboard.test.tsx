@@ -60,11 +60,17 @@ it("plays the intro, then the background sound for good, and outlines the areas 
   expect(looks()).toEqual(hidden);
 });
 
-it("an area clicked in the intro cuts it, and then neither background sound nor hints come", () => {
+it("an area clicked in the intro cuts it, starts the background sound, and the hints come after it", () => {
   start([item(), item()], { audio_filename: "intro.mp3", bg_audio_filename: "bg.mp3", show_hints: true });
+  const hidden = looks();
   clickAt(shapes()[0]);
   sounds[0]?.end();
-  expect(files()).toEqual(["intro.mp3", "i.mp3"]);
+  expect(files()).toEqual(["intro.mp3", "bg.mp3", "i.mp3"]);
+  expect(looks()[1]).toBe(hidden[1]);
+  sounds.at(-1)?.end();
+  expect(looks()[1]).not.toBe(hidden[1]);
+  wait(3000);
+  expect(looks()[1]).toBe(hidden[1]);
 });
 
 it("an area that was heard keeps its look, shows its text, and the others fade out", () => {
@@ -84,12 +90,36 @@ it("an area that was heard keeps its look, shows its text, and the others fade o
   expect(opacities()).toEqual([0, 1]);
 });
 
-it("goes on when all areas were heard to the end of the last sound", () => {
+it("a resize leaves an area that faded away as it is", () => {
+  start([item(), item()]);
+  clickAt(shapes()[0]);
+  sounds.at(-1)?.end();
+  wait(1100);
+  expect(opacities()).toEqual([0, 0]);
+  setResizeInfo(computeResizeInfo({ x: 0, y: 0, width: 500, height: 375 }, STAGE_LEGACY));
+  wait(1100);
+  expect(opacities()).toEqual([0, 0]);
+});
+
+it("the text of an area without a sound stays for three seconds before the slide goes on", () => {
+  start([{ text: "a cat", hotspot: area(0, 0, 1, 1) }]);
+  clickAt(shapes()[0]);
+  wait(2999);
+  expect(sounds).toHaveLength(0);
+  wait(1);
+  sounds.at(-1)?.end();
+  expect(messages).toEqual(["Next"]);
+});
+
+it("goes on after a word of praise when all areas were heard to the end of the last sound", () => {
   start([item(), item()]);
   clickAt(shapes()[0]);
   sounds.at(-1)?.end();
   expect(messages).toEqual([]);
   clickAt(shapes()[1]);
+  expect(messages).toEqual([]);
+  sounds.at(-1)?.end();
+  expect(files().at(-1)).toMatch(/feedback-positive/);
   expect(messages).toEqual([]);
   sounds.at(-1)?.end();
   expect(messages).toEqual(["Next"]);

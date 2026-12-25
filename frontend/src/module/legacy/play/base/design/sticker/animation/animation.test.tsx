@@ -117,11 +117,11 @@ function watch(rounds = 5): string[] {
 }
 const LOOP: Animation = { once: false, tap: false };
 
-it("the canvas comes with the GIF's own size, whatever was saved, and shows the first frame", () => {
+it("the canvas shows the first frame of the GIF in the saved size", () => {
   show(LOOP, { override_size: [50, 60] });
   expect(loads).toEqual([[workerIdOf(0), `${MEDIA}/a.gif`]]);
   const [canvas] = byTestId("legacy.sticker", HTMLCanvasElement);
-  expect([canvas?.width, canvas?.height, canvas?.style.width, canvas?.style.height]).toEqual([4, 3, "4rem", "3rem"]);
+  expect([canvas?.width, canvas?.height, canvas?.style.width, canvas?.style.height]).toEqual([4, 3, "50rem", "60rem"]);
   shown = [];
   answer();
   expect(shown).toEqual(["put frame 0"]);
@@ -154,6 +154,17 @@ it("plays one round when it plays once", () => {
   expect(watch()).toEqual(["put frame 1"]);
 });
 
+it("a click plays it once more, with its sound", () => {
+  const base = show({ once: true, tap: false }, { audio_filename: "a.mp3" });
+  answer();
+  startPlay(base);
+  watch();
+  click(base);
+  expect(sounds).toHaveLength(1);
+  expect(shown.at(-1)).toBe("put frame 0");
+  expect(watch()).toEqual(["put frame 1"]);
+});
+
 it("a tap starts a round from the first frame with its sound, another tap in that round stops it", () => {
   const base = show({ once: true, tap: true }, { audio_filename: "a.mp3" });
   answer();
@@ -161,14 +172,15 @@ it("a tap starts a round from the first frame with its sound, another tap in tha
   expect(watch()).toEqual([]);
   click(base);
   expect(sounds.map(({ file }) => file)).toEqual(["a.mp3"]);
-  expect(watch()).toEqual(["put frame 0", "put frame 1"]);
+  expect(shown).toEqual(["put frame 0"]);
+  expect(watch()).toEqual(["put frame 1"]);
   click(base);
   click(base);
   expect(watch()).toEqual([]);
   expect(sounds).toHaveLength(2);
 });
 
-it("the click that hides it clears the canvas and stops it; the one that shows it draws the last frame and starts it", () => {
+it("the click that hides it sounds, clears the canvas and stops it; the one that shows it draws the last frame and starts it", () => {
   const base = show(LOOP, { hide_toggle: "always", audio_filename: "a.mp3" });
   answer();
   startPlay(base);
@@ -176,11 +188,11 @@ it("the click that hides it clears the canvas and stops it; the one that shows i
   shown = [];
   click(base);
   expect(shown).toEqual(["clear 0,0,4,3"]);
-  expect(sounds).toHaveLength(0);
+  expect(sounds).toHaveLength(1);
   expect(watch(3)).toEqual([]);
   click(base);
   expect(shown[0]).toMatch(/^put frame/);
-  expect(sounds).toHaveLength(1);
+  expect(sounds).toHaveLength(2);
   expect(watch(2)).toHaveLength(2);
 });
 

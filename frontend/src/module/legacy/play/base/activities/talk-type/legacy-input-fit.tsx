@@ -21,6 +21,7 @@ export interface LegacyInputFitProps {
   readonly value: string;
   /** Of the ground; the text is white then. Default none. */
   readonly color?: "green" | "red" | undefined;
+  readonly readOnly?: boolean | undefined;
   readonly onInput?: ((value: string) => void) | undefined;
   readonly onEnter?: (() => void) | undefined;
   readonly host?: HostProps | undefined;
@@ -48,13 +49,13 @@ export function LegacyInputFit(props: LegacyInputFitProps): JSX.Element {
   const round = (value: number): string => `${Math.round(value)}px`;
   return (
     <span {...host} data-color={props.color}>
-      {/* Legacy behavior: elements/src/module/legacy/input-fit.ts:119 (PB-Q-legacy-14): the attribute against autocorrection
-          is misspelled there, so it is on. */}
       <input
         ref={(element) => (input = element)}
         type="text"
         autocomplete="off"
         autocapitalize="none"
+        autocorrect="off"
+        readonly={props.readOnly === true}
         spellcheck="false"
         class={styles["input"]}
         style={{ top: `${props.y}px`, left: `${props.x}px`, width: round(props.width), height: round(props.height), "line-height": round(props.height) }}

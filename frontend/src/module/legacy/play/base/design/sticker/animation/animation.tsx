@@ -17,6 +17,8 @@ export interface AnimationStickerProps {
 
 export function AnimationSticker(props: AnimationStickerProps): JSX.Element {
   const player = untrack(() => props.player);
+  // Here and not with the canvas: of two stickers on one point the one on top takes the click.
+  insertStageClickListener(player.base, (click) => handleClick(player, click));
   return (
     <span data-testid="legacy.animation">
       <Show when={player.size.signal()} keyed>
@@ -44,7 +46,6 @@ function Canvas(props: AnimationStickerProps & { readonly size: Pair }): JSX.Ele
       player.paintCtx = sizedContext(element, size);
       player.workCtx = sizedContext(document.createElement("canvas"), size);
       controller.element = element;
-      insertStageClickListener(player.base, (click) => handleClick(player, click));
       requestFrame(player);
     },
   );
@@ -52,5 +53,5 @@ function Canvas(props: AnimationStickerProps & { readonly size: Pair }): JSX.Ele
     () => controller.hidden.signal(),
     (isHidden) => repaintForHidden(player, isHidden),
   );
-  return <canvas ref={(element) => (canvas = element)} data-testid="legacy.sticker" style={stickerStyle(size, raw.transform_matrix, controller.isInteractive, resizeInfo())} />;
+  return <canvas ref={(element) => (canvas = element)} data-testid="legacy.sticker" style={stickerStyle(raw.override_size ?? size, raw.transform_matrix, controller.isInteractive, resizeInfo())} />;
 }

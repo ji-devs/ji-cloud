@@ -7,23 +7,21 @@ import { designMediaUrl } from "../../../state";
 import { isClickOn } from "../helpers";
 import type { ImagePlayer } from "./state";
 
-// Legacy behavior: entry/module/legacy/play/src/base/design/sticker/image/actions.rs:11-23 (PB-Q-legacy-24): a hidden sticker takes clicks too, so one that toggles always
-// comes back.
+/** A hidden sticker takes clicks too, so one that toggles always comes back. The sound plays with each click that does something. */
 export function handleClick({ base, controller }: ImagePlayer, click: StageClick): StageClickContinuation {
   if (!isClickOn(controller.element, click) || !controller.isInteractive) return "KeepGoing";
   const { hideToggle, hidden, audioFilename } = controller;
   const isToggled = hideToggle !== undefined && (!controller.hasToggledOnce || hideToggle === "always");
   if (isToggled) hidden.set(!hidden.get());
   controller.hasToggledOnce = true;
-  // Legacy behavior: entry/module/legacy/play/src/base/design/sticker/image/actions.rs:40-53 (PB-Q-legacy-01): the sound belongs to the toggle, also to hiding; a sticker with a
-  // sound and no toggle shows the pointer and stays silent.
-  if (isToggled && audioFilename !== undefined) playClipNextTick(base.audio, designMediaUrl(base, audioFilename));
-  return isToggled ? "Stop" : "KeepGoing";
+  const isSounding = audioFilename !== undefined && (isToggled || !hidden.get());
+  if (isSounding) playClipNextTick(base.audio, designMediaUrl(base, audioFilename));
+  return isToggled || isSounding ? "Stop" : "KeepGoing";
 }
 
-/** The first element of the HTML; none is a crash. */
-// Legacy behavior: entry/module/legacy/play/src/base/design/sticker/image/dom.rs:106 (PB-Q-legacy-21): every "px" becomes "rem", in the text that is read too.
+/** The first element of the HTML, whose sizes in px follow the stage; none is a crash. */
 export function parseHtml(html: string): Element {
-  const { body } = new DOMParser().parseFromString(html.replaceAll("px", "rem"), "text/html");
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  for (const element of body.querySelectorAll("[style]")) element.setAttribute("style", (element.getAttribute("style") ?? "").replaceAll("px", "rem"));
   return unwrapJi(body.firstElementChild);
 }

@@ -2,8 +2,7 @@
 //
 // Owns: entry/module/legacy/play/src/base/activities/puzzle/state.rs. One canvas shows everything; a second one, which
 // never shows, tells which piece is under the pointer.
-// Legacy behavior: shared/rust/src/domain/module/body/legacy/activity.rs:82-85 (PB-Q-legacy-10): show_hints and theme are read
-// and count for nothing.
+// show_hints and theme are read and count for nothing, as in the old web player.
 // Consumers: puzzle.tsx, actions.ts. Cases: puzzle.test.tsx.
 import type { Puzzle as RawPuzzle, PuzzleItem as RawPuzzleItem } from "../../../../../../contract/index";
 import { unwrapJi } from "../../../../../../lib/crash";
@@ -21,6 +20,8 @@ export interface Puzzle {
   readonly phase: Mutable<InitPhase>;
   /** The slide's sound, or a piece's, plays; the end waits for it. */
   isAudioPlaying: boolean;
+  readonly hasStarted: Mutable<boolean>;
+  finishTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 export type InitPhase =
@@ -54,7 +55,7 @@ export interface PuzzleItem {
 }
 
 export function createPuzzle(base: Base, raw: RawPuzzle): Puzzle {
-  const state: Puzzle = { base, raw, phase: createMutable<InitPhase>({ kind: "Loading" }), isAudioPlaying: false };
+  const state: Puzzle = { base, raw, phase: createMutable<InitPhase>({ kind: "Loading" }), isAudioPlaying: false, hasStarted: createMutable(false), finishTimer: undefined };
   base.startListeners.push(() => start(state));
   return state;
 }

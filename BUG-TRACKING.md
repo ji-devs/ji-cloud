@@ -1,6 +1,6 @@
 # Bug tracking
 
-**Progress: 1,027/1,603 completed**
+**Progress: 1,060/1,603 completed**
 
 Everything we know that needs fixing in Jigzi, with a checkbox for each item:
 
