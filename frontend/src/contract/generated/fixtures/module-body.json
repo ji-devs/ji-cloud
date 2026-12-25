@@ -3560,6 +3560,68 @@
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
                       }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "Quiz"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "embed": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
                     },
                     {
                       "Embed": {
@@ -4096,38 +4158,6 @@
                           ]
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
-                      }
-                    },
-                    {
-                      "Embed": {
-                        "host": {
-                          "Quizlet": {
-                            "url": "603057919"
-                          }
-                        },
-                        "transform": {
-                          "origin": [
-                            0.0,
-                            0.0,
-                            0.0
-                          ],
-                          "rotation": [
-                            0.0,
-                            0.0,
-                            0.0,
-                            1.0
-                          ],
-                          "scale": [
-                            1.0,
-                            1.0,
-                            1.0
-                          ],
-                          "translation": [
-                            0.0,
-                            0.0,
-                            0.0
-                          ]
-                        }
                       }
                     }
                   ],
@@ -15963,6 +15993,68 @@
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
                       }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "Introduction"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "video": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
                     },
                     {
                       "Embed": {
@@ -16375,38 +16467,6 @@
                           ]
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
-                      }
-                    },
-                    {
-                      "Embed": {
-                        "host": {
-                          "Quizlet": {
-                            "url": "603057919"
-                          }
-                        },
-                        "transform": {
-                          "origin": [
-                            0.0,
-                            0.0,
-                            0.0
-                          ],
-                          "rotation": [
-                            0.0,
-                            0.0,
-                            0.0,
-                            1.0
-                          ],
-                          "scale": [
-                            1.0,
-                            1.0,
-                            1.0
-                          ],
-                          "translation": [
-                            0.0,
-                            0.0,
-                            0.0
-                          ]
-                        }
                       }
                     }
                   ],

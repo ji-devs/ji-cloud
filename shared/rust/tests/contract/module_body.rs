@@ -147,6 +147,9 @@ fn kinds() -> Value {
             kind_rows(&[
                 embed::ModuleData::default(),
                 embed::ModuleData {
+                    content: Some(embed::Content::default()),
+                },
+                embed::ModuleData {
                     content: Some(embed::Content {
                         base: base_with_embed(),
                         ..Default::default()
@@ -158,6 +161,9 @@ fn kinds() -> Value {
             ModuleKind::Video,
             kind_rows(&[
                 video::ModuleData::default(),
+                video::ModuleData {
+                    content: Some(video::Content::default()),
+                },
                 video::ModuleData {
                     content: Some(video::Content {
                         base: base_with_embed(),

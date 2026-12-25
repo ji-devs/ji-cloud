@@ -110,7 +110,7 @@ const described: ModuleKind[] = [];
 /** How many bodies of its own the writer adds to the new ones of each kind. A row that goes missing fails the test. */
 const SAMPLES: Readonly<Record<ModuleKind, number>> = {
   Memory: 4, Matching: 4, Flashcards: 4, CardQuiz: 4,
-  Poster: 2, TappingBoard: 2, DragDrop: 2, Embed: 2, Video: 2, Cover: 2, ResourceCover: 2, Legacy: 2,
+  Poster: 2, TappingBoard: 2, DragDrop: 2, Embed: 3, Video: 3, Cover: 2, ResourceCover: 2, Legacy: 2,
   FindAnswer: 5, Tracing: 6, WordPuzzles: 12,
 };
 
