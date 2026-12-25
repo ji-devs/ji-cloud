@@ -119,7 +119,7 @@ export function EditAbout(props: EditProfileProps): JSX.Element {
             </InputSelect>
             <VisibilitySwitch isPublic={languagesPublic} />
           </div>
-          <ButtonRect host={{ class: styles["save"], "data-slot": "body", ref: onCapture("click", save) }}>{STR_SAVE}</ButtonRect>
+          <ButtonRect disabled={props.isSaving} host={{ class: styles["save"], "data-slot": "body", ref: onCapture("click", save) }}>{STR_SAVE}</ButtonRect>
         </>
       }
     />

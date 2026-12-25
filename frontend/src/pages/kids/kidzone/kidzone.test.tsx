@@ -3,7 +3,9 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mount, unmountAll } from "../../../ui/overlay/testing";
 import { boxes, button, fakeApi, find, hasButton, keys, makeClass, NOA, padError, paste, press, queryAll, settle, signedIn, stubKidsBrowser, textOf, type, type FakeApi } from "../testing";
+import { start } from "./actions";
 import { KidZonePage } from "./kid-zone-page";
+import { createKidZone } from "./state";
 
 let api: FakeApi;
 beforeEach(() => {
@@ -13,6 +15,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   unmountAll();
+  localStorage.clear();
 });
 
 const DOOR = "POST /v1/kids/code";
@@ -172,7 +175,7 @@ it("shows the session's end over whatever was typed by then (PB-Q-kids-kidzone-0
   expect(document.activeElement).toBe(find("h1"));
 });
 
-it("signs out at once, whatever the answer (PB-Q-kids-kidzone-05)", async () => {
+it("signs out at once, and again before the next page when the first request failed", async () => {
   api.replies = signedIn();
   api.replies[SIGN_OUT] = [500, {}];
   await open(null);
@@ -181,6 +184,14 @@ it("signs out at once, whatever the answer (PB-Q-kids-kidzone-05)", async () => 
   await settle();
   expect(requests(SIGN_OUT)).toEqual([undefined]);
   expect(padError()).toBe("");
+  unmountAll();
+  await open(null);
+  expect(textOf("h1")).toBe("Type in the code your teacher gave you");
+  expect(requests(SESSION)).toHaveLength(1);
+  unmountAll();
+  api.replies[SIGN_OUT] = [204];
+  await open(null);
+  expect([requests(SIGN_OUT).length, requests(SESSION).length]).toEqual([3, 2]);
 });
 
 const MINUTE = 60_000;
@@ -210,6 +221,24 @@ it("signs out a screen nobody touched for more than an hour", async () => {
   // One request for the key, none without a touch.
   expect(requests(SESSION)).toHaveLength(2);
   await forward(120 * MINUTE);
+  expect(requests(SIGN_OUT)).toHaveLength(1);
+});
+
+it("does not sign out in the middle of a JIG of their own, and starts counting after it", async () => {
+  const zone = createKidZone();
+  vi.useFakeTimers();
+  api.replies = signedIn();
+  start(zone, null, null);
+  await forward(5);
+  const screen = zone.screen.get();
+  if (screen.kind !== "Home") throw new Error(screen.kind);
+  screen.home.window.set({ kind: "Play", id: "j", play: { url: "/x" } as never });
+  await forward(180 * MINUTE);
+  expect(requests(SIGN_OUT)).toHaveLength(0);
+  screen.home.window.set(null);
+  await forward(59 * MINUTE);
+  expect(requests(SIGN_OUT)).toHaveLength(0);
+  await forward(2 * MINUTE);
   expect(requests(SIGN_OUT)).toHaveLength(1);
 });
 

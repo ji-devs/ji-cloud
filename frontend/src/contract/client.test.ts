@@ -279,13 +279,13 @@ describe("status side effects and failures", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("a connection failure is Connection with status 0 with auth or credentials, and a crash without them or with a password (PB-AUD-012)", async () => {
+  it("a connection failure is Connection with status 0 with auth, credentials or a password, and a crash without them (PB-AUD-012)", async () => {
     const offline = () => Promise.reject(new TypeError("Failed to fetch"));
     expect(await setup(offline).client.withAuthStatus("jig.Publish", { jig_id: JIG })).toEqual({ result: { ok: false, error: { kind: "Connection" } }, status: 0 });
     expect(await setup(offline).client.noAuthWithCredentialsStatus("session.Create", {})).toEqual({ result: { ok: false, error: { kind: "Connection" } }, status: 0 });
     expect(await setup(offline).client.noAuthWithCredentials("session.Create", {})).toEqual({ ok: false, error: { kind: "Connection" } });
     await expect(setup(offline).client.noAuth("jig.Browse", {})).rejects.toBeInstanceOf(Crash);
-    await expect(setup(offline).client.withBasicToken("a", "b", "session.Create", {})).rejects.toBeInstanceOf(Crash);
+    expect(await setup(offline).client.withBasicToken("a", "b", "session.Create", {})).toEqual({ ok: false, error: { kind: "Connection" } });
   });
 
   it("login helpers expect_ji an unreadable success body", async () => {

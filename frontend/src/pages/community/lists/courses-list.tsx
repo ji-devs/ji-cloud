@@ -7,7 +7,7 @@ import type { CourseId, CourseResponse } from "../../../contract/index";
 import { createMutable } from "../../../lib/mutable";
 import { PlayerPopup } from "../../../ui/player-popup/player-popup";
 import { AssetTile } from "../cards/asset-tile";
-import { orTodo } from "../or-todo";
+import { orFail } from "../request-failed";
 import { PerEmission } from "../per-emission";
 import { CommunityPagination } from "./community-pagination";
 import styles from "./courses-list.module.css";
@@ -20,7 +20,7 @@ export function CoursesList(): JSX.Element {
   const list = createPagedList<CourseResponse>({
     clearsWhileLoading: true,
     browse: async (paging, run, client) => {
-      const { courses, totalCourseCount } = orTodo(await run(client.withAuth("course.Browse", {}, { ...paging, orderBy: "playCount", draftOrLive: "live" })));
+      const { courses, totalCourseCount } = orFail(await run(client.withAuth("course.Browse", {}, { ...paging, orderBy: "playCount", draftOrLive: "live" })));
       return { items: courses, total: totalCourseCount };
     },
   });

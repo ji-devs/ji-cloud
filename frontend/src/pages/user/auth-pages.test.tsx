@@ -7,6 +7,9 @@ import { initUser, setUser } from "../../lib/auth";
 import { goToUrl } from "../../lib/routes";
 import { UserRouter } from "./router";
 import { makeProfile, makeSummary, SCHOOL } from "./testing";
+import { error as toastError } from "../../ui/toasts/toasts";
+
+vi.mock(import("../../ui/toasts/toasts"), { spy: true });
 
 const page = vi.hoisted(() => ({ assigned: new Array<string>(), alerts: new Array<string>() }));
 vi.mock("../../lib/auth", async (original) => {
@@ -196,15 +199,16 @@ it("leaves for Google with the register kind", async () => {
 
 const EMAIL_PATH = "/v1/user/verify-email";
 
-it("sends the email again; an answer without a body counts as a failure", async () => {
+it("sends the email again and says so, or says that it could not", async () => {
   open("/user/send-email-confirmation/x@y.z");
-  answer(EMAIL_PATH, 204);
+  answer(EMAIL_PATH, 500, {});
   pressText("Send again");
   await settle();
   expect(sent).toEqual([{ path: EMAIL_PATH, method: "POST", credentials: "same-origin", csrf: null, body: '{"resend":{"email":"x@y.z"}}' }]);
   expect(pageText()).toContain("Still nothing? ");
   expect(errors).toHaveBeenCalledWith("Got error!");
-  answerWith(EMAIL_PATH, () => new Response("null", { status: 200 }));
+  expect(vi.mocked(toastError)).toHaveBeenCalledWith("We couldn’t send the email. Please try again in a moment.");
+  answerWith(EMAIL_PATH, () => new Response(null, { status: 204 }));
   pressText("Send again");
   await settle();
   expect(pageText()).not.toContain("Still nothing?");
@@ -223,22 +227,24 @@ it("verifies the token with credentials, keeps the session and goes on to step 1
   expect(pageText()).toContain("Sign Up - Step 1");
 });
 
-it.each([[500, "{}"], [200, "null"]])("stays empty when the token is answered with %i %s", async (status, body) => {
+it.each([[500, "{}"], [401, "{}"], [200, "null"]])("says that the link did not work when the token is answered with %i %s", async (status, body) => {
   answerWith(EMAIL_PATH, () => new Response(body, { status }));
   open("/user/verify-email/tok-123");
   await settle();
-  expect(pageText()).toBe("");
+  expect(pageText()).toContain("This link didn’t work");
+  expect(pageText()).toContain("Go to login");
   expect(errors).toHaveBeenCalledWith("Got error!");
   expect(localStorage.getItem(CSRF)).toBeNull();
 });
 
-it("stays empty, without a crash, when the token cannot be sent", async () => {
+it("says that the link did not work when the token cannot be sent", async () => {
   answerWith(EMAIL_PATH, () => Promise.reject(new TypeError("Failed to fetch")));
   open("/user/verify-email/tok-123");
   await settle();
   expect(sent.map(({ path }) => path)).toEqual([EMAIL_PATH]);
   expect(errors).toHaveBeenCalledWith("Got error!");
-  expect(pageText()).toBe("");
+  expect(pageText()).toContain("This link didn’t work");
+  expect(pageText()).toContain("Go to login");
   expect(crashed()).toBe(false);
   expect(here()).toBe("/user/verify-email/tok-123");
   expect(localStorage.getItem(CSRF)).toBeNull();
@@ -293,7 +299,7 @@ it("names in the URL only what Google's answer has", async () => {
   expect(here()).toBe("/user/continue-registration?email=g%40x.io");
 });
 
-it("sends who has a password to the login page, and crashes on any other failure", async () => {
+it("sends who has a password to the login page, and says so after any other failure", async () => {
   answer(OAUTH_PATH, 409, {});
   open("/user/login-oauth?code=abc");
   await settle();
@@ -302,15 +308,15 @@ it("sends who has a password to the login page, and crashes on any other failure
   answer(OAUTH_PATH, 400, {});
   open("/user/login-oauth?code=abc");
   await settle();
-  expect(crashed()).toBe(true);
+  expect(pageText()).toContain("Signing in with Google didn’t work");
 });
 
-it("crashes when the code cannot be sent", async () => {
+it("says that it did not work when the code cannot be sent", async () => {
   answerWith(OAUTH_PATH, () => Promise.reject(new TypeError("Failed to fetch")));
   open("/user/login-oauth?code=abc");
   await settle();
   expect(sent.map(({ path }) => path)).toEqual([OAUTH_PATH]);
-  expect(crashed()).toBe(true);
+  expect(pageText()).toContain("Signing in with Google didn’t work");
   expect(localStorage.getItem(CSRF)).toBeNull();
 });
 

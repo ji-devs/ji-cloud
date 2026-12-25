@@ -13,7 +13,7 @@
 - [x] **PB-T160-end-after-publish** On the page "Your JIG is live!" a click on End in the sidebar changes nothing: the form to publish does not come back until the page is reloaded. **Effect:** A teacher who wants to correct the description or the ages right after publishing clicks End and nothing happens.
 - [ ] **[#2792](https://github.com/ji-devs/ji-cloud/issues/2792)** Ipad: The menu on JIG panel when creating does not open - cannot delete an activity. **Value: 4** *(needs an iPad or iPhone to check)*
 - [x] **[#3692](https://github.com/ji-devs/ji-cloud/issues/3692)** JIG panel: a dragged activity does not always stay in the panel. **Value: 4**<br>Related: PB-Q-asset-edit-09, PB-Q-asset-edit-10
-- [ ] **[#3755](https://github.com/ji-devs/ji-cloud/issues/3755)** My JIGs: the "Draft" label is still there right after publishing. **Value: 4**<br>Related: PB-T108-publish-saves-again
+- [x] **[#3755](https://github.com/ji-devs/ji-cloud/issues/3755)** My JIGs: the "Draft" label is still there right after publishing. **Value: 4**<br>Related: PB-T108-publish-saves-again
 
 ## Other GitHub issues: bugs and tasks
 
@@ -103,7 +103,7 @@
 - [ ] **[#2927](https://github.com/ji-devs/ji-cloud/issues/2927)** JIG panel: hide or show an activity in the player. **Value: 3**
 - [ ] **[#3252](https://github.com/ji-devs/ji-cloud/issues/3252)** JIG panel menus: paste on every item, and save or print a design. **Value: 3**<br>Related: PB-Q-asset-edit-07
 - [ ] **[#3332](https://github.com/ji-devs/ji-cloud/issues/3332)** Jig panel - remove JIG from the closed panel. **Value: 3**
-- [ ] **[#3483](https://github.com/ji-devs/ji-cloud/issues/3483)** Publish - add explanation about the UNLISTED state of privacy. **Value: 3**<br>Related: PB-AUD-001
+- [x] **[#3483](https://github.com/ji-devs/ji-cloud/issues/3483)** Publish - add explanation about the UNLISTED state of privacy. **Value: 3**<br>Related: PB-AUD-001
 - [ ] **[#1570](https://github.com/ji-devs/ji-cloud/issues/1570)** When a published JIG is edited and needs to be republished, change 'Publish' to 'Update'. **Value: 2**
 - [ ] **[#1796](https://github.com/ji-devs/ji-cloud/issues/1796)** Add tooltips of the name of the module when rollover collapsed panel. **Value: 2**
 - [ ] **[#2019](https://github.com/ji-devs/ji-cloud/issues/2019)** JIG panel - make the arrow more prominent. **Value: 2**

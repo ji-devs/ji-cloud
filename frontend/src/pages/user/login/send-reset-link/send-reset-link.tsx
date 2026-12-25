@@ -60,7 +60,12 @@ function ResetForm(props: { state: SendResetLinkState }): JSX.Element {
         { passive: false },
       )}
     >
-      <InputWrapper label={STR_EMAIL_LABEL} host={{ "data-slot": "email" }}>
+      <InputWrapper
+        label={STR_EMAIL_LABEL}
+        hint={props.state.sendError.signal() ?? undefined}
+        error={props.state.sendError.signal() !== null}
+        host={{ "data-slot": "email" }}
+      >
         <input
           name="email"
           type="email"

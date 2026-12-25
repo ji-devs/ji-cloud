@@ -166,14 +166,16 @@ describe("a turn", () => {
     expect(said()).toEqual(["User: hello"]);
   });
 
-  it("Try again panics and sends nothing, and neither does any turn after it (PB-Q-ai-creator-01, -36)", async () => {
+  it("Try again sends the same turn without showing it twice", async () => {
     server.on(CHAT, { status: 501, body: {} });
     send(state, "hello", TYPED);
     await settle();
-    expect(() => retry(state)).toThrow("RefCell already borrowed");
-    expect(() => send(state, "again", TYPED)).toThrow("RefCell already borrowed");
-    expect(turns(server)).toHaveLength(1);
-    expect(said().at(-1)).toBe("User: again");
+    server.on(CHAT, { body: answer({ jig_type: "assess_review", topic: "Purim" }, { assistant_text: "Purim it is." }) });
+    retry(state);
+    await settle();
+    const [first, second] = turns(server);
+    expect([second?.user_text, second?.typed]).toEqual([first?.user_text, first?.typed]);
+    expect(said()).toEqual(["User: hello", `Ai: ${UNAVAILABLE}`, "Ai: Purim it is."]);
   });
 });
 
