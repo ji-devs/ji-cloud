@@ -102,7 +102,7 @@ pub async fn process_user_image_bytes(
 
     let processed = tokio::task::spawn_blocking(move || -> Result<_, error::Upload> {
         let original = image::load_from_memory(&file).map_err(|_| error::Upload::InvalidMedia)?;
-        Ok(crate::image_ops::generate_images(&original, size)?)
+        Ok(crate::image_ops::generate_user_images(&original, size)?)
     })
     .await
     .unwrap()?;

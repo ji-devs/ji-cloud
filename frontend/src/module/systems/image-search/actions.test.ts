@@ -193,14 +193,14 @@ it("keeps the 12 most recent images, the selected one first and once", async () 
   expect(onSelect.mock.calls).toEqual([[image(3)], [image(20)]]);
 });
 
-it.each([["image/gif", "gif"], ["image/jpeg", "png"]] as const)("uploads a %s as a sticker and selects it as a %s", async (type, kind) => {
+it.each([["image/gif", "gif", "Background", "Background"], ["image/jpeg", "png", "Overlay", "Background"], ["image/jpeg", "png", "Sticker", "Sticker"]] as const)("uploads a %s and selects it as a %s; as a %s in the size %s", async (type, kind, searched, size) => {
   const onSelect = vi.fn();
-  const state = await started({ kind: "Background" }, 1, onSelect);
+  const state = await started({ kind: searched }, 1, onSelect);
   vi.mocked(uploadUserImage).mockResolvedValue({ ok: true, value: uuid(8) });
   const file = new File(["x"], "a", { type });
   uploadFile(state, file);
   await settle();
-  expect(vi.mocked(uploadUserImage).mock.calls[0]?.slice(0, 2)).toEqual(["Sticker", file]);
+  expect(vi.mocked(uploadUserImage).mock.calls[0]?.slice(0, 2)).toEqual([size, file]);
   expect(onSelect.mock.calls).toEqual([[{ id: uuid(8), lib: "User", kind }]]);
   expect(names()).toEqual(["PUT /v1/user/me/recent/image"]);
 });
@@ -226,7 +226,7 @@ it("a search during an upload lets the request finish and ignores its answer", a
   const send = vi.spyOn(api, "uploadFileWithAuthAbortable").mockReturnValue(answer.promise);
   const readAnswer = vi.fn();
   vi.mocked(uploadUserImage).mockImplementation(async (size, file, signal, client) => {
-    await client?.uploadFileWithAuthAbortable("image.user.Create", {}, file, { size }, signal);
+    await client?.uploadFileWithAuthAbortable("image.user.Create", {}, file, { size: size === "Background" ? "Canvas" : size }, signal);
     readAnswer();
     return { ok: true, value: uuid(8) };
   });

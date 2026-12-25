@@ -59,10 +59,11 @@ export function createTab(base: DesignExt, kind: CustomBackgroundTabKind): Custo
   }
   return {
     kind,
-    // Legacy behavior: custom_background/state.rs:97-100 (PB-Q-shared-board-531, PB-C11-poster-overlay-tags): the mode's
-    // image tags are not put first here.
     // Known difference: one search per tab, always. The Rust editor sends the first one twice in about a third of the runs
     // (custom_background/state.rs:96, PB-C10-overlay-double-search).
-    images: createImageSearch({ kind: "Overlay", keepAlive: true }, { onSelect: (image) => setLayer(base.getBackgrounds(), "Two", imageBackground(image)) }),
+    images: createImageSearch(
+      { kind: "Overlay", tagsPriority: base.getImageTagPriorities(), keepAlive: true },
+      { onSelect: (image) => setLayer(base.getBackgrounds(), "Two", imageBackground(image)) },
+    ),
   };
 }

@@ -89,6 +89,7 @@ it("a YouTube film gets the saved times and no controls, and says when it is rea
   const made: YoutubePlayerOptions[] = [];
   class Player implements YoutubePlayer {
     playVideo = () => void actions.push("play");
+    pauseVideo = () => void actions.push("pause");
     mute = vi.fn();
     unMute = vi.fn();
     setLoop = vi.fn();
@@ -98,7 +99,6 @@ it("a YouTube film gets the saved times and no controls, and says when it is rea
     }
   }
   window.YT = { Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } };
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   document.head.append(document.createElement("script"));
   startPlay(show({ src: { youtube: "https://www.youtube.com/watch?v=abcdefghijk" }, range: [2.6, 7.4] }));
@@ -111,5 +111,5 @@ it("a YouTube film gets the saved times and no controls, and says when it is rea
   expect([film().style.width, actions]).toEqual(["263.5px", ["play"]]);
   Reflect.apply(Object(made[0]?.events).onStateChange, undefined, [{ data: 0 }]);
   expect(messages).toEqual(["Next"]);
-  expect(warn).toHaveBeenCalled();
+  expect(actions).toEqual(["play", "pause"]);
 });

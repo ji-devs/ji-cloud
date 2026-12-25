@@ -4,7 +4,7 @@
 
 ## Fix first
 
-- [ ] **[#2731](https://github.com/ji-devs/ji-cloud/issues/2731)** Shared JIG links keep the old text direction and scoring after the JIG is republished. **Value: 4**
+- [x] **[#2731](https://github.com/ji-devs/ji-cloud/issues/2731)** Shared JIG links keep the old text direction and scoring after the JIG is republished. **Value: 4**
 
 ## Other GitHub issues: bugs and tasks
 

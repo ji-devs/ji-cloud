@@ -78,6 +78,12 @@ pub fn generate_jig_share_url(
     )
 }
 
+/// A setting goes into the link only when it differs from the JIG's own. The player reads the others from the JIG, so
+/// that shared links follow a JIG that is published again with other settings.
+fn chosen<T: PartialEq>(requested: Option<T>, own: T) -> Option<T> {
+    requested.filter(|value| *value != own)
+}
+
 /// Generates a normal public share URL for a JIG.
 pub fn generate_public_jig_share_url(
     settings: &RuntimeSettings,
@@ -95,9 +101,9 @@ pub fn generate_public_jig_share_url(
             players_name: None,
             is_student: false,
             quota: true,
-            direction: Some(req.direction.unwrap_or(player_settings.direction)),
-            scoring: Some(req.scoring.unwrap_or(player_settings.scoring)),
-            drag_assist: Some(player_settings.drag_assist),
+            direction: chosen(req.direction, player_settings.direction),
+            scoring: chosen(req.scoring, player_settings.scoring),
+            drag_assist: None,
         },
     )
 }
@@ -119,9 +125,9 @@ pub fn generate_student_jig_share_url(
             players_name: None,
             is_student: true,
             quota: false,
-            direction: Some(req.direction.unwrap_or(player_settings.direction)),
-            scoring: Some(req.scoring.unwrap_or(player_settings.scoring)),
-            drag_assist: Some(player_settings.drag_assist),
+            direction: chosen(req.direction, player_settings.direction),
+            scoring: chosen(req.scoring, player_settings.scoring),
+            drag_assist: None,
         },
     )
 }
@@ -196,5 +202,17 @@ fn jig_share_path(jig_id: JigId, module_id: Option<ModuleId>) -> String {
     match module_id {
         Some(module_id) => format!("/asset/play/jig/{}/{}", jig_id.0, module_id.0),
         None => format!("/asset/play/jig/{}", jig_id.0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chosen;
+
+    #[test]
+    fn a_link_only_carries_settings_that_differ_from_the_jig() {
+        assert_eq!(chosen(Some(true), false), Some(true));
+        assert_eq!(chosen(Some(true), true), None);
+        assert_eq!(chosen(None, true), None);
     }
 }

@@ -152,8 +152,8 @@ describe("the JIG's settings", () => {
     expect([state.direction.get(), state.scoring.get(), state.dragAssist.get(), state.maxPoints.get()]).toEqual(["rtl", true, true, 10]);
   });
 
-  it("give way to the URL's; the URL's scoring also decides for drag assist", async () => {
-    const state = player({ direction: "LeftToRight", scoring: false });
+  it("each give way to the URL's", async () => {
+    const state = player({ direction: "LeftToRight", scoring: false, drag_assist: false });
     await loadUpToJig();
     await harness.answer("jig.GetLive", makeJig(["Memory"], { defaultPlayerSettings: settings }));
     expect([state.direction.get(), state.scoring.get(), state.dragAssist.get()]).toEqual(["ltr", false, false]);
