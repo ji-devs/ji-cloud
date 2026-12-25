@@ -13,19 +13,21 @@
 }
 
 .card {
-  width: 1300rem;
+  /* On a phone the buttons keep a size for a finger, so the card takes more of the stage. */
+  width: min(max(1300rem, 360px), 100% - 16px);
   background: white;
   border-radius: 43rem;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
   padding: 53rem 64rem;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 64rem;
   align-items: center;
 }
 
 .side {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 19rem;
@@ -107,4 +109,5 @@
   display: flex;
   gap: 16rem;
   margin-top: 5rem;
+  white-space: nowrap;
 }

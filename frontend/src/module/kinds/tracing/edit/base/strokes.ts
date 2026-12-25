@@ -135,6 +135,7 @@ export function moveStroke(base: Base, from: number, to: number): void {
 /** To draw them again; a letter that stays empty gets its own strokes back when the tool closes. */
 export function clearStrokes(base: Base): void {
   base.strokeTool.selected.set(null);
+  base.strokeTool.mode.setNeq("draw");
   setTarget(base, [], true);
 }
 

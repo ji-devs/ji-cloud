@@ -3,7 +3,8 @@
 // Owns: wp-word-rows in elements/src/module/word-puzzles/edit/sidebar.ts. Consumers: ./content.tsx.
 // Cases: ./sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For, Repeat, Show } from "solid-js";
+import { For, Repeat, Show, untrack } from "solid-js";
+import { routedOnSettled } from "../../../../../../lib/routed";
 import { DIR_AUTO } from "../../../../../../ui/direction";
 import { hostAttrs, type HostProps } from "../../../../../../ui/host";
 import { Icon } from "../../../components/icon";
@@ -45,6 +46,13 @@ export interface WpWordRowsProps {
 export function WpWordRows(props: WpWordRowsProps): JSX.Element {
   const root = hostAttrs("WpWordRows", styles["host"], () => props.host);
 
+  // The field of a word that is added gets the focus, which also scrolls to it; not those there from the start.
+  let isShown = false;
+  routedOnSettled(() => void (isShown = true));
+  const focusNew = (input: HTMLInputElement, word: WordRow): void => {
+    if (isShown && word.text === "" && word.selected) setTimeout(() => input.focus(), 0);
+  };
+
   /** The row itself does not take the click of its buttons. */
   const press = (act: () => void) => (event: MouseEvent) => {
     event.stopPropagation();
@@ -68,6 +76,7 @@ export function WpWordRows(props: WpWordRowsProps): JSX.Element {
             {number()}
           </span>
           <input
+            ref={(element) => focusNew(element, untrack(word))}
             type="text"
             form=""
             data-shadow
