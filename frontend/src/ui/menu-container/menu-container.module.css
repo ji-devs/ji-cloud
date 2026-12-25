@@ -3,7 +3,8 @@
 @layer host {
   .host {
     display: inline-grid;
-    grid-template-columns: 24px auto;
+    /* Not `auto`: a column whose content scrolls may shrink to nothing. */
+    grid-template-columns: 24px max-content;
   }
 }
 
