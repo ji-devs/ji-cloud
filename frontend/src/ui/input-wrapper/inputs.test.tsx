@@ -100,6 +100,20 @@ it("searches with the typed text and keeps the submit inside", () => {
   expect(outer).not.toHaveBeenCalled();
 });
 
+it("gives long text a smaller size, and its own size back when it is short again", () => {
+  const [value, setValue] = createSignal("ab");
+  mount(() => <InputTextareaContent testId="t" value={value()} fontSize="40px" constrainWidth={100} constrainHeight={100} />);
+  const field = get('[data-testid="t"]', HTMLTextAreaElement);
+  // As if each character added a quarter of the font size to the height.
+  field.getBoundingClientRect = () => new DOMRect(0, 0, 98, (field.value.length * Number.parseFloat(field.style.fontSize)) / 4);
+  setValue("abcdefghijklmnopqrst");
+  flush();
+  expect(field.style.fontSize).toBe("19px");
+  setValue("ab");
+  flush();
+  expect(field.style.fontSize).toBe("40px");
+});
+
 it("cuts text that outgrows the card, reports every blur, and stays put for the Hebrew buttons", () => {
   const [fontSize, setFontSize] = createSignal("16px");
   const log: string[] = [];
