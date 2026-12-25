@@ -71,6 +71,7 @@ struct BatchJig<'a> {
     plays: &'a i64,
     published_at: Option<DateTime<Utc>>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     blocked: &'a bool,
 }
@@ -122,6 +123,7 @@ struct BatchImage<'a> {
     #[serde(rename = "_tags")]
     tags: Vec<&'static str>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     usage: &'a i64,
 }
@@ -712,6 +714,10 @@ limit 100 for no key update skip locked;
                     plays: &row.plays,
                     published_at: row.published_at,
                     translated_name: &translation_name,
+                    translated_english: english_texts(
+                        &row.translated_name.0,
+                        &row.translated_description.0,
+                    ),
                     translated_description: &translation_description,
                     blocked: &row.blocked,
                 })
@@ -1060,7 +1066,8 @@ limit 100 for no key update skip locked;
                 name: &row.name,
                 description: &row.description,
                 translated_name: &translation_name,
-                translated_description: &translation_description,
+                translated_english: english_texts(&row.translated_name.0, &row.translated_description.0),
+translated_description: &translation_description,
                 styles: &row.styles,
                 style_names: &row.style_names,
                 age_ranges: &row.age_ranges,
@@ -1953,6 +1960,18 @@ const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
     "other_keywords",
     "translated_name",
 ];
+
+/// The English texts of an asset, apart from the other languages: `monster` is Swedish for `pattern`.
+fn english_texts<'a>(
+    name: &'a HashMap<String, String>,
+    description: &'a HashMap<String, String>,
+) -> Vec<&'a str> {
+    [name, description]
+        .into_iter()
+        .filter_map(|translations| translations.get("en"))
+        .map(String::as_str)
+        .collect()
+}
 
 /// The JIGs that a search puts before others that match its words as well.
 #[derive(Default)]
@@ -3047,6 +3066,16 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn english_texts_leaves_the_other_languages_out() {
+        let name = HashMap::from([("sv".to_owned(), "monster".to_owned())]);
+        let description = HashMap::from([
+            ("sv".to_owned(), "monster".to_owned()),
+            ("en".to_owned(), "pattern".to_owned()),
+        ]);
+        assert_eq!(english_texts(&name, &description), ["pattern"]);
+    }
 
     #[test]
     fn exact_names_come_before_own_jigs() {

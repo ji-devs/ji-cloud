@@ -28,6 +28,7 @@ pub(crate) async fn media_index(
                 .single(Attribute("name".to_owned()))
                 .single(Attribute("translated_description".to_owned()))
                 .single(Attribute("translated_name".to_owned()))
+                .single(Attribute("translated_english".to_owned()))
                 .finish(),
         ),
         attributes_for_faceting: Some(vec![
@@ -69,6 +70,7 @@ pub(crate) async fn jig_index(
                 .single(Attribute("language".to_owned()))
                 .single(Attribute("other_keywords".to_owned()))
                 .single(Attribute("translated_name".to_owned()))
+                .single(Attribute("translated_english".to_owned()))
                 // Search inside JIGs: activity text comes last (decision Q8),
                 // unordered so a match late in an activity ranks the same as
                 // an early one.
