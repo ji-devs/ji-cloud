@@ -3,14 +3,16 @@
 import type { ImageId } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../lib/mutable";
+import { createTasks, type Tasks } from "../tasks";
 import type { EditableImage } from "./editable-image";
 
 export interface ImageTableState {
-  /**
-   * Legacy behavior: the saves of a row and the loads of a page share it, so a save that starts while a page loads drops that
-   * page (image_table/dom.rs:223-227, PB-Q-admin-media-43).
-   */
+  /** Of the pages. */
   readonly loader: AsyncLoader;
+  /** Of every change of an image. */
+  readonly tasks: Tasks;
+  /** The page could not be loaded. */
+  readonly isFailed: Mutable<boolean>;
   /** Each set to true makes a new dialog. */
   readonly massEditing: Mutable<boolean>;
   readonly selected: Mutable<ReadonlySet<ImageId>>;
@@ -26,6 +28,8 @@ export interface ImageTableState {
 export function createImageTableState(): ImageTableState {
   return {
     loader: createAsyncLoader(),
+    tasks: createTasks(),
+    isFailed: createMutable(false),
     massEditing: createMutable(false),
     selected: createMutable<ReadonlySet<ImageId>>(new Set()),
     images: createMutable<readonly EditableImage[]>([]),

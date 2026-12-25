@@ -11,6 +11,7 @@ const STR_ALL = "(All)";
 export interface MassEditingState {
   readonly table: ImageTableState;
   readonly mode: Mutable<"add" | "remove">;
+  readonly isSaving: Mutable<boolean>;
   readonly styles: Mutable<ReadonlySet<ImageStyleId>>;
   readonly tags: Mutable<ReadonlySet<number>>;
   readonly ageRanges: Mutable<ReadonlySet<AgeRangeId>>;
@@ -21,6 +22,7 @@ export function createMassEditingState(table: ImageTableState): MassEditingState
   return {
     table,
     mode: createMutable<"add" | "remove">("add"),
+    isSaving: createMutable(false),
     styles: createMutable<ReadonlySet<ImageStyleId>>(new Set()),
     tags: createMutable<ReadonlySet<number>>(new Set()),
     ageRanges: createMutable<ReadonlySet<AgeRangeId>>(new Set()),

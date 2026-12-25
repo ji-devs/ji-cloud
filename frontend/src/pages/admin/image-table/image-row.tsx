@@ -30,7 +30,7 @@ export function ImageRow(props: ImageRowProps): JSX.Element {
   const attach = (element: HTMLTextAreaElement): void => {
     description = element;
     element.defaultValue = image.description.get();
-    onCapture("input", () => changeDescription(state, image, element.value))(element);
+    onCapture("change", () => changeDescription(state, image, element.value))(element);
   };
   const labels = <T extends string | number>(ids: Mutable<ReadonlySet<T>>, nameOf: (id: T) => Promise<string | undefined>): JSX.Element => (
     <span class={styles["cell"]}>

@@ -7,6 +7,8 @@ import { onCapture } from "../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../lib/routed";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputSearch } from "../../../ui/input-search/input-search";
+import { PageFailed } from "../../../ui/page-message/page-message";
+import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
 import { PageControls } from "../tables/page-controls";
 import { goToPage, loadData, searchImages, toggleAll } from "./actions";
 import { AdminTableImage } from "./admin-table-image";
@@ -21,7 +23,6 @@ const STR_MASS_EDIT = "Mass edit";
 /** Elements of the table before its rows: the box, the search, "Mass edit" and the pages. Every other child is gray. */
 const isEven = (row: number): boolean => row % 2 === 1;
 
-/** Legacy behavior: ticked while there are no rows, as none of none is all (image_table/dom.rs:49-51, PB-Q-admin-media-27). */
 function SelectAll(props: { state: ImageTableState }): JSX.Element {
   const { state } = props;
   let box: HTMLInputElement | undefined;
@@ -30,16 +31,13 @@ function SelectAll(props: { state: ImageTableState }): JSX.Element {
     ({ rows, selected }) => {
       if (box === undefined) return;
       box.indeterminate = selected > 0 && selected < rows;
-      box.checked = selected === rows;
+      box.checked = rows > 0 && selected === rows;
+      box.disabled = rows === 0;
     },
   );
   return <input type="checkbox" data-slot="search" ref={[(element: HTMLInputElement) => { box = element; }, onCapture("change", () => toggleAll(state))]} />;
 }
 
-/**
- * Legacy behavior: Escape closes the dialog and leaves it in the page; "Mass edit" then makes a new one
- * (image_table/dom.rs:246-250,265, PB-Q-admin-media-30).
- */
 function MassEditingDialog(props: { state: ImageTableState }): JSX.Element {
   let dialog: HTMLDialogElement | undefined;
   routedOnSettled(() => {
@@ -50,7 +48,13 @@ function MassEditingDialog(props: { state: ImageTableState }): JSX.Element {
     else openDialog(dialog, "showModal");
   });
   return (
-    <dialog ref={(element) => { dialog = element; }} class={styles["dialog"]}>
+    <dialog
+      ref={(element) => {
+        dialog = element;
+        // Escape too closes it.
+        onCapture("close", () => props.state.massEditing.set(false))(element);
+      }}
+      class={styles["dialog"]}>
       <MassEditing table={props.state} />
     </dialog>
   );
@@ -95,9 +99,11 @@ export function ImageTablePage(): JSX.Element {
           </>
         }
       >
+        <Show when={state.isFailed.signal()}><PageFailed onRetry={() => loadData(state)} /></Show>
         <For each={state.images.signal()}>{(image, at) => <ImageRow image={image} state={state} isEven={isEven(at())} />}</For>
         <Show when={emitted(massEditing)} keyed>{({ table }) => <MassEditingDialog state={table} />}</Show>
       </AdminTableImage>
+      <WindowLoaderBlock visible={state.loader.isLoading()} />
     </div>
   );
 }
