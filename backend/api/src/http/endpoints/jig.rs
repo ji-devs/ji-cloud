@@ -347,7 +347,13 @@ async fn search(
         JigsToPutFirst::default()
     } else {
         JigsToPutFirst {
-            same_name: db::jig::ids_with_name(&db, &query.q).await.into_anyhow()?,
+            // Only the order depends on it, so a search goes on without it.
+            same_name: db::jig::ids_with_name(&db, &query.q)
+                .await
+                .unwrap_or_else(|error| {
+                    log::error!("failed to look up jigs by name: {:?}", error);
+                    vec![]
+                }),
             searcher: user_id,
         }
     };

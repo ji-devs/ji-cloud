@@ -25,6 +25,40 @@ pub(crate) struct LanguageSettings {
     pub decompound_query: bool,
 }
 
+/// The part of an index's settings that decides the order of the results.
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
+pub(crate) struct RankingSettings {
+    #[serde(default)]
+    pub ranking: Vec<String>,
+}
+
+impl RankingSettings {
+    /// Records that match an optional filter come first, whatever else the order depends on.
+    /// The rest is set in Algolia's dashboard, and stays as it is.
+    pub(crate) fn with_filters_first(self) -> Self {
+        const FILTERS: &str = "filters";
+        const DEFAULT: [&str; 8] = [
+            "typo",
+            "geo",
+            "words",
+            "filters",
+            "proximity",
+            "attribute",
+            "exact",
+            "custom",
+        ];
+        let ranking = if self.ranking.is_empty() {
+            DEFAULT.map(str::to_owned).to_vec()
+        } else {
+            self.ranking
+        };
+        let others = ranking.into_iter().filter(|it| it != FILTERS);
+        Self {
+            ranking: std::iter::once(FILTERS.to_owned()).chain(others).collect(),
+        }
+    }
+}
+
 /// Search parameters for `POST /1/indexes/{index}/query`.
 #[derive(Serialize, Debug, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -154,8 +188,7 @@ impl ExtClient {
     }
 
     /// Reads an index's settings.
-    #[allow(dead_code)] // used by the live test (`algolia/live_test.rs`)
-    pub async fn get_settings(&self, index: &str) -> anyhow::Result<serde_json::Value> {
+    pub async fn get_settings<T: DeserializeOwned>(&self, index: &str) -> anyhow::Result<T> {
         let path = format!("indexes/{}/settings", index);
         self.send(Host::Read, &path, |http, url| http.get(url))
             .await
@@ -195,6 +228,32 @@ mod tests {
                 "removeStopWords": false,
                 "decompoundQuery": true,
             })
+        );
+    }
+
+    #[test]
+    fn filters_come_first_in_the_ranking() {
+        let names = |it: &[&str]| it.iter().map(|it| it.to_string()).collect::<Vec<_>>();
+        let set: RankingSettings = serde_json::from_str(
+            r#"{"ranking":["desc(rating)","words","filters","custom"],"x":1}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            set.with_filters_first().ranking,
+            names(&["filters", "desc(rating)", "words", "custom"])
+        );
+        assert_eq!(
+            RankingSettings::default().with_filters_first().ranking,
+            names(&[
+                "filters",
+                "typo",
+                "geo",
+                "words",
+                "proximity",
+                "attribute",
+                "exact",
+                "custom"
+            ])
         );
     }
 

@@ -1973,7 +1973,7 @@ fn english_texts<'a>(
         .collect()
 }
 
-/// The JIGs that a search puts before others that match its words as well.
+/// The JIGs that a search puts before the others (`RankingSettings::with_filters_first`).
 #[derive(Default)]
 pub struct JigsToPutFirst {
     /// The JIGs with exactly the name searched for.
