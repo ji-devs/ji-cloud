@@ -134,7 +134,8 @@ function applyJigSettings(state: JigPlayerState, jig: JigResponse): void {
   const { modules, defaultPlayerSettings: settings } = jig.jigData;
   if (state.startModuleId !== null) {
     const index = modules.findIndex(({ id }) => id === state.startModuleId);
-    if (index !== -1) state.activeModule.setNeq(index);
+    // A module that is gone, such as in an old link: from the start.
+    state.activeModule.setNeq(Math.max(index, 0));
   }
   state.direction.setNeq(loadedPlayerDirection(state.urlDirection, settings.direction));
   if (state.urlScoring === null) state.scoring.setNeq(settings.scoring);
@@ -322,6 +323,8 @@ export function offerAssist(state: JigPlayerState): void {
 export function showAssist(state: JigPlayerState, visible: boolean): void {
   const assist = state.moduleAssist.get();
   if (assist === null) return;
+  // The instructions button can show an assist that still waited.
+  state.assistWaits = false;
   state.moduleAssistVisible.setNeq(visible);
   setPaused(state, visible);
   if (visible) {

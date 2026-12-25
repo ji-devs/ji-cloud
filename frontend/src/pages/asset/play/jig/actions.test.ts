@@ -311,6 +311,20 @@ describe("the assist", () => {
     state.timer.get()?.stop();
   });
 
+  it("shown with its button while it waited, it closes once", () => {
+    const state = loadedPlayer(harness, makeJig(["Memory"]));
+    const sent = withFrame(state);
+    togglePaused(state);
+    onModuleMessage(state, START("Player", null));
+    setModuleAssist(state, [assist({ audio: AUDIO }), "Instructions"]);
+    offerAssist(state);
+    showAssist(state, true);
+    showAssist(state, false);
+    expect(state.moduleAssistVisible.get()).toBe(false);
+    expect(state.paused.get()).toBe(false);
+    expect(sent.filter((message) => typeof message === "object")).toEqual([{ ModuleAssistDone: "Instructions" }]);
+  });
+
   it("hides with the end of its sound when it has no text", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     const sent = withFrame(state);

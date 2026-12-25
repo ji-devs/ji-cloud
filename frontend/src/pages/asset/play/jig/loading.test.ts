@@ -160,7 +160,7 @@ describe("the JIG's settings", () => {
     expect([state.direction.get(), state.scoring.get(), state.dragAssist.get()]).toEqual(["ltr", false, false]);
   });
 
-  it("open the module of the URL, or none when the JIG does not have it", async () => {
+  it("open the module of the URL, or the first when the JIG does not have it", async () => {
     const state = player({}, moduleId(1));
     expect(state.activeModule.get()).toBeNull();
     await loadUpToJig();
@@ -171,7 +171,7 @@ describe("the JIG's settings", () => {
     const other = player({}, moduleId(7));
     await loadUpToJig();
     await harness.answer("jig.GetLive", makeJig(["Cover", "Memory"]));
-    expect(other.activeModule.get()).toBeNull();
+    expect(other.activeModule.get()).toBe(0);
   });
 });
 
