@@ -2,7 +2,7 @@
 
 Everything we know that needs fixing in Jigzi, with a checkbox for each item:
 
-- **1,247 known bugs**, with numbers such as `PB-Q-memory-08`. The new SolidJS frontend copied the old one exactly, bugs included, so that nothing changed for users by surprise.
+- **1,247 known bugs**, with numbers such as `PB-Q-memory-08`. The new SolidJS frontend copied the old one exactly, bugs included, so that nothing changed for users by surprise. 1,168 are confirmed; the 79 marked *(not checked)* were only read in the code.
 - **335 GitHub issues** that were open after the triage of December 2026.
 
 This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracking), with one file per area. (GitHub can't display it all as one page.)
@@ -10,11 +10,12 @@ This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracki
 ## How to use it
 
 - **Where to start:** work from the top down: priority 1, then 2, then 3.
-- **Fixing something:** tick its box (`[x]`) in the same commit as the fix.
+- **Fixing something:** tick its box (`[x]`) in the same commit as the fix. A security item with a `PB-` number has a second box under "Fix first" in its area's file: tick both.
+- **Looking up a number:** search `bug-tracking/` for it.
 - **Known bugs:** comments and tests in the code carry the number. Fix the bug, remove those comments, and change the tests that expect the old behavior.
 - **GitHub issues:** the issue itself says what is done, what is left and where to look. Claude uses the `check-issue` skill before reading one. Close the issue once the fix is on sandbox.
 - **Value** is an estimate of how much teachers and students notice an issue: 5 is a lot, 1 is little. In each list of issues the highest value comes first.
-- **Feature requests** first need a decision whether we want them, unless they say "wanted".
+- **Bugs and tasks** can be started right away. **Feature requests** first need a decision whether we want them, unless they say "wanted".
 - **Related** names the known bugs with the same or a similar cause. Fix them together and tick both boxes.
 - **Finding the code:** search the code for the number. The line numbers in the links are from December 2026 and move as the code changes. "Comments" are lines that carry the number; "Code" is the place to look at when no line does.
 - **Crashes:** the crash screen only shows in local builds. On the released site the page stays up and the action silently fails.
@@ -106,7 +107,7 @@ All bugs and tasks with a value of 4 or 5.
 
 ## Priority 3: everything else, by area
 
-The areas that matter most to teachers and students come first. This is a rough guide: a less important area can still have an urgent bug. The numbers are how many entries each file started with.
+The areas that matter most to teachers and students come first. This is a rough guide: a less important area can still have an urgent bug. The numbers are how many entries each file started with, including the ideas and the numbers that are not bugs.
 
 Each file is in this order: fix first, other GitHub issues, other known bugs, feature requests. The known bugs under "Other known bugs" have not been rated one by one.
 
