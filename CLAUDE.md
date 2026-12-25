@@ -46,6 +46,7 @@ play interactive lessons called **JIGs**. A JIG is an ordered list of
 | `backend/pages` | The server for the HTML pages that load the apps |
 | `shared/rust` | Types and API routes used by both frontend and backend. `frontend/src/contract/generated` is made from it |
 | `documentation/docs` | The dev book. Read the relevant page before working in an unfamiliar area |
+| `BUG-TRACKING.md`, `bug-tracking/` | The known bugs and open GitHub issues, by priority and area |
 
 Good starting points in `documentation/docs/architecture`:
 `product/glossary.md` (what the terms mean), `code/module-development.md`, and
@@ -96,6 +97,7 @@ The `deploy-to-sandbox` skill runs the reviews at the right time.
   Extend it rather than making a near-copy.
 - Follow the patterns of the code around the change. Don't add a new library or
   a second way of doing something without a good reason, and say so if you do.
+- When you fix something listed in `bug-tracking/`, tick its box in the same commit.
 - Remove what the change replaces: unused code, old files, commented-out code
   and debugging leftovers.
 - Give each feature or fix its own commits, and list them all in the pull
