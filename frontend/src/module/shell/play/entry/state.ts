@@ -109,6 +109,8 @@ export interface PlayKind<RawData, Mode, Step, Base extends PlayBase> {
   createOpts?(assetId: AssetId, moduleId: ModuleId): StateOpts<RawData>;
   /** Reads the module data the editor's preview sends (serde-wasm-bindgen 0.3.1); an error is another message. */
   readonly decodeRaw: (value: unknown) => Result<RawData, string>;
+  /** The CSS list of fonts that the kind uses besides those in the content and its theme. */
+  extraFonts?(raw: RawData): string;
   /** Base::new. Has no Solid owner: only Mutables and plain functions. */
   initFromRaw(args: InitFromRawArgs<RawData>): Base | Promise<Base>;
   /**
@@ -250,7 +252,7 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
 
   /** A Legacy activity gets its texts later, from the media server, so it can use any font. */
   const fontsOf = (raw: RawData): string[] | undefined =>
-    kind.body.isLegacy ? undefined : fontsUsed(JSON.stringify(raw), kind.body.getTheme(raw) ?? DEFAULT_THEME_ID);
+    kind.body.isLegacy ? undefined : fontsUsed(`${JSON.stringify(raw)},${kind.extraFonts?.(raw) ?? ""}`, kind.body.getTheme(raw) ?? DEFAULT_THEME_ID);
 
   /** InitFromRawArgs::new, then the kind's own state. */
   const init = async (asset: Asset, stableModuleId: StableModuleId, raw: RawData, source: InitSource): Promise<Base> => {
