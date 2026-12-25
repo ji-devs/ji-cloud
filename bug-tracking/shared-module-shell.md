@@ -13,7 +13,7 @@
 - [ ] **[#3408](https://github.com/ji-devs/ji-cloud/issues/3408)** iPad: buttons and popups too big or cut off when creating. **Value: 3** *(needs an iPad or iPhone to check)*
 - [ ] **[#1797](https://github.com/ji-devs/ji-cloud/issues/1797)** Activity editor: align title, subtitle and Continue button with the canvas, and other layout fixes. **Value: 2**
 - [ ] **[#3739](https://github.com/ji-devs/ji-cloud/issues/3739)** iPad: undo/redo buttons overlap the activity name in the editor. **Value: 2** *(needs an iPad or iPhone to check)*
-- [ ] **[#3840](https://github.com/ji-devs/ji-cloud/issues/3840)** Themes - While playing, prevent theme background from showing when there is an uploaded background. **Value: 2**
+- [x] **[#3840](https://github.com/ji-devs/ji-cloud/issues/3840)** Themes - While playing, prevent theme background from showing when there is an uploaded background. **Value: 2**
 - [ ] **[#1539](https://github.com/ji-devs/ji-cloud/issues/1539)** Player: let each activity show its own ending screen. **Value: 1**
 - [ ] **[#3101](https://github.com/ji-devs/ji-cloud/issues/3101)** Code clean-up: rename the "Instructions" component, which is also used for feedback. **Value: 1**
 - [ ] **[#3253](https://github.com/ji-devs/ji-cloud/issues/3253)** Activity editor: add the yellow arrow to the "Continue" button. **Value: 1**
