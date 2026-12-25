@@ -86,9 +86,9 @@ function isFormInvalid({ asset }: PublishForm): boolean {
   return asset.displayName.get() === "" || lacksAges || asset.language.get() === "";
 }
 
-/** is_ready_to_publish: follows the modules and the cover. */
-export function isReadyToPublish({ asset }: PublishForm): boolean {
-  return asset.kind === "jig" ? asset.modules.signal().every((module) => module.is_complete) : asset.cover.signal() !== null;
+/** is_ready_to_publish: follows the modules, which only the sidebar keeps up to date, and the cover. */
+export function isReadyToPublish({ asset, editor }: PublishForm): boolean {
+  return asset.kind === "jig" ? editor.spots.signal().every((spot) => !spot.isIncomplete.signal()) : asset.cover.signal() !== null;
 }
 
 /** publish_jig: undefined after the paywall. */
