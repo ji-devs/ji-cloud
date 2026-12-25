@@ -13,6 +13,7 @@ import { hostAttrs, type HostProps } from "../host";
 import { OverlayContent } from "../overlay-content/overlay-content";
 import { OverlayHandle } from "../overlay/overlay-handle";
 import { QrDialog } from "../qr-dialog/qr-dialog";
+import { onEscape } from "../escape";
 import { onToggleClick } from "../toggle-click";
 import { ShareCode } from "./share-code";
 import { ShareEmbed } from "./share-embed";
@@ -44,6 +45,7 @@ export function ShareAsset(props: ShareAssetProps): JSX.Element {
   routedOnCleanup(() => {
     if (isInIframe()) postToPlayerPopup({ CloseButtonShown: true });
   });
+  onEscape(() => activePopup.get() !== undefined, () => activePopup.set(undefined));
   return (
     <span {...host} ref={(element) => (root = element)}>
       <span style={{ display: "flex" }} ref={onToggleClick(() => activePopup.get() !== undefined, (open) => activePopup.setNeq(open ? "main" : undefined))}>

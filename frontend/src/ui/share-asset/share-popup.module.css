@@ -21,6 +21,8 @@
     border-radius: 8px;
     font-size: 20px;
     padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
   }
   .embedBody > [data-slot="copy"] {
     place-self: end;
@@ -90,6 +92,7 @@
   padding: 0 32px 32px 32px;
   display: grid;
   row-gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
   width: 305px;
   max-width: 100%;
   min-height: 250px;
@@ -123,6 +126,7 @@
 }
 .fieldCode .under {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 .validUntil {
