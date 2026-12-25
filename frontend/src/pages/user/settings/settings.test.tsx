@@ -238,7 +238,6 @@ it("switches a Google user to a password after a question, and tells of the emai
   expect(document.body.textContent).toContain("We have sent you a reset password email.");
   clickButton("OK");
   expect(`${location.pathname}${location.search}`).toBe("/user/login");
-  expect(location.href.endsWith("/user/login?")).toBe(true);
 });
 
 it("a click on the email says how to change it; a key in the username marks it (PB-Q-user-account-11)", async () => {

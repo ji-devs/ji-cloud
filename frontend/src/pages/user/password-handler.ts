@@ -7,7 +7,7 @@ import { passwordScore } from "./zxcvbn/zxcvbn";
 const STR_PASSWORD_SHORT = "Your password should be at least 6 characters";
 const STR_PASSWORD_EMPTY = "Password can't be empty";
 
-const MIN_BYTES = 6;
+const MIN_LETTERS = 6;
 
 export type StrengthName = "none" | "weak" | "average" | "strong";
 
@@ -45,9 +45,7 @@ export function createPasswordHandler(): PasswordHandler {
 
 function errorOf(password: string): string | null {
   if (password === "") return STR_PASSWORD_EMPTY;
-  // Legacy behavior: the length is in UTF-8 bytes, so three accented letters are enough (password_handler.rs:60,
-  // PB-Q-user-auth-17).
-  return new TextEncoder().encode(password).length < MIN_BYTES ? STR_PASSWORD_SHORT : null;
+  return [...password].length < MIN_LETTERS ? STR_PASSWORD_SHORT : null;
 }
 
 function strengthOf(password: string): StrengthName {

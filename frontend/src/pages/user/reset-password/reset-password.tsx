@@ -1,7 +1,5 @@
 // The page of the link in the password reset email, at /user/password-reset/<token>: a new password
 // (frontend/apps/crates/entry/user/src/reset_password/dom.rs, elements/src/entry/user/password/pages/reset.ts).
-// Legacy behavior: the loader was a child the element had no slot for, so nothing shows a running request
-// (reset_password/dom.rs:13-15, PB-Q-user-auth-54).
 // Consumers: pages/user/router.tsx.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../lib/listen";
@@ -9,6 +7,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../ui/host";
 import { InputPassword } from "../../../ui/input-password/input-password";
 import { TitleJi } from "../../../ui/title-ji/title-ji";
+import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
 import { AuthPage } from "../auth-page";
 import { onEnter } from "../on-enter";
 import { PasswordStrength, STR_STRENGTH } from "../password-strength";
@@ -24,6 +23,7 @@ export function PasswordResetPage(props: { /** Read once. */ readonly token: str
   const state = createPasswordResetState(props.token);
   return (
     <span {...root}>
+      <WindowLoaderBlock visible={state.loader.isLoading()} />
       <AuthPage img="entry/user/side/main.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>

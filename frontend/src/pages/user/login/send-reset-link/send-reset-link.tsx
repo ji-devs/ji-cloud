@@ -1,14 +1,12 @@
 // The Password Reset dialog of the login page (frontend/apps/crates/entry/user/src/login/send_reset_link/dom.rs).
-// Legacy behavior: neither Escape nor a click on the backdrop closes it (dom.rs:25-34, PB-Q-user-auth-10).
+// Escape and a click beside it close it too.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { onCapture } from "../../../../lib/listen";
+import { onCapture, onWindow } from "../../../../lib/listen";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
-import { DialogBackdrop } from "../../../../ui/dialog-backdrop/dialog-backdrop";
+import { Dialog } from "../../../../ui/dialog/dialog";
 import { FaButton } from "../../../../ui/fa-button/fa-button";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
-import { OverlayContent } from "../../../../ui/overlay-content/overlay-content";
-import { OverlayHandle } from "../../../../ui/overlay/overlay-handle";
 import { PopupBody } from "../../../../ui/popup-body/popup-body";
 import { STR_EMAIL_LABEL } from "../../strings";
 import { createSendResetLinkState, submit, type SendResetLinkState } from "./state";
@@ -23,24 +21,21 @@ const STR_SENT_2 = "If you don't see an email from us, please be sure to check y
 
 export function SendResetLink(props: { readonly onClose: () => void }): JSX.Element {
   const state = createSendResetLinkState();
+  onWindow("keydown", ({ key }) => {
+    if (key === "Escape") props.onClose();
+  });
   return (
-    <span>
-      <OverlayHandle>
-        <OverlayContent contentAnchor="mm">
-          <DialogBackdrop>
-            <PopupBody
-              close={<FaButton icon="fa-light fa-xmark" host={{ "data-slot": "close", ref: onCapture("click", () => props.onClose()) }} />}
-              heading={<h3 data-slot="heading">{STR_RESET_PASSWORD}</h3>}
-              body={
-                <Show when={state.resetSent.signal()} fallback={<ResetForm state={state} />}>
-                  <Sent onClose={() => props.onClose()} />
-                </Show>
-              }
-            />
-          </DialogBackdrop>
-        </OverlayContent>
-      </OverlayHandle>
-    </span>
+    <Dialog onClose={() => props.onClose()}>
+      <PopupBody
+        close={<FaButton icon="fa-light fa-xmark" host={{ "data-slot": "close", ref: onCapture("click", () => props.onClose()) }} />}
+        heading={<h3 data-slot="heading">{STR_RESET_PASSWORD}</h3>}
+        body={
+          <Show when={state.resetSent.signal()} fallback={<ResetForm state={state} />}>
+            <Sent onClose={() => props.onClose()} />
+          </Show>
+        }
+      />
+    </Dialog>
   );
 }
 

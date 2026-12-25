@@ -1258,7 +1258,17 @@ update user_font
 }
 
 pub async fn get_given_name(txn: &mut PgConnection, user_id: UserId) -> sqlx::Result<String> {
-    let given_name = sqlx::query!(
+    find_given_name(txn, user_id)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)
+}
+
+/// `None` for somebody who has not finished signing up.
+pub async fn find_given_name(
+    txn: &mut PgConnection,
+    user_id: UserId,
+) -> sqlx::Result<Option<String>> {
+    let profile = sqlx::query!(
         r#"
 select given_name
 from user_profile
@@ -1266,11 +1276,10 @@ where user_id = $1
         "#,
         user_id.0
     )
-    .fetch_one(txn)
-    .await?
-    .given_name;
+    .fetch_optional(txn)
+    .await?;
 
-    Ok(given_name)
+    Ok(profile.map(|profile| profile.given_name))
 }
 
 // keeping the struct here because it's so far only used here

@@ -65,7 +65,7 @@ it("uploads the logo and saves the four fields, then welcomes the user", async (
     [READ, ""],
     [UPDATE, `{"description":"We learn","website":"not a url","organization_type":"Synagogue","profile_image":"${uuid(60)}"}`],
   ]);
-  expect(url()).toBe("/user/welcome?subscribed=false");
+  expect(url()).toBe("/user/welcome");
 });
 
 it("shows what is saved, and saves only what was changed", async () => {
@@ -85,7 +85,7 @@ it("saves nothing when nothing was changed, also when what is saved could not be
   await settle();
   click(byText("Done"));
   await settle();
-  expect([requests(sent), url()]).toEqual([[READ], "/user/welcome?subscribed=false"]);
+  expect([requests(sent), url()]).toEqual([[READ], "/user/welcome"]);
 });
 
 it("a logo that is refused, or taken out again, takes the first one back", async () => {
@@ -103,7 +103,7 @@ it("skips", async () => {
   await settle();
   click(byText("Skip this step"));
   await settle();
-  expect([requests(sent), url()]).toEqual([[READ], "/user/welcome?subscribed=false"]);
+  expect([requests(sent), url()]).toEqual([[READ], "/user/welcome"]);
 });
 
 it("a failed save stays on the page and can be tried again", async () => {
@@ -122,5 +122,5 @@ it("a user without a school goes on to the welcome page", async () => {
   await signIn(makeProfile());
   mount(() => <SchoolEndPage />);
   await settle();
-  expect([hasCrashed(), url()]).toEqual([false, "/user/welcome?subscribed=false"]);
+  expect([hasCrashed(), url()]).toEqual([false, "/user/welcome"]);
 });

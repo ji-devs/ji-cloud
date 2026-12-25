@@ -13,7 +13,8 @@ const STR_NO_PASSWORD = "Please enter your password";
 
 export function signinEmail(state: LoginState): void {
   state.triedToSubmit.set(true);
-  if (state.password.get() === "") state.passwordError.set(STR_NO_PASSWORD);
+  state.email.recheck();
+  state.passwordError.set(state.password.get() === "" ? STR_NO_PASSWORD : null);
   if (!state.email.emailAcceptable() || state.password.get() === "") return;
   state.endsWithPage.set(false);
   state.loader.load(async (step, client) => {
@@ -32,10 +33,10 @@ export function signinEmail(state: LoginState): void {
       completeLogin(createBrowserAuthEnv(), result.value.login.csrf);
       return;
     }
-    // Legacy behavior: needs_email_verification is not looked at here (actions.rs:28-32, PB-Q-user-auth-15).
-    const { csrf, oauth_profile: profile } = result.value.register;
+    const { csrf, oauth_profile: profile, needs_email_verification: needsVerification } = result.value.register;
     saveCsrfToken(csrf);
-    goToUrl(routeToString({ User: { ContinueRegistration: profile == null ? null : oAuthUserProfileToRoute(profile) } }));
+    if (needsVerification === true) goToUrl(routeToString({ User: { SendEmailConfirmation: state.email.getValue() } }));
+    else goToUrl(routeToString({ User: { ContinueRegistration: profile == null ? null : oAuthUserProfileToRoute(profile) } }));
   });
 }
 

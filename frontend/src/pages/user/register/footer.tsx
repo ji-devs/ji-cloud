@@ -1,7 +1,6 @@
 // "Already have an account? Log in" below the registration form (frontend/apps/crates/entry/user/src/register/
 // components/footer.rs, elements/src/entry/user/register/footer.ts).
-// Legacy behavior: a click on the text goes to the login page too (footer.rs:20-22, PB-Q-user-auth-20).
-// Consumers: RegisterStart.
+// Consumers: the pages of the registration.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../lib/listen";
 import { loginRoute } from "../../../lib/return-page";
@@ -18,12 +17,12 @@ function goLogin(): void {
 }
 
 export function RegisterFooter(): JSX.Element {
-  const root = hostAttrs("RegisterFooter", styles["host"], () => ({ ref: onCapture("click", goLogin) }));
+  const root = hostAttrs("RegisterFooter", styles["host"], () => undefined);
   return (
     <span {...root}>
       <footer class={styles["footer"]}>
         {STR_ACCOUNT}{" "}
-        <ButtonRect kind="text" color="blue">
+        <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", goLogin) }}>
           {STR_LOGIN}
         </ButtonRect>
       </footer>

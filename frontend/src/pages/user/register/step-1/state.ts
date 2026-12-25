@@ -3,10 +3,12 @@
 import type { RouteOAuthUserProfile } from "../../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { trim } from "../../../../lib/trim";
 import type { Step1Data } from "../state";
 
 const STR_EMPTY = "Can't be empty!";
 const STR_USERNAME_TAKEN = "Sorry, this username is taken. Please try another.";
+const STR_NOT_CHECKED = "We couldn’t check this username. Please try again.";
 const STR_UNDER_18 = "You must be at least 18 to register with Jigzi.";
 
 export type NameField = "firstname" | "lastname" | "username";
@@ -33,9 +35,8 @@ export function createStep1State(oauthProfile: RouteOAuthUserProfile | null): St
     oauthProfile,
     usernameTakenLoader: createAsyncLoader(),
     names: {
-      // Legacy behavior: Google's names are taken untrimmed (state.rs:26-31, PB-Q-user-auth-30).
-      firstname: createField(oauthProfile?.given_name ?? ""),
-      lastname: createField(oauthProfile?.family_name ?? ""),
+      firstname: createField(trim(oauthProfile?.given_name ?? "")),
+      lastname: createField(trim(oauthProfile?.family_name ?? "")),
       username: createField(""),
     },
     over18: createField(false),
@@ -61,15 +62,12 @@ export function submit(state: Step1State, onNext: (data: Step1Data) => void): vo
     ready = false;
   }
   if (!ready) return;
-  const name = username.value.get();
+  // What was checked goes on, whatever the fields hold when the answer comes.
+  const data: Step1Data = { firstname: firstname.value.get(), lastname: lastname.value.get(), username: username.value.get(), oauthProfile: state.oauthProfile };
   state.usernameTakenLoader.load(async (run, client) => {
-    // Legacy behavior: any failure of the lookup reads as a free name (actions.rs:55-68, PB-Q-user-auth-29).
-    const answer = await run(client.noAuth("user.UserLookup", {}, { name }));
-    if (answer.ok) {
-      username.error.set(STR_USERNAME_TAKEN);
-      return;
-    }
-    // Legacy behavior: the fields as they are now, not as they were checked (actions.rs:46-53, PB-Q-user-auth-50).
-    onNext({ firstname: firstname.value.get(), lastname: lastname.value.get(), username: username.value.get(), oauthProfile: state.oauthProfile });
+    const { result, status } = await run(client.noAuthStatus("user.UserLookup", {}, { name: data.username }));
+    if (result.ok) username.error.set(STR_USERNAME_TAKEN);
+    else if (status === 404) onNext(data);
+    else username.error.set(STR_NOT_CHECKED);
   });
 }

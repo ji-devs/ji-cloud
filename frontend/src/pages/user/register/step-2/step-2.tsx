@@ -1,7 +1,5 @@
 // Registration step 2: place, language, role, school, the terms and the newsletter
 // (frontend/apps/crates/entry/user/src/register/pages/step_2/dom.rs, elements/src/entry/user/register/pages/step2.ts).
-// Legacy behavior: the "Log in" footer was a child the element had no slot for, so this step shows none (dom.rs:172,
-// PB-Q-user-auth-21).
 // Consumers: RegisterPage.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
@@ -15,7 +13,8 @@ import { InputSelect } from "../../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
 import { AuthPage } from "../../auth-page";
-import type { Step1Data, Step2Data } from "../state";
+import { RegisterFooter } from "../footer";
+import type { Step2Data } from "../state";
 import { chooseLanguage, chooseLocation, createStep2State, selectPersona, setOrganization, setTerms, submit, typeLocation } from "./state";
 import styles from "./step-2.module.css";
 
@@ -54,24 +53,22 @@ const TERMS_URL = "https://www.jewishinteractive.org/terms-and-conditions/";
 const PRIVACY_URL = "https://www.jewishinteractive.org/privacy-policy/";
 
 export interface RegisterStep2Props {
-  /** Read once. */
-  readonly step1: Step1Data;
   readonly onNext: (data: Step2Data) => void;
 }
 
 export function RegisterStep2(props: RegisterStep2Props): JSX.Element {
   const root = hostAttrs("RegisterStep2", styles["host"], () => undefined);
-  const { step1, onNext } = props;
-  const state = createStep2State(step1);
+  const { onNext } = props;
+  const state = createStep2State();
   return (
     <span {...root}>
       <AuthPage img="entry/user/side/step-2.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>
-          <InputWrapper label={STR_LOCATION_LABEL} error={state.locationError.signal()}>
+          <InputWrapper label={STR_LOCATION_LABEL} hint={state.locationError.signal()} error={state.locationError.signal() !== ""}>
             <InputLocation
               placeholder={STR_LOCATION_PLACEHOLDER}
-              onInput={({ value }) => typeLocation(state, value)}
+              onInput={() => typeLocation(state)}
               onGoogleLocation={({ rawJson }) => chooseLocation(state, rawJson)}
               testId="register.location"
             />
@@ -80,7 +77,8 @@ export function RegisterStep2(props: RegisterStep2Props): JSX.Element {
             label={STR_LANGUAGE_LABEL}
             placeholder={STR_SELECT_PLACEHOLDER}
             value={EMAIL_LANGUAGES.find(({ code }) => code === state.language.signal())?.displayName}
-            error={state.languageError.signal()}
+            hint={state.languageError.signal()}
+            error={state.languageError.signal() !== ""}
             host={{ "data-testid": "register.language" }}
           >
             <For each={EMAIL_LANGUAGES}>
@@ -100,7 +98,8 @@ export function RegisterStep2(props: RegisterStep2Props): JSX.Element {
             placeholder={STR_SELECT_PLACEHOLDER}
             multiple
             value={state.persona.signal().join(", ")}
-            error={state.personaError.signal()}
+            hint={state.personaError.signal()}
+            error={state.personaError.signal() !== ""}
             host={{ "data-testid": "register.persona" }}
           >
             <For each={STR_PERSONA_OPTIONS}>
@@ -146,6 +145,7 @@ export function RegisterStep2(props: RegisterStep2Props): JSX.Element {
             {STR_ONE_MORE_STEP}
           </ButtonRectIcon>
         </div>
+        <RegisterFooter />
       </AuthPage>
     </span>
   );

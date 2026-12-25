@@ -1,7 +1,6 @@
 // The page after a registration or a payment, at /user/welcome: what the plan is, and where to go next
 // (frontend/apps/crates/entry/user/src/welcome, elements/src/entry/user/register-complete/pages/landing.ts).
-// Legacy behavior: the user is the one the page was loaded with, so right after a registration there is none and the text is
-// the general one (welcome/dom.rs:54-60, PB-Q-user-auth-41).
+// The user is the one the page was loaded with: right after a registration there is none, and the text is the general one.
 // Consumers: pages/user/router.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
@@ -47,20 +46,25 @@ function titleEnd(plan: PlanType | null): string {
 
 /**
  * get_add_teacher_form_link: a Google form with the school's details filled in.
- * Legacy behavior: the values are not escaped (welcome/dom.rs:13-25, PB-Q-user-auth-42).
  * External contract: the entry numbers are the form's fields.
  */
 function addTeachersUrl(): string {
   const user = unwrapJi(getUser());
   const school = user.account_summary?.school_name ?? user.organization ?? "";
-  return `https://docs.google.com/forms/d/e/1FAIpQLSeYmxx5Dhe0yS5KuLFfet-VyP7fE3JVxP7xYnvGteTp5bw2CA/viewform?usp=pp_url&entry.751628773=${school}&entry.1836812708=${user.email}&entry.998789064=${user.given_name}&entry.328136787=${user.family_name}`;
+  const values = new URLSearchParams({
+    usp: "pp_url",
+    "entry.751628773": school,
+    "entry.1836812708": user.email,
+    "entry.998789064": user.given_name,
+    "entry.328136787": user.family_name,
+  });
+  return `https://docs.google.com/forms/d/e/1FAIpQLSeYmxx5Dhe0yS5KuLFfet-VyP7fE3JVxP7xYnvGteTp5bw2CA/viewform?${values.toString()}`;
 }
 
 export function WelcomePage(props: { /** Read once: the user comes from a payment. */ readonly subscribed: boolean }): JSX.Element {
   const root = hostAttrs("WelcomePage", styles["host"], () => ({ style: { "background-image": `url("${mediaUi("entry/user/register-complete/background.webp")}")` } }));
   const { subscribed } = props;
-  // Two spaces: the title's own and the format's (PB-Q-user-auth-40).
-  const title = `${STR_TITLE} ${titleEnd(getPlanType())}`;
+  const title = `${STR_TITLE}${titleEnd(getPlanType())}`;
   const isSchool = getSchoolId() !== null;
   return (
     <span {...root}>

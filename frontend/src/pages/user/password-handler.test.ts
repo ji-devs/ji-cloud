@@ -9,8 +9,9 @@ it.each([
   ["", EMPTY, "none"],
   ["a", SHORT, "weak"],
   ["12345", SHORT, "weak"],
-  // Six bytes are enough, and nothing is trimmed.
-  ["ééé", null, "weak"],
+  // Letters count, not bytes, and nothing is trimmed.
+  ["ééé", SHORT, "weak"],
+  ["סודסוד", null, "weak"],
   ["      ", null, "weak"],
   ["password", null, "weak"],
   ["hey<123", null, "average"],

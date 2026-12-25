@@ -7,8 +7,12 @@ it.each([
   ["   ", "Email address can't be empty"],
   ["user", "Invalid email"],
   ["a b@c.org", "Invalid email"],
-  ["@", null],
-  ["a\tb@c.org", null],
+  ["@", "Invalid email"],
+  ["name@", "Invalid email"],
+  ["name@site", "Invalid email"],
+  ["name@site..org", "Invalid email"],
+  ["a\tb@c.org", "Invalid email"],
+  ["a.b+c@mail.site.co.il", null],
   [" user@example.org\n", null],
 ])("%j gives the error %j", (value, error) => {
   const email = createEmailHandler();

@@ -1110,6 +1110,8 @@ function toQs(fields: ReadonlyArray<readonly [string, string | number | boolean 
   return parts.join("&");
 }
 
+const withQuery = (path: string, query: string): string => (query === "" ? path : `${path}?${query}`);
+
 /** csv_encode_uuids / csv_encode_i16_indices with skip_serializing_if = Vec::is_empty. */
 const csv = (values: readonly (string | number)[]): string | null => (values.length === 0 ? null : values.join(","));
 /** skip_serializing_if = String::is_empty. */
@@ -1266,22 +1268,18 @@ function userToString(route: UserRoute): string {
     return profile === null ? "/user/continue-registration" : `/user/continue-registration?${oauthUserProfileToQs(profile)}`;
   }
   if ("Login" in route) {
-    // Legacy behavior: the default query prints as "/user/login?" (frontend/apps/crates/utils/src/routes.rs:1001-1004,
-    // PB-Q-_shared-chrome-05).
     const v = route.Login;
-    return `/user/login?${toQs([["redirect", nonEmpty(v.redirect)], ["basic_tried_oauth", v.basic_tried_oauth ? true : null]])}`;
+    return withQuery("/user/login", toQs([["redirect", nonEmpty(v.redirect)], ["basic_tried_oauth", v.basic_tried_oauth ? true : null]]));
   }
-  if ("Register" in route) return `/user/register?${toQs([["login_before_register", route.Register.login_before_register]])}`;
-  // Legacy behavior: the OAuth code is not written, so the URL reads back as NoAuth
-  // (frontend/apps/crates/utils/src/routes.rs:1009-1010, PB-Q-_shared-chrome-06).
+  if ("Register" in route) return withQuery("/user/register", toQs([["login_before_register", route.Register.login_before_register ? true : null]]));
+  // The one-time code is not written.
   if ("RegisterOauth" in route) return "/user/register-oauth";
   if ("LoginOauth" in route) return "/user/login-oauth";
-  // Legacy behavior: email and tokens go into the path unencoded (frontend/apps/crates/utils/src/routes.rs:1011-1015,
-  // PB-Q-user-auth-24).
-  if ("SendEmailConfirmation" in route) return `/user/send-email-confirmation/${route.SendEmailConfirmation}`;
+  // Only what ends the path part of an address, or starts an escape, is written differently.
+  if ("SendEmailConfirmation" in route) return `/user/send-email-confirmation/${route.SendEmailConfirmation.replace(/[%/?#]/g, encodeURIComponent)}`;
   if ("VerifyEmail" in route) return `/user/verify-email/${route.VerifyEmail}`;
   if ("PasswordReset" in route) return `/user/password-reset/${route.PasswordReset}`;
-  if ("Welcome" in route) return `/user/welcome?${toQs([["subscribed", route.Welcome.subscribed]])}`;
+  if ("Welcome" in route) return withQuery("/user/welcome", toQs([["subscribed", route.Welcome.subscribed ? true : null]]));
   if ("SchoolStart" in route) return `/user/school-start/${PLAN_SLUGS[route.SchoolStart[0]]}${promoSuffix(route.SchoolStart[1])}`;
   if ("Subscribe1" in route) return `/user/subscribe-1/${PLAN_SLUGS[route.Subscribe1[0]]}${promoSuffix(route.Subscribe1[1])}`;
   // Legacy behavior: the Stripe parameters are not written (frontend/apps/crates/utils/src/routes.rs:1034-1039,
@@ -1418,6 +1416,18 @@ function unwrapPlain<T>(result: Result<T, Error>): T {
   return panic(`called \`Result::unwrap()\` on an \`Err\` value: ${result.error.message}`);
 }
 
+const orElse = <T>(result: Result<T, Error>, fallback: T): T => (result.ok ? result.value : fallback);
+
+/** A part of the path without its escapes; as it is when they are damaged. */
+function decodePart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch (error) {
+    rethrowIfCrash(error);
+    return part;
+  }
+}
+
 /** `Route::from_url` (routes.rs:454-908): the arms in the old order. */
 export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): Route {
   const unwrapJi = env.crash.unwrapOkJi;
@@ -1482,22 +1492,20 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   if (is("community", "courses")) return { Community: "Courses" };
   if (is("user", "settings")) return { User: "Settings" };
   if (is("user", "likes")) return { User: "Likes" };
-  if (is("user", "login")) return { User: { Login: unwrapJi(loginQueryFromQs(query)) } };
-  if (is("user", "register")) return { User: { Register: unwrapJi(registerQueryFromQs(query)) } };
-  // Legacy behavior: a callback without `code` becomes NoAuth (frontend/apps/crates/utils/src/routes.rs:548-563,
-  // PB-Q-_shared-chrome-06).
+  // Of a damaged address under /user the page opens without what the address says.
+  if (is("user", "login")) return { User: { Login: orElse(loginQueryFromQs(query), { redirect: "", basic_tried_oauth: false }) } };
+  if (is("user", "register")) return { User: { Register: orElse(registerQueryFromQs(query), { login_before_register: false }) } };
+  // Without a code, as after refusing at Google, it is empty: the page then says that it did not work.
   if (is("user", "register-oauth")) {
-    const code = params.get("code");
-    return code === null ? { User: "NoAuth" } : { User: { RegisterOauth: { Google: code } } };
+    return { User: { RegisterOauth: { Google: params.get("code") ?? "" } } };
   }
   if (is("user", "login-oauth")) {
-    const code = params.get("code");
-    return code === null ? { User: "NoAuth" } : { User: { LoginOauth: { Google: code } } };
+    return { User: { LoginOauth: { Google: params.get("code") ?? "" } } };
   }
   if (is("user", "continue-registration")) {
-    return { User: { ContinueRegistration: query === "" ? null : unwrapJi(oauthUserProfileFromQs(query)) } };
+    return { User: { ContinueRegistration: query === "" ? null : orElse<RouteOAuthUserProfile | null>(oauthUserProfileFromQs(query), null) } };
   }
-  if (is("user", "send-email-confirmation", _)) return { User: { SendEmailConfirmation: at(2) } };
+  if (is("user", "send-email-confirmation", _)) return { User: { SendEmailConfirmation: decodePart(at(2)) } };
   if (is("user", "verify-email", _)) return { User: { VerifyEmail: at(2) } };
   if (is("user", "password-reset", _)) return { User: { PasswordReset: at(2) } };
   if (is("user", "no-auth")) return { User: "NoAuth" };
@@ -1518,7 +1526,7 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
     const stripe = query === "" ? null : unwrapJi(stripeRedirectParamsFromQs(query));
     return { User: { Subscribe2: [planType, stripe, promo] } };
   }
-  if (is("user", "welcome")) return { User: { Welcome: unwrapJi(welcomeParamsFromQs(query)) } };
+  if (is("user", "welcome")) return { User: { Welcome: orElse(welcomeParamsFromQs(query), { subscribed: false }) } };
   // Legacy behavior: "features-jigs" (frontend/apps/crates/utils/src/routes.rs:610, PB-Q-admin-curation-01).
   if (is("admin", "features-jigs")) return { Admin: "FeaturedJigs" };
   if (is("admin", "featured-playlists")) return { Admin: "FeaturedPlaylists" };

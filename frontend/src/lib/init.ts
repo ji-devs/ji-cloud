@@ -34,7 +34,6 @@ export async function init(): Promise<void> {
     setAnalyticsProvider(mixpanel);
     initAnalytics();
   }
-  // Legacy behavior: nothing renders until the profile request has settled, so a slow answer is a blank page
-  // (frontend/apps/crates/utils/src/init.rs:5-12, PB-Q-user-auth-45).
+  // Nothing renders until the profile request has settled; the empty #root shows a spinner (ui/styles/tokens.css).
   await initUser();
 }

@@ -8,8 +8,10 @@ import { ButtonRectIcon } from "../../../../ui/button-rect-icon/button-rect-icon
 import { hostAttrs } from "../../../../ui/host";
 import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
 import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
+import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { AuthPage } from "../../auth-page";
 import { trim } from "../../../../lib/trim";
+import { RegisterFooter } from "../footer";
 import type { Step1Data } from "../state";
 import { createStep1State, setField, submit, type NameField } from "./state";
 import styles from "./step-1.module.css";
@@ -24,12 +26,14 @@ const STR_NEXT = "Next";
 export interface RegisterStep1Props {
   /** Read once. */
   readonly oauthProfile: RouteOAuthUserProfile | null;
+  /** A name was changed. */
+  readonly onEdit: () => void;
   readonly onNext: (data: Step1Data) => void;
 }
 
 export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
   const root = hostAttrs("RegisterStep1", styles["host"], () => undefined);
-  const { oauthProfile, onNext } = props;
+  const { oauthProfile, onEdit, onNext } = props;
   const state = createStep1State(oauthProfile);
   const nameInput = (name: NameField, label: string, wide: boolean): JSX.Element => {
     const field = state.names[name];
@@ -40,7 +44,10 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
           data-testid={`register.${name}`}
           ref={(element) => {
             element.value = field.value.get();
-            onCapture("input", () => setField(field, trim(element.value)))(element);
+            onCapture("input", () => {
+              setField(field, trim(element.value));
+              onEdit();
+            })(element);
           }}
         />
       </InputWrapper>
@@ -48,6 +55,7 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
   };
   return (
     <span {...root}>
+      <WindowLoaderBlock visible={state.usernameTakenLoader.isLoading()} />
       <AuthPage img="entry/user/side/step-1.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>
@@ -65,6 +73,7 @@ export function RegisterStep1(props: RegisterStep1Props): JSX.Element {
             {STR_NEXT}
           </ButtonRectIcon>
         </div>
+        <RegisterFooter />
       </AuthPage>
     </span>
   );

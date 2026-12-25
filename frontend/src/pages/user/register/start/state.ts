@@ -4,12 +4,14 @@ import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loade
 import { createBrowserAuthEnv } from "../../../../lib/auth";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { goToUrl, routeToString } from "../../../../lib/routes";
+import { error as toastError } from "../../../../ui/toasts/toasts";
 import { createEmailHandler, type EmailHandler } from "../../email-handler";
 import { redirect } from "../../oauth/actions";
 import { createPasswordHandler, type PasswordHandler } from "../../password-handler";
 
 const STR_EMAIL_IN_USE = "An account is already set up with this email address";
-const STR_ERROR = "Error signing up";
+const STR_EMAIL_INVALID = "Invalid email";
+const STR_ERROR = "We couldn’t sign you up. Please check your connection and try again.";
 
 export interface RegisterStartState {
   readonly loader: AsyncLoader;
@@ -37,22 +39,18 @@ export function shownError(state: RegisterStartState, field: "email" | "password
 
 export function registerEmail(state: RegisterStartState): void {
   state.triedToSubmit.set(true);
+  state.email.recheck();
   const email = state.email.getValue();
   const password = state.password.getValue();
-  // An error of the server on the password also holds back the next try, until the password changes.
   if (!state.password.passwordAcceptable() || !state.email.emailAcceptable()) return;
   state.endsWithPage.set(false);
   state.loader.load(async (run, client) => {
     const { result, status } = await run(client.noAuthStatus("user.Create", {}, { email, password }));
     if (result.ok) {
-      // Legacy behavior: the address goes into the path as it is, so one with a slash leads to an empty page
-      // (start/actions.rs:42-45, PB-Q-user-auth-24).
       goToUrl(routeToString({ User: { SendEmailConfirmation: email } }));
     } else if (status === 409) state.email.setError(STR_EMAIL_IN_USE);
-    else {
-      state.email.setError(STR_ERROR);
-      state.password.setError(STR_ERROR);
-    }
+    else if (status === 400) state.email.setError(STR_EMAIL_INVALID);
+    else toastError(STR_ERROR);
   });
 }
 

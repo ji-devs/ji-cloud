@@ -135,7 +135,7 @@ it("registers with an email and shows where the link went", async () => {
   await settle();
   expect(sent).toEqual([{ path: "/v1/user", method: "POST", credentials: "same-origin", csrf: null, body: '{"email":"New.User+1@Example.com","password":"hunter22"}' }]);
   expect(here()).toBe("/user/send-email-confirmation/New.User+1@Example.com");
-  expect(pageText()).toContain("Heads up! We sent an email to  New.User+1@Example.com");
+  expect(pageText()).toContain("Heads up! We sent an email to New.User+1@Example.com");
 });
 
 it("checks both fields only after a submit and sends nothing", async () => {
@@ -152,7 +152,7 @@ it("checks both fields only after a submit and sends nothing", async () => {
   expect(sent).toEqual([]);
 });
 
-it("says that the email is taken, and marks both fields for another failure", async () => {
+it("says that the email is taken or not valid, and tells of any other failure", async () => {
   open("/user/register");
   type("register.email", "a@b.c");
   type("register.password", "123456");
@@ -164,25 +164,34 @@ it("says that the email is taken, and marks both fields for another failure", as
   answer("/v1/user", 500, {});
   press("register.submit");
   await settle();
-  expect(occurrences("Error signing up")).toBe(2);
-  // The password's error holds back the next try until the password changes.
-  type("register.email", "a@b.c");
+  expect(vi.mocked(toastError)).toHaveBeenCalledWith("We couldn’t sign you up. Please check your connection and try again.");
+  answer("/v1/user", 400, {});
   press("register.submit");
   await settle();
-  expect(sent).toHaveLength(2);
-  type("register.password", "1234567");
-  press("register.submit");
-  await settle();
+  expect(occurrences("Invalid email")).toBe(1);
   expect(sent).toHaveLength(3);
 });
 
-it("asks to register first only when the URL says so, and goes to the login page from any part of the footer", () => {
+it("keeps an address with a slash whole", async () => {
+  answer("/v1/user", 201);
+  open("/user/register");
+  type("register.email", "a/b@example.com");
+  type("register.password", "123456");
+  press("register.submit");
+  await settle();
+  expect(here()).toBe("/user/send-email-confirmation/a%2Fb@example.com");
+  expect(pageText()).toContain("We sent an email to a/b@example.com");
+});
+
+it("asks to register first only when the URL says so, and goes to the login page from the button only", () => {
   open("/user/register");
   expect(pageText()).not.toContain("Please register before logging in");
   open("/user/register?login_before_register=true");
   expect(pageText()).toContain("Please register before logging in");
   find('[data-component="RegisterFooter"] footer').click();
   flush();
+  expect(here()).toBe("/user/register?login_before_register=true");
+  pressText("Log in");
   expect(here()).toBe("/user/login");
   expect(find('[data-component="UserLogin"]')).toBeTruthy();
 });
@@ -307,7 +316,7 @@ it("goes on to step 1 with Google's names, or to the email confirmation", async 
   expect(sent[0]?.body).toBe('{"google":{"code":"abc","redirect_kind":"register"}}');
   expect(localStorage.getItem(CSRF)).toBe("RC");
   expect(here()).toBe("/user/continue-registration?email=g%40x.io&profilePicture=https%3A%2F%2Fimg.example%2Fp.png&givenName=+Dana+&familyName=Levi");
-  expect(find<HTMLInputElement>('[data-testid="register.firstname"]').value).toBe(" Dana ");
+  expect(find<HTMLInputElement>('[data-testid="register.firstname"]').value).toBe("Dana");
   expect(find<HTMLInputElement>('[data-testid="register.lastname"]').value).toBe("Levi");
   answer(OAUTH_PATH, 201, { register: { csrf: "RC", oauth_profile: PROFILE, needs_email_verification: true } });
   open("/user/register-oauth?code=abd");
@@ -345,9 +354,25 @@ it("says that it did not work when the code cannot be sent", async () => {
 
 // ---------- the three steps ----------
 
+const step = (): string | null | undefined =>
+  [...document.querySelectorAll<HTMLElement>("h1")].find((title) => title.closest('[style*="none"]') === null)?.textContent;
+
+it.each(["/user/continue-registration", "/user/welcome"])("shows the login at %s without a session", (url) => {
+  open(url);
+  expect(find('[data-component="UserLogin"]')).toBeTruthy();
+});
+
+it("says that Google did not work when there is no code, and asks nothing", async () => {
+  open("/user/login-oauth?error=access_denied");
+  await settle();
+  expect(pageText()).toContain("Signing in with Google didn’t work");
+  expect(sent).toEqual([]);
+});
+
 const lookup = (name: string): string => `/v1/user/lookup?name=${name}`;
 
 it("shows what step 1 misses, each error until its field changes", async () => {
+  localStorage.setItem(CSRF, "VC");
   open("/user/continue-registration");
   press("register.next");
   expect(occurrences("Can't be empty!")).toBe(3);
@@ -372,12 +397,19 @@ function fillStep1(username: string): void {
 
 it("stays on step 1 for a taken username", async () => {
   answer(lookup("taken"), 200, { id: "00000000-0000-0000-0000-000000000001" });
+  localStorage.setItem(CSRF, "VC");
   open("/user/continue-registration");
   fillStep1("taken");
   await settle();
   expect(sent.map(({ path, credentials }) => [path, credentials])).toEqual([[lookup("taken"), "same-origin"]]);
   expect(pageText()).toContain("Sorry, this username is taken. Please try another.");
-  expect(pageText()).toContain("Step 1");
+  expect(step()).toBe("Sign Up - Step 1");
+  answer(lookup("free"), 500, {});
+  type("register.username", "free");
+  press("register.next");
+  await settle();
+  expect(pageText()).toContain("We couldn’t check this username. Please try again.");
+  expect(step()).toBe("Sign Up - Step 1");
 });
 
 const options = (testId: string): HTMLElement[] => [...find(`[data-testid="${testId}"]`).querySelectorAll<HTMLElement>('[role="option"]')];
@@ -423,34 +455,35 @@ async function toStep2(): Promise<void> {
   stubPlaces();
   answer(lookup("annlee"), 404, {});
   answer("/v1/metadata", 200, METADATA);
+  localStorage.setItem(CSRF, "VC");
   open("/user/continue-registration");
   fillStep1("annlee");
   await settle();
-  expect(pageText()).toContain("Sign Up - Step 2");
+  expect(step()).toBe("Sign Up - Step 2");
 }
 
 it("marks what step 2 misses", async () => {
   await toStep2();
   press("register.oneMoreStep");
   expect(document.querySelectorAll('[data-component="InputWrapper"][data-error]')).toHaveLength(3);
-  expect(pageText()).toContain("Required");
-  expect(pageText()).not.toContain("Already have an account?");
-  // A chosen place stays when its text is edited, and goes with an empty text.
+  expect(occurrences("Required")).toBe(3);
+  expect(pageText()).toContain("Please choose a place from the list");
   await pickPlace();
-  type("register.location", " ");
+  expect(pageText()).not.toContain("Please choose a place from the list");
+  // Another text is another place.
+  type("register.location", "tel aviv");
   choose("register.language", "Hebrew");
   choose("register.persona", "Tutor");
   press("register.terms");
   press("register.oneMoreStep");
   expect(document.querySelectorAll('[data-component="InputWrapper"][data-error]')).toHaveLength(1);
-  expect(pageText()).toContain("Step 2");
+  expect(step()).toBe("Sign Up - Step 2");
 });
 
 it("registers a teacher with everything filled in", async () => {
   localStorage.setItem(CSRF, "VC");
   await toStep2();
   await pickPlace();
-  type("register.location", "somewhere else");
   choose("register.language", "English");
   choose("register.persona", "Tutor");
   choose("register.persona", "Parent");
@@ -461,10 +494,10 @@ it("registers a teacher with everything filled in", async () => {
   press("register.terms");
   press("register.marketing");
   press("register.oneMoreStep");
-  expect(pageText()).toContain("Sign Up - Step 3");
+  expect(step()).toBe("Sign Up - Step 3");
   expect(document.querySelector('[data-testid="register.submit"]')).toBeNull();
   await settle();
-  const boxes = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('[data-component="RegisterStep3"] input[type="checkbox"]')];
   expect(boxes.map((box) => box.parentElement?.textContent)).toEqual(["Ages 3-5", "Ages 6-8", "Hebrew", "History", "Reform"]);
   for (const at of [0, 1, 3, 4, 4]) boxes[at]?.click();
   answer(CREATE_PATH, 201, { csrf: "NEW" });
@@ -475,16 +508,16 @@ it("registers a teacher with everything filled in", async () => {
   expect(last?.body).toBe(
     JSON.stringify({
       username: "annlee", over_18: true, given_name: "Ann", family_name: "Lee", language_app: "en", language_emails: "en", languages_spoken: ["en"],
-      timezone: "Asia/Jerusalem", opt_into_edu_resources: true, organization: "My School", persona: ["Tutor", "Teacher"], subjects: ["s2"], age_ranges: ["a1", "a2"],
+      timezone: new Intl.DateTimeFormat().resolvedOptions().timeZone, opt_into_edu_resources: true, organization: "My School", persona: ["Tutor", "Teacher"], subjects: ["s2"], age_ranges: ["a1", "a2"],
       location: JSON.stringify(TEL_AVIV),
     }),
   );
   expect(localStorage.getItem(CSRF)).toBe("NEW");
-  expect(here()).toBe("/user/welcome?subscribed=false");
-  expect(pageText()).toContain("Welcome to your Jigzi  family!");
+  expect(here()).toBe("/user/welcome");
+  expect(pageText()).toContain("Welcome to your Jigzi family!");
 });
 
-it("alerts for the known failures of the last step, and crashes on another", async () => {
+async function toStep3(): Promise<void> {
   await toStep2();
   await pickPlace();
   choose("register.language", "Hebrew");
@@ -492,30 +525,88 @@ it("alerts for the known failures of the last step, and crashes on another", asy
   press("register.terms");
   press("register.oneMoreStep");
   await settle();
-  for (const status of [401, 409, 422]) {
+}
+
+it("says why the last step failed, and stays there; a second click sends nothing", async () => {
+  await toStep3();
+  const asked = sent.length;
+  for (const status of [401, 409, 500]) {
     answer(CREATE_PATH, status, {});
     press("register.submit");
+    byTestId<HTMLElement>("register.submit").click();
     await settle();
   }
-  expect(page.alerts).toEqual(["Not authorized!", "User already exists!", "Empty username!"]);
+  expect(sent).toHaveLength(asked + 3);
+  expect(vi.mocked(toastError).mock.calls.slice(-3).map(([text]) => text)).toEqual([
+    "Please log in again to finish signing up.",
+    "This username has just been taken. Please go back to step 1 and choose another.",
+    "We couldn’t finish signing you up. Please try again in a moment.",
+  ]);
   const body: unknown = JSON.parse(sent.at(-1)?.body ?? "");
   expect(Object.keys(typeof body === "object" && body !== null ? body : {})).not.toEqual(expect.arrayContaining(["organization"]));
-  answer(CREATE_PATH, 500, {});
-  press("register.submit");
-  await settle();
-  expect(crashed()).toBe(true);
+  expect(step()).toBe("Sign Up - Step 3");
 });
 
-it("crashes when step 3 cannot get its lists", async () => {
+it("asks again with a common time zone when the API refuses the browser's", async () => {
+  await toStep3();
+  const zones: unknown[] = [];
+  answerWith(CREATE_PATH, () => {
+    zones.push(JSON.parse(sent.at(-1)?.body ?? "{}").timezone);
+    return zones.at(-1) === "UTC" ? new Response('{"csrf":"NEW"}', { status: 201 }) : new Response("{}", { status: 400 });
+  });
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ ...new Intl.DateTimeFormat().resolvedOptions(), timeZone: "Mars/Base" });
+  press("register.submit");
+  await settle();
+  expect(zones).toEqual(["Mars/Base", "UTC"]);
+  expect(here()).toBe("/user/welcome");
+});
+
+it("can end without the lists of the last step", async () => {
+  answers.delete("/v1/metadata");
+  const lists = answers;
   await toStep2();
+  lists.set("/v1/metadata", () => new Response("{}", { status: 500 }));
   await pickPlace();
   choose("register.language", "Hebrew");
   choose("register.persona", "Tutor");
   press("register.terms");
-  answer("/v1/metadata", 500, {});
   press("register.oneMoreStep");
   await settle();
-  expect(crashed()).toBe(true);
+  expect(vi.mocked(toastError)).toHaveBeenCalledWith("We couldn’t load the interests. You can choose them later in your settings.");
+  answer(CREATE_PATH, 201, { csrf: "NEW" });
+  press("register.submit");
+  await settle();
+  expect(here()).toBe("/user/welcome");
+});
+
+it("goes back through the steps with what was filled in, and forward again", async () => {
+  const travel = async (by: number): Promise<void> => {
+    await new Promise((resolve) => {
+      window.addEventListener("popstate", resolve, { once: true });
+      window.history.go(by);
+    });
+    flush();
+  };
+  await toStep3();
+  await travel(-2);
+  expect(step()).toBe("Sign Up - Step 1");
+  expect(byTestId<HTMLInputElement>("register.firstname").value).toBe(" Ann ");
+  await travel(1);
+  expect(step()).toBe("Sign Up - Step 2");
+  expect(find('[data-testid="register.persona"]').textContent).toContain("Tutor");
+  // Another name, after the steps were done once.
+  await travel(-1);
+  answer(lookup("annlee2"), 404, {});
+  type("register.username", "annlee2");
+  await travel(1);
+  expect(step()).toBe("Sign Up - Step 1");
+  press("register.next");
+  await settle();
+  press("register.oneMoreStep");
+  answer(CREATE_PATH, 201, { csrf: "NEW" });
+  press("register.submit");
+  await settle();
+  expect(sent.at(-1)?.body).toContain('"username":"annlee2"');
 });
 
 // ---------- the new password ----------
@@ -544,7 +635,8 @@ it("changes the password and goes to the login page", async () => {
 
 const links = (): (readonly [string, string | null, string | null])[] => [...document.querySelectorAll('[data-component="ButtonRect"] a')].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("target")]);
 
-it("leads a guest on, to the plans or to the new plan's settings", () => {
+it("leads on after a registration, to the plans or to the new plan's settings", () => {
+  localStorage.setItem(CSRF, "NEW");
   open("/user/welcome?subscribed=true");
   expect(links()).toEqual([["Start exploring", "/home/search", "_top"], ["Start creating", "/asset/edit/studio", "_top"], ["Upgrade account", "/user/settings#plan", "_top"]]);
   open("/user/welcome");
@@ -556,12 +648,12 @@ it("names the plan, and asks a school for its teachers", () => {
   const user = makeProfile({ email: "head@school.org", given_name: "Ruth", family_name: "Bar Lev", organization: "Other", account_summary: summary });
   setUser(user);
   open("/user/welcome");
-  expect(find("h1").textContent).toBe("Welcome to your Jigzi  School plan!");
+  expect(find("h1").textContent).toBe("Welcome to your Jigzi School plan!");
   expect(pageText()).toContain("Look out for an email we will send to head@school.org once everyone is processed.");
   const [next, done, help] = links();
-  expect(next?.[1]?.split("&entry.751628773=")[1]).toBe("Beit Sefer & Co&entry.1836812708=head@school.org&entry.998789064=Ruth&entry.328136787=Bar Lev");
+  expect([...new URL(next?.[1] ?? "").searchParams.values()]).toEqual(["pp_url", "Beit Sefer & Co", "head@school.org", "Ruth", "Bar Lev"]);
   expect([next?.[2], done, help]).toEqual(["_blank", ["Done", "/", "_top"], ["schools@jigzi.org", "mailto:schools@jigzi.org", "_top"]]);
   setUser({ ...user, account_summary: { ...summary, school_id: null, plan_type: "individual-pro-monthly" } });
   open("/user/welcome");
-  expect(find("h1").textContent).toBe("Welcome to your Jigzi  Pro!");
+  expect(find("h1").textContent).toBe("Welcome to your Jigzi Pro!");
 });

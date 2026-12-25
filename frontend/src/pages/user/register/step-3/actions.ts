@@ -3,16 +3,17 @@
 import type { AffiliationId, AgeRangeId, Client, CreateProfileRequest, SubjectId } from "../../../../contract/index";
 import type { Run } from "../../../../lib/async-loader";
 import { createBrowserAuthEnv } from "../../../../lib/auth";
-import { panic } from "../../../../lib/crash";
-import { isDebugLog, REMOTE_TARGET } from "../../../../lib/env";
 import { takeReturnPage } from "../../../../lib/return-page";
 import { goToUrl, routeToString } from "../../../../lib/routes";
 import { saveCsrfToken } from "../../../../lib/storage";
-import type { Step2Data } from "../state";
+import { error as toastError } from "../../../../ui/toasts/toasts";
+import type { Step1Data, Step2Data } from "../state";
 
-const STR_NOT_AUTHORIZED = "Not authorized!";
-const STR_USER_EXISTS = "User already exists!";
-const STR_EMPTY_USERNAME = "Empty username!";
+const STR_NOT_AUTHORIZED = "Please log in again to finish signing up.";
+const STR_USER_EXISTS = "This username has just been taken. Please go back to step 1 and choose another.";
+const STR_NOT_SAVED = "We couldn’t finish signing you up. Please try again in a moment.";
+
+const DEFAULT_TIMEZONE = "UTC";
 
 export interface Interests {
   readonly ages: ReadonlySet<AgeRangeId>;
@@ -22,12 +23,11 @@ export interface Interests {
 
 /**
  * The request. A value that is not set has no key (shared/rust/src/domain/user.rs CreateProfileRequest).
- * Legacy behavior: the age, the app's language and the time zone are fixed (actions.rs:42-60, PB-Q-user-auth-35), and the
- * place is JSON text inside a JSON string (actions.rs:61-63, PB-Q-user-auth-36).
- * The old order of the ids was that of a HashSet (PB-Q-user-auth-37); here it is the order of the clicks.
+ * The site is in English only, and nothing asks for the spoken languages: the one for emails stands for them.
+ * The place is JSON text inside a JSON string, as the API reads it.
+ * The time zone is the browser's.
  */
-export function createProfileRequest(step2: Step2Data, interests: Interests): CreateProfileRequest {
-  const { step1 } = step2;
+export function createProfileRequest(step1: Step1Data, step2: Step2Data, interests: Interests): CreateProfileRequest {
   const picture = step1.oauthProfile?.profile_picture ?? null;
   const list = <K extends string, T>(key: K, values: Iterable<T>): Partial<Record<K, T[]>> => {
     const all = [...values];
@@ -44,7 +44,7 @@ export function createProfileRequest(step2: Step2Data, interests: Interests): Cr
     language_app: "en",
     language_emails: step2.language,
     languages_spoken: [step2.language],
-    timezone: "Asia/Jerusalem",
+    timezone: browserTimezone(),
     opt_into_edu_resources: step2.marketing,
     ...(step2.organization === null ? {} : { organization: step2.organization }),
     ...list("persona", step2.persona),
@@ -55,21 +55,28 @@ export function createProfileRequest(step2: Step2Data, interests: Interests): Cr
   };
 }
 
-function errorMessage(status: number): string | null {
+/** The API refuses a name that it does not know, such as the one of a browser that cannot tell. */
+function browserTimezone(): string {
+  const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+  return !timeZone || timeZone === "Etc/Unknown" ? DEFAULT_TIMEZONE : timeZone;
+}
+
+function errorMessage(status: number): string {
   switch (status) {
     case 401:
       return STR_NOT_AUTHORIZED;
     case 409:
       return STR_USER_EXISTS;
-    case 422:
-      return STR_EMPTY_USERNAME;
     default:
-      return null;
+      return STR_NOT_SAVED;
   }
 }
 
 export async function createProfile(run: Run, client: Pick<Client, "withAuthStatus">, request: CreateProfileRequest): Promise<void> {
-  const { result, status } = await run(client.withAuthStatus("user.profile.Create", {}, request));
+  const first = await run(client.withAuthStatus("user.profile.Create", {}, request));
+  // The browser can know a newer time zone than the API.
+  const isRefused = first.status === 400 && request.timezone !== DEFAULT_TIMEZONE;
+  const { result, status } = isRefused ? await run(client.withAuthStatus("user.profile.Create", {}, { ...request, timezone: DEFAULT_TIMEZONE })) : first;
   if (result.ok) {
     saveCsrfToken(result.value.csrf);
     const page = takeReturnPage();
@@ -78,12 +85,5 @@ export async function createProfile(run: Run, client: Pick<Client, "withAuthStat
     else goToUrl(routeToString({ User: { Welcome: { subscribed: false } } }));
     return;
   }
-  const message = errorMessage(status);
-  if (message !== null) {
-    createBrowserAuthEnv().alert(message);
-    return;
-  }
-  // Legacy behavior: any other failure is a crash (actions.rs:80-83, PB-Q-user-auth-38).
-  if (isDebugLog(REMOTE_TARGET)) console.error("unexpected technical error!");
-  panic(result.error.kind);
+  toastError(errorMessage(status));
 }

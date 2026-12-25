@@ -3,7 +3,10 @@ import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { goToUrl } from "../../lib/routes";
+import { error as toastError } from "../../ui/toasts/toasts";
 import { UserRouter } from "./router";
+
+vi.mock(import("../../ui/toasts/toasts"), { spy: true });
 
 const page = vi.hoisted(() => ({ assigned: new Array<string>() }));
 vi.mock("../../lib/auth", async (original) => {
@@ -139,26 +142,29 @@ it.each([
   ["the server fails", json(500, {})],
   ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
 ])("does not blame the password when %s", async (_name, failure) => {
-  answer = failure;
+  answer = json(401, {});
   open("/user/login");
   type(email(), "user@example.org");
-  type(password(), "right");
+  type(password(), "wrong");
+  submit();
+  await settle();
+  expect(pageText()).toContain("Invalid email or password");
+  answer = failure;
   submit();
   await settle();
   expect(pageText()).toContain("We couldn’t log you in.");
   expect(pageText()).not.toContain("Invalid email or password");
 });
 
-it("continues an unfinished registration in place", async () => {
+it("sends who has not confirmed the email there", async () => {
   answer = json(200, { register: { csrf: "token-2", needs_email_verification: true } });
   open("/user/login");
   type(email(), "user@example.org");
   type(password(), "secret");
   submit();
-  // The registration pages belong to a later slice: the router crashes there.
   await settle();
   expect(localStorage.getItem("X-CSRF")).toContain("token-2");
-  expect(window.location.pathname).toContain("continue-registration");
+  expect(window.location.pathname).toBe("/user/send-email-confirmation/user@example.org");
   expect(page.assigned).toEqual([]);
 });
 
@@ -173,6 +179,7 @@ it("asks for Google's URL and goes there; a failure leaves the page", async () =
   byText("Log in with Google", '[data-component="ButtonGoogle"]').click();
   await settle();
   expect(page.assigned).toHaveLength(1);
+  expect(vi.mocked(toastError)).toHaveBeenCalledTimes(1);
 });
 
 it("shows the alert only for basic_tried_oauth", () => {
@@ -206,8 +213,9 @@ it("mounts the page again on every URL change", () => {
   expect(email().value).toBe("");
 });
 
-it("renders nothing for a URL that is no user route", () => {
-  open("/user/nothing-here");
+it.each(["/user/nothing-here", "/user/login/", "/user/send-email-confirmation/x"])("says that %s is no page", (url) => {
+  open(url);
+  expect(pageText()).toContain("We can’t find this page");
   expect(find("main").querySelector('[data-component="UserLogin"]')).toBeNull();
 });
 
@@ -234,6 +242,24 @@ it("sends the reset email, says so, and is empty again when reopened", async () 
   flush();
   await settle();
   expect(field().value).toBe("");
+});
+
+it("closes the reset dialog with Escape and with a click beside it", async () => {
+  open("/user/login");
+  const reopen = async (): Promise<void> => {
+    byText("Forgot your password?").click();
+    flush();
+    await settle();
+    expect(document.querySelectorAll("form")).toHaveLength(1);
+  };
+  await reopen();
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  flush();
+  expect(document.querySelector("form")).toBeNull();
+  await reopen();
+  find('[data-component="DialogBackdrop"]').click();
+  flush();
+  expect(document.querySelector("form")).toBeNull();
 });
 
 it("says when the reset email could not be sent, and can try again", async () => {

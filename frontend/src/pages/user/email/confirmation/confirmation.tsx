@@ -1,9 +1,6 @@
 // The page after a registration with an email address, at /user/send-email-confirmation/<email>: where the link was
 // sent, and a way to send it again (frontend/apps/crates/entry/user/src/email/confirmation, elements/src/entry/user/
 // email/pages/email-send.ts).
-// Legacy behavior: any text in the URL is shown and posted as the address (PB-Q-user-auth-27).
-// Legacy behavior: the loader was a child the element had no slot for, so nothing shows a running request
-// (confirmation/dom.rs:15-17, PB-Q-user-auth-54).
 // Consumers: pages/user/router.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
@@ -14,6 +11,7 @@ import { routedOnCleanup } from "../../../../lib/routed";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../../ui/host";
 import { error as toastError } from "../../../../ui/toasts/toasts";
+import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { AuthPage } from "../../auth-page";
 import { STR_HELP } from "../../strings";
 import { logError } from "../log-error";
@@ -50,9 +48,9 @@ export function SendEmailConfirmationPage(props: { /** Read once. */ readonly em
     });
   return (
     <span {...root}>
+      <WindowLoaderBlock visible={loader.isLoading()} />
       <AuthPage img="entry/user/side/confirm-email.webp">
-        {/* Two spaces, the title's own and the template's (email-send.ts:64, PB-Q-user-auth-25). */}
-        <div class={styles["title"]}>{`${STR_TITLE} ${email}`}</div>
+        <div class={styles["title"]}>{`${STR_TITLE}${email}`}</div>
         <div class={styles["subtitle"]}>
           {STR_SUBTITLE_1}
           <br />
