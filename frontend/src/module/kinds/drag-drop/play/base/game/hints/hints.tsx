@@ -4,6 +4,7 @@
 // Consumers: ../../base.tsx. Cases: hints.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
+import { onWindowCapture } from "../../../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../../../../lib/routed";
 import { finish } from "../../../../../../groups/design/play/kind/base/game/hints/actions";
 import type { HintsState } from "../../../../../../groups/design/play/kind/base/game/hints/state";
@@ -20,8 +21,7 @@ export function Hints(props: { readonly state: HintsState<Game> }): JSX.Element 
   let timer: ReturnType<typeof setTimeout> | undefined;
   routedOnCleanup(() => clearTimeout(timer));
 
-  // Legacy behavior: hints/dom.rs:12-46 (PB-Q-drag-drop-23): the highlight and its time start with the play, so they take
-  // half a second of it. The time runs on when the phase changes again.
+  // The highlight comes after the instructions. Its time runs on when the phase changes again.
   const isPlaying = routedMemo(() => base.playPhase.signal() === "Playing");
   routedEffect(
     () => isPlaying(),
@@ -29,6 +29,10 @@ export function Hints(props: { readonly state: HintsState<Game> }): JSX.Element 
       if (playing) timer ??= setTimeout(() => finish(state), HINT_TIME);
     },
   );
+
+  onWindowCapture("pointerdown", () => {
+    if (base.playPhase.get() === "Playing") finish(state);
+  });
 
   return (
     <>

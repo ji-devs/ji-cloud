@@ -10,7 +10,15 @@ import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { TextEditor } from "../../text/state";
 import { DEFAULT_ELEMENT } from "../../text/types";
 import type { WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
+import { notice } from "../../../../ui/toasts/toasts";
 import { createTransformState, type TransformState } from "../../transform/state";
+
+export interface TextLock {
+  /** What an author is told who tries to write in it. */
+  readonly notice: string;
+  /** Whether a double-click opens it now, to be styled. */
+  readonly canStyle: () => boolean;
+}
 
 export interface Text {
   /** The stored WysiwygValue string. */
@@ -25,6 +33,8 @@ export interface Text {
   readonly measurerRef: Mutable<WysiwygOutputRendererHandle | null>;
   readonly isEditing: Mutable<boolean>;
   readonly isEditable: Mutable<boolean>;
+  /** Its letters are not the author's to write; null: they are. */
+  readonly locked: Mutable<TextLock | null>;
   readonly canDelete: Mutable<boolean>;
   /** Marks the text with a dashed box while it is neither selected nor edited. */
   readonly highlight: Mutable<boolean>;
@@ -34,12 +44,16 @@ export interface Text {
 export function createText(editor: TextEditor, raw: RawText, onTransformFinished?: (transform: Transform) => void): Text {
   const isEditing = createMutable(false);
   const isEditable = createMutable(true);
+  const locked = createMutable<TextLock | null>(null);
   return {
     value: createMutable(raw.value),
     transform: createTransformState(raw.transform, null, true, {
       onActionFinished: onTransformFinished,
       onDoubleClick: () => {
-        if (isEditable.get()) isEditing.setNeq(true);
+        if (!isEditable.get()) return;
+        const lock = locked.get();
+        if (lock === null || lock.canStyle()) isEditing.setNeq(true);
+        else notice(lock.notice);
       },
     }),
     hidden: createMutable(raw.hidden),
@@ -49,6 +63,7 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
     measurerRef: createMutable<WysiwygOutputRendererHandle | null>(null),
     isEditing,
     isEditable,
+    locked,
     canDelete: createMutable(true),
     highlight: createMutable(false),
   };

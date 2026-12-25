@@ -16,7 +16,7 @@ it.each([{ jigId: NIL }, { resourceId: NIL }, { playlistId: NIL }, { courseId: N
   init(assetId);
   const { data, skipLoadJig, skipPlay } = settings();
   expect([skipLoadJig, skipPlay]).toEqual([true, true]);
-  expect(data?.content).toMatchObject({ mode: "SettingTable", theme: "Chalkboard", play_settings: { hint: "Highlight", time_limit: null } });
+  expect(data?.content).toMatchObject({ mode: "SettingTable", theme: "Chalkboard", play_settings: { hint: "None", time_limit: null } });
   expect(data?.content?.items.map(({ kind }) => (kind === "Static" ? kind : "Interactive"))).toEqual(["Static", "Interactive"]);
   expect(data?.content?.target_areas).toHaveLength(3);
   expect(data?.content).not.toHaveProperty("item_targets");

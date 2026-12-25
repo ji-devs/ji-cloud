@@ -35,6 +35,15 @@ export interface BaseRawRenderOptions {
    * signals. Window listeners of the Rust mixin are onWindowCapture calls in the caller's component.
    */
   readonly mixin?: StickerMixin | undefined;
+  /** Whether the sticker lies over the others, read reactively. */
+  readonly raised?: (() => boolean) | undefined;
+  /** Its picture cannot be loaded, so the sticker never gets a size. */
+  readonly onLoadFailed?: (() => void) | undefined;
+}
+
+/** The z-index of the positioned element of a sticker. */
+export function stickerLevel(options: BaseRawRenderOptions | undefined): number | undefined {
+  return options?.raised?.() === true ? 1 : undefined;
 }
 
 /** The transform to draw, reactive: the override's, else the sticker's own. */

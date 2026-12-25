@@ -7,12 +7,15 @@ import { Show, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
 import { routedEffect } from "../../../../../../lib/routed";
 import { resizeInfo } from "../../../../../../lib/stage";
-import { px } from "../../../../../systems/traces/svg/state";
+import { px, type ShapeStyle } from "../../../../../systems/traces/svg/state";
 import { HINT_TIME_MS } from "../../../config";
 import styles from "../../styles.module.css";
-import { HIDDEN_STYLE, HINT_STYLE, HotspotView } from "../common/hotspot/hotspot";
+import { FOUND_STYLE, HIDDEN_STYLE, HINT_STYLE, HotspotView } from "../common/hotspot/hotspot";
 import { clickCorrect, clickGround } from "./actions";
-import type { AskQuestions } from "./state";
+import type { AskQuestions, QuestionItem } from "./state";
+
+/** The place that the hint shows can be clicked. */
+const SHOWN_HINT_STYLE: ShapeStyle = { ...HINT_STYLE, interactive: true };
 
 export function AskQuestionsView(props: { /** Read once. */ readonly state: AskQuestions }): JSX.Element {
   const state = untrack(() => props.state);
@@ -24,8 +27,10 @@ export function AskQuestionsView(props: { /** Read once. */ readonly state: AskQ
       return () => clearTimeout(timer);
     },
   );
-  // A new object at any change: the area is made anew each time.
-  const shown = () => ({ info: resizeInfo(), phase: state.phase.signal(), item: state.item.signal() });
+  const styleNow = (): ShapeStyle => ({ Play: HIDDEN_STYLE, Hint: SHOWN_HINT_STYLE, WaitingNext: FOUND_STYLE })[state.phase.signal()];
+  const select = (item: QuestionItem): void => {
+    if (state.phase.get() !== "WaitingNext") clickCorrect(state, item);
+  };
   return (
     <svg class={styles["fullStage"]} data-testid="legacy.askQuestions">
       <rect
@@ -34,16 +39,8 @@ export function AskQuestionsView(props: { /** Read once. */ readonly state: AskQ
         height={px(resizeInfo().height)}
         class={styles["transparentClick"]}
       />
-      <Show when={shown()} keyed>
-        {({ info, phase, item }) => (
-          // Legacy behavior: entry/module/legacy/play/src/base/activities/ask_questions/dom.rs:95-102 (PB-Q-legacy-07): the area never gets the look of a found answer.
-          <HotspotView
-            hotspot={item.hotspot}
-            info={info}
-            shapeStyle={phase === "Play" ? HIDDEN_STYLE : HINT_STYLE}
-            onSelect={phase === "Play" ? () => clickCorrect(state, item) : undefined}
-          />
-        )}
+      <Show when={state.item.signal()} keyed>
+        {(item) => <HotspotView hotspot={item.hotspot} info={resizeInfo()} shapeStyle={styleNow()} onSelect={() => select(item)} />}
       </Show>
     </svg>
   );

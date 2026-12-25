@@ -25,17 +25,16 @@ it("saves the items as they are, with their audio, on every change of the sticke
   expect(last()?.items.map(({ kind }) => kind)).toEqual([{ Interactive: { audio: AUDIO, target_transform: null } }, "Static"]);
 });
 
-it("gives a duplicate the audio of its source, and one audio to both until the module is opened again", () => {
+it("gives a duplicate the audio of its source, which each of them can change", () => {
   const { base, last } = createTestBase({ items: [item("a", "Interactive")] });
   duplicate(base.stickers, 0);
   setDragItemAudio(base, 1, AUDIO);
-  // The save changes one item; the stage already has it on both.
   expect(last()?.items.map(({ kind }) => kind)).toEqual([
     { Interactive: { audio: null, target_transform: null } },
     { Interactive: { audio: AUDIO, target_transform: null } },
   ]);
   addText(base.stickers, "{}");
-  expect(last()?.items[0]?.kind).toEqual({ Interactive: { audio: AUDIO, target_transform: null } });
+  expect(last()?.items[0]?.kind).toEqual({ Interactive: { audio: null, target_transform: null } });
 });
 
 it("deletes the targets of a sticker with it", () => {

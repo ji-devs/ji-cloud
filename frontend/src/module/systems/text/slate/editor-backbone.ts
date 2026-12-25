@@ -37,6 +37,17 @@ export class EditorBackbone {
     ["i", () => this.toggleMark("italic")],
   ]);
 
+  /** From now on the letters stay as they are; `onRefused` hears of each try to change them. */
+  lockLetters(onRefused: () => void): void {
+    const { editor } = this;
+    const refused = { insertText: onRefused, insertBreak: onRefused, insertSoftBreak: onRefused, insertData: onRefused, insertFragment: onRefused };
+    Object.assign(editor, refused, { deleteBackward: onRefused, deleteForward: onRefused, deleteFragment: onRefused });
+  }
+
+  selectAll(): void {
+    Transforms.select(this.editor, []);
+  }
+
   toggleMark(key: "underline" | "italic"): void {
     this.setLeaves({ [key]: this.getSelectedLeaf()?.[key] ? undefined : true });
   }

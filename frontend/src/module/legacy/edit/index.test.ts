@@ -4,12 +4,9 @@ import { startLegacyEdit } from "./index";
 
 vi.mock("../../../lib/init");
 
-it("only does the start that every bundle has, and leaves the page blank", async () => {
+it("says that the activity can't be edited", async () => {
   document.body.innerHTML = '<div id="root"></div>';
-  const request = vi.fn();
-  vi.stubGlobal("fetch", request);
   await startLegacyEdit();
   expect(init).toHaveBeenCalledExactlyOnceWith();
-  expect(request).not.toHaveBeenCalled();
-  expect(document.getElementById("root")?.childNodes).toHaveLength(0);
+  expect(document.querySelector("[data-testid='legacy.noEditor'] h1")?.textContent).toBe("This activity can't be edited");
 });

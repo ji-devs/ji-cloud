@@ -102,18 +102,33 @@ it("has a player for the audio of an item, when it has one", () => {
   expect(document.querySelectorAll('[data-testid="dragDrop.itemAudio"]')).toHaveLength(1);
 });
 
-it("moves the sticker itself with any pointer in Select, and saves it at the end", () => {
+it("moves the sticker itself with the primary pointer in Select, and saves it at the end", () => {
   const { base, show, saves } = open();
   show({ kind: "Select", state: createMainSelect(base) });
   pointer("pointerdown", 0, 0, clickArea(), false);
+  expect(base.dragItemSelectedIndex.get()).toBeNull();
+  pointer("pointerdown", 0, 0, clickArea());
   expect(base.dragItemSelectedIndex.get()).toBe(0);
-  for (const x of [50, 100, 150]) pointer("pointermove", x, 0, window, false);
+  pointer("pointermove", 400, 0, window, false);
+  for (const x of [50, 100, 150]) pointer("pointermove", x, 0);
   expect(saves).toHaveLength(0);
-  pointer("pointerup", 150, 0, window, false);
+  pointer("pointerup", 150, 0);
   expect(saves).toHaveLength(1);
   const { sticker } = at(saves, 0).items[0] ?? {};
-  expect(sticker !== undefined && "Text" in sticker && sticker.Text.transform.translation[0]).toBeGreaterThan(0);
+  expect(sticker !== undefined && "Text" in sticker && sticker.Text.transform.translation[0]).toBeCloseTo(0.15);
   expect(at(saves, 0).item_targets).toEqual([target(0, 0)]);
+});
+
+it("a click makes an item one that can be dragged in the Select tab only", () => {
+  const { base, show } = open();
+  show({ kind: "Select", state: createMainSelect(base) });
+  base.choosesItems.set(false);
+  flush();
+  at(stickers(), 1).click();
+  expect(base.stickers.list.get()[1]?.kind.get()).toBe("Static");
+  base.choosesItems.set(true);
+  at(stickers(), 1).click();
+  expect(base.stickers.list.get()[1]?.kind.get()).not.toBe("Static");
 });
 
 it("saves nothing for a press on an item that can be dragged already", () => {
@@ -124,18 +139,18 @@ it("saves nothing for a press on an item that can be dragged already", () => {
   expect(saves).toEqual([]);
 });
 
-it("draws every item faintly and again in Place, then the copies that are placed", () => {
+it("draws every item in Place, a faint copy of one that is dragged away, then the copies that are placed", () => {
   const { base, show } = open();
   show({ kind: "Drag", state: createMainDrag(base) }, "Show");
-  expect(stickers(get('[data-testid="dragDrop.ghosts"]', HTMLElement))).toHaveLength(2);
-  expect(stickers().map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["a", ""], ["b", ""], ["a", "pointer"], ["b", ""], ["a", "pointer"]]);
-  expect(at(stickers(), 4).dataset["at"]).toBe("0.4 0.3");
+  expect(stickers(get('[data-testid="dragDrop.ghosts"]', HTMLElement)).map(({ style }) => style.visibility)).toEqual(["hidden"]);
+  expect(stickers().map(({ textContent, style }) => [textContent, style.cursor])).toEqual([["a", ""], ["a", "pointer"], ["b", ""], ["a", "pointer"]]);
+  expect(at(stickers(), 3).dataset["at"]).toBe("0.4 0.3");
 });
 
 it("places an item with the primary pointer, and saves the target when it is let go", () => {
   const { base, show, saves } = open({ ...CONTENT, item_targets: [] });
   show({ kind: "Drag", state: createMainDrag(base) }, "Show");
-  const origin = at(stickers(), 2);
+  const [ghost, origin] = [at(stickers(), 0), at(stickers(), 1)];
   measure(origin);
   vi.mocked(getHitIndex).mockReturnValue(0);
   pointer("pointerdown", 0, 0, origin, false);
@@ -143,22 +158,22 @@ it("places an item with the primary pointer, and saves the target when it is let
   expect(origin.dataset["at"]).toBe("0 0");
   pointer("pointerdown", 0, 0, origin);
   pointer("pointermove", 100, 0);
-  expect(origin.dataset["at"]).toBe("0.1 0");
+  expect([origin.dataset["at"], ghost.style.visibility]).toEqual(["0.1 0", "visible"]);
   pointer("pointerup", 100, 0);
   expect(saves.map(({ item_targets }) => item_targets?.length)).toEqual([1]);
   expect(origin.dataset["at"]).toBe("0 0");
-  expect(stickers()).toHaveLength(5);
+  expect(stickers()).toHaveLength(4);
   // The copy, off the area again.
-  const copy = at(stickers(), 4);
+  const copy = at(stickers(), 3);
   measure(copy);
   vi.mocked(getHitIndex).mockReturnValue(undefined);
   pointer("pointerdown", 0, 0, copy);
   pointer("pointerup", 0, 0);
-  expect([stickers().length, saves.length]).toEqual([5, 1]);
+  expect([stickers().length, saves.length]).toEqual([4, 1]);
   pointer("pointerdown", 0, 0, copy);
   pointer("pointermove", 200, 0);
   pointer("pointercancel", 200, 0);
-  expect(stickers()).toHaveLength(4);
+  expect(stickers()).toHaveLength(3);
   expect(at(saves, 1)).not.toHaveProperty("item_targets");
 });
 

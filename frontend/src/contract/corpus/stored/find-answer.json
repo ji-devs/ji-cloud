@@ -772,9 +772,9 @@
     },
     {
       "name": "find-answer-before-question-field",
-      "expect": "rejected",
+      "expect": "served",
       "since": "60e96b83d 2022-06-03 .. 7a66b8e6c 2022-06-08",
-      "source": "shared/rust/src/domain/module/body/find_answer.rs Content.question_field (required, no serde default)",
+      "source": "shared/rust/src/domain/module/body/find_answer.rs Content.question_field (#[serde(default)])",
       "shape": "content without question_field",
       "stored": {
         "content": {

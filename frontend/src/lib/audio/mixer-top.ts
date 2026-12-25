@@ -99,8 +99,7 @@ export class AudioMixerTop {
       if (element.ended) this.runEndedCallback((entry) => entry.element === element);
     });
     element.addEventListener("error", () => {
-      // Legacy behavior: a sound that cannot load ends nothing unless it was started with playUntilEnded
-      // (frontend/apps/crates/components/src/audio/mixer/mixer.rs:132-164, PB-Q-legacy-04).
+      // A sound that cannot load ends nothing unless that was asked for (settleOnError).
       if (element.error !== null) this.runEndedCallback((entry) => entry.element === element && entry.settleOnError);
     });
     return element;

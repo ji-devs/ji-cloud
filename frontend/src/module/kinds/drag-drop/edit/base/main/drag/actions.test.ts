@@ -77,11 +77,14 @@ it("does not place an item twice on an area, and saves all the same", () => {
   expect(placed(state)).toEqual([[0, 0], [0, 1]]);
 });
 
-it("moves a placed copy to another area without centring it", () => {
+it("moves a placed copy to the middle of another area, unless there is an item already", () => {
   const { state, last } = open({ item_targets: [target(0, 0, 0.3, 0.3)] });
   drop(state, at(state.placedItems.get(), 0), 2);
   expect(last()?.item_targets).toEqual([expect.objectContaining({ sticker_idx: 0, trace_idx: 2 })]);
-  expect(last()?.item_targets?.[0]?.transform.translation[0]).toBeCloseTo(0.4);
+  expect(last()?.item_targets?.[0]?.transform.translation[0]).toBeCloseTo(-0.2);
+  drop(state, at(state.items, 1), 1);
+  drop(state, at(state.placedItems.get(), 1), 2);
+  expect(last()?.item_targets?.[1]?.transform.translation[0]).toBeCloseTo(-0.1);
 });
 
 it("removes a placed copy that comes to an area with the same item, or to none", () => {

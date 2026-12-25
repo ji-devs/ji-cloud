@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flush } from "solid-js";
 import { mount, unmountAll } from "../../../../../../../ui/overlay/testing";
-import { stickers } from "../../../../testing";
+import { pointer, stickers } from "../../../../testing";
 import { DragDropView } from "../../base";
 import type { Base } from "../../state";
 import { game, item } from "../../testing";
@@ -30,7 +30,7 @@ const wait = (ms: number): void => {
   flush();
 };
 
-it("highlights the areas for half a second once the play has started, and not before", () => {
+it("highlights the areas for a moment once the play has started, and not before", () => {
   const base = open("Highlight");
   wait(5000);
   expect([layers(), isDraggable()]).toEqual([0, false]);
@@ -38,7 +38,7 @@ it("highlights the areas for half a second once the play has started, and not be
   base.playPhase.set("Playing");
   flush();
   expect(layers()).toBe(1);
-  wait(499);
+  wait(1499);
   expect(isDraggable()).toBe(false);
   wait(1);
   expect(isDraggable()).toBe(true);
@@ -48,11 +48,21 @@ it("ends the highlight in time when the play stops before that", () => {
   const base = open("Highlight");
   base.playPhase.set("Playing");
   flush();
-  wait(300);
+  wait(1000);
   base.playPhase.set({ Ending: null });
   flush();
   expect(layers()).toBe(0);
-  wait(200);
+  wait(500);
+  expect(isDraggable()).toBe(true);
+});
+
+it("ends the highlight at a press, but not at one before the play", () => {
+  const base = open("Highlight");
+  pointer("pointerdown", 0, 0);
+  expect(isDraggable()).toBe(false);
+  base.playPhase.set("Playing");
+  flush();
+  pointer("pointerdown", 0, 0);
   expect(isDraggable()).toBe(true);
 });
 

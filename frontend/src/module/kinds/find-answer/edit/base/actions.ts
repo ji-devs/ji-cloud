@@ -38,27 +38,42 @@ export function moveQuestionTo({ questions, history, currentQuestion }: Base, fr
   currentQuestion.setNeq(null);
 }
 
+const STR_LOCKED = "Your questions will show here. Style this box in step 2, and write the questions in step 3.";
+
+/** The text sticker that shows the questions is outlined, stays, and is only styled: what is written in it is never shown. */
+export function markQuestionSticker({ step }: Pick<Base, "step">, text: TextSticker, isQuestion: boolean): void {
+  text.canDelete.setNeq(!isQuestion);
+  text.highlight.setNeq(isQuestion);
+  text.locked.set(isQuestion ? { notice: STR_LOCKED, canStyle: () => step.get() === "Two" } : null);
+}
+
+/** Shows the sticker's own text again. */
+export function showOwnText({ questionField, questionStickerText, stickers }: Base): void {
+  const field = questionField.get();
+  const own = questionStickerText.get();
+  if (!("Text" in field) || own === null) return;
+  const text = unwrapJi(getAsText(stickers, field.Text));
+  if (own.sticker === text) showStickerText(text, own.value);
+}
+
 /** Writes over the text the sticker shows, not over the one it has (PB-Q-find-answer-11). */
 export function showStickerText(text: TextSticker, value: string): void {
   unwrapJi(text.rendererRef.get()).setTextValue(value);
   unwrapJi(text.measurerRef.get()).setTextValue(value);
 }
 
-/**
- * Legacy behavior: edit/src/base/actions.rs:134-172 (PB-Q-find-answer-16): the open question's number stays, so the question that
- * takes the place of a deleted open one is open.
- */
+/** The open question stays open, unless it is the deleted one. */
 export function deleteQuestion(base: Base, index: number): void {
-  const { questions, questionField, questionStickerText, stickers, history } = base;
+  const { questions, questionField, stickers, history, currentQuestion } = base;
   at(questions.get(), index);
+  const open = currentQuestion.get();
   questions.update((list) => list.filter((_, place) => place !== index));
   const field = questionField.get();
-  if (questions.get().length === 0 && "Text" in field) {
-    const text = unwrapJi(getAsText(stickers, field.Text));
-    text.canDelete.setNeq(true);
-    const ownText = questionStickerText.get();
-    if (ownText !== null) showStickerText(text, ownText);
-  }
+  if (open === index) {
+    currentQuestion.set(null);
+    showOwnText(base);
+  } else if (open !== null && open > index) currentQuestion.set(open - 1);
+  if (questions.get().length === 0 && "Text" in field) markQuestionSticker(base, unwrapJi(getAsText(stickers, field.Text)), false);
   modifyContent(history, (content) => {
     content.questions.splice(index, 1);
     content.question_field = questionField.get();

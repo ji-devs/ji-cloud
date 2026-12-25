@@ -55,7 +55,7 @@ export function tryEndDrag(state: MainDrag, item: DragItem, at: number, size: Pa
     // An item is on an area only once: the copy that came second goes, the one that is there stays.
     if (item.isPlacedItem) removePlaced(state, at);
   } else if (item.isPlacedItem) {
-    // Legacy behavior: drag/actions.rs:127-134 (PB-Q-drag-drop-16): a placed item is not centred on its new area.
+    getTargetTransform(item).set(snapToTrace(state, hit, transform));
     item.traceIdx.setNeq(hit);
     rememberPlace(state, item, at, hit);
   } else {
@@ -83,11 +83,7 @@ function isStickerInTrace(state: MainDrag, item: DragItem, at: number, trace: nu
   });
 }
 
-/**
- * The first item of an area goes to its middle.
- * Legacy behavior: drag/actions.rs:99-124 (PB-Q-drag-drop-16): the middle of the area as it was drawn, before it was scaled
- * or turned.
- */
+/** The first item of an area goes to its middle; the others stay where they are dropped, to lie next to it. */
 function snapToTrace(state: MainDrag, traceIdx: number, transform: Transform): Transform {
   const trace = getTrace(state.base.traces, traceIdx);
   if (trace === undefined || state.placedItems.get().some((placed) => placed.traceIdx.get() === traceIdx)) return transform;

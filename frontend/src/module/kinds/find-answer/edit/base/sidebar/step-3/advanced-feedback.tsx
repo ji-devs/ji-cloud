@@ -47,8 +47,7 @@ export function AdvancedFeedback(props: { readonly state: Step3State }): JSX.Ele
   const state = untrack(() => props.state);
   const { base } = state.sidebar;
   const currentTab = createMutable<AnswerKind>("correct");
-  // Legacy behavior: step_3/dom.rs:268-280,341-343 (PB-Q-find-answer-29): each click on a tab, also on the open one, starts
-  // again with all the answers.
+  const selection = createMutable<Selection>("All");
   const shown = routedMemo(() => ({ tab: currentTab.signal(), open: unwrapJi(openQuestion(base)) }));
   // The Answer tab of the question is under it, where the areas that are drawn are correct ones; it is gone too when the step
   // is left, and then nothing is traced.
@@ -84,7 +83,7 @@ export function AdvancedFeedback(props: { readonly state: Step3State }): JSX.Ele
             <ModuleSidebarBody host={{ "data-slot": "body" }}>
               <div class={styles["body"]}>
                 <Show when={emitted(shown)} keyed>
-                  {({ tab, open }) => <Feedback state={state} tab={tab} open={open} />}
+                  {({ tab, open }) => <Feedback state={state} tab={tab} open={open} selection={selection} />}
                 </Show>
               </div>
             </ModuleSidebarBody>
@@ -100,13 +99,13 @@ interface FeedbackProps {
   readonly state: Step3State;
   readonly tab: AnswerKind;
   readonly open: OpenQuestion;
+  readonly selection: Mutable<Selection>;
 }
 
 function Feedback(props: FeedbackProps): JSX.Element {
-  const { state, tab, open } = untrack(() => ({ ...props }));
+  const { state, tab, open, selection } = untrack(() => ({ ...props }));
   const { base, tabKind } = state.sidebar;
   const answers = ANSWERS[tab];
-  const selection = createMutable<Selection>("All");
   tabKind.setNeq(tab);
   const phase = createTracePhase(base, answers.traceKind);
   base.phase.set(phase);

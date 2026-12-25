@@ -24,6 +24,8 @@ export interface PlayState {
   readonly selectedSet: Mutable<ReadonlySet<number>>;
   /** All answers are found: a tap does nothing more. */
   readonly ended: Mutable<boolean>;
+  /** The question was over once: what still ends after that does not go on again. */
+  isLeft: boolean;
   /** Wrong tries since the last answer or highlight. */
   readonly incorrectChoiceCount: Mutable<number>;
   readonly showHint: Mutable<boolean>;
@@ -41,6 +43,7 @@ export function createPlayState(game: Game, question: FindAnswerQuestion): PlayS
     traces: question.traces.map((inner) => ({ phase: createMutable<PlayPhase>({ kind: "Waiting" }), inner })),
     selectedSet: createMutable<ReadonlySet<number>>(new Set()),
     ended: createMutable(false),
+    isLeft: false,
     incorrectChoiceCount: createMutable(0),
     showHint: createMutable(false),
     selectionAudio: createMutable<Audio | null>(null),

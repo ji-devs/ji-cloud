@@ -51,6 +51,8 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly playSettings: PlaySettings;
   /** The item that the Audio tab is about. */
   readonly dragItemSelectedIndex: Mutable<number | null>;
+  /** The Select tab is open: a click makes an item one that can be dragged. */
+  readonly choosesItems: Mutable<boolean>;
 }
 
 export interface StickerTarget {
@@ -112,9 +114,10 @@ export function getInteractiveUnchecked(item: Item): Interactive {
 const ITEM_AS_STICKER: AsSticker<Item> = {
   sticker: (item) => item.sticker,
   newFromSticker: (sticker) => ({ sticker, kind: createMutable<ItemKind>("Static") }),
-  // Legacy behavior: edit/src/base/state.rs:138-143 (PB-C3-drag-drop-duplicate-audio): the duplicate of an item that can be
-  // dragged shares its audio, until the page is loaded again.
-  duplicateWithSticker: (item, sticker) => ({ sticker, kind: createMutable(item.kind.get()) }),
+  duplicateWithSticker: (item, sticker) => {
+    const { kind } = itemToRaw(item);
+    return { sticker, kind: createMutable<ItemKind>(isInteractive(kind) ? createInteractive(kind.Interactive) : "Static") };
+  },
 };
 
 // ---------- the base ----------
@@ -191,6 +194,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     textEditor,
     playSettings: createPlaySettings(content.play_settings),
     dragItemSelectedIndex: createMutable<number | null>(null),
+    choosesItems: createMutable(true),
 
     allowedStepChange: () => true,
     canContinueNext: () => true,

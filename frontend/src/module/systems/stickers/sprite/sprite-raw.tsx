@@ -12,7 +12,7 @@ import { denormalizeMatrixString } from "../../../../lib/math/transform";
 import { createMutable } from "../../../../lib/mutable";
 import { routedOnCleanup } from "../../../../lib/routed";
 import { resizeInfo, type Pair } from "../../../../lib/stage";
-import { effectiveTransform, type BaseRawRenderOptions } from "../render-options";
+import { effectiveTransform, stickerLevel, type BaseRawRenderOptions } from "../render-options";
 import { StickerAnimation } from "../sticker-animation";
 import { StickerHidden } from "../sticker-hidden";
 import { loadAndRender } from "./actions";
@@ -33,7 +33,7 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
     isRemoved = true;
   });
   const show = async (): Promise<void> => {
-    const rendered = await loadAndRender(sprite.image, sprite.effects);
+    const rendered = await loadAndRender(sprite.image, sprite.effects, opts?.onLoadFailed);
     if (isRemoved) return;
     size.set(rendered.size);
     src.set(rendered.src);
@@ -53,6 +53,7 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
         transform: denormalizeMatrixString(effectiveTransform(sprite.transform, opts), resizeInfo()),
         display: "block",
         position: "absolute",
+        "z-index": stickerLevel(opts),
         ...opts?.mixin?.style,
       }}
     >

@@ -20,6 +20,7 @@ export function TextEditorWysiwyg(props: TextEditorWysiwygProps): JSX.Element {
     <SlateEditor
       themeId={editor.themeId()}
       elementDefault={DEFAULT_ELEMENT}
+      lockedNotice={editor.lockedNotice.current}
       onMount={(handle) => setWysiwygRef(editor, handle)}
       onUnmount={() => clearWysiwygRef(editor)}
       onControlsChange={(report) => editor.controls.set(decodeControls(report))}

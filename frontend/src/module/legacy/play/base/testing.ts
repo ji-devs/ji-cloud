@@ -9,7 +9,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { legacyCdnUrl } from "../../../../lib/path";
 import type { ModulePlayPhase } from "../../../shell/play/entry/state";
 import { MODULE, STABLE } from "../../../shell/play/testing";
-import { createBaseWith, type Base, type BaseArgs } from "./state";
+import { createBaseWith, markShown, type Base, type BaseArgs } from "./state";
 
 /** The media folder of the slide that argsWith names. */
 export const MEDIA = legacyCdnUrl("game/media/slides/s-1");
@@ -49,10 +49,24 @@ export function baseWith(slide: Slide, makeWorker: () => Worker = () => { throw 
   return createBaseWith(argsWith(), slide, makeWorker);
 }
 
+/** Every picture is here at once; gives the addresses that were asked for. */
+export function stubPictures(): string[] {
+  const asked: string[] = [];
+  vi.stubGlobal("Image", class {
+    onload: (() => void) | undefined;
+    set src(url: string) {
+      asked.push(url.replace(/^.*\//, ""));
+      queueMicrotask(() => this.onload?.());
+    }
+  });
+  return asked;
+}
+
 /** The start of the activity, as the player's start button does it; a base without one fails the test. */
-export function startPlay({ play }: Base): void {
-  if (play === undefined) throw new Error("this base has nothing to start");
-  play();
+export function startPlay(base: Base): void {
+  if (base.play === undefined) throw new Error("this base has nothing to start");
+  if (!base.isShown) markShown(base);
+  base.play();
 }
 
 export interface Sound {

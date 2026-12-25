@@ -3,7 +3,6 @@
 // Owns: entry/module/legacy/play/src/base/design/sticker/animation/state.rs. How it works: the worker gives the size and
 // the frames' places; the canvas appears; each frame is asked for with the pixels of the canvas so far, comes back with
 // the new frame in them, is drawn, and is kept, so that later rounds do not ask. A GIF that waits for a tap decodes too.
-// Legacy behavior: entry/module/legacy/play/src/base/design/sticker/animation/actions.rs:294-335 (PB-Q-legacy-23): the round of frames never stops, also while nothing plays.
 // Consumers: animation.tsx, actions.ts. Cases: animation.test.tsx.
 import {
   gifWorkerReceivers,
@@ -18,7 +17,7 @@ import { unwrapJi } from "../../../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../../../lib/mutable";
 import type { Pair } from "../../../../../../../lib/stage";
 import { designMediaUrl, type Base } from "../../../state";
-import { paint } from "./actions";
+import { paint, resume } from "./actions";
 
 export interface AnimationPlayer {
   readonly base: Base;
@@ -41,6 +40,8 @@ export interface AnimationPlayer {
   lastPaintData: ImageData | undefined;
   frameInfos: readonly FrameInfo[];
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** No frame is asked for or waited for. */
+  isPaused: boolean;
 }
 
 export interface Controller {
@@ -48,7 +49,6 @@ export interface Controller {
   readonly animation: Animation;
   readonly hidden: Mutable<boolean>;
   hasToggledOnce: boolean;
-  hasFinishedOnce: boolean;
   frameIndex: number;
   /** Whether new frames show. False again after a round of a GIF that plays once. */
   isPlaying: boolean;
@@ -63,7 +63,6 @@ function createController(raw: LegacyDesignSticker, animation: Animation): Contr
     animation,
     hidden: createMutable(raw.hide),
     hasToggledOnce: false,
-    hasFinishedOnce: false,
     frameIndex: 0,
     isPlaying: false,
     hideToggle: raw.hide_toggle,
@@ -101,6 +100,7 @@ export function createAnimationPlayer(base: Base, raw: LegacyDesignSticker, anim
     lastPaintData: undefined,
     frameInfos: [],
     timer: undefined,
+    isPaused: false,
   };
   const { worker, workerId, controller } = player;
 
@@ -108,8 +108,8 @@ export function createAnimationPlayer(base: Base, raw: LegacyDesignSticker, anim
     const response = frameResponse(data);
     if (response !== undefined) {
       if (response.id !== workerId) return;
-      paint(player, response.pixels, true);
       player.frames.push(response.pixels);
+      paint(player, response.pixels, true);
       return;
     }
     const { schema, version } = gifWorkerReceivers["gif-worker-main"];
@@ -118,7 +118,6 @@ export function createAnimationPlayer(base: Base, raw: LegacyDesignSticker, anim
     const [id, width, height, frameInfos] = message.value.data.data;
     if (id !== workerId) return;
     player.frameInfos = frameInfos;
-    // Legacy behavior: entry/module/legacy/play/src/base/design/sticker/animation/state.rs:187-188 (PB-Q-legacy-02): the saved size counts for nothing.
     player.size.set([width, height]);
   });
   const load: GifWorkerEvent = { data: { kind: "load", data: [workerId, designMediaUrl(base, raw.filename)] } };
@@ -128,6 +127,7 @@ export function createAnimationPlayer(base: Base, raw: LegacyDesignSticker, anim
     if (raw.hide || animation.tap) return;
     controller.frameIndex = 0;
     controller.isPlaying = true;
+    resume(player);
   });
   return player;
 }

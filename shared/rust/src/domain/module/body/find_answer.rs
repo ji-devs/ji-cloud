@@ -136,9 +136,11 @@ pub struct Content {
     pub questions: Vec<Question>,
 
     /// Sticker index of the related question sticker
+    #[serde(default)]
     pub question_field: QuestionField,
 
     /// play settings
+    #[serde(default)]
     pub play_settings: PlaySettings,
 }
 

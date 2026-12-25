@@ -12,6 +12,7 @@ import {
   type FindAnswerPlaySettings,
   type FindAnswerQuestion,
   type FindAnswerStep,
+  type GroupsDesignSticker,
   type QuestionField,
   type Text,
   type Transform,
@@ -47,6 +48,13 @@ export function defaultFindAnswerPlaySettings(): FindAnswerPlaySettings {
 /** QuestionField::is_dynamic */
 export function isDynamicQuestionField(field: QuestionField): field is { Dynamic: Transform | null } {
   return "Dynamic" in field;
+}
+
+/** The question's place; broken data can name a sticker that is no text, and the banner shows the question then. */
+export function textFieldOf(field: QuestionField, stickers: readonly GroupsDesignSticker[]): QuestionField {
+  if (!("Text" in field)) return field;
+  const sticker = stickers[field.Text];
+  return sticker !== undefined && "Text" in sticker ? field : { Dynamic: null };
 }
 
 /** Question::is_valid: it has an answer area. */

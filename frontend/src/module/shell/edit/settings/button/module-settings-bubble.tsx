@@ -5,6 +5,7 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { onWindow } from "../../../../../lib/listen";
+import { routedOnSettled } from "../../../../../lib/routed";
 import { hostAttrs, type HostProps } from "../../../../../ui/host";
 import styles from "./module-settings-bubble.module.css";
 
@@ -30,6 +31,19 @@ const OUTLINES = [
   `M ${BOX_WIDTH},${SIDE} ${RIGHT},${SIDE} z`,
 ];
 
+/** px the box keeps from the edges of what cuts it off. */
+const EDGE = 4;
+
+/** Moves the box, not its arrow, so far that the sidebar does not cut it off. */
+function keepInside(box: HTMLElement): void {
+  let clip = box.parentElement;
+  while (clip !== null && getComputedStyle(clip).overflowX === "visible") clip = clip.parentElement;
+  if (clip === null) return;
+  const [inner, outer] = [box.getBoundingClientRect(), clip.getBoundingClientRect()];
+  const shift = Math.max(outer.left + EDGE - inner.left, Math.min(0, outer.right - EDGE - inner.right));
+  if (shift !== 0) box.style.transform = `translateX(${shift}px)`;
+}
+
 export interface ModuleSettingsBubbleProps {
   readonly children?: JSX.Element;
   readonly onClose?: (() => void) | undefined;
@@ -40,6 +54,8 @@ export function ModuleSettingsBubble(props: ModuleSettingsBubbleProps): JSX.Elem
   onWindow("keyup", (event) => {
     if (event.key.toLowerCase() === "enter") props.onClose?.();
   });
+  let box!: HTMLDivElement;
+  routedOnSettled(() => keepInside(box));
   const root = hostAttrs("ModuleSettingsBubble", styles["host"], () => props.host);
   return (
     <span {...root} data-testid="moduleEditor.settingsBubble">
@@ -53,7 +69,7 @@ export function ModuleSettingsBubble(props: ModuleSettingsBubbleProps): JSX.Elem
           </svg>
         )}
       </For>
-      <div class={styles["rect"]}>{props.children}</div>
+      <div ref={box} class={styles["rect"]}>{props.children}</div>
     </span>
   );
 }
