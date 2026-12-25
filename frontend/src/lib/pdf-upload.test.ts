@@ -31,7 +31,7 @@ it("reports any other failure as such; 401 leads to the page for visitors and th
   const after = vi.fn();
   void uploadPdf(FILE, null, client).then(after, after);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(vi.mocked(redirect).mock.calls).toEqual([[{ User: "NoAuth" }]]);
+  expect(vi.mocked(redirect).mock.calls).toEqual([[{ User: "NoAuth" }, undefined]]);
   expect(after).not.toHaveBeenCalled();
   expect(alert).not.toHaveBeenCalled();
 });

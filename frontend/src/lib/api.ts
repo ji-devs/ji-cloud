@@ -7,7 +7,7 @@ import { createClient, type Answer, type Client, type ClientEnv, type EndpointKe
 import { expectOkJi, panic, rethrowIfCrash, unwrapOkJi } from "./crash";
 import { apiUrl, envVar, INJECTED_ENV, REMOTE_TARGET } from "./env";
 import { getJigPass } from "./jig-pass";
-import { NO_AUTH_ROUTE, redirect } from "./routes";
+import { redirectToNoAuth } from "./return-page";
 import { loadCsrfToken } from "./storage";
 
 export function createApiEnv(navigate: (href: string) => void = (href) => window.location.assign(href)): ClientEnv {
@@ -17,7 +17,7 @@ export function createApiEnv(navigate: (href: string) => void = (href) => window
     loadCsrf: loadCsrfToken,
     getJigPass,
     // Route::User(UserRoute::NoAuth).redirect() (frontend/apps/crates/utils/src/fetch.rs:507).
-    redirectToNoAuth: () => redirect(NO_AUTH_ROUTE, navigate),
+    redirectToNoAuth: (status) => redirectToNoAuth(status, navigate),
     unwrapOkJi,
     expectOkJi,
     panic,

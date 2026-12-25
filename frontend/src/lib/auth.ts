@@ -12,6 +12,7 @@ import { createSignal, type Accessor } from "solid-js";
 import type { Client, PlanTier, PlanType, Route, SchoolId, SubscriptionStatus, UserId, UserProfile } from "../contract/index";
 import { api } from "./api";
 import { rethrowIfCrash, unwrapJi } from "./crash";
+import { setSignedIn, takeReturnPage } from "./return-page";
 import { routeToString } from "./routes";
 import { deleteCsrfToken, saveCsrfToken } from "./storage";
 
@@ -77,6 +78,7 @@ export async function refreshUser(env: Pick<AuthEnv, "client">): Promise<void> {
 
 function writeUser(user: UserProfile | null): void {
   currentUser = user;
+  setSignedIn(user !== null);
   setUserSignal(user);
 }
 
@@ -151,14 +153,12 @@ export function withUser<T>(f: (user: UserProfile) => T): T | undefined {
 
 // ---------- session flows ----------
 
-/** Keeps the token, then goes to `?redirect=` of the current URL when that is a page of this site, else to the home page. */
+/** Keeps the token, then goes to the page the login was asked for: `?redirect=` of the current URL or the remembered one, else the home page. */
 export function completeLogin(env: Pick<AuthEnv, "location" | "assign">, csrf: string): void {
   saveCsrfToken(csrf);
   const { origin, search } = env.location();
-  const redirect = new URLSearchParams(search).get("redirect") ?? "";
-  // Only a path: text right behind the origin could otherwise make it another host.
-  const isPath = /^\/(?![/\\])/.test(redirect);
-  env.assign(isPath ? `${origin}${redirect}` : origin);
+  const page = takeReturnPage(new URLSearchParams(search).get("redirect") ?? "");
+  env.assign(`${origin}${page ?? ""}`);
 }
 
 /** navigate_to_login (utils/src/window.rs:3-18): the login page, coming back to the current path and query. */

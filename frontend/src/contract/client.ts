@@ -51,8 +51,8 @@ export interface ClientEnv {
   loadCsrf(): string | undefined;
   /** The pass a student's JIG was opened with, or undefined (lib/jig-pass). */
   getJigPass(): string | undefined;
-  /** Route::User(UserRoute::NoAuth).redirect(): a full navigation to /user/no-auth. */
-  redirectToNoAuth(): void;
+  /** Route::User(UserRoute::NoAuth).redirect(): a full navigation to /user/no-auth after a 401 or 403. */
+  redirectToNoAuth(status: number): void;
   /** The build's unwrap_ji/expect_ji on a Result (lib/crash). */
   unwrapOkJi<T, E>(result: Result<T, E>): T;
   expectOkJi<T, E>(result: Result<T, E>, message: string): T;
@@ -243,7 +243,7 @@ export function createClient(env: ClientEnv) {
   /** side_effect_status_code (fetch.rs:503-515): 401 and 403 navigate away and the caller never resumes. */
   const sideEffect = async (status: number): Promise<void> => {
     if (status === 401 || status === 403) {
-      env.redirectToNoAuth();
+      env.redirectToNoAuth(status);
       // Legacy behavior: the awaiting task is parked forever (fetch.rs:506-515, PB-Q-_shared-chrome-12).
       await new Promise<never>(() => undefined);
     }
