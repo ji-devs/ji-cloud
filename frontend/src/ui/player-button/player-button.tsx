@@ -7,6 +7,7 @@ import { createSignal, Show } from "solid-js";
 import type { Audio } from "../../contract/index";
 import { audioMixer, audioPathLib, type AudioHandle } from "../../lib/audio/index";
 import { onCapture } from "../../lib/listen";
+import { routedOnCleanup } from "../../lib/routed";
 import { ButtonIcon } from "../button-icon/button-icon";
 
 export interface AudioPlayerButtonProps {
@@ -25,8 +26,8 @@ export function AudioPlayerButton(props: AudioPlayerButtonProps): JSX.Element {
     handle = audioMixer.playOnEnded(audioPathLib(props.audio), false, stop);
     setIsPlaying(true);
   };
-  // No stop on cleanup: a removed button leaves its sound playing to the end, because in the old code the mixer's callback
-  // held the button's state, and with it the handle.
+  // Nothing else could stop the sound of a button that is gone.
+  routedOnCleanup(() => handle?.drop());
   return (
     <span>
       <Show when={isPlaying()} fallback={<ButtonIcon icon="audio" host={{ ref: onCapture("click", play) }} />}>

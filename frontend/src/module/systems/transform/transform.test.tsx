@@ -58,14 +58,14 @@ it("stands where the thing is, without its scale", () => {
   expect([style.left, style.width]).toEqual(["1052px", "200px"]);
 });
 
-it("draws the side lines as long as the box is wide", () => {
+it("draws the side lines as long as the box is high", () => {
   show();
   const lines = [...component("TransformBox").querySelectorAll("line:not([data-testid])")];
   expect(lines.map((line) => [line.getAttribute("x2"), line.getAttribute("y2")])).toEqual([
     ["100px", "1.5px"],
     ["100px", "1.5px"],
-    ["1.5px", "100px"],
-    ["1.5px", "100px"],
+    ["1.5px", "50px"],
+    ["1.5px", "50px"],
   ]);
 });
 
@@ -75,8 +75,7 @@ it("ends a drag wherever the pointer is, and ignores a second finger", () => {
   expect(component("TransformBox").dataset["istransforming"]).toBe("");
   pointer(window, "pointermove", 110, 100, false);
   pointer(window, "pointermove", 110, 100);
-  pointer(window, "pointermove", 110, 100);
-  expect(state.transform.get().translation[0]).toBeCloseTo(20 / 960, 10);
+  expect(state.transform.get().translation[0]).toBeCloseTo(10 / 960, 10);
   pointer(window, "pointerup", 110, 100, false);
   expect(onActionFinished).not.toHaveBeenCalled();
   pointer(document.body, "pointerup", 110, 100);
@@ -98,9 +97,8 @@ it("frees the sides of a corner drag while Alt is down when it starts", () => {
   const corner = get('[data-pos="br"]', Element);
   const drag = (): void => {
     pointer(corner, "pointerdown", 530, 295);
-    pointer(window, "pointermove", 534, 295);
-    pointer(window, "pointermove", 626, 295);
-    pointer(window, "pointerup", 626, 295);
+    pointer(window, "pointermove", 630, 295);
+    pointer(window, "pointerup", 630, 295);
   };
   drag();
   const [x, y] = state.transform.get().scale;
@@ -109,10 +107,9 @@ it("frees the sides of a corner drag while Alt is down when it starts", () => {
   drag();
   expect(state.transform.get().scale[0]).toBeCloseTo(3, 6);
   expect(state.transform.get().scale[1]).toBeCloseTo(1, 6);
-  // The keyup of Alt has no flag any more, so it still counts as held; a key released while it is held clears it.
-  press("keyup", "Alt");
-  expect(state.live.altPressed).toBe(true);
   press("keyup", "a", { altKey: true });
+  expect(state.live.altPressed).toBe(true);
+  press("keyup", "Alt");
   expect(state.live.altPressed).toBe(false);
 });
 

@@ -1,9 +1,7 @@
 // A sticker of a player that a click hides or shows (sticker_hidden, components/src/stickers/dom.rs:399-435).
 //
 // Consumers: sprite/sprite-raw.tsx, text/text-raw.tsx.
-// Legacy behavior: every click toggles, so a second one brings the sticker back or hides it again; a hidden sticker
-// still takes the click, because only its content lets the pointer through
-// (frontend/apps/crates/components/src/stickers/dom.rs:415, PB-Q-shared-board-505).
+// Only the first click does something: a sticker that is gone stays gone, and one that appeared stays.
 // Cases: stickers-raw.test.tsx.
 import type { JSX } from "@solidjs/web";
 import type { StickerHidden as Hidden } from "../../../contract/index";
@@ -21,12 +19,13 @@ export interface StickerHiddenProps {
 export function StickerHidden(props: StickerHiddenProps): JSX.Element {
   const { hidden } = props;
   if (hidden === null) return <AnimationsHide>{props.children}</AnimationsHide>;
-  const visible = createMutable("OnClick" in hidden);
+  const isShownFirst = "OnClick" in hidden;
+  const visible = createMutable(isShownFirst);
   return (
     <AnimationsHide
       visible={visible.signal()}
       effect={SHOW_HIDE_ANIMATION_STR["OnClick" in hidden ? hidden.OnClick : hidden.UntilClick]}
-      host={{ ref: onCapture("click", () => visible.update((shown) => !shown)) }}
+      host={{ ref: onCapture("click", () => visible.setNeq(!isShownFirst)) }}
     >
       {props.children}
     </AnimationsHide>

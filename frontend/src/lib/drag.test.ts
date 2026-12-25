@@ -29,21 +29,18 @@ describe("the start of a drag", () => {
     expect(drag.update(103, 100)).toBeUndefined();
     expect(transform(drag)).toBe("none");
     const other = new Drag(100, 100, 10, 20, false, "data");
-    expect(other.update(100, 104)).toBeUndefined();
+    expect(other.update(100, 104)).toEqual({ pos: { x: 90, y: 84 }, diff: { x: 0, y: -4 } });
     expect(transform(other)).toBe("translate(90px, 84px)");
   });
 
-  it("adds up the distance from the start on every waiting move (PB-Q-shared-board-502)", () => {
+  it("waits until the pointer is far enough from the start, and then stays under it", () => {
     const drag = new Drag(100, 100, 0, 0, false, null);
     drag.update(102, 100);
-    expect(transform(drag)).toBe("none");
-    // The pointer is still 2 px away, but 2 + 2 is over the threshold.
     drag.update(102, 100);
-    expect(transform(drag)).toBe("translate(102px, 100px)");
-    // The first active move goes from the start point, so it counts the 2 px again.
-    expect(drag.update(103, 100)).toEqual({ pos: { x: 105, y: 100 }, diff: { x: -3, y: 0 } });
-    expect(drag.update(104, 101)).toEqual({ pos: { x: 106, y: 101 }, diff: { x: -1, y: -1 } });
-    expect(transform(drag)).toBe("translate(106px, 101px)");
+    expect(transform(drag)).toBe("none");
+    expect(drag.update(104, 100)).toEqual({ pos: { x: 104, y: 100 }, diff: { x: -4, y: 0 } });
+    expect(drag.update(105, 101)).toEqual({ pos: { x: 105, y: 101 }, diff: { x: -1, y: -1 } });
+    expect(transform(drag)).toBe("translate(105px, 101px)");
   });
 
   it("immediate: active at once, at the pointer minus the anchor, in whole pixels", () => {

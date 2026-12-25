@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Transform } from "../../../contract/index";
-import { crossValue, getAxisAngle } from "../../../lib/math/vec2";
+import { crossValue, planeAngle } from "../../../lib/math/vec2";
 import { denormalizeMatrixString } from "../../../lib/math/transform";
 import { EMPTY_RESIZE_INFO, getResizeInfo, setResizeInfo } from "../../../lib/stage";
 import { at, setStage } from "../stickers/testing";
@@ -19,20 +19,18 @@ beforeEach(() => {
 afterEach(() => setResizeInfo(EMPTY_RESIZE_INFO));
 
 describe("moving", () => {
-  it("starts past 3 px, and the first active move jumps by the distance from the start", () => {
+  it("starts past 3 px, and then stays under the pointer", () => {
     const state = make();
     startTrackingAction(state, { kind: "Move" }, 100, 100);
     expect(state.isTransforming.get()).toBe(true);
     mouseMove(state, 103, 100);
     expect(state.transform.get().translation[0]).toBe(0);
-    // Waiting moves add up their whole distance: 3 + 3 passes the threshold, and this move itself does nothing.
     mouseMove(state, 103, 100);
     expect(state.transform.get().translation[0]).toBe(0);
     mouseMove(state, 104, 100);
-    // 3 px of the move that started it, and 4 px from the press.
-    expect(state.transform.get().translation[0]).toBeCloseTo(7 / 960, 10);
+    expect(state.transform.get().translation[0]).toBeCloseTo(4 / 960, 10);
     mouseMove(state, 110, 90);
-    expect(state.transform.get().translation[0]).toBeCloseTo(13 / 960, 10);
+    expect(state.transform.get().translation[0]).toBeCloseTo(10 / 960, 10);
     expect(state.transform.get().translation[1]).toBeCloseTo(-10 / 540, 10);
   });
 
@@ -52,8 +50,7 @@ describe("moving", () => {
     // The same share of the stage moves it by the same normalized amount.
     startTrackingAction(state, { kind: "Move" }, x + 400 * scale, y + 400 * scale);
     mouseMove(state, x + 480 * scale, y + 400 * scale);
-    mouseMove(state, x + 480 * scale, y + 400 * scale);
-    expect(state.transform.get().translation[0]).toBeCloseTo(0.1 + 160 / 1920, 8);
+    expect(state.transform.get().translation[0]).toBeCloseTo(0.1 + 80 / 1920, 8);
     expect(state.transform.get().translation[1]).toBeCloseTo(0.2, 8);
   });
 });
@@ -80,7 +77,8 @@ describe("turning", () => {
     expect(degrees(counter)).toBeLessThan(-85);
     expect(degrees(counter)).toBeGreaterThan(-97);
     expect(crossValue([0, -1], [1, 0])).toBeGreaterThan(0);
-    expect(getAxisAngle(clockwise).radians).toBeCloseTo((degrees(clockwise) * Math.PI) / 180, 6);
+    expect(planeAngle(counter)).toBeCloseTo((degrees(counter) * Math.PI) / 180, 6);
+    expect(planeAngle(clockwise)).toBeCloseTo((degrees(clockwise) * Math.PI) / 180, 6);
   });
 
   it("does nothing while the pointer is on the middle", () => {
@@ -94,7 +92,7 @@ describe("turning", () => {
 
 describe("resizing", () => {
   // On the stage the 200x100 thing is 100x50 px around (480, 270). Each handle is dragged out by its own distance from
-  // the middle; the jump of the first move is taken off by putting the start back.
+  // the middle.
   const HANDLES: readonly [ScaleFrom, number, number][] = [
     ["Left", -50, 0],
     ["Right", 50, 0],
@@ -108,9 +106,7 @@ describe("resizing", () => {
   const drag = (from: ScaleFrom, lockAspect: boolean, start: [number, number], end: [number, number], scale: [number, number] = [1, 1]) => {
     const state = make({ ...at(0, 0), scale: [...scale, 1] });
     startTrackingAction(state, { kind: "Scale", from, lockAspect }, 480 + start[0], 270 + start[1]);
-    mouseMove(state, 480 + start[0] + 4, 270 + start[1]);
-    // The drag is active now; its position is 4 px behind twice.
-    mouseMove(state, 480 + end[0] - 4, 270 + end[1]);
+    mouseMove(state, 480 + end[0], 270 + end[1]);
     const [x, y] = state.transform.get().scale;
     return [x, y];
   };
@@ -145,17 +141,21 @@ describe("resizing", () => {
 });
 
 describe("saving", () => {
-  it("reports each ended drag once, also one that moved nothing", () => {
+  it("reports each ended drag once, but not one that moved nothing", () => {
     const state = make();
     stopTrackingAction(state);
     expect(finished).not.toHaveBeenCalled();
     startTrackingAction(state, { kind: "Move" }, 10, 10);
     stopTrackingAction(state);
-    stopTrackingAction(state);
-    expect(finished).toHaveBeenCalledExactlyOnceWith(state.transform.get());
+    expect(finished).not.toHaveBeenCalled();
     expect(state.isTransforming.get()).toBe(false);
     mouseMove(state, 500, 500);
     expect(state.transform.get()).toEqual(at(0, 0));
+    startTrackingAction(state, { kind: "Move" }, 10, 10);
+    mouseMove(state, 20, 10);
+    stopTrackingAction(state);
+    stopTrackingAction(state);
+    expect(finished).toHaveBeenCalledExactlyOnceWith(state.transform.get());
   });
 
   it("moves with each arrow keydown, ten times as far with Shift, and reports on keyup only", () => {

@@ -47,7 +47,7 @@ it("hides on a click and shows on the next, with its own effect", async () => {
   click(hide);
   expect(hide.dataset["visible"]).toBeUndefined();
   click(hide);
-  expect(hide.dataset["visible"]).toBe("");
+  expect(hide.dataset["visible"]).toBeUndefined();
 });
 
 it("waits hidden for a click, and stays put without an effect", async () => {

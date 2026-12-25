@@ -7,7 +7,6 @@ import { For, Show, untrack } from "solid-js";
 import { isDynamicQuestionField } from "../../../../../../../lib/module-body/find-answer";
 import { onCapture } from "../../../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../../../../lib/routed";
-import { resizeInfo } from "../../../../../../../lib/stage";
 import { OverlayContainer } from "../../../../../../../ui/overlay-container/overlay-container";
 import { TraceBubble } from "../../../../../../systems/traces/bubble/bubble";
 import { TracesShow } from "../../../../../../systems/traces/show/show";
@@ -78,19 +77,13 @@ export function Playing(props: { readonly state: PlayState }): JSX.Element {
       <Show when={showHint.signal()}>{answers()}</Show>
       <TracesShow state={shown} />
       <OverlayContainer>
-        {/* Legacy behavior: playing/dom.rs:194-217 (PB-Q-tapping-board-03): a resize makes the bubble that shows anew, so its
-            audio plays again. */}
-        <Show when={resizeInfo()} keyed>
-          {(_info) => (
-            <For each={state.traces}>
-              {(trace) => (
-                <Show when={shownBubble(trace)} keyed>
-                  {(bubble) => <TraceBubble state={bubble} />}
-                </Show>
-              )}
-            </For>
+        <For each={state.traces}>
+          {(trace) => (
+            <Show when={shownBubble(trace)} keyed>
+              {(bubble) => <TraceBubble state={bubble} />}
+            </Show>
           )}
-        </Show>
+        </For>
       </OverlayContainer>
     </span>
   );

@@ -126,11 +126,9 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
       <line class={styles["rectLine"]} x1="0" y1={middle} x2={`${props.width}px`} y2={middle} />
     </svg>
   );
-  // Legacy behavior: the side lines are as long as the box is wide, so on a box higher than wide they stop short
-  // (elements/src/module/_common/edit/widgets/transform/box.ts:324,336, PB-Q-shared-board-514).
   const vertical = (left: () => number): JSX.Element => (
     <svg class={styles["svg"]} width={`${RECT_STROKE}px`} height={`${props.height}px`} style={{ left: `${left()}px`, top: `${-RECT_STROKE}px` }}>
-      <line class={styles["rectLine"]} y1="0" x1={middle} y2={`${props.width}px`} x2={middle} />
+      <line class={styles["rectLine"]} y1="0" x1={middle} y2={`${props.height}px`} x2={middle} />
     </svg>
   );
 

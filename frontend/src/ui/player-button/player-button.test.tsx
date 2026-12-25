@@ -14,7 +14,7 @@ afterEach(unmountAll);
 
 const audio = { id: "a", lib: "User" } as const;
 
-it("plays, and returns the player on stop and on the end; a removed button lets its sound play to the end", () => {
+it("plays, and returns the player on stop and on the end; a removed button stops its sound", () => {
   const { dispose } = mount(() => <AudioPlayerButton audio={audio} />);
   click(component("ButtonIcon"));
   expect(mock.playOnEnded).toHaveBeenCalledWith("path", false, expect.any(Function));
@@ -26,7 +26,5 @@ it("plays, and returns the player on stop and on the end; a removed button lets 
   expect(mock.drop).toHaveBeenCalledTimes(2);
   click(component("ButtonIcon"));
   dispose();
-  expect(mock.drop).toHaveBeenCalledTimes(2);
-  mock.playOnEnded.mock.lastCall?.[2]();
   expect(mock.drop).toHaveBeenCalledTimes(3);
 });

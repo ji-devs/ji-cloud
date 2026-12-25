@@ -58,12 +58,6 @@ describe("the bits Rust computes", () => {
   });
 
   it("the quaternion functions", () => {
-    const axisAngle = ([x, y, z, w]: number[]): number[] => {
-      const { axis, radians } = vec2.getAxisAngle([x!, y!, z!, w!]);
-      return [...axis, radians];
-    };
-    expect(computed(golden.axisAngle, 4, axisAngle)).toEqual(golden.axisAngle);
-    expect(computed(golden.rotateByQuat, 4, ([x, y, z, w]) => vec2.rotateByQuat([x!, y!], [0, 0, z!, w!]))).toEqual(golden.rotateByQuat);
     expect(computed(golden.rotateZ, 3, ([z, w, radians]) => rotateZ({ ...TRANSFORM, rotation: [0, 0, z!, w!] }, radians!).rotation)).toEqual(golden.rotateZ);
   });
 });

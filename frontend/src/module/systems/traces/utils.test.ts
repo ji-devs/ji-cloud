@@ -61,10 +61,10 @@ it("finds the box of each shape, and moves it by the translation", () => {
   expect(traceBounds(moved, false)).toMatchObject({ x: 0, y: 0 });
 });
 
-it("keeps the limits of the box (PB-Q-shared-board-522) and crashes on a mixed path (PB-Q-tapping-board-14)", () => {
-  expect(calcBounds({ Path: [[1.25, 1.25], [1.5, 1.5]] }, null)).toMatchObject({ x: 1, y: 1, width: 0.5, height: 0.5 });
+it("measures shapes beyond the stage and flat ones, and crashes on a mixed path (PB-Q-tapping-board-14)", () => {
+  expect(calcBounds({ Path: [[1.25, 1.25], [1.5, 1.5]] }, null)).toMatchObject({ x: 1.25, y: 1.25, width: 0.25, height: 0.25 });
   expect(calcBounds({ Path: [] }, null)).toBeNull();
-  expect(calcBounds({ Path: [[0.1, 0.1], [0.5, 0.1]] }, null)).toBeNull();
+  expect(calcBounds({ Path: [[0.1, 0.1], [0.5, 0.1]] }, null)).toMatchObject({ x: 0.1, y: 0.1, width: 0.4, height: 0 });
   expect(() => calcBounds({ PathCommands: [[{ MoveTo: [0, 0] }, true], [{ LineTo: [1, 1] }, false]] }, null)).toThrow("cannot calc bounds in shape when relative changes");
 });
 

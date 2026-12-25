@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import type { PlaySettingsNext, Trace } from "../../../../../../../contract/index";
 import { onFadeEnded } from "../../../../../../systems/traces/bubble/actions";
 import { activity, AUDIO, ellipse } from "../../testing";
@@ -51,19 +51,20 @@ it("is over when the last of the areas ends, however often one was tapped", () =
   expect(isOver(state)).toBe(true);
 });
 
-it("is not ended by a silent area, only by the next one that speaks", () => {
+it("lights a silent area for a moment, and is over when it was the last one", () => {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
   const state = open([SPEAKING, SILENT]);
   select(state, 0);
   end(state, 0);
   select(state, 1);
   expect([phases(state), highlighted(state), isOver(state)]).toEqual([["IdleSelected", "IdleSelected"], [1], false]);
-  select(state, 0);
-  end(state, 0);
-  expect(isOver(state)).toBe(true);
+  vi.advanceTimersByTime(1000);
+  expect([highlighted(state), isOver(state)]).toEqual([[], true]);
 });
 
-it("counts an area without a box, which says nothing", () => {
-  const flat = ellipse({ shape: { PathCommands: [[{ MoveTo: [0.1, 0.1] }, true]] }, audio: AUDIO });
+it("counts an area without a shape, which says nothing", () => {
+  const flat = ellipse({ shape: { PathCommands: [] }, audio: AUDIO });
   const state = open([flat, SPEAKING]);
   select(state, 0);
   expect([phases(state), highlighted(state)]).toEqual([["Waiting", "Waiting"], [0]]);

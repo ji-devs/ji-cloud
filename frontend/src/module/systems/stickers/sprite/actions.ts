@@ -11,9 +11,8 @@ import { routedEffect, routedOnCleanup } from "../../../../lib/routed";
 import type { Pair } from "../../../../lib/stage";
 import type { SpriteSticker } from "./state";
 
-export function removeWhite(sprite: SpriteSticker): void {
-  const effects = sprite.effects.get();
-  if (!effects.includes("remove_white")) sprite.effects.set([...effects, "remove_white"]);
+export function toggleRemoveWhite(sprite: SpriteSticker): void {
+  sprite.effects.update((effects) => (effects.includes("remove_white") ? effects.filter((effect) => effect !== "remove_white") : [...effects, "remove_white"]));
 }
 
 export function toggleFlipHorizontal(sprite: SpriteSticker): void {

@@ -208,18 +208,18 @@ it.each([true, false])("the page has the 4:3 stage of old games only when the ki
   expect(document.querySelector('[data-testid="player.modulePage"]')?.hasAttribute("data-legacy")).toBe(isLegacy);
 });
 
-it("the play button's icons are swapped while the pointer is on it", () => {
+it("the play button has another icon while the pointer is on it", () => {
   mount();
   const shown = (): (string | undefined)[] =>
     [...document.querySelectorAll<HTMLElement>('[data-testid="player.start"] [data-component="ImgUi"]')].filter((icon) => !icon.className.includes("hidden")).map((icon) => icon.dataset["path"]);
   const button = document.querySelector('[data-testid="player.start"]');
-  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play.svg"]);
   button?.dispatchEvent(new MouseEvent("mouseenter"));
   flush();
-  expect(shown()).toEqual(["module/_common/play/play.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
   button?.dispatchEvent(new MouseEvent("mouseleave"));
   flush();
-  expect(shown()).toEqual(["module/_common/play/play-active.svg"]);
+  expect(shown()).toEqual(["module/_common/play/play.svg"]);
 });
 
 it("forwards arrow keys only", () => {
