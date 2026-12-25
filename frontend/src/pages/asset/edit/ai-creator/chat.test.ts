@@ -366,6 +366,7 @@ describe("a source", () => {
     addFile(state, big("c.pdf", 1));
     expect(state.sources.get()).toHaveLength(2);
     expect(said().at(-1)).toContain("Those PDFs are over 10 MB together");
+    expect(lastWidget()).toEqual({ kind: "Upload" });
     expect(state.entries.get().at(-2)).toMatchObject({ file: { name: "c.pdf", error: "Over 10 MB together" } });
     await settle();
     expect(server.sent).toHaveLength(2);
@@ -537,6 +538,8 @@ describe("Build", () => {
     expect(said().at(-1)).toBe("Ai: One of your files has expired. Please add it again.");
     expect(lastWidget()).toEqual({ kind: "Upload" });
     expect(state.brief.get()).toMatchObject({ source_ids: [], sources: [], sources_done: false });
+    // After a reload the material is asked for again.
+    expect(loadBrief(JIG)?.sources_done).toBe(false);
     const sent = server.sent.length;
     await startBuild(state);
     expect(server.sent).toHaveLength(sent);

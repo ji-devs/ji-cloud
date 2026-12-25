@@ -29,9 +29,12 @@ export function ChatEntry(props: ChatEntryProps): JSX.Element {
       );
     case "Ai":
       return (
-        <Message sender="ai" text={entry.text}>
-          <EntryWidget state={state} id={entry.id} widget={entry.widget} />
-        </Message>
+        // Without a text it is there for its widget only.
+        <Show when={entry.text !== "" || state.active.signal() === entry.id}>
+          <Message sender="ai" text={entry.text}>
+            <EntryWidget state={state} id={entry.id} widget={entry.widget} />
+          </Message>
+        </Show>
       );
   }
 }

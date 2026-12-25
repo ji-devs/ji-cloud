@@ -32,7 +32,6 @@ const DEFAULT_COUNT = 20;
 const OTHER_COUNT = 30;
 
 const PROBLEM_CHIPS: Readonly<Record<SourceProblem, readonly string[]>> = {
-  TooLargeTogether: [STR_UPLOAD_COPY, STR_PASTE_LINK, STR_WRITE_ALL],
   TooLarge: [STR_UPLOAD_ANOTHER, STR_PASTE_LINK, STR_WRITE_ALL],
   Unreadable: [STR_UPLOAD_COPY, STR_WRITE_ALL],
   UnreadableLink: [STR_ANOTHER_LINK, STR_WRITE_ALL],

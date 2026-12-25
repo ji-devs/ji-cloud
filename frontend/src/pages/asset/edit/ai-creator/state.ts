@@ -23,7 +23,7 @@ import { EMPTY_BRIEF, missingFields, type Age } from "./brief";
 import { removeBrief, saveBrief } from "./session";
 
 /** Why a source could not be used. */
-export type SourceProblem = "TooLarge" | "TooLargeTogether" | "Unreadable" | "UnreadableLink" | "Unsupported";
+export type SourceProblem = "TooLarge" | "Unreadable" | "UnreadableLink" | "Unsupported";
 
 /** What a message of the AI shows under its text. */
 export type Widget =
@@ -219,6 +219,7 @@ export function updateBrief(state: AiCreatorState, field: RowField, tag: Tag, ch
   });
   state.missing.set(missingFields(state.brief.get()));
   setTag(state, field, tag);
+  keepBrief(state);
 }
 
 /** sources_changed: the brief gets the sources that were read. Other sources than before need a new estimate. */

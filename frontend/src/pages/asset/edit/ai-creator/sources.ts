@@ -24,12 +24,12 @@ const ACCEPTED_FILES = ".pdf,.txt,application/pdf,text/plain";
 
 const PROBLEM_TEXTS: Readonly<Record<SourceProblem, string>> = {
   TooLarge: "That file is over 5 MB. Try a smaller copy, or paste a link to the page instead.",
-  TooLargeTogether: "Those PDFs are over 10 MB together. Take one away, try a smaller copy, or paste a link to the page instead.",
   Unreadable:
     "I couldn't read this file. It may be a scanned picture or password-protected. Try another copy, or tell me the topic and I'll write the questions myself.",
   UnreadableLink: "I couldn't read that page. Try another link, or tell me the topic and I'll write the questions myself.",
   Unsupported: "I can read PDF and text files, or a link to a web page. Could you send it in one of those?",
 };
+const STR_TOO_LARGE_TOGETHER = "Those PDFs are over 10 MB together. Take one away, try a smaller copy, or paste a link to the page instead.";
 const STR_TOO_MANY = "That's the most material I can read for one JIG (5 sources).";
 const STR_OVER_LIMIT = "Over 5 MB";
 const STR_OVER_LIMIT_TOGETHER = "Over 10 MB together";
@@ -125,7 +125,8 @@ export function addFile(state: AiCreatorState, file: File): void {
   }
   if (isPdf && pdfBytesTogether(state) + size > MAX_PDF_BYTES_TOGETHER) {
     pushUser(state, "", { name, error: STR_OVER_LIMIT_TOGETHER });
-    sayProblem(state, "TooLargeTogether");
+    // One of the others can be taken away in the list.
+    pushAi(state, STR_TOO_LARGE_TOGETHER, { kind: "Upload" });
     return;
   }
   if (!hasRoom(state)) return;
