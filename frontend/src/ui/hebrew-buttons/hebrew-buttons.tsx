@@ -57,7 +57,6 @@ export interface HebrewButtonsProps {
 
 export function HebrewButtons(props: HebrewButtonsProps): JSX.Element {
   const root = hostAttrs("HebrewButtons", styles["host"], () => props.host);
-  // Boxed: a second click on the same helper makes a new popup.
   const active = createMutable<{ readonly popup: HebrewPopup } | null>(null);
   let element: HTMLElement | undefined;
 
@@ -74,11 +73,11 @@ export function HebrewButtons(props: HebrewButtonsProps): JSX.Element {
     props.field === undefined
       ? { target: () => element, contentAnchor: "rt" }
       : { target: () => props.field?.() ?? element, targetAnchor: "br", contentAnchor: "tr", marginX: POPUP_MARGIN, marginY: POPUP_MARGIN };
-  // Legacy behavior: components/src/hebrew_buttons/actions.rs:10-21 (PB-Q-text-17): the event closes this row's own popup
-  // too, so a click on the open helper opens it again instead of closing it.
   const onActionClick = (popup: HebrewPopup): void => {
+    const isOpen = active.get()?.popup === popup;
+    // Closes the open popup of this row and of every other one.
     window.dispatchEvent(new Event(HEBREW_BUTTON_OPENED));
-    active.set(active.get()?.popup === popup ? null : { popup });
+    if (!isOpen) active.set({ popup });
     focusField();
   };
   const onClose = (): void => {

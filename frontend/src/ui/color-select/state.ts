@@ -7,7 +7,7 @@ import type { ThemeId } from "../../contract/index";
 import { api } from "../../lib/api";
 import { createAsyncLoader } from "../../lib/async-loader";
 import { hexToRgba8 } from "../../lib/colors";
-import { index, unwrapOkJi } from "../../lib/crash";
+import { index } from "../../lib/crash";
 import { createMutable, type Mutable } from "../../lib/mutable";
 import type { Rgba8 } from "../../lib/themes";
 
@@ -74,11 +74,12 @@ export function setSelected(state: ColorSelector, value: Rgba8 | null): void {
   state.value.set(value);
 }
 
-/** Starts loading the user's colours; the returned function drops the request. A failed one is a crash (dom.rs:29). */
+/** Starts loading the user's colours; the returned function drops the request. A failed one leaves none. */
 export function loadUserColors(state: ColorSelector): () => void {
   const loader = createAsyncLoader();
   loader.load(async (run, client) => {
-    state.userColors.set(unwrapOkJi(await run(client.withAuth("user.colors.Get", {}))).colors);
+    const resp = await run(client.withAuth("user.colors.Get", {}));
+    if (resp.ok) state.userColors.set(resp.value.colors);
   });
   return () => loader.cancel();
 }

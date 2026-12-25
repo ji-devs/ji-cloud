@@ -15,9 +15,7 @@
 //   - a control set to the theme default for the element (or to false, or to no colour) removes its key instead of
 //     storing it; `element` is always stored; `align` lives on the element, `boxColor` on the root, the rest on leaves;
 //   - there is no direction key: the editor never sends ControlsChange::Direction and the renderer uses dir="auto";
-//   - Legacy behavior: frontend/elements/src/core/wysiwyg/wysiwyg-base.ts:194-200 (PB-Q-text-02): setting `element`
-//     throws after clearing font, weight, align, fontSize, color and highlightColor, so italic and underline survive
-//     an element change (the Rust caller ignores the throw, text_editor/state.rs:156).
+//   - setting `element` removes the formats of the text and its alignment; the box colour stays.
 
 import { rethrowIfCrash } from "../crash.ts";
 
@@ -27,7 +25,7 @@ export type WysiwygVersion = "0.1.0";
 /** ElementType (wysiwyg-types.ts:22-27). */
 export type WysiwygElementType = "H1" | "H2" | "P1" | "P2";
 
-/** Align (wysiwyg-types.ts:29-33). "Left" is the default and is not stored by the editor. */
+/** Align (wysiwyg-types.ts:29-33). Without one a paragraph starts where its first letter does. */
 export type WysiwygAlign = "Left" | "Center" | "Right";
 
 /** EditorText (EditorBackbone.ts:27-37): one run of text with its marks. */

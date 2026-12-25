@@ -14,7 +14,7 @@ import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
 import { ImageTag } from "../../../../systems/image-search/tag";
-import { addText, setCurrentTextValue, stopCurrentTextEditing } from "../../../../systems/stickers/actions";
+import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
 import { stickerToRaw, type EmbedSticker, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
 import { videoBody, type Mode, type RawData, type Step } from "../../body";
@@ -52,7 +52,7 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
     onChange: (value) => setCurrentTextValue(stickers, value),
-    onBlur: () => stopCurrentTextEditing(stickers),
+    onBlur: () => leaveCurrentText(stickers),
   });
   const backgrounds = createBackgrounds(content.backgrounds, themeId.signal, {
     onChange: (changed) => modifyBase((base) => void (base.backgrounds = changed)),
