@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 afterEach(unmountAll);
 
-it("shows the page of each URL below the title, and none for /classroom/ (PB-Q-classroom-03)", () => {
+it("shows the page of each URL below the title, and says when there is none", () => {
   goToUrl("/classroom/codes");
   mount(() => <ClassroomRouter />);
   expect(page()).toBe("jigs");
@@ -35,7 +35,12 @@ it("shows the page of each URL below the title, and none for /classroom/ (PB-Q-c
   expect(page()).toBe("jigs");
   goToUrl("/classroom/");
   flush();
-  expect(document.querySelector("main")?.textContent).toBe("headerfooter");
+  expect(page()).toBe('"Home"');
+  for (const url of ["/classroom/x", "/classroom/codes/damaged", `/classroom/codes/${JIG}/x/sessions`]) {
+    goToUrl(url);
+    flush();
+    expect(document.querySelector("main")?.textContent).toContain("We can’t find this page");
+  }
 });
 
 it("shows ClassMate's home, the list for a malformed class id too, and a class", () => {

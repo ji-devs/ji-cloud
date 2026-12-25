@@ -12,6 +12,8 @@ import { routeFromUrl, routerUrlSignal } from "../../lib/routes";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../ui/overlay-container/overlay-container";
+import { PageHeader } from "../../ui/page-header/page-header";
+import { PageNotFound } from "../../ui/page-message/page-message";
 import { HelpCenter } from "./help-center";
 import { Home } from "./home/home";
 import { Plan } from "./plan";
@@ -26,11 +28,20 @@ export function HomeRouter(): JSX.Element {
   });
   return (
     <main style={{ display: "grid" }}>
-      <Show when={emitted(page)} keyed>
+      <Show when={emitted(page)} keyed fallback={<NoPage />}>
         {({ route }) => <HomePage route={route} />}
       </Show>
       <OverlayContainer />
     </main>
+  );
+}
+
+function NoPage(): JSX.Element {
+  return (
+    <>
+      <PageHeader />
+      <PageNotFound />
+    </>
   );
 }
 

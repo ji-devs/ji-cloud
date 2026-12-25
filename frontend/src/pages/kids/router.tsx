@@ -9,14 +9,13 @@ import { emitted, routedMemo } from "../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../lib/routes";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
+import { PageNotFound } from "../../ui/page-message/page-message";
 import { takeCardToken } from "./kidzone/card-token";
 import { FamilyPage } from "./kidzone/family-page";
 import { KidZonePage } from "./kidzone/kid-zone-page";
 
-/** The kids route of a URL; undefined is an empty page. */
+/** The kids route of a URL; undefined under one that is no page. */
 function kidsRouteOf(route: Route): KidsRoute | undefined {
-  // Legacy behavior: any other URL, also /kids/<code>/ with a slash at the end, leaves the page empty
-  // (frontend/apps/crates/entry/kids/src/router.rs:19-30, PB-Q-kids-16).
   return typeof route === "object" && "Kids" in route ? route.Kids : undefined;
 }
 
@@ -42,7 +41,7 @@ export function KidsRouter(props: KidsRouterProps): JSX.Element {
       <Switch>
         <Match when={emitted(page)} keyed>
           {({ route }) => {
-            if (route === undefined) return undefined;
+            if (route === undefined) return <PageNotFound />;
             return route === "Family" ? <FamilyPage /> : <KidZonePage code={route.StudentCode} takeCard={takeCard} />;
           }}
         </Match>

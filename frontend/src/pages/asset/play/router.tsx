@@ -8,6 +8,7 @@ import type { AssetPlayRoute } from "../../../contract/index";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../../lib/routes";
 import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
+import { PageNotFound } from "../../../ui/page-message/page-message";
 import { CoursePlayer } from "./course/course-player";
 import { JigPlayer } from "./jig/jig-player";
 import { withPlayersName } from "./jig/state";
@@ -44,7 +45,7 @@ export function AssetPlayRouter(): JSX.Element {
   const route = routedMemo<AssetPlayRoute | undefined>(() => playRouteOf(url()));
   return (
     <main>
-      <Show when={emitted(route)} keyed>
+      <Show when={emitted(route)} keyed fallback={<PageNotFound />}>
         {(found) => player(found)}
       </Show>
       <OverlayContainer />

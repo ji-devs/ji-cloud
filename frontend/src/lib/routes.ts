@@ -57,11 +57,6 @@ import { REMOTE_TARGET, type RemoteTarget } from "./env";
 
 /** What routeFromUrl reads and does besides parsing. */
 export interface RouteEnv {
-  /**
-   * The URL is_param_bool reads: dominator::routing::url() (routerUrl below), not the one being parsed
-   * (routes.rs:800, 1229).
-   */
-  currentHref(): string;
   /** location.set_pathname (routes.rs:858). */
   setPathname(pathname: string): void;
   /** The unwrap_ji / expect_ji family of this build (lib/crash). */
@@ -70,7 +65,6 @@ export interface RouteEnv {
 
 /** The page's environment: the current location and this build's crash family. */
 export const BROWSER_ROUTE_ENV: RouteEnv = {
-  currentHref: () => routerUrl(),
   setPathname: (pathname) => {
     window.location.pathname = pathname;
   },
@@ -1210,9 +1204,7 @@ function homeToString(route: HomeRoute): string {
 
 function kidsToString(route: KidsRoute): string {
   if (route === "Family") return "/kids/family";
-  // Legacy behavior: the code is written into the path unencoded (frontend/apps/crates/utils/src/routes.rs:942,
-  // PB-Q-_shared-chrome-09).
-  return route.StudentCode === null ? "/kids" : `/kids/${route.StudentCode}`;
+  return route.StudentCode === null ? "/kids" : `/kids/${encodePart(route.StudentCode)}`;
 }
 
 function classroomToString(route: ClassroomRoute): string {
@@ -1276,9 +1268,9 @@ function userToString(route: UserRoute): string {
   if ("RegisterOauth" in route) return "/user/register-oauth";
   if ("LoginOauth" in route) return "/user/login-oauth";
   // Only what ends the path part of an address, or starts an escape, is written differently.
-  if ("SendEmailConfirmation" in route) return `/user/send-email-confirmation/${route.SendEmailConfirmation.replace(/[%/?#]/g, encodeURIComponent)}`;
-  if ("VerifyEmail" in route) return `/user/verify-email/${route.VerifyEmail}`;
-  if ("PasswordReset" in route) return `/user/password-reset/${route.PasswordReset}`;
+  if ("SendEmailConfirmation" in route) return `/user/send-email-confirmation/${encodePart(route.SendEmailConfirmation)}`;
+  if ("VerifyEmail" in route) return `/user/verify-email/${encodePart(route.VerifyEmail)}`;
+  if ("PasswordReset" in route) return `/user/password-reset/${encodePart(route.PasswordReset)}`;
   if ("Welcome" in route) return withQuery("/user/welcome", toQs([["subscribed", route.Welcome.subscribed ? true : null]]));
   if ("SchoolStart" in route) return `/user/school-start/${PLAN_SLUGS[route.SchoolStart[0]]}${promoSuffix(route.SchoolStart[1])}`;
   if ("Subscribe1" in route) return `/user/subscribe-1/${PLAN_SLUGS[route.Subscribe1[0]]}${promoSuffix(route.Subscribe1[1])}`;
@@ -1292,9 +1284,7 @@ function adminToString(route: AdminRoute): string {
     case "Landing":
       return "/admin";
     case "FeaturedJigs":
-      // Legacy behavior: "features", not "featured" (frontend/apps/crates/utils/src/routes.rs:1043,
-      // PB-Q-_shared-chrome-04).
-      return "/admin/features-jigs";
+      return "/admin/featured-jigs";
     case "FeaturedPlaylists":
       return "/admin/featured-playlists";
     case "Images":
@@ -1410,13 +1400,10 @@ function urlNew(href: string): Result<URL, Error> {
   }
 }
 
-/** Result::unwrap (a plain unwrap: a panic in the release target too, where unwrap_ji throws). */
-function unwrapPlain<T>(result: Result<T, Error>): T {
-  if (result.ok) return result.value;
-  return panic(`called \`Result::unwrap()\` on an \`Err\` value: ${result.error.message}`);
-}
-
 const orElse = <T>(result: Result<T, Error>, fallback: T): T => (result.ok ? result.value : fallback);
+
+/** Text as one part of a path. Only what would end the part or read as an escape is written as one. */
+const encodePart = (text: string): string => text.replace(/[%/?#]/g, encodeURIComponent);
 
 /** A part of the path without its escapes; as it is when they are damaged. */
 function decodePart(part: string): string {
@@ -1428,11 +1415,30 @@ function decodePart(part: string): string {
   }
 }
 
-/** `Route::from_url` (routes.rs:454-908): the arms in the old order. */
+/** Something in the address cannot be read: an id, a code, a plan, a flag or an option. */
+class UnreadableAddress extends Error {}
+
+function readable<T>(result: Result<T, Error>): T {
+  if (result.ok) return result.value;
+  throw new UnreadableAddress(result.error.message);
+}
+
+/** The page of an address; "NotFound" for one that is no page or cannot be read. A slash at the end changes nothing. */
 export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): Route {
-  const unwrapJi = env.crash.unwrapOkJi;
-  const url = unwrapJi(urlNew(href));
+  const url = env.crash.unwrapOkJi(urlNew(href));
+  try {
+    return readRoute(url, env);
+  } catch (error) {
+    rethrowIfCrash(error);
+    if (error instanceof UnreadableAddress) return "NotFound";
+    throw error;
+  }
+}
+
+/** `Route::from_url` (routes.rs:454-908): the arms in the old order. */
+function readRoute(url: URL, env: RouteEnv): Route {
   const paths = url.pathname.split("/").slice(1);
+  if (paths.length > 1 && paths.at(-1) === "") paths.pop();
   const params = url.searchParams;
   const search = url.search;
   const query = search.length > 1 ? search.slice(1) : search;
@@ -1440,15 +1446,13 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   const at = (i: number): string => paths[i] ?? "";
   const is = (...pattern: (string | null)[]): boolean =>
     pattern.length === paths.length && pattern.every((part, i) => part === null || part === paths[i]);
-  const id = (i: number): string => unwrapJi(uuidFromStr(at(i)));
+  const id = (i: number): string => readable(uuidFromStr(at(i)));
   const plan = (i: number): RoutePlanType => {
     const found = slugLookup(PLAN_SLUGS, at(i));
-    return unwrapJi(found === undefined ? rustErr<RoutePlanType>("()") : ok(found));
+    return readable(found === undefined ? rustErr<RoutePlanType>("()") : ok(found));
   };
   const _ = null;
 
-  // Legacy behavior: a malformed id, code, plan, flag or query value crashes (unwrap_ji / unwrap) instead of
-  // falling back to NotFound (frontend/apps/crates/utils/src/routes.rs:470-904, PB-Q-_shared-chrome-02).
   if (is("")) return { Home: "Home" };
   if (is("home", "search")) {
     // Of a damaged search the words are kept.
@@ -1463,9 +1467,7 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   if (is("home", "plan", "school")) return { Home: { Plan: "School" } };
   if (is("kids")) return { Kids: { StudentCode: null } };
   if (is("kids", "family")) return { Kids: "Family" };
-  // Legacy behavior: path segments are not percent-decoded (frontend/apps/crates/utils/src/routes.rs:483,
-  // PB-Q-_shared-chrome-09).
-  if (is("kids", _)) return { Kids: { StudentCode: at(1) } };
+  if (is("kids", _)) return { Kids: { StudentCode: decodePart(at(1)) } };
   if (is("classroom")) return { Classroom: "Home" };
   if (is("classroom", "kidzones")) return { Classroom: "Classes" };
   if (is("classroom", "kidzones", _)) {
@@ -1474,17 +1476,15 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
     return { Classroom: classId.ok ? { Class: classId.value } : "Classes" };
   }
   if (is("classroom", "codes")) return { Classroom: { Codes: "Jigs" } };
-  // Legacy behavior: the JIG id here is a plain unwrap, a panic in the release target too
-  // (frontend/apps/crates/utils/src/routes.rs:494, 498, PB-Q-classroom-01).
-  if (is("classroom", "codes", _)) return { Classroom: { Codes: { JigCodes: unwrapPlain(uuidFromStr(at(2))) } } };
+  if (is("classroom", "codes", _)) return { Classroom: { Codes: { JigCodes: id(2) } } };
   if (is("classroom", "codes", _, _, "sessions")) {
-    const jigId = unwrapPlain(uuidFromStr(at(2)));
-    return { Classroom: { Codes: { JigCodeSession: [jigId, unwrapJi(i32FromStr(at(3)))] } } };
+    if (!/^\d+$/.test(at(3))) return "NotFound";
+    return { Classroom: { Codes: { JigCodeSession: [id(2), readable(i32FromStr(at(3)))] } } };
   }
   if (is("dev", "showcase", _)) return { Dev: { Showcase: [at(2), params.get("page") ?? ""] } };
   if (is("dev", "scratch", _)) return { Dev: { Scratch: [at(2), params.get("page") ?? ""] } };
   if (is("community")) return { Community: "Landing" };
-  if (is("community", "search")) return { Community: { Search: unwrapJi(communitySearchQueryFromQs(query)) } };
+  if (is("community", "search")) return { Community: { Search: readable(communitySearchQueryFromQs(query)) } };
   if (is("community", "members")) return { Community: { Members: "List" } };
   if (is("community", "members", _)) return { Community: { Members: { Member: id(2) } } };
   if (is("community", "circles")) return { Community: { Circles: "List" } };
@@ -1506,8 +1506,8 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
     return { User: { ContinueRegistration: query === "" ? null : orElse<RouteOAuthUserProfile | null>(oauthUserProfileFromQs(query), null) } };
   }
   if (is("user", "send-email-confirmation", _)) return { User: { SendEmailConfirmation: decodePart(at(2)) } };
-  if (is("user", "verify-email", _)) return { User: { VerifyEmail: at(2) } };
-  if (is("user", "password-reset", _)) return { User: { PasswordReset: at(2) } };
+  if (is("user", "verify-email", _)) return { User: { VerifyEmail: decodePart(at(2)) } };
+  if (is("user", "password-reset", _)) return { User: { PasswordReset: decodePart(at(2)) } };
   if (is("user", "no-auth")) return { User: "NoAuth" };
   if (is("user", "school-start", _)) {
     const promo = params.get("promo");
@@ -1523,12 +1523,12 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
     const planType = plan(2);
     // Legacy behavior: any query (a promo alone too) reads as Some(params) (frontend/apps/crates/utils/src/routes.rs:598-602,
     // PB-Q-_shared-chrome-08).
-    const stripe = query === "" ? null : unwrapJi(stripeRedirectParamsFromQs(query));
+    const stripe = query === "" ? null : readable(stripeRedirectParamsFromQs(query));
     return { User: { Subscribe2: [planType, stripe, promo] } };
   }
   if (is("user", "welcome")) return { User: { Welcome: orElse(welcomeParamsFromQs(query), { subscribed: false }) } };
-  // Legacy behavior: "features-jigs" (frontend/apps/crates/utils/src/routes.rs:610, PB-Q-admin-curation-01).
-  if (is("admin", "features-jigs")) return { Admin: "FeaturedJigs" };
+  // The second is how the address was spelt before.
+  if (is("admin", "featured-jigs") || is("admin", "features-jigs")) return { Admin: "FeaturedJigs" };
   if (is("admin", "featured-playlists")) return { Admin: "FeaturedPlaylists" };
   if (is("admin", "jig-curation")) return { Admin: { JigCuration: "Table" } };
   if (is("admin", "jig-curation", _)) return { Admin: { JigCuration: { Jig: id(2) } } };
@@ -1545,12 +1545,12 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   if (is("admin", "users", _)) return { Admin: { Users: { User: id(2) } } };
   if (is("admin", "locale")) return { Admin: "Locale" };
   if (is("admin", "categories")) return { Admin: "Categories" };
-  if (is("admin", "image-search")) return { Admin: { ImageSearch: query === "" ? null : unwrapJi(imageSearchQueryFromQs(query)) } };
+  if (is("admin", "image-search")) return { Admin: { ImageSearch: query === "" ? null : readable(imageSearchQueryFromQs(query)) } };
   if (is("admin", "image-add")) return { Admin: "ImageAdd" };
   if (is("admin", "image-tags")) return { Admin: "ImageTags" };
   if (is("admin", "image-meta", _, _)) {
     const imageId = id(2);
-    return { Admin: { ImageMeta: [imageId, unwrapJi(boolFromStr(at(3)))] } };
+    return { Admin: { ImageMeta: [imageId, readable(boolFromStr(at(3)))] } };
   }
   if (is("admin", "export")) return { Admin: "Export" };
   if (is("admin", "search-settings")) return { Admin: "SearchSettings" };
@@ -1603,30 +1603,27 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
   }
   if (is("asset", "edit", "course", _, "publish")) return { Asset: { Edit: { Course: [id(3), "Publish"] } } };
   if (is("asset", "play", "jig", "debug")) {
-    return { Asset: { Play: { Jig: [NIL_UUID, NIL_UUID, unwrapJi(jigPlayerOptionsFromQs(query))] } } };
+    return { Asset: { Play: { Jig: [NIL_UUID, NIL_UUID, readable(jigPlayerOptionsFromQs(query))] } } };
   }
   if (is("asset", "play", "jig", _)) {
-    const options = unwrapJi(jigPlayerOptionsFromQs(query));
-    // Legacy behavior: the old draft=true flag is read from the current URL, not the parsed one, and only on this
-    // arm (frontend/apps/crates/utils/src/routes.rs:798-802, PB-Q-_shared-chrome-07).
-    const draft = isParamBool("draft", env.currentHref(), env.crash);
-    return { Asset: { Play: { Jig: [id(3), null, draft ? { ...options, draft_or_live: "Draft" } : options] } } };
+    const options = readable(jigPlayerOptionsFromQs(query));
+    return { Asset: { Play: { Jig: [id(3), null, withOldDraft(options, params)] } } };
   }
   if (is("asset", "play", "jig", _, _)) {
-    const options = unwrapJi(jigPlayerOptionsFromQs(query));
+    const options = readable(jigPlayerOptionsFromQs(query));
     const jigId = id(3);
-    return { Asset: { Play: { Jig: [jigId, id(4), options] } } };
+    return { Asset: { Play: { Jig: [jigId, id(4), withOldDraft(options, params)] } } };
   }
   if (is("asset", "play", "playlist", _)) {
-    const options = unwrapJi(assetPlayerOptionsFromQs(query));
+    const options = readable(assetPlayerOptionsFromQs(query));
     return { Asset: { Play: { Playlist: [id(3), options] } } };
   }
   if (is("asset", "play", "course", _)) {
-    const options = unwrapJi(assetPlayerOptionsFromQs(query));
+    const options = readable(assetPlayerOptionsFromQs(query));
     return { Asset: { Play: { Course: [id(3), null, options] } } };
   }
   if (is("asset", "play", "course", _, "unit", _)) {
-    const options = unwrapJi(assetPlayerOptionsFromQs(query));
+    const options = readable(assetPlayerOptionsFromQs(query));
     const courseId = id(3);
     return { Asset: { Play: { Course: [courseId, id(5), options] } } };
   }
@@ -1639,13 +1636,13 @@ export function routeFromUrl(href: string, env: RouteEnv = BROWSER_ROUTE_ENV): R
     return panic("internal error: entered unreachable code");
   }
   if (is("module", _, "edit", _, "debug") || is("module", _, "edit", _, "debug", "debug")) {
-    return { Module: { Edit: debugModuleRoute(at(1), at(3), env) } };
+    return { Module: { Edit: debugModuleRoute(at(1), at(3)) } };
   }
-  if (is("module", _, "edit", _, _, _)) return { Module: { Edit: moduleRouteParts(at(1), at(3), at(4), at(5), env) } };
+  if (is("module", _, "edit", _, _, _)) return { Module: { Edit: moduleRouteParts(at(1), at(3), at(4), at(5)) } };
   if (is("module", _, "play", _, "debug") || is("module", _, "play", _, "debug", "debug")) {
-    return { Module: { Play: debugModuleRoute(at(1), at(3), env) } };
+    return { Module: { Play: debugModuleRoute(at(1), at(3)) } };
   }
-  if (is("module", _, "play", _, _, _)) return { Module: { Play: moduleRouteParts(at(1), at(3), at(4), at(5), env) } };
+  if (is("module", _, "play", _, _, _)) return { Module: { Play: moduleRouteParts(at(1), at(3), at(4), at(5)) } };
   return "NotFound";
 }
 
@@ -1661,18 +1658,23 @@ function moduleKindFromStr(text: string): Result<RouteModuleKind, Error> {
   return kind === undefined ? rustErr(`Invalid ModuleKind: ${text}`) : ok(kind);
 }
 
+/** Old links ask for the draft with "draft=true". */
+function withOldDraft(options: JigPlayerOptions, params: URLSearchParams): JigPlayerOptions {
+  return params.get("draft") === "true" ? { ...options, draft_or_live: "Draft" } : options;
+}
+
 /** routes.rs:863-873 and 884-894: asset type, then kind; the ids are nil. */
-function debugModuleRoute(kind: string, assetType: string, env: RouteEnv): ModuleRouteParts {
-  const assetId = toAssetId(env.crash.unwrapOkJi(assetTypeFromStr(assetType)), NIL_UUID);
-  return [env.crash.expectOkJi(moduleKindFromStr(kind), "unknown module kind!"), assetId, NIL_UUID];
+function debugModuleRoute(kind: string, assetType: string): ModuleRouteParts {
+  const assetId = toAssetId(readable(assetTypeFromStr(assetType)), NIL_UUID);
+  return [readable(moduleKindFromStr(kind)), assetId, NIL_UUID];
 }
 
 /** routes.rs:874-883 and 895-904: asset type, asset id, kind, module id, in that order. */
-function moduleRouteParts(kind: string, assetType: string, assetUuid: string, moduleId: string, env: RouteEnv): ModuleRouteParts {
-  const type = env.crash.unwrapOkJi(assetTypeFromStr(assetType));
-  const assetId = toAssetId(type, env.crash.unwrapOkJi(uuidFromStr(assetUuid)));
-  const moduleKind = env.crash.expectOkJi(moduleKindFromStr(kind), "unknown module kind!");
-  return [moduleKind, assetId, env.crash.unwrapOkJi(uuidFromStr(moduleId))];
+function moduleRouteParts(kind: string, assetType: string, assetUuid: string, moduleId: string): ModuleRouteParts {
+  const type = readable(assetTypeFromStr(assetType));
+  const assetId = toAssetId(type, readable(uuidFromStr(assetUuid)));
+  const moduleKind = readable(moduleKindFromStr(kind));
+  return [moduleKind, assetId, readable(uuidFromStr(moduleId))];
 }
 
 // ---------- the router URL ----------

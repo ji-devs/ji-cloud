@@ -256,8 +256,6 @@ export type Route =
  * the path ended in: "unwrap_ji" / "expect_ji" (lib/crash unwrapJi / expectJi) or "panic" (unwrap, unreachable!,
  * index; lib/crash panic). `navigation` is a location change the old code made before crashing (the /jig/...
  * redirect, routes.rs:850-861).
- * Legacy behavior: frontend/apps/crates/utils/src/routes.rs:470-869 (PB-Q-_shared-chrome-02): a malformed id,
- * code or query value crashes from_url instead of falling back to NotFound.
  * Legacy behavior: frontend/apps/crates/utils/src/routes.rs:850-861 (PB-Q-_shared-chrome-03, PB-Q-asset-play-40):
  * /jig/... assigns location.pathname and then panics on unreachable!().
  */
