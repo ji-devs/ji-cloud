@@ -115,8 +115,13 @@ it("offers Sign up and Login to a signed-out visitor; Login comes back to the pa
   window.history.replaceState(null, "", "/home/pricing?x=1");
   open(null);
   const login = [...document.querySelectorAll('[data-slot="user"] a')].find((a) => text(a) === "Login");
-  if (login === undefined) throw new Error("no login");
-  expect(new URL(login.getAttribute("href") ?? "").searchParams.get("redirect")).toBe("/home/pricing?x=1");
+  if (!(login instanceof HTMLAnchorElement)) throw new Error("no login");
+  const back = (): string | null => new URL(login.href).searchParams.get("redirect");
+  expect(back()).toBe("/home/pricing?x=1");
+  // Another page under the same header.
+  window.history.replaceState(null, "", "/home/pricing/school");
+  login.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  expect(back()).toBe("/home/pricing/school");
   expect(document.querySelector('[data-testid="header.profile"]')).toBeNull();
 });
 

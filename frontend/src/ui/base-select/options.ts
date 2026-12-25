@@ -46,7 +46,8 @@ function createOptionCollection(): OptionCollection {
       items.push(item);
       return () => {
         if (item.active.get()) item.setInactive();
-        items.splice(items.indexOf(item), 1);
+        const at = items.indexOf(item);
+        if (at !== -1) items.splice(at, 1);
       };
     },
     clearActive() {
