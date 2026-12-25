@@ -16,6 +16,7 @@ function pairToRaw([left, right]: Pair): CardPair {
 }
 
 export function clearAll<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>): void {
+  base.selectedPair.set(null);
   base.pairs.set([]);
   base.history.pushModify((raw) => {
     const content = getContent(raw);
@@ -40,6 +41,7 @@ export function replaceDualList<RawData extends CardsRawData, Extra>(base: Cards
 }
 
 function replacePairs<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>, pairs: readonly Pair[]): void {
+  base.selectedPair.set(null);
   base.pairs.set(pairs);
   base.history.pushModify((raw) => {
     const content = getContent(raw);
@@ -74,6 +76,8 @@ export function addPair<RawData extends CardsRawData, Extra>(base: CardsBase<Raw
 
 export function deletePair<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>, at: number): void {
   index(base.pairs.get(), at);
+  // The selection names its pair by its place.
+  base.selectedPair.set(null);
   base.pairs.update((pairs) => pairs.toSpliced(at, 1));
   base.history.pushModify((raw) => {
     const content = getContent(raw);

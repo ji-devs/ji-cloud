@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { flush, untrack } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { deletePair } from "../actions";
 import type { Audio } from "../../../../../contract/index";
 import { OverlayContainer } from "../../../../../ui/overlay-container/overlay-container";
 import { createAsyncLoader } from "../../../../../lib/async-loader";
@@ -124,18 +125,16 @@ it("continues to the audio, which needs a selected card", () => {
   expect(has("AudioInput")).toBe(true);
 });
 
-it("deleting the last pair while its card is selected crashes the audio tab and the open input, once each (MC-memory-019)", () => {
+it("deleting a pair closes the audio of its card (MC-memory-019)", () => {
   const { base, tabKind } = mount({ pairs: [textPair("a", "1"), textPair("b", "2"), textPair("c", "3")] });
   tabKind.set("audio");
   base.selectedPair.set({ index: 2, side: { one: "right" } });
   flush();
   expect(has("AudioInput")).toBe(true);
-  const panics = (): number => vi.mocked(console.error).mock.calls.filter(([line]) => String(line).startsWith("panicked: ")).length;
-  expect(panics()).toBe(0);
-  base.pairs.set(base.pairs.get().slice(0, 2));
+  deletePair(base, 2);
   flush();
-  expect(panics()).toBe(2);
-  expect(base.pairs.get()).toHaveLength(2);
+  expect([has("AudioInput"), base.selectedPair.get()]).toEqual([false, null]);
+  expect(vi.mocked(console.error).mock.calls.filter(([line]) => String(line).startsWith("panicked: "))).toEqual([]);
 });
 
 it("a new selection shows its audio without a crash", () => {
@@ -182,6 +181,10 @@ it.each([
   inputs.at(-1)?.onAdd?.(clip("new"));
   flush();
   expect(ids()).toEqual([[null, null], stored]);
+  // The card is done: the next click selects another one alone.
+  expect(base.selectedPair.get()).toBeNull();
+  base.selectedPair.set({ index: 1, side });
+  flush();
   inputs.at(-1)?.onDelete?.();
   flush();
   expect(ids()).toEqual([[null, null], [null, null]]);
