@@ -40,6 +40,12 @@
     margin-top: 24px;
     padding: 0 16px;
   }
+  .public > [data-slot="public-hint"] {
+    margin: 8px 0 0;
+    padding: 0 16px;
+    font-size: 14px;
+    color: var(--dark-gray-5);
+  }
   .column2 > [data-slot="description"] {
     height: 170px;
   }

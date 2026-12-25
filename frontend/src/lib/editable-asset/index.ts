@@ -39,15 +39,13 @@ export function editableAssetId(asset: EditableAsset): AssetId {
 }
 
 /** EditableAsset::age_ranges. */
-// Legacy behavior: a course has none, and asking crashes the page
-// (frontend/apps/crates/utils/src/editable_asset/mod.rs:71, PB-Q-asset-edit-01).
+// A course has none, and asking is a crash.
 export function editableAssetAgeRanges(asset: EditableAsset): Mutable<Set<AgeRangeId>> {
   return asset.kind === "course" ? panic("not implemented: unsupported age_range kind!") : asset.ageRanges;
 }
 
 /** EditableAsset::affiliations. */
-// Legacy behavior: a course has none, and asking crashes the page
-// (frontend/apps/crates/utils/src/editable_asset/mod.rs:98, PB-Q-asset-edit-01).
+// A course has none, and asking is a crash.
 export function editableAssetAffiliations(asset: EditableAsset): Mutable<Set<AffiliationId>> {
   return asset.kind === "course" ? panic("not implemented: unsupported affiliation kind!") : asset.affiliations;
 }

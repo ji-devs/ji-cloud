@@ -81,13 +81,10 @@ export function saveDraft(form: PublishForm): void {
 
 // ---------- publish ----------
 
-/**
- * form_invalid.
- * Legacy behavior: a course has no age ranges, and asking for them crashes the page, so a course with a name can never be
- * published (frontend/apps/crates/entry/asset/edit/src/edit/publish/pre_publish/actions/mod.rs:93-99, PB-Q-asset-edit-01).
- */
+/** form_invalid: a course has no age ranges to choose. */
 function isFormInvalid({ asset }: PublishForm): boolean {
-  return asset.displayName.get() === "" || editableAssetAgeRanges(asset).get().size === 0 || asset.language.get() === "";
+  const lacksAges = asset.kind !== "course" && editableAssetAgeRanges(asset).get().size === 0;
+  return asset.displayName.get() === "" || lacksAges || asset.language.get() === "";
 }
 
 /** is_ready_to_publish: follows the modules and the cover. */

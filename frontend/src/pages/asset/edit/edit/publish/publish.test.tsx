@@ -6,6 +6,7 @@ import { api } from "../../../../../lib/api";
 import { initUser, setUser } from "../../../../../lib/auth";
 import { resetPortingDefects } from "../../../../../lib/crash";
 import { byText, get, unmountAll } from "../../../../../ui/overlay/testing";
+import { navigateToPublish } from "../actions";
 import { courseResponse, crashingDeps, JIG, jigResponse, module, playlistResponse, resourceResponse, settle, stubServer, type Server } from "../testing";
 import { AFFILIATION, AGES, byTestId, CHANUKAH, choose, click, editorWithAsset, has, HOLIDAYS, openPublish, publishServer, textsOf, type } from "./testing";
 
@@ -14,6 +15,12 @@ const PATCH = `PATCH /v1/jig/${JIG}`;
 const PROFILE = "GET /v1/user/me/profile";
 const PUBLISH = `PUT /v1/jig/${JIG}/draft/publish`;
 const DRAFT = `GET /v1/jig/${JIG}/draft`;
+async function typeInto(selector: string, value: string): Promise<void> {
+  const field = get(selector, HTMLInputElement);
+  field.value = value;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+}
 const submit = (): HTMLElement => byTestId("submit");
 
 // The entry does this before any page; signed out.
@@ -159,18 +166,26 @@ describe("publishing", () => {
     expect(textsOf('[data-component="PostPublishAction"]')).toEqual(actions);
   });
 
-  it("a course with a name crashes (PB-Q-asset-edit-01)", async () => {
-    const errors: string[] = [];
-    const listen = (event: ErrorEvent): void => {
-      event.preventDefault();
-      errors.push(event.message);
-    };
-    window.addEventListener("error", listen);
+  it("a course is published without age ranges, with its duration", async () => {
     const server = await open({ course: courseResponse([]) });
+    await typeInto('[data-field="hours"]', "1");
+    await typeInto('[data-field="minutes"]', "30");
+    expect(server.bodies.at(-1)).toMatchObject({ duration: 90 });
     await click(submit());
-    window.removeEventListener("error", listen);
-    expect(errors).toHaveLength(1);
-    expect(server.sent).toEqual(LOAD);
+    expect(server.sent).toContain(`PUT /v1/course/${JIG}/draft/publish`);
+    expect(byTestId("done").textContent).toContain("Your Course is live!");
+  });
+
+  it("End in the sidebar brings the form back after a publication", async () => {
+    const asset = jig({ ageRanges: [AGES[0]] });
+    publishServer(asset);
+    const editor = editorWithAsset(asset);
+    await openPublish(editor);
+    await click(submit());
+    expect(has('[data-component="EditPublish"]')).toBe(false);
+    navigateToPublish(editor);
+    await settle();
+    expect(has('[data-component="EditPublish"]')).toBe(true);
   });
 
   it("a course without a name is told to fill it in", async () => {
@@ -193,15 +208,15 @@ describe("publishing", () => {
 });
 
 describe("the fields", () => {
-  it("the public switch saves unlisted, never private, and leaves an empty titled box (PB-Q-asset-edit-35, PB-AUD-001)", async () => {
+  it("the public switch saves unlisted, and says that the link still works", async () => {
     const server = await open(jig());
+    expect(has('[data-testid="publish.publicHint"]')).toBe(false);
     await click(byTestId("public"));
     expect(server.bodies.at(-1)).toMatchObject({ privacyLevel: "unlisted" });
-    expect(byTestId("publicPopup").title).toBe("Sharing is Caring!");
-    expect(byTestId("publicPopup").textContent).toBe("");
+    expect(byTestId("publicHint").textContent).toBe("It won’t show up in search, but anyone with the link can open it.");
     await click(byTestId("public"));
     expect(server.bodies.at(-1)).toMatchObject({ privacyLevel: "public" });
-    expect(has('[data-testid="publish.publicPopup"]')).toBe(false);
+    expect(has('[data-testid="publish.publicHint"]')).toBe(false);
   });
 
   it("only a JIG has the switches for direction and scoring", async () => {

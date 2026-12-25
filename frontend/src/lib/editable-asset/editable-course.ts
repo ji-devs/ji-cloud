@@ -83,6 +83,7 @@ export class EditableCourse {
   readonly displayName: Mutable<string>;
   readonly description: Mutable<string>;
   readonly language: Mutable<string>;
+  /** In minutes. */
   readonly duration: Mutable<number | null>;
   readonly categories: Mutable<Set<CategoryId>>;
   readonly additionalResources: Mutable<AdditionalResource[]>;
@@ -121,12 +122,9 @@ export class EditableCourse {
     return new EditableCourse(id, emptyValues());
   }
 
-  // Legacy behavior: a loaded course does not fill the duration
-  // (frontend/apps/crates/utils/src/editable_asset/editable_course.rs:93-113, PB-T070-LIB-02).
-  /** fill_from_course: everything but the id and duration. */
+  /** fill_from_course: everything but the id. */
   fill(course: CourseResponse): void {
-    const { duration: _notFilled, ...values } = valuesOf(course);
-    fillFields<Omit<CourseValues, "duration">>(this, values);
+    fillFields<CourseValues>(this, valuesOf(course));
   }
 
   deepClone(): EditableCourse {
@@ -149,13 +147,13 @@ export class EditableCourse {
     return new EditableCourse(this.id, values);
   }
 
-  // Legacy behavior: a changed duration is not part of the request, so it is never saved
-  // (frontend/apps/crates/utils/src/editable_asset/editable_course.rs:137-149, PB-Q-asset-edit-06).
   /** to_course_update_request. The units and the additional resources have their own endpoints. */
   toUpdateRequest(): CourseUpdateDraftDataRequest {
     return {
       displayName: this.displayName.get(),
       description: this.description.get(),
+      // 0 takes the saved one away.
+      duration: this.duration.get() ?? 0,
       language: this.language.get(),
       privacyLevel: this.privacyLevel.get(),
       categories: [...this.categories.get()],

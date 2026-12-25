@@ -1,23 +1,17 @@
 // A duration, typed as hours and minutes (elements/src/core/inputs/primitives/hours-minutes.ts).
 // Consumer: the publish page of a course. Cases: input-hours-minutes.test.tsx.
-//
-// Legacy behavior:
-// - elements/src/core/inputs/primitives/hours-minutes.ts:3,82-103 (PB-T108-hours-of-24-minutes): an hour counts 24
-//   minutes, both ways.
-// - elements/src/core/inputs/primitives/hours-minutes.ts:50-71,105-113 (PB-T108-hours-of-24-minutes): it logs every update
-//   and input; clearing one field makes the caller's value empty, which also forgets the other field's number.
 import type { JSX } from "@solidjs/web";
 import { createMutable } from "../../lib/mutable";
 import { routedEffect } from "../../lib/routed";
 import { hostAttrs, type HostProps } from "../host";
 import styles from "./input-hours-minutes.module.css";
 
-const HOUR = 24;
+const HOUR = 60;
 
 export interface InputHoursMinutesProps {
-  /** null shows empty fields. */
+  /** In minutes; null shows empty fields. */
   value?: number | null | undefined;
-  /** At each input: the duration, or null while a field is empty. */
+  /** At each input: the duration, or null when both fields are empty. */
   onInputNumber?: ((detail: { value: number | null }) => void) | undefined;
   host?: HostProps | undefined;
 }
@@ -32,30 +26,23 @@ export function InputHoursMinutes(props: InputHoursMinutesProps): JSX.Element {
   const root = hostAttrs("InputHoursMinutes", styles["host"], () => props.host);
   const hours = createMutable<number | undefined>(undefined);
   const minutes = createMutable<number | undefined>(undefined);
+  /** An empty field beside a filled one counts as 0. */
+  const total = (): number | null => {
+    const [h, m] = [hours.get(), minutes.get()];
+    return h === undefined && m === undefined ? null : (h ?? 0) * HOUR + (m ?? 0);
+  };
   routedEffect(
     () => props.value,
-    (value, prev) => {
-      // The same value again keeps what was typed so far, also half a duration.
-      if (value === undefined || value === prev) return;
-      console.log("updated");
+    (value) => {
+      // What the fields say already stays as it was typed.
+      if (value === undefined || value === total()) return;
       minutes.setNeq(value === null ? undefined : value % HOUR);
       hours.setNeq(value === null ? undefined : Math.floor(value / HOUR));
     },
   );
-  const report = (): void => {
-    const [h, m] = [hours.get(), minutes.get()];
-    console.log(h, m);
-    if (h === undefined || m === undefined) {
-      props.onInputNumber?.({ value: null });
-      return;
-    }
-    console.log(true);
-    props.onInputNumber?.({ value: h * HOUR + m });
-  };
+  const report = (): void => props.onInputNumber?.({ value: total() });
   const onHours = (event: InputEventOf): void => {
-    console.log(event.currentTarget.valueAsNumber);
     hours.setNeq(readNumber(event));
-    console.log(hours.get());
     report();
   };
   const onMinutes = (event: InputEventOf): void => {

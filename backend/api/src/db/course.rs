@@ -629,6 +629,7 @@ pub async fn update_draft(
     categories: Option<&[CategoryId]>,
     language: Option<&str>,
     description: Option<&str>,
+    duration: Option<u32>,
     privacy_level: Option<PrivacyLevel>,
     other_keywords: Option<String>,
 ) -> Result<(), error::UpdateWithMetadata> {
@@ -672,6 +673,21 @@ set description = $2,
 where id = $1 and $2 is distinct from description"#,
             draft_id,
             description,
+        )
+        .execute(&mut *txn)
+        .await?;
+    }
+
+    if let Some(duration) = duration {
+        // A duration of 0 takes it away.
+        sqlx::query!(
+            r#"
+update course_data
+set duration = nullif($2::bigint, 0),
+    updated_at = now()
+where id = $1 and nullif($2::bigint, 0) is distinct from duration"#,
+            draft_id,
+            i64::from(duration),
         )
         .execute(&mut *txn)
         .await?;
@@ -882,13 +898,14 @@ pub async fn clone_data(
         //language=SQL
         r#"
 insert into course_data
-(display_name, created_at, updated_at, language, last_synced_at, description, privacy_level, other_keywords, translated_keywords, translated_description)
+(display_name, created_at, updated_at, language, last_synced_at, description, duration, privacy_level, other_keywords, translated_keywords, translated_description)
 select display_name,
        created_at,
        updated_at,
        language,
        last_synced_at,
        description,
+       duration,
        privacy_level,
        other_keywords,
        translated_keywords,

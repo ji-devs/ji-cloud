@@ -143,6 +143,7 @@ async fn update_draft(
         req.categories.as_deref(),
         req.language.as_deref(),
         req.description.as_deref(),
+        req.duration,
         req.privacy_level,
         req.other_keywords,
     )
