@@ -39,6 +39,11 @@ export function stickerTransform(sticker: GroupsDesignSticker): Transform {
   return "Text" in sticker ? sticker.Text.transform : sticker.Embed.transform;
 }
 
+/** BaseContent::has_embed: a Video or Embed activity is about one. */
+export function hasEmbed(stickers: readonly GroupsDesignSticker[]): boolean {
+  return stickers.some((sticker) => "Embed" in sticker);
+}
+
 /** YoutubeEmbed::new */
 export function newYoutubeEmbed(url: YoutubeUrl): YoutubeEmbed {
   return { url, start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null };

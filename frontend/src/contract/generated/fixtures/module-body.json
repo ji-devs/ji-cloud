@@ -3560,6 +3560,38 @@
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
                       }
+                    },
+                    {
+                      "Embed": {
+                        "host": {
+                          "Quizlet": {
+                            "url": "603057919"
+                          }
+                        },
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        }
+                      }
                     }
                   ],
                   "theme": "Blank"
@@ -3634,7 +3666,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -3696,7 +3728,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -3758,7 +3790,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -3820,7 +3852,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -3882,7 +3914,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -3944,7 +3976,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         }
       ],
@@ -4064,6 +4096,38 @@
                           ]
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    },
+                    {
+                      "Embed": {
+                        "host": {
+                          "Quizlet": {
+                            "url": "603057919"
+                          }
+                        },
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        }
                       }
                     }
                   ],
@@ -15899,6 +15963,38 @@
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
                       }
+                    },
+                    {
+                      "Embed": {
+                        "host": {
+                          "Quizlet": {
+                            "url": "603057919"
+                          }
+                        },
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        }
+                      }
                     }
                   ],
                   "theme": "Blank"
@@ -15973,7 +16069,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -16035,7 +16131,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -16097,7 +16193,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         },
         {
@@ -16159,7 +16255,7 @@
               }
             }
           },
-          "isComplete": true,
+          "isComplete": false,
           "requiresChooseMode": false
         }
       ],
@@ -16279,6 +16375,38 @@
                           ]
                         },
                         "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    },
+                    {
+                      "Embed": {
+                        "host": {
+                          "Quizlet": {
+                            "url": "603057919"
+                          }
+                        },
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        }
                       }
                     }
                   ],

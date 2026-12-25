@@ -40,6 +40,15 @@ impl Default for BaseContent {
     }
 }
 
+impl BaseContent {
+    /// Whether an embed is on the board: a Video or Embed module is about one.
+    pub fn has_embed(&self) -> bool {
+        self.stickers
+            .iter()
+            .any(|sticker| matches!(sticker, Sticker::Embed(_)))
+    }
+}
+
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Background

@@ -37,7 +37,10 @@ use shared::domain::module::body::_groups::cards::{
     get_card_text_length, get_longest_card_text_length, BaseContent, Card, CardContent, CardPair,
     Mode as CardsMode, Step as CardsStep,
 };
-use shared::domain::module::body::_groups::design::{Text, Trace, TraceKind, TraceShape};
+use shared::domain::module::body::_groups::design::{
+    BaseContent as DesignBaseContent, Embed, EmbedHost, QuizletEmbed, QuizletId, Sticker, Text,
+    Trace, TraceKind, TraceShape,
+};
 use shared::domain::module::body::tracing::path::{parse_path, PathError, Point, Segment};
 use shared::domain::module::body::tracing::{
     validate_item, Stroke, TraceItem, ValidationError, DEFAULT_LANE_WIDTH, DEFAULT_PASSING_SCORE,
@@ -139,8 +142,30 @@ fn kinds() -> Value {
             ModuleKind::DragDrop,
             plain_kind::<_, _, drag_drop::ModuleData>(),
         ),
-        (ModuleKind::Embed, plain_kind::<_, _, embed::ModuleData>()),
-        (ModuleKind::Video, plain_kind::<_, _, video::ModuleData>()),
+        (
+            ModuleKind::Embed,
+            kind_rows(&[
+                embed::ModuleData::default(),
+                embed::ModuleData {
+                    content: Some(embed::Content {
+                        base: base_with_embed(),
+                        ..Default::default()
+                    }),
+                },
+            ]),
+        ),
+        (
+            ModuleKind::Video,
+            kind_rows(&[
+                video::ModuleData::default(),
+                video::ModuleData {
+                    content: Some(video::Content {
+                        base: base_with_embed(),
+                        ..Default::default()
+                    }),
+                },
+            ]),
+        ),
         (ModuleKind::Cover, plain_kind::<_, _, cover::ModuleData>()),
         (
             ModuleKind::ResourceCover,
@@ -163,6 +188,17 @@ fn kinds() -> Value {
         (ModuleKind::Tracing, kind_rows(&tracing_samples())),
         (ModuleKind::WordPuzzles, kind_rows(&word_puzzles_samples())),
     ])
+}
+
+fn base_with_embed() -> DesignBaseContent {
+    let mut base = DesignBaseContent::default();
+    base.stickers.push(Sticker::Embed(Embed {
+        host: EmbedHost::Quizlet(QuizletEmbed {
+            url: QuizletId("603057919".to_owned()),
+        }),
+        transform: Transform::identity(),
+    }));
+    base
 }
 
 /// A kind that is complete as soon as it has content.
