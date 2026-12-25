@@ -195,10 +195,14 @@ function LibraryImage(props: { state: ImageSearchState; image: PremiumableImage;
       onCapture("click", () => {
         if (!refused()) setSelected(state, { id, lib, kind });
       }),
-      onCapture("dragstart", (event) => {
-        if (refused()) event.preventDefault();
-        else setDragData(event, { Image: { id, lib, kind } });
-      }),
+      onCapture(
+        "dragstart",
+        (event) => {
+          if (refused()) event.preventDefault();
+          else setDragData(event, { Image: { id, lib, kind } });
+        },
+        { passive: false },
+      ),
     ],
   };
   return (

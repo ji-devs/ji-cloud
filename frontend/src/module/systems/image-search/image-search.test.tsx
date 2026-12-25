@@ -98,7 +98,7 @@ const ids = (slot: string): (string | undefined)[] => all(`[data-component="ImgJ
 
 function dragStart(element: Element): Map<string, string> {
   const data = new Map<string, string>();
-  const event = new Event("dragstart", { bubbles: true });
+  const event = new Event("dragstart", { bubbles: true, cancelable: true });
   Object.defineProperty(event, "dataTransfer", { value: { setData: (type: string, value: string) => data.set(type, value) } });
   element.dispatchEvent(event);
   return data;
@@ -133,7 +133,9 @@ it("a premium image shows the paywall instead of a selection or a payload", asyn
   await settle();
   const premium = one(`[data-slot="images"][data-image-id="${uuid(2)}"]`);
   premium.click();
-  expect([...dragStart(premium)]).toEqual([]);
+  let isStopped = false;
+  document.addEventListener("dragstart", (event) => { isStopped = event.defaultPrevented; }, { once: true });
+  expect([[...dragStart(premium)], isStopped]).toEqual([[], true]);
   expect(vi.mocked(canUseImage)).toHaveBeenCalledWith(true);
   expect(vi.mocked(dialogImageTheme)).toHaveBeenCalledTimes(2);
   expect(onSelect).not.toHaveBeenCalled();
