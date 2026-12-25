@@ -27,7 +27,7 @@ export function PasswordResetPage(props: { /** Read once. */ readonly token: str
       <AuthPage img="entry/user/side/main.webp">
         <h1 class={styles["title"]}>{STR_TITLE}</h1>
         <div class={styles["insideWrapper"]}>
-          <div ref={onEnter(() => changePassword(state))}>
+          <div ref={onEnter(state.loader, () => changePassword(state))}>
             <div class={styles["passwordWrapper"]}>
               <PasswordStrength strength={state.password.strength()} />
               <InputPassword

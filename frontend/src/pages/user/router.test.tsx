@@ -173,12 +173,13 @@ it("shows the alert only for basic_tried_oauth", () => {
   expect(email()).toBeTruthy();
 });
 
-it("Enter in a field logs in, once while it is held down", async () => {
+it("Enter in a field logs in, once until the answer comes", async () => {
   open("/user/login");
   type(email(), "user@example.org");
   type(password(), "secret");
   password().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   password().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, repeat: true }));
+  password().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await settle();
   expect(sent).toHaveLength(1);
 });

@@ -23,7 +23,7 @@ export function submit(state: SendResetLinkState): void {
   const email = state.email.getValue();
   state.sendError.setNeq(null);
   state.loader.load(async (step, client) => {
-    const { result: answer } = await step(client.noAuthStatus("user.ResetPassword", {}, { email }));
+    const { result: answer } = await step(client.noAuthWithCredentialsStatus("user.ResetPassword", {}, { email }));
     if (answer.ok) state.resetSent.set(true);
     else state.sendError.set(STR_NOT_SENT);
   });

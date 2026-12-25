@@ -45,7 +45,7 @@ export function RegisterStart(props: { /** Read once. */ readonly loginBeforeReg
           <div class={styles["insideWrapper"]}>
             <ButtonGoogle label={STR_GOOGLE_LABEL} host={{ ref: onCapture("click", () => registerGoogle(state)) }} />
             <OrDivider />
-            <div ref={onEnter(() => registerEmail(state))}>
+            <div ref={onEnter(state.loader, () => registerEmail(state))}>
               <InputWrapper label={STR_EMAIL_LABEL} hint={shownError(state, "email") ?? undefined} error={shownError(state, "email") !== null}>
                 <input
                   type="email"

@@ -3,7 +3,6 @@ import type { JSX } from "@solidjs/web";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { OrDivider } from "../../../ui/or-divider/or-divider";
 import { AuthPage } from "../auth-page";
-import { onEnter } from "../on-enter";
 import styles from "./user-login.module.css";
 
 const STR_TITLE = "Login";
@@ -17,8 +16,8 @@ export interface UserLoginProps {
   readonly passwordForgot?: JSX.Element;
   readonly submit?: JSX.Element;
   readonly register?: JSX.Element;
-  /** Enter in a field. */
-  readonly onEnter: () => void;
+  /** The ref of the box around the fields: Enter in one of them. */
+  readonly onEnter: (fields: Element) => void;
   readonly host?: HostProps;
 }
 
@@ -32,7 +31,7 @@ export function UserLogin(props: UserLoginProps): JSX.Element {
         <div class={styles["insideWrapper"]}>
           {props.google}
           <OrDivider />
-          <div class={styles["fields"]} ref={onEnter(() => props.onEnter())}>
+          <div class={styles["fields"]} ref={props.onEnter}>
             {props.email}
             <div class={styles["spacer"]} />
             {props.password}

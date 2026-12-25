@@ -13,6 +13,7 @@ import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { WindowLoaderBlock } from "../../../ui/window-loader-block/window-loader-block";
 import { ButtonGoogle } from "../button-google";
 import { STR_CONTINUE, STR_EMAIL_LABEL, STR_PASSWORD_FORGOTTEN, STR_PASSWORD_LABEL, STR_PASSWORD_PLACEHOLDER, STR_REGISTER } from "../strings";
+import { onEnter } from "../on-enter";
 import { goRegister, signinEmail, signinGoogle } from "./actions";
 import { SendResetLink } from "./send-reset-link/send-reset-link";
 import { createLoginState, showEmailError } from "./state";
@@ -35,7 +36,7 @@ export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: L
       </Show>
       <WindowLoaderBlock visible={state.loader.isLoading()} />
       <UserLogin
-        onEnter={() => signinEmail(state)}
+        onEnter={onEnter(state.loader, () => signinEmail(state))}
         alert={state.basicTriedOauth ? <p data-slot="alert">{STR_BASIC_TRIED_OAUTH}</p> : null}
         email={
           <InputWrapper
