@@ -3,7 +3,7 @@ import type { Image } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { uploadUserImage } from "../../../lib/image-upload";
 import { error as toastError } from "../../../ui/toasts/toasts";
-import { attach, fetchInitData, loadNextPage, onWebImageClick, release, search, setSelected, uploadFile } from "./actions";
+import { fetchInitData, loadNextPage, onWebImageClick, release, search, setSelected, uploadFile } from "./actions";
 import { createImageSearch, dropImageSearch, RECENT_COUNT, type ImageSearchOptions, type ImageSearchState } from "./state";
 import { ImageTag } from "./tag";
 
@@ -83,7 +83,6 @@ async function started(options: Partial<ImageSearchOptions> = {}, pages = 3, onS
   const state = createImageSearch(options, { onSelect });
   await settle();
   await call(0).answer(200, { image_styles: [] });
-  attach(state);
   fetchInitData(state);
   await settle();
   await call(1).answer(200, profile);
@@ -100,7 +99,6 @@ it("asks for the styles at once, then for the profile and the recent list togeth
   expect(state.initLoader.isLoading()).toBe(true);
   await call(0).answer(200, { image_styles: [] });
   expect(state.initLoader.isLoading()).toBe(false);
-  attach(state);
   fetchInitData(state);
   await settle();
   expect(names().slice(1)).toEqual(["GET /v1/user/me/profile", `GET /v1/user/me/recent/image?limit=${RECENT_COUNT}`]);
@@ -144,18 +142,35 @@ it("replaces the images on page 0 and appends on the next pages until the last",
   expect(shown(state)).toEqual([uuid(4)]);
 });
 
-it("aborts the running request when another one starts, and ignores its answer", async () => {
+it("aborts the running search when another one starts, and ignores its answer", async () => {
+  const state = await started();
+  search(state);
+  await settle();
+  search(state);
+  await settle();
+  expect(call(0).signal.aborted).toBe(true);
+  await call(1).answer(200, found([4], 2));
+  expect(shown(state)).toEqual([uuid(4)]);
+});
+
+it("goes on with a search while an image is chosen", async () => {
   const state = await started();
   search(state);
   await settle();
   setSelected(state, image(7));
   await settle();
-  expect(call(0).signal.aborted).toBe(true);
+  expect(call(0).signal.aborted).toBe(false);
   expect(names()[1]).toBe("PUT /v1/user/me/recent/image");
-  expect(state.loader.isLoading()).toBe(true);
-  await call(1).answer(200, {});
-  expect(state.loader.isLoading()).toBe(false);
-  expect(shown(state)).toEqual([uuid(1), uuid(2)]);
+  await call(0).answer(200, found([4], 2));
+  expect(shown(state)).toEqual([uuid(4)]);
+});
+
+it("refuses a file that is no image, with a message", async () => {
+  const state = await started();
+  uploadFile(state, new File(["x"], "a.pdf", { type: "application/pdf" }));
+  await settle();
+  expect(uploadUserImage).not.toHaveBeenCalled();
+  expect(toastError).toHaveBeenCalledExactlyOnceWith("This file isn’t an image. Please choose a JPG, PNG or GIF file.");
 });
 
 it.each([
@@ -205,7 +220,7 @@ it.each([["image/gif", "gif", "Background", "Background"], ["image/jpeg", "png",
   expect(names()).toEqual(["PUT /v1/user/me/recent/image"]);
 });
 
-it("an upload that ends after the view is gone still selects, but the recent list is not written", async () => {
+it("an upload that ends after the view is gone still selects", async () => {
   const onSelect = vi.fn();
   const state = await started({}, 1, onSelect);
   const upload = deferred<{ ok: true; value: string }>();
@@ -216,7 +231,7 @@ it("an upload that ends after the view is gone still selects, but the recent lis
   upload.resolve({ ok: true, value: uuid(8) });
   await settle();
   expect(onSelect).toHaveBeenCalledTimes(1);
-  expect(names()).toEqual([]);
+  expect(names()).toEqual(["PUT /v1/user/me/recent/image"]);
 });
 
 it("a search during an upload lets the request finish and ignores its answer", async () => {
@@ -245,30 +260,26 @@ it("a search during an upload lets the request finish and ignores its answer", a
   send.mockRestore();
 });
 
-it("the view's end drops the styles request and a recent-list write", async () => {
+it("the view's end drops the styles request, but not a recent-list write", async () => {
   const early = createImageSearch({}, {});
   await settle();
   release(early);
   expect(call(0).signal.aborted).toBe(true);
   calls = [];
   const state = createImageSearch({}, {});
-  attach(state);
   setSelected(state, image(1));
   await settle();
   release(state);
-  expect(call(-1).signal.aborted).toBe(true);
+  expect([names()[0], call(0).signal.aborted, call(-1).signal.aborted]).toEqual(["PUT /v1/user/me/recent/image", false, true]);
 });
 
 it("a state its caller keeps goes on after the view's end, until the caller drops it", async () => {
   const state = createImageSearch({ keepAlive: true }, {});
-  attach(state);
   setSelected(state, image(1));
   await settle();
   release(state);
-  expect(call(0).signal.aborted).toBe(false);
   expect(call(-1).signal.aborted).toBe(false);
   dropImageSearch(state);
-  expect(call(0).signal.aborted).toBe(true);
   expect(call(-1).signal.aborted).toBe(true);
 });
 

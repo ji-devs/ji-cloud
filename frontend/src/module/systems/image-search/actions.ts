@@ -9,7 +9,7 @@ import { untrack } from "solid-js";
 import type { Client, Image, ImageSearchQuery, UserProfile, WebImageSearchQuery } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { AsyncLoader, LoaderTask, Run } from "../../../lib/async-loader";
-import { panic, unwrapOkJi } from "../../../lib/crash";
+import { handleCrash, panic, unwrapOkJi } from "../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../lib/env";
 import { uploadUserImage } from "../../../lib/image-upload";
 import { error as toastError } from "../../../ui/toasts/toasts";
@@ -18,6 +18,7 @@ import { ImageTag } from "./tag";
 import { STR_WEB_IMAGE_FAILED, webToImage } from "./types";
 
 const STR_UPLOAD_FAILED = "We couldn’t upload this image. Please try again, or try another one.";
+const STR_NOT_AN_IMAGE = "This file isn’t an image. Please choose a JPG, PNG or GIF file.";
 
 /** log::info! and log::error!: builds with a logger only. */
 export function logInfo(message: string): void {
@@ -47,11 +48,6 @@ export function loadHolding(state: ImageSearchState, loader: AsyncLoader, task: 
   });
 }
 
-/** The view is on the page. */
-export function attach(state: ImageSearchState): void {
-  state.mounted = true;
-}
-
 /**
  * The view is gone and with it the last owner of the state, unless a running search, upload or selection still holds it:
  * that one finishes (an upload still calls onSelect). Anything else that runs is dropped (Drop for AsyncLoader).
@@ -61,12 +57,11 @@ export function release(state: ImageSearchState): void {
 }
 
 /**
- * The styles task captured only the styles and the recent-list write captured nothing, so both end with the state; every
- * other task captured the state itself (loadHolding). Pictures that are being made are held by the generate state alone
+ * The styles task captured only the styles, so it ends with the state; every other task captured the state itself
+ * (loadHolding). Pictures that are being made are held by the generate state alone
  * (generate/actions.ts), so nothing here ends that.
  */
 export function endOwnership(state: ImageSearchState): void {
-  state.mounted = false;
   // A cancelled task holds nothing any more: Back while a picture is saved leaves its loader here, no longer loading.
   if (untrack(() => [...state.holders.keys()].some((loader) => loader.isLoading()))) return;
   state.initLoader.cancel();
@@ -189,19 +184,17 @@ export function addRecent(state: ImageSearchState, image: Image): void {
     const at = list.findIndex((other) => isSameImage(other, image));
     return [{ ...image }, ...list.filter((_, position) => position !== at)].slice(0, RECENT_COUNT);
   });
-  // With the view gone, the task that selected the image is the last holder of the state: when it returns, the loader is
-  // dropped before this request is first polled, so it was never sent.
-  if (!state.mounted) return;
-  // Legacy behavior: the write takes the one loader, so it also drops a search that is still running
-  // (frontend/apps/crates/components/src/image/search/actions.rs:332-334, PB-T070-image-search-select-drops-search).
-  state.holders.delete(state.loader);
-  state.loader.load(async (run, client) => {
-    await run(client.withAuth("image.recent.Put", {}, { id: image.id, library: image.lib, kind: image.kind }));
-  });
+  // Not a task of the loader, which a search may be using.
+  void api.withAuth("image.recent.Put", {}, { id: image.id, library: image.lib, kind: image.kind }).then(undefined, handleCrash);
 }
 
 /** Uploads the file in the size of what is searched for, and selects it. */
 export function uploadFile(state: ImageSearchState, file: File): void {
+  // A file whose type the browser does not know may still be an image: the server finds out.
+  if (file.type !== "" && !file.type.startsWith("image/")) {
+    toastError(STR_NOT_AN_IMAGE);
+    return;
+  }
   loadHolding(state, state.loader, async (run) => {
     // Unlike every other request, a dropped upload is not aborted: the server still creates the image, and nothing here
     // reads the answer (frontend/apps/crates/utils/src/fetch.rs:388-450 awaits the plain fetch promise).

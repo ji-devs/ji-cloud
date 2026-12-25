@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { Audio } from "../../../contract/index";
 import { uploadAudio } from "../../../lib/audio-upload";
-import { PanicError } from "../../../lib/crash";
 import { cancelUpload, fileChange, setAudio, setAudioExt } from "./actions";
 import { timeToPercent } from "./components/player/actions";
 import { createAudioInput } from "./state";
@@ -67,32 +66,21 @@ it("ends empty, without a callback, when the upload fails or is cancelled", asyn
   expect(onDelete).not.toHaveBeenCalled();
 });
 
-it("a second file during an upload crashes without a request, and the first upload is still saved", async () => {
-  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+it("a second file takes the place of one that is still uploading, and the caller having no audio changes nothing", async () => {
   let finish = (): void => undefined;
-  vi.mocked(uploadAudio).mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ ok: true, value: ID }))));
+  vi.mocked(uploadAudio).mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ ok: true, value: "old" }))));
+  vi.mocked(uploadAudio).mockResolvedValueOnce({ ok: true, value: ID });
   const state = createAudioInput({ onAdd, onDelete });
   const first = fileChange(state, file);
   const { aborter } = state;
-  // The caller's signal runs again without an audio: the file input is back.
   setAudioExt(state, null);
-  await expect(fileChange(state, file)).rejects.toBeInstanceOf(PanicError);
-  expect(log.mock.calls).toEqual([["panicked: RefCell already borrowed"]]);
-  expect(document.body.innerHTML).toBe("<panic-message></panic-message>");
   expect(state.mode.get()).toEqual({ kind: "Uploading" });
-  expect(state.aborter).toBe(aborter);
-  expect(uploadAudio).toHaveBeenCalledTimes(1);
+  await fileChange(state, file);
+  expect(aborter.signal.aborted).toBe(true);
   finish();
   await first;
   expect(onAdd.mock.calls).toEqual([[audio]]);
   expect(state.mode.get()).toEqual({ kind: "Stopped", audio });
-  // The first one has ended: the next file uploads, also after a failed one.
-  vi.mocked(uploadAudio).mockResolvedValue({ ok: false, error: "Other" });
-  await fileChange(state, file);
-  await fileChange(state, file);
-  expect(uploadAudio).toHaveBeenCalledTimes(3);
-  document.body.innerHTML = "";
-  log.mockRestore();
 });
 
 it("cuts the playback position to a whole percentage, 0 while the duration is not known", () => {

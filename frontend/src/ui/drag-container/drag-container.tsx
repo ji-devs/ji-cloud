@@ -35,9 +35,7 @@ export function DragContainer(props: DragContainerProps): JSX.Element {
     const diffY = event.clientY - last.y;
     last = { x: event.clientX, y: event.clientY };
     position.update(({ x, y }) => ({ x: x + diffX, y: y + diffY }));
-    // Legacy behavior: elements/src/core/drag/container.ts:81-82 (PB-Q-_shared-chrome-77): both sums add the horizontal
-    // distance, so a purely vertical drag leaves the content's pointer events on.
-    moved += Math.abs(diffX);
+    moved += Math.abs(diffX) + Math.abs(diffY);
     if (moved >= DISABLE_CHILD_POINTER_THRESHOLD) disableChildPointer.setNeq(true);
   };
   const onDown = (event: PointerEvent): void => {
