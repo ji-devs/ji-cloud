@@ -11,9 +11,10 @@ import { InputCheckbox } from "../../../../ui/input-checkbox/input-checkbox";
 import { InputTextUnderline } from "../../../../ui/input-text-underline/input-text-underline";
 import { InputTextareaUnderline } from "../../../../ui/input-textarea-underline/input-textarea-underline";
 import { ModalConfirm } from "../../../../ui/modal-confirm/modal-confirm";
+import { PageFailed, PageNotFound } from "../../../../ui/page-message/page-message";
 import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { emptyQuery } from "../search-query";
-import { changeDescription, changeName, deleteImage, loadInitial, publish, replaceFile, startAiSession, togglePremium } from "./actions";
+import { changeDescription, changeName, deleteImage, goToSection, loadInitial, publish, replaceFile, startAiSession, togglePremium } from "./actions";
 import { ImageMetaContainer } from "./image-meta-container";
 import { ImageMetaHeader } from "./image-meta-header";
 import { ImageMetaSectionAiEdit } from "./sections/ai-edit/ai-edit";
@@ -57,15 +58,20 @@ export function ImageMetaPage(props: ImageMetaPageProps): JSX.Element {
   };
   return (
     <span>
-      <WindowLoaderBlock visible={state.loader.isLoading()} />
+      <WindowLoaderBlock visible={state.loader.isLoading() || state.tasks.isRunning()} />
+      <Switch>
+        <Match when={state.failure.signal() === "missing"}><PageNotFound /></Match>
+        <Match when={state.failure.signal() === "failed"}><PageFailed onRetry={() => loadInitial(state)} /></Match>
+      </Switch>
       <Show when={state.loaded.signal()} keyed>
-        {({ image, categories, metadata }) => (
+        {({ image, categories, metadata, tags }) => (
           <ImageMetaContainer
             section={state.section.signal()}
             host={{ "data-testid": "aiBoundary.imagePage" }}
             header={
               <ImageMetaHeader
                 section={state.section.signal()}
+                onSection={(section) => goToSection(state, section)}
                 onAdd={add}
                 onPublish={() => publish(state)}
                 onSearch={({ query }) => goToUrl(routeToString({ Admin: { ImageSearch: emptyQuery(query) } }))}
@@ -105,9 +111,9 @@ export function ImageMetaPage(props: ImageMetaPageProps): JSX.Element {
                   <Show when={emitted(shown)} keyed>
                     {({ section }) => (
                       <Switch>
-                        <Match when={section === "general"}><ImageMetaSectionGeneral meta={state} image={image} metadata={metadata} /></Match>
+                        <Match when={section === "general"}><ImageMetaSectionGeneral meta={state} image={image} metadata={metadata} tags={tags} /></Match>
                         <Match when={section === "categories"}><ImageMetaSectionCategories meta={state} image={image} categories={categories} /></Match>
-                        <Match when={section === "summary"}><ImageMetaSectionSummary meta={state} image={image} metadata={metadata} categories={categories} /></Match>
+                        <Match when={section === "summary"}><ImageMetaSectionSummary meta={state} image={image} metadata={metadata} categories={categories} tags={tags} /></Match>
                         <Match when={section === "ai-edit" && state.sessionId.get()} keyed>
                           {(sessionId) => <ImageMetaSectionAiEdit meta={state} image={image} sessionId={sessionId} />}
                         </Match>
@@ -124,6 +130,8 @@ export function ImageMetaPage(props: ImageMetaPageProps): JSX.Element {
                     onCapture("change", () => {
                       const file = element.files?.[0];
                       if (file !== undefined) replaceFile(state, image, file);
+                      // Choosing the same file again fires another change.
+                      element.value = "";
                     })(element);
                   }}
                 />

@@ -1,8 +1,5 @@
 // The top line of the image page: where in the page the admin is, "Add image", the search and "Publish"
-// (elements/src/entry/admin/images/meta/header.ts). Consumer: meta.tsx.
-//
-// Legacy behavior: the section names look clickable and do nothing: nobody listened to their event
-// (meta/dom.rs:102-117, PB-Q-admin-media-11).
+// (elements/src/entry/admin/images/meta/header.ts). A name of a section shows it. Consumer: meta.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
@@ -20,6 +17,7 @@ const TABS: readonly Section[] = ["general", "categories", "summary"];
 
 export interface ImageMetaHeaderProps {
   section: Section;
+  onSection: (section: Section) => void;
   onAdd: () => void;
   onPublish: () => void;
   onSearch: (detail: { query: string }) => void;
@@ -27,7 +25,11 @@ export interface ImageMetaHeaderProps {
 
 export function ImageMetaHeader(props: ImageMetaHeaderProps): JSX.Element {
   const root = hostAttrs("ImageMetaHeader", undefined, () => ({ "data-slot": "header" }));
-  const tab = (section: Section): JSX.Element => <div class={[styles["tab"], { [styles["tabSelected"] ?? ""]: props.section === section }]}>{STR_SECTIONS[section]}</div>;
+  const tab = (section: Section): JSX.Element => (
+    <button data-shadow type="button" class={[styles["tab"], { [styles["tabSelected"] ?? ""]: props.section === section }]} aria-current={props.section === section ? "step" : undefined} onClick={() => props.onSection(section)}>
+      {STR_SECTIONS[section]}
+    </button>
+  );
   return (
     <span {...root}>
       <aside class={styles["top"]}>
@@ -50,7 +52,10 @@ export function ImageMetaHeader(props: ImageMetaHeaderProps): JSX.Element {
         <div class={styles["right"]}>
           <ButtonRectIcon size="small" color="blue" iconBefore="plus" host={{ onClick: () => props.onAdd() }}>{STR_ADD}</ButtonRectIcon>
           <InputSearch value="" onSearch={(detail) => props.onSearch(detail)} />
-          <ButtonRect size="regular" color="blue" host={{ onClick: () => props.onPublish() }}>{STR_PUBLISH}</ButtonRect>
+          {/* It would publish the original, not the copy that is being edited. */}
+          <Show when={props.section !== "ai-edit"}>
+            <ButtonRect size="regular" color="blue" host={{ onClick: () => props.onPublish() }}>{STR_PUBLISH}</ButtonRect>
+          </Show>
         </div>
       </aside>
     </span>

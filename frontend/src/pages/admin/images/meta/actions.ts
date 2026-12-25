@@ -1,107 +1,108 @@
 // The requests of the image page: load, save, replace, delete, publish, and the start of an AI copy
 // (admin/src/images/meta/actions.rs). Consumers: meta.tsx and the sections. Cases: meta.test.tsx.
-import type { ImageUpdateRequest } from "../../../../contract/index";
-import { expectJi } from "../../../../lib/crash";
 import type { LoaderTask } from "../../../../lib/async-loader";
 import { uploadImage } from "../../../../lib/image-upload";
 import { goToUrl, routeToString } from "../../../../lib/routes";
-import { IMAGE_TAGS, imageTagDisplayName, imageTagFromIndex } from "../../../../module/systems/image-search/tag";
+import type { Mutable } from "../../../../lib/mutable";
+import { error, success, toastOnErr } from "../../../../ui/toasts/toasts";
 import { hasId, isSessionList, whole } from "../../whole-answer";
-import { logError, logInfo } from "../log";
+import { logError } from "../log";
+import { saveImageOrTell, type ImageChange } from "../save-image";
 import { treeFrom } from "./sections/tree-category";
-import { createEditableImage, type EditableImage, type MetaState } from "./state";
+import { createEditableImage, toggleIn, type EditableImage, type MetaState, type Section } from "./state";
 
 const STR_AI_GIF = "This image can't be edited with AI (animated GIFs can't be).";
 const STR_AI_FAILED = "Couldn't start editing a copy. Try again.";
 
-const NO_CHANGE: ImageUpdateRequest = {
-  name: null,
-  description: null,
-  is_premium: null,
-  styles: null,
-  age_ranges: null,
-  affiliations: null,
-  categories: null,
-  tags: null,
-};
+const STR_GIF_CANVAS = "Only a sticker can be replaced by a GIF.";
+const STR_NOT_REPLACED = "The picture couldn’t be replaced. Please try again.";
+const STR_PUBLISHED = "Published";
 
 export function loadInitial(state: MetaState): void {
   state.loader.load(async (run, client) => {
-    // One after the other, and all four also when one fails.
-    const image = await run(client.withAuth("image.Get", { image_id: state.id }));
+    state.failure.setNeq(null);
+    const { result: image, status } = await run(client.withAuthStatus("image.Get", { image_id: state.id }));
+    if (status === 404) {
+      state.failure.setNeq("missing");
+      return;
+    }
     const categories = await run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" }));
     const metadata = await run(client.noAuth("meta.Get", {}));
     const tags = await run(client.withAuth("image.tag.List", {}));
-    // Legacy behavior: the page stays empty, without a message (meta/actions.rs:77-79, PB-Q-admin-media-13).
     if (!image.ok || !categories.ok || !metadata.ok || !tags.ok) {
-      logError("error loading initial data!");
+      state.failure.setNeq("failed");
       return;
     }
-    // Legacy behavior: a tag that only one side has is a crash (meta/actions.rs:58-70, PB-Q-admin-media-14).
-    const known = tags.value.image_tags;
-    for (const tag of known) expectJi(imageTagFromIndex(tag.index), `Image tag ${tag.display_name} was in DB but not Rust!`);
-    for (const tag of IMAGE_TAGS) expectJi(known.find(({ index }) => index === tag), `Image tag ${imageTagDisplayName(tag)} was in Rust but not Db!`);
-    state.loaded.set({ image: createEditableImage(image.value.metadata), categories: categories.value.categories.map(treeFrom), metadata: metadata.value });
+    state.loaded.set({ image: createEditableImage(image.value.metadata), categories: categories.value.categories.map(treeFrom), metadata: metadata.value, tags: tags.value.image_tags });
   });
 }
 
-/**
- * Sends the named values. Legacy behavior: a failure is one line in the console, and the page keeps showing the new value
- * (meta/actions.rs:93-96, PB-Q-admin-media-15).
- */
-export function save(state: MetaState, change: Partial<ImageUpdateRequest>): void {
-  state.loader.load(async (run, client) => {
-    const answer = await run(client.withAuth("image.UpdateMetadata", { image_id: state.id }, { ...NO_CHANGE, ...change }));
-    if (!answer.ok) logError("couldn't save!");
+/** Saves the named values. When that fails, `takeBack` shows again what the server has. */
+export function save(state: MetaState, change: ImageChange, takeBack: () => void): void {
+  state.tasks.run(async (client) => {
+    if (await saveImageOrTell(client, state.id, change)) state.saves.update((count) => count + 1);
+    else takeBack();
   });
 }
 
 export function replaceFile(state: MetaState, image: EditableImage, file: File): void {
-  state.loader.load(async (run, client) => {
-    const isGif = file.type === "image/gif";
-    // Legacy behavior: nothing on the page says why nothing happens (meta/actions.rs:103-106, PB-Q-admin-media-23).
-    if (isGif && image.original.size !== "Sticker") {
-      logError("GIF uploads are only supported for sticker images");
-      return;
-    }
-    const uploaded = await run(uploadImage(state.id, "Global", file, null, client));
+  const isGif = file.type === "image/gif";
+  if (isGif && image.original.size !== "Sticker") {
+    error(STR_GIF_CANVAS);
+    return;
+  }
+  state.tasks.run(async (client) => {
+    const uploaded = await uploadImage(state.id, "Global", file, null, client);
     if (uploaded.ok) {
       image.kind.set(isGif ? "gif" : "png");
       image.id.update((id) => id);
-    } else if (uploaded.error === "Aborted") {
-      logInfo("aborted!");
-    } else {
-      logError(`got error! ${uploaded.error}`);
+    } else if (uploaded.error !== "TooLarge") {
+      // Too large has said so already.
+      error(STR_NOT_REPLACED);
     }
   });
 }
 
 export function togglePremium(state: MetaState, image: EditableImage, isPremium: boolean): void {
   image.isPremium.setNeq(isPremium);
-  save(state, { is_premium: isPremium });
+  save(state, { is_premium: isPremium }, () => image.isPremium.set(!isPremium));
 }
 
+/** A text that could not be saved stays in its field, so that it isn't lost. */
 export function changeName(state: MetaState, image: EditableImage, name: string): void {
   image.name.setNeq(name);
-  save(state, { name });
+  save(state, { name }, () => undefined);
 }
 
 export function changeDescription(state: MetaState, image: EditableImage, description: string): void {
   image.description.setNeq(description);
-  save(state, { description });
+  save(state, { description }, () => undefined);
 }
 
-/** Legacy behavior: a failure logs the text of a failed save (meta/actions.rs:176-178, PB-Q-admin-media-16). */
+/** Puts an id into a list of the image or takes it out, and saves the list. */
+export function toggleListed<T>(state: MetaState, ids: Mutable<ReadonlySet<T>>, id: T, isIn: boolean, changeOf: (list: T[]) => ImageChange): void {
+  save(state, changeOf(toggleIn(ids, id, isIn)), () => toggleIn(ids, id, !isIn));
+}
+
 export function deleteImage(state: MetaState): void {
-  state.loader.load(async (run, client) => {
-    const answer = await run(client.withAuth("image.Delete", { image_id: state.id }));
-    if (answer.ok) goToUrl(routeToString({ Admin: { ImageSearch: null } }));
-    else logError("couldn't save!");
+  state.tasks.run(async (client) => {
+    if (toastOnErr(await client.withAuth("image.Delete", { image_id: state.id })).ok) goToUrl(routeToString({ Admin: { ImageSearch: null } }));
   });
 }
 
 export function publish(state: MetaState): void {
-  save(state, { publish_at: { In: { secs: 0, nanos: 0 } } });
+  state.tasks.run(async (client) => {
+    if (!(await saveImageOrTell(client, state.id, { publish_at: { In: { secs: 0, nanos: 0 } } }))) return;
+    state.saves.update((count) => count + 1);
+    success(STR_PUBLISHED);
+  });
+}
+
+/** Shows a section. Leaving the workspace of a copy keeps the copy; the summary lists it. */
+export function goToSection(state: MetaState, section: Section): void {
+  if (section === state.section.get()) return;
+  state.sessionId.set(null);
+  state.section.set(section);
 }
 
 /** Always starts a new session, then opens the workspace. */

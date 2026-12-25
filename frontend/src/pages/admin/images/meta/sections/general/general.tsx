@@ -1,14 +1,13 @@
-// The first section: styles, tags, ages and streams as lists of ticks (admin/src/images/meta/sections/general/dom.rs,
+// The first section: styles, tags, ages and streams as lists of ticks, each of which saves the list it is in (admin/src/images/meta/sections/general/dom.rs,
 // elements/src/entry/admin/images/meta/sections/general.ts). Consumer: meta.tsx. Cases: ../../meta.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
-import type { MetadataResponse } from "../../../../../../contract/index";
-import { IMAGE_TAGS, imageTagDisplayName } from "../../../../../../module/systems/image-search/tag";
+import type { ImageTagResponse, MetadataResponse } from "../../../../../../contract/index";
 import { hostAttrs } from "../../../../../../ui/host";
 import { InputCheckbox } from "../../../../../../ui/input-checkbox/input-checkbox";
 import { ListVertical } from "../../../../../../ui/list-vertical/list-vertical";
+import { toggleListed } from "../../actions";
 import type { EditableImage, MetaState } from "../../state";
-import { toggleAffiliation, toggleAgeRange, toggleStyle, toggleTag } from "./actions";
 import styles from "./general.module.css";
 
 const STR_STYLE = "Image style";
@@ -20,6 +19,7 @@ export interface ImageMetaSectionGeneralProps {
   meta: MetaState;
   image: EditableImage;
   metadata: MetadataResponse;
+  tags: readonly ImageTagResponse[];
 }
 
 export function ImageMetaSectionGeneral(props: ImageMetaSectionGeneralProps): JSX.Element {
@@ -33,17 +33,17 @@ export function ImageMetaSectionGeneral(props: ImageMetaSectionGeneralProps): JS
       <section>
         <div class={styles["columns"]}>
           <ListVertical label={STR_STYLE}>
-            <For each={metadata.image_styles}>{({ id, display_name }) => tick(display_name, () => image.styles.signal().has(id), (isOn) => toggleStyle(meta, image, id, isOn))}</For>
+            <For each={metadata.image_styles}>{({ id, display_name }) => tick(display_name, () => image.styles.signal().has(id), (isOn) => toggleListed(meta, image.styles, id, isOn, (styles) => ({ styles })))}</For>
           </ListVertical>
           <ListVertical label={STR_TAGS}>
-            <For each={IMAGE_TAGS}>{(tag) => tick(imageTagDisplayName(tag), () => image.tags.signal().has(tag), (isOn) => toggleTag(meta, image, tag, isOn))}</For>
+            <For each={props.tags}>{({ index, display_name }) => tick(display_name, () => image.tags.signal().has(index), (isOn) => toggleListed(meta, image.tags, index, isOn, (tags) => ({ tags })))}</For>
           </ListVertical>
           <div class={styles["column"]}>
             <ListVertical label={STR_AGE}>
-              <For each={metadata.age_ranges}>{({ id, display_name }) => tick(display_name, () => image.ageRanges.signal().has(id), (isOn) => toggleAgeRange(meta, image, id, isOn))}</For>
+              <For each={metadata.age_ranges}>{({ id, display_name }) => tick(display_name, () => image.ageRanges.signal().has(id), (isOn) => toggleListed(meta, image.ageRanges, id, isOn, (age_ranges) => ({ age_ranges })))}</For>
             </ListVertical>
             <ListVertical label={STR_AFFILIATION}>
-              <For each={metadata.affiliations}>{({ id, display_name }) => tick(display_name, () => image.affiliations.signal().has(id), (isOn) => toggleAffiliation(meta, image, id, isOn))}</For>
+              <For each={metadata.affiliations}>{({ id, display_name }) => tick(display_name, () => image.affiliations.signal().has(id), (isOn) => toggleListed(meta, image.affiliations, id, isOn, (affiliations) => ({ affiliations })))}</For>
             </ListVertical>
           </div>
         </div>

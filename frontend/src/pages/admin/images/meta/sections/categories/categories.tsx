@@ -7,7 +7,7 @@ import { CardBlue } from "../../../../../../ui/card-blue/card-blue";
 import { hostAttrs } from "../../../../../../ui/host";
 import type { EditableImage, MetaState } from "../../state";
 import { CategoryReport } from "../category-report";
-import { setExpanded, type TreeCategory } from "../tree-category";
+import { isAllExpanded, setExpanded, type TreeCategory } from "../tree-category";
 import styles from "./categories.module.css";
 import { CategorySelect } from "./category-select";
 
@@ -27,7 +27,7 @@ export function ImageMetaSectionCategories(props: ImageMetaSectionCategoriesProp
       <div class={styles["categorySelect"]}>
         <div class={styles["headerLine"]}>
           <header role="banner" class={styles["header"]}>{STR_CATEGORIES_SELECT}</header>
-          <ButtonExpand expanded={false} onToggle={({ value }) => { for (const category of props.categories) setExpanded(category, value); }} host={{ "data-slot": "expand" }} />
+          <ButtonExpand expanded={props.categories.every(isAllExpanded)} onToggle={({ value }) => { for (const category of props.categories) setExpanded(category, value); }} host={{ "data-slot": "expand" }} />
         </div>
         <div data-slot="category-select">
           <For each={props.categories}>{(category) => <CategorySelect meta={props.meta} image={props.image} category={category} />}</For>

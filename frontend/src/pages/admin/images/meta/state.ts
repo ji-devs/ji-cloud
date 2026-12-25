@@ -10,19 +10,18 @@ import type {
   ImageId,
   ImageMetadata,
   ImageStyleId,
+  ImageTagResponse,
   MetadataResponse,
 } from "../../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { createTasks, type Tasks } from "../../tasks";
 import type { TreeCategory } from "./sections/tree-category";
 
 /** "ai-edit" is not in the URL: a reload returns to the summary. */
 export type Section = "general" | "categories" | "summary" | "ai-edit";
 
-/**
- * The image's values. Legacy behavior: the lists of a request and of the summary have no fixed order, as they come from hash
- * sets (meta/state.rs:100-104, PB-Q-admin-media-17); here it is the order of insertion.
- */
+/** The image's values. Its lists keep the order of insertion. */
 export interface EditableImage {
   /** Set again, to the same id, when the picture was replaced: the picture then loads once more. */
   readonly id: Mutable<ImageId>;
@@ -43,12 +42,20 @@ export interface LoadedImage {
   readonly image: EditableImage;
   readonly categories: readonly TreeCategory[];
   readonly metadata: MetadataResponse;
+  /** Those the database knows. */
+  readonly tags: readonly ImageTagResponse[];
 }
 
 export interface MetaState {
   readonly id: ImageId;
   readonly section: Mutable<Section>;
   readonly loader: AsyncLoader;
+  /** Of every change of the image. */
+  readonly tasks: Tasks;
+  /** Changes with each change that was saved. */
+  readonly saves: Mutable<number>;
+  /** Why there is nothing to show. */
+  readonly failure: Mutable<"missing" | "failed" | null>;
   readonly loaded: Mutable<LoadedImage | null>;
   readonly deleteModal: Mutable<boolean>;
   fileInput: HTMLInputElement | undefined;
@@ -64,6 +71,9 @@ export function createMetaState(id: ImageId, isNew: boolean): MetaState {
     id,
     section: createMutable<Section>(isNew ? "general" : "summary"),
     loader: createAsyncLoader(),
+    tasks: createTasks(),
+    saves: createMutable(0),
+    failure: createMutable<"missing" | "failed" | null>(null),
     loaded: createMutable<LoadedImage | null>(null),
     deleteModal: createMutable(false),
     fileInput: undefined,
