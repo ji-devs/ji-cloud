@@ -21,7 +21,7 @@ export interface HistoryState<T> {
   pushModify(modify: (raw: T) => void): void;
   /** Like pushModify; pushes nothing when `modify` returns undefined. */
   maybePushModify(modify: (raw: T) => T | undefined): void;
-  /** Saves a changed copy of the current value without pushing it. */
+  /** Saves a changed copy of the current value without pushing it: Undo skips it, and the next push starts from it. */
   saveCurrentModify(modify: (raw: T) => void): void;
 }
 
@@ -30,7 +30,10 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
   const history = createMutable<readonly T[]>([structuredClone(init)]);
   const cursor = createMutable(0);
 
-  const getCurrent = (): T => structuredClone(index(history.get(), cursor.get()));
+  /** What saveCurrentModify saved since the last entry. */
+  let unpushed: { readonly value: T } | undefined;
+
+  const getCurrent = (): T => structuredClone(unpushed === undefined ? index(history.get(), cursor.get()) : unpushed.value);
 
   const push = (value: T): void => {
     // Deletes everything after the cursor.
@@ -38,6 +41,7 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
     const entry = structuredClone(value);
     history.set([...history.get().slice(0, at + 1), entry]);
     cursor.set(at + 1);
+    unpushed = undefined;
     onSave(entry);
   };
 
@@ -45,6 +49,7 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
   // redo save the value they move to, before the page is rebuilt from it.
   const moveTo = (to: number): void => {
     cursor.set(to);
+    unpushed = undefined;
     onSave(getCurrent());
     onUndoRedo(getCurrent());
   };
@@ -71,11 +76,10 @@ export function createHistoryState<T>(init: T, onSave: (value: T) => void, onUnd
         return raw;
       }),
     maybePushModify,
-    // Legacy behavior: components/src/module/_common/edit/history/state.rs:125-130 (PB-Q-base-02): the history entry keeps the old
-    // value, so a later pushModify starts from it and the saved change is lost.
     saveCurrentModify: (modify) => {
       const value = getCurrent();
       modify(value);
+      unpushed = { value };
       onSave(value);
     },
   };
