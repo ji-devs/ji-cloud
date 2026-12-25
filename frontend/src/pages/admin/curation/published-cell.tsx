@@ -3,7 +3,7 @@
 // Consumers: pages/admin/*-curation. Cases: curation.test.tsx.
 import type { JSX } from "@solidjs/web";
 import type { EditableAsset } from "../../../lib/editable-asset";
-import { chronoDay } from "../day";
+import { formatDay } from "../day";
 
 export interface PublishedCellProps {
   asset: EditableAsset;
@@ -12,7 +12,7 @@ export interface PublishedCellProps {
 export function PublishedCell(props: PublishedCellProps): JSX.Element {
   const day = (): string => {
     const published = props.asset.publishedAt.signal();
-    return published === null ? "" : chronoDay(published);
+    return published === null ? "" : formatDay(published);
   };
   return <span>{day()}</span>;
 }

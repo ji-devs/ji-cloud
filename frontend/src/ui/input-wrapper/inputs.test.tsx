@@ -62,7 +62,7 @@ it("keeps the typed password when the value changes, and reports input and chang
   expect(input.type).toBe("text");
 });
 
-it("follows a new checked value after the user's own toggle; the switch does not (PB-Q-_shared-chrome-67)", () => {
+it("follows a new checked value after the user's own toggle, like the switch", () => {
   const [on, setOn] = createSignal(false);
   const log: string[] = [];
   mount(() => (
@@ -82,7 +82,7 @@ it("follows a new checked value after the user's own toggle; the switch does not
   flush();
   setOn(false);
   flush();
-  expect([checkbox.checked, knob.checked]).toEqual([false, true]);
+  expect([checkbox.checked, knob.checked]).toEqual([false, false]);
 });
 
 it("opens the file chooser also when a caller puts another control in the drop zone", () => {

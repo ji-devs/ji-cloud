@@ -45,7 +45,7 @@ export function CommonFields<A extends AssetWithDetails, O extends string>(props
       <Show when={props.requiresSignature} keyed>
         {(requiresSignature) => (
           <InputWrapper label={STR_REQUIRES_SIGNATURE}>
-            <SignatureCheckbox value={requiresSignature} />
+            <SignatureCheckbox value={requiresSignature} onToggle={(isRequired) => requiresSignature.set(isRequired)} />
           </InputWrapper>
         )}
       </Show>

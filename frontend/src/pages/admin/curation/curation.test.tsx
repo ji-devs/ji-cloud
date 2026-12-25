@@ -1,18 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { goToUrl } from "../../../lib/routes";
+import type { AdminRoute } from "../../../contract/index";
+import { goToUrl, routeFromUrl, routerUrlSignal } from "../../../lib/routes";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { CourseCurationPage } from "../course-curation/course-curation";
 import { JigCurationPage } from "../jig-curation/jig-curation";
 import { PlaylistCurationPage } from "../playlist-curation/playlist-curation";
 import { ResourceCurationPage } from "../resource-curation/resource-curation";
-import { Answer, buttonOf, choose, cleanUp, press, settle, startServer, takeSent, type FakeServer } from "../users/testing";
+import { Answer, buttonOf, choose, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
+import { formatDay } from "../day";
 import { makeCourse, makeJig, makePlaylist, makeResource, METADATA, uuid } from "./testing";
-
-const build = vi.hoisted((): { panicMode: "overlay" | "trap" } => ({ panicMode: "overlay" }));
-vi.mock("../../../lib/env", async (original) => {
-  const env = await original<typeof import("../../../lib/env")>();
-  return Object.defineProperty({ ...env }, "PANIC_MODE", { enumerable: true, get: () => build.panicMode });
-});
 
 const BROWSE = "GET /v1/jig/browse";
 const META = "GET /v1/metadata";
@@ -27,7 +23,6 @@ const cell = (line: number, header: string): Element => {
   if (at === -1 || found === undefined) throw new Error(`no cell ${header}`);
   return found;
 };
-const hasCrashed = (): boolean => document.querySelector("panic-message") !== null;
 const titled = (title: string, root: ParentNode = document): HTMLElement => get(`[title="${title}"]`, HTMLElement, root);
 const names = (): string[] => lines().slice(1).map((line) => line.children[1]?.textContent ?? "");
 /** The requests, without their bodies. */
@@ -42,8 +37,22 @@ const search = async (text: string): Promise<void> => {
   await settle();
 };
 
+/** The page at the address, as the router gives it. */
+function Jigs() {
+  const url = routerUrlSignal();
+  const route = (): AdminRoute => {
+    const shown = routeFromUrl(url());
+    return typeof shown === "object" && "Admin" in shown ? shown.Admin : "Landing";
+  };
+  const jigs = () => {
+    const shown = route();
+    return typeof shown === "object" && "JigCuration" in shown ? shown.JigCuration : "Table";
+  };
+  return <JigCurationPage route={jigs()} />;
+}
+
 const openJigs = async (): Promise<void> => {
-  mount(() => <JigCurationPage route="Table" />);
+  mount(() => <Jigs />);
   await settle();
   takeSent(server);
 };
@@ -51,10 +60,10 @@ const answerSaves = (): void => {
   server.answers[`PATCH ${JIG}`] = null;
   server.answers[`PATCH ${JIG}/admin`] = null;
   server.answers[`PUT ${JIG}/draft/publish`] = null;
+  server.answers[`GET ${JIG}/draft`] = makeJig(1, "Alpha (draft)");
 };
 
 beforeEach(() => {
-  build.panicMode = "overlay";
   stubBrowser();
   goToUrl("/admin/jig-curation");
   server = startServer();
@@ -65,20 +74,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("lists the live JIGs with their metadata; an unknown id is a dash (PB-Q-admin-curation-32)", async () => {
+it("lists the live JIGs with their metadata; an unknown id is a dash", async () => {
   mount(() => <JigCurationPage route="Table" />);
   await settle();
-  expect(server.sent.map((sent) => decodeURIComponent(sent))).toEqual([`${BROWSE}?page=0&draftOrLive=live&orderBy=publishedAt`, META]);
+  expect(server.sent.map((sent) => decodeURIComponent(sent)).sort()).toEqual([`${BROWSE}?page=0&draftOrLive=live&orderBy=publishedAt`, META]);
   expect(names()).toEqual(["Alpha", "Beta"]);
-  expect(["Author", "Created", "Last published", "Language"].map((header) => cell(1, header).textContent)).toEqual(["Teacher", "May  1, 2024", "May  1, 2024", "English"]);
+  expect(["Author", "Created", "Last published", "Language"].map((header) => cell(1, header).textContent)).toEqual(["Teacher", "May 1, 2024", "May 1, 2024", "English"]);
   expect([...cell(1, "Age Ranges").children].map((age) => age.textContent)).toEqual(["Kindergarten", "-"]);
 });
 
-it("crashes when a list cannot be loaded (PB-Q-admin-curation-08)", async () => {
+it("says that a list cannot be loaded, and tries again", async () => {
+  const list = server.answers[BROWSE];
   server.answers[BROWSE] = new Answer(500, {});
   mount(() => <JigCurationPage route="Table" />);
   await settle();
-  expect(hasCrashed()).toBe(true);
+  expect(document.querySelector("h1")?.textContent).toBe("We couldn’t load this page");
+  server.answers[BROWSE] = list;
+  await press(buttonOf("Try again"));
+  expect(names()).toEqual(["Alpha", "Beta"]);
+});
+
+it("goes to the last page when the list became shorter", async () => {
+  await openJigs();
+  await press(titled("Next"));
+  server.answers[BROWSE] = { jigs: [makeJig(1, "Alpha")], pages: 1, totalJigCount: 1 };
+  takeSent(server);
+  await press(titled("Next"));
+  expect(takeSent(server).map((sent) => new URLSearchParams(sent.split("?")[1]).get("page"))).toEqual(["2", "0"]);
 });
 
 it("goes from page to page, and stops at the first and the last", async () => {
@@ -91,99 +113,145 @@ it("goes from page to page, and stops at the first and the last", async () => {
   expect([disabled("Previous"), disabled("Next")]).toEqual([false, true]);
 });
 
-it("searches from the first page without an order, also for another order (PB-Q-admin-curation-16)", async () => {
+it("searches from the first page, without a choice of an order", async () => {
   await openJigs();
   await press(titled("Next"));
   takeSent(server);
-  server.answers["GET /v1/jig"] = { jigs: [makeJig(3, "Gamma")], pages: 1, totalJigCount: 1 };
+  server.answers["GET /v1/jig"] = { jigs: [], pages: 0, totalJigCount: 0 };
   await search("gam");
   expect(server.sent[0]).toMatch(/^GET \/v1\/jig\?/);
   expect(Object.fromEntries(new URLSearchParams(server.sent[0]?.split("?")[1]))).toEqual({ q: "gam", page: "0" });
-  expect(names()).toEqual(["Gamma"]);
+  expect([names(), get("button", HTMLButtonElement, titled("Next")).disabled]).toEqual([[], true]);
+  expect(document.querySelector('[data-component="TableOrderBy"]')).toBeNull();
   await search("");
   expect(names()).toEqual(["Alpha", "Beta"]);
+  expect(document.querySelector('[data-component="TableOrderBy"]')).not.toBeNull();
 });
 
-it("saves a signature alone, and the eye with a publish after both saves", async () => {
+it("starts another order from the first page", async () => {
+  await openJigs();
+  await press(titled("Next"));
+  takeSent(server);
+  await press([...document.querySelectorAll('[data-component="InputSelectOption"]')].find((option) => option.textContent.trim() === "Created")?.querySelector('[role="option"]'));
+  expect(Object.fromEntries(new URLSearchParams(server.sent[0]?.split("?")[1]))).toMatchObject({ page: "0", orderBy: "createdAt" });
+});
+
+it("saves the signature, the eye and the stars without a publish or the texts of the author", async () => {
   await openJigs();
   answerSaves();
   await press(get("input", HTMLInputElement, titled("Requires signature")));
-  const signature = takeSent(server);
-  expect(signature).toHaveLength(1);
-  expect(signature[0]).toMatch(new RegExp(`^PATCH ${JIG}/admin .*"requiresSignature":true`));
   await press(titled("Visible"));
-  expect(calls()).toEqual([`PATCH ${JIG}`, `PATCH ${JIG}/admin`, `PUT ${JIG}/draft/publish`]);
+  await press(cell(1, "Rating").querySelectorAll('[data-component="FaIcon"]')[1]);
+  const sent = takeSent(server);
+  expect(sent.map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual(Array(3).fill(`PATCH ${JIG}/admin`));
+  expect(JSON.parse(sent[2]?.split(" ").slice(2).join(" ") ?? "")).toMatchObject({ requiresSignature: true, blocked: true, rating: "two" });
   expect(titled("Blocked").style.color).toBe("red");
 });
 
-it("rates and changes the privacy, each with a publish", async () => {
+it("changes the privacy alone, and publishes it", async () => {
   await openJigs();
   answerSaves();
-  await press(cell(1, "Rating").querySelectorAll('[data-component="FaIcon"]')[1]);
-  expect(bodies()[1]).toMatchObject({ rating: "two" });
   await choose(get("select", HTMLSelectElement, cell(1, "Privacy")), "Unlisted");
-  expect(bodies()[0]).toMatchObject({ privacyLevel: "unlisted" });
+  const [draft = "", publish] = takeSent(server);
+  expect([draft, publish]).toEqual([`PATCH ${JIG} {"privacyLevel":"unlisted"}`, `PUT ${JIG}/draft/publish`]);
+  expect(cell(1, "Last published").textContent).toBe(formatDay(new Date().toISOString()));
 });
 
-it("crashes when a save fails (PB-Q-admin-curation-09)", async () => {
+it("takes the privacy out of the draft again when it could not be published", async () => {
+  await openJigs();
+  answerSaves();
+  server.answers[`PUT ${JIG}/draft/publish`] = new Answer(500, null);
+  const select = get("select", HTMLSelectElement, cell(1, "Privacy"));
+  const before = select.value;
+  await choose(select, "Unlisted");
+  expect(takeSent(server).map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([`PATCH ${JIG}`, `PUT ${JIG}/draft/publish`, `PATCH ${JIG}`]);
+  expect([get("select", HTMLSelectElement, cell(1, "Privacy")).value, toastTexts().at(-1)]).toEqual([before, expect.stringContaining("couldn’t be saved")]);
+});
+
+it("turns a change back that could not be saved, and saves one after the other", async () => {
   await openJigs();
   await press(titled("Visible"));
-  expect(hasCrashed()).toBe(true);
+  expect([titled("Visible").style.color, toastTexts().at(-1)]).toEqual(["green", expect.stringContaining("couldn’t be saved")]);
+  takeSent(server);
+  answerSaves();
+  let answer = (): void => undefined;
+  server.answers[`PATCH ${JIG}/admin`] = new Answer(200, null, new Promise((resolve) => { answer = resolve; }));
+  await press(titled("Visible"));
+  await press(get("input", HTMLInputElement, titled("Requires signature")));
+  expect(server.sent).toHaveLength(1);
+  answer();
+  await settle();
+  expect(server.sent).toHaveLength(2);
 });
 
-it("opens a listed JIG without a request, saves its fields only with the button, and goes back", async () => {
+it("opens the draft of a listed JIG, saves its fields only with the button, and goes back to the same page", async () => {
   await openJigs();
+  await press(titled("Next"));
+  answerSaves();
   await press(cell(1, "Jig Name"));
   expect(window.location.pathname).toBe(`/admin/jig-curation/${uuid(1)}`);
   const input = get('[data-component="CurationDetails"] input', HTMLInputElement);
-  expect(input.value).toBe("Alpha");
-  input.value = "Alef";
-  input.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  await settle();
-  expect(server.sent).toEqual([]);
-  answerSaves();
+  expect(input.value).toBe("Alpha (draft)");
+  const type = async (text: string): Promise<void> => {
+    input.value = text;
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await settle();
+  };
+  takeSent(server);
+  await type(" ");
   await press(buttonOf("Save and republish"));
-  expect(bodies()[0]).toMatchObject({ displayName: "Alef" });
+  expect([server.sent, toastTexts().at(-1)]).toEqual([[], expect.stringContaining("Give it a name first")]);
+  await type("Alef");
+  await press(buttonOf("Save and republish"));
+  const sent = takeSent(server);
+  // The stars and the eye did not change, and only an admin may send them
+  expect(sent.map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([`PATCH ${JIG}`, `PUT ${JIG}/draft/publish`]);
+  expect(sent[0]).toContain('"displayName":"Alef"');
   await press(buttonOf("Back"));
-  expect([window.location.pathname, names()]).toEqual(["/admin/jig-curation", ["Alef", "Beta"]]);
+  expect(window.location.pathname).toBe("/admin/jig-curation");
+  expect(new URLSearchParams(server.sent[0]?.split("?")[1]).get("page")).toBe("1");
+});
+
+it("takes nothing over from details that were not saved", async () => {
+  await openJigs();
+  answerSaves();
+  await press(cell(1, "Jig Name"));
+  await press(titled("Visible"));
+  await press(buttonOf("Cancel"));
+  expect([names(), titled("Visible") !== null, calls()]).toEqual([["Alpha", "Beta"], true, [`GET ${JIG}/draft`]]);
 });
 
 it("turns an age around with each choice, and names the chosen ones that it knows", async () => {
   await openJigs();
-  await press(cell(1, "Jig Name"));
-  const option = (name: string): Element | undefined => [...document.querySelectorAll('[data-component="InputSelectOption"]')].find((each) => each.textContent.trim() === name)?.querySelector('[role="option"]') ?? undefined;
   answerSaves();
+  await press(cell(1, "Jig Name"));
+  takeSent(server);
+  const option = (name: string): Element | undefined => [...document.querySelectorAll('[data-component="InputSelectOption"]')].find((each) => each.textContent.trim() === name)?.querySelector('[role="option"]') ?? undefined;
   await press(option("Grade 1"));
   await press(option("Kindergarten"));
   await press(buttonOf("Save and republish"));
   expect(bodies()[0]).toMatchObject({ ageRanges: [uuid(79), uuid(72)] });
 });
 
-it("loads the draft of a JIG that is not in the list", async () => {
-  server.answers[`GET ${JIG}/draft`] = makeJig(1, "Draft Alpha");
+it("loads only the draft of a JIG that is opened by its address, and says when it can't", async () => {
   mount(() => <JigCurationPage route={{ Jig: uuid(1) }} />);
   await settle();
-  expect(calls()).toContain(`GET ${JIG}/draft`);
+  expect(calls().sort()).toEqual([`GET ${JIG}/draft`, META]);
+  server.answers[`GET ${JIG}/draft`] = makeJig(1, "Draft Alpha");
+  await press(buttonOf("Try again"));
   expect(get('[data-component="CurationDetails"] input', HTMLInputElement).value).toBe("Draft Alpha");
 });
 
-it("lists playlists without an order; a search that finds nothing crashes the local build, others offer Next (PB-Q-admin-curation-18, -20)", async () => {
+it("lists playlists, for which the server has no order", async () => {
   server.answers["GET /v1/playlist/browse"] = { playlists: [makePlaylist(11, "Songs")], pages: 1, totalPlaylistCount: 1 };
   mount(() => <PlaylistCurationPage route="Table" />);
   await settle();
   expect(names()).toEqual(["Songs"]);
-  expect(document.querySelector('[data-component="TablePagination"], [data-component="TableOrderBy"]')).toBeNull();
-  server.answers["GET /v1/playlist"] = { playlists: [], pages: 0, totalPlaylistCount: 0 };
-  build.panicMode = "trap";
-  await search("none");
-  expect([names(), get("button", HTMLButtonElement, titled("Next")).disabled, hasCrashed()]).toEqual([[], false, false]);
-  await search("");
-  build.panicMode = "overlay";
-  await search("none");
-  expect(hasCrashed()).toBe(true);
+  expect(document.querySelector('[data-component="TableOrderBy"]')).toBeNull();
+  expect(document.querySelector('[data-component="TablePagination"]')).not.toBeNull();
 });
 
-it("rates a resource without a publish, and offers Private (PB-Q-admin-curation-21, -22)", async () => {
+it("rates a resource, and names its type", async () => {
   server.answers["GET /v1/resource/browse"] = { resources: [makeResource(21, "Plan", ["https://example.test/plan"])], pages: 1, totalResourceCount: 1 };
   server.answers[`PATCH /v1/resource/${uuid(21)}/admin`] = null;
   mount(() => <ResourceCurationPage route="Table" />);
@@ -191,14 +259,14 @@ it("rates a resource without a publish, and offers Private (PB-Q-admin-curation-
   takeSent(server);
   await press(cell(1, "Rating").querySelector('[data-component="FaIcon"]'));
   expect(calls()).toEqual([`PATCH /v1/resource/${uuid(21)}/admin`]);
+  expect(cell(1, "Type").textContent).toBe("Lesson plan");
   expect([...cell(1, "Privacy").querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Public", "Unlisted", "Private"]);
 });
 
-it("lists courses, whose names lead to nothing but TODO", async () => {
+it("lists courses, without their metadata or details", async () => {
   server.answers["GET /v1/course/browse"] = { courses: [makeCourse(31, "Hebrew 1")], pages: 1, totalCourseCount: 1 };
-  mount(() => <CourseCurationPage route="Table" />);
+  mount(() => <CourseCurationPage />);
   await settle();
-  expect(cells(1).slice(1)).toEqual(["Hebrew 1", "", "", "", "PublicUnlisted", "May  1, 2024", "English"]);
-  await press(cell(1, "Course Name"));
-  expect([window.location.pathname, document.body.textContent]).toEqual([`/admin/course-curation/${uuid(31)}`, expect.stringContaining("TODO")]);
+  expect(calls()).toHaveLength(1);
+  expect(cells(1).slice(1)).toEqual(["Hebrew 1", "", "", "", "PublicUnlistedPrivate", "May 1, 2024", "English"]);
 });

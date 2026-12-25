@@ -3,15 +3,16 @@
 //
 // Consumers: entries/admin. Cases: router.test.tsx.
 import { render, type JSX } from "@solidjs/web";
-import { Show } from "solid-js";
-import type { AdminRoute, UserProfile } from "../../contract/index";
+import { Show, untrack } from "solid-js";
+import type { AdminJigCurationRoute, AdminPlaylistCurationRoute, AdminResourceCurationRoute, AdminRoute, UserProfile } from "../../contract/index";
 import { api } from "../../lib/api";
 import { handleCrash, unwrapSome } from "../../lib/crash";
 import { useFirebaseScreenshots } from "../../lib/firebase-sdk";
 import { init } from "../../lib/init";
 import { createMutable, type Mutable } from "../../lib/mutable";
-import { emitted, routedMemo } from "../../lib/routed";
-import { adminRouteAllowed, routeFromUrl, routerUrlSignal } from "../../lib/routes";
+import { emitted, routedEffect, routedMemo } from "../../lib/routed";
+import { adminRouteAllowed, replaceWith, routeFromUrl, routerUrlSignal, routeToString } from "../../lib/routes";
+import { ButtonRect } from "../../ui/button-rect/button-rect";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { PageHeader } from "../../ui/page-header/page-header";
@@ -34,19 +35,34 @@ import { SchoolsPage } from "./schools/schools";
 import { SearchSettingsPage } from "./search-settings/search-settings";
 import { AdminShell } from "./shell";
 import { AdminSidebar } from "./sidebar/sidebar";
+import { sidebarItems } from "./sidebar/state";
 import { UsersPage } from "./users/users";
 
 const STR_NOT_AUTHORIZED = "Not Authorized";
+const STR_LOGIN = "Log in";
 
 /** What is known of the visitor: undefined until the answer, null when the server does not know them, "failed" without an answer. */
 type Profile = UserProfile | null | "failed" | undefined;
 
-interface AdminView {
-  /** undefined until the profile is there. */
-  readonly page: { readonly route: AdminRoute; readonly profile: UserProfile | null } | "NotFound" | "Failed" | undefined;
+/** What shows instead of a page, or the pages; undefined until the profile is there. */
+type View = "NotFound" | "Failed" | "Visitor" | "Pages" | undefined;
+
+/** The first page that the user may open, in place of /admin itself, which has nothing to show. */
+const firstPage = (profile: UserProfile): AdminRoute | undefined => sidebarItems("Landing", profile).find((item) => !item.locked)?.route;
+
+const mayOpen = (route: AdminRoute, profile: UserProfile): boolean => (route === "Landing" ? firstPage(profile) !== undefined : adminRouteAllowed(route, profile.scopes ?? []));
+
+/**
+ * The curation pages stay from their table to the details of one asset and back, so that they keep the table's page, order
+ * and search. Every other page is a new one for another address.
+ */
+function keyOf(route: AdminRoute): string {
+  const name = typeof route === "string" ? route : Object.keys(route).join();
+  return name.endsWith("Curation") ? name : JSON.stringify(route);
 }
 
-function pageOf(route: AdminRoute): JSX.Element {
+function pageOf(current: () => AdminRoute): JSX.Element {
+  const route = untrack(current);
   switch (route) {
     case "Landing":
       return <span />;
@@ -74,10 +90,35 @@ function pageOf(route: AdminRoute): JSX.Element {
   if ("ImageMeta" in route) return <ImageMetaPage id={route.ImageMeta[0]} isNew={route.ImageMeta[1]} />;
   if ("ImageSearch" in route) return <ImageSearchPage query={route.ImageSearch} />;
   if ("Users" in route) return <UsersPage route={route.Users} />;
-  if ("JigCuration" in route) return <JigCurationPage route={route.JigCuration} />;
-  if ("ResourceCuration" in route) return <ResourceCurationPage route={route.ResourceCuration} />;
-  if ("CourseCuration" in route) return <CourseCurationPage route={route.CourseCuration} />;
-  if ("PlaylistCuration" in route) return <PlaylistCurationPage route={route.PlaylistCuration} />;
+  if ("CourseCuration" in route) return <CourseCurationPage />;
+  // On the way to another page the last address of this one stays
+  let shown: AdminRoute = route;
+  const own = (): AdminRoute => {
+    const next = current();
+    if (keyOf(next) === keyOf(route)) shown = next;
+    return shown;
+  };
+  if ("JigCuration" in route) {
+    const jigs = (): AdminJigCurationRoute => {
+      const next = own();
+      return typeof next === "object" && "JigCuration" in next ? next.JigCuration : "Table";
+    };
+    return <JigCurationPage route={jigs()} />;
+  }
+  if ("ResourceCuration" in route) {
+    const resources = (): AdminResourceCurationRoute => {
+      const next = own();
+      return typeof next === "object" && "ResourceCuration" in next ? next.ResourceCuration : "Table";
+    };
+    return <ResourceCurationPage route={resources()} />;
+  }
+  if ("PlaylistCuration" in route) {
+    const playlists = (): AdminPlaylistCurationRoute => {
+      const next = own();
+      return typeof next === "object" && "PlaylistCuration" in next ? next.PlaylistCuration : "Table";
+    };
+    return <PlaylistCurationPage route={playlists()} />;
+  }
   return <SchoolsPage route={route.Schools} />;
 }
 
@@ -96,37 +137,64 @@ export function AdminRouter(): JSX.Element {
   };
   load();
   const url = routerUrlSignal();
-  // Boxed: every URL change, and the profile's arrival, mounts all of it again.
-  // Legacy behavior: that includes the page header and the sidebar (router.rs:96-108, PB-Q-admin-curation-06).
-  const view = routedMemo<AdminView>(() => {
-    const route = routeFromUrl(url());
-    const user = profile.signal();
-    if (typeof route !== "object" || !("Admin" in route)) return { page: "NotFound" };
-    if (user === undefined) return { page: undefined };
-    return { page: user === "failed" ? "Failed" : { route: route.Admin, profile: user } };
+  const route = routedMemo<AdminRoute | null>(() => {
+    const shown = routeFromUrl(url());
+    return typeof shown === "object" && "Admin" in shown ? shown.Admin : null;
   });
+  const user = (): UserProfile | null => {
+    const known = profile.signal();
+    return typeof known === "object" ? known : null;
+  };
+  const view = routedMemo<View>(() => {
+    const known = profile.signal();
+    if (route() === null) return "NotFound";
+    if (known === undefined) return undefined;
+    if (known === "failed") return "Failed";
+    return known === null ? "Visitor" : "Pages";
+  });
+  const shownRoute = (): AdminRoute => emitted(route) ?? "Landing";
+  const key = routedMemo(() => keyOf(route() ?? "Landing"));
+  routedEffect(
+    () => (route() === "Landing" ? user() : null),
+    (landed) => {
+      const first = landed === null ? undefined : firstPage(landed);
+      if (first !== undefined) replaceWith({ Admin: first });
+    },
+  );
   return (
     <div>
+      <PageHeader />
       <Show when={emitted(view)} keyed>
-        {(shown) => (
-          <>
-            <PageHeader />
-            <Show when={shown.page} keyed>
-              {(page) => {
-                if (page === "NotFound") return <PageNotFound />;
-                if (page === "Failed") return <PageFailed onRetry={load} />;
-                const { route, profile: user } = page;
-                return (
-                  <AdminShell>
-                    <AdminSidebar route={route} profile={user} />
-                    {user !== null && adminRouteAllowed(route, user.scopes ?? []) ? pageOf(route) : <h1>{STR_NOT_AUTHORIZED}</h1>}
-                  </AdminShell>
-                );
-              }}
-            </Show>
-          </>
-        )}
+        {(shown) => {
+          if (shown === "NotFound") return <PageNotFound />;
+          if (shown === "Failed") return <PageFailed onRetry={load} />;
+          if (shown === "Visitor") return <NotAuthorized />;
+          return (
+            <AdminShell>
+              <AdminSidebar route={shownRoute()} profile={user()} />
+              <Show when={emitted(key)} keyed>
+                {(_key) => {
+                  const known = untrack(user);
+                  return known !== null && mayOpen(untrack(shownRoute), known) ? pageOf(shownRoute) : <h1>{STR_NOT_AUTHORIZED}</h1>;
+                }}
+              </Show>
+            </AdminShell>
+          );
+        }}
       </Show>
+    </div>
+  );
+}
+
+/** For who is not signed in, or signed in without being known. */
+function NotAuthorized(): JSX.Element {
+  const login = routeToString({ User: { Login: { redirect: `${window.location.pathname}${window.location.search}`, basic_tried_oauth: false } } });
+  return (
+    <div style={{ display: "grid", "justify-items": "center", gap: "24px", padding: "48px 16px" }}>
+      <h1>{STR_NOT_AUTHORIZED}</h1>
+      <ButtonRect color="red" size="regular" href={login}>
+        {STR_LOGIN}
+      </ButtonRect>
     </div>
   );
 }

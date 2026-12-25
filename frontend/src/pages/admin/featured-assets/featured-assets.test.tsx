@@ -93,7 +93,7 @@ it("refuses a card that is in the list, and drops nothing outside or after a can
   expect([names(), server.sent]).toEqual([["One", "Two", "Three"], []]);
 });
 
-it("anchors a drag on the pressed part of a card that was slotted, else on the card (PB-Q-admin-curation-62)", async () => {
+it("keeps the whole card under the pointer, wherever it is pressed", async () => {
   await open();
   const card = get('[data-component="AssetCard"]', HTMLElement, cards()[0]);
   const author = get('[data-slot="bottom-indicator"]', HTMLElement, card);
@@ -105,7 +105,7 @@ it("anchors a drag on the pressed part of a card that was slotted, else on the c
     await pointer(window, "pointercancel", 160, 385);
     return transform;
   };
-  expect([await ghost(author), await ghost(get('[data-slot="image"]', Element, card))]).toEqual(["translate(150px, 380px)", "translate(100px, 100px)"]);
+  expect([await ghost(author), await ghost(get('[data-slot="image"]', Element, card))]).toEqual(["translate(100px, 100px)", "translate(100px, 100px)"]);
 });
 
 it("takes a card from a custom-drop event of the page; one without a string only ends the dragging", async () => {
@@ -123,6 +123,7 @@ it("takes a card from a custom-drop event of the page; one without a string only
 it("refuses an asset of the other kind, and what is no asset", async () => {
   await open();
   const state = createFeaturedState("Playlists");
+  state.isListLoaded.set(true);
   for (const data of [JSON.stringify({ jig: makeJig(1, "One") }), "not json", "null", '{"playlist":null}', '{"playlist":{}}']) {
     const before = toastTexts().length;
     dropOnList(state, data);
@@ -131,12 +132,46 @@ it("refuses an asset of the other kind, and what is no asset", async () => {
   }
 });
 
-it("keeps a list that could not be saved, and says so (PB-Q-admin-curation-49)", async () => {
+it("goes back to the saved list when a change could not be saved, and says so", async () => {
   await open();
-  const before = toastTexts().length;
   server.answers[SAVE] = new Answer(500, {});
   await press(act("One", "Delete"));
-  expect([names(), toastTexts().length]).toEqual([["Two", "Three"], before + 1]);
+  expect([names(), toastTexts().at(-1)]).toEqual([["One", "Two", "Three"], expect.stringContaining("couldn’t be saved")]);
+});
+
+it("saves one change after the other, only the last of those that waited", async () => {
+  await open();
+  let answer = (): void => undefined;
+  server.answers[SAVE] = new Answer(200, null, new Promise((resolve) => { answer = resolve; }));
+  await press(act("One", "Delete"));
+  await press(act("Two", "Move down"));
+  await press(act("Two", "Delete"));
+  expect(server.sent).toHaveLength(1);
+  answer();
+  await settle();
+  expect(ids()).toEqual([saved(2, 3), saved(3)]);
+});
+
+it("takes no card before the list is there, and loads it again", async () => {
+  const list_ = server.answers[FEATURED];
+  server.answers[FEATURED] = new Answer(500, {});
+  await open();
+  await drag(0, list());
+  await pointer(window, "pointerup", 30, 30);
+  expect([server.sent, toastTexts().at(-1)]).toEqual([[], expect.stringContaining("Wait until the list is loaded")]);
+  server.answers[FEATURED] = list_;
+  await press(buttonOf("Try again"));
+  expect(names()).toEqual(["One", "Two", "Three"]);
+});
+
+it("asks for more of what was searched for, not of what is typed since", async () => {
+  await open();
+  const field = get('[data-component="AssetSearchBar"] input', HTMLInputElement);
+  field.value = "other";
+  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  await settle();
+  await press(buttonOf("See more"));
+  expect(new URLSearchParams(server.sent[0]?.split("?")[1]).get("q")).toBeNull();
 });
 
 it("adds a page of results with See more, until all are there", async () => {

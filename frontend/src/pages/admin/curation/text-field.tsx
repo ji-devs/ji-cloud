@@ -6,6 +6,7 @@ import { Show } from "solid-js";
 import { onCapture } from "../../../lib/listen";
 import type { Mutable } from "../../../lib/mutable";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
+import styles from "./text-field.module.css";
 
 export interface TextFieldProps {
   label: string;
@@ -17,7 +18,7 @@ export interface TextFieldProps {
 export function TextField(props: TextFieldProps): JSX.Element {
   const listen = (element: HTMLInputElement | HTMLTextAreaElement): void => onCapture("input", () => props.value.set(element.value))(element);
   return (
-    <InputWrapper label={props.label}>
+    <InputWrapper label={props.label} host={{ class: props.multiline === true ? styles["multiline"] : undefined }}>
       <Show when={props.multiline === true} fallback={<input ref={listen} value={props.value.signal()} />}>
         <textarea ref={listen} value={props.value.signal()} />
       </Show>

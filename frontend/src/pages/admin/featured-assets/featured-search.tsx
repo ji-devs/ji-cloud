@@ -9,7 +9,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { HomeSearchResults } from "../../../ui/home-search-results/home-search-results";
 import { HomeSearchResultsSection } from "../../../ui/home-search-results-section/home-search-results-section";
 import { PlayerPopup } from "../../../ui/player-popup/player-popup";
-import { search, searchAnew } from "./actions";
+import { searchAnew, searchMore } from "./actions";
 import { DraggedAsset } from "./dragged-asset";
 import styles from "./featured-assets.module.css";
 import { SearchResult } from "./search-result";
@@ -43,7 +43,7 @@ export function FeaturedSearch(props: FeaturedSearchProps): JSX.Element {
             <Show when={emitted(more)} keyed>
               {({ isAllLoaded }) =>
                 isAllLoaded ? undefined : (
-                  <ButtonRect color="blue" disabled={state.loader.isLoading()} host={{ "data-slot": "load-more", ref: onCapture("click", () => search(state)) }}>
+                  <ButtonRect color="blue" disabled={state.loader.isLoading()} host={{ "data-slot": "load-more", ref: onCapture("click", () => searchMore(state)) }}>
                     {STR_LOAD_MORE}
                   </ButtonRect>
                 )

@@ -3,16 +3,15 @@
 //
 // Consumers: playlist-curation.tsx. Cases: ../curation/curation.test.tsx.
 import type { JSX } from "@solidjs/web";
-import type { PrivacyLevel } from "../../../contract/index";
 import type { EditablePlaylist } from "../../../lib/editable-asset";
 import { codeToDisplayName } from "../../../lib/languages";
-import { saveAdminData, saveAndPublish } from "../curation/actions";
+import { changeAdminData, changePrivacy } from "../curation/actions";
 import { BlockButton } from "../curation/block-button";
 import { CoverCell } from "../curation/cover-cell";
 import { CurationTable } from "../curation/curation-table";
 import { MetadataLabels } from "../curation/metadata-labels";
 import { NameLink } from "../curation/name-link";
-import { PageControls } from "../curation/page-controls";
+import { CurationPageControls } from "../curation/page-controls";
 import { PremiumCheckbox } from "../curation/premium-checkbox";
 import { PrivacySelect } from "../curation/privacy-select";
 import { PublishedCell } from "../curation/published-cell";
@@ -33,7 +32,6 @@ const STR_HEADERS: readonly string[] = [
   "Age Ranges",
   "Affiliation",
 ];
-const LEVELS: readonly PrivacyLevel[] = ["public", "unlisted"];
 
 export interface PlaylistTableProps {
   state: PlaylistCurationState;
@@ -45,19 +43,19 @@ export function PlaylistTable(props: PlaylistTableProps): JSX.Element {
       state={props.state}
       headers={STR_HEADERS}
       elementsBefore={2}
-      controls={<PageControls state={props.state} selectWidth="150px" />}
+      controls={<CurationPageControls state={props.state} />}
     >
       {(playlist: EditablePlaylist) => (
         <>
           <CoverCell asset={playlist} />
           <NameLink state={props.state} asset={playlist} />
-          <SignatureCheckbox value={playlist.requiresSignature} onToggle={() => saveAdminData(props.state, playlist)} />
-          <PremiumCheckbox asset={playlist} onToggle={() => saveAdminData(props.state, playlist)} />
+          <SignatureCheckbox value={playlist.requiresSignature} onToggle={(isRequired) => changeAdminData(props.state, playlist, playlist.requiresSignature, isRequired)} />
+          <PremiumCheckbox asset={playlist} onToggle={(isPremium) => changeAdminData(props.state, playlist, playlist.premium, isPremium)} />
           <span>
-            <BlockButton asset={playlist} onToggle={() => saveAndPublish(props.state, playlist)} />
+            <BlockButton asset={playlist} onToggle={(isBlocked) => changeAdminData(props.state, playlist, playlist.blocked, isBlocked)} />
           </span>
-          <Rating asset={playlist} onRate={() => saveAndPublish(props.state, playlist)} />
-          <PrivacySelect asset={playlist} levels={LEVELS} onChange={() => saveAndPublish(props.state, playlist)} />
+          <Rating asset={playlist} onRate={(rating) => changeAdminData(props.state, playlist, playlist.rating, rating)} />
+          <PrivacySelect asset={playlist} onChange={(level) => changePrivacy(props.state, playlist, level)} />
           <PublishedCell asset={playlist} />
           <span>{codeToDisplayName(playlist.language.signal())}</span>
           <MetadataLabels ids={playlist.ageRanges.signal()} available={props.state.ages.signal()} />

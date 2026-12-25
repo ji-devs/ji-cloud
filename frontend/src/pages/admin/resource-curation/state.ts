@@ -20,6 +20,7 @@ export const RESOURCE_CURATION: CurationKind<EditableResource, AssetOrderBy> = {
     return answer.ok ? EditableResource.fromResponse(answer.value) : null;
   },
   saveDraft: (client, resource) => client.withAuth("resource.UpdateDraftData", { resource_id: resource.id }, resource.toUpdateRequest()),
+  savePrivacy: (client, resource) => client.withAuth("resource.UpdateDraftData", { resource_id: resource.id }, { privacyLevel: resource.privacyLevel.get() }),
   saveAdminData: (client, resource) => client.withAuth("resource.ResourceAdminDataUpdate", { resource_id: resource.id }, resource.toUpdateAdminDataRequest()),
   publish: (client, resource) => client.withAuth("resource.Publish", { resource_id: resource.id }),
   route: (id) => ({ ResourceCuration: id === null ? "Table" : { Resource: id } }),

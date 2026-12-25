@@ -12,16 +12,15 @@ import { JigTable } from "./jig-table";
 import { JIG_CURATION } from "./state";
 
 export interface JigCurationPageProps {
-  /** Read once: the router makes a new page for another URL. */
   route: AdminJigCurationRoute;
 }
 
 export function JigCurationPage(props: JigCurationPageProps): JSX.Element {
-  const { route } = props;
-  const state = createCurationState(JIG_CURATION, route === "Table" ? null : route.Jig, "publishedAt");
+  const state = createCurationState(JIG_CURATION, "publishedAt");
   return (
     <CurationPage
       state={state}
+      openId={props.route === "Table" ? null : props.route.Jig}
       table={() => <JigTable state={state} />}
       details={(id) => (
         <OpenAsset state={state} id={id}>

@@ -29,26 +29,36 @@ export function createExportState(): ExportState {
 /** The largest year of a chrono date. */
 const MAX_YEAR = 262_142;
 
-/** set_date: `value` is that of a date input. */
-// Legacy behavior: a cleared date throws in the listener and the old one stays (export/actions.rs:9-20,
-// PB-Q-admin-curation-46).
+const DAY_MS = 86_400_000;
+
+/** JS writes a year past 9999 with six digits, chrono with as many as it has. */
+const chronoText = (date: Date): string => date.toISOString().replace(/\.\d+Z$/, "Z").replace(/^\+0/, "+");
+
+/** `value` is that of a date input: empty when it has no whole date. */
 export function setDate(date: Mutable<string | null>, value: string): void {
+  if (value === "") {
+    date.set(null);
+    return;
+  }
   const parsed = new Date(value);
-  const text = parsed.toISOString();
   if (parsed.getUTCFullYear() > MAX_YEAR) return;
-  // JS writes a year past 9999 with six digits, chrono with as many as it has.
-  date.set(text.replace(/\.\d+Z$/, "Z").replace(/^\+0/, "+"));
+  date.set(chronoText(parsed));
 }
 
-// External contract: the API's own names, written by hand and not encoded; nothing checks that the dates are in order
-// (backend/api/src/http/endpoints/admin.rs).
-// Legacy behavior: export/dom.rs:150-164 (PB-Q-admin-curation-47).
+/** The API gives an empty file for these. */
+export function areDatesReversed(state: ExportState): boolean {
+  const [from, to] = [state.fromDate.signal(), state.toDate.signal()];
+  return from !== null && to !== null && Date.parse(from) > Date.parse(to);
+}
+
+// External contract: the API's own names, written by hand and not encoded (backend/api/src/http/endpoints/admin.rs).
 export function usersExportUrl(state: ExportState): string {
   const params = [`date_filter_type=${state.dateFilterType.signal()}`];
   const from = state.fromDate.signal();
   if (from !== null) params.push(`from_date=${from}`);
   const to = state.toDate.signal();
-  if (to !== null) params.push(`to_date=${to}`);
+  // The API leaves out the moment itself, and the admin means the whole of that day.
+  if (to !== null) params.push(`to_date=${chronoText(new Date(Date.parse(to) + DAY_MS))}`);
   const blocked = state.blockedFilter.signal();
   if (blocked !== null) params.push(`blocked=${blocked}`);
   return `${apiUrl(REMOTE_TARGET)}${endpoints["admin.AdminUserExport"].path}?${params.join("&")}`;

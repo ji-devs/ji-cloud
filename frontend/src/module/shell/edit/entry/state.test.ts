@@ -23,7 +23,7 @@ vi.mock("../../../../lib/crash", async (importOriginal) => ({
 beforeEach(() => {
   posted = [];
   crashes.length = 0;
-  vi.mocked(callScreenshotService).mockResolvedValue(undefined);
+  vi.mocked(callScreenshotService).mockResolvedValue(true);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(window, "postMessage").mockImplementation((message: { data: unknown }) => {
     posted.push(message.data);

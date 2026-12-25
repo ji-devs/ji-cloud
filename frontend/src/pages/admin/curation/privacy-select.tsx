@@ -11,16 +11,15 @@ import { routedEffect } from "../../../lib/routed";
 /** The levels with their names in title case. */
 const STR_LEVELS: Readonly<Record<PrivacyLevel, string>> = { public: "Public", unlisted: "Unlisted", private: "Private" };
 
+const LEVELS: readonly PrivacyLevel[] = ["public", "unlisted", "private"];
+
 export interface PrivacySelectProps {
   asset: EditableAsset;
-  levels: readonly PrivacyLevel[];
-  onChange: () => void;
+  onChange: (level: PrivacyLevel) => void;
 }
 
 export function PrivacySelect(props: PrivacySelectProps): JSX.Element {
   let select: HTMLSelectElement | undefined;
-  // Legacy behavior: a private JIG, playlist or course has no option here, so its select is empty
-  // (jig_curation/table/dom.rs:220-232, PB-Q-admin-curation-22).
   routedEffect(
     () => STR_LEVELS[props.asset.privacyLevel.signal()],
     (name) => {
@@ -28,8 +27,7 @@ export function PrivacySelect(props: PrivacySelectProps): JSX.Element {
     },
   );
   const change = (element: HTMLSelectElement): void => {
-    props.asset.privacyLevel.set(unwrapJi(props.levels.find((level) => STR_LEVELS[level] === element.value)));
-    props.onChange();
+    props.onChange(unwrapJi(LEVELS.find((level) => STR_LEVELS[level] === element.value)));
   };
   const attach = (element: HTMLSelectElement): void => {
     select = element;
@@ -38,7 +36,7 @@ export function PrivacySelect(props: PrivacySelectProps): JSX.Element {
   return (
     <label>
       <select ref={attach}>
-        <For each={props.levels}>{(level) => <option>{STR_LEVELS[level]}</option>}</For>
+        <For each={LEVELS}>{(level) => <option>{STR_LEVELS[level]}</option>}</For>
       </select>
     </label>
   );

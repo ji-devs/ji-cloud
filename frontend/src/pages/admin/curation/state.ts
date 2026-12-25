@@ -3,7 +3,7 @@
 //
 // Owns: CurationState and CurationKind, the requests in which the four differ. Consumers: pages/admin/*-curation.
 // Cases: curation.test.tsx.
-import type { AdminRoute, Affiliation, AgeRange, Client, Result } from "../../../contract/index";
+import type { AdminRoute, Affiliation, AgeRange, Client, ResourceType, Result } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import type { EditableAsset } from "../../../lib/editable-asset";
 import { createMutable, type Mutable } from "../../../lib/mutable";
@@ -22,6 +22,8 @@ export interface CurationKind<A extends EditableAsset, O extends string> {
   /** None for courses, which have no details. */
   getDraft?(client: Client, id: string): Promise<A | null>;
   saveDraft(client: Client, asset: A): Saved;
+  /** The privacy alone, in the draft. */
+  savePrivacy(client: Client, asset: A): Saved;
   saveAdminData(client: Client, asset: A): Saved;
   publish(client: Client, asset: A): Saved;
   /** The URL of an asset's details, or of the table. */
@@ -30,14 +32,22 @@ export interface CurationKind<A extends EditableAsset, O extends string> {
 
 export interface CurationState<A extends EditableAsset, O extends string> {
   readonly kind: CurationKind<A, O>;
-  /** The asset whose details show; null: the table. */
-  readonly openId: Mutable<string | null>;
   readonly assets: Mutable<readonly A[]>;
   /** The searched text; null: browse. */
   readonly query: Mutable<string | null>;
+  /** Of the list. */
   readonly loader: AsyncLoader;
+  readonly metaLoader: AsyncLoader;
+  /** The list could not be loaded. */
+  readonly hasFailed: Mutable<boolean>;
+  /** The list is to be loaded when the table shows. */
+  readonly isStale: Mutable<boolean>;
+  /** How many saves are running or waiting. */
+  readonly saving: Mutable<number>;
+  readonly saves: { last: Promise<void> };
   readonly ages: Mutable<readonly AgeRange[]>;
   readonly affiliations: Mutable<readonly Affiliation[]>;
+  readonly resourceTypes: Mutable<readonly ResourceType[]>;
   /** From 0. */
   readonly activePage: Mutable<number>;
   /** Null until the first list. */
@@ -45,15 +55,20 @@ export interface CurationState<A extends EditableAsset, O extends string> {
   readonly orderBy: Mutable<O>;
 }
 
-export function createCurationState<A extends EditableAsset, O extends string>(kind: CurationKind<A, O>, openId: string | null, orderBy: O): CurationState<A, O> {
+export function createCurationState<A extends EditableAsset, O extends string>(kind: CurationKind<A, O>, orderBy: O): CurationState<A, O> {
   return {
     kind,
-    openId: createMutable(openId),
     assets: createMutable<readonly A[]>([]),
     query: createMutable<string | null>(null),
     loader: createAsyncLoader(),
+    metaLoader: createAsyncLoader(),
+    hasFailed: createMutable(false),
+    isStale: createMutable(true),
+    saving: createMutable(0),
+    saves: { last: Promise.resolve() },
     ages: createMutable<readonly AgeRange[]>([]),
     affiliations: createMutable<readonly Affiliation[]>([]),
+    resourceTypes: createMutable<readonly ResourceType[]>([]),
     activePage: createMutable(0),
     totalPages: createMutable<number | null>(null),
     orderBy: createMutable(orderBy),
