@@ -6,9 +6,11 @@ import { audioMixer, audioPathLib, audioPathNegative, audioPathPositive, type Pl
 import { unwrapJi, unwrapSome } from "../../../../../../../lib/crash";
 import { postToJigPlayer } from "../../../../../../../lib/iframe";
 import { boundsFromRect, intersects } from "../../../../../../../lib/math/bounds";
+import { areExchangeable } from "../../../../../../groups/cards/play/same-card";
 import { MAX_POINTS_PER_ITEM } from "../../../../../../shell/play/scoring";
 import { next } from "../actions";
-import { createCardDrag, dragBounds, isDragOver, isLanded, setDragOver, type CardBottom, type CardDrag } from "./state";
+import type { Current } from "../state";
+import { createCardDrag, dragBounds, isDragOver, isLanded, setDragOver, type CardBottom, type CardDrag, type CardTop } from "./state";
 
 /**
  * Legacy behavior: entry/module/matching/play/src/base/game/card/actions.rs:149-164 (PB-Q-matching-30,
@@ -37,6 +39,19 @@ export function evaluateDragOver(state: CardDrag): void {
   }
 }
 
+/**
+ * Whether the dragged card is right under `top`. A card of another pair is, when the two pairs can exchange their cards;
+ * its own place then takes the card that `top` had, so that the round can always be finished.
+ */
+function belongsUnder(current: Current, top: CardTop, pairId: number): boolean {
+  if (top.otherPairId === pairId) return true;
+  const own = current.top.find((place) => place.otherPairId === pairId);
+  if (own === undefined || !areExchangeable([top.card, top.other], [own.card, own.other])) return false;
+  [top.other, own.other] = [own.other, top.other];
+  [top.otherPairId, own.otherPairId] = [own.otherPairId, top.otherPairId];
+  return true;
+}
+
 /** The card is let go: on its place, on a wrong one, or beside them, which is no try. */
 export function onRelease({ game, pairId }: CardDrag): void {
   const current = game.current.get();
@@ -44,7 +59,7 @@ export function onRelease({ game, pairId }: CardDrag): void {
   const { base, audio } = game;
   const top = current.top.find(isDragOver);
   const bottom = unwrapJi(current.bottom.find((choice) => choice.pairId === pairId));
-  const isMatch = top?.pairId === pairId;
+  const isMatch = top !== undefined && belongsUnder(current, top, pairId);
 
   if (isMatch) top.phase.set({ kind: "Landed" });
   else bottom.phase.set("Show");

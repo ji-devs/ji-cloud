@@ -14,6 +14,8 @@ export interface EditSidebarProps {
   readonly coverModule?: JSX.Element;
   readonly modules?: JSX.Element;
   readonly publish?: JSX.Element;
+  /** A ref of the visible panel. */
+  readonly panelRef?: ((panel: Element) => void) | undefined;
   readonly host?: HostProps | undefined;
 }
 
@@ -27,7 +29,7 @@ export function EditSidebar(props: EditSidebarProps): JSX.Element {
       data-ismodulepage={props.isModulePage === true ? "" : undefined}
     >
       <div class={[styles["pageOverlay"], collapse["collapsingPhase"]]} data-collapsed={collapsed()} />
-      <div class={styles["sidebarContent"]}>
+      <div class={styles["sidebarContent"]} ref={(element) => props.panelRef?.(element)}>
         <header>{props.header}</header>
         <div class={[styles["sideHead"], collapse["collapsingPhase"]]} data-collapsed={collapsed()}>
           {props.sideHead}

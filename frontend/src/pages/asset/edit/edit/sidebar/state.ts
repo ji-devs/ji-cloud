@@ -5,7 +5,7 @@
 import type { AsyncLoader } from "../../../../../lib/async-loader";
 import { panic } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
-import type { AssetEditState } from "../state";
+import type { AssetEditState, SidebarSpot } from "../state";
 import { createJigSettings, type JigSettings } from "./jig/settings/state";
 
 /**
@@ -19,6 +19,8 @@ export interface Sidebar {
   readonly collapsed: Mutable<boolean>;
   /** null until the teacher tries to publish: incomplete modules are not pointed out before. */
   readonly highlight: Mutable<ModuleHighlight | null>;
+  /** The empty spot that takes what is dragged over the panel, beside its windows. */
+  readonly dropTarget: Mutable<SidebarSpot | null>;
   /**
    * Legacy behavior: every request of the sidebar goes through it, so an action, also typing the name, right after a
    * drop gives up the drop between creating the module and placing it: the module exists, without a row until a reload
@@ -42,6 +44,7 @@ export function createSidebar(editor: AssetEditState): Sidebar {
     editor,
     collapsed: createMutable(false),
     highlight: createMutable<ModuleHighlight | null>(null),
+    dropTarget: createMutable<SidebarSpot | null>(null),
     loader: deps.createLoader(),
     settings: asset.kind === "jig" ? createJigSettings(asset, deps.createLoader()) : undefined,
   };

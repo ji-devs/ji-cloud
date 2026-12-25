@@ -1,4 +1,4 @@
-// The window as a drop zone: marked while a drag is over it, and closed to drops over its thumbnail.
+// The window as a drop zone: marked while a drag is over it, and closed to drops when it is filled.
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, it } from "vitest";
@@ -45,14 +45,10 @@ it("is marked while the pointer is on any part of it, and takes the drop", () =>
   expect(marked(wrapper)).toBe(false);
 });
 
-it("takes nothing over its thumbnail, but does beside it (PB-Q-asset-edit-10)", () => {
-  const { root, wrapper, got, drag } = open("thumbnail");
-  under = root.querySelector('[data-slot="thumbnail"]');
-  drag.update(5, 5);
-  expect(marked(wrapper)).toBe(false);
-  drag.triggerDropEvent(5, 5, "memory");
-  expect(got).toEqual([]);
+it("takes nothing when it is filled", () => {
+  const { wrapper, got, drag } = open("thumbnail");
   under = wrapper;
+  drag.update(5, 5);
   drag.triggerDropEvent(5, 5, "memory");
-  expect(got).toEqual(["memory"]);
+  expect([marked(wrapper), got]).toEqual([false, []]);
 });

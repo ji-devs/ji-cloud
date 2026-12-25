@@ -151,10 +151,11 @@ it("the last round stays while the feedback shows", () => {
   expect([base.phase.get().kind, base.playPhase.get(), base.feedback.get(), game.current.get()]).toEqual(["Playing", "Init", feedback, first]);
 });
 
-it("a choice of another pair with the text of the right one is wrong", async () => {
-  const { base, game } = setup({ answers: ["same", "other", "same"] });
+it("a choice of another pair with the text of the right one is right", async () => {
+  const { base, game, first } = setup({ answers: ["same", "other", "same"] });
   await answer(game, 0);
-  expect(base.playReport.rounds[0]).toEqual({ card_index: 2, failed_tries: 1 });
+  expect(first.phase.get()).toEqual({ correct: 0 });
+  expect(base.playReport.rounds[0]).toEqual({ card_index: 2, failed_tries: 0 });
 });
 
 it.each([[0, 2], [1, 1], [2, 0], [9, 0]])("%i wrong answers leave %i points", (tries, points) => {

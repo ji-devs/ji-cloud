@@ -10,13 +10,17 @@ import type { Run } from "../../../../../../lib/async-loader";
 import { panic, unwrapJi, unwrapOkJi } from "../../../../../../lib/crash";
 import { newBody } from "../../../../../../lib/module-body/index";
 import { moduleKindFromStr } from "../../../../../../lib/module-kind";
+import { notice } from "../../../../../../ui/toasts/toasts";
 import { goToRouteJig, pushRouteJig, setRouteCourse, setRouteJig, setRoutePlaylist } from "../../actions";
 import { createSpot, type SidebarSpot } from "../../state";
 import { setHighlight } from "../actions";
+import type { Sidebar } from "../state";
 import { updateModule } from "../jig/actions";
 import { deleteUnit, editUnit, updateUnitIndex } from "./course-actions";
 import { savePlaylist, spotFromAssetJson } from "./playlist-actions";
-import { movableEnd, type SpotState } from "./state";
+import { createSpotState, emptySpotFor, movableEnd, type SpotState } from "./state";
+
+const STR_COVER_ONLY = "The first spot is for the cover. Drop the activity below it.";
 
 /** The largest index a module or a unit can have: the index of their update requests is a u16. */
 const MAX_INDEX = 0xffff;
@@ -114,7 +118,10 @@ export function deleteSpot(state: SpotState): void {
 
 /** assign_module_to_empty_spot: undefined when the spot is the cover's and the kind is not. */
 async function createModuleForSpot(state: SpotState, kind: ModuleKind, run: Run, client: Client): Promise<LiteModule | undefined> {
-  if (state.index === 0 && kind !== "Cover") return undefined;
+  if (state.index === 0 && kind !== "Cover") {
+    notice(STR_COVER_ONLY);
+    return undefined;
+  }
   const { sidebar, index } = state;
   setHighlight(sidebar, null);
   const { jigId } = sidebar.editor;
@@ -151,4 +158,13 @@ export function assignToEmptySpot(state: SpotState, data: string): void {
     editor.spots.set(next);
     if (editor.asset.kind === "playlist") await savePlaylist(editor, run, client);
   });
+}
+
+/** A drop from a picker on the panel, beside its windows. */
+export function dropOnPanel(sidebar: Sidebar, data: string): void {
+  // The empty rows of a course are not places to drop on.
+  if (sidebar.editor.asset.kind === "course") return;
+  const spots = sidebar.editor.spots.get();
+  const spot = emptySpotFor(spots, moduleKindFromStr(data) === "Cover");
+  if (spot !== undefined) assignToEmptySpot(createSpotState(sidebar, spots, spots.indexOf(spot), spot), data);
 }

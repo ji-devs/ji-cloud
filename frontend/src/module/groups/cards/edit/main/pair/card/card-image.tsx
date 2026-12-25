@@ -10,11 +10,13 @@ import { imageProps } from "../../../../../../systems/backgrounds/image-props";
 import {
   IMAGE_SEARCH_DATA_TRANSFER,
   imageDataTransferToImage,
+  STR_WEB_IMAGE_FAILED,
   parseImageDataTransfer,
   type ImageDataTransfer,
 } from "../../../../../../systems/image-search/types";
 import { ImgJi } from "../../../../../../../ui/img-ji/img-ji";
 import { ImgUi } from "../../../../../../../ui/img-ui/img-ui";
+import { error as toastError } from "../../../../../../../ui/toasts/toasts";
 import { imageOf, type CardsRawData } from "../../../state";
 import { replaceCardImage } from "./actions";
 import type { MainCard } from "./state";
@@ -32,7 +34,11 @@ export function CardImage<RawData extends CardsRawData, Extra>(props: CardImageP
   // A web image is copied to the library first; the pair may move meanwhile.
   // Legacy behavior: components/src/module/_groups/cards/edit/main/pair/card/dom.rs:313 (PB-T070-cards-drop-deleted-pair): when
   // the pair is deleted meanwhile, the image goes to the first pair.
-  const placeImage = async (data: ImageDataTransfer): Promise<void> => replaceCardImage(state, await imageDataTransferToImage(data));
+  const placeImage = async (data: ImageDataTransfer): Promise<void> => {
+    const image = await imageDataTransferToImage(data);
+    if (image.ok) replaceCardImage(state, image.value);
+    else toastError(STR_WEB_IMAGE_FAILED);
+  };
   const onDragOver = (event: DragEvent): void => {
     if (event.dataTransfer?.types.includes(IMAGE_SEARCH_DATA_TRANSFER) !== true) return;
     event.preventDefault();
