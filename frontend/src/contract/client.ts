@@ -283,6 +283,9 @@ export function createClient(env: ClientEnv) {
     return { result: await read(key, response), status: response.status };
   };
 
+  /** No connection. */
+  const NOT_SENT = { result: { ok: false, error: { kind: "Connection" } }, status: 0 } as const;
+
   /** The login helpers: an unreadable success body is expect_ji'd (fetch.rs:284-288, 335-339). */
   const strictStatus = async <K extends EndpointKey>(key: K, response: Response): Promise<WithStatus<Answer<K>>> => {
     if (!response.ok) return { result: await readErr(key, response), status: response.status };
@@ -292,14 +295,15 @@ export function createClient(env: ClientEnv) {
 
   const noAuthWithCredentialsStatus = async <K extends EndpointKey>(key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
     const sent = await send(key, params, data, true, [], null);
-    // Only the basic-token helper still crashes without a connection (fetch.rs:278-280, 323-331).
-    if (!sent.ok) return { result: { ok: false, error: { kind: "Connection" } }, status: 0 };
+    if (!sent.ok) return NOT_SENT;
     return strictStatus(key, sent.value);
   };
 
-  const withBasicTokenStatus = async <K extends EndpointKey>(userId: string, password: string, key: K, params: PathParams<K>, data?: Req<K>) => {
+  const withBasicTokenStatus = async <K extends EndpointKey>(userId: string, password: string, key: K, params: PathParams<K>, data?: Req<K>): Promise<WithStatus<Answer<K>>> => {
     const basic = `Basic ${base64Utf8(`${userId}:${password}`)}`;
-    return strictStatus(key, unwrapSent(await send(key, params, data, true, [["Authorization", basic]], null)));
+    const sent = await send(key, params, data, true, [["Authorization", basic]], null);
+    if (!sent.ok) return NOT_SENT;
+    return strictStatus(key, sent.value);
   };
 
   const thenSideEffect = async <T>(answer: WithStatus<T>): Promise<T> => {

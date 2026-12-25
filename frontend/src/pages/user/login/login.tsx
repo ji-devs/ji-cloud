@@ -62,6 +62,8 @@ export function LoginPage(props: { /** Read once. */ readonly basicTriedOauth: L
             onInput={({ value }) => {
               state.password.set(value);
               state.passwordError.setNeq(null);
+              // A wrong combination is marked on both fields.
+              state.email.updateValue(state.email.getValue());
             }}
             testId="login.password"
             host={{ "data-slot": "password" }}

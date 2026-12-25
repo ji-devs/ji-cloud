@@ -18,8 +18,9 @@ export function createSendResetLinkState(): SendResetLinkState {
   return { resetSent: createMutable(false), sendError: createMutable<string | null>(null), email: createEmailHandler(), loader: createAsyncLoader() };
 }
 
-/** Asks for the reset email. The request goes on when the dialog is closed. */
+/** Asks for the reset email, once at a time. The request goes on when the dialog is closed. */
 export function submit(state: SendResetLinkState): void {
+  if (state.loader.isLoading()) return;
   const email = state.email.getValue();
   state.sendError.setNeq(null);
   state.loader.load(async (step, client) => {

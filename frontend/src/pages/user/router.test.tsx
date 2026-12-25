@@ -121,8 +121,8 @@ it("asks for a missing password and sends nothing", async () => {
   expect(pageText()).not.toContain("Please enter your password");
 });
 
-it("marks both fields after any failure, each until it changes", async () => {
-  answer = json(500, {});
+it("marks both fields after a wrong combination, until one of them changes", async () => {
+  answer = json(401, {});
   open("/user/login");
   type(email(), "user@example.org");
   type(password(), "wrong");
@@ -131,10 +131,22 @@ it("marks both fields after any failure, each until it changes", async () => {
   const message = "Invalid email or password combination";
   expect(pageText().split(message)).toHaveLength(3);
   type(password(), "x");
-  expect(pageText().split(message)).toHaveLength(2);
-  type(email(), "other@example.org");
-  expect(pageText().split(message)).toHaveLength(1);
+  expect(pageText()).not.toContain(message);
   expect(page.assigned).toEqual([]);
+});
+
+it.each([
+  ["the server fails", json(500, {})],
+  ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+])("does not blame the password when %s", async (_name, failure) => {
+  answer = failure;
+  open("/user/login");
+  type(email(), "user@example.org");
+  type(password(), "right");
+  submit();
+  await settle();
+  expect(pageText()).toContain("We couldn’t log you in.");
+  expect(pageText()).not.toContain("Invalid email or password");
 });
 
 it("continues an unfinished registration in place", async () => {
@@ -231,8 +243,11 @@ it("says when the reset email could not be sent, and can try again", async () =>
   flush();
   await settle();
   type(find<HTMLInputElement>('form input[name="email"]'), "user@example.org");
+  // A second press while the first request runs sends nothing.
+  byText("Reset password").click();
   byText("Reset password").click();
   await settle();
+  expect(sent).toHaveLength(1);
   expect(pageText()).toContain("We couldn’t send the email. Please try again in a moment.");
   answer = () => new Response(null, { status: 204 });
   byText("Reset password").click();
