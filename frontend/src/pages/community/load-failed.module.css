@@ -1,0 +1,13 @@
+.host {
+    display: grid;
+    justify-items: center;
+    gap: 24px;
+    padding: 80px 16px;
+}
+
+.message {
+    margin: 0;
+    text-align: center;
+    font-size: 18px;
+    color: var(--dark-gray-6);
+}

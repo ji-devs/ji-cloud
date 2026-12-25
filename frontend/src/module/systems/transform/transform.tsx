@@ -29,8 +29,8 @@ const SCALE_FROM: Readonly<Record<DotPos, ScaleFrom>> = {
   r: "Right",
 };
 
-/** The width of the menu button in viewport px: the menu opens beside it. */
-const MENU_BUTTON_WIDTH = 32;
+/** The width of the menu button in viewport px, and one more: the menu opens beside it, on the left where the right has no room. */
+const MENU_TARGET_WIDTH = 33;
 
 export interface TransformProps {
   /** Everything here is read once. */
@@ -104,7 +104,7 @@ export function Transform(props: TransformProps): JSX.Element {
       <Show when={menu === undefined ? null : state.menuPos.signal()} keyed>
         {([x, y]) => (
           <OverlayHandle>
-            <TransformMenu state={state} target={new DOMRect(x + MENU_BUTTON_WIDTH, y, 1, 1)} contents={menu} />
+            <TransformMenu state={state} target={new DOMRect(x, y, MENU_TARGET_WIDTH, 1)} contents={menu} />
           </OverlayHandle>
         )}
       </Show>
@@ -125,6 +125,7 @@ function TransformMenu(props: { state: TransformState; target: DOMRect; contents
   });
   return (
     <OverlayDrag
+      keepInside
       target={props.target}
       onClose={() => closeMenu(state)}
       host={{

@@ -26,7 +26,7 @@ export interface TopProps {
 
 export function Top(props: TopProps): JSX.Element {
   const { state, topTextLength, bottomTextLength } = untrack(() => ({ ...props }));
-  const { card, other, themeId, mode, side, game } = state;
+  const { card, themeId, mode, side, game } = state;
   return (
     <MatchingColumn host={{ "data-testid": "matching.column" }}>
       <PlayCard card={card} themeId={themeId} mode={mode} side={side} size="Matching" cardTextLen={topTextLength} flipped playAudioOnClick={game.audio} host={{ "data-testid": "matching.card" }} />
@@ -35,7 +35,7 @@ export function Top(props: TopProps): JSX.Element {
           phase.kind === "Empty" ? (
             <Place state={state} dragOver={phase.dragOver} />
           ) : (
-            <PlayCard card={other} themeId={themeId} mode={mode} side={negateSide(side)} size="Matching" cardTextLen={bottomTextLength} flipped host={{ "data-testid": "matching.landedCard" }} />
+            <PlayCard card={state.other} themeId={themeId} mode={mode} side={negateSide(side)} size="Matching" cardTextLen={bottomTextLength} flipped host={{ "data-testid": "matching.landedCard" }} />
           )
         }
       </Show>

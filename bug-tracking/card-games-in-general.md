@@ -9,7 +9,7 @@ What concerns Memory, Matching, Flashcards and Card Quiz (called Multiple choice
 - [x] **[#2865](https://github.com/ji-devs/ji-cloud/issues/2865)** Card games: deselect a card after its audio is recorded. **Value: 4**
 - [x] **[#3112](https://github.com/ji-devs/ji-cloud/issues/3112)** Card games: long text doesn't fit on the cards while editing. **Value: 4**<br>Related: [PB-Q-memory-09](memory.md) in Memory, [PB-Q-card-quiz-09](card-quiz.md) in Card Quiz, [PB-Q-flashcards-09](flashcards.md) in Flashcards, [PB-Q-matching-09](matching.md) in Matching
 - [x] **[#3330](https://github.com/ji-devs/ji-cloud/issues/3330)** Card games: words are cut off on the cards while editing. **Value: 4**
-- [ ] **[#3811](https://github.com/ji-devs/ji-cloud/issues/3811)** Card activities: with the same word twice in a list, a correct answer can be marked wrong. **Value: 4**<br>Related: [PB-TM03-same-text-wrong](card-quiz.md) in Card Quiz
+- [x] **[#3811](https://github.com/ji-devs/ji-cloud/issues/3811)** Card activities: with the same word twice in a list, a correct answer can be marked wrong. **Value: 4**<br>Related: [PB-TM03-same-text-wrong](card-quiz.md) in Card Quiz **Note:** Fixed by taking both as correct in Card Quiz, Matching and Memory; the editor shows no warning. **Note:** Left: with three pairs in a chain (animal-cat, animal-dog, pet-dog), Matching and Memory can still refuse a card that looks right.
 
 ## Other GitHub issues: bugs and tasks
 

@@ -105,13 +105,14 @@ export interface AiCreatorState {
   readonly building: Mutable<boolean>;
   /** A file is dragged over the upload card. */
   readonly dragging: Mutable<boolean>;
-  readonly lastTurn: LastTurn;
+  /** For "Try again" (turns.ts). */
+  lastTurn: LastTurn | undefined;
 }
 
-/** The last turn, for "Try again", with the borrow of its RefCell (turns.ts). */
 export interface LastTurn {
-  sent: { readonly text: string; readonly typed: boolean } | undefined;
-  isBorrowed: boolean;
+  readonly text: string;
+  readonly typed: boolean;
+  readonly show: boolean;
 }
 
 export function createAiCreator(debug: boolean, jigId: JigId | null): AiCreatorState {
@@ -136,7 +137,7 @@ export function createAiCreator(debug: boolean, jigId: JigId | null): AiCreatorS
     tiles: createMutable<readonly ModuleKind[]>([]),
     building: createMutable(false),
     dragging: createMutable(false),
-    lastTurn: { sent: undefined, isBorrowed: false },
+    lastTurn: undefined,
   };
 }
 

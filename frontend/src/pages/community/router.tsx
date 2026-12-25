@@ -22,8 +22,10 @@ import { CommunitySearchBar } from "./community-search-bar";
 import { CommunityLanding } from "./landing/community-landing";
 import { CirclesList } from "./lists/circles-list";
 import { CoursesList } from "./lists/courses-list";
+import { LoadFailed } from "./load-failed";
 import { MembersList } from "./lists/members-list";
 import { MemberDetails } from "./member-details/member-details";
+import { pageFailure } from "./request-failed";
 import { CommunitySearch } from "./search/community-search";
 import { createCommunityState, onSearchClick, type CommunityState } from "./state";
 
@@ -58,6 +60,7 @@ export function CommunityRouter(): JSX.Element {
   routedEffect(
     () => page(),
     (shown) => {
+      pageFailure.setNeq(false);
       if (shown !== undefined && typeof shown.route === "object" && "Search" in shown.route) state.q.set(shown.route.Search.q);
     },
   );
@@ -99,7 +102,11 @@ export function CommunityRouter(): JSX.Element {
       }
     >
       <Show when={emitted(page)} keyed>
-        {(shown) => pageOf(shown.route, state)}
+        {(shown) => (
+          <Show when={!pageFailure.signal()} fallback={<LoadFailed onRetry={() => pageFailure.set(false)} />}>
+            {pageOf(shown.route, state)}
+          </Show>
+        )}
       </Show>
     </CommunityMain>
   );

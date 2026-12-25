@@ -21,6 +21,8 @@ export function pairs(count: number, audio: Audio | null = null): CardPair[] {
 
 export interface GameOptions {
   readonly count?: number;
+  /** The texts of all pairs instead, in the mode Synonyms. */
+  readonly texts?: readonly (readonly [string, string])[];
   readonly audio?: Audio | null;
   readonly settings?: Partial<MemoryPlayerSettings>;
   readonly feedback?: ModuleAssist;
@@ -31,12 +33,15 @@ export interface GameOptions {
 
 /** Without `random`, nothing moves: a draw just below 1 swaps each element with itself. */
 export function game(options: GameOptions = {}): Base {
-  const base = newCardsBaseContent("Lettering", "Chalkboard");
+  const base = newCardsBaseContent(options.texts === undefined ? "Lettering" : "Synonyms", "Chalkboard");
   const raw = {
     content: {
       base: {
         ...base,
-        pairs: pairs(options.count ?? 3, options.audio ?? null),
+        pairs: options.texts?.map(([a, b]): CardPair => [
+          { audio: null, card_content: { Text: a } },
+          { audio: null, card_content: { Text: b } },
+        ]) ?? pairs(options.count ?? 3, options.audio ?? null),
         ...(options.feedback === undefined ? {} : { feedback: options.feedback }),
         ...(options.questionIds === undefined ? {} : { question_ids: options.questionIds }),
       },

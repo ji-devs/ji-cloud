@@ -29,7 +29,7 @@ it.each(["", "null", "{}", '{"Web":"not a url"}', `{"Image":{"id":"x","lib":"Glo
 
 it("a dragged library image is used as it is", async () => {
   const image = { id: ID, lib: "Global", kind: "png" } as const;
-  await expect(imageDataTransferToImage({ Image: image })).resolves.toEqual(image);
+  await expect(imageDataTransferToImage({ Image: image })).resolves.toEqual({ ok: true, value: image });
 });
 
 it.each([["Image", "png"], [{ Animation: "Gif" }, "gif"]] as const)("a web image is copied by the API: %j is a %s", async (kind, file) => {

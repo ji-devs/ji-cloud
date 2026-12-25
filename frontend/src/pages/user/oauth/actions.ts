@@ -5,7 +5,6 @@
 import type { Client, GetOAuthUrlServiceKind, OauthData, OAuthUrlKind } from "../../../contract/index";
 import type { Run } from "../../../lib/async-loader";
 import { completeLogin, createBrowserAuthEnv } from "../../../lib/auth";
-import { panic } from "../../../lib/crash";
 import { goToUrl, routeToString } from "../../../lib/routes";
 import { saveCsrfToken } from "../../../lib/storage";
 import { oAuthUserProfileToRoute } from "./profile";
@@ -23,11 +22,13 @@ export async function redirect(
 }
 
 /** Makes a session from the code, then goes on to the site, to the email confirmation or to registration. */
-export async function finalize(run: Run, client: Pick<Client, "noAuthWithCredentialsStatus">, data: OauthData, redirectKind: OAuthUrlKind): Promise<void> {
+export async function finalize(run: Run, client: Pick<Client, "noAuthWithCredentialsStatus">, data: OauthData, redirectKind: OAuthUrlKind, onFailed: () => void): Promise<void> {
   const { result, status } = await run(client.noAuthWithCredentialsStatus("session.CreateOAuth", {}, { google: { code: data.Google, redirect_kind: redirectKind } }));
   if (!result.ok) {
-    // Legacy behavior: every other failure is a crash (oauth/actions.rs:67-69, PB-Q-user-auth-12).
-    if (status !== 409) panic("not yet implemented");
+    if (status !== 409) {
+      onFailed();
+      return;
+    }
     goToUrl(routeToString({ User: { Login: { redirect: "", basic_tried_oauth: true } } }));
     return;
   }

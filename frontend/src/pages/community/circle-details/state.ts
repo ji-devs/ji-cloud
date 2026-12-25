@@ -17,8 +17,6 @@ export interface CircleDetailsState {
   readonly loader: AsyncLoader;
   readonly activePopup: Mutable<ActivePopup | null>;
   readonly urlCopied: Mutable<boolean>;
-  /** The question before deleting is unanswered, and the circle cannot be changed (actions.rs:127, PB-Q-community-48). */
-  readonly isAskingToDelete: Mutable<boolean>;
 }
 
 export function createCircleDetailsState(community: CommunityState, circleId: CircleId): CircleDetailsState {
@@ -31,6 +29,5 @@ export function createCircleDetailsState(community: CommunityState, circleId: Ci
     loader: createAsyncLoader(),
     activePopup: createMutable<ActivePopup | null>(null),
     urlCopied: createMutable(false),
-    isAskingToDelete: createMutable(false),
   };
 }

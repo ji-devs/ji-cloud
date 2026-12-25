@@ -2,8 +2,9 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { goToUrl } from "../../lib/routes";
 import { click, get, mount, unmountAll } from "../../ui/overlay/testing";
+import { pageFailure } from "./request-failed";
 import { CommunityRouter } from "./router";
-import { CIRCLE, makeProfile, ME, MIRA, signIn, textOf, type } from "./testing";
+import { button, CIRCLE, makeProfile, ME, MIRA, signIn, textOf, type } from "./testing";
 
 vi.mock("../../ui/page-header/page-header", () => ({ PageHeader: () => null }));
 vi.mock("./landing/community-landing", () => ({ CommunityLanding: () => <b>landing</b> }));
@@ -69,4 +70,18 @@ it("sends a visitor's My profile to the login page", async () => {
   open("/community");
   mount(() => <CommunityRouter />);
   expect(document.querySelector('[data-component="CommunityNavItem"] a')?.getAttribute("href")).toMatch(/^\/user\/login/);
+});
+
+it("offers to try again when a page could not load, and forgets it on the next page", () => {
+  open("/community/members");
+  mount(() => <CommunityRouter />);
+  pageFailure.set(true);
+  flush();
+  expect([page(), textOf(document.querySelector('[role="alert"] p'))]).toEqual([undefined, "We couldn’t load this page. Please check your connection and try again."]);
+  click(button("Try again"));
+  expect(page()).toBe("members");
+  pageFailure.set(true);
+  flush();
+  open("/community/circles");
+  expect(page()).toBe("circles");
 });

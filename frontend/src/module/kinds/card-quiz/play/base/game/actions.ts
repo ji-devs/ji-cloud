@@ -11,6 +11,7 @@ import { createMutable } from "../../../../../../lib/mutable";
 import type { Random } from "../../../../../../lib/random";
 import { error as toastError } from "../../../../../../ui/toasts/toasts";
 import { questionId } from "../../../../../groups/cards/play/assess-review";
+import { areExchangeable } from "../../../../../groups/cards/play/same-card";
 import { createAudioSlot } from "../../../../../shell/play/audio-slot";
 import { setPlayPhase } from "../../../../../shell/play/entry/state";
 import { logInfo } from "../../../../../shell/play/log";
@@ -89,16 +90,17 @@ export function resetDeck(game: Game): void {
 
 /**
  * The student's answer: the choice of the pair `pairId`.
- * Legacy behavior: entry/module/card-quiz/play/src/base/game/actions.rs:119-128 (PB-Q-card-quiz-30, PB-TM03-same-text-wrong):
- * the play phase is not checked, so the choices work behind the instructions too, and a choice with the same text as the
- * right one is wrong when it is of another pair.
+ * Legacy behavior: entry/module/card-quiz/play/src/base/game/actions.rs:119-128 (PB-Q-card-quiz-30): the play phase is not
+ * checked, so the choices work behind the instructions too.
  */
 export function evaluate(game: Game, pairId: number, { phase }: Round): void {
   if (phase.get() !== "Waiting") return;
   const round = game.current.get();
   if (round === undefined) return;
 
-  if (pairId === round.target.pairId) {
+  const { rawPairs } = game.base;
+  // A choice that shows the same as the right one is right too, and so is another answer to the same question.
+  if (pairId === round.target.pairId || areExchangeable(index(rawPairs, pairId), index(rawPairs, round.target.pairId))) {
     phase.set({ correct: pairId });
     postToJigPlayer({ AddPoints: calculatePointCount(lastReport(game).failed_tries) });
     game.transition.load(async (run) => {

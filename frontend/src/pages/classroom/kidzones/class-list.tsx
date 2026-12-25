@@ -32,9 +32,12 @@ const STR_NO_MATCH = "No KidZone matches your search.";
 
 export function ClassList(props: { state: KidZonesState }): JSX.Element {
   const { state } = props;
+  // A click anywhere closes an open menu; the menu and its dots see to themselves.
+  const closeMenu = ({ target }: Event): void => {
+    if (!(target instanceof Element) || target.closest("[data-class-menu]") === null) state.menu.setNeq(undefined);
+  };
   return (
-    // A click anywhere closes an open menu.
-    <div ref={onCapture("click", () => state.menu.setNeq(undefined))}>
+    <div ref={onCapture("click", closeMenu)}>
       <div class={styles["band"]}>
         <div class={styles["wide"]}>
           <BackLink route="Home" label={STR_BACK} />
@@ -69,9 +72,7 @@ function Loaded(props: { state: KidZonesState; classes: Load<readonly ClassSumma
   return <Classes state={state} classes={classes.value} />;
 }
 
-// Legacy behavior: the box is new and empty after every load, but its words stay in force
-// (frontend/apps/crates/entry/classroom/src/kidzones/dom.rs:228-277, PB-Q-classroom-kidzones-04), and without archived
-// ones nothing leads back from them (dom.rs:242-261, PB-Q-classroom-kidzones-05).
+// Drawn again after every load; the words of the search stay.
 function Classes(props: { state: KidZonesState; classes: readonly ClassSummary[] }): JSX.Element {
   const { state, classes } = props;
   const archived = classes.filter((classroom) => classroom.archivedAt !== null).length;
@@ -108,6 +109,7 @@ function Classes(props: { state: KidZonesState; classes: readonly ClassSummary[]
             ref={[
               (element: HTMLInputElement) => {
                 input = element;
+                element.value = state.search.get();
               },
               onCapture("input", () => state.search.setNeq(typedText(input))),
             ]}

@@ -13,6 +13,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { routedOnCleanup } from "../../../../lib/routed";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../../ui/host";
+import { error as toastError } from "../../../../ui/toasts/toasts";
 import { AuthPage } from "../../auth-page";
 import { STR_HELP } from "../../strings";
 import { logError } from "../log-error";
@@ -25,7 +26,10 @@ const STR_SUBTITLE_2 = "Please check your inbox and click the verification butto
 const STR_SUBTITLE_3 = "If you do not see an email from us, check your spam folder.";
 const STR_DIDNT_RECEIVE = "Still nothing? ";
 const STR_SEND_AGAIN = "Send again";
+const STR_NOT_SENT = "We couldn’t send the email. Please try again in a moment.";
 const STR_CONTACT_EMAIL = "info@jigzi.org";
+
+const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
 export function SendEmailConfirmationPage(props: { /** Read once. */ readonly email: string }): JSX.Element {
   const root = hostAttrs("SendEmailConfirmationPage", styles["host"], () => undefined);
@@ -36,11 +40,13 @@ export function SendEmailConfirmationPage(props: { /** Read once. */ readonly em
   routedOnCleanup(loader.cancel);
   const resend = (): void =>
     loader.load(async (run, client) => {
-      const answer = await run(client.noAuth("user.VerifyEmail", {}, { resend: { email } }));
-      // Legacy behavior: the API answers 204 without a body, which cannot be read, so against the real API this is always
-      // the error (confirmation/actions.rs:20-30, PB-Q-user-auth-53).
-      if (answer.ok) sent.setNeq(true);
-      else logError();
+      // The API answers 204 without a body, so only the status says that it worked.
+      const { status } = await run(client.noAuthStatus("user.VerifyEmail", {}, { resend: { email } }));
+      if (isSuccess(status)) sent.setNeq(true);
+      else {
+        logError();
+        toastError(STR_NOT_SENT);
+      }
     });
   return (
     <span {...root}>

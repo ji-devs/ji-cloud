@@ -11,7 +11,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { ModalDialog } from "../../../ui/modal-dialog/modal-dialog";
 import { dialogLimit } from "../../../ui/paywall-dialog/paywall-dialog";
 import { CircleCard } from "../cards/circle-card";
-import { orTodo } from "../or-todo";
+import { orFail } from "../request-failed";
 import { PerEmission } from "../per-emission";
 import styles from "./circles-list.module.css";
 import { CommunityCreateCircle } from "./community-create-circle";
@@ -34,7 +34,7 @@ export function CirclesList(): JSX.Element {
   const list = createPagedList<Circle>({
     clearsWhileLoading: false,
     browse: async (paging, run, client) => {
-      const { circles, totalCircleCount } = orTodo(await run(client.withAuth("circle.Browse", {}, paging)));
+      const { circles, totalCircleCount } = orFail(await run(client.withAuth("circle.Browse", {}, paging)));
       return { items: circles, total: totalCircleCount };
     },
   });
@@ -48,8 +48,9 @@ export function CirclesList(): JSX.Element {
   };
   // Legacy behavior: the numbers do not follow, and the page may show one card more (circle_list/create_circle/actions.rs:24-30,
   // PB-Q-community-25).
-  const onCreate = (circle: Circle): void => {
-    list.items.update((circles) => (circles === null ? null : [circle, ...circles]));
+  const onCreate = (circle: Circle | undefined): void => {
+    if (circle === undefined) list.load();
+    else list.items.update((circles) => (circles === null ? null : [circle, ...circles]));
     creating.set(null);
   };
   return (

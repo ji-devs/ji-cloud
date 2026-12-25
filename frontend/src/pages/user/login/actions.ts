@@ -8,17 +8,22 @@ import { oAuthUserProfileToRoute } from "../oauth/profile";
 import type { LoginState } from "./state";
 
 const STR_INVALID_COMBINATION = "Invalid email or password combination";
+const STR_NOT_LOGGED_IN = "We couldn’t log you in. Please check your connection and try again.";
+const STR_NO_PASSWORD = "Please enter your password";
 
-/** Legacy behavior: only the email is checked; an empty password is sent (actions.rs:12-18, PB-Q-user-auth-04). */
 export function signinEmail(state: LoginState): void {
   state.triedToSubmit.set(true);
-  if (!state.email.emailAcceptable()) return;
+  if (state.password.get() === "") state.passwordError.set(STR_NO_PASSWORD);
+  if (!state.email.emailAcceptable() || state.password.get() === "") return;
   state.endsWithPage.set(false);
   state.loader.load(async (step, client) => {
-    const { result } = await step(client.withBasicTokenStatus(state.email.getValue(), state.password.get(), "session.Create", {}));
+    const { result, status } = await step(client.withBasicTokenStatus(state.email.getValue(), state.password.get(), "session.Create", {}));
     if (!result.ok) {
-      // Every failure reads as a wrong password, whatever the status.
-      // Legacy behavior: nothing clears the password's error until the page renders again (actions.rs:35-38, PB-Q-user-auth-03).
+      if (status === 0 || status >= 500) {
+        state.passwordError.set(STR_NOT_LOGGED_IN);
+        return;
+      }
+      // Every other failure reads as a wrong password.
       state.email.setError(STR_INVALID_COMBINATION);
       state.passwordError.set(STR_INVALID_COMBINATION);
       return;

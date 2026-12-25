@@ -152,6 +152,19 @@ it("after a wrong drop the place stays marked, and a press without a move counts
   expect(sounds.filter((sound) => sound === "negative")).toHaveLength(2);
 });
 
+it("a card with the same text as the right one is right, and the other one then belongs in its place", () => {
+  mount({ texts: [["cat", "animal"], ["dog", "animal"], ["oak", "tree"]], settings: { n_choices: 3, n_rounds: 2 } });
+  const names = texts("matching.card");
+  const cards = texts("matching.bottomCard");
+  const [first, second] = [cards.indexOf("animal"), cards.lastIndexOf("animal")];
+  drop(second, names.indexOf("cat"));
+  // A filled place is no place any more, which moves the ones after it.
+  drop(first, names.indexOf("oak") - 1);
+  expect([points().length, texts("matching.landedCard")]).toEqual([1, ["animal"]]);
+  drop(first, names.indexOf("dog") - 1);
+  expect([points().length, texts("matching.landedCard")]).toEqual([2, ["animal", "animal"]]);
+});
+
 it("the next round comes at once, while the sound of the last landing plays on", () => {
   const base = mount({ count: 2, settings: { n_choices: 1, n_rounds: 2 } });
   drop(0, 0);

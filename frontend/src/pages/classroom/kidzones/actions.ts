@@ -31,6 +31,8 @@ export function refresh(state: KidZonesState, isFirst: boolean): void {
       const answer = await api.listClasses(client);
       if (answer.ok && isFirst && answer.value.length === 0) openDialog(state, { kind: "Tour", slide: createMutable(0) });
       state.classes.set(answer.ok ? { kind: "Ready", value: answer.value } : { kind: "Refused", refusal: answer.error });
+      // The buttons to choose between current and archived ones are gone with the last archived one.
+      if (answer.ok && answer.value.every(({ archivedAt }) => archivedAt === null)) state.showArchived.setNeq(false);
       return;
     }
     const answer = await api.getClass(client, page.classId);

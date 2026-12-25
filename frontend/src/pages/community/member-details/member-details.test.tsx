@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getUser } from "../../../lib/user";
 import { click, component, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
-import { button, hasCrashed, makeCircle, makeJig, makeMember, makeProfile, makeResource, ME, MIRA, settle, signIn, textOf, textsOf, type, uuid, type FakeClient } from "../testing";
+import { button, makeCircle, makeJig, makeMember, makeProfile, makeResource, ME, MIRA, settle, signIn, textOf, textsOf, type, uuid, type FakeClient } from "../testing";
 import { profileToPublicUser } from "./actions";
 import { MemberDetails } from "./member-details";
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("../../../ui/toasts/toasts", () => ({ error: toastError }));
 const fake = vi.hoisted((): FakeClient => ({ calls: [], answers: {} }));
 vi.mock("../../../lib/async-loader", async () => (await import("../testing")).loaderOf(fake));
 vi.mock("../../../ui/player-popup/player-popup", () => ({ PlayerPopup: (props: { assetId: object; playerOptions?: object }) => <i>{JSON.stringify([props.assetId, props.playerOptions])}</i> }));
@@ -110,7 +112,7 @@ it("plays a JIG with the daily quota, and opens a resource's link if it has one 
   expect(JSON.parse(textOf(get("i", HTMLElement)))).toEqual([{ jigId: uuid(40) }, { Jig: expect.objectContaining({ quota: true }) as object }]);
 });
 
-it("saves a bio with the whole profile and shows what is private (PB-Q-community-35, -39, -40)", async () => {
+it("saves a bio with the whole profile and shows what is private (PB-Q-community-35, -39)", async () => {
   fake.answers = answers({ id: ME, givenName: "Uma", familyName: "One" });
   await signIn(makeProfile({ location: HAIFA, organization: "Acme" }));
   await open(ME);
@@ -121,8 +123,8 @@ it("saves a bio with the whole profile and shows what is private (PB-Q-community
   expect(bio.value).toBe("my bio");
   type(bio, "new bio");
   click(button("Save"));
-  expect(document.querySelector("dialog")).toBeNull();
   await settle();
+  expect(document.querySelector("dialog")).toBeNull();
   expect(lastRequest()).toEqual({
     username: "teacher",
     ...{ given_name: "Uma", family_name: "One", profile_image: null, bio: "new bio", language_app: "en", language_emails: "en" },
@@ -180,14 +182,15 @@ it("deselecting takes one of two equal entries away", async () => {
   expect(lastRequest()).toMatchObject({ persona: ["Parent", "Tutor"] });
 });
 
-it("a failed save is a crash, and the edit is lost (PB-Q-community-01, -40)", async () => {
+it("a failed save says so and keeps the edit", async () => {
   fake.answers = answers({ id: ME });
   await open(ME);
   delete fake.answers["user.profile.Patch"];
   openPopup(2);
+  type(get("dialog textarea", HTMLTextAreaElement), "new bio");
   click(button("Save"));
   await settle();
-  expect([hasCrashed(), getUser()?.bio]).toEqual([true, "my bio"]);
+  expect([toastError.mock.calls.length, getUser()?.bio, get("dialog textarea", HTMLTextAreaElement).value]).toEqual([1, "my bio", "new bio"]);
 });
 
 it("the X closes a popup, and a click beside it", async () => {
