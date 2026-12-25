@@ -1,11 +1,13 @@
 // The requests, filters and order of the localization table. Consumers: the views beside it. Cases: locale.test.tsx.
-import type { CreateEntryRequest, EntryStatus } from "../../../contract/index";
+import type { CreateEntryRequest, EntryStatus, UpdateEntryRequest } from "../../../contract/index";
 import { panic } from "../../../lib/crash";
 import type { Mutable } from "../../../lib/mutable";
 import { error, toastOnErr } from "../../../ui/toasts/toasts";
+import { ask } from "../ask";
 import { displayableEntry, getEntries, sectionFilterOf, STATUSES, STR_STATUSES, type DisplayableEntry, type LocaleState, type SortKind } from "./state";
 
 const STR_NO_BUNDLE = "Choose a bundle first.";
+const STR_DELETE = { title: "Delete this text?", message: "This can’t be undone.", confirmText: "Yes, delete", cancelText: "Keep it" };
 
 function create({ tasks, entries }: LocaleState, request: CreateEntryRequest): void {
   tasks.run(async (client) => {
@@ -28,14 +30,18 @@ export function cloneEntry(state: LocaleState, { id: _id, zeplinReference, ...va
   create(state, { ...values, zeplinReference: zeplinReference.get() });
 }
 
-/** Saves the whole row. The server cannot take an item kind away, and keeps the old one without the field. */
-export function saveEntry(state: LocaleState, entry: DisplayableEntry): void {
-  const { id, itemKindId, zeplinReference, ...values } = entry;
-  const request = { ...values, ...(itemKindId === null ? {} : { itemKindId }), zeplinReference: zeplinReference.get() };
-  state.tasks.run(async (client) => { toastOnErr(await client.withAuth("locale.entry.Update", { u_32: id }, request)); });
+/** Saves only what changed: two changes of a row can reach the server in either order. */
+export function saveEntry(state: LocaleState, { id }: DisplayableEntry, changed: UpdateEntryRequest): void {
+  state.tasks.run(async (client) => { toastOnErr(await client.withAuth("locale.entry.Update", { u_32: id }, changed)); });
 }
 
 export function removeEntry(state: LocaleState, entry: DisplayableEntry): void {
+  ask(STR_DELETE, (isConfirmed) => {
+    if (isConfirmed) deleteEntry(state, entry);
+  });
+}
+
+function deleteEntry(state: LocaleState, entry: DisplayableEntry): void {
   state.tasks.run(async (client) => {
     if (toastOnErr(await client.withAuth("locale.entry.Delete", { u_32: entry.id })).ok) state.entries.update((entries) => entries.filter((each) => each !== entry));
   });

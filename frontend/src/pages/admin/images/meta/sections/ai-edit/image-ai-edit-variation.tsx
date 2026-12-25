@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { ImageAiVariation } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
+import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { hostAttrs } from "../../../../../../ui/host";
 import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab/menu-kebab";
 import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
@@ -32,6 +33,8 @@ export interface ImageAiEditVariationProps {
 export function ImageAiEditVariation(props: ImageAiEditVariationProps): JSX.Element {
   const { state } = props;
   const { id } = props.variation;
+  // The addresses come anew with every check of the runs; an equal one is not requested again.
+  const url = routedMemo(() => urlOf(state, props.variation));
   let menu: MenuKebabHandle | undefined;
   let menuPlace: HTMLElement | undefined;
   const select = (event: MouseEvent): void => {
@@ -43,7 +46,7 @@ export function ImageAiEditVariation(props: ImageAiEditVariationProps): JSX.Elem
     <span {...root}>
       <div class={[styles["tile"], { [styles["current"] ?? ""]: props.isCurrent }]}>
         <div class={styles["thumb"]}>
-          <img data-shadow class={styles["picture"]} src={urlOf(state, props.variation)} draggable="false" onError={() => void refreshUrls(state, id)} />
+          <img data-shadow class={styles["picture"]} src={emitted(url)} draggable="false" onError={() => void refreshUrls(state, id)} />
         </div>
         <div class={styles["meta"]}>
           <span class={styles["label"]}>

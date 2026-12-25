@@ -51,7 +51,8 @@ function MassEditingDialog(props: { state: ImageTableState }): JSX.Element {
     <dialog
       ref={(element) => {
         dialog = element;
-        // Escape too closes it.
+        // Escape too closes it, but not while it saves.
+        onCapture("cancel", (event) => { if (props.state.tasks.isRunning()) event.preventDefault(); })(element);
         onCapture("close", () => props.state.massEditing.set(false))(element);
       }}
       class={styles["dialog"]}>

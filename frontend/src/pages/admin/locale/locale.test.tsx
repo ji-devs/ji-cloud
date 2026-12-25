@@ -47,6 +47,10 @@ afterEach(() => {
 
 async function open(entries: readonly Entry[]): Promise<LocaleState> {
   server.answers[`GET ${ENTRY}`] = { list: entries };
+  // The questions are drawn in it.
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.append(root);
   const state = await loadLocaleState(api);
   if (state === null) throw new Error("no state");
   mount(() => <LocaleOuter state={state} />);
@@ -105,11 +109,10 @@ it("the filters of section, item kind and status work together", async () => {
   expect(ids()).toEqual([]);
 });
 
-it("each field that is left saves the whole row", async () => {
+it("each field that is left saves that field alone", async () => {
   await open([makeEntry(1, { section: null, itemKindId: BUTTON })]);
   server.answers[`PATCH ${ENTRY}/1`] = null;
   takeSent(server);
-  const all = { bundleId: WEB, section: null, itemKindId: BUTTON, english: "text 1", hebrew: "", status: "approved", zeplinReference: null, comments: "", inApp: false, inElement: false, inMock: false };
   const saved = async (): Promise<unknown> => {
     await settle();
     const sent = takeSent(server);
@@ -117,25 +120,25 @@ it("each field that is left saves the whole row", async () => {
     return bodyOf(sent[0]);
   };
   type(get("textarea", HTMLTextAreaElement, cell(0, "English")), "Hello", true);
-  expect(await saved()).toEqual({ ...all, english: "Hello" });
+  expect(await saved()).toEqual({ english: "Hello" });
   const link = get("input", HTMLInputElement, cell(0, "Zeplin Reference"));
   type(link, "zeplin", true);
   await settle();
   expect([takeSent(server), link.value]).toEqual([[], "zeplin"]);
   type(link, "https://zeplin.test", true);
-  expect(await saved()).toEqual({ ...all, english: "Hello", zeplinReference: "https://zeplin.test/" });
+  expect(await saved()).toEqual({ zeplinReference: "https://zeplin.test/" });
   expect(link.value).toBe("https://zeplin.test");
   expect(get("a", HTMLAnchorElement, cell(0, "Zeplin Reference")).textContent).toBe("https://zeplin.test/");
   get("input", HTMLInputElement, cell(0, "Mock")).click();
-  expect(await saved()).toMatchObject({ inMock: true });
+  expect(await saved()).toEqual({ inMock: true });
   await choose(get("select", HTMLSelectElement, cell(0, "Status")), "On Hold");
-  expect(await saved()).toMatchObject({ status: "onHold" });
+  expect(await saved()).toEqual({ status: "onHold" });
   const kind = get("select", HTMLSelectElement, cell(0, "Item Kind"));
   // A kind can be changed but not taken away.
   expect([...kind.options].map(({ text }) => text)).toEqual(["button", "title"]);
   kind.value = TITLE;
   kind.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  expect(await saved()).toMatchObject({ itemKindId: TITLE });
+  expect(await saved()).toEqual({ itemKindId: TITLE });
 });
 
 it("a new section is one to filter by once its field is left", async () => {
@@ -155,12 +158,17 @@ it("adds, clones and deletes a text", async () => {
   expect(get("select", HTMLSelectElement, cell(1, "Item Kind")).value).toBe(BUTTON);
   server.answers[`DELETE ${ENTRY}/1`] = null;
   await press(buttonOf("Delete", rows()[0]));
+  await press(buttonOf("Keep it"));
+  expect([takeSent(server), ids()]).toEqual([[], ["1", "5"]]);
+  await press(buttonOf("Delete", rows()[0]));
+  await press(buttonOf("Yes, delete"));
   expect([takeSent(server), ids()]).toEqual([[`DELETE ${ENTRY}/1`], ["5"]]);
   server.answers[`POST ${ENTRY}`] = { id: 6 };
   await press(buttonOf("Add a text"));
   expect(bodyOf(takeSent(server)[0])).toMatchObject({ bundleId: WEB, status: "discuss", inElement: false });
   expect([ids(), get("select", HTMLSelectElement, cell(1, "Status")).value]).toEqual([["6", "5"], "Approved"]);
   await press(buttonOf("Delete", rows()[1]));
+  await press(buttonOf("Yes, delete"));
   expect([ids(), lastToast()]).toEqual([["6", "5"], "Error when communicating with server"]);
 });
 

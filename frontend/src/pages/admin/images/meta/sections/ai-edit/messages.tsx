@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { ImageAiRun, ImageAiSession, ImageAiVariation } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
+import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { cancelPending, cancelRun, refreshUrls, setCurrent, tryAgain } from "./actions";
 import { ImageAiEditBubble } from "./image-ai-edit-bubble";
@@ -55,14 +56,17 @@ function Reply(props: { state: AiEditState; session: ImageAiSession; run: ImageA
   const made = run.result_variation_ids.map((id) => session.variations.find((each) => each.id === id)).filter((each): each is ImageAiVariation => each !== undefined);
   const results = (
     <For each={made}>
-      {(variation) => (
-        <img
-          data-slot="results"
-          src={urlOf(state, variation)}
-          title={variation.label}
-          ref={[onCapture("click", () => void setCurrent(state, variation.id)), onCapture("error", () => void refreshUrls(state, variation.id))]}
-        />
-      )}
+      {(variation) => {
+        const url = routedMemo(() => urlOf(state, variation));
+        return (
+          <img
+            data-slot="results"
+            src={emitted(url)}
+            title={variation.label}
+            ref={[onCapture("click", () => void setCurrent(state, variation.id)), onCapture("error", () => void refreshUrls(state, variation.id))]}
+          />
+        );
+      }}
     </For>
   );
   const lines = run.service_calls.length > 0 ? <RunDetails state={state} run={run} /> : undefined;

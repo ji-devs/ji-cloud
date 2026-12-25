@@ -4,6 +4,7 @@
 // locale.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import type { UpdateEntryRequest } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { error } from "../../../ui/toasts/toasts";
@@ -26,9 +27,9 @@ export interface EntryRowProps {
 
 export function EntryRow(props: EntryRowProps): JSX.Element {
   const { state, entry } = props;
-  const change = (values: Partial<DisplayableEntry>): void => {
+  const change = (values: UpdateEntryRequest): void => {
     Object.assign(entry, values);
-    saveEntry(state, entry);
+    saveEntry(state, entry, values);
   };
   /** The listener of a field whose text is a value of the row. */
   const onText = (type: "input" | "change", take: (text: string) => void) => (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): void => {
@@ -54,7 +55,7 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
         );
       case "Item Kind":
         return (
-          <select ref={onText("input", (id) => change({ itemKindId: id === "" ? null : id }))}>
+          <select ref={onText("input", (id) => { if (id !== "") change({ itemKindId: id }); })}>
             {/* The server cannot take a kind away again. */}
             <Show when={entry.itemKindId === null}><Choice value="" selected /></Show>
             <For each={state.itemKinds}>{({ id, name }) => <Choice value={id} selected={entry.itemKindId === id} text={name} />}</For>
@@ -87,7 +88,7 @@ export function EntryRow(props: EntryRowProps): JSX.Element {
                     return;
                   }
                   entry.zeplinReference.set(address);
-                  saveEntry(state, entry);
+                  saveEntry(state, entry, { zeplinReference: address });
                 })(element);
               }}
             />
