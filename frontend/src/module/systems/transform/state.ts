@@ -14,7 +14,7 @@ import { getPosDenormalized, getResizeInfo, resizeInfo, type Pair, type ResizeIn
 import type { TransformBoxHandle } from "./transform-box";
 
 export interface TransformCallbacks {
-  /** A drag ended (also one that moved nothing), or an arrow key was released. */
+  /** A drag ended that changed something, or an arrow key was released. */
   readonly onActionFinished?: ((transform: Transform) => void) | undefined;
   readonly onDoubleClick?: (() => void) | undefined;
   /** The focus left both the box and its open menu. */
@@ -50,6 +50,8 @@ export interface TransformState {
   /** What transform.tsx and actions.ts keep between events. */
   readonly live: {
     action: Action | null;
+    /** The transform when the action began. */
+    initTransform: Transform | null;
     rotationVec: Pair | null;
     initScale: InitScale | null;
     altPressed: boolean;
@@ -68,7 +70,7 @@ export function createTransformState(transform: Transform, size: Pair | null, co
     transform: createMutable(transform),
     callbacks,
     drag: createMutable<Drag<undefined> | null>(null),
-    live: { action: null, rotationVec: null, initScale: null, altPressed: false, box: null, overlayDragElement: null },
+    live: { action: null, initTransform: null, rotationVec: null, initScale: null, altPressed: false, box: null, overlayDragElement: null },
   };
 }
 

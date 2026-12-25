@@ -39,6 +39,7 @@ export function startTrackingAction(state: TransformState, action: Action, viewp
   const x = Math.trunc(viewportX);
   const y = Math.trunc(viewportY);
   state.live.action = action;
+  state.live.initTransform = state.transform.get();
   state.isTransforming.setNeq(true);
   let anchor: Pair = [0, 0];
   switch (action.kind) {
@@ -117,14 +118,10 @@ function scaleTo(state: TransformState, from: ScaleFrom, lockAspect: boolean, cu
   }
 }
 
-/**
- * stop_tracking_action: every primary pointer up of the window.
- * Legacy behavior: frontend/apps/crates/components/src/transform/actions.rs:62-75 (PB-T107-press-saves): a press on a handle
- * reports a finished action also when the pointer never passed the threshold, and the owner saves.
- */
+/** stop_tracking_action: every primary pointer up of the window. A press that changed nothing is no action. */
 export function stopTrackingAction(state: TransformState): void {
   if (state.drag.replace(null) === null) return;
-  if (state.live.action !== null) state.callbacks.onActionFinished?.(state.transform.get());
+  if (state.live.action !== null && state.transform.get() !== state.live.initTransform) state.callbacks.onActionFinished?.(state.transform.get());
   state.live.action = null;
   state.isTransforming.setNeq(false);
 }
@@ -138,20 +135,16 @@ export function closeMenu(state: TransformState): void {
  * An arrow for a field moves only the cursor there.
  */
 export function onTransformKeyDown(state: TransformState, event: KeyEvent, isInField = false): void {
-  if (event.alt) state.live.altPressed = true;
+  state.live.altPressed = event.alt;
   if (isInField || !isMoveKey(event.key)) return;
   const [x, y] = translationFromKey(event.key);
   const times = event.shift ? MOVE_MULTIPLIER : 1;
   state.transform.update((transform) => addTranslation2d(transform, x * times, y * times));
 }
 
-/**
- * A key came up anywhere in the window: the end of an arrow's nudge is reported.
- * Legacy behavior: the keyup of Alt itself comes without the flag, so Alt stays "pressed" until another key is released
- * while it is held (frontend/apps/crates/components/src/transform/dom.rs:115-117, PB-T107-alt-release).
- */
+/** A key came up anywhere in the window: the end of an arrow's nudge is reported. */
 export function onTransformKeyUp(state: TransformState, event: KeyEvent, isInField = false): void {
-  if (event.alt) state.live.altPressed = false;
+  state.live.altPressed = event.alt;
   if (!isInField && isMoveKey(event.key)) state.callbacks.onActionFinished?.(state.transform.get());
 }
 

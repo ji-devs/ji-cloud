@@ -10,7 +10,7 @@ import type { Accessor } from "solid-js";
 import { createMutable } from "./mutable";
 import { getElementPosPx, getResizeInfo } from "./stage";
 
-/** Pixels a waiting drag must accumulate on one axis before it starts (drag.rs:32). */
+/** The px on one axis that a waiting drag must go beyond before it starts (drag.rs:32). */
 export const MOVE_THRESHOLD = 3;
 
 export interface DragPoint {
@@ -51,7 +51,7 @@ function zoneFromPoint(x: number, y: number): DropZone | undefined {
   return undefined;
 }
 
-type DragState = { kind: "waiting"; anchor: DragPoint; accum: DragPoint } | { kind: "active" };
+type DragState = { kind: "waiting"; anchor: DragPoint } | { kind: "active" };
 
 export interface DragMove {
   /** The new position. */
@@ -76,7 +76,7 @@ export class Drag<T> {
     this.data = data;
     this.immediate = immediate;
     this.mouse = { x: Math.trunc(mouseX), y: Math.trunc(mouseY) };
-    this.state.set({ kind: "waiting", anchor: { x: anchorX, y: anchorY }, accum: { x: 0, y: 0 } });
+    this.state.set({ kind: "waiting", anchor: { x: anchorX, y: anchorY } });
     if (immediate) this.update(mouseX, mouseY);
   }
 
@@ -93,24 +93,19 @@ export class Drag<T> {
     return `translate(${x}px, ${y}px)`;
   };
 
-  /** Drag::update: a pointer move. Gives the move only while the drag was already active. */
+  /** Drag::update: a pointer move. Gives nothing while the drag waits; the move that starts it goes from the start. */
   update(mouseX: number, mouseY: number): DragMove | undefined {
     const next: DragPoint = { x: Math.trunc(mouseX), y: Math.trunc(mouseY) };
     this.triggerEnterLeave(next.x, next.y);
     const diff: DragPoint = { x: this.mouse.x - next.x, y: this.mouse.y - next.y };
     const state = this.state.get();
     if (state.kind === "waiting") {
-      // Legacy behavior: while waiting the stored pointer point stays at the start, so every move adds its whole
-      // distance from the start, and the first active move adds the starting distance once more
-      // (frontend/apps/crates/utils/src/drag.rs:215, PB-Q-shared-board-502).
-      const accum: DragPoint = { x: state.accum.x + diff.x, y: state.accum.y + diff.y };
-      if (this.immediate || Math.abs(accum.x) > MOVE_THRESHOLD || Math.abs(accum.y) > MOVE_THRESHOLD) {
-        this.pos.set({ x: next.x - Math.trunc(state.anchor.x), y: next.y - Math.trunc(state.anchor.y) });
-        this.state.set({ kind: "active" });
-      } else {
-        this.state.set({ ...state, accum });
-      }
-      return undefined;
+      if (!this.immediate && Math.abs(diff.x) <= MOVE_THRESHOLD && Math.abs(diff.y) <= MOVE_THRESHOLD) return undefined;
+      const start: DragPoint = { x: next.x - Math.trunc(state.anchor.x), y: next.y - Math.trunc(state.anchor.y) };
+      this.mouse = next;
+      this.pos.set(start);
+      this.state.set({ kind: "active" });
+      return { pos: start, diff };
     }
     this.mouse = next;
     const current = this.pos.get();

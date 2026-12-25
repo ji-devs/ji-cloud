@@ -110,10 +110,9 @@ function endPoint(command: PathCommand): readonly [number | null, number | null]
   return [x ?? null, y ?? null];
 }
 
-// Legacy behavior: components/src/traces/utils.rs:119-122,195-198 (PB-Q-shared-board-522): the edges start at 1 and 0,
-// so a shape wholly beyond 1 or below 0 gets a box that reaches there, and one without width or height has no box.
+/** The box around the points, which is flat when they are all on one line across or down; null without a point. */
 function boundsOfPoints(points: readonly (readonly [number | null, number | null])[]): Bounds | null {
-  let [left, right, top, bottom] = [1, 0, 1, 0];
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
   for (const [x, y] of points) {
     if (x !== null) {
       if (x < left) left = x;
@@ -126,7 +125,7 @@ function boundsOfPoints(points: readonly (readonly [number | null, number | null
   }
   const width = right - left;
   const height = bottom - top;
-  return width > 0 && height > 0 ? { x: left, y: top, width, height, invertY: true } : null;
+  return width >= 0 && height >= 0 ? { x: left, y: top, width, height, invertY: true } : null;
 }
 
 function shapeBounds(shape: TraceShape): Bounds | null {

@@ -32,24 +32,29 @@ const rounded = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_
 const LINE: Points = [[0.2, 0.2], [0.3, 0.25], [0.35, 0.4]];
 const TRIANGLE: Points = [[0.2, 0.2], [0.21, 0.2], [0.5, 0.2], [0.5, 0.6]];
 
-it.each(STAGES)("keeps a drawing relative to its box, without the first move, on a %s", (_name, info) => {
+it.each(STAGES)("keeps a drawing relative to its box on a %s", (_name, info) => {
   setResizeInfo(info);
   const { state, onFinished } = draw(LINE, info);
   expect(state.displayTrace.get()).toBe(true);
   expect(state.menu.get()).not.toBeNull();
   finishDrawing(state);
   const saved = onFinished.mock.lastCall?.[0];
-  expect(rounded(saved.shape)).toEqual({ Path: info.x + info.y === 0 ? [[0, 0], [0.1, 0.05], [0.15, 0.2]] : [[0, 0], [0.15, 0.2]] });
+  expect(rounded(saved.shape)).toEqual({ Path: [[0, 0], [0.1, 0.05], [0.15, 0.2]] });
   expect(rounded(saved.transform.translation)).toEqual([0.2, 0.2, 0]);
   expect(saved).toMatchObject({ kind: "Regular", audio: null, text: null });
 });
 
 it("cancels a drawing narrower or lower than 0.02 of the stage", () => {
   const cancelled = (width: number, height: number): boolean => {
-    const { onFinished } = draw([[0.2, 0.2], [0.2, 0.2], [0.2 + width, 0.2 + height]]);
+    const { onFinished } = draw([[0.2, 0.2], [0.2 + width, 0.2], [0.2 + width, 0.2 + height]]);
     return onFinished.mock.calls.length === 1 && onFinished.mock.lastCall?.[0] === null;
   };
   expect([cancelled(0.01, 0.3), cancelled(0.019, 0.3), cancelled(0.3, 0.019), cancelled(0, 0), cancelled(0.021, 0.021)]).toEqual([true, true, true, true, false]);
+});
+
+it("cancels a drawing that is one straight line, there and back", () => {
+  const { onFinished } = draw([[0.2, 0.2], [0.3, 0.3], [0.5, 0.501], [0.25, 0.25]]);
+  expect(onFinished.mock.calls).toEqual([[null]]);
 });
 
 it("does nothing when a pointer that did not draw goes up or moves", () => {

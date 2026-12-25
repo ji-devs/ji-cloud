@@ -10,6 +10,9 @@ import { createTraceBubbleState } from "../../../../../../systems/traces/bubble/
 import { traceBounds } from "../../../../../../systems/traces/utils";
 import type { PlayState, PlayTrace } from "./state";
 
+/** ms an area without sound and label stays lit after a tap. */
+const SILENT_AREA_LIT = 1_000;
+
 /** PlayState::select. */
 export function select(state: PlayState, index: number): void {
   for (const selected of state.selectedSet.get()) {
@@ -29,20 +32,22 @@ export function select(state: PlayState, index: number): void {
 
 /** PlayTrace::select. */
 function say(state: PlayState, { inner, phase }: PlayTrace): void {
-  if (inner.audio === null && inner.text === null) {
-    // Legacy behavior: playing/state.rs:59-60 (PB-Q-tapping-board-01, PB-Q-tapping-board-05): nothing ends, so the area stays
-    // highlighted, and it cannot end the activity.
-    phase.set({ kind: "IdleSelected" });
-    return;
-  }
-  // Legacy behavior: playing/state.rs:61 (PB-Q-tapping-board-14): paths that mix absolute and relative commands are a crash.
-  const bounds = traceBounds(inner, true);
-  // Legacy behavior: playing/state.rs:61 (PB-C11-tb-voiced-trace-no-bounds): an area without a box says nothing.
-  if (bounds === null) return;
   const onEnded = (): void => {
     state.currentSet.set(new Set());
     evaluateEnd(state);
   };
+  if (inner.audio === null && inner.text === null) {
+    phase.set({ kind: "IdleSelected" });
+    // Lit for a moment, unless another area is tapped before.
+    const tapped = state.currentSet.get();
+    setTimeout(() => {
+      if (state.currentSet.get() === tapped && state.game.base.playPhase.get() === "Playing") onEnded();
+    }, SILENT_AREA_LIT);
+    return;
+  }
+  // Legacy behavior: playing/state.rs:61 (PB-Q-tapping-board-14): paths that mix absolute and relative commands are a crash.
+  const bounds = traceBounds(inner, true);
+  if (bounds === null) return;
   phase.set({ kind: "Playing", bubble: createTraceBubbleState(bounds, inner.audio, inner.text, onEnded) });
 }
 

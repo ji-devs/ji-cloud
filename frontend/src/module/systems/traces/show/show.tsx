@@ -27,8 +27,7 @@ interface ShownTrace {
 export function TracesShow(props: TracesShowProps): JSX.Element {
   const state = untrack(() => props.state);
   // A new list for every resize, so that the whole layer is built again.
-  // Legacy behavior: components/src/traces/show/dom.rs:24 (PB-Q-shared-board-524): a resize drops a hover and a click
-  // that is under way. A trace that crashes (utils.ts) leaves no layer at all.
+  // A trace that crashes (utils.ts) leaves no layer at all.
   const shown = routedMemo((): readonly ShownTrace[] => {
     const info = resizeInfo();
     return state.traces.map((trace) => {

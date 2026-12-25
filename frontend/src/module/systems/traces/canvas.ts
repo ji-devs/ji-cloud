@@ -6,21 +6,19 @@ import type { Trace, TraceShape, Transform } from "../../../contract/index";
 import type { Bounds } from "../../../lib/math/bounds";
 import type { Matrix4 } from "../../../lib/math/mat4";
 import { getDenormalizedTranslation2d, getScale2d } from "../../../lib/math/transform";
-import { getAxisAngle } from "../../../lib/math/vec2";
+import { planeAngle } from "../../../lib/math/vec2";
 import { getPosDenormalized, getSizeDenormalized, type Pair, type ResizeInfo } from "../../../lib/stage";
 import { addEllipse, commandsPathPx, shapePath2d, traceBounds, type TracePathCommand } from "./utils";
 
-/** draw_trace: leaves the trace's path as the current path, for the caller to fill. A trace with no box leaves the last one. */
-// Legacy behavior: components/src/traces/canvas.rs:15, components/src/collision/stickers_traces/pixels.rs:104-124
-// (PB-T107-trace-without-box): the caller then fills the last trace again, in the colour of the one without a box.
-export function drawTrace(ctx: CanvasRenderingContext2D, info: ResizeInfo, trace: Trace): void {
+/** Fills the trace with a colour. A trace with no box has nothing to fill. */
+export function drawTrace(ctx: CanvasRenderingContext2D, info: ResizeInfo, trace: Trace, color: string): void {
   const bounds = traceBounds(trace, false);
   if (bounds === null) return;
   ctx.save();
   applyTransform(ctx, info, trace.transform, bounds);
+  ctx.fillStyle = color;
   ctx.beginPath();
-  drawSingleShape(ctx, info, trace.shape);
-  ctx.closePath();
+  if (!drawSingleShape(ctx, info, trace.shape)) ctx.fill();
   ctx.restore();
 }
 
@@ -30,13 +28,11 @@ export function applyTransformMat4(ctx: CanvasRenderingContext2D, mat: Matrix4):
 }
 
 /** apply_transform: moves, then turns and scales around the middle of the box. */
-// Legacy behavior: components/src/traces/canvas.rs:70 (PB-Q-shared-board-501): the angle has no sign, so a trace turned
-// counter-clockwise is drawn turned clockwise.
 export function applyTransform(ctx: CanvasRenderingContext2D, info: ResizeInfo, transform: Transform, bounds: Bounds): void {
   const [width, height] = getSizeDenormalized(info, bounds.width, bounds.height);
   ctx.translate(...getDenormalizedTranslation2d(transform, info));
   ctx.translate(width / 2, height / 2);
-  ctx.rotate(getAxisAngle(transform.rotation).radians);
+  ctx.rotate(planeAngle(transform.rotation));
   ctx.scale(...getScale2d(transform));
   ctx.translate(-(width / 2), -(height / 2));
 }
@@ -57,16 +53,13 @@ export function drawSingleShape(ctx: CanvasRenderingContext2D, info: ResizeInfo,
   return false;
 }
 
-// Legacy behavior: components/src/traces/canvas.rs:114-132 (PB-Q-shared-board-504): path commands are filled at once, with
-// the fill style of whatever was drawn before, and add nothing to the current path.
+/** Filled at once: they add nothing to the current path. */
 export function drawPathCommands(ctx: CanvasRenderingContext2D, info: ResizeInfo, commands: readonly TracePathCommand[]): void {
   ctx.fill(new Path2D(commandsPathPx(commands, info)));
 }
 
-// Legacy behavior: components/src/traces/canvas.rs:134-141 (PB-Q-shared-board-504): the polygon starts at the top left
-// corner of the trace's box, wherever its first point is.
 export function drawPath(ctx: CanvasRenderingContext2D, info: ResizeInfo, points: readonly Readonly<Pair>[]): void {
-  ctx.moveTo(0, 0);
+  // The first lineTo of a path only moves there.
   for (const [x, y] of points) ctx.lineTo(...getPosDenormalized(info, x, y));
 }
 

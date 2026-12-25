@@ -33,6 +33,7 @@ beforeEach(() => {
     const ctx = {
       canvas: this,
       fillStyle: "",
+      beginPath: () => undefined,
       fill: () => void colors.push(ctx.fillStyle),
       getImageData: () => ({ data: piece === undefined ? [0, 0, 0, 0] : [0, 0, piece, 255] }),
       ...{ drawImage: nothing, save: nothing, restore: nothing, transform: nothing, clip: nothing, moveTo: nothing, lineTo: nothing, clearRect: nothing, rect: nothing },
