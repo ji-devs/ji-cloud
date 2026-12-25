@@ -119,8 +119,10 @@ it("unliking takes the card away once it is answered, without opening the player
   await open();
   click(section("jig").querySelector<HTMLElement>('[data-component="MenuKebab"] button') ?? document.body);
   click(section("jig").querySelector<HTMLElement>('[data-component="MenuLine"]') ?? document.body);
+  click(section("jig").querySelector<HTMLElement>('[data-component="MenuLine"]') ?? document.body);
   await settle();
-  expect([likes().at(-1), cards("jig").length]).toEqual([unlike, 2]);
+  expect(likes().filter((request) => request === unlike)).toHaveLength(1);
+  expect(cards("jig")).toHaveLength(2);
   answerUnlike(respond([204]));
   await settle();
   expect([cards("jig").length, count("jig"), document.querySelector('[data-component="PlayerPopup"]')]).toEqual([1, "2", null]);

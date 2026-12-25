@@ -15,6 +15,8 @@ export interface LikedSectionState {
   readonly nextPage: Mutable<number>;
   /** That of the first page; only a list that fits on one page has fewer. */
   readonly pageSize: Mutable<number>;
+  /** The ids that are being unliked. */
+  readonly unliking: Set<string>;
 }
 
 export interface LikesState {
@@ -33,6 +35,7 @@ function createSection(kind: LikedKind): LikedSectionState {
     total: createMutable(0),
     nextPage: createMutable(0),
     pageSize: createMutable(0),
+    unliking: new Set(),
   };
 }
 

@@ -17,6 +17,7 @@ import { InputSelect } from "../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { PageHeader } from "../../../ui/page-header/page-header";
+import { error } from "../../../ui/toasts/toasts";
 import { PageFailed } from "../../../ui/page-message/page-message";
 import { PillClose } from "../../../ui/pill-close/pill-close";
 import { isIndividualPlan } from "../plans";
@@ -28,6 +29,7 @@ import { SettingsModals, type Modal } from "./settings-modals";
 import { createSettingsState, type ActivePopup, type SettingsState } from "./state";
 import { UserProfile } from "./user-profile";
 
+const STR_FIRST_NAME_NEEDED = "Please enter your first name.";
 const STR_EDIT = " Edit";
 const STR_RESET = "Reset";
 const STR_RESET_PASSWORD_SENT = "Email sent to ";
@@ -127,7 +129,7 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
           </div>
         }
         resetPassword={<ResetPassword state={state} />}
-        firstName={<NameInput state={state} slot="first-name" name={user.givenName} testId="settings.givenName" />}
+        firstName={<NameInput state={state} slot="first-name" name={user.givenName} testId="settings.givenName" isNeeded />}
         familyName={<NameInput state={state} slot="family-name" name={user.familyName} testId="settings.familyName" />}
         username={<Username username={user.username} />}
         preferredLanguage={
@@ -166,16 +168,31 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
   );
 }
 
-function NameInput(props: { readonly state: SettingsState; readonly slot: string; readonly name: Mutable<string>; readonly testId: string }): JSX.Element {
+function NameInput(props: { readonly state: SettingsState; readonly slot: string; readonly name: Mutable<string>; readonly testId: string; readonly isNeeded?: boolean }): JSX.Element {
   const { state, name } = props;
   let typing: ReturnType<typeof setTimeout> | undefined;
+  // The saved name. A field that is needed goes back to it when it is left empty.
+  let lastName = name.get();
   const save = (): void => {
     if (typing === undefined) return;
     clearTimeout(typing);
     typing = undefined;
+    // While the field is empty, another name may be on its way.
+    if (props.isNeeded === true && name.get().trim() === "") return;
     saveProfile(state);
   };
+  const leave = (): void => {
+    if (props.isNeeded === true && name.get().trim() === "") {
+      clearTimeout(typing);
+      typing = undefined;
+      name.set(lastName);
+      error(STR_FIRST_NAME_NEEDED);
+      return;
+    }
+    save();
+  };
   const change = (value: string): void => {
+    if (typing === undefined && name.get().trim() !== "") lastName = name.get();
     name.set(value);
     clearTimeout(typing);
     typing = setTimeout(save, TYPING_PAUSE_MS);
@@ -187,7 +204,7 @@ function NameInput(props: { readonly state: SettingsState; readonly slot: string
         value={name.signal()}
         disabled={state.profileStatus.signal() !== "ready"}
         data-testid={props.testId}
-        ref={[(element: HTMLInputElement) => onCapture("input", () => change(element.value))(element), onCapture("change", save)]}
+        ref={[(element: HTMLInputElement) => onCapture("input", () => change(element.value))(element), onCapture("change", leave)]}
       />
     </InputWrapper>
   );
