@@ -5,12 +5,13 @@ import { hostAttrs, type HostProps } from "../../../../../../ui/host";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import styles from "./post-publish-action.module.css";
 
-export type PostPublishActionKind = "share" | "new" | "play" | "view-others";
+export type PostPublishActionKind = "share" | "new" | "play" | "view" | "view-others";
 
 const LABEL: Readonly<Record<PostPublishActionKind, (asset: string) => string>> = {
   share: (asset) => `Share ${asset}`,
   new: (asset) => `Create a new ${asset}`,
   play: (asset) => `Play ${asset}`,
+  view: (asset) => `View ${asset}`,
   "view-others": (asset) => `View my ${asset}s`,
 };
 
@@ -25,7 +26,7 @@ export function PostPublishAction(props: PostPublishActionProps): JSX.Element {
   return (
     <span {...root} data-kind={props.kind}>
       <div class={styles["circle"]}>
-        <ImgUi path={`jig/edit/post-publish/action-${props.kind}.svg`} />
+        <ImgUi path={`jig/edit/post-publish/action-${props.kind === "view" ? "play" : props.kind}.svg`} />
       </div>
       <span class={styles["label"]}>{LABEL[props.kind](props.assetDisplayName)}</span>
     </span>

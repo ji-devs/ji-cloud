@@ -4,7 +4,7 @@
 // the paywall, the settings pages. Cases: toasts.test.tsx.
 import { render, type JSX } from "@solidjs/web";
 import { createSignal, For } from "solid-js";
-import type { ConfigError, EmptyError, FetchError, MetadataNotFound, Result } from "../../contract/index";
+import type { EmptyError, FetchError, MetadataNotFound, Result } from "../../contract/index";
 import { withoutOwner } from "../../lib/routed";
 import { FaIcon } from "../fa-icon/fa-icon";
 
@@ -97,31 +97,23 @@ function ToastView(props: { toast: Toast }): JSX.Element {
   );
 }
 
+const STR_NO_CONNECTION = "We couldn’t reach Jigzi. Please check your connection and try again.";
 const STR_REFUSED = "The server couldn’t do that. Please try again.";
-const STR_CONFIG_ERROR: readonly (readonly [string, string])[] = [
-  ["JsonPayloadError", "Invalid JSON body"],
-  ["QueryPayloadError", "Invalid query"],
-  ["PathError", "Invalid path parameters"],
-];
+const STR_NOT_FOUND = "Something this needs is no longer there. Please reload the page and try again.";
 
 /** The error types whose text is written here; the account and billing errors come with their pages. */
 export type ToastableError = EmptyError | MetadataNotFound;
 
-/** Display of FetchError (utils/src/fetch.rs:51-62) over the errors of shared/rust/src/error.rs and error/config.rs. */
+/** What people read of a failed request. The server's own words are for developers: the network panel has them. */
 export function fetchErrorMessage(failure: FetchError<ToastableError>): string {
   switch (failure.kind) {
     case "Connection":
-      return "Error when communicating with server";
+      return STR_NO_CONNECTION;
     case "Parse":
-      return "Error parsing server response";
+      return STR_REFUSED;
     case "Response":
-      return responseErrorMessage(failure.error);
+      return "kind" in failure.error && "media_group_kind" in failure.error ? STR_NOT_FOUND : STR_REFUSED;
   }
-}
-
-function responseErrorMessage(body: ToastableError | ConfigError): string {
-  for (const [name, message] of STR_CONFIG_ERROR) if (name in body) return `Error: ${message}`;
-  return "kind" in body && "media_group_kind" in body ? "Error: Metadata not found" : STR_REFUSED;
 }
 
 /** ErrorExt::toast_on_err: shows the error of a failed answer and hands the answer back. */

@@ -995,8 +995,10 @@ pub struct UserBrowseQuery {
 
     /// Optional filter for user badges
     #[serde(default)]
+    #[serde(serialize_with = "super::to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub badge: Vec<UserBadge>,
 
     /// Optional filter for blocked status (None = all users, Some(true) = only blocked, Some(false) = only non-blocked)

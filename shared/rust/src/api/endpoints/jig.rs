@@ -254,7 +254,7 @@ impl ApiEndpoint for Cover {
     const METHOD: Method = Method::Patch;
 }
 
-/// Count of all public JIGs. See [`PrivacyLevel`](crate::domain::jig::PrivacyLevel).
+/// Count of all public JIGs, playlists and resources. See [`PrivacyLevel`](crate::domain::jig::PrivacyLevel).
 ///
 /// # Authorization
 /// * None

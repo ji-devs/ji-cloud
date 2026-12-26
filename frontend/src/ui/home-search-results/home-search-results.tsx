@@ -11,8 +11,9 @@ const STR_WE_FOUND = "We found";
 const STR_NONE_FOUND = "Oh snap! We couldn't find any matches";
 const STR_FOR = "for";
 const STR_AND = "and";
+const STR_COMMA = ", ";
 const STR_FAILED = "Sorry, the results could not be loaded. Please check your connection and search again.";
-const STR_LOADING = "So many great JIGs and resources to sift through...";
+const STR_LOADING = "Sifting through our overstocked library...";
 
 type Kind = "jig" | "playlist" | "resource";
 
@@ -53,7 +54,7 @@ function foundTypes(props: HomeSearchResultsProps): readonly Found[] {
     { kind: "resource", count: props.resourceCount ?? 0 },
   ];
   const found = counts.filter(({ count }) => count > 0);
-  return found.map(({ kind, count }, at) => ({ kind, count, separator: at === 0 ? "" : at === found.length - 1 ? ` ${STR_AND} ` : ", " }));
+  return found.map(({ kind, count }, at) => ({ kind, count, separator: at === 0 ? "" : at === found.length - 1 ? ` ${STR_AND} ` : STR_COMMA }));
 }
 
 export function HomeSearchResults(props: HomeSearchResultsProps): JSX.Element {
@@ -73,7 +74,7 @@ export function HomeSearchResults(props: HomeSearchResultsProps): JSX.Element {
             <For each={found()}>
               {({ kind, count, separator }) => (
                 <>
-                  {separator}
+                  <span class={separator === STR_COMMA ? styles["comma"] : undefined}>{separator}</span>
                   <a class={styles["count"]} href={`#${kind}`} onClick={(event) => scrollToKind(event, kind)}>
                     {`${count} ${NOUNS[kind][count === 1 ? 0 : 1]}`}
                   </a>

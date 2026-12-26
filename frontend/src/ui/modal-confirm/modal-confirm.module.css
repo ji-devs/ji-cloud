@@ -28,7 +28,8 @@
   transform: translate(-50%, -50%);
   z-index: var(--overlay-z-index);
 
-  width: 419px;
+  width: min(419px, 100vw - 32px);
+  outline: none;
   min-height: 276px;
   border-radius: 16px;
   box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
@@ -54,7 +55,6 @@
 }
 
 .divider {
-  width: 354px;
   height: 0;
   border: solid 1px #d5e4ff;
   margin-top: 16px;

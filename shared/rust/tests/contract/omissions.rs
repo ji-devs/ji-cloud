@@ -324,13 +324,13 @@ fn base_pairs() -> Vec<Pair> {
             "course-course-browse-query",
             json!({}),
             json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "playCount"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "playCount"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "playCount"}),
         ),
         pair_reads::<shared::domain::course::CourseSearchQuery>(
             "course-course-search-query",
             json!({}),
             json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001"}),
-            json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001"}),
+            json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001"}),
         ),
         pair::<shared::domain::course::CourseUpdateAdminDataRequest>(
             "course-course-update-admin-data-request",
@@ -391,13 +391,13 @@ fn base_pairs() -> Vec<Pair> {
             "jig-jig-browse-query",
             json!({}),
             json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
         ),
         pair_reads::<shared::domain::jig::JigSearchQuery>(
             "jig-jig-search-query",
             json!({}),
             json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "isRated": true}),
-            json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "isRated": true}),
+            json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "isRated": true}),
         ),
         pair::<shared::domain::jig::ListLikedRequest>(
             "jig-list-liked-request",
@@ -493,13 +493,13 @@ fn base_pairs() -> Vec<Pair> {
             "playlist-playlist-browse-query",
             json!({}),
             json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": ["public"], "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001"}),
         ),
         pair_reads::<shared::domain::playlist::PlaylistSearchQuery>(
             "playlist-playlist-search-query",
             json!({}),
             json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "pageLimit": 2, "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "items": "00000000-0000-4000-8000-000000000001", "isRated": true}),
-            json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": ["public"], "pageLimit": 2, "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "items": "00000000-0000-4000-8000-000000000001", "isRated": true}),
+            json!({"q": "text", "page": 2, "language": "text", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "pageLimit": 2, "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "items": "00000000-0000-4000-8000-000000000001", "isRated": true}),
         ),
         pair::<shared::domain::playlist::PlaylistUpdateAdminDataRequest>(
             "playlist-playlist-update-admin-data-request",
@@ -535,13 +535,13 @@ fn base_pairs() -> Vec<Pair> {
             "resource-resource-browse-query",
             json!({}),
             json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
         ),
         pair_reads::<shared::domain::resource::ResourceSearchQuery>(
             "resource-resource-search-query",
             json!({}),
             json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "isRated": true}),
-            json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": ["public"], "blocked": true, "pageLimit": 2, "isRated": true}),
+            json!({"q": "text", "page": 2, "language": "text", "ageRanges": "00000000-0000-4000-8000-000000000001", "affiliations": "00000000-0000-4000-8000-000000000001", "resourceTypes": "00000000-0000-4000-8000-000000000001", "categories": "00000000-0000-4000-8000-000000000001", "isPublished": true, "authorId": "me", "authorName": "text", "otherKeywords": "text", "translatedKeywords": "text", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "isRated": true}),
         ),
         pair::<shared::domain::resource::ResourceUpdateAdminDataRequest>(
             "resource-resource-update-admin-data-request",
@@ -637,7 +637,7 @@ fn base_pairs() -> Vec<Pair> {
             "user-user-browse-query",
             json!({}),
             json!({"userId": "00000000-0000-4000-8000-000000000001", "page": 2, "pageLimit": 2, "badge": "masterTeacher", "blocked": true, "flagged": true}),
-            json!({"userId": "00000000-0000-4000-8000-000000000001", "page": 2, "pageLimit": 2, "badge": ["masterTeacher"], "blocked": true, "flagged": true}),
+            json!({"userId": "00000000-0000-4000-8000-000000000001", "page": 2, "pageLimit": 2, "badge": "masterTeacher", "blocked": true, "flagged": true}),
         ),
         pair::<shared::domain::user::UserSearchQuery>(
             "user-user-search-query",

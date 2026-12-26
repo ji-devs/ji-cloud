@@ -1,6 +1,6 @@
 // The publish page in jsdom: what the form saves and when, who may publish, and what follows.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Asset, JigData } from "../../../../../contract/index";
+import type { Asset, JigData, ResourceResponse } from "../../../../../contract/index";
 import * as analytics from "../../../../../lib/analytics";
 import { api } from "../../../../../lib/api";
 import { initUser, setUser } from "../../../../../lib/auth";
@@ -9,7 +9,7 @@ import { byText, get, unmountAll } from "../../../../../ui/overlay/testing";
 import { toastOnErr } from "../../../../../ui/toasts/toasts";
 import { navigateToPublish } from "../actions";
 import { courseResponse, JIG, jigResponse, module, playlistResponse, resourceResponse, settle, stubServer, type Server } from "../testing";
-import { AFFILIATION, AGES, byTestId, CHANUKAH, choose, click, editorWithAsset, has, HOLIDAYS, openPublish, publishServer, textsOf, type } from "./testing";
+import { AFFILIATION, AGES, byTestId, CHANUKAH, choose, click, editorWithAsset, has, HOLIDAYS, openPublish, publishServer, RESOURCE_TYPE, textsOf, type } from "./testing";
 
 vi.mock(import("../../../../../ui/toasts/toasts"), { spy: true });
 
@@ -42,6 +42,12 @@ afterEach(async () => {
 
 function jig(data: Partial<JigData> = {}, publishedAt: string | null = null): Asset {
   return { jig: { ...jigResponse([module(1, "Cover")], data), publishedAt } };
+}
+
+function withLink(): ResourceResponse {
+  const resource = resourceResponse();
+  const link = { id: module(9, "Cover").id, displayName: "Worksheet", resourceTypeId: RESOURCE_TYPE, link: "https://example.org" };
+  return { ...resource, resourceData: { ...resource.resourceData, additionalResources: [link] } };
 }
 
 async function open(asset: Asset, jigs = 0): Promise<Server> {
@@ -158,8 +164,8 @@ describe("publishing", () => {
   });
 
   it.each([
-    ["playlist", { playlist: playlistResponse([]) }, "Your Playlist is live!", ["Share playlist", "Create a new playlist", "Play playlist"]],
-    ["resource", { resource: resourceResponse() }, "Your Resource is live!", ["Create a new resource", "View my resources"]],
+    ["playlist", { playlist: playlistResponse([]) }, "Your playlist is live!", ["Share playlist", "Create a new playlist", "View playlist"]],
+    ["resource", { resource: withLink() }, "Your resource is live!", ["Create a new resource", "View my resources"]],
   ] as const)("a %s: profile, draft, publication and draft", async (kind, asset, title, actions) => {
     const server = await open(asset);
     await choose("age", "Ages 3-4");
@@ -168,6 +174,16 @@ describe("publishing", () => {
     expect(server.sent.slice(3)).toEqual([PROFILE, `PATCH ${path}`, `PUT ${path}/draft/publish`, `GET ${path}/draft`]);
     expect(byTestId("done").textContent).toContain(title);
     expect(textsOf('[data-component="PostPublishAction"]')).toEqual(actions);
+  });
+
+  it("a resource without a file or a link is not published, and says so", async () => {
+    const server = await open({ resource: resourceResponse() });
+    await click(submit());
+    expect(byTestId("error").textContent).toBe("Please fill in the missing information.");
+    await choose("age", "Ages 3-4");
+    await click(submit());
+    expect(byTestId("error").textContent).toBe("Please add a file or a link first.");
+    expect(server.sent.slice(3)).toEqual([]);
   });
 
   it("a course that was made unlisted stays so", async () => {
@@ -184,7 +200,7 @@ describe("publishing", () => {
     expect(server.bodies.at(-1)).toMatchObject({ duration: 90 });
     await click(submit());
     expect(server.sent).toContain(`PUT /v1/course/${JIG}/draft/publish`);
-    expect(byTestId("done").textContent).toContain("Your Course is live!");
+    expect(byTestId("done").textContent).toContain("Your course is live!");
   });
 
   it("End in the sidebar brings the form back after a publication", async () => {
@@ -337,7 +353,7 @@ describe("the ways out", () => {
     await openPublish(editor);
     await choose("age", "Ages 3-4");
     await click(submit());
-    await click(byText("Play playlist"));
+    await click(byText("View playlist"));
     expect(editor.playJig.get()).not.toBeNull();
   });
 });

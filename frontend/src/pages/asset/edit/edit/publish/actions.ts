@@ -15,6 +15,8 @@ import { goToRoute, setRouteResource } from "../actions";
 import { landingRoute, type AssetEditState } from "../state";
 import { saveNow, type PublishData, type PublishForm } from "./state";
 
+const STR_MISSING_INFO = "Please fill in the missing information.";
+const STR_NO_RESOURCE = "Please add a file or a link first.";
 const STR_JIG_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.";
 
 // ---------- load ----------
@@ -56,10 +58,11 @@ export async function loadPublishData({ asset }: AssetEditState, run: Run, clien
 
 // ---------- publish ----------
 
-/** form_invalid: a course has no age ranges to choose. */
-function isFormInvalid({ asset }: PublishForm): boolean {
+/** What keeps the form from being published, for its message. A course has no age ranges to choose. */
+function missingInfo({ asset }: PublishForm): string | undefined {
   const lacksAges = asset.kind !== "course" && editableAssetAgeRanges(asset).get().size === 0;
-  return asset.displayName.get() === "" || lacksAges || asset.language.get() === "";
+  if (asset.displayName.get() === "" || lacksAges || asset.language.get() === "") return STR_MISSING_INFO;
+  return asset.kind === "resource" && asset.additionalResources.get().length === 0 ? STR_NO_RESOURCE : undefined;
 }
 
 /** is_ready_to_publish: follows the modules, which only the sidebar keeps up to date, and the cover. */
@@ -99,9 +102,10 @@ async function publishAsset(asset: EditableAsset, run: Run, client: Client): Pro
 
 export function publish(form: PublishForm): void {
   const { asset, submissionTried } = form;
-  if (isFormInvalid(form)) {
+  const missing = missingInfo(form);
+  if (missing !== undefined) {
     submissionTried.set(true);
-    form.showMissingInfo.set(true);
+    form.missingInfo.set(missing);
     return;
   }
   form.loader.load(async (run, client) => {

@@ -85,27 +85,22 @@ export const queryFixtures = {
       "orderBy": "playCount",
       "page": 1,
       "pageLimit": 20,
-      "privacyLevel": [
-        "public",
-        "unlisted"
-      ],
+      "privacyLevel": "public,unlisted",
       "resourceTypes": "00000000-0000-4000-8000-000000000070"
     } satisfies Endpoints["course.Browse"]["req"],
-    query: "isPublished=true&authorId=me&page=1&draftOrLive=draft&privacyLevel[0]=public&privacyLevel[1]=unlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=playCount",
-    backend: "decodes-differently",
+    query: "isPublished=true&authorId=me&page=1&draftOrLive=draft&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=playCount",
+    backend: "decodes",
   },
   "course.Search": {
     value: {
       "categories": "00000000-0000-4000-8000-0000000000c1,00000000-0000-4000-8000-0000000000c2",
       "language": "he",
       "page": 2,
-      "privacyLevel": [
-        "public"
-      ],
+      "privacyLevel": "public",
       "q": "aleph"
     } satisfies Endpoints["course.Search"]["req"],
-    query: "q=aleph&page=2&language=he&privacyLevel[0]=public&categories=00000000-0000-4000-8000-0000000000c1%2C00000000-0000-4000-8000-0000000000c2",
-    backend: "decodes-differently",
+    query: "q=aleph&page=2&language=he&privacyLevel=public&categories=00000000-0000-4000-8000-0000000000c1%2C00000000-0000-4000-8000-0000000000c2",
+    backend: "decodes",
   },
   "image.Browse": {
     value: {
@@ -167,14 +162,11 @@ export const queryFixtures = {
       "orderBy": "publishedAt",
       "page": 1,
       "pageLimit": 20,
-      "privacyLevel": [
-        "public",
-        "unlisted"
-      ],
+      "privacyLevel": "public,unlisted",
       "resourceTypes": "00000000-0000-4000-8000-000000000070,00000000-0000-4000-8000-000000000071"
     } satisfies Endpoints["jig.Browse"]["req"],
-    query: "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel[0]=public&privacyLevel[1]=unlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt",
-    backend: "decodes-differently",
+    query: "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt",
+    backend: "decodes",
   },
   "jig.ListLiked": {
     value: {
@@ -201,13 +193,11 @@ export const queryFixtures = {
       "isRated": true,
       "language": "en",
       "page": 1,
-      "privacyLevel": [
-        "public"
-      ],
+      "privacyLevel": "public",
       "q": "shabbat & friends"
     } satisfies Endpoints["jig.Search"]["req"],
-    query: "q=shabbat+%26+friends&page=1&language=en&ageRanges=00000000-0000-4000-8000-000000000071&affiliations=00000000-0000-4000-8000-000000000072&categories=00000000-0000-4000-8000-0000000000c1&authorId=00000000-0000-4000-8000-00000000000e&privacyLevel[0]=public&isRated=true",
-    backend: "decodes-differently",
+    query: "q=shabbat+%26+friends&page=1&language=en&ageRanges=00000000-0000-4000-8000-000000000071&affiliations=00000000-0000-4000-8000-000000000072&categories=00000000-0000-4000-8000-0000000000c1&authorId=00000000-0000-4000-8000-00000000000e&privacyLevel=public&isRated=true",
+    backend: "decodes",
   },
   "jig.codes.JigCodeList": {
     value: {
@@ -228,13 +218,11 @@ export const queryFixtures = {
     value: {
       "authorId": "me",
       "draftOrLive": "draft",
-      "privacyLevel": [
-        "private"
-      ],
+      "privacyLevel": "private",
       "resourceTypes": "00000000-0000-4000-8000-000000000070"
     } satisfies Endpoints["playlist.Browse"]["req"],
-    query: "authorId=me&draftOrLive=draft&privacyLevel[0]=private&resourceTypes=00000000-0000-4000-8000-000000000070",
-    backend: "decodes-differently",
+    query: "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070",
+    backend: "decodes",
   },
   "playlist.ListLiked": {
     value: {
@@ -247,13 +235,11 @@ export const queryFixtures = {
     value: {
       "categories": "00000000-0000-4000-8000-0000000000c1",
       "items": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002",
-      "privacyLevel": [
-        "public"
-      ],
+      "privacyLevel": "public",
       "q": "holidays"
     } satisfies Endpoints["playlist.Search"]["req"],
-    query: "q=holidays&privacyLevel[0]=public&categories=00000000-0000-4000-8000-0000000000c1&items=00000000-0000-4000-8000-000000000001%2C00000000-0000-4000-8000-000000000002",
-    backend: "decodes-differently",
+    query: "q=holidays&privacyLevel=public&categories=00000000-0000-4000-8000-0000000000c1&items=00000000-0000-4000-8000-000000000001%2C00000000-0000-4000-8000-000000000002",
+    backend: "decodes",
   },
   "resource.Browse": {
     value: {
@@ -274,15 +260,12 @@ export const queryFixtures = {
   "resource.Search": {
     value: {
       "blocked": false,
-      "privacyLevel": [
-        "public",
-        "unlisted"
-      ],
+      "privacyLevel": "public,unlisted",
       "q": "worksheet",
       "resourceTypes": "00000000-0000-4000-8000-000000000070"
     } satisfies Endpoints["resource.Search"]["req"],
-    query: "q=worksheet&resourceTypes=00000000-0000-4000-8000-000000000070&privacyLevel[0]=public&privacyLevel[1]=unlisted&blocked=false",
-    backend: "decodes-differently",
+    query: "q=worksheet&resourceTypes=00000000-0000-4000-8000-000000000070&privacyLevel=public%2Cunlisted&blocked=false",
+    backend: "decodes",
   },
   "search.WebImageSearch": {
     value: {
@@ -309,16 +292,14 @@ export const queryFixtures = {
   },
   "user.Browse": {
     value: {
-      "badge": [
-        "jiTeam"
-      ],
+      "badge": "jiTeam",
       "blocked": true,
       "page": 1,
       "pageLimit": 10,
       "userId": "00000000-0000-4000-8000-00000000000e"
     } satisfies Endpoints["user.Browse"]["req"],
-    query: "userId=00000000-0000-4000-8000-00000000000e&page=1&pageLimit=10&badge[0]=jiTeam&blocked=true",
-    backend: "decodes-differently",
+    query: "userId=00000000-0000-4000-8000-00000000000e&page=1&pageLimit=10&badge=jiTeam&blocked=true",
+    backend: "decodes",
   },
   "user.SearchUser": {
     value: {

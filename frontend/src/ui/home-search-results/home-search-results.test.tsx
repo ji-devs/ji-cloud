@@ -21,7 +21,7 @@ it("says what was found, or that nothing was", () => {
   expect(heading({ query: "x", isRated: false })).toBe('Oh snap! We couldn\'t find any matches for "x".');
   expect(heading({ query: "x" })).toContain("Try selecting All instead of Top rated");
   expect(heading({ query: "x", failed: true })).toContain("could not be loaded");
-  expect(heading({ loading: true, jigCount: 1 })).toBe("So many great JIGs and resources to sift through...");
+  expect(heading({ loading: true, jigCount: 1 })).toBe("Sifting through our overstocked library...");
 });
 
 it("a count scrolls to its section", () => {

@@ -240,7 +240,7 @@ it("shows why an upgrade failed, and no plan as chosen", async () => {
   await choose(selectIn(0, COLUMN.upgrade), "individual-pro-annually");
   await press(buttonOf("Yes"));
   expect(takeSent(server)).toEqual([`${UPGRADE} ${upgradeBody}`]);
-  expect(toastTexts().at(-1)).toContain("Error: ");
+  expect(toastTexts().at(-1)).toContain("No active subscription");
   expect(shownText(selectIn(0, COLUMN.upgrade))).toBe("");
   await choose(selectIn(0, COLUMN.upgrade), "");
   expect([document.querySelector("dialog"), hasCrashed()]).toEqual([null, false]);
@@ -331,7 +331,7 @@ it("clears an account, says so and stays on the same page of the search", async 
   takeSent(server);
   await choose(selectIn(0, COLUMN.actions), "clear_account");
   await press(buttonOf("Clear account"));
-  expect(toastTexts().at(-1)).toBe("Error: No account");
+  expect(toastTexts().at(-1)).toBe("No account");
   expect(takeSent(server)).toEqual([accountOf(1)]);
   server.answers[accountOf(1)] = null;
   await choose(selectIn(0, COLUMN.actions), "clear_account");
@@ -345,7 +345,7 @@ it("sends a mail for a new password", async () => {
   const path = `POST /v1/admin/users/${makeUser(1).id}/password-reset`;
   takeSent(server);
   await choose(selectIn(0, COLUMN.actions), "send_password_reset");
-  expect(toastTexts().at(-1)).toBe("Error when communicating with server");
+  expect(toastTexts().at(-1)).toBe("We couldn’t reach Jigzi. Please check your connection and try again.");
   server.answers[path] = null;
   await choose(selectIn(0, COLUMN.actions), "send_password_reset");
   expect(toastTexts().at(-1)).toBe("Password reset email sent");

@@ -41,8 +41,11 @@ const STR_VIEWED = "Views";
 const STR_LIKED = "Likes";
 const STR_UNIT = "Unit";
 const STR_UNITS = "Units";
+const STR_HOURS = "h";
+const STR_MINUTES = "min";
 const STR_DRAFT = "Draft";
 const STR_PRIVATE = "Private";
+const STR_UNLISTED = "Unlisted";
 
 /** AssetCardBottomIndicator of components/src/asset_card/mod.rs. */
 export type AssetCardBottomIndicator = "Hide" | "Author" | "AuthorName" | "Status";
@@ -110,8 +113,12 @@ export function AssetCard(props: AssetCardProps): JSX.Element {
           <Count label={STR_LIKED} count={assetLikes(props.asset)} />
         </div>
         <div class={styles["agesLanguage"]}>
-          <Show when={!("course" in props.asset)}>
-            <Ages asset={props.asset} />
+          <Show when={"course" in props.asset ? props.asset.course.courseData.duration : undefined} fallback={<Show when={!("course" in props.asset)}><Ages asset={props.asset} /></Show>}>
+            {(minutes) => (
+              <div class={[styles["language"], styles["duration"]]}>
+                <FaIcon icon="fa-light fa-clock" /> <span>{durationText(minutes())}</span>
+              </div>
+            )}
           </Show>
           <div class={styles["language"]}>
             <FaIcon icon="fa-light fa-globe" /> <span>{assetLanguage(props.asset)}</span>
@@ -143,6 +150,12 @@ function Count(props: { label: string; count: number }): JSX.Element {
       </div>
     </Show>
   );
+}
+
+/** Such as "1 h 30 min". */
+function durationText(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return [hours === 0 ? "" : `${hours} ${STR_HOURS}`, rest === 0 ? "" : `${rest} ${STR_MINUTES}`].filter((part) => part !== "").join(" ");
 }
 
 function hasMiddleIndicator(asset: Asset, jigBadge: string | undefined): boolean {
@@ -219,7 +232,7 @@ function Status(props: { asset: Asset }): JSX.Element {
       <Show when={assetPrivacyLevel(props.asset) !== "public"}>
         <span data-slot="bottom-indicator">
           <FaIcon icon="fa-regular fa-eye-slash" />
-          {STR_PRIVATE}
+          {assetPrivacyLevel(props.asset) === "unlisted" ? STR_UNLISTED : STR_PRIVATE}
         </span>
       </Show>
       {/* A click on the share button does not follow the link around the card. */}

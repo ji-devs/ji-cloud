@@ -1,5 +1,5 @@
 // The band with the search bar at the top of the home page (elements/src/entry/home/home/search-section/search-section.ts).
-// Before a search it is tall, with a title and the number of JIGs. The search bar is the same one in both modes, so it
+// Before a search it is tall, with a title and the number of public assets. The search bar is the same one in both modes, so it
 // keeps what is typed in it and its focus.
 //
 // Consumers: home. Cases: home.test.tsx.
@@ -13,8 +13,7 @@ import styles from "./home-search-section.module.css";
 const STR_LEARNING = "Joyful Jewish";
 const STR_CREATION = "Learning";
 const STR_MAKE_LEARNING = "Make learning awesome";
-const STR_WITH = "with";
-const STR_JIGS = "JIGs";
+const STR_WAYS = "ways to make learning awesome!";
 const STR_SEARCH_EVERYBODY = "Search all JIGs";
 
 // With the separator of thousands of the browser's language.
@@ -54,9 +53,8 @@ export function HomeSearchSection(props: HomeSearchSectionProps): JSX.Element {
                   <Show when={props.resultsCount} fallback={STR_MAKE_LEARNING}>
                     {(count) => (
                       <>
-                        {`${STR_MAKE_LEARNING} ${STR_WITH} `}
                         <span class={styles["resultsCount"]}>{numberFormat.format(count())}</span>
-                        {` ${STR_JIGS}`}
+                        {` ${STR_WAYS}`}
                       </>
                     )}
                   </Show>
