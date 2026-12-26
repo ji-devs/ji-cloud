@@ -110,6 +110,22 @@ function endPoint(command: PathCommand): readonly [number | null, number | null]
   return [x ?? null, y ?? null];
 }
 
+/** The end points of the commands, on the stage: a relative one starts where the one before it ended. */
+function endPoints(commands: readonly (readonly [PathCommand, boolean])[]): (readonly [number | null, number | null])[] {
+  let [atX, atY, startX, startY] = [0, 0, 0, 0];
+  return commands.map(([command, absolute]) => {
+    if (command === "ClosePath") {
+      [atX, atY] = [startX, startY];
+      return [null, null];
+    }
+    const [x, y] = endPoint(command);
+    if (x !== null) atX = absolute ? x : atX + x;
+    if (y !== null) atY = absolute ? y : atY + y;
+    if ("MoveTo" in command) [startX, startY] = [atX, atY];
+    return [x === null ? null : atX, y === null ? null : atY];
+  });
+}
+
 /** The box around the points, which is flat when they are all on one line across or down; null without a point. */
 function boundsOfPoints(points: readonly (readonly [number | null, number | null])[]): Bounds | null {
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
@@ -132,11 +148,7 @@ function shapeBounds(shape: TraceShape): Bounds | null {
   if ("Rect" in shape) return { x: 0, y: 0, width: shape.Rect[0], height: shape.Rect[1], invertY: true };
   if ("Ellipse" in shape) return { x: 0, y: 0, width: shape.Ellipse[0] * 2, height: shape.Ellipse[1] * 2, invertY: true };
   if ("Path" in shape) return boundsOfPoints(shape.Path);
-  // Legacy behavior: components/src/traces/utils.rs:127-131 (PB-Q-tapping-board-14): absolute and relative commands in
-  // one path are a crash.
-  const first = shape.PathCommands[0];
-  if (shape.PathCommands.some(([, absolute]) => absolute !== first?.[1])) panic("cannot calc bounds in shape when relative changes");
-  return boundsOfPoints(shape.PathCommands.map(([command]) => endPoint(command)));
+  return boundsOfPoints(endPoints(shape.PathCommands));
 }
 
 /** calc_bounds: the box of the shape before any scale or rotation, in fractions of the stage, moved by `offset`. */

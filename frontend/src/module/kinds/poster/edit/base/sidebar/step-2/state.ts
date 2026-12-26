@@ -46,8 +46,5 @@ export function createStep2(sidebar: SidebarState<Base>): CoverPosterStep2 {
     sidebar,
     tab,
     createTab: (kind) => createTab(sidebar.base, kind),
-    // Legacy behavior: entry/module/poster/edit/src/base/sidebar/step_2/state.rs:31-37 (PB-Q-poster-04): Continue on the images
-    // leaves the step, past the audio.
-    nextKind: () => (tab.get().kind === "text" ? "image" : undefined),
   };
 }

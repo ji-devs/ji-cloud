@@ -1,8 +1,6 @@
-// The stage of the Resource Cover editor: a grid with the stickers after it, and the background.
+// The stage of the Resource Cover editor: the stickers under a grid that lets every click through, and the background.
 //
 // Owns: entry/module/resource-cover/edit/src/base/main/dom.rs. Consumers: ../../state.ts.
-// Legacy behavior: entry/module/resource-cover/edit/src/base/main/dom.rs:17-21 (PB-Q-resource-cover-02): another grid than
-// cover's, which is in the flow and takes clicks.
 // Differs from cover: entry/module/resource-cover/edit/src/base/main/dom.rs:17-21: no animations in the menu of a sticker.
 // Cases: main.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -20,7 +18,7 @@ export interface MainProps {
 export function Main(props: MainProps): JSX.Element {
   return (
     <span class={styles["main"]}>
-      <ImgUi path="jig/play/design-grid.svg" host={{ class: styles["grid"] }} />
+      <ImgUi path="jig/play/design-grid-jig.svg" host={{ class: styles["grid"] }} />
       <Stickers stickers={props.base.stickers} embedTags={EDITOR_EMBED_TAGS} />
     </span>
   );

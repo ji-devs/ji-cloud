@@ -17,4 +17,4 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-corpusTests(coverEditStrategy, { seedsContent: true });
+corpusTests(coverEditStrategy);

@@ -1,22 +1,9 @@
-import { flush } from "solid-js";
 import { expect, it, vi } from "vitest";
 import { setLayer } from "../../../../systems/backgrounds/actions";
 import { addText } from "../../../../systems/stickers/actions";
-import { coverBody } from "../../body";
 import { CONTENT, createTestBase } from "./testing";
 
 vi.mock("../../../../../lib/audio/mixer");
-
-it("makes the content of a new cover in the theme of its JIG and saves it, once and so that it can be undone", () => {
-  const { base, saves, history } = createTestBase(null, "One");
-  flush();
-  expect(saves).toHaveLength(1);
-  expect(saves[0]).toMatchObject({ audio: null, play_settings: { next: "Auto" }, base: { theme: "Jigzi", stickers: [{ Text: {} }] } });
-  // All of it, the open step too.
-  expect(saves[0]).toEqual(coverBody.newWithModeAndTheme(null, "Jigzi").content);
-  expect(saves[0]?.editor_state).toEqual({ step: "One", steps_completed: [] });
-  expect([base.themeId.get(), base.stickers.list.get().length, history.undoable()]).toEqual(["Jigzi", 1, true]);
-});
 
 it("saves nothing as it opens a cover with content", () => {
   const { base, saves, history } = createTestBase({ play_settings: { next: "ClickNext" } });

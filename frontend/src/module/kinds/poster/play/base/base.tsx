@@ -29,8 +29,6 @@ function playAudio(base: Base): void {
 
 export function PosterView(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
-  // Legacy behavior: play/src/base/dom.rs:17 (PB-Q-poster-02): in the editor's preview the play stays before this phase, so the
-  // audio is never heard there.
   routedEffect(
     () => base.playPhase.signal(),
     (phase) => {
