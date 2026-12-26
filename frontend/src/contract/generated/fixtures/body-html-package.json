@@ -1,0 +1,26 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "htmlPackage": {
+      "content": {
+        "editor_state": {
+          "step": "One",
+          "steps_completed": [
+            "One"
+          ]
+        },
+        "instructions": {
+          "audio": null,
+          "text": "Find the way out"
+        },
+        "package": {
+          "id": "00000000-0000-4000-8000-00000000006a",
+          "name": "Maze"
+        },
+        "theme": "Chalkboard",
+        "upload": "00000000-0000-4000-8000-00000000006b"
+      }
+    }
+  }
+}

@@ -267,6 +267,9 @@ pub struct S3Settings {
     /// The s3 bucket that should be used for media.
     pub processing_bucket: String,
 
+    /// The s3 bucket of Custom Activities.
+    pub html_packages_bucket: String,
+
     /// What's the access key's id?
     pub access_key_id: String,
 
@@ -560,6 +563,11 @@ impl SettingsManager {
             ) => Ok(Some(S3Settings {
                 endpoint,
                 media_bucket,
+                // Locally they share a bucket
+                html_packages_bucket: self
+                    .remote_target
+                    .s3_html_packages_bucket()
+                    .map_or_else(|| processing_bucket.clone(), ToString::to_string),
                 processing_bucket,
                 access_key_id,
                 secret_access_key,

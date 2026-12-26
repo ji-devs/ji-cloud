@@ -6,8 +6,8 @@ use std::any::TypeId;
 
 use shared::api::endpoints::{
     account, additional_resource, admin, ai_creator, animation, audio, billing, category, circle,
-    class, course, image, jig, locale, media, meta, module, pdf, playlist, resource, search,
-    session, student, tracing_alphabet, user, word_puzzles,
+    class, course, html_package, image, jig, locale, media, meta, module, pdf, playlist, resource,
+    search, session, student, tracing_alphabet, user, word_puzzles,
 };
 use shared::api::{ApiEndpoint, PathParts};
 use ts_rs::TS;
@@ -49,6 +49,7 @@ macro_rules! uuid_parts {
 
 uuid_parts!(
     shared::domain::additional_resource::AdditionalResourceId,
+    shared::domain::html_package::HtmlPackageId,
     shared::domain::ai_creator::AiCreatorJobId,
     shared::domain::animation::AnimationId,
     shared::domain::audio::AudioId,
@@ -626,6 +627,14 @@ pub fn all() -> Vec<Entry> {
         ep!(user::GetPublicUser, [0]),
         ep!(user::Search, []),
         ep!(user::Unfollow, [0]),
+        ep!(html_package::AdminList, []),
+        ep!(html_package::AdminRecheck, [0]),
+        ep!(html_package::AdminUpdate, [0]),
+        ep!(html_package::Check, [0]),
+        ep!(html_package::Create, []),
+        ep!(html_package::Get, [0]),
+        ep!(html_package::GetPrompt, []),
+        ep!(html_package::UpdatePrompt, []),
         ep!(word_puzzles::SuggestClues, []),
         ep!(word_puzzles::SuggestWords, []),
     ];

@@ -2666,6 +2666,7 @@ dependencies = [
  "pin-project",
  "quote",
  "rand 0.8.8",
+ "regex",
  "reqwest",
  "rgb",
  "sendgrid",

@@ -97,6 +97,9 @@ pub mod tracing_alphabet;
 /// Word Puzzles suggestion endpoints.
 pub mod word_puzzles;
 
+/// Custom Activities (uploaded folders of web files)
+pub mod html_package;
+
 /// AI Creator and Assess & Review (question bank) endpoints.
 pub mod ai_creator;
 

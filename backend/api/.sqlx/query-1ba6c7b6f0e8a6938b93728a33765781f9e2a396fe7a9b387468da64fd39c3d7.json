@@ -1,0 +1,116 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect p.id, p.name, p.status as \"status: HtmlPackageStatus\", p.report as \"report: Json<Report>\",\n       jsonb_array_length(p.files) as \"file_count!\", p.total_bytes, p.cost_micro_usd, p.created_at,\n       nullif(trim(concat(u.given_name, ' ', u.family_name)), '') as author_name\nfrom html_package p\nleft join user_profile u on u.user_id = p.author_id\nwhere $1::smallint is null or p.status = $1\norder by p.created_at desc, p.id\nlimit $2 offset $3\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status: HtmlPackageStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "report: Json<Report>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "report"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "file_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "total_bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "total_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cost_micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "cost_micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "author_name",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1ba6c7b6f0e8a6938b93728a33765781f9e2a396fe7a9b387468da64fd39c3d7"
+}

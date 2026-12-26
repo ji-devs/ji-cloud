@@ -61,9 +61,8 @@ use uuid::Uuid;
 use crate::{
     db::{self, jig::assess_review::StartBuild},
     error::AiCreator as Error,
-    service::claude::extract_json,
     service::claude_tools::{
-        cost_micro_usd, ChatError, ChatModel, ChatRequest as ModelRequest,
+        ask_json, AskError, ChatError, ChatModel, ChatRequest as ModelRequest,
         ChatResponse as ModelResponse, ClaudeTools,
     },
 };
@@ -146,17 +145,8 @@ impl Models<AnyChat> {
     }
 }
 
-/// Why a model call failed
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CallError {
-    /// The API failed or timed out
-    Upstream,
-    /// Two replies that couldn't be used (no JSON in the asked shape, refusal, cut off)
-    Invalid,
-}
-
-impl From<CallError> for Error {
-    fn from(_: CallError) -> Self {
+impl From<AskError> for Error {
+    fn from(_: AskError) -> Self {
         Self::BadGateway
     }
 }
@@ -169,39 +159,12 @@ pub async fn call_json<M: ChatModel, T: DeserializeOwned>(
     input: &Value,
     documents: &[Value],
     cost: &mut i64,
-) -> Result<T, CallError> {
-    let mut text = prompts::input(input);
-    for attempt in 0..2 {
-        let mut content: Vec<Value> = documents.to_vec();
-        content.push(json!({ "type": "text", "text": text }));
-        let request = ModelRequest {
-            system: prompts::system(task),
-            messages: vec![json!({ "role": "user", "content": content })],
-            tools: Vec::new(),
-        };
-        let response = model.send(&request).await.map_err(|err| {
-            log::warn!("AI Creator model call failed: {err:?}");
-            CallError::Upstream
-        })?;
-        *cost += cost_micro_usd(model.model(), response.input_tokens, response.output_tokens);
-        let usable = !matches!(response.stop_reason.as_str(), "refusal" | "max_tokens");
-        let reply = response.text();
-        if usable && !reply.is_empty() {
-            if let Some(parsed) = extract_json::<T>(&reply) {
-                return Ok(parsed);
-            }
-        }
-        log::warn!(
-            "AI Creator: unusable reply to {} (stop_reason {}), attempt {attempt}",
-            prompts::task_of(&request.system),
-            response.stop_reason
-        );
-        text = format!(
-            "{}\nYour last reply was not valid JSON in the requested shape. Reply again with only the JSON object.",
-            prompts::input(input)
-        );
-    }
-    Err(CallError::Invalid)
+) -> Result<T, AskError> {
+    let mut content = documents.to_vec();
+    content.push(json!({ "type": "text", "text": prompts::input(input) }));
+    let system = prompts::system(task);
+    let name = format!("AI Creator, {}", prompts::task_of(&system));
+    ask_json(model, &name, system, content, cost).await
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -860,7 +823,7 @@ pub async fn get_status(
 /// Why a step failed
 #[derive(Debug)]
 enum StepError {
-    Call(CallError),
+    Call(AskError),
     NoQuestions,
     GaveUp,
     Internal(anyhow::Error),
@@ -869,8 +832,8 @@ enum StepError {
 impl StepError {
     const fn code(&self) -> &'static str {
         match self {
-            Self::Call(CallError::Upstream) => "upstream",
-            Self::Call(CallError::Invalid) => "invalid_reply",
+            Self::Call(AskError::Upstream) => "upstream",
+            Self::Call(AskError::Invalid) => "invalid_reply",
             Self::NoQuestions => "no_questions",
             Self::GaveUp => "gave_up",
             Self::Internal(_) => "internal",
@@ -878,8 +841,8 @@ impl StepError {
     }
 }
 
-impl From<CallError> for StepError {
-    fn from(err: CallError) -> Self {
+impl From<AskError> for StepError {
+    fn from(err: AskError) -> Self {
         Self::Call(err)
     }
 }
@@ -1258,7 +1221,7 @@ async fn run_step<M: ChatModel>(
                     match call_json(&models.fast, prompts::CHECK, &input, &[], &mut cost).await {
                         Ok(reply) => reply,
                         // an unusable check keeps the bank as written
-                        Err(CallError::Invalid) => {
+                        Err(AskError::Invalid) => {
                             log::warn!("AI Creator: unusable check reply; keeping the bank");
                             CheckReply {
                                 questions: Vec::new(),
@@ -1592,8 +1555,8 @@ async fn first_alone<F: std::future::Future>(calls: Vec<F>, first_alone: bool) -
 /// The questions of every usable reply. An upstream failure fails it all; unusable replies
 /// are skipped as long as one reply could be used.
 fn merge_replies(
-    results: Vec<(Result<RewriteReply, CallError>, i64)>,
-) -> Result<Vec<RewrittenQuestion>, CallError> {
+    results: Vec<(Result<RewriteReply, AskError>, i64)>,
+) -> Result<Vec<RewrittenQuestion>, AskError> {
     let mut rewritten = Vec::new();
     let mut any_ok = false;
     for (reply, _) in results {
@@ -1602,8 +1565,8 @@ fn merge_replies(
                 any_ok = true;
                 rewritten.extend(reply.questions);
             }
-            Err(CallError::Upstream) => return Err(CallError::Upstream),
-            Err(CallError::Invalid) => {
+            Err(AskError::Upstream) => return Err(AskError::Upstream),
+            Err(AskError::Invalid) => {
                 log::warn!("AI Creator: an unusable regenerate reply; skipping its questions");
             }
         }
@@ -1611,7 +1574,7 @@ fn merge_replies(
     if any_ok {
         Ok(rewritten)
     } else {
-        Err(CallError::Invalid)
+        Err(AskError::Invalid)
     }
 }
 
@@ -1916,17 +1879,17 @@ mod tests {
             })
         };
         // an unusable chunk is skipped when another worked
-        let merged = merge_replies(vec![(reply(1), 1), (Err(CallError::Invalid), 1)]).unwrap();
+        let merged = merge_replies(vec![(reply(1), 1), (Err(AskError::Invalid), 1)]).unwrap();
         assert_eq!(merged.len(), 1);
         // all unusable: fails
         assert_eq!(
-            merge_replies(vec![(Err(CallError::Invalid), 0)]).err(),
-            Some(CallError::Invalid)
+            merge_replies(vec![(Err(AskError::Invalid), 0)]).err(),
+            Some(AskError::Invalid)
         );
         // an upstream failure fails it all
         assert_eq!(
-            merge_replies(vec![(reply(1), 1), (Err(CallError::Upstream), 0)]).err(),
-            Some(CallError::Upstream)
+            merge_replies(vec![(reply(1), 1), (Err(AskError::Upstream), 0)]).err(),
+            Some(AskError::Upstream)
         );
     }
 
@@ -1974,6 +1937,6 @@ mod tests {
             call_json::<_, EstimateReply>(&Refuses, prompts::ESTIMATE, &json!({}), &[], &mut cost)
                 .await
                 .unwrap_err();
-        assert_eq!(err, CallError::Invalid);
+        assert_eq!(err, AskError::Invalid);
     }
 }

@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id, author_id, name, files as \"files: Json<Vec<HtmlPackageFile>>\",\n       status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "author_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "files: Json<Vec<HtmlPackageFile>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "files"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status: HtmlPackageStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "report: Json<Report>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "report"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "75b7a4a98e3c299ec5899d8b98c80dcd849c19171478f2f096bc1352a95c2091"
+}

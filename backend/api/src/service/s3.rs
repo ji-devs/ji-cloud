@@ -4,6 +4,7 @@ use aws_sdk_s3::{
     config::Region, presigning::PresigningConfig, primitives::ByteStream, Client as S3Client,
 };
 use ji_core::settings::S3Settings;
+use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use shared::media::{self, media_key, FileKind, MediaLibrary, PngImageFile};
 use std::time::Duration;
 use tracing::instrument;
@@ -11,10 +12,19 @@ use uuid::Uuid;
 
 use super::storage::{Bucket, FileStore};
 
+/// What a key keeps in the header that names the source of a copy
+const COPY_SOURCE: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'/')
+    .remove(b'-')
+    .remove(b'_')
+    .remove(b'.')
+    .remove(b'~');
+
 #[derive(Clone)]
 pub struct Client {
     media_bucket: String,
     processing_bucket: String,
+    html_packages_bucket: String,
     client: S3Client,
 }
 
@@ -24,6 +34,7 @@ impl Client {
             endpoint,
             media_bucket,
             processing_bucket,
+            html_packages_bucket,
             access_key_id,
             secret_access_key,
         } = s3_settings;
@@ -48,6 +59,7 @@ impl Client {
         Ok(Self {
             media_bucket,
             processing_bucket,
+            html_packages_bucket,
             client,
         })
     }
@@ -157,6 +169,7 @@ impl Client {
         match bucket {
             Bucket::Media => &self.media_bucket,
             Bucket::Processing => &self.processing_bucket,
+            Bucket::HtmlPackages => &self.html_packages_bucket,
         }
     }
 }
@@ -197,6 +210,39 @@ impl FileStore for Client {
             .await
             .context("failed to put object to s3")?;
         Ok(())
+    }
+
+    async fn copy(&self, bucket: Bucket, from: &str, to: &str) -> anyhow::Result<()> {
+        let bucket = self.bucket_name(bucket);
+        let source = utf8_percent_encode(from, COPY_SOURCE);
+        self.client
+            .copy_object()
+            .bucket(bucket)
+            .copy_source(format!("{bucket}/{source}"))
+            .key(to)
+            .send()
+            .await
+            .context("failed to copy object in s3")?;
+        Ok(())
+    }
+
+    async fn presign_put(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        size: u64,
+        expires: Duration,
+    ) -> anyhow::Result<String> {
+        let presigned = self
+            .client
+            .put_object()
+            .bucket(self.bucket_name(bucket))
+            .key(key)
+            .content_length(i64::try_from(size)?)
+            .presigned(PresigningConfig::expires_in(expires)?)
+            .await
+            .context("failed to presign an upload")?;
+        Ok(presigned.uri().to_owned())
     }
 
     async fn size(&self, bucket: Bucket, key: &str) -> anyhow::Result<u64> {
@@ -268,6 +314,33 @@ impl FileStore for Client {
 mod tests {
     use super::*;
 
+    #[actix_rt::test]
+    async fn an_upload_url_signs_the_size_and_nothing_else_the_browser_would_have_to_send() {
+        let client = Client::new(S3Settings {
+            endpoint: "http://localhost:9000".into(),
+            media_bucket: "media".into(),
+            processing_bucket: "processing".into(),
+            html_packages_bucket: "html-packages".into(),
+            access_key_id: "id".into(),
+            secret_access_key: "secret".into(),
+        })
+        .unwrap();
+        let url = client
+            .presign_put(
+                Bucket::HtmlPackages,
+                "uploads/a b.js",
+                12,
+                Duration::from_secs(60),
+            )
+            .await
+            .unwrap();
+        assert!(url.starts_with("http://localhost:9000/html-packages/uploads/a%20b.js?"));
+        assert!(
+            url.contains("X-Amz-SignedHeaders=content-length%3Bhost&"),
+            "{url}"
+        );
+    }
+
     /// Storage smoke test against the real buckets (sandbox): put, get, presign (plain and with a
     /// disposition), fetch both URLs, delete; then a read-only get from the media bucket.
     ///
@@ -282,6 +355,7 @@ mod tests {
             endpoint: env("S3_ENDPOINT")?,
             media_bucket: env("S3_BUCKET")?,
             processing_bucket: env("S3_PROCESSING_BUCKET")?,
+            html_packages_bucket: env("S3_PROCESSING_BUCKET")?,
             access_key_id: env("GOOGLE_S3_ACCESS_KEY")?,
             secret_access_key: env("GOOGLE_S3_ACCESS_SECRET")?,
         })?;

@@ -7,6 +7,7 @@ import type {
   AccountIfAuthorized,
   AdditionalResourceCreateRequest,
   AdditionalResourceUpdateRequest,
+  AdminHtmlPackageListQuery,
   AdminSchool,
   ApiError,
   AppliedCoupon,
@@ -70,6 +71,7 @@ import type {
   GoogleAddressType,
   GridSize,
   Hotspot,
+  HtmlPackageModuleData,
   ImageAiMessageRequest,
   ImageAiMessageResponse,
   ImageAiRun,
@@ -1310,6 +1312,29 @@ export const bodyFlashcards = {
         "swap": false,
         "view_pairs": null
       }
+    }
+  }
+} satisfies Body;
+
+export const bodyHtmlPackage = {
+  "htmlPackage": {
+    "content": {
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "instructions": {
+        "audio": null,
+        "text": "Find the way out"
+      },
+      "package": {
+        "id": "00000000-0000-4000-8000-00000000006a",
+        "name": "Maze"
+      },
+      "theme": "Chalkboard",
+      "upload": "00000000-0000-4000-8000-00000000006b"
     }
   }
 } satisfies Body;
@@ -4855,6 +4880,13 @@ export const omitDragDropContentPresent = {
   "theme": "Blank"
 } satisfies DragDropContent;
 
+export const omitHtmlPackageAdminHtmlPackageListQueryAbsent = {} satisfies AdminHtmlPackageListQuery;
+
+export const omitHtmlPackageAdminHtmlPackageListQueryPresent = {
+  "page": 1,
+  "status": "rejected"
+} satisfies AdminHtmlPackageListQuery;
+
 export const omitImageAiEditImageAiMessageRequestAbsent = {
   "text": "Make the hat blue"
 } satisfies ImageAiMessageRequest;
@@ -7207,6 +7239,27 @@ export const storedFlashcards = {
     }
   }
 } satisfies FlashcardsModuleData;
+
+export const storedHtmlPackage = {
+  "content": {
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "instructions": {
+      "audio": null,
+      "text": "Find the way out"
+    },
+    "package": {
+      "id": "00000000-0000-4000-8000-00000000006a",
+      "name": "Maze"
+    },
+    "theme": "Chalkboard",
+    "upload": "00000000-0000-4000-8000-00000000006b"
+  }
+} satisfies HtmlPackageModuleData;
 
 export const storedLegacy = {
   "game_id": "web-stories-1",

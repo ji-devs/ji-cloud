@@ -11,6 +11,7 @@ pub mod circle;
 pub mod class;
 pub mod course;
 pub mod creation;
+pub mod html_package;
 pub mod image;
 pub mod jig;
 pub mod locale;

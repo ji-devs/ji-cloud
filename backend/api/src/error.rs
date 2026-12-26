@@ -1075,6 +1075,54 @@ impl Into<actix_web::Error> for ImageGenerate {
     }
 }
 
+/// Custom Activities errors
+#[derive(Debug)]
+pub enum HtmlPackage {
+    /// The folder or the prompt breaks a rule; the message says which, for the person
+    BadRequest(String),
+    /// No such package (or someone else's)
+    NotFound,
+    /// The package isn't in a state that allows this; the message says why
+    Conflict(String),
+    /// Too many uploads by this user in the last day
+    TooManyRequests,
+    /// Packages, the storage or the AI aren't configured: 501
+    DisabledService,
+    /// Another check of the package is running: 503, so that the queue tries again
+    Busy,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for HtmlPackage {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for HtmlPackage {
+    fn into(self) -> actix_web::Error {
+        let (status, message) = match self {
+            Self::BadRequest(message) => (http::StatusCode::BAD_REQUEST, message),
+            Self::NotFound => (http::StatusCode::NOT_FOUND, "Not found".to_owned()),
+            Self::Conflict(message) => (http::StatusCode::CONFLICT, message),
+            Self::TooManyRequests => (
+                http::StatusCode::TOO_MANY_REQUESTS,
+                "Too many uploads today, try again tomorrow".to_owned(),
+            ),
+            Self::DisabledService => (
+                http::StatusCode::NOT_IMPLEMENTED,
+                "Custom Activities are disabled".to_owned(),
+            ),
+            Self::Busy => (
+                http::StatusCode::SERVICE_UNAVAILABLE,
+                "The package is being checked".to_owned(),
+            ),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message).into()
+    }
+}
+
 /// Errors from the AI Creator and Assess & Review endpoints.
 ///
 /// The frontend tells the cases apart by status alone (upload helpers drop error bodies), so

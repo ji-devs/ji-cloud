@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{sync::LazyLock, time::Duration};
 
-use super::claude::{ANTHROPIC_VERSION, MESSAGES_URL};
+use super::claude::{extract_json, ANTHROPIC_VERSION, MESSAGES_URL};
 
 /// Most tokens in one answer, thinking included
 pub const MAX_TOKENS: u32 = 16_000;
@@ -174,6 +174,58 @@ pub trait ChatModel {
 
     /// Send one request.
     async fn send(&self, request: &ChatRequest) -> Result<ChatResponse, ChatError>;
+}
+
+/// Why [`ask_json`] has no answer
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AskError {
+    /// The API failed or timed out
+    Upstream,
+    /// Two replies that couldn't be used (no JSON in the asked shape, refusal, cut off)
+    Invalid,
+}
+
+/// One question that is answered with a JSON object of type `T`. A reply that can't be used is
+/// asked for once more. Adds what the calls cost to `cost`; `name` is for the log.
+pub async fn ask_json<M: ChatModel, T: serde::de::DeserializeOwned>(
+    model: &M,
+    name: &str,
+    system: String,
+    content: Vec<Value>,
+    cost: &mut i64,
+) -> Result<T, AskError> {
+    let mut request = ChatRequest {
+        system,
+        messages: vec![json!({ "role": "user", "content": &content })],
+        tools: Vec::new(),
+    };
+    for attempt in 0..2 {
+        let response = model.send(&request).await.map_err(|err| {
+            log::warn!("{name}: the model call failed: {err:?}");
+            AskError::Upstream
+        })?;
+        *cost += cost_micro_usd(model.model(), response.input_tokens, response.output_tokens);
+        let usable = !matches!(response.stop_reason.as_str(), "refusal" | "max_tokens");
+        let parsed = usable
+            .then(|| extract_json::<T>(&response.text()))
+            .flatten();
+        if let Some(parsed) = parsed {
+            return Ok(parsed);
+        }
+        log::warn!(
+            "{name}: unusable reply (stop_reason {}), attempt {attempt}",
+            response.stop_reason
+        );
+        if attempt == 0 {
+            let mut content = content.clone();
+            content.push(json!({
+                "type": "text",
+                "text": "Your last reply was not valid JSON in the requested shape. Reply again with only the JSON object.",
+            }));
+            request.messages = vec![json!({ "role": "user", "content": content })];
+        }
+    }
+    Err(AskError::Invalid)
 }
 
 /// The Claude API client for tool use.

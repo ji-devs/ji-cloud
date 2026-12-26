@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect p.text, p.created_at,\n       nullif(trim(concat(u.given_name, ' ', u.family_name)), '') as author_name\nfrom html_package_prompt p\nleft join user_profile u on u.user_id = p.author_id\norder by p.id desc\nlimit $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "html_package_prompt",
+            "name": "text"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "html_package_prompt",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "author_name",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "502c8b3b30447075bc42f9eceaa816f0f7495831b38b7c123b1aecb07b5871eb"
+}

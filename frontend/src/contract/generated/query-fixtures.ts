@@ -133,6 +133,14 @@ export const queryFixtures = {
     query: "limit=12&used_as=Background",
     backend: "decodes",
   },
+  "html_package.AdminList": {
+    value: {
+      "page": 1,
+      "status": "rejected"
+    } satisfies Endpoints["html_package.AdminList"]["req"],
+    query: "status=rejected&page=1",
+    backend: "decodes",
+  },
   "image.user.List": {
     value: {
       "kind": "UserProfile"

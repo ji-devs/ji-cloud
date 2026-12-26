@@ -232,6 +232,7 @@ pub fn build(
             .configure(endpoints::billing::configure)
             .configure(endpoints::category::configure)
             .configure(endpoints::image::configure)
+            .configure(endpoints::html_package::configure)
             .configure(endpoints::audio::configure)
             .configure(endpoints::meta::configure)
             .configure(endpoints::jig::configure)

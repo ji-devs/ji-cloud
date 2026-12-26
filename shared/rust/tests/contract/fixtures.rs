@@ -37,10 +37,10 @@ use shared::domain::module::body::_groups::design::{
     EmbedHost, Sticker, Text, Trace, TraceKind, TraceShape, YoutubeEmbed, YoutubeUrl,
 };
 use shared::domain::module::body::{
-    self, card_quiz, cover, drag_drop, embed, find_answer, flashcards, legacy, matching, memory,
-    poster, resource_cover, tapping_board, tracing, video, word_puzzles, Audio, Background, Body,
-    BodyExt, HoverAnimation, Image, ModeExt, ModuleAssist, ShowHideAnimation, StepExt,
-    StickerHidden, ThemeId, Transform,
+    self, card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package, legacy,
+    matching, memory, poster, resource_cover, tapping_board, tracing, video, word_puzzles, Audio,
+    Background, Body, BodyExt, HoverAnimation, Image, ModeExt, ModuleAssist, ShowHideAnimation,
+    StepExt, StickerHidden, ThemeId, Transform,
 };
 use shared::domain::module::{LiteModule, ModuleBody, ModuleId, ModuleKind, StableModuleId};
 use shared::domain::session::{CreateSessionResponse, NewSessionResponse, OAuthUserProfile};
@@ -210,6 +210,18 @@ fn tracing_body() -> tracing::ModuleData {
 /// A crossword (the word search of the same words is stored next to it) the editor's own rules
 /// accept: LION did not fit the crossword, one word has a picture and a sound, one a picture and
 /// spoken clue, and no setting is at its default.
+fn html_package_body() -> html_package::ModuleData {
+    let mut data: html_package::ModuleData = seeded(());
+    let content = data.content.as_mut().expect("content");
+    content.instructions.text = Some("Find the way out".into());
+    content.package = Some(html_package::HtmlPackageRef {
+        id: serde_json::from_value(json!(id(0x6a))).expect("id"),
+        name: "Maze".into(),
+    });
+    content.upload = Some(serde_json::from_value(json!(id(0x6b))).expect("id"));
+    data
+}
+
 fn word_puzzles_body() -> word_puzzles::ModuleData {
     use word_puzzles::{
         AgeBand, CheckAnswers, Clue, CrosswordEntry, CrosswordInput, CrosswordLayout, Direction,
@@ -411,6 +423,11 @@ fn bodies() -> Vec<(&'static str, Body, &'static str)> {
             Body::WordPuzzles(word_puzzles_body()),
             "wordPuzzles",
         ),
+        (
+            "body-html-package",
+            Body::HtmlPackage(html_package_body()),
+            "htmlPackage",
+        ),
         ("body-legacy", Body::Legacy(legacy), "legacy"),
     ]
 }
@@ -441,7 +458,7 @@ fn module_fixtures() -> Vec<Fixture> {
         out.push(stored_fixture(&stored_name, &body));
         out.push(f);
     }
-    assert_eq!(kinds.len(), 15, "every Body variant");
+    assert_eq!(kinds.len(), 16, "every Body variant");
     out
 }
 
@@ -462,6 +479,7 @@ fn stored_fixture(name: &str, body: &Body) -> Fixture {
         Body::Legacy(d) => wire(name, d),
         Body::Tracing(d) => wire(name, d),
         Body::WordPuzzles(d) => wire(name, d),
+        Body::HtmlPackage(d) => wire(name, d),
         other => panic!("unexpected body {other:?}"),
     }
 }

@@ -14,6 +14,7 @@ mod course;
 mod creation;
 mod fixture;
 mod helpers;
+mod html_package;
 mod image;
 mod jig;
 mod locale;

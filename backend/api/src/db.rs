@@ -10,6 +10,7 @@ pub(crate) mod class_given;
 pub(crate) mod course;
 pub(crate) mod creation;
 pub(crate) mod entry_code;
+pub mod html_package;
 pub(crate) mod image;
 pub(crate) mod jig;
 pub(crate) mod locale;
