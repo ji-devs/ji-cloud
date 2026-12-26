@@ -65,7 +65,7 @@ it("says that nothing was found, and what a failed search is", async () => {
   server.answers = {};
   get("form", HTMLFormElement).requestSubmit();
   await settle();
-  expect([count(), lastToast(), isLoading()]).toEqual([false, "Error when communicating with server", false]);
+  expect([count(), lastToast(), isLoading()]).toEqual([false, "We couldn’t reach Jigzi. Please check your connection and try again.", false]);
 });
 
 it("shows and takes away the limits of a link that have no control", async () => {

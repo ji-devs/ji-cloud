@@ -140,7 +140,7 @@ it("a change that is refused is told and taken back; dates that do not come are 
   tick("Premium");
   await settle();
   const premium = get("input", HTMLInputElement, named("InputCheckbox", "Premium"));
-  expect([premium.checked, lastToast()]).toEqual([false, "This change wasn’t saved. Error parsing server response"]);
+  expect([premium.checked, lastToast()]).toEqual([false, "This change wasn’t saved. The server couldn’t do that. Please try again."]);
   await press(buttonOf("General", partOf("ImageMetaHeader")));
   tick("Photo");
   await settle();
@@ -176,7 +176,7 @@ it("deletes after a question and goes to the search; a failure stays", async () 
   expect(document.querySelector('[data-component="ModalConfirm"]')).toBeNull();
   await press(buttonOf("Delete"));
   await press(buttonOf("Yes, delete"));
-  expect([window.location.pathname, lastToast()]).toEqual(["/admin/image-meta", "Error when communicating with server"]);
+  expect([window.location.pathname, lastToast()]).toEqual(["/admin/image-meta", "We couldn’t reach Jigzi. Please check your connection and try again."]);
   server.answers[`DELETE ${IMAGE}`] = null;
   await press(buttonOf("Delete"));
   await press(buttonOf("Yes, delete"));

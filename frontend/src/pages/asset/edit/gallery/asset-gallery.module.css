@@ -98,6 +98,8 @@
 
     .recentTopLine > [data-slot="search-input"] {
         width: 224px;
+        --input-search-background: #ffffff;
+        --input-search-border: var(--main-blue);
     }
     .recentTopLine > [data-slot="filters"] {
         width: 300px;

@@ -14,10 +14,10 @@ it("says how many JIGs there are once that is known", () => {
   expect(text()).toBe("Make learning awesome");
   count.set(7);
   flush();
-  expect(text()).toBe("Make learning awesome with 7 JIGs");
+  expect(text()).toBe("7 ways to make learning awesome!");
   count.set(12);
   flush();
-  expect(text()).toBe("Make learning awesome with 12 JIGs");
+  expect(text()).toBe("12 ways to make learning awesome!");
 });
 
 it("names the person whose assets are searched, with a way out", () => {

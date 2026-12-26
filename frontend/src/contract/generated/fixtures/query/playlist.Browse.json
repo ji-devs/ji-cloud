@@ -1,20 +1,13 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "authorId": "me",
-    "draftOrLive": "draft",
-    "resourceTypes": "00000000-0000-4000-8000-000000000070"
-  },
+  "backend": "decodes",
   "endpoint": "playlist.Browse",
-  "query": "authorId=me&draftOrLive=draft&privacyLevel[0]=private&resourceTypes=00000000-0000-4000-8000-000000000070",
+  "query": "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070",
   "type": "PlaylistBrowseQuery",
   "value": {
     "authorId": "me",
     "draftOrLive": "draft",
-    "privacyLevel": [
-      "private"
-    ],
+    "privacyLevel": "private",
     "resourceTypes": "00000000-0000-4000-8000-000000000070"
   }
 }

@@ -336,8 +336,10 @@ pub struct CourseBrowseQuery {
 
     /// Optionally filter Course by their privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally filter courses by blocked status
@@ -438,8 +440,10 @@ pub struct CourseSearchQuery {
 
     /// Optionally search for Courses by privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally search for blocked or non-blocked courses

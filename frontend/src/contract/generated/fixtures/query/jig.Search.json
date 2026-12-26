@@ -1,18 +1,8 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "affiliations": "00000000-0000-4000-8000-000000000072",
-    "ageRanges": "00000000-0000-4000-8000-000000000071",
-    "authorId": "00000000-0000-4000-8000-00000000000e",
-    "categories": "00000000-0000-4000-8000-0000000000c1",
-    "isRated": true,
-    "language": "en",
-    "page": 1,
-    "q": "shabbat & friends"
-  },
+  "backend": "decodes",
   "endpoint": "jig.Search",
-  "query": "q=shabbat+%26+friends&page=1&language=en&ageRanges=00000000-0000-4000-8000-000000000071&affiliations=00000000-0000-4000-8000-000000000072&categories=00000000-0000-4000-8000-0000000000c1&authorId=00000000-0000-4000-8000-00000000000e&privacyLevel[0]=public&isRated=true",
+  "query": "q=shabbat+%26+friends&page=1&language=en&ageRanges=00000000-0000-4000-8000-000000000071&affiliations=00000000-0000-4000-8000-000000000072&categories=00000000-0000-4000-8000-0000000000c1&authorId=00000000-0000-4000-8000-00000000000e&privacyLevel=public&isRated=true",
   "type": "JigSearchQuery",
   "value": {
     "affiliations": "00000000-0000-4000-8000-000000000072",
@@ -22,9 +12,7 @@
     "isRated": true,
     "language": "en",
     "page": 1,
-    "privacyLevel": [
-      "public"
-    ],
+    "privacyLevel": "public",
     "q": "shabbat & friends"
   }
 }

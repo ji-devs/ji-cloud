@@ -351,12 +351,12 @@ it("a refused change shows its error and reads nothing again", async () => {
   expect(document.body.textContent).toContain("You will be charged $29.99 per month. You can pause your subscription or cancel at any time.");
   clickButton("Confirm");
   await settle();
-  expect([requests(sent).slice(4), mocks.toasts]).toEqual([[UPGRADE], ["error: Error: Not found: No subscription"]]);
+  expect([requests(sent).slice(4), mocks.toasts]).toEqual([[UPGRADE], ["error: Not found: No subscription"]]);
 });
 
 it.each([
   [[204] as const, ["notice: Subscription paused"], "Expired on", "Resume subscription"],
-  [[501, { Service: { DisabledService: "Stripe" } }] as const, ["error: Error: Stripe"], "Renews on", "Pause subscription"],
+  [[501, { Service: { DisabledService: "Stripe" } }] as const, ["error: Stripe"], "Renews on", "Pause subscription"],
 ])("pausing answered %o", async (answer, toasts, label, button) => {
   answers[PAUSE] = answer;
   await open(subscriber());
@@ -377,7 +377,7 @@ it("without a portal link, a pause still says that it worked", async () => {
   clickButton("Pause");
   await settle();
   expect(requests(sent).slice(4)).toEqual([PAUSE, PORTAL]);
-  expect(mocks.toasts).toEqual(["error: Error: Stripe", "notice: Subscription paused", "error: Error: Stripe"]);
+  expect(mocks.toasts).toEqual(["error: Stripe", "notice: Subscription paused", "error: Stripe"]);
 });
 
 it.each([
@@ -429,5 +429,5 @@ it("a teacher of a school sees the plan's name alone", async () => {
 it("a failed account request is a toast", async () => {
   answers[ACCOUNT] = [500, "InternalServerError"];
   await open(subscriber());
-  expect([mocks.toasts, hasCrashed()]).toEqual([["error: Error: Internal server error"], false]);
+  expect([mocks.toasts, hasCrashed()]).toEqual([["error: Internal server error"], false]);
 });

@@ -13,6 +13,7 @@
     border: none;
     padding: 0 10px;
     height: calc(100% - 2px);
+    font-family: inherit;
     font-size: inherit;
     color: var(--dark-gray-6);
   }
