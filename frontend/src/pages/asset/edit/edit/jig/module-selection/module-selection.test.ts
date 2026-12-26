@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("offeredKinds", () => {
   it("leaves the kinds that are not released out of the release build only", () => {
-    for (const target of ["local", "sandbox"] as const) expect(offeredKinds(target)).toHaveLength(13);
+    for (const target of ["local", "sandbox"] as const) expect(offeredKinds(target)).toHaveLength(14);
     const release = offeredKinds("release");
     expect(release).toHaveLength(11);
     expect(release).not.toContain("Tracing");

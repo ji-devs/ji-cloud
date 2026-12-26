@@ -224,6 +224,11 @@ impl Body {
                     }
                 }
             }
+            Self::HtmlPackage(data) => {
+                if let Some(content) = &data.content {
+                    raw.extend(content.instructions.text.clone());
+                }
+            }
             Self::Legacy(_) => {}
         }
 
@@ -627,6 +632,7 @@ mod tests {
             crate::domain::module::ModuleKind::FindAnswer,
             crate::domain::module::ModuleKind::Tracing,
             crate::domain::module::ModuleKind::WordPuzzles,
+            crate::domain::module::ModuleKind::HtmlPackage,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

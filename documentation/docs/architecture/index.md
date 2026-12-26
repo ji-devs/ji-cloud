@@ -5,7 +5,7 @@ hide:
 
 # Architecture
 
-Single-page apps in TypeScript (SolidJS) get their HTML shell from the pages server, load their code and media from storage buckets behind Fastly, and talk to one Rust API that owns Postgres and the outside services. A shared Rust crate defines the API contract; the TypeScript side of it is generated. Node cloud functions render thumbnails and purge the CDN. Sandbox and release are separate, identical stacks in two Google Cloud projects.
+Single-page apps in TypeScript (SolidJS) get their HTML shell from the pages server, load their code and media from storage buckets behind Fastly, and talk to one Rust API that owns Postgres and the outside services. A shared Rust crate defines the API contract; the TypeScript side of it is generated. Node cloud functions render thumbnails, purge the CDN, and test and serve Custom Activities. Sandbox and release are separate, identical stacks in two Google Cloud projects.
 
 Related: [Route map](product/route-map.md) · [Build and deploy](operations/build-and-deploy.md) · [Code dependencies](code/crate-dependencies.md)
 
@@ -24,6 +24,7 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [Auth](how-it-runs/auth.md): Signing in creates a session row and returns an encrypted PASETO token in an HttpOnly cookie, plus a CSRF value the app keeps in `localStorage`.
 - [Draft and live](how-it-runs/draft-and-live.md): Editors only ever touch the draft.
 - [Media and uploads](how-it-runs/media-and-uploads.md): Media reaches the product three ways: stock art synced from a Dropbox folder, uploads that pass through the API, and web images imported by URL.
+- [Custom Activities](how-it-runs/html-packages.md): A module that plays a folder of web files uploaded by a creator, blocked from the internet and checked by an AI before it can be played.
 - [Search](how-it-runs/search.md): Postgres is the source of truth and Algolia is a copy.
 
 **Product rules**
@@ -32,7 +33,7 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [Billing and plans](product/billing-and-plans.md): Three tiers, Free, Basic and Pro, come from an account's Stripe subscription or an admin override.
 - [JIG codes and student play](product/jig-codes.md): A teacher turns a JIG into a 6-digit code.
 - [Route map](product/route-map.md): The pages server matches the URL, picks a bundle name and returns an HTML shell that loads `{frontend}/{bundle}/js/index.js`.
-- [API contract map](product/api-contract-map.md): 326 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
+- [API contract map](product/api-contract-map.md): 334 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
 
 **Code structure**
 

@@ -16,6 +16,9 @@ Related: [Search](../how-it-runs/search.md) · [Media and uploads](../how-it-run
 !!! note "Source"
     The last row (Dropbox to the media bucket) is described in the old setup notes; nothing in this repository runs it.
 
+!!! note "Checks of Custom Activities"
+    A Cloud Tasks queue, `html-package-check`, calls the API to [check an uploaded folder](../how-it-runs/html-packages.md#the-check), and calls again if that fails. It isn't in the diagram.
+
 !!! note "Uploads are processed inline"
     the API resizes images and writes them to GCS through its S3 client.
 

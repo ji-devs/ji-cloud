@@ -133,6 +133,22 @@ pub const RENAMES: &[(&str, &str)] = &[
         "FlashcardsPlayerSettings",
     ),
     (
+        "domain::module::body::html_package::Content",
+        "HtmlPackageContent",
+    ),
+    (
+        "domain::module::body::html_package::EditorState",
+        "HtmlPackageEditorState",
+    ),
+    (
+        "domain::module::body::html_package::ModuleData",
+        "HtmlPackageModuleData",
+    ),
+    (
+        "domain::module::body::html_package::Step",
+        "HtmlPackageStep",
+    ),
+    (
         "domain::module::body::legacy::ModuleData",
         "LegacyModuleData",
     ),

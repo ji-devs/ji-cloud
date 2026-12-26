@@ -134,6 +134,7 @@ const CONVERT_ERRORS: Readonly<Record<ModuleKind, string>> = {
   WordPuzzles: "cannot convert to word puzzles!",
   Video: "cannot convert to video!",
   Embed: "cannot convert to embed!",
+  HtmlPackage: "cannot convert to custom activity!",
   Legacy: "cannot convert to legacy!",
 };
 

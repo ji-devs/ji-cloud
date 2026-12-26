@@ -17,6 +17,7 @@ use serde_json::{json, Map, Value};
 use uuid::Uuid;
 
 use shared::config::{MAX_LIST_WORDS, MIN_LIST_WORDS};
+use shared::domain::html_package::HtmlPackageId;
 use shared::domain::image::{ImageFileKind, ImageId};
 use shared::domain::jig::assess_review::bodies::{
     build_per_play, clamp_per_play, clamped_questions_per_play, most_at_build, per_play_range,
@@ -55,9 +56,9 @@ use shared::domain::module::body::word_puzzles::{
     SUGGESTION_LENGTH_LIMITS,
 };
 use shared::domain::module::body::{
-    card_quiz, cover, drag_drop, embed, find_answer, flashcards, legacy, matching, memory, poster,
-    resource_cover, tapping_board, tracing, video, word_puzzles, Body, BodyExt, HoverAnimation,
-    Image, ModeExt, ShowHideAnimation, StepExt, ThemeId, Transform,
+    card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package, legacy, matching,
+    memory, poster, resource_cover, tapping_board, tracing, video, word_puzzles, Body, BodyExt,
+    HoverAnimation, Image, ModeExt, ShowHideAnimation, StepExt, ThemeId, Transform,
 };
 use shared::domain::module::{ModuleKind, StableModuleId};
 use shared::media::MediaLibrary;
@@ -68,7 +69,7 @@ use super::golden::{pretty, JSON_NOTE};
 const THEME: ThemeId = ThemeId::Chanukah;
 
 /// Every ModuleKind; the TypeScript test compares it with a table typed over the generated union.
-const KINDS: [ModuleKind; 15] = [
+const KINDS: [ModuleKind; 16] = [
     ModuleKind::Cover,
     ModuleKind::Flashcards,
     ModuleKind::Matching,
@@ -84,6 +85,7 @@ const KINDS: [ModuleKind; 15] = [
     ModuleKind::ResourceCover,
     ModuleKind::FindAnswer,
     ModuleKind::Embed,
+    ModuleKind::HtmlPackage,
 ];
 
 /// The files, as (path in the generated directory, contents).
@@ -193,6 +195,7 @@ fn kinds() -> Value {
         (ModuleKind::FindAnswer, kind_rows(&find_answer_samples())),
         (ModuleKind::Tracing, kind_rows(&tracing_samples())),
         (ModuleKind::WordPuzzles, kind_rows(&word_puzzles_samples())),
+        (ModuleKind::HtmlPackage, kind_rows(&html_package_samples())),
     ])
 }
 
@@ -270,6 +273,16 @@ fn tracing_samples() -> Vec<tracing::ModuleData> {
         with(vec![valid(); MAX_ITEMS]),
         with(vec![valid(); MAX_ITEMS + 1]),
     ]
+}
+
+fn html_package_samples() -> Vec<html_package::ModuleData> {
+    let new = html_package::ModuleData::new_with_mode_and_theme((), ThemeId::default());
+    let mut ready = new.clone();
+    ready.content.as_mut().expect("content").package = Some(html_package::HtmlPackageRef {
+        id: HtmlPackageId(Uuid::from_u128(1)),
+        name: "Maze".to_owned(),
+    });
+    vec![html_package::ModuleData::default(), new, ready]
 }
 
 fn word_puzzles_samples() -> Vec<word_puzzles::ModuleData> {

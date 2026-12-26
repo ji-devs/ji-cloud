@@ -78,6 +78,9 @@ pub enum ModuleKind {
 
     /// Embed
     Embed = 14,
+
+    /// Custom Activity: a folder of web files that someone uploaded
+    HtmlPackage = 15,
 }
 
 impl ModuleKind {
@@ -100,6 +103,7 @@ impl ModuleKind {
             Self::Legacy => "legacy",
             Self::FindAnswer => "find-answer",
             Self::WordPuzzles => "word-puzzles",
+            Self::HtmlPackage => "html-package",
         }
     }
 
@@ -120,6 +124,7 @@ impl ModuleKind {
             Self::DragDrop => "Drag & Drop",
             Self::FindAnswer => "Answer This",
             Self::WordPuzzles => "Word Puzzles",
+            Self::HtmlPackage => "Custom Activity",
             Self::Legacy => "Legacy",
         }
     }
@@ -165,6 +170,7 @@ impl FromStr for ModuleKind {
             "legacy" => Self::Legacy,
             "find-answer" => Self::FindAnswer,
             "word-puzzles" => Self::WordPuzzles,
+            "html-package" => Self::HtmlPackage,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -191,6 +197,7 @@ impl ModuleBody {
             Self::FindAnswer(body) => serde_json::to_value(body)?,
             Self::Tracing(body) => serde_json::to_value(body)?,
             Self::WordPuzzles(body) => serde_json::to_value(body)?,
+            Self::HtmlPackage(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -217,6 +224,7 @@ impl ModuleBody {
             ModuleKind::FindAnswer => Ok(Self::FindAnswer(serde_json::from_value(contents)?)),
             ModuleKind::Tracing => Ok(Self::Tracing(serde_json::from_value(contents)?)),
             ModuleKind::WordPuzzles => Ok(Self::WordPuzzles(serde_json::from_value(contents)?)),
+            ModuleKind::HtmlPackage => Ok(Self::HtmlPackage(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
         }
     }

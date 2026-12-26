@@ -7,6 +7,9 @@ import type {
   AdditionalResourceCreateRequest,
   AdditionalResourceId,
   AdditionalResourceUpdateRequest,
+  AdminHtmlPackageListQuery,
+  AdminHtmlPackageListResponse,
+  AdminHtmlPackageUpdateRequest,
   AdminUpgradeSubscriptionPlanRequest,
   AdminUserExportRequest,
   AiCreatorJobId,
@@ -108,6 +111,12 @@ import type {
   GivenJigId,
   GivenJigListResponse,
   GivenJigUpdateRequest,
+  HtmlPackageCreateRequest,
+  HtmlPackageCreateResponse,
+  HtmlPackageId,
+  HtmlPackagePromptResponse,
+  HtmlPackagePromptUpdateRequest,
+  HtmlPackageResponse,
   Image,
   ImageAiMessageRequest,
   ImageAiMessageResponse,
@@ -1660,6 +1669,94 @@ export type Endpoints = {
     req: CourseUnitUpdateRequest;
     reqIn: "json";
     res: null;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.AdminList": {
+    method: "GET";
+    path: "/v1/admin/html-package";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: AdminHtmlPackageListQuery;
+    reqIn: "query";
+    res: AdminHtmlPackageListResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.AdminRecheck": {
+    method: "POST";
+    path: "/v1/admin/html-package/{html_package_id}/recheck";
+    pathParts: readonly [{ name: "html_package_id", format: "uuid" }];
+    pathParams: { html_package_id: HtmlPackageId };
+    req: null;
+    reqIn: "none";
+    res: null;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.AdminUpdate": {
+    method: "PATCH";
+    path: "/v1/admin/html-package/{html_package_id}";
+    pathParts: readonly [{ name: "html_package_id", format: "uuid" }];
+    pathParams: { html_package_id: HtmlPackageId };
+    req: AdminHtmlPackageUpdateRequest;
+    reqIn: "json";
+    res: null;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.Check": {
+    method: "POST";
+    path: "/v1/html-package/{html_package_id}/check";
+    pathParts: readonly [{ name: "html_package_id", format: "uuid" }];
+    pathParams: { html_package_id: HtmlPackageId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.Create": {
+    method: "POST";
+    path: "/v1/html-package";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: HtmlPackageCreateRequest;
+    reqIn: "json";
+    res: HtmlPackageCreateResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.Get": {
+    method: "GET";
+    path: "/v1/html-package/{html_package_id}";
+    pathParts: readonly [{ name: "html_package_id", format: "uuid" }];
+    pathParams: { html_package_id: HtmlPackageId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.GetPrompt": {
+    method: "GET";
+    path: "/v1/admin/html-package-prompt";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackagePromptResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.UpdatePrompt": {
+    method: "PUT";
+    path: "/v1/admin/html-package-prompt";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: HtmlPackagePromptUpdateRequest;
+    reqIn: "json";
+    res: HtmlPackagePromptResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -4023,6 +4120,14 @@ export const endpoints = {
   "course.unit.GetDraft": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "course.unit.GetLive": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/live", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "course.unit.Update": { method: "PATCH", path: "/v1/course/{course_id}/unit/{course_unit_id}", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.AdminList": { method: "GET", path: "/v1/admin/html-package", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.AdminRecheck": { method: "POST", path: "/v1/admin/html-package/{html_package_id}/recheck", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.AdminUpdate": { method: "PATCH", path: "/v1/admin/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.Check": { method: "POST", path: "/v1/html-package/{html_package_id}/check", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.Create": { method: "POST", path: "/v1/html-package", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.Get": { method: "GET", path: "/v1/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.GetPrompt": { method: "GET", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.UpdatePrompt": { method: "PUT", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Delete": { method: "DELETE", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4228,7 +4333,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 322 endpoint keys, sorted. */
+/** All 330 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4349,6 +4454,14 @@ export const endpointKeys = [
   "course.unit.GetDraft",
   "course.unit.GetLive",
   "course.unit.Update",
+  "html_package.AdminList",
+  "html_package.AdminRecheck",
+  "html_package.AdminUpdate",
+  "html_package.Check",
+  "html_package.Create",
+  "html_package.Get",
+  "html_package.GetPrompt",
+  "html_package.UpdatePrompt",
   "image.Browse",
   "image.Create",
   "image.Delete",

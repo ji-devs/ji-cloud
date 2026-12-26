@@ -138,6 +138,15 @@ export function cloudFunctionsUrl(target: RemoteTarget): string {
   }
 }
 
+/**
+ * Where the packages of Custom Activities play from (config.rs html_packages_url): not a jigzi.org address, so that
+ * nothing in one can reach Jigzi's cookies.
+ */
+export function htmlPackagesUrl(target: RemoteTarget, env: InjectedEnv = INJECTED_ENV): string {
+  const own = target === "local" ? envVar(env, "LOCAL_HTML_PACKAGES_URL") : undefined;
+  return own ?? `${cloudFunctionsUrl(target)}/html-package`;
+}
+
 export function screenshotUrl(target: RemoteTarget): string {
   switch (target) {
     case "local":

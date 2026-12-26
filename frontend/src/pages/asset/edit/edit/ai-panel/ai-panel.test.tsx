@@ -137,7 +137,7 @@ it("from the plan to the finished JIG: the questions, their check, the modules i
   expect(document.querySelector<HTMLElement>('[data-component="AssessReviewLinks"]')?.style.display).toBe("");
   expect(loadJobSummary(JOB)).toBeUndefined();
   await press("Add more activities");
-  expect(document.querySelectorAll('[data-testid="jigEditor.moduleOption"]')).toHaveLength(13);
+  expect(document.querySelectorAll('[data-testid="jigEditor.moduleOption"]')).toHaveLength(14);
 });
 
 it("an unfinished build opens over any page of the editor and hides the links of the bank", async () => {

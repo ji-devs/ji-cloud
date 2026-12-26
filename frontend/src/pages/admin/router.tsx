@@ -20,6 +20,7 @@ import { PageHeader } from "../../ui/page-header/page-header";
 import { PageFailed, PageNotFound } from "../../ui/page-message/page-message";
 import { CategoriesPage } from "./categories/categories";
 import { CourseCurationPage } from "./course-curation/course-curation";
+import { CustomActivitiesPage } from "./custom-activities/custom-activities";
 import { ExportPage } from "./export/export";
 import { FeaturedAssetsPage } from "./featured-assets/featured-assets";
 import { ImageGenerationPage } from "./image-generation/image-generation";
@@ -87,6 +88,8 @@ function pageOf(current: () => AdminRoute): JSX.Element {
       return <SearchSettingsPage />;
     case "ImageGeneration":
       return <ImageGenerationPage />;
+    case "CustomActivities":
+      return <CustomActivitiesPage />;
   }
   if ("ImageMeta" in route) return <ImageMetaPage id={route.ImageMeta[0]} isNew={route.ImageMeta[1]} />;
   if ("ImageSearch" in route) return <ImageSearchPage query={route.ImageSearch} />;

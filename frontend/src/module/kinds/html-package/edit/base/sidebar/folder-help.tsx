@@ -1,0 +1,56 @@
+// The sidebar of the first step: the folder picker, what a folder needs, and the same as a text for an AI that makes one.
+//
+// Consumers: ./sidebar.tsx. Cases: ../../editor.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { For } from "solid-js";
+import { onCapture } from "../../../../../../lib/listen";
+import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
+import { FaIcon } from "../../../../../../ui/fa-icon/fa-icon";
+import { copyWithToast } from "../../../../../../ui/toasts/copy";
+import { FolderButton } from "../folder-button";
+import type { Base } from "../state";
+import { STR_RULES_FOR_AI } from "./rules-for-ai";
+import styles from "./folder-help.module.css";
+
+const STR_NEEDS = "What goes in the folder";
+const NEEDS: readonly { readonly icon: string; readonly STR_TEXT: string }[] = [
+  { icon: "fa-regular fa-house", STR_TEXT: "A page called index.html, at the top. The activity starts there." },
+  { icon: "fa-regular fa-cubes", STR_TEXT: "Everything it uses: code, pictures, sounds, fonts and 3D models." },
+  { icon: "fa-regular fa-wifi-slash", STR_TEXT: "Nothing from the internet. Links and online services don’t work." },
+  { icon: "fa-regular fa-weight-hanging", STR_TEXT: "Up to 500 files and 60 MB. No videos." },
+];
+const STR_AI = "Making it with AI?";
+const STR_AI_HELP = "Give your AI these rules first, and what it makes will fit.";
+const STR_COPY = "Copy the rules";
+const STR_COPIED = "Copied. Paste it into your AI.";
+
+export function FolderHelp(props: { readonly base: Base }): JSX.Element {
+  return (
+    <div class={styles["help"]}>
+      <div class={styles["choose"]}>
+        <FolderButton upload={props.base.upload} kind="outline" isAnother={props.base.package.signal() !== null} />
+      </div>
+      <section>
+        <h3 class={styles["heading"]}>{STR_NEEDS}</h3>
+        <ul class={styles["needs"]}>
+          <For each={NEEDS}>
+            {({ icon, STR_TEXT }) => (
+              <li class={styles["need"]}>
+                <FaIcon icon={icon} host={{ class: styles["icon"], "aria-hidden": "true" }} />
+                <span>{STR_TEXT}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+      <section class={styles["ai"]}>
+        <h3 class={styles["heading"]}>{STR_AI}</h3>
+        <p class={styles["text"]}>{STR_AI_HELP}</p>
+        <ButtonRect color="blue" kind="text" testId="htmlPackage.copyRules" host={{ ref: onCapture("click", () => void copyWithToast(STR_RULES_FOR_AI, STR_COPIED)) }}>
+          <FaIcon icon="fa-regular fa-copy" />
+          {STR_COPY}
+        </ButtonRect>
+      </section>
+    </div>
+  );
+}

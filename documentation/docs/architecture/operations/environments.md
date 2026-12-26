@@ -19,6 +19,7 @@ Related: [Build and deploy](build-and-deploy.md) · [Auth](../how-it-runs/auth.m
 | API | `LOCAL_API_URL`, else localhost:8080 | api.sandbox.jigzi.org | api.jigzi.org |
 | Uploads | `LOCAL_UPLOADS_URL`, else MinIO at localhost:9000 | uploads.sandbox.jigzi.org | uploads.jigzi.org |
 | Media | `LOCAL_MEDIA_URL`, else local media server :4102 | media.jigzi.org (shared with release) | media.jigzi.org |
+| [Custom Activities](../how-it-runs/html-packages.md) | `LOCAL_HTML_PACKAGES_URL`, else the sandbox package server | the `html-package` function | switched off |
 | Database | `DATABASE_URL`; or arg sqlproxy → Cloud SQL on :6432 | sandbox Cloud SQL | release Cloud SQL |
 | Backend secrets | `.env` if `DISABLE_GOOGLE_CLOUD=true`, else sandbox's Secret Manager | GCP Secret Manager | GCP Secret Manager |
 | Auth cookie | release cookie name, no domain, Secure off | sandbox cookie, sandbox.jigzi.org | release cookie, jigzi.org |

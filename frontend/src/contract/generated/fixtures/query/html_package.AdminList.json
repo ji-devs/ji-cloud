@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "html_package.AdminList",
+  "query": "status=rejected&page=1",
+  "type": "AdminHtmlPackageListQuery",
+  "value": {
+    "page": 1,
+    "status": "rejected"
+  }
+}

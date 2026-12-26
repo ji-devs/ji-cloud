@@ -111,6 +111,7 @@ const MODULE_KIND_SLUGS: Record<RouteModuleKind, string> = {
   FindAnswer: "find-answer",
   WordPuzzles: "word-puzzles",
   Embed: "embed",
+  HtmlPackage: "html-package",
 };
 
 type AssetIdKind = "JigId" | "PlaylistId" | "ResourceId" | "CourseId";
@@ -1303,6 +1304,8 @@ function adminToString(route: AdminRoute): string {
       return "/admin/search-settings";
     case "ImageGeneration":
       return "/admin/image-generation";
+    case "CustomActivities":
+      return "/admin/custom-activities";
   }
   if ("JigCuration" in route) return route.JigCuration === "Table" ? "/admin/jig-curation" : `/admin/jig-curation/${route.JigCuration.Jig}`;
   if ("ResourceCuration" in route) {
@@ -1555,6 +1558,7 @@ function readRoute(url: URL, env: RouteEnv): Route {
   if (is("admin", "export")) return { Admin: "Export" };
   if (is("admin", "search-settings")) return { Admin: "SearchSettings" };
   if (is("admin", "image-generation")) return { Admin: "ImageGeneration" };
+  if (is("admin", "custom-activities")) return { Admin: "CustomActivities" };
   if (is("admin")) return { Admin: "Landing" };
   if (is("asset", "edit", "studio")) return { Asset: "Studio" };
   if (is("asset", "edit", "ai-creator")) return { Asset: { AiCreator: "Landing" } };
@@ -1920,6 +1924,7 @@ export function adminRouteAllowed(route: AdminRoute, scopes: readonly UserScope[
     case "Export":
     case "SearchSettings":
     case "ImageGeneration":
+    case "CustomActivities":
       return false;
     case "Categories":
       return scopes.includes("ManageCategory");

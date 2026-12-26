@@ -24,6 +24,8 @@ pub enum Bucket {
     Media,
     /// The private processing bucket. AI-edit session files live here.
     Processing,
+    /// The private bucket of Custom Activities. The package server gives out what is in `live/`.
+    HtmlPackages,
 }
 
 /// Object storage: what the AI-edit feature needs from S3 (GCS through its S3 interop), behind a
@@ -44,6 +46,24 @@ pub trait FileStore {
 
     /// Delete an object. Deleting a missing object is not an error.
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()>;
+
+    /// Copy an object within its bucket, without reading it where the storage can do that.
+    async fn copy(&self, bucket: Bucket, from: &str, to: &str) -> anyhow::Result<()> {
+        let bytes = self.get(bucket, from).await?;
+        self.put(bucket, to, bytes, "application/octet-stream")
+            .await
+    }
+
+    /// A presigned URL that takes one PUT of exactly `size` bytes, valid for `expires`.
+    async fn presign_put(
+        &self,
+        _bucket: Bucket,
+        _key: &str,
+        _size: u64,
+        _expires: std::time::Duration,
+    ) -> anyhow::Result<String> {
+        anyhow::bail!("this storage takes no uploads")
+    }
 
     /// The object's size in bytes, without reading it.
     async fn size(&self, bucket: Bucket, key: &str) -> anyhow::Result<u64> {

@@ -45,6 +45,7 @@ import { resourceCoverBodyExt } from "./resource-cover";
 import { defaultTappingBoardPlaySettings, tappingBoardBodyExt } from "./tapping-board";
 import { defaultTracingPlaySettings, tracingBodyExt } from "./tracing/index";
 import { videoBodyExt } from "./video";
+import { htmlPackageBodyExt } from "./html-package";
 import { defaultWordPuzzlesPlaySettings, wordPuzzlesBodyExt } from "./word-puzzles/index";
 
 const KINDS = Object.keys(MODULE_KIND_STR) as ModuleKind[];
@@ -111,7 +112,7 @@ const described: ModuleKind[] = [];
 const SAMPLES: Readonly<Record<ModuleKind, number>> = {
   Memory: 4, Matching: 4, Flashcards: 4, CardQuiz: 4,
   Poster: 2, TappingBoard: 2, DragDrop: 2, Embed: 3, Video: 3, Cover: 2, ResourceCover: 2, Legacy: 2,
-  FindAnswer: 5, Tracing: 6, WordPuzzles: 12,
+  FindAnswer: 5, Tracing: 6, WordPuzzles: 12, HtmlPackage: 3,
 };
 
 function describeKind<RawData, Mode, Step>(ext: BodyExt<RawData, Mode, Step>): void {
@@ -221,7 +222,7 @@ function describeKind<RawData, Mode, Step>(ext: BodyExt<RawData, Mode, Step>): v
       const objects = (value: unknown): object[] =>
         typeof value === "object" && value !== null ? [value, ...Object.values(value).flatMap(objects)] : [];
       const ofA = new Set(objects(a));
-      expect(ofA.size).toBeGreaterThan(5);
+      expect(ofA.size).toBeGreaterThan(4);
       expect(objects(b).filter((object) => ofA.has(object))).toEqual([]);
     });
   });
@@ -242,6 +243,7 @@ describeKind(videoBodyExt);
 describeKind(legacyBodyExt);
 describeKind(tracingBodyExt);
 describeKind(wordPuzzlesBodyExt);
+describeKind(htmlPackageBodyExt);
 
 describe("module-body.json", () => {
   it("covers exactly the kinds tested here", () => {

@@ -352,6 +352,7 @@ mod tests {
             endpoint: "http://localhost:9000".into(),
             media_bucket: "media".into(),
             processing_bucket: "processing".into(),
+            html_packages_bucket: "html-packages".into(),
             access_key_id: "id".into(),
             secret_access_key: "secret".into(),
         })

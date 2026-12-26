@@ -39,6 +39,7 @@ paseto = { version = "2.0.2", default-features = false, features = ["v2", "easy_
 percent-encoding = "2.1.0"
 pin-project = "1.0.8"
 rand = "0.8.4"
+regex = "1.13"
 reqwest = { version = "0.11.6", default-features = false, features = ["cookies", "json", "rustls-tls", "stream"] }
 rgb = "0.8.27"
 serde = { version = "1.0.193", features = ["derive"] }

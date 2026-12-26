@@ -356,6 +356,7 @@ fn registry_matches_backend_routes() {
     assert_eq!(
         literal,
         [
+            "/v1/html-package/{id}/run",
             "/v1/scheduler/expired-emails-clean",
             "/v1/scheduler/media-clean",
             "/v1/scheduler/translate-descriptions",
@@ -860,6 +861,7 @@ fn saved_payload_roots(r: &mut Reach) {
     r.root::<body::find_answer::ModuleData>();
     r.root::<body::tracing::ModuleData>();
     r.root::<body::word_puzzles::ModuleData>();
+    r.root::<body::html_package::ModuleData>();
     r.root::<body::legacy::ModuleData>();
     r.root::<body::legacy::slide::Slide>();
 }

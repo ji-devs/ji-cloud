@@ -150,6 +150,12 @@
   "flashcards-theme-choice": {
     "rejected": "unknown variant `Override`, expected one of `Blank`, `Jigzi`, `JigziGreen`, `JigziBlue`, `JigziRed`, `Chalkboard`, `Iml`, `HebrewReading`, `MyNotebook`, `BackToSchool`, `BackToSchoolYouth`, `MyWorkspace`, `Comix`, `Surreal`, `Abstract`, `Denim`, `HappyBrush`, `Graffiti`, `JewishText`, `NumberGames`, `WonderLab`, `ShabbatShalom`, `RoshHashana`, `RoshHashanah`, `AppleWithHoney`, `Pomegranate`, `YomKippur`, `HappySukkot`, `Sukkot`, `TuBishvat`, `IlluminatingHanukkah`, `Chanukah`, `ChanukahLights`, `Purim`, `PurimFeast`, `PurimSweets`, `HappyPassover`, `PassoveMatza`, `PassoverSeder`, `LagBaOmer`, `HappyShavuot`, `ShavuotDishes`, `ShavuotFields`, `OurIsrael`, `Israel`, `JerusalemCity`, `JerusalemWall`, `NoahsArk`, `GardenOfEden`, `JewishStories`, `LovelySpring`, `Spring`, `Flowers`, `Nature`, `SillyMonsters`, `DinoGames`, `WatermelonSummer`, `SummerPool`, `ExcitingFall`, `Autumn`, `WinterSnow`, `IceAge`, `LostInSpace`, `Space`, `Camping`, `HappyBirthday`, `Valentine`, `Jungle`, `OurPlanet`, `Theater`, `Sport`, `Travel`"
   },
+  "html-package-current": {
+    "served": "{\"htmlPackage\":{\"content\":{\"editor_state\":{\"step\":\"One\",\"steps_completed\":[\"One\"]},\"theme\":\"Chalkboard\",\"instructions\":{\"text\":\"Find the way out\",\"audio\":null},\"package\":{\"id\":\"00000000-0000-4000-8000-00000000006a\",\"name\":\"Maze\"},\"upload\":\"00000000-0000-4000-8000-00000000006b\"}}}"
+  },
+  "html-package-new": {
+    "served": "{\"htmlPackage\":{\"content\":null}}"
+  },
   "legacy-current": {
     "served": "{\"legacy\":{\"game_id\":\"web-stories-1\",\"slide_id\":\"0\"}}"
   },

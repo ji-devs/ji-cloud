@@ -337,6 +337,11 @@ fn base_pairs() -> Vec<Pair> {
             json!({}),
             json!({"rating": "one", "blocked": true, "curated": true, "premium": true, "requiresSignature": true}),
         ),
+        pair::<shared::domain::html_package::AdminHtmlPackageListQuery>(
+            "html-package-admin-html-package-list-query",
+            json!({}),
+            json!({"status": "rejected", "page": 1}),
+        ),
         pair::<shared::domain::image::user::UserImageListQuery>(
             "user-user-image-list-query",
             json!({}),

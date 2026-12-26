@@ -55,6 +55,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether Custom Activities can be made: uploaded folders of web files.
+    pub const fn html_packages_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // CUSTOM ACTIVITY: enable on release, after its Google Cloud setup
+        }
+    }
+
     pub const fn s3_endpoint(&self) -> Option<&'static str> {
         match self {
             Self::Local => None,
@@ -67,6 +75,15 @@ impl RemoteTarget {
             Self::Local => None,
             Self::Sandbox => Some("ji-cloud-sandbox-processing-eu-001"),
             Self::Release => Some("ji-cloud-processing-eu-001"),
+        }
+    }
+
+    /// The bucket of the uploaded folders of Custom Activities
+    pub const fn s3_html_packages_bucket(&self) -> Option<&'static str> {
+        match self {
+            Self::Local => None,
+            Self::Sandbox => Some("ji-cloud-sandbox-html-packages-eu-001"),
+            Self::Release => Some("ji-cloud-html-packages-eu-001"),
         }
     }
 
@@ -210,6 +227,31 @@ impl RemoteTarget {
             }
             Self::Release => {
                 format!("{}/queueScreenshotRelease", self.cloud_functions_url())
+            }
+        }
+    }
+
+    /// Where the packages of Custom Activities play from: not a jigzi.org address, so that nothing
+    /// in one can reach Jigzi's cookies
+    pub fn html_packages_url(&self) -> String {
+        match self {
+            Self::Local => env_var("LOCAL_HTML_PACKAGES_URL")
+                .unwrap_or(format!("{}/html-package", self.cloud_functions_url())),
+            Self::Sandbox | Self::Release => {
+                format!("{}/html-package", self.cloud_functions_url())
+            }
+        }
+    }
+
+    /// The Cloud Tasks queue of the checks of Custom Activities. `None`: a check starts by itself.
+    pub const fn html_packages_queue(&self) -> Option<&'static str> {
+        match self {
+            Self::Local => None,
+            Self::Sandbox => Some(
+                "projects/ji-cloud-developer-sandbox/locations/europe-west1/queues/html-package-check",
+            ),
+            Self::Release => {
+                Some("projects/ji-cloud/locations/us-central1/queues/html-package-check")
             }
         }
     }

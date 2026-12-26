@@ -1,0 +1,420 @@
+//! Custom Activities: folders of web files that people upload, and their check.
+//!
+//! - Files are uploaded straight to `uploads/` in a private bucket. Their uploader could still
+//!   change them there, so a check first copies them to `checked/`, reads them only there, and
+//!   copies those same files to `live/` when they pass. The package server
+//!   (`backend/html-packages`) gives out nothing but `live/`.
+//! - A check is one request, sent by a Cloud Tasks queue that repeats it if it fails. It holds a
+//!   lease on the package's row. A package without a clear yes is never approved.
+//! - The fixed [`rules`] come first; then a [`browser`] opens the package and an AI [`review`]s it.
+
+pub mod browser;
+pub mod review;
+pub mod rules;
+
+use std::{
+    sync::atomic::{AtomicI64, Ordering},
+    time::Duration,
+};
+
+use anyhow::{anyhow, Context};
+use futures::{stream, StreamExt, TryStreamExt};
+use shared::domain::{
+    html_package::{
+        HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageId, HtmlPackageStatus,
+        HtmlPackageUpload, ENTRY_FILE, MAX_NAME_CHARS,
+    },
+    user::UserId,
+};
+use sqlx::PgPool;
+
+use self::{
+    browser::{BrowserFile, TestBrowser},
+    review::{Evidence, Reviewers, DEFAULT_PROMPT},
+};
+use crate::{
+    db::html_package::{self as db, Claim, Package, Report},
+    error::HtmlPackage as Error,
+    service::{
+        claude_tools::{AskError, ChatModel},
+        storage::{Bucket, FileStore},
+    },
+};
+
+/// Uploads by one user in a day
+const MAX_UPLOADS_PER_DAY: i64 = 30;
+/// What the checks of one user's uploads of a day may cost, in millionths of a dollar. A check
+/// normally costs a few cents.
+const MAX_COST_PER_DAY: i64 = 5_000_000;
+/// The same for everybody together, so that no one with many accounts can run up a bill
+const MAX_TOTAL_COST_PER_DAY: i64 = 50_000_000;
+/// How long the upload addresses work
+const UPLOAD_TIME: Duration = Duration::from_hours(1);
+/// How long the test browser may fetch files
+const BROWSER_TIME: Duration = Duration::from_mins(5);
+/// How long a check may take: less than its lease, and less than a request to the API
+const CHECK_TIME: Duration = Duration::from_secs(240);
+/// How often a check that fails is tried
+const MAX_TRIES: i32 = 3;
+/// How many checks of one package its uploader can cause. Each costs money, and one that keeps
+/// failing would otherwise never end.
+const MAX_CHECKS: i32 = 6;
+/// Files copied or read at once
+const PARALLEL: usize = 16;
+
+/// The parts of a package's life, each a folder in the bucket
+const UPLOADS: &str = "uploads";
+const CHECKED: &str = "checked";
+const LIVE: &str = "live";
+const DISABLED: &str = "disabled";
+
+fn key(folder: &str, id: HtmlPackageId, path: &str) -> String {
+    format!("{folder}/{}/{path}", id.0)
+}
+
+/// Start an upload: save the package and give an address for each file.
+pub async fn create<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    user: UserId,
+    is_admin: bool,
+    request: HtmlPackageCreateRequest,
+) -> Result<HtmlPackageCreateResponse, Error> {
+    let HtmlPackageCreateRequest { name, files } = request;
+    let name: String = name
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_NAME_CHARS)
+        .collect();
+    let problems = rules::check_list(&files);
+    if !problems.is_empty() {
+        return Err(Error::BadRequest(problems.join("\n")));
+    }
+    if !is_admin {
+        let today = db::usage_today(db, user).await?;
+        if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
+            return Err(Error::TooManyRequests);
+        }
+        if today.total_cost >= MAX_TOTAL_COST_PER_DAY {
+            log::error!("Custom Activities reached the most that checks may cost in a day");
+            return Err(Error::TooManyRequests);
+        }
+    }
+    let id = db::create(db, user, name.trim(), &files).await?;
+    let uploads = stream::iter(files)
+        .map(|file| async move {
+            let key = key(UPLOADS, id, &file.path);
+            let url = store
+                .presign_put(Bucket::HtmlPackages, &key, file.size, UPLOAD_TIME)
+                .await?;
+            anyhow::Ok(HtmlPackageUpload {
+                path: file.path,
+                url,
+            })
+        })
+        .buffered(PARALLEL)
+        .try_collect()
+        .await?;
+    Ok(HtmlPackageCreateResponse { id, uploads })
+}
+
+/// Ask for a check of a package that has none yet, or whose check couldn't be finished. `true` if
+/// a check has to be started.
+pub async fn request_check(db: &PgPool, id: HtmlPackageId) -> Result<bool, Error> {
+    let checking = HtmlPackageStatus::Checking;
+    if db::change_status(db, id, &[HtmlPackageStatus::Uploading], checking).await? {
+        return Ok(true);
+    }
+    let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
+    if package.status == HtmlPackageStatus::Failed && package.checks >= MAX_CHECKS {
+        return Err(Error::Conflict(
+            "The check of this folder keeps breaking off. Try a simpler or smaller version of the activity."
+                .to_owned(),
+        ));
+    }
+    Ok(db::change_status(db, id, &[HtmlPackageStatus::Failed], checking).await?)
+}
+
+/// Ask for another check of a rejected package.
+pub async fn request_recheck<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    id: HtmlPackageId,
+) -> Result<(), Error> {
+    let entry = key(CHECKED, id, ENTRY_FILE);
+    if store.size(Bucket::HtmlPackages, &entry).await.is_err() {
+        return Err(Error::Conflict(
+            "The files of this package are gone. It has to be uploaded again.".to_owned(),
+        ));
+    }
+    let from = [HtmlPackageStatus::Rejected, HtmlPackageStatus::Failed];
+    if db::change_status(db, id, &from, HtmlPackageStatus::Checking).await? {
+        Ok(())
+    } else {
+        Err(Error::Conflict(
+            "Only a rejected package can be checked again".to_owned(),
+        ))
+    }
+}
+
+/// A check that was asked for can't start: let the person try again.
+pub async fn check_not_started(db: &PgPool, id: HtmlPackageId) -> Result<(), Error> {
+    let from = [HtmlPackageStatus::Checking];
+    db::change_status(db, id, &from, HtmlPackageStatus::Failed).await?;
+    Ok(())
+}
+
+/// Copy every file of the package, unless it is already there.
+async fn copy_files<S: FileStore>(
+    store: &S,
+    package: &Package,
+    from: &str,
+    to: &str,
+) -> anyhow::Result<()> {
+    stream::iter(&package.files)
+        .map(|file| async move {
+            let target = key(to, package.id, &file.path);
+            if let Ok(size) = store.size(Bucket::HtmlPackages, &target).await {
+                if size == file.size {
+                    return Ok(());
+                }
+            }
+            let source = key(from, package.id, &file.path);
+            store.copy(Bucket::HtmlPackages, &source, &target).await
+        })
+        .buffer_unordered(PARALLEL)
+        .try_collect()
+        .await
+}
+
+async fn delete_files<S: FileStore>(
+    store: &S,
+    package: &Package,
+    folder: &str,
+) -> anyhow::Result<()> {
+    stream::iter(&package.files)
+        .map(|file| async move {
+            let key = key(folder, package.id, &file.path);
+            store.delete(Bucket::HtmlPackages, &key).await
+        })
+        .buffer_unordered(PARALLEL)
+        .try_collect()
+        .await
+}
+
+/// Switch a package that passed off or on, everywhere it is used. Safe to repeat if it fails.
+pub async fn set_disabled<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    id: HtmlPackageId,
+    disabled: bool,
+) -> Result<(), Error> {
+    let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
+    let (from, to, status) = if disabled {
+        (LIVE, DISABLED, HtmlPackageStatus::Disabled)
+    } else {
+        (DISABLED, LIVE, HtmlPackageStatus::Approved)
+    };
+    if package.status == status {
+        return Ok(());
+    }
+    let passed = [HtmlPackageStatus::Approved, HtmlPackageStatus::Disabled];
+    if !passed.contains(&package.status) {
+        return Err(Error::Conflict(
+            "This package never passed its check".to_owned(),
+        ));
+    }
+    copy_files(store, &package, from, to).await?;
+    delete_files(store, &package, from).await?;
+    db::change_status(db, id, &passed, status).await?;
+    Ok(())
+}
+
+/// Everything a check works with.
+pub struct Checker<'a, S, B, M> {
+    /// The database
+    pub db: &'a PgPool,
+    /// The storage
+    pub store: &'a S,
+    /// The test browser
+    pub browser: &'a B,
+    /// The AI
+    pub reviewers: &'a Reviewers<M>,
+}
+
+impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
+    /// Check a package that is waiting for it. An error means: try again.
+    pub async fn run(&self, id: HtmlPackageId) -> Result<(), Error> {
+        let (lease, tries) = match db::claim(self.db, id).await? {
+            Claim::Taken { lease, tries } => (lease, tries),
+            Claim::Busy => return Err(Error::Busy),
+            Claim::NothingToDo => return Ok(()),
+        };
+        let cost = AtomicI64::new(0);
+        let result = if tries > MAX_TRIES {
+            Err(anyhow::anyhow!("the checks before this one never ended"))
+        } else {
+            self.check_in_time(id, &cost).await
+        };
+        if let Err(err) = db::add_cost(self.db, id, cost.into_inner()).await {
+            log::error!("the cost of checking package {} is lost: {err:?}", id.0);
+        }
+        if !matches!(&result, Ok(outcome) if outcome.approved) {
+            // This check, or one before it, may have broken off while it put the files there.
+            let package = db::get(self.db, id).await?.ok_or(Error::NotFound)?;
+            delete_files(self.store, &package, LIVE).await?;
+        }
+        match result {
+            Ok(outcome) => {
+                let status = if outcome.approved {
+                    HtmlPackageStatus::Approved
+                } else {
+                    HtmlPackageStatus::Rejected
+                };
+                let Outcome {
+                    report, prompt_id, ..
+                } = outcome;
+                db::finish(self.db, id, lease, status, Some(&report), prompt_id).await?;
+                Ok(())
+            }
+            Err(err) if tries >= MAX_TRIES => {
+                log::error!("the check of package {} failed for good: {err:?}", id.0);
+                let status = HtmlPackageStatus::Failed;
+                db::finish(self.db, id, lease, status, None, None).await?;
+                Ok(())
+            }
+            Err(err) => {
+                let status = HtmlPackageStatus::Checking;
+                db::finish(self.db, id, lease, status, None, None).await?;
+                Err(err.context("the check of a package failed").into())
+            }
+        }
+    }
+
+    async fn check_in_time(&self, id: HtmlPackageId, cost: &AtomicI64) -> anyhow::Result<Outcome> {
+        tokio::time::timeout(CHECK_TIME, self.check(id, cost))
+            .await
+            .context("the check took too long")?
+    }
+
+    async fn check(&self, id: HtmlPackageId, cost: &AtomicI64) -> anyhow::Result<Outcome> {
+        let package = db::get(self.db, id).await?.context("the package is gone")?;
+        let (prompt_id, prompt) = match db::current_prompt(self.db).await? {
+            Some((id, text)) => (Some(id), text),
+            None => (None, DEFAULT_PROMPT.to_owned()),
+        };
+        let reject = |reasons| Outcome {
+            approved: false,
+            report: Report {
+                reasons,
+                ..Report::default()
+            },
+            prompt_id,
+        };
+
+        copy_files(self.store, &package, UPLOADS, CHECKED).await?;
+        let contents = match rules::check_contents(self.read_files(&package).await?) {
+            Ok(contents) => contents,
+            Err(problems) => return Ok(reject(problems)),
+        };
+
+        let look = async {
+            let files = self.browser_files(&package).await?;
+            let seen = self.browser.open(&files).await?;
+            let pictures = if seen.blocked.is_empty() && seen.unseen.is_empty() {
+                review::read_pictures(&self.reviewers.reader, &prompt, &seen.sheets, cost)
+                    .await
+                    .map_err(ask_failed)?
+            } else {
+                Vec::new()
+            };
+            anyhow::Ok((seen, pictures))
+        };
+        let read = async {
+            review::read_code(&self.reviewers.reader, &prompt, &contents, cost)
+                .await
+                .map_err(ask_failed)
+        };
+        let ((seen, pictures), code) = futures::try_join!(look, read)?;
+        if !seen.blocked.is_empty() {
+            let reasons = seen.blocked.iter().take(5).map(|address| {
+                let address: String = address.chars().take(120).collect();
+                format!(
+                    "It tries to connect to {address}. Activities can't use the internet: put everything it needs in the folder."
+                )
+            });
+            return Ok(reject(reasons.collect()));
+        }
+        if !seen.unseen.is_empty() {
+            let reasons = seen.unseen.iter().take(5).map(|path| {
+                format!("The picture “{path}” is too heavy to look at. Make it smaller.")
+            });
+            return Ok(reject(reasons.collect()));
+        }
+
+        let evidence = Evidence {
+            files: &package.files,
+            contents: &contents,
+            code: &code,
+            pictures: &pictures,
+            browser: &seen,
+        };
+        let (approved, report) = review::decide(&self.reviewers.judge, &prompt, &evidence, cost)
+            .await
+            .map_err(ask_failed)?;
+        if approved {
+            copy_files(self.store, &package, CHECKED, LIVE).await?;
+        }
+        log::info!(
+            "package {}: approved {approved}, cost {} micro-dollars",
+            id.0,
+            cost.load(Ordering::Relaxed)
+        );
+        Ok(Outcome {
+            approved,
+            report,
+            prompt_id,
+        })
+    }
+
+    async fn read_files(&self, package: &Package) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
+        stream::iter(&package.files)
+            .map(|file| async move {
+                let key = key(CHECKED, package.id, &file.path);
+                let bytes = self.store.get(Bucket::HtmlPackages, &key).await?;
+                anyhow::ensure!(bytes.len() as u64 == file.size, "a file has another size");
+                Ok((file.path.clone(), bytes))
+            })
+            .buffered(PARALLEL)
+            .try_collect()
+            .await
+    }
+
+    async fn browser_files(&self, package: &Package) -> anyhow::Result<Vec<BrowserFile>> {
+        stream::iter(&package.files)
+            .map(|file| async move {
+                let key = key(CHECKED, package.id, &file.path);
+                let url = self
+                    .store
+                    .presign_get(Bucket::HtmlPackages, &key, BROWSER_TIME, None)
+                    .await?;
+                anyhow::Ok(BrowserFile {
+                    path: file.path.clone(),
+                    url,
+                })
+            })
+            .buffered(PARALLEL)
+            .try_collect()
+            .await
+    }
+}
+
+struct Outcome {
+    approved: bool,
+    report: Report,
+    prompt_id: Option<i32>,
+}
+
+fn ask_failed(err: AskError) -> anyhow::Error {
+    anyhow!("the AI gave no answer: {err:?}")
+}

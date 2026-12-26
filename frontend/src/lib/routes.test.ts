@@ -396,10 +396,11 @@ describe("AdminRoute::allowed_user_scope (routes.rs:264-288), every variant agai
     ["Export", "Export", false, false, false, false],
     ["SearchSettings", "SearchSettings", false, false, false, false],
     ["ImageGeneration", "ImageGeneration", false, false, false, false],
+    ["CustomActivities", "CustomActivities", false, false, false, false],
   ];
   it("the table has every AdminRoute variant", () => {
     const variants = new Set(TABLE.map(([, route]) => (typeof route === "string" ? route : Object.keys(route)[0])));
-    expect(variants.size).toBe(19);
+    expect(variants.size).toBe(20);
   });
   it.each(TABLE)("%s", (_name, route, none, adminAsset, manageImage, manageCategory) => {
     expect(adminRouteAllowed(route, [])).toBe(none);

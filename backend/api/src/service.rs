@@ -20,6 +20,7 @@ pub mod claude;
 pub mod claude_tools;
 pub mod gemini;
 pub mod generated_image;
+pub mod html_package;
 pub mod image_ai_edit;
 pub mod image_dispatch;
 pub mod image_generate;

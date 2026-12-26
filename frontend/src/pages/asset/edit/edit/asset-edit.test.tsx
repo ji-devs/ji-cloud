@@ -64,7 +64,7 @@ const post = async (data: unknown, source = document.querySelector("iframe")?.co
 
 it("shows the picker beside the JIG's modules", async () => {
   await open([COVER, MEMORY, POSTER]);
-  expect(testId("moduleOption").map((card) => card.dataset["moduleKind"])).toHaveLength(13);
+  expect(testId("moduleOption").map((card) => card.dataset["moduleKind"])).toHaveLength(14);
   expect(testId("coverSlot")).toHaveLength(1);
   expect(testId("spot")).toHaveLength(3);
   expect(testId("introVideo")).toHaveLength(0);
@@ -85,7 +85,7 @@ it("a click on a module opens its frame, and Next brings the picker back", async
   expect(all("iframe"), "another window is not heard").toHaveLength(1);
   await post("Next");
   expect(all("iframe")).toHaveLength(0);
-  expect(testId("moduleOption")).toHaveLength(13);
+  expect(testId("moduleOption")).toHaveLength(14);
 });
 
 it("a click on publish points out the incomplete module, until its editor reports it complete", async () => {
@@ -132,7 +132,7 @@ it.each(["QuestionBank", "AssessReview"] as const)("the %s page opens on its ban
   click(testId("spot")[0]);
   await settle();
   await post("Next");
-  expect(testId("moduleOption")).toHaveLength(13);
+  expect(testId("moduleOption")).toHaveLength(14);
 });
 
 it("a module page asked for by its URL opens at once, before the JIG is known", async () => {
@@ -236,7 +236,7 @@ it("the add button of a mouse click leaves the picker open: the row it belongs t
   click(add);
   await settle();
   expect(testId("spot")).toHaveLength(4);
-  expect(testId("moduleOption")).toHaveLength(13);
+  expect(testId("moduleOption")).toHaveLength(14);
   expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
 });
 

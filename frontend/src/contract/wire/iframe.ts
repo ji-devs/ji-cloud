@@ -125,6 +125,7 @@ export const moduleKind = externalEnum("ModuleKind", {
   FindAnswer: unit(),
   WordPuzzles: unit(),
   Embed: unit(),
+  HtmlPackage: unit(),
 }) satisfies Schema<ModuleKind>;
 const mediaLibrary = externalEnum("MediaLibrary", { Global: unit(), User: unit(), Web: unit() });
 const navigationHandler: Schema<PlayerNavigationHandler> = externalEnum("PlayerNavigationHandler", { Player: unit(), Module: unit() });

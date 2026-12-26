@@ -989,6 +989,10 @@
                 }
               }
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -1176,6 +1180,10 @@
                   }
                 }
               }
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
             },
             "Legacy": {
               "error": "cannot convert to legacy!",
@@ -1907,6 +1915,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -2030,6 +2042,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -2769,6 +2785,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -2895,6 +2915,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -4074,6 +4098,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -4194,6 +4222,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -5724,6 +5756,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -5897,6 +5933,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -7146,6 +7186,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -7332,6 +7376,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -7880,6 +7928,303 @@
         "tryFromError": "cannot convert body to flashcards!"
       }
     },
+    "HtmlPackage": {
+      "complete": [
+        {
+          "body": {
+            "htmlPackage": {
+              "content": null
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "htmlPackage": {
+              "content": {
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "package": null,
+                "theme": "Blank",
+                "upload": null
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "htmlPackage": {
+              "content": {
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "package": {
+                  "id": "00000000-0000-0000-0000-000000000001",
+                  "name": "Maze"
+                },
+                "theme": "Blank",
+                "upload": null
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "htmlPackage": {
+              "content": {
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "package": null,
+                "theme": "Chanukah",
+                "upload": null
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        }
+      ],
+      "convert": [
+        {
+          "body": {
+            "htmlPackage": {
+              "content": null
+            }
+          },
+          "to": {
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        },
+        {
+          "body": {
+            "htmlPackage": {
+              "content": {
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "package": null,
+                "theme": "Blank",
+                "upload": null
+              }
+            }
+          },
+          "to": {
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        }
+      ],
+      "new": [
+        {
+          "body": {
+            "htmlPackage": {
+              "content": {
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "package": null,
+                "theme": "Chanukah",
+                "upload": null
+              }
+            }
+          },
+          "mode": null
+        }
+      ],
+      "tables": {
+        "chooseModeHeader": null,
+        "chooseModeList": [],
+        "chooseModeSubtitle": null,
+        "convertableList": [],
+        "hasPreload": false,
+        "isLegacy": false,
+        "modeDefault": null,
+        "modes": [],
+        "stepDefault": "One",
+        "stepPreview": "Three",
+        "steps": [
+          {
+            "asNumber": 1,
+            "isPreview": false,
+            "label": "Upload",
+            "next": "Two",
+            "step": "One"
+          },
+          {
+            "asNumber": 2,
+            "isPreview": false,
+            "label": "Settings",
+            "next": "Three",
+            "step": "Two"
+          },
+          {
+            "asNumber": 3,
+            "isPreview": true,
+            "label": "Preview",
+            "next": null,
+            "step": "Three"
+          }
+        ],
+        "tryFromError": "cannot convert body to custom activity!"
+      }
+    },
     "Legacy": {
       "complete": [
         {
@@ -7934,6 +8279,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -8004,6 +8353,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -8594,6 +8947,10 @@
                 }
               }
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -8835,6 +9192,10 @@
                   }
                 }
               }
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
             },
             "Legacy": {
               "error": "cannot convert to legacy!",
@@ -9842,6 +10203,10 @@
                 }
               }
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -10081,6 +10446,10 @@
                   }
                 }
               }
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
             },
             "Legacy": {
               "error": "cannot convert to legacy!",
@@ -11136,6 +11505,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -11260,6 +11633,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -12064,6 +12441,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -12131,6 +12512,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -12985,6 +13370,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -13110,6 +13499,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -15620,6 +16013,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -15770,6 +16167,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -16383,6 +16784,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -16503,6 +16908,10 @@
             },
             "Flashcards": {
               "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
               "ok": false
             },
             "Legacy": {
@@ -19519,6 +19928,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -19848,6 +20261,10 @@
               "error": "cannot convert to matching!",
               "ok": false
             },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
             "Legacy": {
               "error": "cannot convert to legacy!",
               "ok": false
@@ -20147,6 +20564,11 @@
       "autogenerated": true,
       "hasScoring": false
     },
+    "HtmlPackage": {
+      "asStr": "html-package",
+      "autogenerated": false,
+      "hasScoring": false
+    },
     "Legacy": {
       "asStr": "legacy",
       "autogenerated": false,
@@ -20221,6 +20643,11 @@
     },
     "Flashcards": {
       "flashcards": {
+        "content": null
+      }
+    },
+    "HtmlPackage": {
+      "htmlPackage": {
         "content": null
       }
     },

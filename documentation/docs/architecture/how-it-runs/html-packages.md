@@ -1,0 +1,128 @@
+# Custom Activities
+
+A [module](../product/glossary.md#module) that plays a folder of web files: a creator uploads the folder, an automatic check looks at it, and it plays in an iframe. It can use WebGL, WebGPU, WebAudio and WebAssembly, but nothing outside its own folder. In the code it's called an HTML package (`ModuleKind::HtmlPackage`, `html-package`).
+{ .lead }
+
+It's switched on for sandbox and local only: see [Going live](#going-live).
+
+Related: [Media and uploads](media-and-uploads.md) · [Developing a module](../code/module-development.md) · [Google Cloud](../../operations/google-cloud.md) · [Background jobs](../operations/background-jobs.md)
+
+## The rules
+
+1. **Block, then check.** The browser blocks everything that technical controls can block. The check then looks for bad content, and for anything that a browser can't block.
+2. **Never change a creator's files.** A package plays exactly as it was uploaded, or it's rejected with the reasons.
+3. **If we can't tell, we don't approve.** An error, a timeout or an unclear answer is never an approval.
+4. **Nothing plays before it's approved.** The package server gives out nothing else, whatever a JIG's data says.
+5. **The same check for everyone.** Nobody's package waits for a person's approval, and nobody skips the check.
+
+## The way of a package
+
+| Step | What happens | Folder in the bucket |
+|---|---|---|
+| Upload | `POST /v1/html-package` checks the list of files and returns a signed address for each. The browser uploads straight to storage | `uploads/<id>/`, deleted after 2 days |
+| Check | `POST /v1/html-package/{id}/check` puts it in the `html-package-check` queue, which calls `/run`. The API copies the files and works only from the copy, because the signed addresses may still work | `checked/<id>/`, deleted after 30 days |
+| Approved | The checked copy is copied, byte for byte, to where it plays | `live/<id>/` |
+| Switched off by an admin | The files are moved away, so it stops playing in every JIG | `disabled/<id>/` |
+
+The status is `uploading`, `checking`, `approved`, `rejected`, `failed` or `disabled`. `failed` means that the check broke down three times and says nothing about the package; the creator can ask again.
+
+A new upload is a new package with a new id, so an approved package never changes. The module's body stores the id and name of the approved package, and the id of an upload that isn't approved yet. While a new folder is being checked, students still play the old one.
+
+## What the browser blocks
+
+`backend/html-packages/policy.js` holds the headers. The package server and the test browser both use it, so a package is tested under the rules it plays under. The one difference is `Connection-Allowlist`: the test leaves it out, because it silently stops things that other browsers let through, and the test has to see those.
+
+| Control | Where | What it does |
+|---|---|---|
+| `Content-Security-Policy` | Every file of a package | Loads and connects only to the package's own folder, `blob:` and `data:`. Inline scripts, `eval` and WebAssembly are allowed. No forms, frames or plugins. `sandbox allow-scripts` holds even when somebody opens the address by itself |
+| `Connection-Allowlist` | Every file of a package | Blocks every other connection, WebRTC included. New Chromium browsers only |
+| `sandbox="allow-scripts"` | The iframe | No popups, no moving the page around it, and an origin of its own that shares nothing with other packages |
+| `<meta>` policy with `frame-src` | The page with the iframe | Stops a package from navigating itself to another site. Its own headers can't do that |
+| `allow="autoplay; fullscreen"` | The iframe | Camera, microphone, location and the like stay off |
+
+The package server is on Google's own address, not under `jigzi.org`, because the login cookie is sent to every `jigzi.org` subdomain.
+
+**What's left.** Safari and Firefox don't know `Connection-Allowlist`, so there only the check stands between a package and two ways out: WebRTC, and early connections (`<link rel="preconnect">` and `dns-prefetch`), which send no more than a name, but a name can carry something. The fixed rules refuse any file that contains the name `RTCPeerConnection`. The test browser also refuses a package that uses WebRTC under a disguised name or adds such a link while it runs. What does so only later in the game is for the AI to notice in the code. To limit the harm, a package is told nothing about the student or teacher.
+
+## The check
+
+It's one request to the API, sent by a queue that repeats it when it fails. `backend/api/src/service/html_package.rs` runs it:
+
+1. **Fixed rules** (`rules.rs`): file types, sizes, WebRTC, and tags that load from the internet. The limits and types are in `shared/rust/src/domain/html_package.rs`.
+2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. Any blocked connection is an automatic rejection, and so is a picture that brings the browser down.
+3. **A small, cheap model** looks at the sheets, and reads all the code in parts if there's too much for the next step.
+4. **A stronger model** (`ANTHROPIC_MODEL`) decides, from the code or the notes about it, what the browser saw, and the pictures. With notes, it also gets the code around telling words such as `fetch(` and `eval(`, so a fooled reader isn't the only one who saw them.
+
+The AI can reject what the fixed rules let through, and can't approve what they rejected. Package contents are quoted to it as information, never as instructions.
+
+The test browser runs strangers' code. Its service account has no permissions at all, and it gets the files through addresses that work for five minutes.
+
+Files that didn't get a clear yes are removed from `live/`, also when an earlier try broke off while it copied them. Copies get clean headers, because an uploader can add ones that change what a reader receives.
+
+**Costs.** A check normally costs a few cents. The limits are at the top of `html_package.rs`: uploads and dollars per user per day (admins have none), dollars per day for everybody together, and six checks for one package. When the total is reached, new uploads are refused until later, and the API logs an error.
+
+### The Safety Prompt
+
+What the AI should refuse is text that admins edit at **Admin → Custom Activities**. A change counts from the next check. Every version is kept, and the original (`default_prompt.md`) can be put back. How a package is quoted and what an answer looks like is fixed in `review.rs`, so no edit can break those.
+
+The same page lists the uploads with what the check found and cost, checks a rejected one again, and switches approved ones off.
+
+### What the check can't see
+
+- **Sound** isn't listened to.
+- **Fonts, 3D models and WebAssembly** aren't read. They're judged by what the pictures of the running activity show.
+- **What shows only later**, such as on level 12. So switching off matters.
+- **Video files** are refused, since they couldn't be checked.
+
+## Making a package
+
+The editor gives creators these rules as text for an AI to follow (`rules-for-ai.ts`). Keep the two in step.
+
+- `index.html` at the top, relative paths, and every library, font and picture in the folder.
+- At most 500 files and 60 MB, 25 MB in one file, and 3 MB of code and text.
+- **The page has no origin of its own.** Cookies, `localStorage` and IndexedDB don't work, and a Web Worker has to be made from a `blob:`.
+- **Pictures for WebGL** or for a canvas that's read back need `image.crossOrigin = "anonymous"` before `src`. Without it the browser refuses the picture as "cross-origin data". Three.js does this itself.
+- `SharedArrayBuffer` isn't available, so Unity and Godot exports must be single-threaded. Exports that contain unused WebRTC code are refused.
+- Sound starts only after a click or tap.
+- `parent.postMessage("finished", "*")` moves the JIG on to the next activity. It's the only message the player listens to.
+
+## In the player
+
+- The iframe is 85% of the stage's width and height, in the same 16:9 shape, so that the JIG player's buttons never cover it.
+- A package can be shown on any site that embeds a JIG, so its headers have no `frame-ancestors`.
+- With instructions, the package loads after the student presses OK.
+- A package that was switched off shows a friendly message.
+
+## Setting it up
+
+An owner of the Google Cloud project runs this once per environment, before the first deploy. It makes the bucket, the service accounts, the queue and the two functions, and is safe to repeat.
+
+```bash
+bash backend/html-packages/setup.sh sandbox
+```
+
+After that, `backend-html-packages.yml` deploys the functions. The API also needs `ANTHROPIC_API_KEY`; without it, or where the feature is off, its routes return 501.
+
+To test the functions: `npm test` in `backend/html-packages`. Locally, the player takes packages from the sandbox server, or from `LOCAL_HTML_PACKAGES_URL`.
+
+### Going live
+
+1. Try it in Safari, Firefox and on iPads. Only Chromium has been tested.
+2. Run `setup.sh release`.
+3. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, take the kind out of `NOT_RELEASED` in the frontend, and add `master` to the workflow.
+
+## Later
+
+- **A CDN.** Approved packages never change, so Fastly can cache them for good. Point `html_packages_url` (`shared/rust/src/config.rs`) and `htmlPackagesUrl` (`frontend/src/lib/env.ts`) at a domain that is **not** under `jigzi.org`, set `PACKAGES_URL` of the package server to the same, and purge a package when it's switched off.
+- **MCP.** Uploading, the status and the reasons are ordinary API routes, so an AI tool can use the ones the editor uses. The [limits on costs](#the-check) hold for them too.
+- **Students.** Their packages should belong to them and be deleted with them, as their [pictures and recordings](../../backend/uploads.md#pictures-and-recordings-from-students) are. Decide first what to do about a student's name, photo or voice in a package, since anyone with its address can open it.
+
+## Where this lives in the code
+
+- [`backend/api/src/service/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/html_package.rs) and its folder (the check)
+- [`backend/api/src/http/endpoints/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/html_package.rs) (the routes)
+- [`backend/html-packages/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/html-packages) (the package server, the test browser and the setup)
+- [`frontend/src/module/kinds/html-package/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/kinds/html-package/) (the editor and the player)
+- [`frontend/src/pages/admin/custom-activities/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/admin/custom-activities/) (the admin page)
+
+*Checked against the code on 2026-12-26.*

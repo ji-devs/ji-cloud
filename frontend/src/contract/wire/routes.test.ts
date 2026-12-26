@@ -50,7 +50,7 @@ const VARIANTS: Record<string, [line: number, variants: string[]]> = {
   KidsRoute: [186, ["StudentCode", "Family"]],
   ClassroomRoute: [193, ["Home", "Classes", "Class", "Codes"]],
   ClassroomCodesRoute: [204, ["Jigs", "JigCodes", "JigCodeSession"]],
-  AdminRoute: [211, ["Landing", "FeaturedJigs", "FeaturedPlaylists", "Categories", "Locale", "JigCuration", "ResourceCuration", "CourseCuration", "PlaylistCuration", "Schools", "Images", "Users", "ImageSearch", "ImageAdd", "ImageTags", "ImageMeta", "Export", "SearchSettings", "ImageGeneration"]],
+  AdminRoute: [211, ["Landing", "FeaturedJigs", "FeaturedPlaylists", "Categories", "Locale", "JigCuration", "ResourceCuration", "CourseCuration", "PlaylistCuration", "Schools", "Images", "Users", "ImageSearch", "ImageAdd", "ImageTags", "ImageMeta", "Export", "SearchSettings", "ImageGeneration", "CustomActivities"]],
   AdminCourseCurationRoute: [304, ["Table", "Course"]],
   AdminPlaylistCurationRoute: [310, ["Table", "Playlist"]],
   AdminJigCurationRoute: [316, ["Table", "Jig"]],
@@ -73,7 +73,7 @@ const VARIANTS: Record<string, [line: number, variants: string[]]> = {
 // Variants added to routes.rs after the golden was captured, so it has no row for them. routes.json is only written
 // by a capture from the old build; lib/routes.test.ts checks these against the source until then. The test below
 // wants exactly this list to be missing: a capture that adds the rows fails it until the entries are removed here.
-const NOT_YET_CAPTURED = ["KidsRoute::Family", "ClassroomRoute::Home", "ClassroomRoute::Classes", "ClassroomRoute::Class", "JigEditRoute::AiCreator"];
+const NOT_YET_CAPTURED = ["KidsRoute::Family", "ClassroomRoute::Home", "ClassroomRoute::Classes", "ClassroomRoute::Class", "AdminRoute::CustomActivities", "JigEditRoute::AiCreator"];
 
 function collect(enumName: string, value: unknown, seen: Set<string>): void {
   const [name, inner] = typeof value === "string" ? [value, undefined] : (Object.entries(value as object)[0] as [string, unknown]);

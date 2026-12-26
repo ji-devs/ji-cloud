@@ -58,6 +58,9 @@ pub mod tracing;
 /// Word Puzzles
 pub mod word_puzzles;
 
+/// Custom Activity
+pub mod html_package;
+
 /// Legacy
 pub mod legacy;
 
@@ -117,6 +120,9 @@ pub enum Body {
     /// Module is a Word Puzzles activity, and has a word puzzles body.
     WordPuzzles(word_puzzles::ModuleData),
 
+    /// Module is a Custom Activity, and has a custom activity's body.
+    HtmlPackage(html_package::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -140,6 +146,7 @@ impl Body {
             super::ModuleKind::Legacy => Self::Legacy(Default::default()),
             super::ModuleKind::Tracing => Self::Tracing(Default::default()),
             super::ModuleKind::WordPuzzles => Self::WordPuzzles(Default::default()),
+            super::ModuleKind::HtmlPackage => Self::HtmlPackage(Default::default()),
         }
     }
 
@@ -160,6 +167,7 @@ impl Body {
             Self::FindAnswer(data) => data.convert_to_body(kind),
             Self::Tracing(data) => data.convert_to_body(kind),
             Self::WordPuzzles(data) => data.convert_to_body(kind),
+            Self::HtmlPackage(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -181,6 +189,7 @@ impl Body {
             Self::FindAnswer(data) => data.is_complete(),
             Self::Tracing(data) => data.is_complete(),
             Self::WordPuzzles(data) => data.is_complete(),
+            Self::HtmlPackage(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -281,6 +290,7 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::FindAnswer => Ok(Body::FindAnswer(self.convert_to_find_answer()?)),
             ModuleKind::Tracing => Ok(Body::Tracing(self.convert_to_tracing()?)),
             ModuleKind::WordPuzzles => Ok(Body::WordPuzzles(self.convert_to_word_puzzles()?)),
+            ModuleKind::HtmlPackage => Ok(Body::HtmlPackage(self.convert_to_html_package()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
         }
     }
@@ -341,6 +351,10 @@ pub trait BodyConvert {
     /// Word Puzzles
     fn convert_to_word_puzzles(&self) -> Result<word_puzzles::ModuleData, &'static str> {
         Err("cannot convert to word puzzles!")
+    }
+    /// Custom Activity
+    fn convert_to_html_package(&self) -> Result<html_package::ModuleData, &'static str> {
+        Err("cannot convert to custom activity!")
     }
     /// Video
     fn convert_to_video(&self) -> Result<video::ModuleData, &'static str> {
@@ -416,6 +430,7 @@ impl Body {
             Self::FindAnswer(_) => super::ModuleKind::FindAnswer,
             Self::Tracing(_) => super::ModuleKind::Tracing,
             Self::WordPuzzles(_) => super::ModuleKind::WordPuzzles,
+            Self::HtmlPackage(_) => super::ModuleKind::HtmlPackage,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

@@ -1,0 +1,575 @@
+//! Custom Activities: the check at the service layer (files in memory, a scripted test browser and
+//! chat model), plus the HTTP checks that work without storage or API keys.
+
+use http::StatusCode;
+use ji_cloud_api::{
+    db::html_package::{self as db, Package},
+    error::HtmlPackage as Error,
+    service::{
+        claude_tools::{ChatError, ChatModel, ChatRequest, ChatResponse},
+        html_package::{
+            self as service,
+            browser::{BrowserFile, BrowserReport, TestBrowser},
+            review::Reviewers,
+            Checker,
+        },
+        storage::{Bucket, FileStore},
+    },
+};
+use serde_json::{json, Value};
+use shared::domain::{
+    html_package::{
+        HtmlPackageCreateRequest, HtmlPackageFile, HtmlPackageId, HtmlPackageStatus as Status,
+    },
+    user::UserId,
+};
+use sqlx::{
+    postgres::{PgConnectOptions, PgPoolOptions},
+    PgPool,
+};
+use std::{collections::BTreeMap, sync::Mutex, time::Duration};
+
+use crate::{
+    fixture::Fixture,
+    helpers::{initialize_server_and_get_db, LoginExt},
+};
+
+const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
+
+fn user() -> UserId {
+    UserId(USER.parse().unwrap())
+}
+
+#[derive(Default)]
+struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
+
+impl MemoryStore {
+    fn put_text(&self, key: String, text: &str) {
+        self.0.lock().unwrap().insert(key, text.as_bytes().to_vec());
+    }
+
+    fn text(&self, key: &str) -> Option<String> {
+        let bytes = self.0.lock().unwrap().get(key).cloned()?;
+        Some(String::from_utf8(bytes).unwrap())
+    }
+
+    fn folders(&self) -> Vec<String> {
+        let files = self.0.lock().unwrap();
+        let mut folders: Vec<_> = files
+            .keys()
+            .map(|key| key.split('/').next().unwrap().to_owned())
+            .collect();
+        folders.dedup();
+        folders
+    }
+}
+
+impl FileStore for MemoryStore {
+    async fn get(&self, bucket: Bucket, key: &str) -> anyhow::Result<Vec<u8>> {
+        assert_eq!(bucket, Bucket::HtmlPackages);
+        let file = self.0.lock().unwrap().get(key).cloned();
+        file.ok_or_else(|| anyhow::anyhow!("no file {key}"))
+    }
+
+    async fn put(
+        &self,
+        bucket: Bucket,
+        key: &str,
+        bytes: Vec<u8>,
+        _content_type: &str,
+    ) -> anyhow::Result<()> {
+        assert_eq!(bucket, Bucket::HtmlPackages);
+        self.0.lock().unwrap().insert(key.to_owned(), bytes);
+        Ok(())
+    }
+
+    async fn delete(&self, _bucket: Bucket, key: &str) -> anyhow::Result<()> {
+        self.0.lock().unwrap().remove(key);
+        Ok(())
+    }
+
+    async fn presign_put(
+        &self,
+        _bucket: Bucket,
+        key: &str,
+        size: u64,
+        _expires: Duration,
+    ) -> anyhow::Result<String> {
+        Ok(format!("memory://{key}?size={size}"))
+    }
+
+    async fn presign_get(
+        &self,
+        _bucket: Bucket,
+        key: &str,
+        _expires: Duration,
+        _content_disposition: Option<String>,
+    ) -> anyhow::Result<String> {
+        Ok(format!("memory://{key}"))
+    }
+}
+
+/// Gives the same report each time; `None` is a browser that is out of order.
+struct FakeBrowser(Option<BrowserReport>);
+
+impl TestBrowser for FakeBrowser {
+    async fn open(&self, files: &[BrowserFile]) -> anyhow::Result<BrowserReport> {
+        assert!(files.iter().all(|file| file.url.contains("//checked/")));
+        self.0.clone().ok_or_else(|| anyhow::anyhow!("no browser"))
+    }
+}
+
+fn working_browser() -> FakeBrowser {
+    FakeBrowser(Some(BrowserReport {
+        screenshots: vec!["c2hvdA==".to_owned()],
+        sheets: vec!["c2hlZXQ=".to_owned()],
+        ..BrowserReport::default()
+    }))
+}
+
+/// Gives the same answer each time and keeps the requests.
+struct FakeChat {
+    model: &'static str,
+    answer: String,
+    requests: Mutex<Vec<ChatRequest>>,
+}
+
+impl FakeChat {
+    fn count(&self) -> usize {
+        self.requests.lock().unwrap().len()
+    }
+
+    fn last(&self) -> String {
+        let requests = self.requests.lock().unwrap();
+        let request = requests.last().unwrap();
+        format!("{}\n{}", request.system, json!(request.messages))
+    }
+}
+
+impl ChatModel for FakeChat {
+    fn model(&self) -> &str {
+        self.model
+    }
+
+    async fn send(&self, request: &ChatRequest) -> Result<ChatResponse, ChatError> {
+        self.requests.lock().unwrap().push(request.clone());
+        Ok(ChatResponse {
+            content: json!([{ "type": "text", "text": self.answer }]),
+            stop_reason: "end_turn".into(),
+            input_tokens: 1_000,
+            output_tokens: 100,
+        })
+    }
+}
+
+fn reviewers(verdict: Value) -> Reviewers<FakeChat> {
+    let chat = |model, answer: String| FakeChat {
+        model,
+        answer,
+        requests: Mutex::default(),
+    };
+    let reading = json!({ "notes": "A maze", "findings": ["cat.png: a cat"] });
+    Reviewers {
+        reader: chat("claude-haiku-5-5", reading.to_string()),
+        judge: chat("claude-sonnet-5-5", verdict.to_string()),
+    }
+}
+
+fn approves() -> Reviewers<FakeChat> {
+    reviewers(json!({ "approve": true, "summary": "A maze.", "reasons": ["ignored"] }))
+}
+
+/// Make a package, put its files where the browser would, and ask for its check.
+async fn upload(pool: &PgPool, store: &MemoryStore, files: &[(&str, &str)]) -> HtmlPackageId {
+    let request = HtmlPackageCreateRequest {
+        name: "Maze".to_owned(),
+        files: files
+            .iter()
+            .map(|(path, text)| HtmlPackageFile {
+                path: (*path).to_owned(),
+                size: text.len() as u64,
+            })
+            .collect(),
+    };
+    let created = service::create(pool, store, user(), false, request)
+        .await
+        .unwrap();
+    for (upload, (path, text)) in created.uploads.iter().zip(files) {
+        assert_eq!(upload.path, *path);
+        let key = upload.url.strip_prefix("memory://").unwrap();
+        let (key, size) = key.split_once("?size=").unwrap();
+        assert_eq!(size, text.len().to_string());
+        store.put_text(key.to_owned(), text);
+    }
+    assert!(service::request_check(pool, created.id).await.unwrap());
+    // Asking twice starts nothing
+    assert!(!service::request_check(pool, created.id).await.unwrap());
+    created.id
+}
+
+async fn run(
+    pool: &PgPool,
+    store: &MemoryStore,
+    browser: &FakeBrowser,
+    reviewers: &Reviewers<FakeChat>,
+    id: HtmlPackageId,
+) -> Result<(), Error> {
+    let checker = Checker {
+        db: pool,
+        store,
+        browser,
+        reviewers,
+    };
+    checker.run(id).await
+}
+
+async fn package(pool: &PgPool, id: HtmlPackageId) -> Package {
+    db::get(pool, id).await.unwrap().unwrap()
+}
+
+const MAZE: &[(&str, &str)] = &[
+    ("index.html", "<script src=\"js/a.js\"></script>"),
+    ("js/a.js", "draw()"),
+];
+
+#[sqlx::test]
+async fn a_good_package_goes_live(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let reviewers = approves();
+    let id = upload(&pool, &store, MAZE).await;
+    run(&pool, &store, &working_browser(), &reviewers, id)
+        .await
+        .unwrap();
+
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Approved);
+    assert_eq!(found.report.summary, "A maze.");
+    assert_eq!(found.report.reasons, Vec::<String>::new());
+    assert_eq!(found.report.findings, ["cat.png: a cat"]);
+    let live = format!("live/{}/js/a.js", id.0);
+    assert_eq!(store.text(&live).as_deref(), Some("draw()"));
+
+    // The judge saw the code itself, and the default prompt
+    let asked = reviewers.judge.last();
+    assert!(asked.contains("draw()") && asked.contains("Jewish schools"));
+    let (listed, pages) = db::list(&pool, Some(Status::Approved), 0).await?;
+    assert_eq!((listed.len(), pages), (1, 1));
+    // One look at the pictures (150) and one decision (3,000)
+    assert_eq!(listed[0].cost_micro_usd, 3_150);
+    assert_eq!(listed[0].file_count, 2);
+
+    // Nothing more happens to it, whoever asks
+    assert!(!service::request_check(&pool, id).await.unwrap());
+    run(&pool, &store, &working_browser(), &reviewers, id)
+        .await
+        .unwrap();
+    assert_eq!(reviewers.judge.count(), 1);
+
+    // An admin switches it off and on
+    let is_live = |store: &MemoryStore| store.text(&live).is_some();
+    service::set_disabled(&pool, &store, id, true)
+        .await
+        .unwrap();
+    assert!(!is_live(&store));
+    assert_eq!(package(&pool, id).await.status, Status::Disabled);
+    service::set_disabled(&pool, &store, id, false)
+        .await
+        .unwrap();
+    assert!(is_live(&store));
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    Ok(())
+}
+
+#[sqlx::test]
+async fn files_changed_after_the_check_started_are_not_used(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let id = upload(&pool, &store, MAZE).await;
+    // The first try fails after it copied the files
+    let failed = run(&pool, &store, &FakeBrowser(None), &approves(), id).await;
+    assert!(matches!(failed, Err(Error::InternalServerError(_))));
+    assert_eq!(package(&pool, id).await.status, Status::Checking);
+    store.put_text(format!("uploads/{}/js/a.js", id.0), "evil()");
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    let live = store.text(&format!("live/{}/js/a.js", id.0));
+    assert_eq!(live.as_deref(), Some("draw()"));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn rejections_say_why_and_never_go_live(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+
+    // A fixed rule, before the browser or the AI
+    let models = approves();
+    let rtc = [("index.html", "<script>new RTCPeerConnection()</script>")];
+    let id = upload(&pool, &store, &rtc).await;
+    run(&pool, &store, &FakeBrowser(None), &models, id)
+        .await
+        .unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("WebRTC"));
+    assert_eq!(models.judge.count() + models.reader.count(), 0);
+
+    // The test browser saw it reach for the internet
+    let id = upload(&pool, &store, MAZE).await;
+    let browser = FakeBrowser(Some(BrowserReport {
+        blocked: vec!["https://spy.test".to_owned()],
+        ..BrowserReport::default()
+    }));
+    run(&pool, &store, &browser, &models, id).await.unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("https://spy.test"));
+    assert_eq!(models.judge.count(), 0);
+
+    // The AI, without giving a reason
+    let id = upload(&pool, &store, MAZE).await;
+    let no = reviewers(json!({ "approve": false }));
+    run(&pool, &store, &working_browser(), &no, id)
+        .await
+        .unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert_eq!(found.report.reasons.len(), 1);
+    assert_eq!(store.folders(), ["checked", "uploads"]);
+
+    let refused = service::set_disabled(&pool, &store, id, false).await;
+    assert!(matches!(refused, Err(Error::Conflict(_))));
+
+    // With another prompt an admin can have it checked again
+    db::save_prompt(&pool, "Only cats.", user()).await?;
+    service::request_recheck(&pool, &store, id).await.unwrap();
+    let yes = approves();
+    run(&pool, &store, &working_browser(), &yes, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    let asked = yes.judge.last();
+    assert!(asked.contains("Only cats.") && !asked.contains("Jewish schools"));
+    let again = service::request_recheck(&pool, &store, id).await;
+    assert!(matches!(again, Err(Error::Conflict(_))));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn no_clear_answer_is_never_a_yes(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let id = upload(&pool, &store, MAZE).await;
+    let unclear = reviewers(json!({ "summary": "Looks fine" }));
+    for _ in 0..2 {
+        let failed = run(&pool, &store, &working_browser(), &unclear, id).await;
+        assert!(failed.is_err());
+        assert_eq!(package(&pool, id).await.status, Status::Checking);
+    }
+    run(&pool, &store, &working_browser(), &unclear, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Failed);
+    assert_eq!(unclear.judge.count(), 6);
+    assert!(!store.folders().contains(&"live".to_owned()));
+    // Which its uploader can have tried again
+    assert!(service::request_check(&pool, id).await.unwrap());
+
+    // One check at a time
+    assert!(matches!(
+        db::claim(&pool, id).await?,
+        db::Claim::Taken { .. }
+    ));
+    let busy = run(&pool, &store, &working_browser(), &unclear, id).await;
+    assert!(matches!(busy, Err(Error::Busy)));
+
+    // But not for ever: here every check dies without a word
+    for _ in 0..3 {
+        sqlx::query("update html_package set running_until = null")
+            .execute(&pool)
+            .await?;
+        let _ = run(&pool, &store, &working_browser(), &unclear, id).await;
+    }
+    assert_eq!(package(&pool, id).await.status, Status::Failed);
+    let refused = service::request_check(&pool, id).await;
+    assert!(matches!(refused, Err(Error::Conflict(_))));
+    Ok(())
+}
+
+/// A check that broke off after it put files in `live/`, followed by one that says no.
+#[sqlx::test]
+async fn nothing_stays_live_without_a_yes(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let id = upload(&pool, &store, MAZE).await;
+    store.put_text(format!("live/{}/index.html", id.0), "<p>half");
+    let no = reviewers(json!({ "approve": false }));
+    run(&pool, &store, &working_browser(), &no, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Rejected);
+    assert_eq!(store.folders(), ["checked", "uploads"]);
+
+    // A picture that nobody could look at
+    let id = upload(&pool, &store, MAZE).await;
+    let browser = FakeBrowser(Some(BrowserReport {
+        unseen: vec!["huge.png".to_owned()],
+        ..BrowserReport::default()
+    }));
+    run(&pool, &store, &browser, &approves(), id).await.unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("huge.png"));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn long_code_is_read_in_parts(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let code = format!("{0}navigator.sendBeacon();{0}", "draw();".repeat(35_000));
+    let files = [("index.html", "<p>hi"), ("a.js", code.as_str())];
+    let id = upload(&pool, &store, &files).await;
+    let models = approves();
+    run(&pool, &store, &working_browser(), &models, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    // Three or four parts and the pictures
+    assert!(models.reader.count() >= 4);
+    let asked = models.judge.last();
+    assert!(asked.contains("A maze") && !asked.contains(&"draw();".repeat(32)));
+    // Except around telling words
+    assert!(asked.contains("sendBeacon"));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn bad_lists_and_too_many_uploads_are_refused(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let request = |path: &str| HtmlPackageCreateRequest {
+        name: "x".to_owned(),
+        files: vec![HtmlPackageFile {
+            path: path.to_owned(),
+            size: 1,
+        }],
+    };
+    let bad = service::create(&pool, &store, user(), true, request("a.html")).await;
+    assert!(matches!(bad, Err(Error::BadRequest(message)) if message.contains("index.html")));
+    for _ in 0..30 {
+        let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+        assert!(made.is_ok());
+    }
+    let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+    assert!(matches!(made, Err(Error::TooManyRequests)));
+    let made = service::create(&pool, &store, user(), true, request("index.html")).await;
+    assert!(made.is_ok());
+
+    // One expensive upload counts too
+    sqlx::query("delete from html_package")
+        .execute(&pool)
+        .await?;
+    let made = service::create(&pool, &store, user(), false, request("index.html"))
+        .await
+        .unwrap();
+    db::add_cost(&pool, made.id, 5_000_000).await?;
+    let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+    assert!(matches!(made, Err(Error::TooManyRequests)));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn routes(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow::Result<()> {
+    let (app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let handle = app.handle();
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let url = |path: &str| format!("http://0.0.0.0:{port}/v1/{path}");
+
+    let id = upload(&pool, &MemoryStore::default(), MAZE).await;
+    let get = format!("html-package/{}", id.0);
+    let resp = client.get(url(&get)).send().await?;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    let resp = client.get(url(&get)).login().send().await?;
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body: Value = resp.json().await?;
+    assert_eq!(
+        body,
+        json!({ "id": id, "name": "Maze", "status": "checking", "reasons": [] })
+    );
+
+    // Without storage and keys
+    let new = json!({ "name": "x", "files": [] });
+    let resp = client
+        .post(url("html-package"))
+        .login()
+        .json(&new)
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::NOT_IMPLEMENTED);
+    let resp = client.post(url(&format!("{get}/run"))).send().await?;
+    assert_eq!(resp.status(), StatusCode::NOT_IMPLEMENTED);
+
+    let resp = client
+        .get(url("admin/html-package?status=checking"))
+        .login()
+        .send()
+        .await?
+        .error_for_status()?;
+    let body: Value = resp.json().await?;
+    assert_eq!(body["packages"][0]["name"], "Maze");
+    let resp = client.get(url("admin/html-package")).send().await?;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+    let prompt = url("admin/html-package-prompt");
+    let body: Value = client.get(&prompt).login().send().await?.json().await?;
+    assert_eq!(body["text"], body["defaultText"]);
+    let put = |text: &str| {
+        client
+            .put(&prompt)
+            .login()
+            .json(&json!({ "text": text }))
+            .send()
+    };
+    assert_eq!(put(" ").await?.status(), StatusCode::BAD_REQUEST);
+    let body: Value = put("Only cats.").await?.json().await?;
+    assert_eq!(body["text"], "Only cats.");
+    assert_eq!(body["versions"].as_array().unwrap().len(), 1);
+
+    handle.stop(true).await;
+    Ok(())
+}

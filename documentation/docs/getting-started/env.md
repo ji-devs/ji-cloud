@@ -72,7 +72,7 @@ The complete list of backend variables is `backend/ji_core/src/env/keys.rs`.
 
 | Variable | |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude API key for suggested words and crossword clues in the Word Puzzles editor, and for the AI Creator (Assess & Review JIGs: chat, reading sources, building the question bank). It also checks what "Generate with AI" makes in the image picker. Optional: without it, `POST /v1/word-puzzles/suggest-words` and `/suggest-clues` return 501 and the editor hides its suggestion controls. Tests use a fake model and never need it. |
+| `ANTHROPIC_API_KEY` | Claude API key for suggested words and crossword clues in the Word Puzzles editor, and for the AI Creator (Assess & Review JIGs: chat, reading sources, building the question bank). It also checks what "Generate with AI" makes in the image picker, and uploaded [Custom Activities](../architecture/how-it-runs/html-packages.md). Optional: without it, `POST /v1/word-puzzles/suggest-words` and `/suggest-clues` return 501 and the editor hides its suggestion controls. Tests use a fake model and never need it. |
 | `ANTHROPIC_MODEL` | The Claude model. Optional, defaults to `claude-sonnet-5-5`. It must be a current model that accepts `output_config.effort` (Sonnet 5.5, Haiku 5.5, Opus 5.5): requests send an effort and no `temperature`. The AI Creator builds with this model; its chat turns always use the faster `claude-haiku-5-5`. |
 | `AI_CREATOR_MOCK` | Set to `1` to run the AI Creator against a built-in fake model: no key, no cost, the same answers every time. For local development and the `/asset/edit/ai-creator/debug` page. Never set it on a deployed server. |
 

@@ -11,11 +11,11 @@ import type { AssetEditState } from "../../state";
 
 const MODULE_KINDS: readonly ModuleKind[] = [
   "Cover", "Flashcards", "Matching", "Memory", "CardQuiz", "Poster", "TappingBoard", "DragDrop", "Tracing", "Video",
-  "Embed", "FindAnswer", "WordPuzzles",
+  "Embed", "FindAnswer", "WordPuzzles", "HtmlPackage",
 ];
 
-/** The kinds not offered in a release build (RemoteTarget::tracing_enabled, word_puzzles_enabled: shared/rust/src/config.rs:55-76). */
-const NOT_RELEASED: readonly ModuleKind[] = ["Tracing", "WordPuzzles"];
+/** The kinds not offered in a release build (RemoteTarget::tracing_enabled, word_puzzles_enabled, html_packages_enabled: shared/rust/src/config.rs:55-76). */
+const NOT_RELEASED: readonly ModuleKind[] = ["Tracing", "WordPuzzles", "HtmlPackage"];
 
 /** The cards of the picker. */
 export function offeredKinds(target: RemoteTarget): readonly ModuleKind[] {

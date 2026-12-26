@@ -12,6 +12,7 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 | `backend-pages.yml` | the pages server, to Cloud Run | `task deploy:{release\|sandbox}-pages` |
 | `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `task deploy:{release\|sandbox}-fastly-purge` |
 | `backend-screenshot.yml` | the screenshot Cloud Functions | `task deploy:{release\|sandbox}-screenshot` |
+| `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only, after `setup.sh` has run) | `task deploy:{release\|sandbox}-html-packages` |
 | `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `task docs:build` and `cargo doc`, then `actions/deploy-pages` |
 
 The frontend, API and pages workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.

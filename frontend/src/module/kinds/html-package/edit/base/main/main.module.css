@@ -1,0 +1,76 @@
+.main {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 60rem;
+  overflow: auto;
+  background: var(--light-blue-1);
+}
+
+.card {
+  box-sizing: border-box;
+  width: 1040rem;
+  max-width: 100%;
+  padding: 64rem 80rem;
+  border-radius: 32rem;
+  background: var(--white);
+  color: var(--dark-gray-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28rem;
+  text-align: center;
+}
+
+.picture {
+  height: 220rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 48rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--dark-blue-8);
+}
+
+.text,
+.name,
+.before {
+  margin: 0;
+  font-size: 28rem;
+  line-height: 1.5;
+}
+
+.name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+}
+
+.bar {
+  width: 100%;
+}
+
+.reasons {
+  align-self: stretch;
+  margin: 0;
+  padding-block: 28rem;
+  padding-inline: 64rem 32rem;
+  border-radius: 24rem;
+  background: var(--light-red-alert);
+  font-size: 28rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.reasons li + li {
+  margin-top: 12rem;
+}
+
+.before {
+  color: var(--dark-gray-5);
+}

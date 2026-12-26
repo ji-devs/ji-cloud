@@ -21,7 +21,7 @@ export interface ImgUiProps {
   path?: string | undefined;
   hoverPath?: string | null | undefined;
   draggable?: boolean | undefined;
-  /** Shown instead when `path` fails to load (e.g. an image not yet on the CDN). */
+  /** Shown instead when `path` fails to load (e.g. an image not yet on the CDN): a path too, or a data: URL. */
   fallbackPath?: string | null | undefined;
   onImageLoad?: ((detail: ImageLoadDetail) => void) | undefined;
   onImageError?: (() => void) | undefined;
@@ -40,7 +40,8 @@ export function ImgUi(props: ImgUiProps): JSX.Element {
     const hoverPath = props.hoverPath ?? null;
     const wanted = hover.signal() && hoverPath !== null ? hoverPath : path();
     const fallback = props.fallbackPath ?? "";
-    return mediaUi(failed.signal() === path() && fallback !== "" ? fallback : wanted);
+    if (failed.signal() !== path() || fallback === "") return mediaUi(wanted);
+    return fallback.startsWith("data:") ? fallback : mediaUi(fallback);
   });
   const isSameOrigin = routedMemo(() => sameOrigin(src()));
 

@@ -14,6 +14,7 @@ vi.mock("./categories/categories", () => ({ CategoriesPage: () => <b>categories<
 vi.mock("./course-curation/course-curation", () => ({ CourseCurationPage: () => <b>courses</b> }));
 vi.mock("./export/export", () => ({ ExportPage: () => <b>export</b> }));
 vi.mock("./featured-assets/featured-assets", () => ({ FeaturedAssetsPage: (props: { kind: string }) => <b>{`featured ${props.kind}`}</b> }));
+vi.mock("./custom-activities/custom-activities", () => ({ CustomActivitiesPage: () => <b>Custom Activities</b> }));
 vi.mock("./image-generation/image-generation", () => ({ ImageGenerationPage: () => <b>AI images</b> }));
 vi.mock("./image-table/image-table", () => ({ ImageTablePage: () => <b>images</b> }));
 vi.mock("./images/add/add", () => ({ ImageAddPage: () => <b>add image</b> }));
@@ -80,6 +81,7 @@ it("shows the page of each URL to an admin", async () => {
     "/admin/export": "export",
     "/admin/search-settings": "settings",
     "/admin/image-generation": "AI images",
+    "/admin/custom-activities": "Custom Activities",
   };
   const shown = Object.keys(urls).map((url) => {
     go(url);
@@ -149,7 +151,7 @@ it("goes to a page by its item; the folded sidebar stays folded on the next page
   go("/admin/locale");
   expect([items().length, page()]).toEqual([0, "locale"]);
   fold();
-  expect(items()).toHaveLength(17);
+  expect(items()).toHaveLength(18);
   const schools = items().find((item) => item.textContent.trim() === "Schools");
   if (schools === undefined) throw new Error("no Schools");
   click(schools);

@@ -29,6 +29,11 @@ card pairs, card styles, shared edit and play screens
 **cover, poster, tapping-board, drag-drop, find-answer, tracing, word-puzzles, video, embed, resource-cover** (+ legacy, play only)  
 backgrounds, stickers and traces, from `module/systems`
 
+### On its own
+
+**html-package** ([Custom Activity](../how-it-runs/html-packages.md))  
+plays a folder of web files; its own screens on the shared editor and player shells
+
 ## Player side
 
 **`module/shell/play`**  

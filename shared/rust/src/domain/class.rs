@@ -35,7 +35,7 @@ pub const MAX_CLASS_STUDENTS: usize = 200;
 /// How many student characters (monsters) there are
 pub const STUDENT_CHARACTERS: i16 = 5;
 
-/// Every module a student could ever be offered. Video and Embed are never on the list.
+/// Every module a student could ever be offered. Video, Embed and Custom Activity are not on the list.
 pub const STUDENT_MODULES: [ModuleKind; 10] = [
     ModuleKind::Flashcards,
     ModuleKind::Matching,
