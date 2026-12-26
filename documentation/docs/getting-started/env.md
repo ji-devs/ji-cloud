@@ -60,7 +60,7 @@ The servers need secrets such as the database password, `TOKEN_SECRET`, and keys
 
 **Optional:** everything else. If one is missing, the server logs a warning and turns that feature off (search, email, payments, ...).
 
-The complete list of backend variables is `backend/ji_core/src/env/keys.rs`.
+The complete list of backend variables is `backend/ji_core/src/env/keys.rs`. When you add one that the live site needs too, add its name to [Production readiness](../operations/production-readiness.md#secrets).
 
 ### ClassMate
 

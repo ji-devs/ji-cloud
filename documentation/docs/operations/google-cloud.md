@@ -3,6 +3,8 @@
 Everything except the CDN runs in two Google Cloud projects: **`ji-cloud`** (release) and **`ji-cloud-developer-sandbox`** (sandbox).
 { .lead }
 
+What production still needs is in [Production readiness](production-readiness.md).
+
 Most things exist once per environment: Cloud Run services get a `-sandbox` suffix, Cloud Functions a `Release`/`Sandbox` suffix, and buckets a `ji-cloud-sandbox-` prefix. The media and legacy buckets exist only once, shared by both; the media bucket and `purgeMedia` are in the release project.
 
 ## What runs where

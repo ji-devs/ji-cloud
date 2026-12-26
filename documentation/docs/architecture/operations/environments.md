@@ -7,6 +7,8 @@ hide:
 
 The same code builds for three targets. The frontend picks one at compile time (`TARGET=local`, `sandbox` or `release`); the backend takes it as a command-line argument and loads secrets from `.env` or GCP Secret Manager. When you develop locally, the `LOCAL_*` variables in `.env` decide which services your build actually calls, usually sandbox's.
 
+What sandbox has and release still needs is in [Production readiness](../../operations/production-readiness.md).
+
 Related: [Build and deploy](build-and-deploy.md) · [Auth](../how-it-runs/auth.md) · [Signed iframe](../how-it-runs/signed-iframe.md)
 
 |  | Local | Sandbox | Release (prod) |

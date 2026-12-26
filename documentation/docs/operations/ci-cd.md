@@ -19,6 +19,8 @@ The frontend, API and pages workflows deploy one run at a time per branch, so an
 
 `frontend.yml` only builds and uploads. The checks have to pass on the pull request.
 
+Before merging `sandbox` into `master`, work through [Production readiness](production-readiness.md).
+
 ## During a deploy
 
 The workflows of one merge start together and finish in any order, and `frontend.yml` uploads every app in a job of its own. So for some minutes new and old parts meet: a new page with an old API, or a new JIG player with an old module player. Each has to work with the other's old version.

@@ -42,6 +42,7 @@ nav = [
   { "Operations" = [
     { "Hosting and deployment" = "operations/index.md" },
     { "CI/CD" = "operations/ci-cd.md" },
+    { "Production readiness" = "operations/production-readiness.md" },
     { "Google Cloud" = "operations/google-cloud.md" },
     { "Fastly" = "operations/fastly.md" },
     { "Media" = "operations/media.md" },

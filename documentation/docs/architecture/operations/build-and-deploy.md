@@ -7,6 +7,8 @@ hide:
 
 Nothing deploys from a laptop in normal work. A push to the sandbox or master branch starts GitHub Actions workflows chosen by which paths changed, and each one builds and ships its own piece to the matching Google Cloud project (the docs go to GitHub Pages).
 
+What the live site needs before the next release is in [Production readiness](../../operations/production-readiness.md).
+
 Related: [Local, sandbox and release](environments.md) · [Background jobs](background-jobs.md) · [Risk map](risk-map.md)
 
 [![Build and deploy](../../assets/diagrams/build-and-deploy-flow.drawio.svg)](../../assets/diagrams/build-and-deploy-flow.drawio.svg)

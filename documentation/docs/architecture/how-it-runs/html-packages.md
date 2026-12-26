@@ -109,9 +109,11 @@ To test the functions: `npm test` in `backend/html-packages`. Locally, the playe
 
 ### Going live
 
+The checkboxes for these steps are in [Production readiness](../../operations/production-readiness.md#custom-activities).
+
 1. Try it in Safari, Firefox and on iPads. Only Chromium has been tested.
 2. Run `setup.sh release`.
-3. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, take the kind out of `NOT_RELEASED` in the frontend, and add `master` to the workflow.
+3. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of `NOT_RELEASED` in the frontend. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
 
 ## Later
 

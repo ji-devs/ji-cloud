@@ -73,6 +73,8 @@ Good starting points in `documentation/docs/architecture`:
   both. They deploy separately, so each must cope with the other's old version
   for a while.
 - **Secrets** live in `.env`. Never commit it or print its values.
+- **Anything new that production needs** (a secret, a Google Cloud resource, a
+  switch) goes on the list in `documentation/docs/operations/production-readiness.md`.
 
 ## Who does what
 

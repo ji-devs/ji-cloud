@@ -58,7 +58,7 @@ A module kind is a body type in Rust, and an editor and a player bundle. `<kind>
 
     Most kinds build on `frontend/src/module/groups/cards` or `groups/design`. See [Module framework](../architecture/code/module-framework.md).
 9. `frontend/src/entries/module/<kind>/edit/index.tsx` and `play/index.tsx`.
-10. `frontend/src/pages/asset/edit/edit/jig/module-selection/state.ts`: `MODULE_KINDS` puts it in the module picker. `NOT_RELEASED` keeps it off the live site until it is ready.
+10. `frontend/src/pages/asset/edit/edit/jig/module-selection/state.ts`: `MODULE_KINDS` puts it in the module picker. `NOT_RELEASED` keeps it off the live site until it is ready; add it to [Production readiness](../operations/production-readiness.md#switched-off-on-the-live-site) too.
 11. If students get scores for it: `frontend/src/lib/jig-codes.ts`, `frontend/src/pages/asset/play/jig/session.ts` and `frontend/src/pages/classroom/code-sessions/results.ts`. If students can make it: [Modules that students make](../architecture/code/module-development.md#modules-that-students-make).
 
 **Tests and CI**
