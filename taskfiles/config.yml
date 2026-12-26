@@ -21,6 +21,7 @@ vars:
   PAGES_DIR: backend/pages
   FASTLY_PURGE_DIR: backend/fastly-purge
   SCREENSHOT_DIR: backend/screenshot
+  HTML_PACKAGES_DIR: backend/html-packages
   DB_LOCAL_DIR: build-utils/db_local
   TASK_CHECKS_DIR: build-utils/task-checks
   FRONTEND_DIR: frontend

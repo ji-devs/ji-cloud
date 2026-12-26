@@ -1,0 +1,65 @@
+name: Custom Activities - Backend
+
+# Only for sandbox, until setup.sh has run for the live site (`html_packages_enabled` in
+# shared/rust/src/config.rs).
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - sandbox
+    paths:
+      - 'backend/html-packages/**'
+
+# One deploy at a time per branch: two at once would refuse each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-22.04
+    outputs:
+      branch: "${{ steps.branch.outputs.value }}"
+    steps:
+      - name: Get branch from ref
+        id: branch
+        run: echo "value=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
+      - name: Ensure valid branch
+        if: false == contains(fromJson('["sandbox"]'), steps.branch.outputs.value)
+        run: |
+          echo "::error::${{ steps.branch.outputs.value }} cannot be deployed"
+          exit 1
+
+  bundle:
+    needs: [prepare]
+    name: "[${{ needs.prepare.outputs.branch }}] Bundle"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: "Set environment"
+        run: |
+          {
+            echo "ENVIRONMENT=sandbox"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
+
+      - name: install google cloud sdk
+        uses: google-github-actions/setup-gcloud@v2
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build and deploy
+        run: task deploy:${{ env.ENVIRONMENT }}-html-packages
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}

@@ -1,7 +1,7 @@
 # Remote deploys (namespace `deploy`). Run from the repo root by CI, or by hand
 # with the Google Cloud SDK and Docker buildx installed and logged in.
 #
-# The eight public tasks refuse to run unless JI_DEPLOY_TARGET names their own
+# The public tasks refuse to run unless JI_DEPLOY_TARGET names their own
 # environment (release or sandbox), so a typo or a stray `task` call cannot
 # deploy. The steps they run are internal tasks and cannot be called directly.
 # All literals (projects, region, registry, names, buckets) live in config.yml.
@@ -238,3 +238,19 @@ tasks:
     env: *docker_env
     cmds:
       - gcloud functions deploy {{.FN_SCREENSHOT_QUEUE_SANDBOX}} --trigger-http --project={{.GCP_PROJECT_SANDBOX}} --region={{.GCP_REGION}} --source {{.SCREENSHOT_DIR}} --allow-unauthenticated --runtime={{.FUNCTIONS_RUNTIME}}
+
+  # ---- Custom Activities (HTTP Cloud Functions) ----
+
+  release-html-packages:
+    desc: 'REMOTE: deploy the Cloud Functions of Custom Activities (release). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - bash {{.HTML_PACKAGES_DIR}}/deploy.sh release
+
+  sandbox-html-packages:
+    desc: 'REMOTE: deploy the Cloud Functions of Custom Activities (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - bash {{.HTML_PACKAGES_DIR}}/deploy.sh sandbox
