@@ -78,6 +78,18 @@ it("moves an item with the primary pointer only, which lies over the others mean
   expect([sticker(0).dataset["at"], sticker(0).dataset["raised"]]).toEqual(["0 0", "false"]);
 });
 
+it("judges an item where the pointer is lifted, also beyond its last move", async () => {
+  open();
+  measure(sticker(0));
+  measure(sticker(2));
+  vi.mocked(getHitIndex).mockReturnValue(0);
+  pointer("pointerdown", 0, 0, sticker(0));
+  pointer("pointerup", 200, 0);
+  expect(sticker(0).dataset["at"]).toBe("0.2 0");
+  await settle();
+  expect(sticker(0).style.cursor).toBe("initial");
+});
+
 it("no longer looks like a button when it is placed", async () => {
   open();
   measure(sticker(0));

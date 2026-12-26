@@ -2,6 +2,7 @@
 // (components/src/share_asset/dom.rs:158-339, elements/src/core/share-jig/main.ts). Consumers: share-asset.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { event as analyticsEvent } from "../../lib/analytics";
 import { writeText } from "../../lib/clipboard";
 import { onCapture } from "../../lib/listen";
 import { createMutable, type Mutable } from "../../lib/mutable";
@@ -92,41 +93,45 @@ function Options(props: { state: ShareState }): JSX.Element {
   const playlistLinkCopied = createMutable(false);
   const disabled = () => props.state.isUrlLoading.signal() || props.state.shareUrl.signal() === "";
   const copiedLabel = () => `${"playlist" in props.state.asset ? "Playlist" : assetTypeName(props.state)} link copied`;
-  const ifCanShare = (action: () => void) => () => {
-    if (props.state.canShare()) action();
+  const ifCanShare = (option: string, action: () => void) => () => {
+    if (!props.state.canShare()) return;
+    countShare(option);
+    action();
   };
+  const countShare = (option: string): void => analyticsEvent("Share Option Click", { "Share Option": option, "Asset Type": assetTypeName(props.state) });
   const copy = (url: string, copied: Mutable<boolean>) => {
     writeText(url);
     setCopied(copied);
   };
   const shareNatively = () => {
     const { activePopup, shareUrl } = props.state;
+    countShare("Social");
     activePopup.set(undefined);
     void navigator.share({ url: shareUrl.get(), text: STR_AMAZING_JIG, title: STR_AMAZING_JIG });
   };
   return (
     <div class={styles["options"]}>
       <Show when={"playlist" in props.state.asset}>
-        <ShareOption kind="students" disabled={disabled()} onClick={ifCanShare(() => copy(props.state.studentShareUrl.get(), playlistLinkCopied))}>
+        <ShareOption kind="students" disabled={disabled()} onClick={ifCanShare("Students", () => copy(props.state.studentShareUrl.get(), playlistLinkCopied))}>
           <CopyFeedback copied={{ value: playlistLinkCopied.signal() }} label={(copied) => (copied ? copiedLabel() : STR_SHARE_STUDENTS)} />
         </ShareOption>
       </Show>
       <Show when={"jig" in props.state.asset}>
-        <ShareOption kind="code" disabled={disabled()} onClick={ifCanShare(() => props.state.activePopup.set("code"))}>
+        <ShareOption kind="code" disabled={disabled()} onClick={ifCanShare("Code", () => props.state.activePopup.set("code"))}>
           {STR_CODE_LABEL}
         </ShareOption>
       </Show>
       <ShareOption
         kind="google-classroom"
         disabled={disabled()}
-        onClick={ifCanShare(() => shareTo("https://classroom.google.com/share?url=", props.state.studentShareUrl.get()))}
+        onClick={ifCanShare("Google Classroom", () => shareTo("https://classroom.google.com/share?url=", props.state.studentShareUrl.get()))}
       >
         {STR_CLASSROOM}
       </ShareOption>
       <ShareOption
         kind="ms-teams"
         disabled={disabled()}
-        onClick={ifCanShare(() => shareTo("https://teams.microsoft.com/share?href=", props.state.studentShareUrl.get()))}
+        onClick={ifCanShare("Microsoft Teams", () => shareTo("https://teams.microsoft.com/share?href=", props.state.studentShareUrl.get()))}
       >
         {STR_MS_TEAMS}
       </ShareOption>
@@ -135,13 +140,15 @@ function Options(props: { state: ShareState }): JSX.Element {
         kind="copy"
         disabled={disabled()}
         onClick={() => {
-          if (props.state.canPlay()) copy(props.state.shareUrl.get(), props.state.linkCopied);
+          if (!props.state.canPlay()) return;
+          countShare("Copy Link");
+          copy(props.state.shareUrl.get(), props.state.linkCopied);
         }}
       >
         <CopyFeedback copied={{ value: props.state.linkCopied.signal() }} label={(copied) => (copied ? copiedLabel() : `Copy ${assetTypeName(props.state)} link`)} />
       </ShareOption>
       <Show when={!("resource" in props.state.asset)}>
-        <ShareOption kind="embed" disabled={disabled()} onClick={ifCanShare(() => props.state.activePopup.set("embed"))}>
+        <ShareOption kind="embed" disabled={disabled()} onClick={ifCanShare("Embed", () => props.state.activePopup.set("embed"))}>
           {`${STR_EMBED_LABEL}${assetTypeName(props.state)}`}
         </ShareOption>
       </Show>

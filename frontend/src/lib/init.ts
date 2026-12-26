@@ -8,6 +8,7 @@
 import mixpanel from "mixpanel-browser";
 import { init as initAnalytics, setAnalyticsProvider } from "./analytics";
 import { getJigPass, takeJigPass } from "./jig-pass";
+import { supportOlderBrowsers } from "./older-browsers";
 import { init as initUser } from "./user";
 
 /**
@@ -28,6 +29,7 @@ export function isStudentsPage(): boolean {
 }
 
 export async function init(): Promise<void> {
+  supportOlderBrowsers();
   switchAutoDirectionOn();
   takeJigPass();
   if (!isStudentsPage()) {

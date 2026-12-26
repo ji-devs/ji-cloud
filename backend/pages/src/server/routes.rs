@@ -57,7 +57,6 @@ pub fn configure(config: &mut ServiceConfig) {
             "/module/{kind}/{page_kind}/{path:.*}",
             web::get().to(spa::module_template),
         )
-        .route("/dev/{path:.*}", web::get().to(spa::dev_template))
         .route("/", web::get().to(spa::home_template))
         .route("/home", web::get().to(spa::home_template))
         .route("/home/{path:.*}", web::get().to(spa::home_template))

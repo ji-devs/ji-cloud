@@ -5,6 +5,7 @@ import { Show } from "solid-js";
 import type { LiteModule } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
 import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab/menu-kebab";
+import { EditSidebarModuleMenu } from "../spot/edit-sidebar-module-menu";
 import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
 import { pushRoute, setRoutePlaylist } from "../../actions";
 import { moveIndex } from "../spot/actions";
@@ -37,9 +38,7 @@ export function PlaylistMenu(props: PlaylistMenuProps): JSX.Element {
   const cover = item !== null && "cover" in item ? item.cover : undefined;
   return (
     <MenuKebab handle={(api) => { kebab = api; }} host={{ "data-slot": "menu", onClick: (event) => event.stopPropagation() }}>
-      {/* Legacy behavior: a plain inline element is around the lines, without the width, the spacing and the "Advanced"
-          section of a JIG's menu (entry/asset/edit/src/edit/sidebar/playlist/menu/dom.rs:20, PB-AUD-002). */}
-      <span>
+      <EditSidebarModuleMenu hideAdvancedSection lines={
         <Show
           when={cover}
           keyed
@@ -57,7 +56,7 @@ export function PlaylistMenu(props: PlaylistMenuProps): JSX.Element {
         >
           {(module) => <MenuLine icon="edit" host={{ ref: onCapture("click", () => editCover(module)) }} />}
         </Show>
-      </span>
+      } />
     </MenuKebab>
   );
 }
