@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { coverBody, findAnswerBody, wordPuzzlesBody, type QuestionBankResponse } from "../../../contract/index";
+import { cellsOf as excelCellsOf } from "../../../lib/excel-file/testing";
 import { byText, click, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { CODE, FAILED, JIG_ID, makeCode, makeJig, makeModuleResponse, makeSession, moduleId, settle, stableId, textOf, type FakeClient } from "../testing";
 import { CodeSessions } from "./code-sessions";
@@ -148,19 +149,20 @@ it("copies the code and the student's link of this environment", async () => {
   expect(mock.write.mock.calls).toEqual([["000123", "Code copied"], [expect.stringMatching(/^http:\/\/localhost:\d+\/kids\/000123$/), "Link copied"]]);
 });
 
-it("saves the sessions as a CSV file", async () => {
+it("saves the sessions as an Excel file", async () => {
   await open();
-  click(byText("Export CSV"));
-  expect(mock.download).toHaveBeenCalledWith("Class-A_000123_My-JIG.csv", "blob:1");
-  expect(blobs[0]?.type).toBe("text/csv");
-  expect(await blobs[0]?.text()).toMatch(/^Student Name,.*\nDana,/);
+  click(byText("Export to Excel"));
+  expect(mock.download).toHaveBeenCalledWith("Class-A_000123_My-JIG.xlsx", "blob:1");
+  const file = blobs[0];
+  if (file === undefined) throw new Error("no file");
+  expect((await excelCellsOf(file)).map(([name]) => name)).toEqual(["Student Name", "Dana"]);
 });
 
 it("opens the preview and the QR code, and has the QR code and the export off until everything has loaded", async () => {
   fake.answers["jig.codes.GetJigCode"] = () => new Promise(() => undefined);
   await open();
   const isOff = (label: string): string | undefined => byText(label).closest<HTMLElement>("[data-disabled]")?.dataset["disabled"];
-  expect([isOff("Show QR code"), isOff("Export CSV")]).toEqual(["", ""]);
+  expect([isOff("Show QR code"), isOff("Export to Excel")]).toEqual(["", ""]);
   click(byText("Show QR code"));
   expect(document.querySelector("dialog")).toBeNull();
   unmountAll();

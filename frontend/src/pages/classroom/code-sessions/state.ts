@@ -1,4 +1,4 @@
-// The sessions of one student code: what is loaded, the CSV file and the QR code
+// The sessions of one student code: what is loaded, the Excel file and the QR code
 // (frontend/apps/crates/entry/classroom/src/codes/jig_code_sessions/{state,actions}.rs).
 //
 // Consumers: code-sessions, sessions-table. Cases: code-sessions.test.tsx.
@@ -20,7 +20,7 @@ import { createMutable, type Mutable } from "../../../lib/mutable";
 import { jigCodeToString } from "../../../lib/routes";
 import { qrFileName } from "../../../ui/qr-dialog/qr-dialog";
 import { toastOnErr } from "../../../ui/toasts/toasts";
-import { sessionsCsv } from "./csv";
+import { sessionsFile } from "./results-file";
 
 export interface JigWithModules {
   readonly jig: JigResponse;
@@ -126,6 +126,6 @@ export function exportSessions(state: CodeSessionsState): void {
   const code = state.codeResponse.get();
   const sessions = state.sessions.get();
   if (jig === null || code === null || sessions === null) return;
-  const url = URL.createObjectURL(new Blob([sessionsCsv(jig.jig, sessions)], { type: "text/csv" }));
-  downloadUrl(qrFileName(jigCodeToString(state.code), jig.jig.jigData.displayName, code.name, "csv"), url);
+  const url = URL.createObjectURL(sessionsFile(jig.jig, sessions));
+  downloadUrl(qrFileName(jigCodeToString(state.code), jig.jig.jigData.displayName, code.name, "xlsx"), url);
 }

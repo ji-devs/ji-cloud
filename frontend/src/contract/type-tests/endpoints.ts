@@ -53,4 +53,4 @@ export const queryReq: "query" = endpoints["image.user.Create"].reqIn;
 export const browseQuery: Endpoints["jig.Browse"]["req"] = queryFixtures["jig.Browse"].value;
 export const verifyResetBody: { status: number; bodyType: string; source: string } =
   endpoints["user.VerifyResetEmail"].flags.successBodyDiffers;
-export const csvDelimiter: "\t" = endpoints["admin.AdminUserExport"].flags.textCsv.delimiter;
+export const excelFile: { source: string } = endpoints["admin.AdminUserExport"].flags.excelFile;

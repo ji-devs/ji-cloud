@@ -1,5 +1,5 @@
 use actix_web::{
-    http::header::ContentType,
+    http::header::ContentDisposition,
     web::{Data, Json, Path, Query, ServiceConfig},
     HttpResponse,
 };
@@ -13,6 +13,7 @@ use rand::{
     distributions::{Alphanumeric, DistString},
     thread_rng,
 };
+use rust_xlsxwriter::{Format, Workbook};
 use sendgrid::v3::Email;
 use serde::{Deserialize, Serialize};
 use shared::api::endpoints::admin::{
@@ -106,7 +107,7 @@ async fn export_user_data(
     )
     .await?;
 
-    create_csv_response(data)
+    create_excel_response("users", data)
 }
 
 async fn export_jig_data(
@@ -115,7 +116,7 @@ async fn export_jig_data(
 ) -> actix_web::Result<HttpResponse, error::Server> {
     let data = db::jig::jigs_export(&db).await?;
 
-    create_csv_response(data)
+    create_excel_response("jigs", data)
 }
 
 async fn export_playlist_data(
@@ -124,63 +125,70 @@ async fn export_playlist_data(
 ) -> actix_web::Result<HttpResponse, error::Server> {
     let data = db::playlist::playlists_export(&db).await?;
 
-    create_csv_response(data)
+    create_excel_response("playlists", data)
 }
 
-fn create_csv_response(
+/// An Excel file rather than CSV: there a cell says itself that it is text, so a spreadsheet never calculates what
+/// people wrote in their names and descriptions.
+fn create_excel_response(
+    name: &str,
     data: Vec<impl Serialize>,
 ) -> actix_web::Result<HttpResponse, error::Server> {
     Ok(HttpResponse::Ok()
-        .content_type(ContentType(mime::TEXT_CSV_UTF_8))
-        .body(to_csv(&data)?))
+        .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        .insert_header(ContentDisposition::attachment(format!("{}.xlsx", name)))
+        .body(to_excel(&data)?))
 }
 
-/// The records separated by tabs, with the names of their fields first. No cell is a formula to a spreadsheet.
-fn to_csv(data: &[impl Serialize]) -> anyhow::Result<String> {
-    let mut writer = csv::WriterBuilder::new()
-        .delimiter(b'\t')
-        .from_writer(vec![]);
-    for record in data {
-        writer.serialize(record)?;
-    }
-    let raw = writer.into_inner()?;
+/// The most that Excel takes in one cell, in UTF-16 units.
+const MAX_CELL_LENGTH: usize = 32_767;
 
-    let mut reader = csv::ReaderBuilder::new()
-        .delimiter(b'\t')
-        .has_headers(false)
-        .from_reader(raw.as_slice());
-    let mut writer = csv::WriterBuilder::new()
-        .delimiter(b'\t')
-        .from_writer(vec![]);
-    for record in reader.records() {
-        writer.write_record(record?.iter().map(without_formulas))?;
-    }
-
-    Ok(String::from_utf8(writer.into_inner()?)?)
-}
-
-/// People write their names and descriptions themselves, and a spreadsheet calculates a cell that starts with one of
-/// these signs. An apostrophe in front keeps it text. A spreadsheet may also split the file at commas or semicolons,
-/// so the same goes for what follows one of those or a line break.
-fn without_formulas(cell: &str) -> String {
-    let mut text = String::with_capacity(cell.len());
-    let mut is_start = true;
-    for c in cell.chars() {
-        match c {
-            ',' | ';' | '\t' | '\r' | '\n' => is_start = true,
-            '=' | '+' | '-' | '@' | '＝' | '＋' | '－' | '＠' if is_start => {
-                text.push('\'');
-                is_start = false;
-            }
-            // Invisible, or left out by a spreadsheet.
-            '"' | '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' => {}
-            '\u{2060}'..='\u{206f}' | '\u{feff}' => {}
-            c if c.is_whitespace() || c.is_control() => {}
-            _ => is_start = false,
+/// What fits into one cell. One text that is too long would fail the whole export.
+fn cell_text(text: &str) -> &str {
+    let mut length = 0;
+    for (at, c) in text.char_indices() {
+        length += c.len_utf16();
+        if length > MAX_CELL_LENGTH {
+            return &text[..at];
         }
-        text.push(c);
     }
     text
+}
+
+/// One row for each record, below the names of its fields.
+fn to_excel(data: &[impl Serialize]) -> anyhow::Result<Vec<u8>> {
+    let mut workbook = Workbook::new();
+    let bold = Format::new().set_bold();
+    let sheet = workbook.add_worksheet().set_freeze_panes(1, 0)?;
+
+    for (row, record) in (1..).zip(data) {
+        let serde_json::Value::Object(fields) = serde_json::to_value(record)? else {
+            return Err(anyhow!("a record of an export must have named fields"));
+        };
+        // In the order of the struct, by the feature "preserve_order" of serde_json.
+        for (column, (name, value)) in (0..).zip(&fields) {
+            if row == 1 {
+                sheet.write_string_with_format(0, column, name, &bold)?;
+            }
+            match value {
+                serde_json::Value::Null => {}
+                serde_json::Value::Bool(value) => {
+                    sheet.write_boolean(row, column, *value)?;
+                }
+                serde_json::Value::Number(value) => {
+                    sheet.write_number(row, column, value.as_f64().unwrap_or_default())?;
+                }
+                serde_json::Value::String(text) => {
+                    sheet.write_string(row, column, cell_text(text))?;
+                }
+                value => {
+                    sheet.write_string(row, column, cell_text(&value.to_string()))?;
+                }
+            }
+        }
+    }
+
+    Ok(workbook.save_to_buffer()?)
 }
 
 async fn create_or_update_subscription_plans(
@@ -748,50 +756,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cells_are_no_formulas() {
-        for (typed, cell) in [
-            ("=1+1", "'=1+1"),
-            ("+1", "'+1"),
-            ("-1", "'-1"),
-            ("@SUM(1)", "'@SUM(1)"),
-            ("＝1", "'＝1"),
-            (" \u{200b}=1", " \u{200b}'=1"),
-            ("a,=1", "a,'=1"),
-            ("a; \"=1\"", "a; \"'=1\""),
-            ("a\n\n=1", "a\n\n'=1"),
-            // Everything else stays as it is.
-            ("", ""),
-            ("Anna-Lea", "Anna-Lea"),
-            ("someone+jigzi@example.com", "someone+jigzi@example.com"),
-            ("דנה", "דנה"),
-            ("2026-12-26T10:00:00Z", "2026-12-26T10:00:00Z"),
-        ] {
-            assert_eq!(without_formulas(typed), cell);
-        }
-    }
-
-    #[test]
-    fn csv_keeps_its_records() -> anyhow::Result<()> {
+    fn excel_takes_any_text() -> anyhow::Result<()> {
         #[derive(Serialize)]
         struct Record {
             name: String,
             city: Option<String>,
             plays: i64,
+            blocked: bool,
         }
-        let record = |name: &str, city: Option<&str>| Record {
-            name: name.to_owned(),
-            city: city.map(ToOwned::to_owned),
-            plays: 3,
-        };
+        let names = [
+            "=1+1".to_owned(),
+            "a,=1+1;=1+1".to_owned(),
+            "\t=1+1".to_owned(),
+            "-Dana".to_owned(),
+            "דנה \u{0}\u{1f}<b>&".to_owned(),
+            "x".repeat(MAX_CELL_LENGTH + 1),
+            "🎈".repeat(MAX_CELL_LENGTH),
+        ];
+        let records: Vec<Record> = names
+            .into_iter()
+            .map(|name| Record {
+                name,
+                city: None,
+                plays: 3,
+                blocked: false,
+            })
+            .collect();
 
-        assert_eq!(to_csv(&Vec::<Record>::new())?, "");
-        assert_eq!(
-            to_csv(&[
-                record("Dana \"D\"", None),
-                record("=1", Some("two\nlines\tand a tab")),
-            ])?,
-            "name\tcity\tplays\n\"Dana \"\"D\"\"\"\t\t3\n'=1\t\"two\nlines\tand a tab\"\t3\n"
-        );
+        assert!(to_excel(&records)?.starts_with(b"PK"));
+        assert!(to_excel(&Vec::<Record>::new())?.starts_with(b"PK"));
+
+        let fields = serde_json::to_value(&records[0])?;
+        let names: Vec<&String> = fields.as_object().unwrap().keys().collect();
+        assert_eq!(names, ["name", "city", "plays", "blocked"]);
         Ok(())
+    }
+
+    #[test]
+    fn cell_text_is_cut_between_letters() {
+        assert_eq!(cell_text("דנה"), "דנה");
+        assert_eq!(cell_text(&"x".repeat(40_000)).len(), MAX_CELL_LENGTH);
+        let balloons = "🎈".repeat(MAX_CELL_LENGTH);
+        assert_eq!(cell_text(&balloons).chars().count(), MAX_CELL_LENGTH / 2);
     }
 }

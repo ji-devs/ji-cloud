@@ -349,7 +349,7 @@ export type EndpointShape = {
     reqInQuery: FlagSource | null;
     emptySuccessBody: (FlagSource & { status: number }) | null;
     successBodyDiffers: (FlagSource & { status: number; bodyType: string }) | null;
-    textCsv: (FlagSource & { delimiter: "\t" }) | null;
+    excelFile: FlagSource | null;
   };
 };
 
@@ -363,7 +363,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SchoolId;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "account.DeleteSchoolAccount": {
     method: "DELETE";
@@ -374,7 +374,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "account.GetIndividualAccount": {
     method: "GET";
@@ -385,7 +385,7 @@ export type Endpoints = {
     reqIn: "none";
     res: IndividualAccountResponse;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "account.GetSchoolAccount": {
     method: "GET";
@@ -396,7 +396,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GetSchoolAccountResponse;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "account.UpdateSchoolAccount": {
     method: "PUT";
@@ -407,7 +407,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "additional_resource.Create": {
     method: "POST";
@@ -418,7 +418,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "additional_resource.Delete": {
     method: "DELETE";
@@ -429,7 +429,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "additional_resource.GetDraft": {
     method: "GET";
@@ -440,7 +440,7 @@ export type Endpoints = {
     reqIn: "query";
     res: AdditionalResource;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "additional_resource.GetLive": {
     method: "GET";
@@ -451,7 +451,7 @@ export type Endpoints = {
     reqIn: "query";
     res: AdditionalResource;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "additional_resource.Update": {
     method: "PATCH";
@@ -462,7 +462,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.AdminJigExport": {
     method: "GET";
@@ -473,7 +473,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:112,133,147" } };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:119,133" } };
   };
   "admin.AdminPlaylistExport": {
     method: "GET";
@@ -484,7 +484,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:121,133,147" } };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:128,133" } };
   };
   "admin.AdminSendPasswordReset": {
     method: "POST";
@@ -495,7 +495,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.AdminSwitchToBasicAuth": {
     method: "PUT";
@@ -506,7 +506,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.AdminUserExport": {
     method: "GET";
@@ -517,7 +517,7 @@ export type Endpoints = {
     reqIn: "query";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:95,133,147" } };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:110,133" } };
   };
   "admin.CreateSchoolName": {
     method: "POST";
@@ -528,7 +528,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SchoolNameId;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.CreateUpdateSubscriptionPlans": {
     method: "POST";
@@ -539,7 +539,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.DeleteUserAccount": {
     method: "DELETE";
@@ -550,7 +550,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.GetAdminSchoolAccount": {
     method: "GET";
@@ -561,7 +561,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GetAdminSchoolAccountResponse;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.GetImageGenerationSettings": {
     method: "GET";
@@ -572,7 +572,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageGenerationSettingsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.GetSchoolNames": {
     method: "GET";
@@ -583,7 +583,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Array<SchoolName>;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.GetSearchSettings": {
     method: "GET";
@@ -594,7 +594,7 @@ export type Endpoints = {
     reqIn: "none";
     res: SearchSettingsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.Impersonate": {
     method: "POST";
@@ -605,7 +605,7 @@ export type Endpoints = {
     reqIn: "none";
     res: NewSessionResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.ImportSchoolNames": {
     method: "POST";
@@ -616,7 +616,7 @@ export type Endpoints = {
     reqIn: "json";
     res: Array<string>;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.InviteUsers": {
     method: "POST";
@@ -627,7 +627,7 @@ export type Endpoints = {
     reqIn: "json";
     res: InviteSchoolUsersResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.RemoveUserFromSchool": {
     method: "POST";
@@ -638,7 +638,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.SearchSchools": {
     method: "GET";
@@ -649,7 +649,7 @@ export type Endpoints = {
     reqIn: "query";
     res: SearchSchoolsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.SetAccountTierOverride": {
     method: "PATCH";
@@ -660,7 +660,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.SetInternalSchoolName": {
     method: "PATCH";
@@ -671,7 +671,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.UpdateImageGenerationSettings": {
     method: "PATCH";
@@ -682,7 +682,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ImageGenerationSettingsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.UpdateSchoolName": {
     method: "PATCH";
@@ -693,7 +693,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: AccountError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.UpdateSearchSettings": {
     method: "PATCH";
@@ -704,7 +704,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SearchSettingsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "admin.VerifySchool": {
     method: "PATCH";
@@ -715,7 +715,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Advance": {
     method: "POST";
@@ -726,7 +726,7 @@ export type Endpoints = {
     reqIn: "none";
     res: BuildStatus;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Approve": {
     method: "POST";
@@ -737,7 +737,7 @@ export type Endpoints = {
     reqIn: "none";
     res: BuildStatus;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.AssessReviewTheme": {
     method: "PUT";
@@ -748,7 +748,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.AssessReviewUpdate": {
     method: "PATCH";
@@ -759,7 +759,7 @@ export type Endpoints = {
     reqIn: "json";
     res: AssessReviewSettings;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Build": {
     method: "POST";
@@ -770,7 +770,7 @@ export type Endpoints = {
     reqIn: "json";
     res: BuildResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.CancelBuild": {
     method: "DELETE";
@@ -781,7 +781,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Chat": {
     method: "POST";
@@ -792,7 +792,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ChatResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.GetBuildStatus": {
     method: "GET";
@@ -803,7 +803,7 @@ export type Endpoints = {
     reqIn: "none";
     res: BuildStatus;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.QuestionBankGetDraft": {
     method: "GET";
@@ -814,7 +814,7 @@ export type Endpoints = {
     reqIn: "none";
     res: QuestionBankResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.QuestionBankGetLive": {
     method: "GET";
@@ -825,7 +825,7 @@ export type Endpoints = {
     reqIn: "none";
     res: QuestionBankResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.QuestionBankUpdate": {
     method: "PUT";
@@ -836,7 +836,7 @@ export type Endpoints = {
     reqIn: "json";
     res: QuestionBank;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Regenerate": {
     method: "POST";
@@ -847,7 +847,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ProposedBank;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Shorten": {
     method: "POST";
@@ -858,7 +858,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ProposedBank;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.SourceFile": {
     method: "POST";
@@ -869,7 +869,7 @@ export type Endpoints = {
     reqIn: "none";
     res: SourceResponse;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/ai_creator.rs:130" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/ai_creator.rs:130" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.SourceLink": {
     method: "POST";
@@ -880,7 +880,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SourceResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Suggestions": {
     method: "GET";
@@ -891,7 +891,7 @@ export type Endpoints = {
     reqIn: "none";
     res: SuggestionsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "animation.Create": {
     method: "POST";
@@ -902,7 +902,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "animation.Delete": {
     method: "DELETE";
@@ -913,7 +913,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "animation.Get": {
     method: "GET";
@@ -924,7 +924,7 @@ export type Endpoints = {
     reqIn: "none";
     res: AnimationResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "animation.Upload": {
     method: "PUT";
@@ -935,7 +935,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/animation.rs:93" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/animation.rs:93" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "audio.user.Create": {
     method: "POST";
@@ -946,7 +946,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "audio.user.Delete": {
     method: "DELETE";
@@ -957,7 +957,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "audio.user.Get": {
     method: "GET";
@@ -968,7 +968,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserAudioResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "audio.user.List": {
     method: "GET";
@@ -979,7 +979,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserAudioListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "audio.user.Upload": {
     method: "PUT";
@@ -990,7 +990,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.AdminUpgradeSubscriptionPlan": {
     method: "POST";
@@ -1001,7 +1001,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.CreateCustomerPortalLink": {
     method: "GET";
@@ -1012,7 +1012,7 @@ export type Endpoints = {
     reqIn: "none";
     res: string;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.CreateSetupIntent": {
     method: "POST";
@@ -1023,7 +1023,7 @@ export type Endpoints = {
     reqIn: "json";
     res: string;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.CreateSubscription": {
     method: "POST";
@@ -1034,7 +1034,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateSubscriptionResponse | null;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.UpdateSubscriptionCancellation": {
     method: "PATCH";
@@ -1045,7 +1045,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.UpdateSubscriptionPaused": {
     method: "PATCH";
@@ -1056,7 +1056,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "billing.UpgradeSubscriptionPlan": {
     method: "POST";
@@ -1067,7 +1067,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: BillingError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "category.Create": {
     method: "POST";
@@ -1078,7 +1078,7 @@ export type Endpoints = {
     reqIn: "json";
     res: NewCategoryResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "category.Delete": {
     method: "DELETE";
@@ -1089,7 +1089,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "category.Get": {
     method: "GET";
@@ -1100,7 +1100,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CategoryResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "category.Update": {
     method: "PATCH";
@@ -1111,7 +1111,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Browse": {
     method: "GET";
@@ -1122,7 +1122,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CircleBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.BrowseMembers": {
     method: "GET";
@@ -1133,7 +1133,7 @@ export type Endpoints = {
     reqIn: "query";
     res: BrowseMembersResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Create": {
     method: "POST";
@@ -1144,7 +1144,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Delete": {
     method: "DELETE";
@@ -1155,7 +1155,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Get": {
     method: "GET";
@@ -1166,7 +1166,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Circle;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.JoinCircle": {
     method: "POST";
@@ -1177,7 +1177,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.LeaveCircle": {
     method: "DELETE";
@@ -1188,7 +1188,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.RemoveMember": {
     method: "DELETE";
@@ -1199,7 +1199,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Search": {
     method: "GET";
@@ -1210,7 +1210,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CircleSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "circle.Update": {
     method: "PATCH";
@@ -1221,7 +1221,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.AddFeedback": {
     method: "POST";
@@ -1232,7 +1232,7 @@ export type Endpoints = {
     reqIn: "json";
     res: StudentJigFeedback;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.AddStudents": {
     method: "POST";
@@ -1243,7 +1243,7 @@ export type Endpoints = {
     reqIn: "json";
     res: Class;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.ApproveCreation": {
     method: "POST";
@@ -1254,7 +1254,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Archive": {
     method: "PUT";
@@ -1265,7 +1265,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Create": {
     method: "POST";
@@ -1276,7 +1276,7 @@ export type Endpoints = {
     reqIn: "json";
     res: Class;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Delete": {
     method: "DELETE";
@@ -1287,7 +1287,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.DeleteCreation": {
     method: "DELETE";
@@ -1298,7 +1298,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.DeleteFeedback": {
     method: "DELETE";
@@ -1309,7 +1309,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.DeleteStudent": {
     method: "DELETE";
@@ -1320,7 +1320,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Get": {
     method: "GET";
@@ -1331,7 +1331,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Class;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Give": {
     method: "POST";
@@ -1342,7 +1342,7 @@ export type Endpoints = {
     reqIn: "json";
     res: GivenJig;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.List": {
     method: "GET";
@@ -1353,7 +1353,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ClassListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.ListCreations": {
     method: "GET";
@@ -1364,7 +1364,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ClassCreationListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.ListGiven": {
     method: "GET";
@@ -1375,7 +1375,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GivenJigListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.NewGivenCode": {
     method: "POST";
@@ -1386,7 +1386,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GivenJig;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.NewPassword": {
     method: "PUT";
@@ -1397,7 +1397,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Student;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.PlayCreation": {
     method: "POST";
@@ -1408,7 +1408,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentJigPlay;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.SetEarlyAccess": {
     method: "PUT";
@@ -1419,7 +1419,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.StopSharing": {
     method: "POST";
@@ -1430,7 +1430,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.TakeBack": {
     method: "DELETE";
@@ -1441,7 +1441,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.Update": {
     method: "PATCH";
@@ -1452,7 +1452,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.UpdateGiven": {
     method: "PATCH";
@@ -1463,7 +1463,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "class.UpdateStudent": {
     method: "PATCH";
@@ -1474,7 +1474,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Browse": {
     method: "GET";
@@ -1485,7 +1485,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CourseBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Clone": {
     method: "POST";
@@ -1496,7 +1496,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.CourseAdminDataUpdate": {
     method: "PATCH";
@@ -1507,7 +1507,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Create": {
     method: "POST";
@@ -1518,7 +1518,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Delete": {
     method: "DELETE";
@@ -1529,7 +1529,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.GetDraft": {
     method: "GET";
@@ -1540,7 +1540,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CourseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.GetLive": {
     method: "GET";
@@ -1551,7 +1551,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CourseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Play": {
     method: "PUT";
@@ -1562,7 +1562,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Publish": {
     method: "PUT";
@@ -1573,7 +1573,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.Search": {
     method: "GET";
@@ -1584,7 +1584,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CourseSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.ShareUrl": {
     method: "POST";
@@ -1595,7 +1595,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CourseShareUrlResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.UpdateDraftData": {
     method: "PATCH";
@@ -1606,7 +1606,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.unit.Create": {
     method: "POST";
@@ -1617,7 +1617,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.unit.Delete": {
     method: "DELETE";
@@ -1628,7 +1628,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.unit.GetDraft": {
     method: "GET";
@@ -1639,7 +1639,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CourseUnit;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.unit.GetLive": {
     method: "GET";
@@ -1650,7 +1650,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CourseUnit;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "course.unit.Update": {
     method: "PATCH";
@@ -1661,7 +1661,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Browse": {
     method: "GET";
@@ -1672,7 +1672,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ImageBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Create": {
     method: "POST";
@@ -1683,7 +1683,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Delete": {
     method: "DELETE";
@@ -1694,7 +1694,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Get": {
     method: "GET";
@@ -1705,7 +1705,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.PutImageUsage": {
     method: "PATCH";
@@ -1716,7 +1716,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Search": {
     method: "GET";
@@ -1727,7 +1727,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ImageSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.UpdateMetadata": {
     method: "PATCH";
@@ -1738,7 +1738,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.Upload": {
     method: "PUT";
@@ -1749,7 +1749,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/image.rs:71" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/image.rs:71" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.CancelRun": {
     method: "POST";
@@ -1760,7 +1760,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.CreateSession": {
     method: "POST";
@@ -1771,7 +1771,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageAiSession;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.DeleteSession": {
     method: "DELETE";
@@ -1782,7 +1782,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.DeleteVariation": {
     method: "DELETE";
@@ -1793,7 +1793,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.GetRun": {
     method: "GET";
@@ -1804,7 +1804,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageAiRunStatusResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.GetSession": {
     method: "GET";
@@ -1815,7 +1815,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageAiSession;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.ListSessions": {
     method: "GET";
@@ -1826,7 +1826,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ImageAiSessionListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.Save": {
     method: "POST";
@@ -1837,7 +1837,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.SendMessage": {
     method: "POST";
@@ -1848,7 +1848,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ImageAiMessageResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.ai_edit.SetCurrent": {
     method: "PATCH";
@@ -1859,7 +1859,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.generate.Generate": {
     method: "POST";
@@ -1870,7 +1870,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ImageGenerateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.generate.ListGenerated": {
     method: "GET";
@@ -1881,7 +1881,7 @@ export type Endpoints = {
     reqIn: "query";
     res: GeneratedImageListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.generate.Use": {
     method: "POST";
@@ -1892,7 +1892,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.recent.Delete": {
     method: "DELETE";
@@ -1903,7 +1903,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.recent.List": {
     method: "GET";
@@ -1914,7 +1914,7 @@ export type Endpoints = {
     reqIn: "query";
     res: UserRecentImageListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.recent.Put": {
     method: "PUT";
@@ -1925,7 +1925,7 @@ export type Endpoints = {
     reqIn: "json";
     res: UserRecentImageResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.tag.Create": {
     method: "POST";
@@ -1936,7 +1936,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ImageTagResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.tag.Delete": {
     method: "DELETE";
@@ -1947,7 +1947,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.tag.List": {
     method: "GET";
@@ -1958,7 +1958,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ImageTagListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.tag.Update": {
     method: "PATCH";
@@ -1969,7 +1969,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.Create": {
     method: "POST";
@@ -1980,7 +1980,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.Delete": {
     method: "DELETE";
@@ -1991,7 +1991,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.Get": {
     method: "GET";
@@ -2002,7 +2002,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserImageResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.List": {
     method: "GET";
@@ -2013,7 +2013,7 @@ export type Endpoints = {
     reqIn: "query";
     res: UserImageListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.Upload": {
     method: "PUT";
@@ -2024,7 +2024,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Browse": {
     method: "GET";
@@ -2035,7 +2035,7 @@ export type Endpoints = {
     reqIn: "query";
     res: JigBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Clone": {
     method: "POST";
@@ -2046,7 +2046,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Count": {
     method: "GET";
@@ -2057,7 +2057,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigCountResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Create": {
     method: "POST";
@@ -2068,7 +2068,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Delete": {
     method: "DELETE";
@@ -2079,7 +2079,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Featured": {
     method: "GET";
@@ -2090,7 +2090,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigFeaturedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.FeaturedUpdate": {
     method: "PUT";
@@ -2101,7 +2101,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.GetDraft": {
     method: "GET";
@@ -2112,7 +2112,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.GetJigPlaylists": {
     method: "GET";
@@ -2123,7 +2123,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GetJigPlaylistsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.GetLive": {
     method: "GET";
@@ -2134,7 +2134,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.JigAdminDataUpdate": {
     method: "PATCH";
@@ -2145,7 +2145,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.JigAdminTransfer": {
     method: "POST";
@@ -2156,7 +2156,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Like": {
     method: "PUT";
@@ -2167,7 +2167,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Liked": {
     method: "GET";
@@ -2178,7 +2178,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.ListLiked": {
     method: "GET";
@@ -2189,7 +2189,7 @@ export type Endpoints = {
     reqIn: "query";
     res: JigListLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.ListPlayed": {
     method: "GET";
@@ -2200,7 +2200,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ListPlayedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Play": {
     method: "PUT";
@@ -2211,7 +2211,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Publish": {
     method: "PUT";
@@ -2222,7 +2222,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.RemoveResource": {
     method: "DELETE";
@@ -2233,7 +2233,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Search": {
     method: "GET";
@@ -2244,7 +2244,7 @@ export type Endpoints = {
     reqIn: "query";
     res: JigSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.ShareUrl": {
     method: "POST";
@@ -2255,7 +2255,7 @@ export type Endpoints = {
     reqIn: "json";
     res: JigShareUrlResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Trending": {
     method: "GET";
@@ -2266,7 +2266,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigTrendingResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Unlike": {
     method: "DELETE";
@@ -2277,7 +2277,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.UpdateDraftData": {
     method: "PATCH";
@@ -2288,7 +2288,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.UserPlay": {
     method: "PUT";
@@ -2299,7 +2299,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.Create": {
     method: "POST";
@@ -2310,7 +2310,7 @@ export type Endpoints = {
     reqIn: "json";
     res: JigPlayerSessionCreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, excelFile: null };
   };
   "jig.codes.GetJigCode": {
     method: "GET";
@@ -2321,7 +2321,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigCodeResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.JigCodeList": {
     method: "GET";
@@ -2332,7 +2332,7 @@ export type Endpoints = {
     reqIn: "query";
     res: JigCodeListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.JigCodeSessions": {
     method: "GET";
@@ -2343,7 +2343,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigCodeSessionsListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.JigsWithCodes": {
     method: "GET";
@@ -2354,7 +2354,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigsWithCodesResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.Update": {
     method: "PATCH";
@@ -2365,7 +2365,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.instance.Complete": {
     method: "POST";
@@ -2376,7 +2376,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.instance.Create": {
     method: "POST";
@@ -2387,7 +2387,7 @@ export type Endpoints = {
     reqIn: "json";
     res: PlayerSessionInstanceResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.curation.CreateComment": {
     method: "POST";
@@ -2398,7 +2398,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.curation.GetComment": {
     method: "GET";
@@ -2409,7 +2409,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigCurationCommentResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.curation.GetCuration": {
     method: "GET";
@@ -2420,7 +2420,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigCurationData;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.curation.UpdateCuration": {
     method: "PATCH";
@@ -2431,7 +2431,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.report.Create": {
     method: "POST";
@@ -2442,7 +2442,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.report.Get": {
     method: "GET";
@@ -2453,7 +2453,7 @@ export type Endpoints = {
     reqIn: "none";
     res: JigReport;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.bundle.List": {
     method: "GET";
@@ -2464,7 +2464,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ListBundleResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.entry.Create": {
     method: "POST";
@@ -2475,7 +2475,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateEntryResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.entry.Delete": {
     method: "DELETE";
@@ -2486,7 +2486,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.entry.Get": {
     method: "GET";
@@ -2497,7 +2497,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GetEntryResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.entry.List": {
     method: "GET";
@@ -2508,7 +2508,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ListEntryResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.entry.Update": {
     method: "PATCH";
@@ -2519,7 +2519,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "locale.item_kind.List": {
     method: "GET";
@@ -2530,7 +2530,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ListItemKindResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "media.Create": {
     method: "POST";
@@ -2541,7 +2541,7 @@ export type Endpoints = {
     reqIn: "json";
     res: UrlCreatedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "media.DeleteId": {
     method: "DELETE";
@@ -2552,7 +2552,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "media.DeleteUrl": {
     method: "DELETE";
@@ -2563,7 +2563,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "media.GetId": {
     method: "GET";
@@ -2574,7 +2574,7 @@ export type Endpoints = {
     reqIn: "none";
     res: WebMediaMetadataResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "media.GetUrl": {
     method: "GET";
@@ -2585,7 +2585,7 @@ export type Endpoints = {
     reqIn: "none";
     res: WebMediaMetadataResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "meta.Get": {
     method: "GET";
@@ -2596,7 +2596,7 @@ export type Endpoints = {
     reqIn: "none";
     res: MetadataResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "module.Create": {
     method: "POST";
@@ -2607,7 +2607,7 @@ export type Endpoints = {
     reqIn: "json";
     res: LiteModule;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "module.Delete": {
     method: "DELETE";
@@ -2618,7 +2618,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "module.GetDraft": {
     method: "GET";
@@ -2629,7 +2629,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ModuleResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "module.GetLive": {
     method: "GET";
@@ -2640,7 +2640,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ModuleResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "module.Update": {
     method: "PATCH";
@@ -2651,7 +2651,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "pdf.user.Create": {
     method: "POST";
@@ -2662,7 +2662,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "pdf.user.Delete": {
     method: "DELETE";
@@ -2673,7 +2673,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "pdf.user.Get": {
     method: "GET";
@@ -2684,7 +2684,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserPdfResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "pdf.user.List": {
     method: "GET";
@@ -2695,7 +2695,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserPdfListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "pdf.user.Upload": {
     method: "PUT";
@@ -2706,7 +2706,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Browse": {
     method: "GET";
@@ -2717,7 +2717,7 @@ export type Endpoints = {
     reqIn: "query";
     res: PlaylistBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Clone": {
     method: "POST";
@@ -2728,7 +2728,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Create": {
     method: "POST";
@@ -2739,7 +2739,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Delete": {
     method: "DELETE";
@@ -2750,7 +2750,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Featured": {
     method: "GET";
@@ -2761,7 +2761,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PlaylistFeaturedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.FeaturedUpdate": {
     method: "PUT";
@@ -2772,7 +2772,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.GetDraft": {
     method: "GET";
@@ -2783,7 +2783,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PlaylistResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.GetLive": {
     method: "GET";
@@ -2794,7 +2794,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PlaylistResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Like": {
     method: "PUT";
@@ -2805,7 +2805,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Liked": {
     method: "GET";
@@ -2816,7 +2816,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PlaylistLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.ListLiked": {
     method: "GET";
@@ -2827,7 +2827,7 @@ export type Endpoints = {
     reqIn: "query";
     res: PlaylistListLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.PlaylistAdminDataUpdate": {
     method: "PATCH";
@@ -2838,7 +2838,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Publish": {
     method: "PUT";
@@ -2849,7 +2849,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Search": {
     method: "GET";
@@ -2860,7 +2860,7 @@ export type Endpoints = {
     reqIn: "query";
     res: PlaylistSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.ShareUrl": {
     method: "POST";
@@ -2871,7 +2871,7 @@ export type Endpoints = {
     reqIn: "json";
     res: PlaylistShareUrlResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.Unlike": {
     method: "DELETE";
@@ -2882,7 +2882,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.UpdateDraftData": {
     method: "PATCH";
@@ -2893,7 +2893,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "playlist.View": {
     method: "PUT";
@@ -2904,7 +2904,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Browse": {
     method: "GET";
@@ -2915,7 +2915,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ResourceBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Clone": {
     method: "POST";
@@ -2926,7 +2926,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Count": {
     method: "GET";
@@ -2937,7 +2937,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceCountResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Create": {
     method: "POST";
@@ -2948,7 +2948,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Delete": {
     method: "DELETE";
@@ -2959,7 +2959,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.GetDraft": {
     method: "GET";
@@ -2970,7 +2970,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.GetLive": {
     method: "GET";
@@ -2981,7 +2981,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Like": {
     method: "PUT";
@@ -2992,7 +2992,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Liked": {
     method: "GET";
@@ -3003,7 +3003,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.ListLiked": {
     method: "GET";
@@ -3014,7 +3014,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ResourceListLikedResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Publish": {
     method: "PUT";
@@ -3025,7 +3025,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.ResourceAdminDataUpdate": {
     method: "PATCH";
@@ -3036,7 +3036,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Search": {
     method: "GET";
@@ -3047,7 +3047,7 @@ export type Endpoints = {
     reqIn: "query";
     res: ResourceSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.Unlike": {
     method: "DELETE";
@@ -3058,7 +3058,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.UpdateDraftData": {
     method: "PATCH";
@@ -3069,7 +3069,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: MetadataNotFound;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.View": {
     method: "PUT";
@@ -3080,7 +3080,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.curation.CreateComment": {
     method: "POST";
@@ -3091,7 +3091,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.curation.GetComment": {
     method: "GET";
@@ -3102,7 +3102,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceCurationCommentResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.curation.GetCuration": {
     method: "GET";
@@ -3113,7 +3113,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceCurationData;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.curation.UpdateCuration": {
     method: "PATCH";
@@ -3124,7 +3124,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.report.Create": {
     method: "POST";
@@ -3135,7 +3135,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "resource.report.Get": {
     method: "GET";
@@ -3146,7 +3146,7 @@ export type Endpoints = {
     reqIn: "none";
     res: ResourceReport;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "search.CreateKey": {
     method: "POST";
@@ -3157,7 +3157,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateSearchKeyResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "search.WebImageSearch": {
     method: "GET";
@@ -3168,7 +3168,7 @@ export type Endpoints = {
     reqIn: "query";
     res: WebImageSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "session.Create": {
     method: "POST";
@@ -3179,7 +3179,7 @@ export type Endpoints = {
     reqIn: "none";
     res: CreateSessionResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "session.CreateOAuth": {
     method: "POST";
@@ -3190,7 +3190,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateSessionResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "session.Delete": {
     method: "DELETE";
@@ -3201,7 +3201,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "session.GetOAuthUrl": {
     method: "GET";
@@ -3212,7 +3212,7 @@ export type Endpoints = {
     reqIn: "none";
     res: GetOAuthUrlResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.AdminPlayJig": {
     method: "POST";
@@ -3223,7 +3223,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentJigPlay;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.CardSignIn": {
     method: "POST";
@@ -3234,7 +3234,7 @@ export type Endpoints = {
     reqIn: "json";
     res: StudentMe;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.CreateJig": {
     method: "POST";
@@ -3245,7 +3245,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.DeleteJig": {
     method: "DELETE";
@@ -3256,7 +3256,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.EntryCode": {
     method: "POST";
@@ -3267,7 +3267,7 @@ export type Endpoints = {
     reqIn: "json";
     res: EntryCodeResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.GetJig": {
     method: "GET";
@@ -3278,7 +3278,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentJig;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.LibraryPictures": {
     method: "GET";
@@ -3289,7 +3289,7 @@ export type Endpoints = {
     reqIn: "query";
     res: StudentPicturesResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.ListGiven": {
     method: "GET";
@@ -3300,7 +3300,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentGivenResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.ListJigs": {
     method: "GET";
@@ -3311,7 +3311,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentJigListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.Me": {
     method: "GET";
@@ -3322,7 +3322,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentMeResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.OpenFamilyLink": {
     method: "POST";
@@ -3333,7 +3333,7 @@ export type Endpoints = {
     reqIn: "json";
     res: FamilyJig;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.PlayGiven": {
     method: "POST";
@@ -3344,7 +3344,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PlayerSessionInstanceResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.PlayJig": {
     method: "POST";
@@ -3355,7 +3355,7 @@ export type Endpoints = {
     reqIn: "none";
     res: StudentJigPlay;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.SaveJig": {
     method: "PUT";
@@ -3366,7 +3366,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.SignIn": {
     method: "POST";
@@ -3377,7 +3377,7 @@ export type Endpoints = {
     reqIn: "json";
     res: StudentMe;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.SignOut": {
     method: "DELETE";
@@ -3388,7 +3388,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.SubmitJig": {
     method: "POST";
@@ -3399,7 +3399,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.UploadPicture": {
     method: "POST";
@@ -3410,7 +3410,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Image;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:67" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:67" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "student.UploadRecording": {
     method: "POST";
@@ -3421,7 +3421,7 @@ export type Endpoints = {
     reqIn: "none";
     res: Audio;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:103" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:103" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Create": {
     method: "POST";
@@ -3432,7 +3432,7 @@ export type Endpoints = {
     reqIn: "json";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Delete": {
     method: "DELETE";
@@ -3443,7 +3443,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Get": {
     method: "GET";
@@ -3454,7 +3454,7 @@ export type Endpoints = {
     reqIn: "none";
     res: TracingAlphabetResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Hide": {
     method: "POST";
@@ -3465,7 +3465,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.List": {
     method: "GET";
@@ -3476,7 +3476,7 @@ export type Endpoints = {
     reqIn: "query";
     res: TracingAlphabetListResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Unhide": {
     method: "POST";
@@ -3487,7 +3487,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.Update": {
     method: "PATCH";
@@ -3498,7 +3498,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "tracing_alphabet.UpdateGlyph": {
     method: "PUT";
@@ -3509,7 +3509,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.Browse": {
     method: "GET";
@@ -3520,7 +3520,7 @@ export type Endpoints = {
     reqIn: "query";
     res: UserBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.ChangePassword": {
     method: "PUT";
@@ -3531,7 +3531,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.Create": {
     method: "POST";
@@ -3542,7 +3542,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.Delete": {
     method: "DELETE";
@@ -3553,7 +3553,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.ResetEmail": {
     method: "PATCH";
@@ -3564,7 +3564,7 @@ export type Endpoints = {
     reqIn: "json";
     res: ResetEmailResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.ResetPassword": {
     method: "POST";
@@ -3575,7 +3575,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.SearchUser": {
     method: "GET";
@@ -3586,7 +3586,7 @@ export type Endpoints = {
     reqIn: "query";
     res: UserSearchResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.SwitchToBasicAuth": {
     method: "PUT";
@@ -3597,7 +3597,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.UserLookup": {
     method: "GET";
@@ -3608,7 +3608,7 @@ export type Endpoints = {
     reqIn: "query";
     res: OtherUser;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.VerifyEmail": {
     method: "POST";
@@ -3619,7 +3619,7 @@ export type Endpoints = {
     reqIn: "json";
     res: NewSessionResponse | null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: { status: 204, source: "backend/api/src/http/endpoints/user.rs:335,363" }, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: { status: 204, source: "backend/api/src/http/endpoints/user.rs:335,363" }, successBodyDiffers: null, excelFile: null };
   };
   "user.VerifyResetEmail": {
     method: "POST";
@@ -3630,7 +3630,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 200, bodyType: "ResetEmailResponse", source: "backend/api/src/http/endpoints/user.rs:816" }, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 200, bodyType: "ResetEmailResponse", source: "backend/api/src/http/endpoints/user.rs:816" }, excelFile: null };
   };
   "user.colors.Create": {
     method: "POST";
@@ -3641,7 +3641,7 @@ export type Endpoints = {
     reqIn: "json";
     res: UserColorResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.colors.Delete": {
     method: "DELETE";
@@ -3652,7 +3652,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.colors.Get": {
     method: "GET";
@@ -3663,7 +3663,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserColorResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.colors.Update": {
     method: "PATCH";
@@ -3674,7 +3674,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.fonts.Create": {
     method: "POST";
@@ -3685,7 +3685,7 @@ export type Endpoints = {
     reqIn: "json";
     res: UserFontResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.fonts.Delete": {
     method: "DELETE";
@@ -3696,7 +3696,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.fonts.Get": {
     method: "GET";
@@ -3707,7 +3707,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserFontResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.fonts.Update": {
     method: "PATCH";
@@ -3718,7 +3718,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.profile.Create": {
     method: "POST";
@@ -3729,7 +3729,7 @@ export type Endpoints = {
     reqIn: "json";
     res: NewSessionResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.profile.Get": {
     method: "GET";
@@ -3740,7 +3740,7 @@ export type Endpoints = {
     reqIn: "none";
     res: UserProfile;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.profile.Patch": {
     method: "PATCH";
@@ -3751,7 +3751,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.profile.PatchProfileAdminData": {
     method: "PATCH";
@@ -3762,7 +3762,7 @@ export type Endpoints = {
     reqIn: "json";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowseFollowers": {
     method: "GET";
@@ -3773,7 +3773,7 @@ export type Endpoints = {
     reqIn: "query";
     res: BrowsePublicUserFollowersResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowseFollowing": {
     method: "GET";
@@ -3784,7 +3784,7 @@ export type Endpoints = {
     reqIn: "query";
     res: BrowsePublicUserFollowingResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowsePublicUser": {
     method: "GET";
@@ -3795,7 +3795,7 @@ export type Endpoints = {
     reqIn: "query";
     res: BrowsePublicUserResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowseUserJigs": {
     method: "GET";
@@ -3806,7 +3806,7 @@ export type Endpoints = {
     reqIn: "query";
     res: JigBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowseUserPlaylists": {
     method: "GET";
@@ -3817,7 +3817,7 @@ export type Endpoints = {
     reqIn: "query";
     res: PlaylistBrowseResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.BrowseUserResources": {
     method: "GET";
@@ -3828,7 +3828,7 @@ export type Endpoints = {
     reqIn: "query";
     res: BrowsePublicUserResourcesResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.Follow": {
     method: "POST";
@@ -3839,7 +3839,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.Get": {
     method: "GET";
@@ -3850,7 +3850,7 @@ export type Endpoints = {
     reqIn: "none";
     res: PublicUser;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.SearchPublicUser": {
     method: "GET";
@@ -3861,7 +3861,7 @@ export type Endpoints = {
     reqIn: "query";
     res: SearchPublicUserResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "user.public_user.Unfollow": {
     method: "DELETE";
@@ -3872,7 +3872,7 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "word_puzzles.SuggestClues": {
     method: "POST";
@@ -3883,7 +3883,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SuggestCluesResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "word_puzzles.SuggestWords": {
     method: "POST";
@@ -3894,7 +3894,7 @@ export type Endpoints = {
     reqIn: "json";
     res: SuggestWordsResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
 };
 
@@ -3904,328 +3904,328 @@ export type EndpointKey = keyof Endpoints;
 export type EndpointMeta<K extends EndpointKey> = Pick<Endpoints[K], "method" | "path" | "pathParts" | "reqIn" | "flags">;
 
 export const endpoints = {
-  "account.CreateSchoolAccount": { method: "POST", path: "/v1/schools", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "account.DeleteSchoolAccount": { method: "DELETE", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "account.GetIndividualAccount": { method: "GET", path: "/v1/user/me/account", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "account.GetSchoolAccount": { method: "GET", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "account.UpdateSchoolAccount": { method: "PUT", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "additional_resource.Create": { method: "POST", path: "/v1/additional-resource/draft", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "additional_resource.Delete": { method: "DELETE", path: "/v1/additional-resource/{additional_resource_id}/draft", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "additional_resource.GetDraft": { method: "GET", path: "/v1/additional-resource/{additional_resource_id}/draft", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "additional_resource.GetLive": { method: "GET", path: "/v1/additional-resource/{additional_resource_id}/live", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "additional_resource.Update": { method: "PATCH", path: "/v1/additional-resource/{additional_resource_id}", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.AdminJigExport": { method: "GET", path: "/v1/admin/export/jigs", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:112,133,147" } } },
-  "admin.AdminPlaylistExport": { method: "GET", path: "/v1/admin/export/playlists", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:121,133,147" } } },
-  "admin.AdminSendPasswordReset": { method: "POST", path: "/v1/admin/users/{user_id}/password-reset", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.AdminSwitchToBasicAuth": { method: "PUT", path: "/v1/admin/users/{user_id}/basic-auth", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.AdminUserExport": { method: "GET", path: "/v1/admin/export/users", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: { delimiter: "\t", source: "backend/api/src/http/endpoints/admin.rs:95,133,147" } } },
-  "admin.CreateSchoolName": { method: "POST", path: "/v1/admin/school-names", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.CreateUpdateSubscriptionPlans": { method: "POST", path: "/v1/plans", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.DeleteUserAccount": { method: "DELETE", path: "/v1/admin/users/{user_id}/account", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.GetAdminSchoolAccount": { method: "GET", path: "/v1/admin/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.GetImageGenerationSettings": { method: "GET", path: "/v1/admin/image-generation-settings", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.GetSchoolNames": { method: "GET", path: "/v1/admin/school-names", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.GetSearchSettings": { method: "GET", path: "/v1/admin/search-settings", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.Impersonate": { method: "POST", path: "/v1/admin/session/user/{user_id}", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.ImportSchoolNames": { method: "POST", path: "/v1/admin/import-school-names", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.InviteUsers": { method: "POST", path: "/v1/admin/invite-users", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.RemoveUserFromSchool": { method: "POST", path: "/v1/admin/schools/{school_id}/users", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.SearchSchools": { method: "GET", path: "/v1/admin/schools", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.SetAccountTierOverride": { method: "PATCH", path: "/v1/admin/users/{user_id}/tier-override", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.SetInternalSchoolName": { method: "PATCH", path: "/v1/admin/schools/{school_id}/school-name", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.UpdateImageGenerationSettings": { method: "PATCH", path: "/v1/admin/image-generation-settings", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.UpdateSchoolName": { method: "PATCH", path: "/v1/admin/school-names/{school_name_id}", pathParts: [{ name: "school_name_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.UpdateSearchSettings": { method: "PATCH", path: "/v1/admin/search-settings", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "admin.VerifySchool": { method: "PATCH", path: "/v1/admin/schools/verify", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Advance": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/advance", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Approve": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/approve", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.AssessReviewTheme": { method: "PUT", path: "/v1/jig/{jig_id}/assess-review/theme", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.AssessReviewUpdate": { method: "PATCH", path: "/v1/jig/{jig_id}/assess-review", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Build": { method: "POST", path: "/v1/ai-creator/build", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.CancelBuild": { method: "DELETE", path: "/v1/ai-creator/build/{ai_creator_job_id}", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Chat": { method: "POST", path: "/v1/ai-creator/chat", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.GetBuildStatus": { method: "GET", path: "/v1/ai-creator/build/{ai_creator_job_id}", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.QuestionBankGetDraft": { method: "GET", path: "/v1/jig/{jig_id}/question-bank/draft", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.QuestionBankGetLive": { method: "GET", path: "/v1/jig/{jig_id}/question-bank/live", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.QuestionBankUpdate": { method: "PUT", path: "/v1/jig/{jig_id}/question-bank", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Regenerate": { method: "POST", path: "/v1/jig/{jig_id}/question-bank/regenerate", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Shorten": { method: "POST", path: "/v1/jig/{jig_id}/question-bank/shorten", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.SourceFile": { method: "POST", path: "/v1/ai-creator/source/file", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/ai_creator.rs:130" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.SourceLink": { method: "POST", path: "/v1/ai-creator/source/link", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "ai_creator.Suggestions": { method: "GET", path: "/v1/ai-creator/suggestions", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "animation.Create": { method: "POST", path: "/v1/animation", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "animation.Delete": { method: "DELETE", path: "/v1/animation/{animation_id}", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "animation.Get": { method: "GET", path: "/v1/animation/{animation_id}", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "animation.Upload": { method: "PUT", path: "/v1/animation/{animation_id}/raw", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/animation.rs:93" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "audio.user.Create": { method: "POST", path: "/v1/user/me/audio", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "audio.user.Delete": { method: "DELETE", path: "/v1/user/me/audio/{audio_id}", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "audio.user.Get": { method: "GET", path: "/v1/user/me/audio/{audio_id}", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "audio.user.List": { method: "GET", path: "/v1/user/me/audio", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "audio.user.Upload": { method: "PUT", path: "/v1/user/me/audio/{audio_id}/raw", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.AdminUpgradeSubscriptionPlan": { method: "POST", path: "/v1/admin/billing/subscription/upgrade", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.CreateCustomerPortalLink": { method: "GET", path: "/v1/billing/customer-portal", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.CreateSetupIntent": { method: "POST", path: "/v1/billing/payment-method", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.CreateSubscription": { method: "POST", path: "/v1/billing/subscribe", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.UpdateSubscriptionCancellation": { method: "PATCH", path: "/v1/billing/subscription/cancel", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.UpdateSubscriptionPaused": { method: "PATCH", path: "/v1/billing/subscription/pause", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "billing.UpgradeSubscriptionPlan": { method: "POST", path: "/v1/billing/subscription/upgrade", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "category.Create": { method: "POST", path: "/v1/category", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "category.Delete": { method: "DELETE", path: "/v1/category/{category_id}", pathParts: [{ name: "category_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "category.Get": { method: "GET", path: "/v1/category", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "category.Update": { method: "PATCH", path: "/v1/category/{category_id}", pathParts: [{ name: "category_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Browse": { method: "GET", path: "/v1/circle/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.BrowseMembers": { method: "GET", path: "/v1/circle/{circle_id}/members", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Create": { method: "POST", path: "/v1/circle", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Delete": { method: "DELETE", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Get": { method: "GET", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.JoinCircle": { method: "POST", path: "/v1/circle/{circle_id}/join", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.LeaveCircle": { method: "DELETE", path: "/v1/circle/{circle_id}/leave", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.RemoveMember": { method: "DELETE", path: "/v1/circle/{circle_id}/members/{user_id}", pathParts: [{ name: "circle_id", format: "uuid" }, { name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Search": { method: "GET", path: "/v1/circle", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "circle.Update": { method: "PATCH", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.AddFeedback": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/feedback", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.AddStudents": { method: "POST", path: "/v1/class/{class_id}/student", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.ApproveCreation": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/approve", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Archive": { method: "PUT", path: "/v1/class/{class_id}/archive", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Create": { method: "POST", path: "/v1/class", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Delete": { method: "DELETE", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.DeleteCreation": { method: "DELETE", path: "/v1/class/{class_id}/creations/{jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.DeleteFeedback": { method: "DELETE", path: "/v1/class/{class_id}/creations/{jig_id}/feedback/{feedback_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }, { name: "feedback_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.DeleteStudent": { method: "DELETE", path: "/v1/class/{class_id}/student/{student_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Get": { method: "GET", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Give": { method: "POST", path: "/v1/class/{class_id}/given", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.List": { method: "GET", path: "/v1/class", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.ListCreations": { method: "GET", path: "/v1/class/{class_id}/creations", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.ListGiven": { method: "GET", path: "/v1/class/{class_id}/given", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.NewGivenCode": { method: "POST", path: "/v1/class/{class_id}/given/{given_jig_id}/code", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.NewPassword": { method: "PUT", path: "/v1/class/{class_id}/student/{student_id}/password", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.PlayCreation": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/play", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.SetEarlyAccess": { method: "PUT", path: "/v1/admin/users/{user_id}/classmate", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.StopSharing": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/stop-sharing", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.TakeBack": { method: "DELETE", path: "/v1/class/{class_id}/given/{given_jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.Update": { method: "PATCH", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.UpdateGiven": { method: "PATCH", path: "/v1/class/{class_id}/given/{given_jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "class.UpdateStudent": { method: "PATCH", path: "/v1/class/{class_id}/student/{student_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Browse": { method: "GET", path: "/v1/course/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Clone": { method: "POST", path: "/v1/course/{course_id}/clone", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.CourseAdminDataUpdate": { method: "PATCH", path: "/v1/course/{course_id}/admin", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Create": { method: "POST", path: "/v1/course", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Delete": { method: "DELETE", path: "/v1/course/{course_id}", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.GetDraft": { method: "GET", path: "/v1/course/{course_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.GetLive": { method: "GET", path: "/v1/course/{course_id}/live", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Play": { method: "PUT", path: "/v1/course/{course_id}/play", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Publish": { method: "PUT", path: "/v1/course/{course_id}/draft/publish", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.Search": { method: "GET", path: "/v1/course", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.ShareUrl": { method: "POST", path: "/v1/course/{course_id}/share-url", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.UpdateDraftData": { method: "PATCH", path: "/v1/course/{course_id}", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.unit.Create": { method: "POST", path: "/v1/course/{course_id}/unit", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.unit.Delete": { method: "DELETE", path: "/v1/course/{course_id}/unit/{course_unit_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.unit.GetDraft": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.unit.GetLive": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/live", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "course.unit.Update": { method: "PATCH", path: "/v1/course/{course_id}/unit/{course_unit_id}", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Delete": { method: "DELETE", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Get": { method: "GET", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.PutImageUsage": { method: "PATCH", path: "/v1/image/{image_id}/use", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Search": { method: "GET", path: "/v1/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.UpdateMetadata": { method: "PATCH", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.Upload": { method: "PUT", path: "/v1/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image.rs:71" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.CancelRun": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/run/{image_ai_run_id}/cancel", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_run_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.CreateSession": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.DeleteSession": { method: "DELETE", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.DeleteVariation": { method: "DELETE", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/variation/{image_ai_variation_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_variation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.GetRun": { method: "GET", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/run/{image_ai_run_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_run_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.GetSession": { method: "GET", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.ListSessions": { method: "GET", path: "/v1/image/ai-edit/sessions", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.Save": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/save", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.SendMessage": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/message", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.ai_edit.SetCurrent": { method: "PATCH", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/current", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.generate.Generate": { method: "POST", path: "/v1/user/me/image-generation", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.generate.ListGenerated": { method: "GET", path: "/v1/user/me/image-generation", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.generate.Use": { method: "POST", path: "/v1/user/me/image-generation/{image_generation_id}/use", pathParts: [{ name: "image_generation_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.recent.Delete": { method: "DELETE", path: "/v1/user/me/recent/image/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.recent.List": { method: "GET", path: "/v1/user/me/recent/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.recent.Put": { method: "PUT", path: "/v1/user/me/recent/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.tag.Create": { method: "POST", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.tag.Delete": { method: "DELETE", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.tag.List": { method: "GET", path: "/v1/image/tag/all", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.tag.Update": { method: "PATCH", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.user.Create": { method: "POST", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.user.Delete": { method: "DELETE", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.user.Get": { method: "GET", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.user.List": { method: "GET", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "image.user.Upload": { method: "PUT", path: "/v1/user/me/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Browse": { method: "GET", path: "/v1/jig/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Clone": { method: "POST", path: "/v1/jig/{jig_id}/clone", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Count": { method: "GET", path: "/v1/jig/count", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Create": { method: "POST", path: "/v1/jig", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Delete": { method: "DELETE", path: "/v1/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Featured": { method: "GET", path: "/v1/jig/featured", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.FeaturedUpdate": { method: "PUT", path: "/v1/jig/featured", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.GetDraft": { method: "GET", path: "/v1/jig/{jig_id}/draft", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.GetJigPlaylists": { method: "GET", path: "/v1/jig/{jig_id}/playlists", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.GetLive": { method: "GET", path: "/v1/jig/{jig_id}/live", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.JigAdminDataUpdate": { method: "PATCH", path: "/v1/jig/{jig_id}/admin", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.JigAdminTransfer": { method: "POST", path: "/v1/jig/admin/transfer", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Like": { method: "PUT", path: "/v1/jig/{jig_id}/like", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Liked": { method: "GET", path: "/v1/jig/{jig_id}/like", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.ListLiked": { method: "GET", path: "/v1/jig/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.ListPlayed": { method: "GET", path: "/v1/jig/played", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Play": { method: "PUT", path: "/v1/jig/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Publish": { method: "PUT", path: "/v1/jig/{jig_id}/draft/publish", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.RemoveResource": { method: "DELETE", path: "/v1/jig/{jig_id}/resources", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Search": { method: "GET", path: "/v1/jig", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.ShareUrl": { method: "POST", path: "/v1/jig/{jig_id}/share-url", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Trending": { method: "GET", path: "/v1/jig/trending", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.Unlike": { method: "DELETE", path: "/v1/jig/{jig_id}/unlike", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.UpdateDraftData": { method: "PATCH", path: "/v1/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.UserPlay": { method: "PUT", path: "/v1/jig/{jig_id}/user-play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.Create": { method: "POST", path: "/v1/jig/codes", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, textCsv: null } },
-  "jig.codes.GetJigCode": { method: "GET", path: "/v1/jig/codes/{jig_code}", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.JigCodeList": { method: "GET", path: "/v1/jig/codes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.JigCodeSessions": { method: "GET", path: "/v1/jig/codes/{jig_code}/sessions", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.JigsWithCodes": { method: "GET", path: "/v1/jig/codes/jig-codes", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.Update": { method: "PATCH", path: "/v1/jig/codes/{jig_code}", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.instance.Complete": { method: "POST", path: "/v1/jig/codes/instance/complete", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.codes.instance.Create": { method: "POST", path: "/v1/jig/codes/instance", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.curation.CreateComment": { method: "POST", path: "/v1/jig/{jig_id}/curation/comment", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.curation.GetComment": { method: "GET", path: "/v1/jig/{jig_id}/curation/comment/{comment_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "comment_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.curation.GetCuration": { method: "GET", path: "/v1/jig/{jig_id}/curation", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.curation.UpdateCuration": { method: "PATCH", path: "/v1/jig/{jig_id}/curation", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.report.Create": { method: "POST", path: "/v1/jig/{jig_id}/report", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "jig.report.Get": { method: "GET", path: "/v1/jig/{jig_id}/report/{report_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.bundle.List": { method: "GET", path: "/v1/locale/bundle", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.entry.Create": { method: "POST", path: "/v1/locale/entry", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.entry.Delete": { method: "DELETE", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.entry.Get": { method: "GET", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.entry.List": { method: "GET", path: "/v1/locale/entry", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.entry.Update": { method: "PATCH", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "locale.item_kind.List": { method: "GET", path: "/v1/locale/item-kind", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "media.Create": { method: "POST", path: "/v1/media/image/url", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "media.DeleteId": { method: "DELETE", path: "/v1/media/id/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "media.DeleteUrl": { method: "DELETE", path: "/v1/media/url/{url}", pathParts: [{ name: "url", format: "unimplemented" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "media.GetId": { method: "GET", path: "/v1/media/id/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "media.GetUrl": { method: "GET", path: "/v1/media/url/{url}", pathParts: [{ name: "url", format: "unimplemented" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "meta.Get": { method: "GET", path: "/v1/metadata", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "module.Create": { method: "POST", path: "/v1/module/draft", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "module.Delete": { method: "DELETE", path: "/v1/module/draft/{module_id}", pathParts: [{ name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "module.GetDraft": { method: "GET", path: "/v1/{asset_type}/module/draft/{module_id}", pathParts: [{ name: "asset_type", format: "serde-string" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "module.GetLive": { method: "GET", path: "/v1/{asset_type}/module/live/{module_id}", pathParts: [{ name: "asset_type", format: "serde-string" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "module.Update": { method: "PATCH", path: "/v1/module/draft/{module_id}", pathParts: [{ name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "pdf.user.Create": { method: "POST", path: "/v1/user/me/pdf", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "pdf.user.Delete": { method: "DELETE", path: "/v1/user/me/pdf/{pdf_id}", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "pdf.user.Get": { method: "GET", path: "/v1/user/me/pdf/{pdf_id}", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "pdf.user.List": { method: "GET", path: "/v1/user/me/pdf", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "pdf.user.Upload": { method: "PUT", path: "/v1/user/me/pdf/{pdf_id}/raw", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Browse": { method: "GET", path: "/v1/playlist/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Clone": { method: "POST", path: "/v1/playlist/{playlist_id}/clone", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Create": { method: "POST", path: "/v1/playlist", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Delete": { method: "DELETE", path: "/v1/playlist/{playlist_id}", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Featured": { method: "GET", path: "/v1/playlist/featured", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.FeaturedUpdate": { method: "PUT", path: "/v1/playlist/featured", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.GetDraft": { method: "GET", path: "/v1/playlist/{playlist_id}/draft", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.GetLive": { method: "GET", path: "/v1/playlist/{playlist_id}/live", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Like": { method: "PUT", path: "/v1/playlist/{playlist_id}/like", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Liked": { method: "GET", path: "/v1/playlist/{playlist_id}/like", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.ListLiked": { method: "GET", path: "/v1/playlist/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.PlaylistAdminDataUpdate": { method: "PATCH", path: "/v1/playlist/{playlist_id}/admin", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Publish": { method: "PUT", path: "/v1/playlist/{playlist_id}/draft/publish", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Search": { method: "GET", path: "/v1/playlist", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.ShareUrl": { method: "POST", path: "/v1/playlist/{playlist_id}/share-url", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.Unlike": { method: "DELETE", path: "/v1/playlist/{playlist_id}/unlike", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.UpdateDraftData": { method: "PATCH", path: "/v1/playlist/{playlist_id}", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "playlist.View": { method: "PUT", path: "/v1/playlist/{playlist_id}/view", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Browse": { method: "GET", path: "/v1/resource/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Clone": { method: "POST", path: "/v1/resource/{resource_id}/clone", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Count": { method: "GET", path: "/v1/resource/count", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Create": { method: "POST", path: "/v1/resource", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Delete": { method: "DELETE", path: "/v1/resource/{resource_id}", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.GetDraft": { method: "GET", path: "/v1/resource/{resource_id}/draft", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.GetLive": { method: "GET", path: "/v1/resource/{resource_id}/live", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Like": { method: "PUT", path: "/v1/resource/{resource_id}/like", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Liked": { method: "GET", path: "/v1/resource/{resource_id}/like", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.ListLiked": { method: "GET", path: "/v1/resource/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Publish": { method: "PUT", path: "/v1/resource/{resource_id}/draft/publish", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.ResourceAdminDataUpdate": { method: "PATCH", path: "/v1/resource/{resource_id}/admin", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Search": { method: "GET", path: "/v1/resource", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.Unlike": { method: "DELETE", path: "/v1/resource/{resource_id}/unlike", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.UpdateDraftData": { method: "PATCH", path: "/v1/resource/{resource_id}", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.View": { method: "PUT", path: "/v1/resource/{resource_id}/view", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.curation.CreateComment": { method: "POST", path: "/v1/resource/{resource_id}/curation/comment", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.curation.GetComment": { method: "GET", path: "/v1/resource/{resource_id}/curation/comment/{comment_id}", pathParts: [{ name: "resource_id", format: "uuid" }, { name: "comment_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.curation.GetCuration": { method: "GET", path: "/v1/resource/{resource_id}/curation", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.curation.UpdateCuration": { method: "PATCH", path: "/v1/resource/{resource_id}/curation", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.report.Create": { method: "POST", path: "/v1/resource/{resource_id}/report", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "resource.report.Get": { method: "GET", path: "/v1/resource/{resource_id}/report/{report_id}", pathParts: [{ name: "resource_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "search.CreateKey": { method: "POST", path: "/v1/search/key", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "search.WebImageSearch": { method: "GET", path: "/v1/search/web/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "session.Create": { method: "POST", path: "/v1/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "session.CreateOAuth": { method: "POST", path: "/v1/session/oauth", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "session.Delete": { method: "DELETE", path: "/v1/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "session.GetOAuthUrl": { method: "GET", path: "/v1/session/oauth/url/{get_o_auth_url_service_kind}/{o_auth_url_kind}", pathParts: [{ name: "get_o_auth_url_service_kind", format: "serde-string" }, { name: "o_auth_url_kind", format: "serde-string" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.AdminPlayJig": { method: "POST", path: "/v1/admin/student-jigs/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.CardSignIn": { method: "POST", path: "/v1/kids/session/card", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.CreateJig": { method: "POST", path: "/v1/kids/jigs", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.DeleteJig": { method: "DELETE", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.EntryCode": { method: "POST", path: "/v1/kids/code", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.GetJig": { method: "GET", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.LibraryPictures": { method: "GET", path: "/v1/kids/pictures/library", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.ListGiven": { method: "GET", path: "/v1/kids/given", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.ListJigs": { method: "GET", path: "/v1/kids/jigs", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.Me": { method: "GET", path: "/v1/kids/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.OpenFamilyLink": { method: "POST", path: "/v1/family", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.PlayGiven": { method: "POST", path: "/v1/kids/given/{given_jig_id}/play", pathParts: [{ name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.PlayJig": { method: "POST", path: "/v1/kids/jigs/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.SaveJig": { method: "PUT", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.SignIn": { method: "POST", path: "/v1/kids/session", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.SignOut": { method: "DELETE", path: "/v1/kids/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.SubmitJig": { method: "POST", path: "/v1/kids/jigs/{jig_id}/submit", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.UploadPicture": { method: "POST", path: "/v1/kids/pictures", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:67" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "student.UploadRecording": { method: "POST", path: "/v1/kids/recordings", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:103" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Create": { method: "POST", path: "/v1/tracing-alphabet", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Delete": { method: "DELETE", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Get": { method: "GET", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Hide": { method: "POST", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/hide", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.List": { method: "GET", path: "/v1/tracing-alphabet", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Unhide": { method: "POST", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/unhide", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.Update": { method: "PATCH", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "tracing_alphabet.UpdateGlyph": { method: "PUT", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/glyph/{u_16}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }, { name: "u_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.Browse": { method: "GET", path: "/v1/user/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.ChangePassword": { method: "PUT", path: "/v1/user/me/password", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.Create": { method: "POST", path: "/v1/user", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.Delete": { method: "DELETE", path: "/v1/user/me", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.ResetEmail": { method: "PATCH", path: "/v1/user/me/reset-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.ResetPassword": { method: "POST", path: "/v1/user/password-reset", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.SearchUser": { method: "GET", path: "/v1/user", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.SwitchToBasicAuth": { method: "PUT", path: "/v1/user/me/basic-auth", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.UserLookup": { method: "GET", path: "/v1/user/lookup", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.VerifyEmail": { method: "POST", path: "/v1/user/verify-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: { status: 204, source: "backend/api/src/http/endpoints/user.rs:335,363" }, successBodyDiffers: null, textCsv: null } },
-  "user.VerifyResetEmail": { method: "POST", path: "/v1/user/verify-reset-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 200, bodyType: "ResetEmailResponse", source: "backend/api/src/http/endpoints/user.rs:816" }, textCsv: null } },
-  "user.colors.Create": { method: "POST", path: "/v1/user/me/color", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.colors.Delete": { method: "DELETE", path: "/v1/user/me/color/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.colors.Get": { method: "GET", path: "/v1/user/me/color", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.colors.Update": { method: "PATCH", path: "/v1/user/me/color/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.fonts.Create": { method: "POST", path: "/v1/user/me/font", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.fonts.Delete": { method: "DELETE", path: "/v1/user/me/font/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.fonts.Get": { method: "GET", path: "/v1/user/me/font", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.fonts.Update": { method: "PATCH", path: "/v1/user/me/font/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.profile.Create": { method: "POST", path: "/v1/user/me/profile", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.profile.Get": { method: "GET", path: "/v1/user/me/profile", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.profile.Patch": { method: "PATCH", path: "/v1/user/me/profile", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.profile.PatchProfileAdminData": { method: "PATCH", path: "/v1/user/me/profile/{user_id}/admin-data", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowseFollowers": { method: "GET", path: "/v1/user/{user_id}/public/follower/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowseFollowing": { method: "GET", path: "/v1/user/{user_id}/public/following/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowsePublicUser": { method: "GET", path: "/v1/user/public/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowseUserJigs": { method: "GET", path: "/v1/user/{user_id}/public/jig/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowseUserPlaylists": { method: "GET", path: "/v1/user/{user_id}/public/playlist/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.BrowseUserResources": { method: "GET", path: "/v1/user/{user_id}/public/resource/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.Follow": { method: "POST", path: "/v1/user/{user_id}/follow", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.Get": { method: "GET", path: "/v1/user/{user_id}/public", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.SearchPublicUser": { method: "GET", path: "/v1/user/public", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "user.public_user.Unfollow": { method: "DELETE", path: "/v1/user/{user_id}/unfollow", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "word_puzzles.SuggestClues": { method: "POST", path: "/v1/word-puzzles/suggest-clues", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
-  "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, textCsv: null } },
+  "account.CreateSchoolAccount": { method: "POST", path: "/v1/schools", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "account.DeleteSchoolAccount": { method: "DELETE", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "account.GetIndividualAccount": { method: "GET", path: "/v1/user/me/account", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "account.GetSchoolAccount": { method: "GET", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "account.UpdateSchoolAccount": { method: "PUT", path: "/v1/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "additional_resource.Create": { method: "POST", path: "/v1/additional-resource/draft", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "additional_resource.Delete": { method: "DELETE", path: "/v1/additional-resource/{additional_resource_id}/draft", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "additional_resource.GetDraft": { method: "GET", path: "/v1/additional-resource/{additional_resource_id}/draft", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "additional_resource.GetLive": { method: "GET", path: "/v1/additional-resource/{additional_resource_id}/live", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "additional_resource.Update": { method: "PATCH", path: "/v1/additional-resource/{additional_resource_id}", pathParts: [{ name: "additional_resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.AdminJigExport": { method: "GET", path: "/v1/admin/export/jigs", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:119,133" } } },
+  "admin.AdminPlaylistExport": { method: "GET", path: "/v1/admin/export/playlists", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:128,133" } } },
+  "admin.AdminSendPasswordReset": { method: "POST", path: "/v1/admin/users/{user_id}/password-reset", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.AdminSwitchToBasicAuth": { method: "PUT", path: "/v1/admin/users/{user_id}/basic-auth", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.AdminUserExport": { method: "GET", path: "/v1/admin/export/users", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: { source: "backend/api/src/http/endpoints/admin.rs:110,133" } } },
+  "admin.CreateSchoolName": { method: "POST", path: "/v1/admin/school-names", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.CreateUpdateSubscriptionPlans": { method: "POST", path: "/v1/plans", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.DeleteUserAccount": { method: "DELETE", path: "/v1/admin/users/{user_id}/account", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.GetAdminSchoolAccount": { method: "GET", path: "/v1/admin/schools/{school_id}", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.GetImageGenerationSettings": { method: "GET", path: "/v1/admin/image-generation-settings", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.GetSchoolNames": { method: "GET", path: "/v1/admin/school-names", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.GetSearchSettings": { method: "GET", path: "/v1/admin/search-settings", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.Impersonate": { method: "POST", path: "/v1/admin/session/user/{user_id}", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.ImportSchoolNames": { method: "POST", path: "/v1/admin/import-school-names", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.InviteUsers": { method: "POST", path: "/v1/admin/invite-users", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.RemoveUserFromSchool": { method: "POST", path: "/v1/admin/schools/{school_id}/users", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.SearchSchools": { method: "GET", path: "/v1/admin/schools", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.SetAccountTierOverride": { method: "PATCH", path: "/v1/admin/users/{user_id}/tier-override", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.SetInternalSchoolName": { method: "PATCH", path: "/v1/admin/schools/{school_id}/school-name", pathParts: [{ name: "school_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.UpdateImageGenerationSettings": { method: "PATCH", path: "/v1/admin/image-generation-settings", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.UpdateSchoolName": { method: "PATCH", path: "/v1/admin/school-names/{school_name_id}", pathParts: [{ name: "school_name_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.UpdateSearchSettings": { method: "PATCH", path: "/v1/admin/search-settings", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "admin.VerifySchool": { method: "PATCH", path: "/v1/admin/schools/verify", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Advance": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/advance", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Approve": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/approve", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.AssessReviewTheme": { method: "PUT", path: "/v1/jig/{jig_id}/assess-review/theme", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.AssessReviewUpdate": { method: "PATCH", path: "/v1/jig/{jig_id}/assess-review", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Build": { method: "POST", path: "/v1/ai-creator/build", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.CancelBuild": { method: "DELETE", path: "/v1/ai-creator/build/{ai_creator_job_id}", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Chat": { method: "POST", path: "/v1/ai-creator/chat", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.GetBuildStatus": { method: "GET", path: "/v1/ai-creator/build/{ai_creator_job_id}", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.QuestionBankGetDraft": { method: "GET", path: "/v1/jig/{jig_id}/question-bank/draft", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.QuestionBankGetLive": { method: "GET", path: "/v1/jig/{jig_id}/question-bank/live", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.QuestionBankUpdate": { method: "PUT", path: "/v1/jig/{jig_id}/question-bank", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Regenerate": { method: "POST", path: "/v1/jig/{jig_id}/question-bank/regenerate", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Shorten": { method: "POST", path: "/v1/jig/{jig_id}/question-bank/shorten", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.SourceFile": { method: "POST", path: "/v1/ai-creator/source/file", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/ai_creator.rs:130" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.SourceLink": { method: "POST", path: "/v1/ai-creator/source/link", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "ai_creator.Suggestions": { method: "GET", path: "/v1/ai-creator/suggestions", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "animation.Create": { method: "POST", path: "/v1/animation", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "animation.Delete": { method: "DELETE", path: "/v1/animation/{animation_id}", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "animation.Get": { method: "GET", path: "/v1/animation/{animation_id}", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "animation.Upload": { method: "PUT", path: "/v1/animation/{animation_id}/raw", pathParts: [{ name: "animation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/animation.rs:93" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "audio.user.Create": { method: "POST", path: "/v1/user/me/audio", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "audio.user.Delete": { method: "DELETE", path: "/v1/user/me/audio/{audio_id}", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "audio.user.Get": { method: "GET", path: "/v1/user/me/audio/{audio_id}", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "audio.user.List": { method: "GET", path: "/v1/user/me/audio", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "audio.user.Upload": { method: "PUT", path: "/v1/user/me/audio/{audio_id}/raw", pathParts: [{ name: "audio_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/audio.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.AdminUpgradeSubscriptionPlan": { method: "POST", path: "/v1/admin/billing/subscription/upgrade", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.CreateCustomerPortalLink": { method: "GET", path: "/v1/billing/customer-portal", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.CreateSetupIntent": { method: "POST", path: "/v1/billing/payment-method", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.CreateSubscription": { method: "POST", path: "/v1/billing/subscribe", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.UpdateSubscriptionCancellation": { method: "PATCH", path: "/v1/billing/subscription/cancel", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.UpdateSubscriptionPaused": { method: "PATCH", path: "/v1/billing/subscription/pause", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "billing.UpgradeSubscriptionPlan": { method: "POST", path: "/v1/billing/subscription/upgrade", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "category.Create": { method: "POST", path: "/v1/category", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "category.Delete": { method: "DELETE", path: "/v1/category/{category_id}", pathParts: [{ name: "category_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "category.Get": { method: "GET", path: "/v1/category", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "category.Update": { method: "PATCH", path: "/v1/category/{category_id}", pathParts: [{ name: "category_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Browse": { method: "GET", path: "/v1/circle/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.BrowseMembers": { method: "GET", path: "/v1/circle/{circle_id}/members", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Create": { method: "POST", path: "/v1/circle", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Delete": { method: "DELETE", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Get": { method: "GET", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.JoinCircle": { method: "POST", path: "/v1/circle/{circle_id}/join", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.LeaveCircle": { method: "DELETE", path: "/v1/circle/{circle_id}/leave", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.RemoveMember": { method: "DELETE", path: "/v1/circle/{circle_id}/members/{user_id}", pathParts: [{ name: "circle_id", format: "uuid" }, { name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Search": { method: "GET", path: "/v1/circle", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "circle.Update": { method: "PATCH", path: "/v1/circle/{circle_id}", pathParts: [{ name: "circle_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.AddFeedback": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/feedback", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.AddStudents": { method: "POST", path: "/v1/class/{class_id}/student", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.ApproveCreation": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/approve", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Archive": { method: "PUT", path: "/v1/class/{class_id}/archive", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Create": { method: "POST", path: "/v1/class", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Delete": { method: "DELETE", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.DeleteCreation": { method: "DELETE", path: "/v1/class/{class_id}/creations/{jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.DeleteFeedback": { method: "DELETE", path: "/v1/class/{class_id}/creations/{jig_id}/feedback/{feedback_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }, { name: "feedback_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.DeleteStudent": { method: "DELETE", path: "/v1/class/{class_id}/student/{student_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Get": { method: "GET", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Give": { method: "POST", path: "/v1/class/{class_id}/given", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.List": { method: "GET", path: "/v1/class", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.ListCreations": { method: "GET", path: "/v1/class/{class_id}/creations", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.ListGiven": { method: "GET", path: "/v1/class/{class_id}/given", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.NewGivenCode": { method: "POST", path: "/v1/class/{class_id}/given/{given_jig_id}/code", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.NewPassword": { method: "PUT", path: "/v1/class/{class_id}/student/{student_id}/password", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.PlayCreation": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/play", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.SetEarlyAccess": { method: "PUT", path: "/v1/admin/users/{user_id}/classmate", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.StopSharing": { method: "POST", path: "/v1/class/{class_id}/creations/{jig_id}/stop-sharing", pathParts: [{ name: "class_id", format: "uuid" }, { name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.TakeBack": { method: "DELETE", path: "/v1/class/{class_id}/given/{given_jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.Update": { method: "PATCH", path: "/v1/class/{class_id}", pathParts: [{ name: "class_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.UpdateGiven": { method: "PATCH", path: "/v1/class/{class_id}/given/{given_jig_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "given_jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "class.UpdateStudent": { method: "PATCH", path: "/v1/class/{class_id}/student/{student_id}", pathParts: [{ name: "class_id", format: "uuid" }, { name: "student_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Browse": { method: "GET", path: "/v1/course/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Clone": { method: "POST", path: "/v1/course/{course_id}/clone", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.CourseAdminDataUpdate": { method: "PATCH", path: "/v1/course/{course_id}/admin", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Create": { method: "POST", path: "/v1/course", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Delete": { method: "DELETE", path: "/v1/course/{course_id}", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.GetDraft": { method: "GET", path: "/v1/course/{course_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.GetLive": { method: "GET", path: "/v1/course/{course_id}/live", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Play": { method: "PUT", path: "/v1/course/{course_id}/play", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Publish": { method: "PUT", path: "/v1/course/{course_id}/draft/publish", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.Search": { method: "GET", path: "/v1/course", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.ShareUrl": { method: "POST", path: "/v1/course/{course_id}/share-url", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.UpdateDraftData": { method: "PATCH", path: "/v1/course/{course_id}", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.unit.Create": { method: "POST", path: "/v1/course/{course_id}/unit", pathParts: [{ name: "course_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.unit.Delete": { method: "DELETE", path: "/v1/course/{course_id}/unit/{course_unit_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.unit.GetDraft": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/draft", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.unit.GetLive": { method: "GET", path: "/v1/course/{course_id}/unit/{course_unit_id}/live", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "course.unit.Update": { method: "PATCH", path: "/v1/course/{course_id}/unit/{course_unit_id}", pathParts: [{ name: "course_id", format: "uuid" }, { name: "course_unit_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Delete": { method: "DELETE", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Get": { method: "GET", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.PutImageUsage": { method: "PATCH", path: "/v1/image/{image_id}/use", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Search": { method: "GET", path: "/v1/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.UpdateMetadata": { method: "PATCH", path: "/v1/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.Upload": { method: "PUT", path: "/v1/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image.rs:71" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.CancelRun": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/run/{image_ai_run_id}/cancel", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_run_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.CreateSession": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.DeleteSession": { method: "DELETE", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.DeleteVariation": { method: "DELETE", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/variation/{image_ai_variation_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_variation_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.GetRun": { method: "GET", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/run/{image_ai_run_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }, { name: "image_ai_run_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.GetSession": { method: "GET", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.ListSessions": { method: "GET", path: "/v1/image/ai-edit/sessions", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.Save": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/save", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.SendMessage": { method: "POST", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/message", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.ai_edit.SetCurrent": { method: "PATCH", path: "/v1/image/{image_id}/ai-edit/session/{image_ai_session_id}/current", pathParts: [{ name: "image_id", format: "uuid" }, { name: "image_ai_session_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.generate.Generate": { method: "POST", path: "/v1/user/me/image-generation", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.generate.ListGenerated": { method: "GET", path: "/v1/user/me/image-generation", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.generate.Use": { method: "POST", path: "/v1/user/me/image-generation/{image_generation_id}/use", pathParts: [{ name: "image_generation_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.recent.Delete": { method: "DELETE", path: "/v1/user/me/recent/image/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.recent.List": { method: "GET", path: "/v1/user/me/recent/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.recent.Put": { method: "PUT", path: "/v1/user/me/recent/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.tag.Create": { method: "POST", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.tag.Delete": { method: "DELETE", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.tag.List": { method: "GET", path: "/v1/image/tag/all", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.tag.Update": { method: "PATCH", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Create": { method: "POST", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Delete": { method: "DELETE", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Get": { method: "GET", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.List": { method: "GET", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Upload": { method: "PUT", path: "/v1/user/me/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Browse": { method: "GET", path: "/v1/jig/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Clone": { method: "POST", path: "/v1/jig/{jig_id}/clone", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Count": { method: "GET", path: "/v1/jig/count", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Create": { method: "POST", path: "/v1/jig", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Delete": { method: "DELETE", path: "/v1/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Featured": { method: "GET", path: "/v1/jig/featured", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.FeaturedUpdate": { method: "PUT", path: "/v1/jig/featured", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.GetDraft": { method: "GET", path: "/v1/jig/{jig_id}/draft", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.GetJigPlaylists": { method: "GET", path: "/v1/jig/{jig_id}/playlists", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.GetLive": { method: "GET", path: "/v1/jig/{jig_id}/live", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.JigAdminDataUpdate": { method: "PATCH", path: "/v1/jig/{jig_id}/admin", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.JigAdminTransfer": { method: "POST", path: "/v1/jig/admin/transfer", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Like": { method: "PUT", path: "/v1/jig/{jig_id}/like", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Liked": { method: "GET", path: "/v1/jig/{jig_id}/like", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.ListLiked": { method: "GET", path: "/v1/jig/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.ListPlayed": { method: "GET", path: "/v1/jig/played", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Play": { method: "PUT", path: "/v1/jig/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Publish": { method: "PUT", path: "/v1/jig/{jig_id}/draft/publish", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.RemoveResource": { method: "DELETE", path: "/v1/jig/{jig_id}/resources", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Search": { method: "GET", path: "/v1/jig", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.ShareUrl": { method: "POST", path: "/v1/jig/{jig_id}/share-url", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Trending": { method: "GET", path: "/v1/jig/trending", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.Unlike": { method: "DELETE", path: "/v1/jig/{jig_id}/unlike", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.UpdateDraftData": { method: "PATCH", path: "/v1/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.UserPlay": { method: "PUT", path: "/v1/jig/{jig_id}/user-play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.Create": { method: "POST", path: "/v1/jig/codes", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, excelFile: null } },
+  "jig.codes.GetJigCode": { method: "GET", path: "/v1/jig/codes/{jig_code}", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.JigCodeList": { method: "GET", path: "/v1/jig/codes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.JigCodeSessions": { method: "GET", path: "/v1/jig/codes/{jig_code}/sessions", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.JigsWithCodes": { method: "GET", path: "/v1/jig/codes/jig-codes", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.Update": { method: "PATCH", path: "/v1/jig/codes/{jig_code}", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.instance.Complete": { method: "POST", path: "/v1/jig/codes/instance/complete", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.codes.instance.Create": { method: "POST", path: "/v1/jig/codes/instance", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.curation.CreateComment": { method: "POST", path: "/v1/jig/{jig_id}/curation/comment", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.curation.GetComment": { method: "GET", path: "/v1/jig/{jig_id}/curation/comment/{comment_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "comment_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.curation.GetCuration": { method: "GET", path: "/v1/jig/{jig_id}/curation", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.curation.UpdateCuration": { method: "PATCH", path: "/v1/jig/{jig_id}/curation", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.report.Create": { method: "POST", path: "/v1/jig/{jig_id}/report", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "jig.report.Get": { method: "GET", path: "/v1/jig/{jig_id}/report/{report_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.bundle.List": { method: "GET", path: "/v1/locale/bundle", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.entry.Create": { method: "POST", path: "/v1/locale/entry", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.entry.Delete": { method: "DELETE", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.entry.Get": { method: "GET", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.entry.List": { method: "GET", path: "/v1/locale/entry", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.entry.Update": { method: "PATCH", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "locale.item_kind.List": { method: "GET", path: "/v1/locale/item-kind", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "media.Create": { method: "POST", path: "/v1/media/image/url", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "media.DeleteId": { method: "DELETE", path: "/v1/media/id/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "media.DeleteUrl": { method: "DELETE", path: "/v1/media/url/{url}", pathParts: [{ name: "url", format: "unimplemented" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "media.GetId": { method: "GET", path: "/v1/media/id/{uuid}", pathParts: [{ name: "uuid", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "media.GetUrl": { method: "GET", path: "/v1/media/url/{url}", pathParts: [{ name: "url", format: "unimplemented" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "meta.Get": { method: "GET", path: "/v1/metadata", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "module.Create": { method: "POST", path: "/v1/module/draft", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "module.Delete": { method: "DELETE", path: "/v1/module/draft/{module_id}", pathParts: [{ name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "module.GetDraft": { method: "GET", path: "/v1/{asset_type}/module/draft/{module_id}", pathParts: [{ name: "asset_type", format: "serde-string" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "module.GetLive": { method: "GET", path: "/v1/{asset_type}/module/live/{module_id}", pathParts: [{ name: "asset_type", format: "serde-string" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "module.Update": { method: "PATCH", path: "/v1/module/draft/{module_id}", pathParts: [{ name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "pdf.user.Create": { method: "POST", path: "/v1/user/me/pdf", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:42" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "pdf.user.Delete": { method: "DELETE", path: "/v1/user/me/pdf/{pdf_id}", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "pdf.user.Get": { method: "GET", path: "/v1/user/me/pdf/{pdf_id}", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "pdf.user.List": { method: "GET", path: "/v1/user/me/pdf", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "pdf.user.Upload": { method: "PUT", path: "/v1/user/me/pdf/{pdf_id}/raw", pathParts: [{ name: "pdf_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/pdf.rs:59" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Browse": { method: "GET", path: "/v1/playlist/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Clone": { method: "POST", path: "/v1/playlist/{playlist_id}/clone", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Create": { method: "POST", path: "/v1/playlist", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Delete": { method: "DELETE", path: "/v1/playlist/{playlist_id}", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Featured": { method: "GET", path: "/v1/playlist/featured", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.FeaturedUpdate": { method: "PUT", path: "/v1/playlist/featured", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.GetDraft": { method: "GET", path: "/v1/playlist/{playlist_id}/draft", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.GetLive": { method: "GET", path: "/v1/playlist/{playlist_id}/live", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Like": { method: "PUT", path: "/v1/playlist/{playlist_id}/like", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Liked": { method: "GET", path: "/v1/playlist/{playlist_id}/like", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.ListLiked": { method: "GET", path: "/v1/playlist/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.PlaylistAdminDataUpdate": { method: "PATCH", path: "/v1/playlist/{playlist_id}/admin", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Publish": { method: "PUT", path: "/v1/playlist/{playlist_id}/draft/publish", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Search": { method: "GET", path: "/v1/playlist", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.ShareUrl": { method: "POST", path: "/v1/playlist/{playlist_id}/share-url", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.Unlike": { method: "DELETE", path: "/v1/playlist/{playlist_id}/unlike", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.UpdateDraftData": { method: "PATCH", path: "/v1/playlist/{playlist_id}", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "playlist.View": { method: "PUT", path: "/v1/playlist/{playlist_id}/view", pathParts: [{ name: "playlist_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Browse": { method: "GET", path: "/v1/resource/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Clone": { method: "POST", path: "/v1/resource/{resource_id}/clone", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Count": { method: "GET", path: "/v1/resource/count", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Create": { method: "POST", path: "/v1/resource", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Delete": { method: "DELETE", path: "/v1/resource/{resource_id}", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.GetDraft": { method: "GET", path: "/v1/resource/{resource_id}/draft", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.GetLive": { method: "GET", path: "/v1/resource/{resource_id}/live", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Like": { method: "PUT", path: "/v1/resource/{resource_id}/like", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Liked": { method: "GET", path: "/v1/resource/{resource_id}/like", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.ListLiked": { method: "GET", path: "/v1/resource/likes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Publish": { method: "PUT", path: "/v1/resource/{resource_id}/draft/publish", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.ResourceAdminDataUpdate": { method: "PATCH", path: "/v1/resource/{resource_id}/admin", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Search": { method: "GET", path: "/v1/resource", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.Unlike": { method: "DELETE", path: "/v1/resource/{resource_id}/unlike", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.UpdateDraftData": { method: "PATCH", path: "/v1/resource/{resource_id}", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.View": { method: "PUT", path: "/v1/resource/{resource_id}/view", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.curation.CreateComment": { method: "POST", path: "/v1/resource/{resource_id}/curation/comment", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.curation.GetComment": { method: "GET", path: "/v1/resource/{resource_id}/curation/comment/{comment_id}", pathParts: [{ name: "resource_id", format: "uuid" }, { name: "comment_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.curation.GetCuration": { method: "GET", path: "/v1/resource/{resource_id}/curation", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.curation.UpdateCuration": { method: "PATCH", path: "/v1/resource/{resource_id}/curation", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.report.Create": { method: "POST", path: "/v1/resource/{resource_id}/report", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "resource.report.Get": { method: "GET", path: "/v1/resource/{resource_id}/report/{report_id}", pathParts: [{ name: "resource_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "search.CreateKey": { method: "POST", path: "/v1/search/key", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "search.WebImageSearch": { method: "GET", path: "/v1/search/web/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "session.Create": { method: "POST", path: "/v1/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "session.CreateOAuth": { method: "POST", path: "/v1/session/oauth", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "session.Delete": { method: "DELETE", path: "/v1/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "session.GetOAuthUrl": { method: "GET", path: "/v1/session/oauth/url/{get_o_auth_url_service_kind}/{o_auth_url_kind}", pathParts: [{ name: "get_o_auth_url_service_kind", format: "serde-string" }, { name: "o_auth_url_kind", format: "serde-string" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.AdminPlayJig": { method: "POST", path: "/v1/admin/student-jigs/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.CardSignIn": { method: "POST", path: "/v1/kids/session/card", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.CreateJig": { method: "POST", path: "/v1/kids/jigs", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.DeleteJig": { method: "DELETE", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.EntryCode": { method: "POST", path: "/v1/kids/code", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.GetJig": { method: "GET", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.LibraryPictures": { method: "GET", path: "/v1/kids/pictures/library", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.ListGiven": { method: "GET", path: "/v1/kids/given", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.ListJigs": { method: "GET", path: "/v1/kids/jigs", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.Me": { method: "GET", path: "/v1/kids/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.OpenFamilyLink": { method: "POST", path: "/v1/family", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.PlayGiven": { method: "POST", path: "/v1/kids/given/{given_jig_id}/play", pathParts: [{ name: "given_jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.PlayJig": { method: "POST", path: "/v1/kids/jigs/{jig_id}/play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.SaveJig": { method: "PUT", path: "/v1/kids/jigs/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.SignIn": { method: "POST", path: "/v1/kids/session", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.SignOut": { method: "DELETE", path: "/v1/kids/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.SubmitJig": { method: "POST", path: "/v1/kids/jigs/{jig_id}/submit", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.UploadPicture": { method: "POST", path: "/v1/kids/pictures", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:67" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "student.UploadRecording": { method: "POST", path: "/v1/kids/recordings", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/student_picture.rs:103" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Create": { method: "POST", path: "/v1/tracing-alphabet", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Delete": { method: "DELETE", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Get": { method: "GET", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Hide": { method: "POST", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/hide", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.List": { method: "GET", path: "/v1/tracing-alphabet", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Unhide": { method: "POST", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/unhide", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.Update": { method: "PATCH", path: "/v1/tracing-alphabet/{tracing_alphabet_id}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "tracing_alphabet.UpdateGlyph": { method: "PUT", path: "/v1/tracing-alphabet/{tracing_alphabet_id}/glyph/{u_16}", pathParts: [{ name: "tracing_alphabet_id", format: "uuid" }, { name: "u_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.Browse": { method: "GET", path: "/v1/user/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.ChangePassword": { method: "PUT", path: "/v1/user/me/password", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.Create": { method: "POST", path: "/v1/user", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.Delete": { method: "DELETE", path: "/v1/user/me", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.ResetEmail": { method: "PATCH", path: "/v1/user/me/reset-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.ResetPassword": { method: "POST", path: "/v1/user/password-reset", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.SearchUser": { method: "GET", path: "/v1/user", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.SwitchToBasicAuth": { method: "PUT", path: "/v1/user/me/basic-auth", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.UserLookup": { method: "GET", path: "/v1/user/lookup", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.VerifyEmail": { method: "POST", path: "/v1/user/verify-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: { status: 204, source: "backend/api/src/http/endpoints/user.rs:335,363" }, successBodyDiffers: null, excelFile: null } },
+  "user.VerifyResetEmail": { method: "POST", path: "/v1/user/verify-reset-email", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 200, bodyType: "ResetEmailResponse", source: "backend/api/src/http/endpoints/user.rs:816" }, excelFile: null } },
+  "user.colors.Create": { method: "POST", path: "/v1/user/me/color", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.colors.Delete": { method: "DELETE", path: "/v1/user/me/color/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.colors.Get": { method: "GET", path: "/v1/user/me/color", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.colors.Update": { method: "PATCH", path: "/v1/user/me/color/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.fonts.Create": { method: "POST", path: "/v1/user/me/font", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.fonts.Delete": { method: "DELETE", path: "/v1/user/me/font/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.fonts.Get": { method: "GET", path: "/v1/user/me/font", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.fonts.Update": { method: "PATCH", path: "/v1/user/me/font/{i_32}", pathParts: [{ name: "i_32", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.profile.Create": { method: "POST", path: "/v1/user/me/profile", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.profile.Get": { method: "GET", path: "/v1/user/me/profile", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.profile.Patch": { method: "PATCH", path: "/v1/user/me/profile", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.profile.PatchProfileAdminData": { method: "PATCH", path: "/v1/user/me/profile/{user_id}/admin-data", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowseFollowers": { method: "GET", path: "/v1/user/{user_id}/public/follower/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowseFollowing": { method: "GET", path: "/v1/user/{user_id}/public/following/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowsePublicUser": { method: "GET", path: "/v1/user/public/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowseUserJigs": { method: "GET", path: "/v1/user/{user_id}/public/jig/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowseUserPlaylists": { method: "GET", path: "/v1/user/{user_id}/public/playlist/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.BrowseUserResources": { method: "GET", path: "/v1/user/{user_id}/public/resource/browse", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.Follow": { method: "POST", path: "/v1/user/{user_id}/follow", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.Get": { method: "GET", path: "/v1/user/{user_id}/public", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.SearchPublicUser": { method: "GET", path: "/v1/user/public", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "user.public_user.Unfollow": { method: "DELETE", path: "/v1/user/{user_id}/unfollow", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "word_puzzles.SuggestClues": { method: "POST", path: "/v1/word-puzzles/suggest-clues", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
 /** All 322 endpoint keys, sorted. */
