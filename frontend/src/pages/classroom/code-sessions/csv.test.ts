@@ -13,12 +13,13 @@ it("writes one record per session, with the points of each activity and tells wh
   );
 });
 
-it("quotes a name with a quote, a comma or a line break, and no other", () => {
+it("quotes a name with a quote, a separator or a line break, and no other", () => {
   const name = (players_name: string): string => sessionsCsv(makeJig([]), [makeSession({ players_name })]).split("\n").slice(1).join("\n");
   expect(name('Dana "D"')).toMatch(/^"Dana ""D""",/);
   expect(name("a,b")).toMatch(/^"a,b",/);
   expect(name("a\nb")).toMatch(/^"a\nb",/);
-  expect(name("=1 'x'; y")).toMatch(/^=1 'x'; y,/);
+  expect(name("a;b")).toMatch(/^"a;b",/);
+  expect(name("1 'x' y")).toMatch(/^1 'x' y,/);
 });
 
 it("keeps a session without its record, with empty cells", () => {
@@ -27,4 +28,23 @@ it("keeps a session without its record, with empty cells", () => {
 
 it("names a legacy activity", () => {
   expect([moduleKindName("Legacy"), moduleKindName("CardQuiz")]).toEqual(["Legacy", "Multiple Choice"]);
+});
+
+it.each([
+  ["=1+1", "'=1+1"],
+  ["+1", "'+1"],
+  ["-1", "'-1"],
+  ["@SUM(1)", "'@SUM(1)"],
+  ["\t=1", "\"'\t=1\""],
+  [" =1", "' =1"],
+  ["\u00a0=1", "'\u00a0=1"],
+  ["\u200b=1", "'\u200b=1"],
+  ["＝1", "'＝1"],
+  ['=A1&"x"', `"'=A1&""x"""`],
+  ["Dana;=1", '"Dana;=1"'],
+  ["Anna-Lea", "Anna-Lea"],
+  ["דנה", "דנה"],
+])("writes the name %j as text, not as a formula", (typed, cell) => {
+  const row = sessionsCsv(makeJig([]), [makeSession({ players_name: typed })]).split("\n")[1];
+  expect(row?.startsWith(`${cell},"Feb`)).toBe(true);
 });

@@ -18,9 +18,17 @@ export function moduleKindName(kind: ModuleKind): string {
   return moduleKindText(STR_MODULE_DISPLAY_NAME, moduleKindAsStr(kind)) ?? STR_LEGACY;
 }
 
-/** The csv crate's default writer: quotes only where a reader needs them, and "\n" after every record. */
+/** A spreadsheet reads a cell that starts like this as a formula, the full-width signs included, also behind spaces and invisible characters. */
+const FORMULA_START = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
+
+/** What a student typed, for a cell: an apostrophe in front keeps a spreadsheet from calculating it. */
+function typedText(text: string): string {
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+/** Quotes only where a reader needs them, also one that splits at semicolons or tabs, and "\n" after every record. */
 function record(fields: readonly string[]): string {
-  return `${fields.map((field) => (/[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field)).join(",")}\n`;
+  return `${fields.map((field) => (/[",;\t\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field)).join(",")}\n`;
 }
 
 function sessionRecord(jig: JigResponse, session: JigCodeSessionResponse): string {
@@ -29,7 +37,7 @@ function sessionRecord(jig: JigResponse, session: JigCodeSessionResponse): strin
   const total = sessionPoints(info);
   const played = new Map<StableModuleId, string>(info.modules.map((module) => [jigPlaySessionModuleStableId(module), pointsText(modulePoints(module))]));
   return record([
-    session.players_name ?? "",
+    typedText(session.players_name ?? ""),
     yearMonthDayHourMinute(session.started_at),
     session.finished_at === null ? "" : yearMonthDayHourMinute(session.finished_at),
     ...jig.jigData.modules.map((module) => played.get(module.stable_id) ?? (info.visited.includes(module.stable_id) ? STR_VISITED : "")),
