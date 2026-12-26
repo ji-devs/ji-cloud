@@ -4,7 +4,7 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3389](https://github.com/ji-devs/ji-cloud/issues/3389)** Matching: dragging cards does not work on an Android tablet. **Value: 3** *(needs an Android tablet to check)*
+- [ ] **[#3389](https://github.com/ji-devs/ji-cloud/issues/3389)** Matching: dragging cards does not work on an Android tablet. **Value: 3** *(needs an Android tablet to check)* **Note:** Dragging by touch works in Chrome in December 2026; needs a check on an Android tablet.
 - [x] **[#3712](https://github.com/ji-devs/ji-cloud/issues/3712)** Matching: moves on too quickly after the last pair, and cuts off the card's sound. **Value: 3**<br>Related: PB-Q-matching-26, PB-C10-matching-sounds-replace
 - [x] **[#4089](https://github.com/ji-devs/ji-cloud/issues/4089)** Matching - after dragging incorrectly, sometimes jumps into the correct place. **Value: 3**<br>Related: PB-T-M04-stale-drag-over, PB-Q-matching-28
 - [x] **[#3777](https://github.com/ji-devs/ji-cloud/issues/3777)** Matching with 6 pairs: the logo and close button cover the outer cards in the top row. **Value: 2**

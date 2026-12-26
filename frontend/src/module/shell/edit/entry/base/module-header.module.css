@@ -30,3 +30,28 @@
   text-align: left;
   color: var(--dark-blue-4);
 }
+
+/* On a tablet the title is smaller, and keeps out of the way of the buttons. */
+@media (max-width: 1280px) {
+  .topRight {
+    --jigzi-help-size: 64px;
+    top: 12px;
+    right: 16px;
+    gap: 12px;
+  }
+  .title,
+  .subtitle {
+    max-width: calc(100% - 290px);
+  }
+  .title,
+  .host[data-subtitle] .title {
+    margin-top: 12px;
+    min-height: 40px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .subtitle {
+    margin: 4px 0;
+    font-size: 18px;
+  }
+}

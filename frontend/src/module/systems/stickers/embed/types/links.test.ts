@@ -12,6 +12,10 @@ const TAKEN: Readonly<Partial<Record<EmbedHostKind, readonly string[]>>> = {
     "<iframe width='560' height='315' src='https://www.youtube.com/embed/UQosz5VNsjY?start=58' title='YouTube video player' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe>",
     '<iframe src="https://www.youtube.com/embed/UQosz5VNsjY"></iframe>',
     "https://www.youtube.com/embed/UQosz5VNsjY",
+    "https://www.youtube.com/shorts/7U-61pjWGKs",
+    "https://youtube.com/shorts/7U-61pjWGKs?si=abc",
+    "https://m.youtube.com/shorts/7U-61pjWGKs/",
+    "https://www.youtube.com/live/7U-61pjWGKs?feature=share",
     "UQosz5VNsjY",
     "https://www.youtube.com/watch?app=desktop&feature=youtu.be&v=7BvLp4VdW1A",
     "https://m.youtube.com/watch?v=0op1YgeiDl8",
@@ -55,7 +59,9 @@ const TAKEN: Readonly<Partial<Record<EmbedHostKind, readonly string[]>>> = {
 
 // The tests of these four were switched off: the parsers take one form of link only.
 const SWITCHED_OFF: readonly (readonly [EmbedHostKind, string, boolean])[] = [
-  ["Thinglink", '<iframe width="960" height="839" data-original-width="1103" data-original-height="964" src="https://www.thinglink.com/view/scene/1716051937515799205" type="text/html" style="border: none;" webkitallowfullscreen mozallowfullscreen allowfullscreen scrolling="no"></iframe><script async src="//cdn.thinglink.me/jse/responsive.js"></script>', false],
+  ["Thinglink", '<iframe width="960" height="839" data-original-width="1103" data-original-height="964" src="https://www.thinglink.com/view/scene/1716051937515799205" type="text/html" style="border: none;" webkitallowfullscreen mozallowfullscreen allowfullscreen scrolling="no"></iframe><script async src="//cdn.thinglink.me/jse/responsive.js"></script>', true],
+  ["Thinglink", "https://www.thinglink.com/scene/1716051937515799205", true],
+  ["Thinglink", "https://www.thinglink.com/scene/17160519375", false],
   ["Thinglink", '<iframe width="1200" height="780"  data-original-width="1920" data-original-height="1080" src="https://www.thinglink.com/card/1460006433054523395" type="text/html" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen scrolling="no"></iframe>', true],
   ["Thinglink", "https://www.thinglink.com/card/1460006433054523395", true],
   ["Thinglink", "1460006433054523395", true],
@@ -65,9 +71,9 @@ const SWITCHED_OFF: readonly (readonly [EmbedHostKind, string, boolean])[] = [
   ["Puzzel", "<iframe src='https://puzzel.org/en/crossword/embed?p=-Mcv2dXz8i0Xj9YWeLfN' width=\"1200\" height=\"780\"  frameborder='0'></iframe>", false],
   ["Puzzel", "https://puzzel.org/en/crossword/embed?p=-Mcv2dXz8i0Xj9YWeLfN", false],
   ["Puzzel", "-Mcv2dXz8i0Xj9YWeLfN", false],
-  ["Sutori", '<iframe src="https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed" width="1200" height="780"  frameborder="0" allowfullscreen></iframe>', false],
-  ["Sutori", "https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed", false],
-  ["Sutori", "timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R", false],
+  ["Sutori", '<iframe src="https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed" width="1200" height="780"  frameborder="0" allowfullscreen></iframe>', true],
+  ["Sutori", "https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed", true],
+  ["Sutori", "timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R", true],
 ];
 
 describe("links of the old unit tests", () => {

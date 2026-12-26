@@ -8,4 +8,6 @@
 
 .gear {
   cursor: pointer;
+  /* A page with little room makes it smaller. */
+  width: var(--jigzi-help-size, auto);
 }

@@ -29,9 +29,6 @@ export function BaseView(props: { readonly base: Base }): JSX.Element {
     <div
       ref={onCapture("click", ({ clientX, clientY }) => clickStage(base, { x: Math.trunc(clientX), y: Math.trunc(clientY) }))}
       class={styles["contents"]}
-      // Here and not in the style sheet, whose build adds the name that Safari knows: the old player (base/dom.rs:15) set
-      // only this one, so there the text of a sticker can be selected.
-      style={{ "user-select": "none" }}
       data-slot="main"
       data-testid="legacy.main"
     >

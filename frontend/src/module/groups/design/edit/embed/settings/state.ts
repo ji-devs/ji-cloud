@@ -9,9 +9,11 @@ import type { Sticker, Stickers } from "../../../../../systems/stickers/state";
 export interface EmbedSettingsState<T = Sticker> {
   readonly stickers: Stickers<T>;
   readonly embed: Pick<Mutable<EmbedSticker | null>, "get" | "signal">;
+  /** What the settings call it: the Embed activity takes more than videos. */
+  readonly noun: "video" | "content";
 }
 
 /** EmbedSettings::new. */
-export function createEmbedSettings<T>(stickers: Stickers<T>, embed: EmbedSettingsState["embed"]): EmbedSettingsState<T> {
-  return { stickers, embed };
+export function createEmbedSettings<T>(stickers: Stickers<T>, embed: EmbedSettingsState["embed"], noun: EmbedSettingsState["noun"]): EmbedSettingsState<T> {
+  return { stickers, embed, noun };
 }

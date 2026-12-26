@@ -16,7 +16,7 @@ export interface Step3EmbedVideoProps {
 export function Step3EmbedVideo(props: Step3EmbedVideoProps): JSX.Element {
   const { state } = props;
   const { base, tabKind } = state.sidebar;
-  const openTab = (kind: Step3Tab["kind"]): void => state.tab.set(createTab(base, kind));
+  const openTab = (kind: Step3Tab["kind"]): void => state.tab.set(createTab(base, kind, state.noun));
   base.canContinue.setNeq(true);
   base.continueNextFn.set(() => {
     const kind = nextKind(state);

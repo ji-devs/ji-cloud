@@ -23,5 +23,5 @@ export async function startAssetPlay(): Promise<void> {
     ),
     unwrapJi(document.getElementById("root")),
   );
-  blockContextMenuGlobally();
+  blockContextMenuGlobally({ selectText: true });
 }

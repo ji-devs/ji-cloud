@@ -41,3 +41,12 @@
 .previewLabel {
   line-height: 30px;
 }
+
+@media (max-width: 1280px) {
+  .host {
+    padding: 4px 14px 4px 10px;
+  }
+  .divider {
+    margin: 0 10px;
+  }
+}

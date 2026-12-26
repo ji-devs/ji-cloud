@@ -41,7 +41,7 @@ const VALID: readonly [EmbedHostKind, string, string][] = [
   ["Thinglink", `https://www.thinglink.com/card/${CARD}`, CARD],
   ["Edpuzzle", `https://www.edpuzzle.com/card/${CARD}`, CARD],
   ["Puzzel", `https://www.puzzel.com/card/${CARD}`, CARD],
-  ["Sutori", `https://docs.google.com/spreadsheets/d/e/${SHEET}/pubhtml`, SHEET],
+  ["Sutori", "https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed", "timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R"],
 ];
 /** Not taken any more, but saved before: still read. */
 const SAVED: readonly [EmbedHostKind, string, string][] = [
@@ -64,7 +64,7 @@ const INVALID: readonly [EmbedHostKind, string][] = [
   ["Quizlet", "https://quizlet.com/60305791/flashcards"],
   ["Edpuzzle", "https://edpuzzle.com/embed/media/60da549e8bb4e641682248c4"],
   ["Puzzel", "https://puzzel.org/en/crossword/embed?p=-Mcv2dXz8i0Xj9YWeLfN"],
-  ["Sutori", "https://www.sutori.com/en/story/timeline-of-israel-and-water--Fio6iy8J3qStAa3s6pRjWV7R/embed"],
+  ["Sutori", `https://docs.google.com/spreadsheets/d/e/${SHEET}/pubhtml`],
 ];
 
 describe("links", () => {

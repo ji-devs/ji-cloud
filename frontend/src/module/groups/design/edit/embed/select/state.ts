@@ -8,10 +8,10 @@ import { newPartialUrlEmbed, newPartialVideoEmbed, partialEmbedHost, type EmbedH
 import type { Sticker, Stickers } from "../../../../../systems/stickers/state";
 
 /** EmbedHostType: the hosts that have a place in the picker. */
-export type EmbedHostType = Exclude<EmbedHostKind, "Edpuzzle" | "Puzzel" | "Sutori">;
+export type EmbedHostType = Exclude<EmbedHostKind, "Edpuzzle" | "Puzzel">;
 
 /** EmbedSelectList::all, in the order of the picker. */
-export const EMBED_SELECT_ALL: readonly EmbedHostType[] = ["Youtube", "Vimeo", "GoogleDoc", "GoogleForm", "GoogleSheet", "GoogleSlide", "Quizlet", "Thinglink"];
+export const EMBED_SELECT_ALL: readonly EmbedHostType[] = ["Youtube", "Vimeo", "GoogleDoc", "GoogleForm", "GoogleSheet", "GoogleSlide", "Quizlet", "Thinglink", "Sutori"];
 /** EmbedSelectList::video_only. */
 export const EMBED_SELECT_VIDEO_ONLY: readonly EmbedHostType[] = ["Youtube", "Vimeo"];
 
@@ -24,6 +24,7 @@ export const HOST_DISPLAY_NAMES: Readonly<Record<EmbedHostType, string>> = {
   GoogleSlide: "Google Slide",
   Quizlet: "Quizlet",
   Thinglink: "Thinglink",
+  Sutori: "Sutori",
 };
 
 /** EmbedHostType::as_str: the names of the pictures. */
@@ -36,6 +37,7 @@ export const HOST_IMAGE_NAMES: Readonly<Record<EmbedHostType, string>> = {
   GoogleSlide: "google-slides",
   Quizlet: "quizlet",
   Thinglink: "thinglink",
+  Sutori: "sutori",
 };
 
 export interface EmbedSelectState<T = Sticker> {
@@ -61,9 +63,9 @@ export function hostToEdit(embed: EmbedSticker | null): PartialEmbedHost | null 
   return host === undefined || hostType(host) === undefined ? null : partialEmbedHost(host);
 }
 
-/** partial_to_type: undefined for a saved Edpuzzle, Puzzel or Sutori embed. */
+/** partial_to_type: undefined for a saved Edpuzzle or Puzzel embed. */
 export function hostType({ kind }: Pick<PartialEmbedHost, "kind">): EmbedHostType | undefined {
-  return kind === "Edpuzzle" || kind === "Puzzel" || kind === "Sutori" ? undefined : kind;
+  return kind === "Edpuzzle" || kind === "Puzzel" ? undefined : kind;
 }
 
 /** type_to_partial: a host without a link. */
