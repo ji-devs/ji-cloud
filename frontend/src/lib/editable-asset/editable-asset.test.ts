@@ -169,8 +169,11 @@ describe("the other types", () => {
     expect(JSON.stringify(playlist.toUpdateRequest())).toBe(
       '{"displayName":"Name","description":"Description","language":"he","privacyLevel":"private","otherKeywords":"words","categories":["c1"],"ageRanges":["a1"],"affiliations":["f1"]}',
     );
-    // PB-Q-admin-curation-29: no rating, no key.
     expect(playlist.toUpdateAdminDataRequest()).toEqual({ blocked: false, premium: true, requiresSignature: false });
+    playlist.rating.set("one");
+    expect(playlist.toUpdateAdminDataRequest()).toMatchObject({ rating: "one" });
+    playlist.rating.set(null);
+    expect(playlist.toUpdateAdminDataRequest()).toMatchObject({ rating: null });
   });
 
   it("resource: no signature flag; resourceSignal is the first additional resource and logs their number", () => {
@@ -185,6 +188,8 @@ describe("the other types", () => {
       '{"displayName":"Name","language":"he","categories":["c1"],"ageRanges":["a1"],"affiliations":["f1"],"description":"Description","privacyLevel":"private","otherKeywords":"words"}',
     );
     expect(resource.toUpdateAdminDataRequest()).toEqual({ rating: "three", blocked: false, premium: false });
+    resource.rating.set(null);
+    expect(resource.toUpdateAdminDataRequest()).toEqual({ rating: null, blocked: false, premium: false });
     expect(resource.deepClone().views.get()).toBe(7);
   });
 

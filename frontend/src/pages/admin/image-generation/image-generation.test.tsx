@@ -55,12 +55,12 @@ it("saves the chosen model once, and shows the figures of the answer", async () 
   expect(buttonOf("Save").hasAttribute("disabled")).toBe(false);
 });
 
-it.each([["a refusal", new Answer(500, {})], ["an answer without the settings", {}]])("says why the settings did not load, below the word that they load: %s", async (_, answer) => {
+it.each([["a refusal", new Answer(500, {})], ["an answer without the settings", {}]])("says why the settings did not load, and no longer that they load: %s", async (_, answer) => {
   server.answers[LOAD] = answer;
   mount(() => <ImageGenerationPage />);
   await settle();
   expect(alerts()).toEqual([expect.stringContaining("Couldn't load the settings: ")]);
-  expect(texts()).toMatch(/Loading….*Couldn't load/);
+  expect(texts()).not.toContain("Loading…");
 });
 
 it("keeps the choice after a failed save, and can save again", async () => {

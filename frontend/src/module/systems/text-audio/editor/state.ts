@@ -1,7 +1,7 @@
 // The instructions or feedback of an activity while they are edited: a text and an audio
 // (components/src/instructions/editor/{state,callbacks}.rs).
 //
-// Owns: createInstructionsEditor. Consumers: the Instructions and Feedback tabs of the module editors; the view is
+// Owns: createTextAudioEditor. Consumers: the Instructions and Feedback tabs of the module editors; the view is
 // editor.tsx. Cases: editor.test.tsx.
 import type { ModuleAssist } from "../../../../contract/index";
 import type { Mutable } from "../../../../lib/mutable";
@@ -18,14 +18,14 @@ export interface InstructionsText {
 
 export type InstructionsType = "Instructions" | "Feedback" | InstructionsText;
 
-export interface InstructionsEditorCallbacks {
+export interface TextAudioEditorCallbacks {
   /** Saves; `alsoHistory` says whether the change is also an undo step. */
   readonly save: (instructions: ModuleAssist, alsoHistory: boolean) => void;
 }
 
-export interface InstructionsEditorState {
+export interface TextAudioEditorState {
   readonly instructions: Pick<Mutable<ModuleAssist>, "get" | "set" | "signal">;
-  readonly callbacks: InstructionsEditorCallbacks;
+  readonly callbacks: TextAudioEditorCallbacks;
   readonly text: InstructionsText;
 }
 
@@ -35,6 +35,6 @@ function instructionsText(type: InstructionsType): InstructionsText {
   return type;
 }
 
-export function createInstructionsEditor(instructions: InstructionsEditorState["instructions"], callbacks: InstructionsEditorCallbacks, type: InstructionsType): InstructionsEditorState {
+export function createTextAudioEditor(instructions: TextAudioEditorState["instructions"], callbacks: TextAudioEditorCallbacks, type: InstructionsType): TextAudioEditorState {
   return { instructions, callbacks, text: instructionsText(type) };
 }

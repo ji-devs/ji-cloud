@@ -27,8 +27,15 @@ pub(in super::super) async fn put(
         ImageFileKind,
         DateTime<Utc>,
         bool,
-    ) = db::image::recent::upsert(db.as_ref(), claims.0.user_id, req.id, req.library, req.kind)
-        .await?;
+    ) = db::image::recent::upsert(
+        db.as_ref(),
+        claims.0.user_id,
+        req.id,
+        req.library,
+        req.kind,
+        req.used_as,
+    )
+    .await?;
 
     let status_code = if is_updated == true {
         StatusCode::OK
@@ -63,16 +70,12 @@ pub(in super::super) async fn list(
 ) -> Result<Json<<recent::List as ApiEndpoint>::Res>, error::UserRecentImage> {
     // Handle optional limit here.
     // `None` becomes `limit null` in postgres query. This means no limit.
-    let limit = match req {
-        None => None,
-        Some(query) => {
-            let limit = query.into_inner().limit;
-            Some(limit as i64)
-        }
-    };
+    let query = req.map(Query::into_inner);
+    let limit = query.as_ref().map(|it| i64::from(it.limit));
+    let used_as = query.and_then(|it| it.used_as);
 
     let images: Vec<UserRecentImageResponse> =
-        db::image::recent::list(db.as_ref(), claims.0.user_id, limit).await?;
+        db::image::recent::list(db.as_ref(), claims.0.user_id, limit, used_as).await?;
 
     Ok(Json(UserRecentImageListResponse { images }))
 }

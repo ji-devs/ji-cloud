@@ -10,6 +10,8 @@ const validateUuid = require("uuid-validate");
 
 const BROWSER_WIDTH = 1024;
 const BROWSER_HEIGHT = 576;
+// Two pixels for each one of the page: a cover or poster is also printed from this picture.
+const PIXEL_DENSITY = 2;
 
 const THUMB_HEIGHT = 168;
 const THUMB_WIDTH = BROWSER_WIDTH * (THUMB_HEIGHT / BROWSER_HEIGHT);
@@ -187,6 +189,7 @@ function doScreenshot(url) {
       defaultViewport: {
         width: BROWSER_WIDTH,
         height: BROWSER_HEIGHT,
+        deviceScaleFactor: PIXEL_DENSITY,
       },
     })
     .then(async (browser) => {

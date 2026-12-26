@@ -89,6 +89,8 @@ export class EditableCourse {
   readonly additionalResources: Mutable<AdditionalResource[]>;
   readonly privacyLevel: Mutable<PrivacyLevel>;
   readonly rating: Mutable<CourseRating | null>;
+  /** Whether the server may have a rating, which then has to be taken away by name. */
+  private wasRated: boolean;
   readonly blocked: Mutable<boolean>;
   readonly premium: Mutable<boolean>;
   readonly requiresSignature: Mutable<boolean>;
@@ -108,6 +110,7 @@ export class EditableCourse {
     this.additionalResources = createMutable(values.additionalResources);
     this.privacyLevel = createMutable(values.privacyLevel);
     this.rating = createMutable(values.rating);
+    this.wasRated = values.rating !== null;
     this.blocked = createMutable(values.blocked);
     this.premium = createMutable(values.premium);
     this.requiresSignature = createMutable(values.requiresSignature);
@@ -125,6 +128,7 @@ export class EditableCourse {
   /** fill_from_course: everything but the id. */
   fill(course: CourseResponse): void {
     fillFields<CourseValues>(this, valuesOf(course));
+    this.wasRated = this.rating.get() !== null;
   }
 
   deepClone(): EditableCourse {
@@ -162,10 +166,9 @@ export class EditableCourse {
 
   toUpdateAdminDataRequest(): CourseUpdateAdminDataRequest {
     const rating = this.rating.get();
+    this.wasRated ||= rating !== null;
     return {
-      // Legacy behavior: clearing the rating is not sent, so the old one stays
-      // (frontend/apps/crates/utils/src/editable_asset/editable_course.rs:153, PB-Q-admin-curation-29).
-      ...(rating === null ? {} : { rating }),
+      ...(this.wasRated ? { rating } : {}),
       blocked: this.blocked.get(),
       premium: this.premium.get(),
       requiresSignature: this.requiresSignature.get(),

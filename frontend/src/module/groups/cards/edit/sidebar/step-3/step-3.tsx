@@ -12,7 +12,7 @@ import { Tab } from "../../../../../../ui/tabs/tab";
 import { AssessReviewBankPanel } from "../../../../../shell/edit/components/assess-review-bank-panel";
 import { ModuleSidebarBody } from "../../../../../shell/edit/components/module-sidebar-body";
 import { takeKeptTab } from "../../../../../shell/edit/kept-tab";
-import { InstructionsEditor } from "../../../../../systems/instructions/editor/editor";
+import { TextAudioEditor } from "../../../../../systems/text-audio/editor/editor";
 import { openQuestionBank, questionTexts, setContinueNext, type CardsRawData } from "../../state";
 import { createTab, nextKind, type Step3State, type Step3Tab } from "./state";
 
@@ -82,7 +82,7 @@ export function Step3<RawData extends CardsRawData, Extra>(props: Step3Props<Raw
 function TabBody<RawData extends CardsRawData, Extra>(props: Step3Props<RawData, Extra> & { tab: Step3Tab }): JSX.Element {
   const { tab } = props;
   const { base, SidebarSettings, scored } = props.state.sidebar;
-  if (tab.kind !== "play-settings") return <InstructionsEditor state={tab.editor} />;
+  if (tab.kind !== "play-settings") return <TextAudioEditor state={tab.editor} />;
   return (
     <>
       <Show when={base.assessReview}>

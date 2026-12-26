@@ -1,11 +1,17 @@
 @layer host, slotted;
 .section {
+  scrollbar-color: var(--light-gray-1) transparent;
   display: flex;
   height: 100%;
+}
+/* Every scrollbar here looks like that of the list of activities. */
+:where(.section *) {
+  scrollbar-width: thin;
 }
 .sidebar {
   z-index: 1;
 }
 .main {
   width: 100%;
+  min-width: 0;
 }

@@ -82,6 +82,12 @@ export function rotationMatrixString(t: Transform): string {
   return matrixString(transformToMat4(rotationOnly(t)));
 }
 
+/** The cosine and the sine of the turn around z, clockwise on the screen. */
+export function getTurn2d({ rotation: [, , z, w] }: Transform): Pair {
+  const length = z * z + w * w;
+  return length === 0 ? [1, 0] : [(w * w - z * z) / length, (2 * w * z) / length];
+}
+
 /** quat::invert. */
 function invert([x, y, z, w]: Vec4): Vec4 {
   const dot = x * x + y * y + z * z + w * w;

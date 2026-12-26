@@ -10,7 +10,7 @@ pub mod report;
 pub use report::{ReportId, ResourceReport};
 
 use crate::api::endpoints::PathPart;
-use crate::domain::UpdateNonNullable;
+use crate::domain::{UpdateNonNullable, UpdateNullable};
 
 use super::{
     additional_resource::AdditionalResource,
@@ -512,8 +512,8 @@ pub struct ResourceAdminData {
 #[serde(rename_all = "camelCase")]
 pub struct ResourceUpdateAdminDataRequest {
     /// Rating for resource, weighted for resource search
-    #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
-    pub rating: UpdateNonNullable<ResourceRating>,
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub rating: UpdateNullable<ResourceRating>,
 
     /// if true does not appear in search
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]

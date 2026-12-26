@@ -1,9 +1,9 @@
-insert into user_follow(user_id, follower_id)
-values ('7b96a41c-e406-11eb-8176-efd86dd7f444', 'a641fd6e-e41b-11eb-8176-57df101c2201'),
-       ('a641fd6e-e41b-11eb-8176-57df101c2201', '7b96a41c-e406-11eb-8176-efd86dd7f444'),
-       ('1f241e1b-b537-493f-a230-075cb16315be', 'a641fd6e-e41b-11eb-8176-57df101c2201'),
-       ('1f241e1b-b537-493f-a230-075cb16315be', '7b96a41c-e406-11eb-8176-efd86dd7f444'),
-       ('7b96a41c-e406-11eb-8176-efd86dd7f444', '1f241e1b-b537-493f-a230-075cb16315be'),
-       ('a641fd6e-e41b-11eb-8176-57df101c2201', '1f241e1b-b537-493f-a230-075cb16315be');
+insert into user_follow(user_id, follower_id, followed_at)
+values ('7b96a41c-e406-11eb-8176-efd86dd7f444', 'a641fd6e-e41b-11eb-8176-57df101c2201', '2020-08-09T00:11:21Z'),
+       ('a641fd6e-e41b-11eb-8176-57df101c2201', '7b96a41c-e406-11eb-8176-efd86dd7f444', '2020-08-08T00:11:21Z'),
+       ('1f241e1b-b537-493f-a230-075cb16315be', 'a641fd6e-e41b-11eb-8176-57df101c2201', '2020-08-07T00:11:21Z'),
+       ('1f241e1b-b537-493f-a230-075cb16315be', '7b96a41c-e406-11eb-8176-efd86dd7f444', '2020-08-06T00:11:21Z'),
+       ('7b96a41c-e406-11eb-8176-efd86dd7f444', '1f241e1b-b537-493f-a230-075cb16315be', '2020-08-05T00:11:21Z'),
+       ('a641fd6e-e41b-11eb-8176-57df101c2201', '1f241e1b-b537-493f-a230-075cb16315be', '2020-08-04T00:11:21Z');
 
 

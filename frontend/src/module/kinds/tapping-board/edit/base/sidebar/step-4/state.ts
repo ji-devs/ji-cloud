@@ -8,14 +8,14 @@ import { createMutable, type Mutable } from "../../../../../../../lib/mutable";
 import type { MenuTabKind } from "../../../../../../../ui/tabs/state";
 import type { SidebarState } from "../../../../../../groups/design/edit/kind/base/sidebar/state";
 import { createPlaySettings, type PlaySettingsState } from "../../../../../../groups/design/edit/kind/base/sidebar/step-4/play-settings/state";
-import { createInstructionsEditor, type InstructionsEditorState } from "../../../../../../systems/instructions/editor/state";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../../systems/text-audio/editor/state";
 import { settings as debugSettings } from "../../../debug";
 import { modifyContent, saveContent, type Base } from "../../state";
 
 /** A new object is a new tab body, also when the open tab is clicked. */
 export type Step4Tab =
   | { readonly kind: "play-settings"; readonly settings: PlaySettingsState<Base> }
-  | { readonly kind: "instructions"; readonly editor: InstructionsEditorState };
+  | { readonly kind: "instructions"; readonly editor: TextAudioEditorState };
 
 export interface Step4State {
   readonly sidebar: SidebarState<Base>;
@@ -35,7 +35,7 @@ export function createTab(base: Base, kind: MenuTabKind): Step4Tab {
     case "instructions":
       return {
         kind,
-        editor: createInstructionsEditor(
+        editor: createTextAudioEditor(
           base.instructions,
           {
             save: (instructions, alsoHistory) =>

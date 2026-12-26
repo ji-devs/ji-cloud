@@ -72,7 +72,11 @@ function DraggableItem(props: DraggableItemProps): JSX.Element {
   onWindowCapture("pointermove", (event) => {
     if (event.isPrimary) tryMoveDrag(item, event.clientX, event.clientY);
   });
-  onWindowCapture("pointerup", endDrag);
+  onWindowCapture("pointerup", (event) => {
+    // A quick finger can lift further on than its last move.
+    if (event.isPrimary) tryMoveDrag(item, event.clientX, event.clientY);
+    endDrag(event);
+  });
   onWindowCapture("pointercancel", endDrag);
 
   const mixin: StickerMixin = {

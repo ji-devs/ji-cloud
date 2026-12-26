@@ -1901,6 +1901,7 @@ pub async fn update_admin_data(
 ) -> Result<(), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    let rating_changes = !admin_data.rating.is_keep();
     let blocked = admin_data.blocked.into_option();
 
     let updated = sqlx::query!(
@@ -1908,7 +1909,7 @@ pub async fn update_admin_data(
         r#"
 update jig_admin_data
 set
-    rating = coalesce($2, rating),
+    rating = case when $7 then $2 else rating end,
     blocked = coalesce($3, blocked),
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium),
@@ -1921,6 +1922,7 @@ where jig_id = $1 and not exists (select 1 from jig where id = $1 and gated)
         admin_data.curated.into_option(),
         admin_data.premium.into_option(),
         admin_data.requires_signature.into_option(),
+        rating_changes,
     )
     .execute(&mut *txn)
     .await?

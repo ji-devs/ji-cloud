@@ -64,7 +64,6 @@ pub enum SpaPage {
     Classroom,
     Asset(ModuleAssetPageKind),
     Module(String, ModuleAssetPageKind),
-    Dev(String),
     LegacyJig,
 }
 
@@ -81,7 +80,6 @@ impl SpaPage {
             Self::Module(kind, page_kind) => {
                 Cow::Owned(format!("module/{}/{}", kind, page_kind.as_str()))
             }
-            Self::Dev(path) => Cow::Owned(format!("dev/{}", path)),
             Self::LegacyJig => Cow::Borrowed("legacy/play"),
         }
     }
@@ -491,13 +489,6 @@ select exists(
         }
         AssetId::ResourceId(_) => Ok(false),
     }
-}
-
-pub async fn dev_template(
-    settings: Data<RuntimeSettings>,
-    path: Path<String>,
-) -> actix_web::Result<HttpResponse> {
-    spa_template(&settings, SpaPage::Dev(path.into_inner()), None)
 }
 
 async fn load_asset_spa_metadata(

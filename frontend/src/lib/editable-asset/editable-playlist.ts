@@ -98,6 +98,8 @@ export class EditablePlaylist {
   readonly otherKeywords: Mutable<string>;
   readonly privacyLevel: Mutable<PrivacyLevel>;
   readonly rating: Mutable<PlaylistRating | null>;
+  /** Whether the server may have a rating, which then has to be taken away by name. */
+  private wasRated: boolean;
   readonly blocked: Mutable<boolean>;
   readonly premium: Mutable<boolean>;
   readonly requiresSignature: Mutable<boolean>;
@@ -120,6 +122,7 @@ export class EditablePlaylist {
     this.otherKeywords = createMutable(values.otherKeywords);
     this.privacyLevel = createMutable(values.privacyLevel);
     this.rating = createMutable(values.rating);
+    this.wasRated = values.rating !== null;
     this.blocked = createMutable(values.blocked);
     this.premium = createMutable(values.premium);
     this.requiresSignature = createMutable(values.requiresSignature);
@@ -137,6 +140,7 @@ export class EditablePlaylist {
   /** Everything but the id and authorName. */
   fill(playlist: PlaylistResponse): void {
     fillFields<PlaylistValues>(this, valuesOf(playlist));
+    this.wasRated = this.rating.get() !== null;
   }
 
   deepClone(): EditablePlaylist {
@@ -177,10 +181,9 @@ export class EditablePlaylist {
 
   toUpdateAdminDataRequest(): PlaylistUpdateAdminDataRequest {
     const rating = this.rating.get();
+    this.wasRated ||= rating !== null;
     return {
-      // Legacy behavior: clearing the rating is not sent, so the old one stays
-      // (frontend/apps/crates/utils/src/editable_asset/editable_playlist.rs:172, PB-Q-admin-curation-29).
-      ...(rating === null ? {} : { rating }),
+      ...(this.wasRated ? { rating } : {}),
       blocked: this.blocked.get(),
       premium: this.premium.get(),
       requiresSignature: this.requiresSignature.get(),

@@ -26,7 +26,7 @@ use super::{
     playlist::PlaylistResponse,
     user::UserId,
 };
-use crate::domain::UpdateNonNullable;
+use crate::domain::{UpdateNonNullable, UpdateNullable};
 use crate::{api::endpoints::PathPart, domain::module::body::ThemeId};
 
 /// Maximum owned or published JIGs for Free and Basic accounts.
@@ -196,8 +196,8 @@ impl Default for JigAdminData {
 #[serde(rename_all = "camelCase")]
 pub struct JigUpdateAdminDataRequest {
     /// Rating for jig, weighted for jig search
-    #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
-    pub rating: UpdateNonNullable<JigRating>,
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub rating: UpdateNullable<JigRating>,
 
     /// if true does not appear in search
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]

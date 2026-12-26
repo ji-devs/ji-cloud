@@ -1203,6 +1203,7 @@ pub async fn update_admin_data(
 ) -> Result<(), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    let rating_changes = !admin_data.rating.is_keep();
     let blocked = admin_data.blocked.into_option();
 
     sqlx::query!(
@@ -1210,7 +1211,7 @@ pub async fn update_admin_data(
         r#"
 update resource_admin_data
 set
-    rating = coalesce($2, rating),
+    rating = case when $6 then $2 else rating end,
     blocked = coalesce($3, blocked),
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium)
@@ -1221,6 +1222,7 @@ where resource_id = $1
         blocked,
         admin_data.curated.into_option(),
         admin_data.premium.into_option(),
+        rating_changes,
     )
     .execute(&mut *txn)
     .await?;

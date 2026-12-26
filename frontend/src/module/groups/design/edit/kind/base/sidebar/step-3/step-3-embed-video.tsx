@@ -4,7 +4,7 @@
 // Consumers: kinds/{embed,video}/edit/state.ts. Cases: step-3-embed-video.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { EmbedSettings } from "../../../../embed/settings/settings";
-import { InstructionsEditor } from "../../../../../../../systems/instructions/editor/editor";
+import { TextAudioEditor } from "../../../../../../../systems/text-audio/editor/editor";
 import { StepTabs } from "../step-tabs";
 import { createTab, nextKind, type Step3State, type Step3Tab } from "./state-embed-video";
 
@@ -26,7 +26,7 @@ export function Step3EmbedVideo(props: Step3EmbedVideoProps): JSX.Element {
   });
   return (
     <StepTabs tab={state.tab} tabKind={tabKind} kinds={["play-settings", "instructions"]} sizeable={false} inheritOverflow onOpenTab={openTab}>
-      {(tab) => (tab.kind === "play-settings" ? <EmbedSettings state={tab.settings} /> : <InstructionsEditor state={tab.editor} />)}
+      {(tab) => (tab.kind === "play-settings" ? <EmbedSettings state={tab.settings} /> : <TextAudioEditor state={tab.editor} />)}
     </StepTabs>
   );
 }

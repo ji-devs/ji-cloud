@@ -149,7 +149,10 @@ pub fn all() -> Vec<QueryGolden> {
         ),
         q::<image::recent::List>(
             "image.recent.List",
-            &shared::domain::image::recent::UserRecentImageListRequest { limit: 12 },
+            &shared::domain::image::recent::UserRecentImageListRequest {
+                limit: 12,
+                used_as: Some(shared::domain::image::recent::RecentImageUse::Background),
+            },
         ),
         q::<image::user::List>(
             "image.user.List",

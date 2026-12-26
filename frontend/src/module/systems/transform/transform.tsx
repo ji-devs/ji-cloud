@@ -8,7 +8,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { isForField, keyEventFromDom } from "../../../lib/keyboard";
 import { onCapture, onWindowCapture } from "../../../lib/listen";
-import { invertRotationMatrixString } from "../../../lib/math/transform";
+import { getTurn2d, invertRotationMatrixString } from "../../../lib/math/transform";
 import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
 import { ButtonIcon } from "../../../ui/button-icon/button-icon";
 import { MenuContainer } from "../../../ui/menu-container/menu-container";
@@ -77,6 +77,7 @@ export function Transform(props: TransformProps): JSX.Element {
       <TransformBox
         width={transformBoxPx(state).width}
         height={transformBoxPx(state).height}
+        turn={getTurn2d(state.transform.signal())}
         isTransforming={state.isTransforming.signal()}
         hasMenu={menu !== undefined}
         resizeLevel={resizeLevel}

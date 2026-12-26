@@ -38,8 +38,11 @@ expression: body
         "rating": null,
         "blocked": false,
         "curated": false,
-        "premium": false
-      }
+        "premium": false,
+        "requiresSignature": true
+      },
+      "shareUrl": "[link]",
+      "studentShareUrl": "[link]"
     },
     {
       "id": "47b3c062-906c-11ed-b4f6-9b0c5b1939a1",
@@ -77,8 +80,11 @@ expression: body
         "rating": null,
         "blocked": false,
         "curated": false,
-        "premium": false
-      }
+        "premium": false,
+        "requiresSignature": true
+      },
+      "shareUrl": "[link]",
+      "studentShareUrl": "[link]"
     }
   ],
   "pages": 1,

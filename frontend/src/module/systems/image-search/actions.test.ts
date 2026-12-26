@@ -28,6 +28,7 @@ interface Call {
   /** Path and query. */
   readonly url: string;
   readonly signal: AbortSignal;
+  readonly sent: Promise<string>;
   answer(status: number, body: unknown): Promise<void>;
 }
 
@@ -53,6 +54,7 @@ beforeEach(() => {
       method: request.method,
       url: url.pathname + url.search,
       signal,
+      sent: request.clone().text(),
       answer: async (status, body) => {
         resolve(new Response(JSON.stringify(body), { status }));
         await settle();
@@ -101,7 +103,7 @@ it("asks for the styles at once, then for the profile and the recent list togeth
   expect(state.initLoader.isLoading()).toBe(false);
   fetchInitData(state);
   await settle();
-  expect(names().slice(1)).toEqual(["GET /v1/user/me/profile", `GET /v1/user/me/recent/image?limit=${RECENT_COUNT}`]);
+  expect(names().slice(1)).toEqual(["GET /v1/user/me/profile", `GET /v1/user/me/recent/image?limit=${RECENT_COUNT}&used_as=Picture`]);
   await call(1).answer(200, profile);
   const query = new URL(call(3).url, "http://x").searchParams;
   expect([...query]).toEqual([["q", ""], ["page", "0"], ["affiliations", `${uuid(90)},${uuid(91)}`]]);
@@ -217,7 +219,12 @@ it.each([["image/gif", "gif", "Background", "Background"], ["image/jpeg", "png",
   await settle();
   expect(vi.mocked(uploadUserImage).mock.calls[0]?.slice(0, 2)).toEqual([size, file]);
   expect(onSelect.mock.calls).toEqual([[{ id: uuid(8), lib: "User", kind }]]);
-  expect(names()).toEqual(["PUT /v1/user/me/recent/image"]);
+  // It is in the recent images of its kind; overlays have none.
+  if (searched === "Overlay") expect(names()).toEqual([]);
+  else {
+    expect(names()).toEqual(["PUT /v1/user/me/recent/image"]);
+    expect(JSON.parse(await call(0).sent)).toMatchObject({ used_as: searched === "Background" ? "Background" : "Picture" });
+  }
 });
 
 it("an upload that ends after the view is gone still selects", async () => {
