@@ -8,6 +8,7 @@ import type { Answer, Client, EndpointKey, HtmlPackageContent, HtmlPackageId, Ht
 import { createAsyncLoader, type Run } from "../../../../../lib/async-loader";
 import { rethrowIfCrash } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
+import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import type { RawData } from "../../body";
 import { MAX_FILES, type Folder, type FolderFile } from "./folder";
@@ -21,6 +22,8 @@ const RETRY_MS = 1000;
 /** Files on their way at the same time. */
 const AT_ONCE = 6;
 const TRIES = 3;
+/** The folder breaks a rule, a limit is reached, the check kept breaking off, or the checks are switched off. The body has only a message. */
+const STATUSES_FOR_PERSON: ReadonlySet<number> = new Set([400, 409, 429, 501]);
 
 export type UploadState =
   | { readonly kind: "Idle" }
@@ -51,14 +54,11 @@ export interface Upload {
 class LostError extends Error {}
 
 /** What the API says to the person, line by line; undefined when it says nothing they can act on. */
-function refusal<K extends EndpointKey>(answer: Answer<K>): readonly string[] | undefined {
-  if (answer.ok || answer.error.kind !== "Response") return undefined;
-  const { error } = answer.error;
-  if (typeof error !== "object") return undefined;
-  const code: unknown = Reflect.get(error, "code");
-  const message: unknown = Reflect.get(error, "message");
-  const isForPerson = typeof code === "number" && (code < 500 || code === 501);
-  return isForPerson && typeof message === "string" && message !== "" ? message.split("\n") : undefined;
+function refusal<K extends EndpointKey>({ result, status }: { readonly result: Answer<K>; readonly status: number }): readonly string[] | undefined {
+  if (result.ok || result.error.kind !== "Response" || !STATUSES_FOR_PERSON.has(status)) return undefined;
+  const { error } = result.error;
+  const message: unknown = typeof error === "object" ? Reflect.get(error, "message") : undefined;
+  return typeof message === "string" && message !== "" ? message.split("\n") : undefined;
 }
 
 const later = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -126,9 +126,10 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
 
   const check = async (run: Run, client: Client, id: HtmlPackageId, name: string): Promise<void> => {
     state.set({ kind: "Checking", name });
-    const answer = await run(client.withAuth("html_package.Check", { html_package_id: id }));
-    if (answer.ok) {
-      await follow(run, client, answer.value);
+    const answer = await run(client.withAuthStatus("html_package.Check", { html_package_id: id }));
+    await run(sideEffectStatusCode(answer.status));
+    if (answer.result.ok) {
+      await follow(run, client, answer.result.value);
       return;
     }
     const reasons = refusal(answer);
@@ -138,13 +139,14 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
   const send = async (run: Run, client: Client, signal: AbortSignal, { name, files }: Folder): Promise<void> => {
     const total = files.reduce((sum, { size }) => sum + size, 0);
     state.set({ kind: "Uploading", name, sent: 0, total });
-    const answer = await run(client.withAuth("html_package.Create", {}, { name, files: files.map(({ path, size }) => ({ path, size })) }));
-    if (!answer.ok) {
+    const answer = await run(client.withAuthStatus("html_package.Create", {}, { name, files: files.map(({ path, size }) => ({ path, size })) }));
+    await run(sideEffectStatusCode(answer.status));
+    if (!answer.result.ok) {
       const reasons = refusal(answer);
       state.set(reasons === undefined ? { kind: "Lost" } : { kind: "Refused", name, reasons });
       return;
     }
-    const { id, uploads } = answer.value;
+    const { id, uploads } = answer.result.value;
     remember(id);
 
     const urls = new Map(uploads.map(({ path, url }) => [path, url]));

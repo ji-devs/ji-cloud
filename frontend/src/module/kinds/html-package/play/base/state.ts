@@ -46,3 +46,9 @@ export function hasStarted(base: Base): boolean {
 export function onPackageMessage(base: Base, message: unknown): void {
   if (message === FINISHED && !isTimeUp(base.playPhase)) setPlayPhase(base.playPhase, { Ending: "Next" });
 }
+
+/** What a package hears when the student pauses the JIG and goes on: its sound and motion are its own to stop. */
+export type PauseWord = "pause" | "play";
+
+/** The word for a message of the JIG player; undefined for its other messages. */
+export const pauseWordOf = (message: unknown): PauseWord | undefined => (message === "Pause" ? "pause" : message === "Play" ? "play" : undefined);

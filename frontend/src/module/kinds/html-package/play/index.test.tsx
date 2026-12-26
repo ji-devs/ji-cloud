@@ -63,6 +63,23 @@ it("moves on when the package says it is finished, and hears nothing else", () =
   expect(playPhase.get()).toEqual({ Ending: "Next" });
 });
 
+it("tells the package when the student pauses and goes on, and nothing else", () => {
+  open("IframeData", "Playing");
+  const frame = get("iframe", HTMLIFrameElement).contentWindow;
+  if (frame === null) throw new Error("no frame");
+  const told = vi.spyOn(frame, "postMessage").mockImplementation(() => undefined);
+  const say = (data: unknown, source: Window | null): void => void window.dispatchEvent(new MessageEvent("message", { data, source }));
+  for (const message of ["Pause", "Play", "TimerDone"]) say({ data: message }, window.parent);
+  say({ data: "Pause" }, null);
+  expect(told.mock.calls).toEqual([["pause", "*"], ["play", "*"]]);
+  const load = (): void => void get("iframe", HTMLIFrameElement).dispatchEvent(new Event("load"));
+  load();
+  expect(told).toHaveBeenCalledTimes(2);
+  say({ data: "Pause" }, window.parent);
+  load();
+  expect(told.mock.calls.slice(2)).toEqual([["pause", "*"], ["pause", "*"]]);
+});
+
 it("reads what an editor's preview sends", () => {
   const assist = { text: "Go", audio: null, always_show: false };
   const content = { editor_state: { step: "Three", steps_completed: ["One"] }, theme: "Chalkboard", instructions: assist, package: { id: ID, name: "maze" }, upload: null };

@@ -1,5 +1,6 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { redirectToNoAuth } from "../../../../lib/return-page";
 import type { HtmlPackageStatus } from "../../../../contract/index";
 import { get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { createSidebarState } from "../../../groups/design/edit/kind/base/sidebar/state";
@@ -10,6 +11,8 @@ import { htmlPackageBody, type RawData, type Step } from "../body";
 import { Main } from "./base/main/main";
 import { HtmlPackageSidebar } from "./base/sidebar/sidebar";
 import { createBase } from "./base/state";
+
+vi.mock(import("../../../../lib/return-page"), async (original) => ({ ...(await original()), redirectToNoAuth: vi.fn() }));
 
 const ID = "00000000-0000-4000-8000-00000000006a";
 const OLD = { id: "00000000-0000-4000-8000-00000000006b", name: "Old maze" };
@@ -33,7 +36,7 @@ function fakeApi(): Api {
     await Promise.resolve();
     if (method === "PUT") return new Response(null, { status: api.putStatus });
     if (pathname === "/v1/html-package") {
-      if (api.refuse !== undefined) return Response.json({ code: api.refuse.status, message: api.refuse.message }, { status: api.refuse.status });
+      if (api.refuse !== undefined) return Response.json({ message: api.refuse.message }, { status: api.refuse.status });
       return Response.json({ id: ID, uploads: [{ path: "index.html", url: "https://storage.test/index.html" }] }, { status: 201 });
     }
     return Response.json({ id: ID, name: "maze", status: api.status, reasons: api.reasons });
@@ -142,6 +145,23 @@ it("shows every rule that the list of files breaks", async () => {
   await pass();
   expect(status().textContent).toContain("There is no index.html.");
   expect(status().dataset["state"]).toBe("Refused");
+});
+
+it.each([409, 429, 501])("shows why the API says no with %i", async (code) => {
+  open();
+  api.refuse = { status: code, message: "Not today." };
+  choose();
+  await pass();
+  expect(status().dataset["state"]).toBe("Refused");
+  expect(status().textContent).toContain("Not today.");
+});
+
+it("asks to sign in again when the session is over", async () => {
+  open();
+  api.refuse = { status: 401, message: "Unauthorized" };
+  choose();
+  await pass();
+  expect(redirectToNoAuth).toHaveBeenLastCalledWith(401);
 });
 
 it("doesn't show an error that isn't meant for people", async () => {
