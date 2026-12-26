@@ -10,9 +10,10 @@
 // Dev book: documentation/docs/architecture/how-it-runs/html-packages.md.
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
+import { readIframeMessage } from "../../../../../lib/iframe";
 import { onWindowCapture } from "../../../../../lib/listen";
 import { HTML_PACKAGE_JOINED } from "../../../../../ui/module-kind/html-package-icon";
-import { hasStarted, onPackageMessage, packagesUrl, pageOf, type Base } from "./state";
+import { hasStarted, onPackageMessage, packagesUrl, pageOf, pauseWordOf, type Base, type PauseWord } from "./state";
 import styles from "./view.module.css";
 
 const STR_FRAME = "Activity";
@@ -30,9 +31,19 @@ export function allowOnlyPackages(): void {
 export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
   let frame: HTMLIFrameElement | undefined;
+  let lastWord: PauseWord = "play";
+  // The frame has no origin that could be named, and the word isn't a secret.
+  const tell = (): void => frame?.contentWindow?.postMessage(lastWord, "*");
   allowOnlyPackages();
   onWindowCapture("message", (event: MessageEvent<unknown>) => {
-    if (frame !== undefined && event.source === frame.contentWindow) onPackageMessage(base, event.data);
+    if (frame !== undefined && event.source === frame.contentWindow) {
+      onPackageMessage(base, event.data);
+      return;
+    }
+    const word = event.source === window.parent ? pauseWordOf(readIframeMessage("module-player-action", event)) : undefined;
+    if (word === undefined) return;
+    lastWord = word;
+    tell();
   });
   return (
     <span class={styles["stage"]} data-slot="main" data-testid="htmlPackage.stage">
@@ -46,6 +57,8 @@ export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
             allow="autoplay; fullscreen"
             referrerpolicy="no-referrer"
             src={pageOf(id())}
+            // A pause from before the page could hear it.
+            onLoad={() => { if (lastWord === "pause") tell(); }}
             data-testid="htmlPackage.frame"
           />
         )}

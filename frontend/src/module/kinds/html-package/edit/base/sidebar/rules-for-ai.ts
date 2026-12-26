@@ -14,4 +14,5 @@ export const STR_RULES_FOR_AI = `Make an interactive activity for a lesson on Ji
 - It is shown in a 16:9 frame that can be as small as a phone. Fill the frame, resize with it, and work with touch as well as a mouse.
 - Start sound only after the student clicks or taps.
 - Don't open or close windows, or use the page around the frame, with one exception: when the student has finished, call parent.postMessage("finished", "*") once, and the lesson moves on.
+- If it has sound, motion or a timer, stop them when the window gets the message "pause", and go on at "play": window.addEventListener("message", (event) => { if (event.data === "pause") ... }). Either can come more than once.
 `;

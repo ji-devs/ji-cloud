@@ -44,6 +44,11 @@ const STR_ASK_TITLE = "Switch off this activity?";
 const STR_ASK = "It stops playing in every JIG that uses it. You can switch it on again.";
 
 const BYTES_IN_MB = 1_000_000;
+const BYTES_IN_KB = 1000;
+
+const formatSize = (bytes: number): string =>
+  bytes < BYTES_IN_MB / 10 ? `${Math.max(1, Math.round(bytes / BYTES_IN_KB))} KB` : `${(bytes / BYTES_IN_MB).toFixed(1)} MB`;
+
 const isList = ({ packages, pages }: Partial<AdminHtmlPackageListResponse>): boolean => Array.isArray(packages) && typeof pages === "number";
 
 type Change = (client: Client, id: string) => Promise<Answer<"html_package.AdminUpdate" | "html_package.AdminRecheck">>;
@@ -137,7 +142,7 @@ interface PackageRowProps {
 
 function PackageRow(props: PackageRowProps): JSX.Element {
   const facts = (): string =>
-    [`${props.item.fileCount} files`, `${(props.item.totalBytes / BYTES_IN_MB).toFixed(1)} MB`, `checks ${dollars(props.item.costMicroUsd)}`, formatDay(props.item.createdAt)].join(" · ");
+    [props.item.fileCount === 1 ? "1 file" : `${props.item.fileCount} files`, formatSize(props.item.totalBytes), `checks ${dollars(props.item.costMicroUsd)}`, formatDay(props.item.createdAt)].join(" · ");
   const found = (): readonly string[] => [...props.item.reasons, props.item.summary, ...props.item.findings].filter((line) => line !== "");
   const askFirst = (): void =>
     ask({ title: STR_ASK_TITLE, message: STR_ASK, confirmText: STR_SWITCH_OFF }, (isConfirmed) => {

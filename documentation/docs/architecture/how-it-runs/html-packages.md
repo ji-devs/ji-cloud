@@ -85,6 +85,7 @@ The editor gives creators these rules as text for an AI to follow (`rules-for-ai
 - `SharedArrayBuffer` isn't available, so Unity and Godot exports must be single-threaded. Exports that contain unused WebRTC code are refused.
 - Sound starts only after a click or tap.
 - `parent.postMessage("finished", "*")` moves the JIG on to the next activity. It's the only message the player listens to.
+- The package's window gets the message `"pause"` when the student pauses the JIG, and `"play"` when they go on. Either can come more than once. Stopping sound and motion is up to the package.
 
 ## In the player
 
