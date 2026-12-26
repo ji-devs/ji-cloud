@@ -97,6 +97,8 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
       const dot: Pair = [left + DOT_RADIUS, top + DOT_RADIUS];
       const [x, y] = [dot[0] - props.width / 2, dot[1] - props.height / 2];
       const onScreen: Pair = [cos * x - sin * y, sin * x + cos * y];
+      // The left side of a box at the right edge can be outside the canvas.
+      if (props.isAtRightEdge === true && onScreen[0] < 0) continue;
       const higher = best.onScreen[1] - onScreen[1];
       if (higher > SAME_HEIGHT || (higher > -SAME_HEIGHT && onScreen[0] > best.onScreen[0])) best = { dot, onScreen };
     }

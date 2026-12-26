@@ -237,3 +237,17 @@ it("leaves the focus in a field that is being typed in", () => {
   vi.advanceTimersByTime(0);
   expect(document.activeElement).toBe(field);
 });
+
+it("keeps the menu button at the canvas's right edge and inside it, also after a slight turn", () => {
+  const state = createTransformState(at(0, 0), [200, 100], true, {});
+  mount(() => <Transform state={state} resizeLevel="none" menu={() => document.createElement("i")} drawnSize={[100, 50]} />);
+  const left = (): number => parseFloat(test("transform.menuButton").parentElement?.style.left ?? "") + 16;
+  const isInside = (): void => {
+    expect(left()).toBeGreaterThan(50);
+    expect(left()).toBeLessThan(100);
+  };
+  isInside();
+  state.transform.set(rotateZ(at(0, 0), (5 * Math.PI) / 180));
+  flush();
+  isInside();
+});
