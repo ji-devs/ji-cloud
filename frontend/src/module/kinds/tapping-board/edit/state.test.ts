@@ -36,9 +36,9 @@ it("makes the module of the nil id itself, opens it on the third step and saves 
   expect(requests.filter((request) => request.method !== "GET")).toEqual([]);
 });
 
-it("crashes on a second module in the same page", async () => {
+it("starts again for another module in the same page", async () => {
   const { createState } = await openFixture();
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });
 
 it("leaves every other module alone", async () => {

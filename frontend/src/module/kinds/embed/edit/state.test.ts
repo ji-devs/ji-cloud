@@ -71,9 +71,9 @@ it("gives the image searches the tags of the mode, and saves the theme", async (
   expect([base.themeId.get(), base.history.getCurrent().content?.base.theme]).toEqual(["HappyBrush", "HappyBrush"]);
 });
 
-it("crashes on a second module in the same page", async () => {
+it("starts again for another module in the same page", async () => {
   const { createState } = await openFixture();
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });
 
 it("leaves every other module alone, and offers no print", async () => {

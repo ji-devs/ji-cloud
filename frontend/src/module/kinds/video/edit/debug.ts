@@ -5,7 +5,7 @@
 // Consumers: ./state.ts, base/sidebar/step-2/state.ts. Cases: state.test.ts.
 import type { AssetId } from "../../../../contract/index";
 import { assetIdUuid } from "../../../../lib/asset-id";
-import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi } from "../../../../lib/crash";
 import { defaultDesignBaseContent } from "../../../../lib/module-body/design";
 import type { MenuTabKind } from "../../../../ui/tabs/state";
 import type { RawData, Step } from "../body";
@@ -41,12 +41,8 @@ function fixture(): DebugSettings {
 
 let current: DebugSettings | undefined;
 
-/**
- * Legacy behavior: entry/module/video/edit/src/debug.rs:103-116 (PB-T070-cards-second-editor-url): called once per page, a
- * second module's URL in the same page is a crash (OnceCell::set).
- */
+/** Again for the URL of another module in the same page. */
 export function init(assetId: AssetId): void {
-  unwrapOkJi(current === undefined ? { ok: true, value: undefined } : { ok: false, error: "debug settings are already set" });
   current = assetIdUuid(assetId) === NIL_UUID ? fixture() : NO_DEBUG;
 }
 

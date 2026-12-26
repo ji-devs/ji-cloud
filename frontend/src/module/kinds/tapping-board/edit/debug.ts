@@ -5,7 +5,7 @@
 // Consumers: ./state.ts, base/state.ts, base/sidebar. Cases: state.test.ts.
 import type { AssetId, TraceKind } from "../../../../contract/index";
 import { assetIdUuid } from "../../../../lib/asset-id";
-import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi } from "../../../../lib/crash";
 import { setTranslation2d } from "../../../../lib/math/transform";
 import { identityTransform } from "../../../../lib/module-body/body";
 import { defaultDesignBaseContent, textFromStr } from "../../../../lib/module-body/design";
@@ -74,12 +74,8 @@ function fixture(): DebugSettings {
 
 let current: DebugSettings | undefined;
 
-/**
- * Legacy behavior: entry/module/tapping-board/edit/src/debug.rs:132-146 (PB-T070-cards-second-editor-url): called once per
- * page, a second module's URL in the same page is a crash (OnceCell::set).
- */
+/** Again for the URL of another module in the same page. */
 export function init(assetId: AssetId): void {
-  unwrapOkJi(current === undefined ? { ok: true, value: undefined } : { ok: false, error: "debug settings are already set" });
   current = assetIdUuid(assetId) === NIL_UUID ? fixture() : NO_DEBUG;
 }
 
