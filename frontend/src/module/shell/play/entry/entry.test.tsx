@@ -210,6 +210,15 @@ it("without a JIG player the feedback is over at once", () => {
   expect([base.log, sent]).toEqual([["assist ended Feedback"], []]);
 });
 
+it.each([[false, "try again"], [true, null]] as const)("an activity that cannot be loaded, on a screenshot page: %s", (isScreenshot, button) => {
+  setUrl(isScreenshot ? "?screenshot=true" : "");
+  const { state } = readyState({}, true, false);
+  state.phase.set({ kind: "Failed" });
+  mountState(state);
+  expect(document.querySelector("button")?.textContent.toLowerCase().trim() ?? null).toBe(button);
+  expect(document.querySelector("panic-message") !== null).toBe(isScreenshot);
+});
+
 it("a screenshot page shows the module alone and never starts", () => {
   setUrl("?screenshot=true");
   soundIsReady.set(true);

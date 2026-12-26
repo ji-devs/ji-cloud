@@ -74,13 +74,20 @@ export function PageBody<RawData, Mode, Step, Base extends PlayBase>(props: Page
       }
     >
       <Match when={phase.signal().kind === "Failed"}>
-        <PageFailed onRetry={() => window.location.reload()} />
+        <Show when={!isScreenshotUrl()} fallback={<NoPicture />}>
+          <PageFailed onRetry={() => window.location.reload()} />
+        </Show>
       </Match>
       <Match when={ready()}>
         {(now) => <PlayerPage kind={kind} ready={now()} skipPlay={opts.skipPlay === true} />}
       </Match>
     </Switch>
   );
+}
+
+/** External contract: the screenshot service saves no picture of a page that holds this element (backend/screenshot/index.js). */
+function NoPicture(): JSX.Element {
+  return <span ref={(element) => element.append(document.createElement("panic-message"))} />;
 }
 
 interface IframeWaitRawProps<RawData> {
