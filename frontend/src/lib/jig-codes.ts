@@ -79,9 +79,15 @@ export function pointsText(points: PointsEarned): string {
   return points.available === 0 ? "" : `${pointText(points.earned)}|${pointText(points.available)}`;
 }
 
+/** The rounded percent; null when nothing could be earned. */
+export function percentOf(points: PointsEarned): number | null {
+  if (points.available === 0) return null;
+  // Through a rounded number first: 0.575 * 100 is a little less than 57.5.
+  return Math.round(Number(((points.earned / points.available) * 100).toFixed(6)));
+}
+
 /** The rounded percent with its sign, and "—" when nothing could be earned. */
 export function percentText(points: PointsEarned): string {
-  if (points.available === 0) return STR_NOTHING_TO_EARN;
-  // Through a rounded number first: 0.575 * 100 is a little less than 57.5.
-  return `${Math.round(Number(((points.earned / points.available) * 100).toFixed(6)))}%`;
+  const percent = percentOf(points);
+  return percent === null ? STR_NOTHING_TO_EARN : `${percent}%`;
 }

@@ -136,7 +136,7 @@ The flags:
 | `reqInQuery` | `image.user.Create` | a POST whose `Req` the handler reads from the query string (so `reqIn` is `query`), next to the raw body |
 | `emptySuccessBody` | `user.VerifyEmail` | some success branches answer 204 with no body although `Res` is `Option<NewSessionResponse>` |
 | `successBodyDiffers` | `user.VerifyResetEmail` (200 `ResetEmailResponse`, `Res` is `()`), `jig.codes.Create` (201 `JigCodeResponse`, a superset of the declared `JigPlayerSessionCreateResponse`) | a success branch answers a JSON body of another type, named in `bodyType` |
-| `textCsv` | `admin.AdminUserExport`, `admin.AdminJigExport`, `admin.AdminPlaylistExport` | the success body has the text/csv content type but is **tab-delimited** (`delimiter: "\t"`), not JSON |
+| `excelFile` | `admin.AdminUserExport`, `admin.AdminJigExport`, `admin.AdminPlaylistExport` | the success body is an Excel file (.xlsx), not JSON |
 
 `successBodyDiffers` was checked against every handler that builds its own `HttpResponse` with `.json(..)` (all others return `Json<<X as ApiEndpoint>::Res>`, which the compiler ties to `Res`).
 

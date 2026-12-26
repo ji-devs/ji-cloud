@@ -15,13 +15,13 @@ use crate::{
         "Fixture::Playlist"
     )
 )]
-async fn exports_are_files_with_a_header(port: u16) -> anyhow::Result<()> {
+async fn exports_are_excel_files(port: u16) -> anyhow::Result<()> {
     let client = reqwest::Client::new();
 
-    for (path, columns) in [
-        ("users?date_filter_type=onlynew", "id\tusername\temail\t"),
-        ("jigs", "id\tdescription\tdisplay_name\t"),
-        ("playlists", "id\t"),
+    for (path, name) in [
+        ("users?date_filter_type=onlynew", "users.xlsx"),
+        ("jigs", "jigs.xlsx"),
+        ("playlists", "playlists.xlsx"),
     ] {
         let resp = client
             .get(&format!("http://0.0.0.0:{}/v1/admin/export/{}", port, path))
@@ -30,10 +30,15 @@ async fn exports_are_files_with_a_header(port: u16) -> anyhow::Result<()> {
             .await?
             .error_for_status()?;
 
-        assert_eq!(resp.headers()["content-type"], "text/csv; charset=utf-8");
-        let text = resp.text().await?;
-        assert!(text.starts_with(columns), "{}: {}", path, text);
-        assert!(text.lines().count() > 1, "{}: {}", path, text);
+        assert_eq!(
+            resp.headers()["content-type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+        assert_eq!(
+            resp.headers()["content-disposition"],
+            format!("attachment; filename=\"{}\"", name)
+        );
+        assert!(resp.bytes().await?.starts_with(b"PK"));
     }
 
     Ok(())

@@ -12,7 +12,7 @@ import { createMutable } from "../../../lib/mutable";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ModuleThumbnail } from "../../../ui/module-thumbnail/module-thumbnail";
-import { moduleKindName } from "./csv";
+import { moduleKindName } from "./results-file";
 import { sessionResults } from "./results";
 import { SessionDetails } from "./session-details";
 import styles from "./sessions-table.module.css";

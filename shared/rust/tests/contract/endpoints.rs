@@ -23,8 +23,8 @@ pub enum Flag {
     ReqInQuery(&'static str),
     /// Some success branches answer with this status and an empty body although `Res` is not `()`.
     EmptySuccessBody(u16, &'static str),
-    /// The success body is `text/csv` (tab-delimited, written by csv::Writer with b'\t'), not JSON.
-    TextCsv(&'static str),
+    /// The success body is an Excel file, not JSON.
+    ExcelFile(&'static str),
     /// A success branch answers with this status and a JSON body of another type than `Res`
     /// (named by its exported TypeScript name).
     SuccessBodyDiffers(u16, &'static str, &'static str),
@@ -241,19 +241,19 @@ pub fn all() -> Vec<Entry> {
         ep!(
             admin::AdminJigExport,
             [],
-            Flag::TextCsv("backend/api/src/http/endpoints/admin.rs:112,133,147")
+            Flag::ExcelFile("backend/api/src/http/endpoints/admin.rs:119,133")
         ),
         ep!(
             admin::AdminPlaylistExport,
             [],
-            Flag::TextCsv("backend/api/src/http/endpoints/admin.rs:121,133,147")
+            Flag::ExcelFile("backend/api/src/http/endpoints/admin.rs:128,133")
         ),
         ep!(admin::AdminSendPasswordReset, [0]),
         ep!(admin::AdminSwitchToBasicAuth, [0]),
         ep!(
             admin::AdminUserExport,
             [],
-            Flag::TextCsv("backend/api/src/http/endpoints/admin.rs:95,133,147")
+            Flag::ExcelFile("backend/api/src/http/endpoints/admin.rs:110,133")
         ),
         ep!(admin::CreateSchoolName, []),
         ep!(admin::CreateUpdateSubscriptionPlans, []),
