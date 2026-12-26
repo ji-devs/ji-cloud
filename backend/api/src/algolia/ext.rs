@@ -74,6 +74,11 @@ pub(crate) struct SearchParams {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub optional_filters: Vec<String>,
     pub get_ranking_info: bool,
+    /// An empty list means every searchable attribute.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub restrict_searchable_attributes: Vec<&'static str>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sum_or_filters_scores: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub query_languages: Vec<&'static str>,
     pub attributes_to_retrieve: Vec<&'static str>,
@@ -266,6 +271,8 @@ mod tests {
             filters: Some("blocked:false".to_owned()),
             optional_filters: vec!["author_id:a<score=1>".to_owned()],
             get_ranking_info: false,
+            restrict_searchable_attributes: vec!["name"],
+            sum_or_filters_scores: true,
             query_languages: vec!["he"],
             attributes_to_retrieve: vec!["content_modules"],
             attributes_to_highlight: vec!["name"],
@@ -284,6 +291,8 @@ mod tests {
                 "filters": "blocked:false",
                 "optionalFilters": ["author_id:a<score=1>"],
                 "getRankingInfo": false,
+                "restrictSearchableAttributes": ["name"],
+                "sumOrFiltersScores": true,
                 "queryLanguages": ["he"],
                 "attributesToRetrieve": ["content_modules"],
                 "attributesToHighlight": ["name"],
