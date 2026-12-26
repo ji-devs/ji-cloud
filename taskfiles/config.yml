@@ -76,7 +76,7 @@ vars:
   API_SERVICE_SANDBOX: ji-cloud-api-sandbox
 
   # Cloud Functions.
-  FUNCTIONS_RUNTIME: nodejs20
+  FUNCTIONS_RUNTIME: nodejs22
   FN_PURGE_FRONTEND_RELEASE: purgeFrontendRelease
   FN_PURGE_UPLOADS_RELEASE: purgeUploadsRelease
   FN_PURGE_MEDIA: purgeMedia
