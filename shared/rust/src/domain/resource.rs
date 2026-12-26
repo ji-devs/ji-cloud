@@ -468,10 +468,6 @@ make_path_parts!(ResourceClonePath => "/v1/resource/{}/clone" => ResourceId);
 
 make_path_parts!(ResourceDeletePath => "/v1/resource/{}" => ResourceId);
 
-make_path_parts!(ResourceDeleteAllPath => "/v1/resource");
-
-make_path_parts!(ResourceCoverPath => "/v1/resource/{}/cover" => ResourceId);
-
 make_path_parts!(ResourceCountPath => "/v1/resource/count");
 
 /// Response for total count of public and published resource.

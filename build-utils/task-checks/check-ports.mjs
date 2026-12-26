@@ -1,6 +1,6 @@
 // Checks that the ports of the task setup are the ones the Rust code compiles in (run by `task tasks:check`; Node 20+,
 // no dependencies): taskfiles/config.yml against the CORS origins and fallbacks in backend/ji_core/src/config.rs and
-// shared/rust/src/config.rs, and the database proxy scripts of build-utils/package.json against SQL_PROXY_PORT.
+// shared/rust/src/config.rs, and the database proxies of taskfiles/db.yml against SQL_PROXY_PORT.
 // A pattern that no longer matches the Rust code is a failure, not a skip: change it here together with the code.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const failures = [];
 const CONFIG = 'taskfiles/config.yml';
 const CORE = 'backend/ji_core/src/config.rs';
 const SHARED = 'shared/rust/src/config.rs';
-const PACKAGE = 'build-utils/package.json';
+const DB = 'taskfiles/db.yml';
 
 function port(name) {
   const found = read(CONFIG).match(new RegExp(`^  ${name}: '(\\d+)'`, 'm'))?.[1];
@@ -43,10 +43,8 @@ same('BACKEND_DEV_PORT', fallback('LOCAL_API_URL'), `the fallback of LOCAL_API_U
 same('FRONTEND_PORT_MAIN', fallback('LOCAL_FRONTEND_URL'), `the fallback of LOCAL_FRONTEND_URL in ${SHARED}`);
 
 const proxy = find(CORE, /pub const SQL_PROXY_PORT: u16 = (\d+);/, 'SQL_PROXY_PORT');
-const { scripts } = JSON.parse(read(PACKAGE));
-for (const name of ['cloud-sql-proxy-sandbox', 'cloud-sql-proxy-release']) {
-  if (!scripts[name]?.includes(`=tcp:${proxy}`)) failures.push(`${PACKAGE}: ${name} does not use port ${proxy} (SQL_PROXY_PORT in ${CORE})`);
-}
+const proxies = [...read(DB).matchAll(/cloud_sql_proxy --instances=\S+=tcp:(\d+)/g)].map((match) => match[1]);
+if (proxies.length !== 2 || proxies.some((found) => found !== proxy)) failures.push(`${DB}: the two proxies do not use port ${proxy} (SQL_PROXY_PORT in ${CORE})`);
 
 if (failures.length > 0) {
   console.error(`check-ports: ${failures.length} failure(s):\n  ${failures.join('\n  ')}`);

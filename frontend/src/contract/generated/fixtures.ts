@@ -5553,16 +5553,12 @@ export const omitPublicUserSearchPublicUserQueryAbsent = {} satisfies SearchPubl
 
 export const omitPublicUserSearchPublicUserQueryPresent = {
   "bio": "text",
-  "languagesSpoken": [
-    "text"
-  ],
+  "languagesSpoken": "text",
   "name": "text",
   "organization": "text",
   "page": 2,
   "pageLimit": 2,
-  "persona": [
-    "text"
-  ],
+  "persona": "text",
   "q": "text",
   "userId": "me",
   "username": "text"

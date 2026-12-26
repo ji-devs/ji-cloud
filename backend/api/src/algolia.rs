@@ -2850,10 +2850,10 @@ impl Client {
         username: Option<String>,
         name: Option<String>,
         user_id: Option<UserId>,
-        languages_spoken: Option<Vec<String>>,
+        languages_spoken: Vec<String>,
         organization: Option<String>,
         bio: Option<String>,
-        persona: Option<Vec<String>>,
+        persona: Vec<String>,
         page_limit: u32,
         page: Option<u32>,
     ) -> anyhow::Result<Option<(Vec<Uuid>, u32, u64)>> {
@@ -2918,21 +2918,21 @@ impl Client {
             }))
         }
 
-        if let Some(languages_spoken) = languages_spoken {
+        for language in languages_spoken {
             and_filters.filters.push(Box::new(CommonFilter {
                 filter: FacetFilter {
                     facet_name: "languages_spoken".to_owned(),
-                    value: languages_spoken.into_iter().map(|x| x).collect(),
+                    value: language,
                 },
                 invert: false,
             }))
         }
 
-        if let Some(persona) = persona {
+        for persona in persona {
             and_filters.filters.push(Box::new(CommonFilter {
                 filter: FacetFilter {
                     facet_name: "persona".to_owned(),
-                    value: persona.into_iter().map(|x| x).collect(),
+                    value: persona,
                 },
                 invert: false,
             }))
