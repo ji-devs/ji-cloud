@@ -99,7 +99,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     gcloud sql backups create --instance ji-cloud-003 --project ji-cloud
     ```
 
-- [ ] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, MCP, Screenshot and FastlyPurge should all run and succeed.
+- [ ] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, MCP, Screenshot and FastlyPurge should all run and succeed. The check at the end of MCP may need a second try: see step 3 [below](#mcp-server).
 - [ ] **Look at the API's log** in Cloud Run for `Migrations complete`, and for errors after it.
 
 !!! warning "There is no quick way back"
@@ -108,7 +108,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 ## After the merge
 
 - [ ] **Try the live site**: sign in, play a JIG, make and publish one, upload a picture, search, print cards, and open a student link.
-- [ ] **Open the MCP server and connect its address**: steps 3 to 6 [below](#mcp-server).
+- [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
 - [ ] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:
 
@@ -184,11 +184,14 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
     bash ~/ji-cloud-setup/backend/mcp/setup.sh release
     ```
 
-    This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy the API, run the API's workflow on `master` first, and then the script again.
+    This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy the API or change its settings (such as its memory, [above](#google-cloud)), run the API's workflow on `master` first, and then the script again.
 
 **After the merge**
 
 - [ ] **3. Look at the workflow "MCP - Backend".** It makes the service. On sandbox, GitHub was allowed to open it to everybody. If it isn't here, the check at the end fails with a 403 until the next step is done.
+
+    The check probably fails the first time with "The API doesn't let apps in", because the new API takes longer to deploy than this server. Wait until "Api - Backend" has succeeded, and run "MCP - Backend" again.
+
 - [ ] **4. Run the same script again**, which is safe to repeat. It makes sure that the server is open to everybody, connects `mcp.jigzi.org`, and shows a DNS record. If Google says that the domain isn't verified, use the account that ran this for sandbox.
 
     ```sh
@@ -196,7 +199,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
     ```
 
 - [ ] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
-- [ ] **6. Try it**: `task mcp:smoke TARGET=release` should say that both addresses work. Then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG, with a Custom Activity if those are on.
+- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG, with a Custom Activity if those are on.
 - [ ] **7. Tidy up**: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do
