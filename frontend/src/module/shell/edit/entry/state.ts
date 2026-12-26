@@ -3,7 +3,7 @@
 //
 // Owns: GenericState (components/src/module/_common/edit/entry/state.rs). One is created per editor URL (kind/router.tsx).
 // Load order: the draft asset, the audio mixer's JIG settings, the draft module; then the history exists and the phase
-// changes. A failed request is a crash.
+// changes. When a request fails, the page says so.
 // Legacy behavior: components/src/module/_common/edit/entry/state.rs:163, 264 (PB-Q-base-12): both drafts load without
 // authentication.
 // Consumers: every module/kinds/<kind>/edit. Cases: state.test.ts.
@@ -11,7 +11,7 @@ import type { Asset, AssetId, Client, JigResponse } from "../../../../contract/i
 import { assetIdType } from "../../../../lib/asset-id";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { audioMixer } from "../../../../lib/audio/mixer";
-import { panic, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { DEFAULT_THEME_ID, type BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { createHistoryState, type HistoryState } from "../history/state";
@@ -22,6 +22,8 @@ import type { BaseExt, InitSource, ModuleEditStrategy, StateOpts } from "./strat
 
 export type Phase<RawData, Mode, Step, Base extends BaseExt<Step>> =
   | { readonly kind: "Init" }
+  /** The JIG or the activity did not load. */
+  | { readonly kind: "Failed" }
   | { readonly kind: "Choose"; readonly choose: Choose<Mode> }
   | { readonly kind: "Base"; readonly appBase: AppBase<RawData, Mode, Step, Base> };
 
@@ -36,7 +38,8 @@ export interface GenericState<RawData, Mode, Step, Base extends BaseExt<Step>> {
   readonly resetFromHistoryLoader: AsyncLoader;
 }
 
-const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+/** The JIG of a debug page. */
+export const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 /** The JIG of skip_load_jig (entry/state.rs:200-251), which only the debug routes use. */
 function standInJig(): JigResponse {
@@ -121,9 +124,11 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
   };
 
   rawLoader.load(async (run, client) => {
-    const asset: Asset = opts.skipLoadJig
-      ? { jig: standInJig() }
-      : ((await run(loadDraftAsset(client, assetId))) ?? panic("error loading jig!"));
+    const asset = opts.skipLoadJig ? { jig: standInJig() } : await run(loadDraftAsset(client, assetId));
+    if (asset === undefined) {
+      state.phase.set({ kind: "Failed" });
+      return;
+    }
     state.asset = asset;
     if ("jig" in asset) audioMixer.setFromJig(asset.jig.jigData);
 
@@ -134,7 +139,10 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       source = "ForceRaw";
     } else {
       const resp = await run(client.noAuth("module.GetDraft", { asset_type: assetIdType(assetId), module_id: moduleId }));
-      if (!resp.ok) return panic("error loading module!");
+      if (!resp.ok) {
+        state.phase.set({ kind: "Failed" });
+        return;
+      }
       raw = unwrapOkJi(body.tryFromBody(resp.value.module.body));
       source = "Load";
     }
@@ -144,7 +152,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
 
     const history = createHistoryState(
       raw,
-      saveHistory(opts.skipSaveForDebug, { body, screenshotLoader, saveLoader, assetId, moduleId }),
+      saveHistory(opts.skipSaveForDebug, { body, screenshotLoader, saveLoader, assetId, moduleId, hasFailed: false }),
       resetFromHistory(state),
       keepSteps(body),
     );

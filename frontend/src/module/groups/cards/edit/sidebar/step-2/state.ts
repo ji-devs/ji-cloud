@@ -3,10 +3,9 @@
 // Owns: components/src/module/_groups/cards/edit/sidebar/step_2/{state,actions}.rs.
 // Consumers: ./step-2.tsx, ../sidebar.tsx.
 // Cases: ../sidebar.test.tsx.
-import type { ThemeId } from "../../../../../../contract/index";
-import { api } from "../../../../../../lib/api";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import type { MenuTabKind } from "../../../../../../ui/tabs/state";
+import { saveJigTheme } from "../../../../../shell/edit/save-jig-theme";
 import { dropImageSearch } from "../../../../../systems/image-search/state";
 import { createThemeSelector, type ThemeSelector } from "../../../../../systems/theme/state";
 import { setTheme } from "../../actions";
@@ -29,7 +28,7 @@ export function createStep2<RawData extends CardsRawData, Extra>({ base, tabKind
     onChange: (themeId) => {
       setTheme(base, themeId);
       // The module's save was started first and starts in a microtask, so this one waits behind it.
-      queueMicrotask(() => void saveJigTheme(base, themeId));
+      queueMicrotask(() => void saveJigTheme(base.assetId, themeId));
     },
   });
   return {
@@ -38,14 +37,6 @@ export function createStep2<RawData extends CardsRawData, Extra>({ base, tabKind
     customBackground: createMutable<CustomBackgroundState<RawData, Extra> | null>(null),
     tabKind,
   };
-}
-
-/**
- * Legacy behavior: step_2/state.rs:39-54 (PB-Q-memory-22, PB-Q-base-13): the module's theme also becomes the JIG's, on every
- * choice, and a failure is not shown.
- */
-async function saveJigTheme<RawData extends CardsRawData, Extra>(base: CardsBase<RawData, Extra>, theme: ThemeId): Promise<void> {
-  await api.withAuth("jig.UpdateDraftData", { jig_id: base.jigId }, { theme });
 }
 
 export function openCustomBackground<RawData extends CardsRawData, Extra>(state: Step2State<RawData, Extra>): void {

@@ -14,6 +14,7 @@ import { replaceDualList, replaceSingleList } from "../../actions";
 import { DUAL_LIST_CHAR_LIMIT, getDualListInitWord, getSingleListInitWord, SINGLE_LIST_CHAR_LIMIT } from "../../config";
 import type { CardsBase, CardsRawData } from "../../state";
 import { dualListHeader } from "../../strings";
+import { takeKeptTab } from "../../../../../shell/edit/kept-tab";
 import type { SidebarState } from "../state";
 
 export type Step1Tab =
@@ -34,7 +35,7 @@ export interface Step1State<RawData extends CardsRawData, Extra> {
 export function createStep1<RawData extends CardsRawData, Extra>(sidebar: SidebarState<RawData, Extra>): Step1State<RawData, Extra> {
   const { base, tabKind } = sidebar;
   const tabs = contentTabs(sidebar);
-  if (tabKind.get() === undefined) tabKind.set(tabs[0]?.kind);
+  if (tabKind.get() === undefined) tabKind.set(takeKeptTab([...tabs.map(({ kind }) => kind), "audio"]) ?? tabs[0]?.kind);
   return { base, tabs: [...tabs, { kind: "audio" }], tabKind, confirmClear: createMutable(false) };
 }
 

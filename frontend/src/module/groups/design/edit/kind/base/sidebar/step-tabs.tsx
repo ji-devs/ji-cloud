@@ -12,6 +12,7 @@ import { emitted, routedEffect, routedMemo } from "../../../../../../../lib/rout
 import { MenuTabs } from "../../../../../../../ui/menu-tabs/menu-tabs";
 import { createMenuTab, type MenuTabKind } from "../../../../../../../ui/tabs/state";
 import { Tab } from "../../../../../../../ui/tabs/tab";
+import { takeKeptTab } from "../../../../../../shell/edit/kept-tab";
 import { ModuleSidebarBody } from "../../../../../../shell/edit/components/module-sidebar-body";
 
 export interface StepTab {
@@ -36,6 +37,8 @@ export interface StepTabsProps<State extends StepTab> {
 
 export function StepTabs<State extends StepTab>(props: StepTabsProps<State>): JSX.Element {
   const { tab, tabKind, kinds, sizeable, onOpenTab, inheritOverflow } = untrack(() => ({ ...props }));
+  const kept = takeKeptTab(kinds);
+  if (kept !== undefined && kept !== tab.get().kind) onOpenTab(kept);
   const openKind = routedMemo((): MenuTabKind => tab.signal().kind);
   routedEffect(
     () => openKind(),

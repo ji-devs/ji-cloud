@@ -7,6 +7,7 @@
 // Consumers: every file of groups/cards/edit and module/kinds/<card kind>/edit.
 // Cases: state.test.tsx.
 import type {
+  AssetId,
   Audio,
   Background,
   Body,
@@ -15,7 +16,6 @@ import type {
   CardsMode,
   CardsStep,
   Image,
-  JigId,
   ModuleAssist,
   ModuleId,
   ModuleKind,
@@ -66,7 +66,7 @@ export interface Selection {
 }
 
 export interface CardsBase<RawData extends CardsRawData, Extra> extends BaseExt<CardsStep> {
-  readonly jigId: JigId;
+  readonly assetId: AssetId;
   readonly moduleId: ModuleId;
   readonly moduleKind: ModuleKind;
   readonly history: HistoryState<RawData>;
@@ -114,9 +114,6 @@ export function createCardsBase<RawData extends CardsRawData, Extra>(
   // skip_serializing: an ordinary JIG has no assessReview field.
   const assessReview = debug.assessReview || ("jig" in asset && (asset.jig.jigData.assessReview ?? null) !== null);
   if (assessReview && step.get() === "One") step.set("Two");
-  // Legacy behavior: components/src/module/_groups/cards/edit/state.rs:163 (PB-C11-cards-nonjig-editor-panic): only a JIG's
-  // module can be edited.
-  const jigId = "jigId" in assetId ? assetId.jigId : panic("explicit panic");
 
   // The sidebar's steps set it.
   const canContinue = createMutable(false);
@@ -128,7 +125,7 @@ export function createCardsBase<RawData extends CardsRawData, Extra>(
 
   const isStepLocked = (locked: CardsStep): boolean => assessReview && locked === "One";
   const base: CardsBase<RawData, Extra> = {
-    jigId,
+    assetId,
     moduleId,
     moduleKind,
     history,
@@ -150,7 +147,7 @@ export function createCardsBase<RawData extends CardsRawData, Extra>(
     perPlay: createMutable(clampedQuestionsPerPlay(asBody(raw)) ?? 0),
     asBody,
 
-    getAssetId: () => ({ jigId }),
+    getAssetId: () => assetId,
     getModuleId: () => moduleId,
     isStepLocked,
     allowedStepChange: (from, to) => !isStepLocked(to) && (from !== "One" || isValid(pairs.get())),

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createImageEffect, createImageEffectFromUrl, LOAD_FAILURE_DELAY_MS, removeWhitePixels, WHITE_THRESHOLD } from "./image-effects";
+import { createImageEffect, createImageEffectFromUrl, removeWhitePixels, WHITE_THRESHOLD } from "./image-effects";
 
 const ID = "00000000-0000-4000-8000-0000000000e1";
 type FakeImage = { crossOrigin: string | null; src: string };
@@ -37,8 +37,8 @@ afterEach(() => {
 });
 
 describe("image effects", () => {
-  it("pins the constants", () => {
-    expect([WHITE_THRESHOLD, LOAD_FAILURE_DELAY_MS]).toEqual([250, 900_000_000]);
+  it("pins the threshold", () => {
+    expect(WHITE_THRESHOLD).toBe(250);
   });
 
   it("only a pixel above the threshold in all three colours turns transparent", () => {
@@ -53,6 +53,7 @@ describe("image effects", () => {
     const canvas = document.createElement("canvas");
     vi.spyOn(canvas, "getContext").mockReturnValue(ctx as never);
     const effect = await createImageEffect({ id: ID, lib: "Global", kind: "png" } as never, { canvas });
+    if (effect === null) throw new Error("no picture");
     expect(images[0]?.src).toBe(`http://localhost:9000/test-bucket/media/global/${ID}/resized.png`);
     expect(images[0]?.crossOrigin).toBe("anonymous");
     expect([effect.width, effect.height, canvas.width, canvas.height]).toEqual([2, 1, 2, 1]);
@@ -63,16 +64,9 @@ describe("image effects", () => {
     expect([...pixels.data]).toEqual([255, 255, 255, 0, 0, 0, 0, 255]);
   });
 
-  it("a picture that does not load crashes the page only after its delay (PB-Q-shared-board-510)", async () => {
-    vi.useFakeTimers();
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("a picture that does not load gives nothing", async () => {
     loads = false;
-    const failed = vi.fn();
-    void createImageEffectFromUrl("/x.png").catch(failed);
-    await vi.advanceTimersByTimeAsync(LOAD_FAILURE_DELAY_MS - 1);
-    expect(failed).not.toHaveBeenCalled();
+    expect(await createImageEffectFromUrl("/x.png")).toBeNull();
     expect(images[0]?.crossOrigin).toBeNull();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(failed).toHaveBeenCalledTimes(1);
   });
 });
