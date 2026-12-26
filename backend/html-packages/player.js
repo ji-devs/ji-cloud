@@ -31,6 +31,8 @@ function standIn() {
   /** What the JIG player would refuse, as far as it tells the reviewers something. */
   const mistake = (message, data) => {
     if (!MESSAGES.has(message)) return `unknown message ${short(message)}`;
+    const takesNumber = ['SetMaxPoints', 'AddPoints', 'ResetTimer', 'JumpToIndex'].includes(message);
+    if (takesNumber && !(Number.isInteger(data) && data >= 0)) return 'expected a whole number';
     if (message === 'SetMaxPoints' && !(data >= Math.max(points, 1) && data <= 100)) return 'expected 1 to 100';
     if (message === 'ResetTimer' && !(data >= 1 && data <= 3600)) return 'expected 1 to 3600';
     if (message !== 'AddPoints') return undefined;
