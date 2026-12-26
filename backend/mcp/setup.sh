@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# REMOTE, once per environment, by an owner of the Google Cloud project, after GitHub deployed the
-# MCP server for the first time: opens it to the internet, gives it an account without any rights,
-# and connects its own domain. Running it again is safe.
+# REMOTE, per environment, by an owner of the Google Cloud project. Safe to repeat. Run it:
+# 1. before the first deploy: it makes the account that the server runs as, which has no rights;
+# 2. after GitHub's first deploy: it opens the server to the internet and connects its own domain.
 #
 #   bash backend/mcp/setup.sh sandbox
 set -euo pipefail
 
 case "${1:-}" in
-  sandbox) project=ji-cloud-developer-sandbox service=ji-cloud-mcp-sandbox domain=mcp.sandbox.jigzi.org ;;
-  release) project=ji-cloud service=ji-cloud-mcp domain=mcp.jigzi.org ;;
+  sandbox) project=ji-cloud-developer-sandbox service=ji-cloud-mcp-sandbox api=ji-cloud-api-sandbox domain=mcp.sandbox.jigzi.org ;;
+  release) project=ji-cloud service=ji-cloud-mcp api=ji-cloud-api domain=mcp.jigzi.org ;;
   *) echo "Usage: $0 sandbox|release" >&2; exit 1 ;;
 esac
 region=europe-west1
@@ -23,23 +23,27 @@ retry() {
   exit 1
 }
 
-step "Opening $service to everybody (it asks each app for its own access)"
-gcloud run services add-iam-policy-binding "$service" --region="$region" \
-  --member=allUsers --role=roles/run.invoker > /dev/null
-
 step 'An account without any rights, because the server needs none'
 gcloud iam service-accounts describe "$account" > /dev/null 2>&1 ||
   gcloud iam service-accounts create mcp-server
-ci_account=$(gcloud run services describe "$service" --region="$region" \
+# Whoever deployed the API last is GitHub, which deploys this server too
+ci_account=$(gcloud run services describe "$api" --region="$region" \
   --format='value(metadata.annotations["serving.knative.dev/lastModifier"])')
 case "$ci_account" in
-  # GitHub goes on deploying it
-  *.gserviceaccount.com)
-    retry gcloud iam service-accounts add-iam-policy-binding "$account" \
-      --member="serviceAccount:$ci_account" --role=roles/iam.serviceAccountUser
-    retry gcloud run services update "$service" --region="$region" --service-account="$account" ;;
-  *) echo "Skipped: $service was last deployed by a person, not by GitHub. Run its workflow, and then this again." ;;
+  *.gserviceaccount.com) ;;
+  *) echo 'The API was last deployed by a person, not by GitHub. Set ci_account by hand.' >&2; exit 1 ;;
 esac
+retry gcloud iam service-accounts add-iam-policy-binding "$account" \
+  --member="serviceAccount:$ci_account" --role=roles/iam.serviceAccountUser
+
+if ! gcloud run services describe "$service" --region="$region" > /dev/null 2>&1; then
+  printf '\nNext: run the workflow "MCP - Backend" on GitHub, and then this script again.\n'
+  exit
+fi
+
+step "Opening $service to everybody (it asks each app for its own access)"
+gcloud run services add-iam-policy-binding "$service" --region="$region" \
+  --member=allUsers --role=roles/run.invoker > /dev/null
 
 step "The domain $domain"
 gcloud beta run domain-mappings describe --domain="$domain" --region="$region" > /dev/null 2>&1 ||
