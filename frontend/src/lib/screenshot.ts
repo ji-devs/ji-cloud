@@ -31,25 +31,23 @@ function isScreenshotResponse(value: unknown): boolean {
 }
 
 /**
- * Asks for a screenshot, which comes later. A failure is logged and gives false. An aborted `signal` stands for the
- * dropped future: the request is cancelled and nothing is logged.
+ * Asks for a screenshot, which comes later. A failure is logged and gives false. The request goes on when the
+ * page is closed.
  */
 export async function callScreenshotService(
   assetId: AssetId,
   moduleId: ModuleId,
   kind: ModuleKind,
   draftOrLive: DraftOrLive,
-  signal?: AbortSignal,
 ): Promise<boolean> {
   const url =
     `${screenshotUrl(SETTINGS.remoteTarget)}?asset=${assetIdUuid(assetId)}&asset_type=${assetIdType(assetId)}` +
     `&module=${moduleId}&kind=${MODULE_KIND_STR[kind]}&draft_or_live=${draftOrLive}`;
   let response: Response;
   try {
-    response = await fetch(url, signal === undefined ? {} : { signal });
+    response = await fetch(url, { keepalive: true });
   } catch (error) {
     rethrowIfCrash(error);
-    if (signal?.aborted === true) return false;
     logError("Couldn't save screenshot!");
     return false;
   }
@@ -59,7 +57,6 @@ export async function callScreenshotService(
     if (isScreenshotResponse(body)) return true;
   } catch (error) {
     rethrowIfCrash(error);
-    if (signal?.aborted === true) return false;
   }
   logError("Couldn't deserialize screenshot response!");
   return false;

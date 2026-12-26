@@ -8,11 +8,11 @@ import type { AsyncLoader } from "../../../../lib/async-loader";
 import { unwrapJi } from "../../../../lib/crash";
 import { postToJigEditor } from "../../../../lib/iframe";
 import type { BodyExt } from "../../../../lib/module-body/body";
-import { callScreenshotService } from "../../../../lib/screenshot";
 import { error } from "../../../../ui/toasts/toasts";
 import { keepTab } from "../kept-tab";
 import { createAppBase, createBaseInitFromRawArgs, type AppBase } from "./base/state";
 import { createChoose } from "./choose/state";
+import type { ScreenshotAsker } from "./screenshot-asker";
 import type { GenericState } from "./state";
 import type { BaseExt, BaseInitFromRawArgs } from "./strategy";
 
@@ -62,7 +62,7 @@ export function keepSteps<RawData, Mode, Step>(body: BodyExt<RawData, Mode, Step
 
 export interface SaveTarget<RawData, Mode, Step> {
   readonly body: BodyExt<RawData, Mode, Step>;
-  readonly screenshotLoader: AsyncLoader;
+  readonly screenshot: ScreenshotAsker;
   readonly saveLoader: AsyncLoader;
   readonly assetId: AssetId;
   readonly moduleId: ModuleId;
@@ -80,11 +80,11 @@ export function saveHistory<RawData, Mode, Step>(skipForDebug: boolean, target: 
 /**
  * Saves one value, then reports completion to the JIG editor and asks for a screenshot.
  * Legacy behavior: components/src/module/_common/edit/entry/actions.rs:150-162 (PB-Q-base-01): there is no debounce; a new
- * save drops the one before it, with its request, its message and its screenshot, and one replaced in the same tick is
+ * save drops the one before it, with its request and its message, and one replaced in the same tick is
  * never sent. Every save has the whole activity, so the last one is all that counts. The first that fails says so.
  */
 export function save<RawData, Mode, Step>(raw: RawData, target: SaveTarget<RawData, Mode, Step>): void {
-  const { body, screenshotLoader, saveLoader, assetId, moduleId } = target;
+  const { body, screenshot, saveLoader, assetId, moduleId } = target;
   saveLoader.load(async (run, client) => {
     const isComplete = body.isComplete(raw);
     const { ok } = await run(client.withAuth("module.Update", { module_id: moduleId }, { isComplete, index: null, body: body.asBody(raw), ...assetId }));
@@ -95,11 +95,7 @@ export function save<RawData, Mode, Step>(raw: RawData, target: SaveTarget<RawDa
     }
     target.hasFailed = false;
     postToJigEditor({ Complete: [moduleId, isComplete] });
-    if (isComplete) {
-      // Only a module with the minimum content gets a screenshot.
-      screenshotLoader.load(async (runScreenshot, _client, signal) => {
-        await runScreenshot(callScreenshotService(assetId, moduleId, body.kind, "draft", signal));
-      });
-    }
+    // Only a module with the minimum content gets a screenshot.
+    if (isComplete) screenshot.ask();
   });
 }
