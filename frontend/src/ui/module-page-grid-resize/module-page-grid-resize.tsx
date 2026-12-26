@@ -39,12 +39,13 @@ const SEEKS_TEXT_IN_ROOT = "GestureEvent" in window;
 /** The boxes of the page itself, and everything in the sidebar, on the stage and in the footer. */
 const EMPTY_PLACES =
   ":scope > div, :scope > div > aside, :scope > div > aside *, :scope > div > main, :scope > div > main > *, :scope > div > main > :not(header) *";
-/** The stage, from which a drag in Safari marks nothing. */
-const ON_STAGE = ":scope > div > main > div, :scope > div > main > div *";
+/** The canvas, from which a drag in Safari marks nothing. Around it is the rest of the stage's row. */
+const CANVAS = ":scope > div > main > div > div";
+const ON_STAGE = `${CANVAS}, ${CANVAS} *`;
+/** The page around the canvas. */
+const MARGIN = ":scope > div, :scope > div > main, :scope > div > main > div";
 /** The stage and the page around it, from which a double click marks nothing. The sidebar and the header have words of their own to find. */
-const AROUND_STAGE = `:scope > div, :scope > div > main, :scope > div > main > footer, :scope > div > main > footer *, ${ON_STAGE}`;
-/** The page around the stage. */
-const MARGIN = ":scope > div, :scope > div > main";
+const AROUND_STAGE = `${MARGIN}, :scope > div > main > footer, :scope > div > main > footer *, ${ON_STAGE}`;
 const FIELDS = "input, textarea, select, [contenteditable]";
 
 function isEmptyPlace(page: HTMLElement, target: EventTarget | null, places: string): boolean {
@@ -66,7 +67,7 @@ function noSelectionFromEmptyPlaces(page: HTMLElement): void {
       if (event.button !== 0 || event.detail < 2 || !isEmptyPlace(page, event.target, MARGIN)) return;
       // The first press has put the caret at the nearest content, whose word this one would mark.
       const nearest = document.getSelection()?.anchorNode ?? null;
-      if (page.querySelector(":scope > div > main > div")?.contains(nearest) !== true) return;
+      if (page.querySelector(CANVAS)?.contains(nearest) !== true) return;
       event.preventDefault();
       // A prevented press does not move the focus; the old page's press took it from the stage.
       const focused = document.activeElement;

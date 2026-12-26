@@ -24,3 +24,13 @@ it("asks at once when the author leaves the activity before that", () => {
   vi.advanceTimersByTime(10_000);
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("asks at once when the page goes to the background", () => {
+  const request = vi.fn();
+  createScreenshotAsker(request).ask();
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(request).not.toHaveBeenCalled();
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(request).toHaveBeenCalledTimes(1);
+});

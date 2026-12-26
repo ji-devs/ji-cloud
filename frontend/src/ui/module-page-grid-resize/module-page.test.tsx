@@ -115,7 +115,7 @@ it("grid-resize in Safari: a press on the stage and a double click beside it mar
     target?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, detail }));
     return target?.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })) ?? false;
   };
-  for (const place of ["main", "footer"]) expect([place, selects(place, 1), selects(place, 2)]).toEqual([place, true, false]);
+  for (const place of ["main", "main > div", "footer"]) expect([place, selects(place, 1), selects(place, 2)]).toEqual([place, true, false]);
   for (const place of ['[data-testid="moduleEditor.stage"]', "#empty"]) expect([place, selects(place, 1), selects(place, 2)]).toEqual([place, false, false]);
   for (const place of ["#section", "#head", "#text", "#field"]) expect([place, selects(place, 2)]).toEqual([place, true]);
   vi.unstubAllGlobals();
@@ -132,7 +132,7 @@ it("grid-resize in Firefox: a double click beside the stage marks nothing on it 
     document.getSelection()?.collapse(root.querySelector(nearest), 0);
     return root.querySelector(pressed)?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, detail })) ?? false;
   };
-  expect([marks("#text", "main", 1), marks("#text", "main", 2), marks("#text", "main", 3)]).toEqual([true, false, false]);
+  for (const place of ["main", "main > div"]) expect([marks("#text", place, 1), marks("#text", place, 2), marks("#text", place, 3)]).toEqual([true, false, false]);
   expect([marks("#head", "main", 2), marks("#text", "#text", 2), marks("#text", "#head", 2), marks("#text", "footer", 2)]).toEqual([true, true, true, true]);
   const field = root.querySelector<HTMLInputElement>("#field");
   field?.focus();

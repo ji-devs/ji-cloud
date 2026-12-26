@@ -38,10 +38,11 @@ async function loadAssets<A extends EditableAsset, O extends string>(state: Cura
 /** The names of the ages, affiliations, resource types and categories. Without them the page works, but shows no names. */
 export function loadMeta<A extends EditableAsset, O extends string>(state: CurationState<A, O>): void {
   state.metaLoader.load(async (run, client) => {
-    const [metaAnswer, categories] = await Promise.all([
+    const [metaAnswer, categoriesAnswer] = await Promise.all([
       run(client.withAuth("meta.Get", {})),
       run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" })),
     ]);
+    const categories = toastOnErr(categoriesAnswer);
     if (categories.ok) state.categories.set(categories.value.categories);
     const meta = toastOnErr(metaAnswer);
     if (!meta.ok) return;
