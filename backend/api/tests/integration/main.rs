@@ -3,6 +3,7 @@ use macros::test_service;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 mod admin_export;
+mod agent;
 mod ai_creator;
 mod animation;
 mod audio;

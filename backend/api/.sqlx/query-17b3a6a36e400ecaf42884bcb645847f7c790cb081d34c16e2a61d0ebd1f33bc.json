@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update html_package set files = $2, total_bytes = $3 where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "17b3a6a36e400ecaf42884bcb645847f7c790cb081d34c16e2a61d0ebd1f33bc"
+}

@@ -19,7 +19,7 @@ function isPath(page: string): boolean {
 /** Whether it is a page to come back to: not the home page, where one lands anyway, and not a step of signing in. */
 function isWorthReturning(page: string): boolean {
   if (!isPath(page) || page === "/") return false;
-  return !page.startsWith("/user/") || /^\/user\/(settings|likes|school-|subscribe)/.test(page);
+  return !page.startsWith("/user/") || /^\/user\/(settings|likes|school-|subscribe|connect-app)/.test(page);
 }
 
 /** Without storage one lands on the home page. */

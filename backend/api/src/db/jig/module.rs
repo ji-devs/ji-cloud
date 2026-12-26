@@ -63,7 +63,18 @@ pub async fn create(
     is_complete: bool,
 ) -> anyhow::Result<LiteModule> {
     let mut txn = pool.begin().await?;
+    let module = create_in(&mut txn, parent, body, is_complete).await?;
+    txn.commit().await?;
+    Ok(module)
+}
 
+/// [`create`], as a part of something larger.
+pub async fn create_in(
+    txn: &mut PgConnection,
+    parent: JigId,
+    body: ModuleBody,
+    is_complete: bool,
+) -> anyhow::Result<LiteModule> {
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
@@ -78,10 +89,9 @@ select draft_id from jig where jig.id = $1 for no key update
     // Assess & Review JIGs: a new activity, from the module picker or a copy, is filled from the bank.
     let (body, is_complete) = match draft_id {
         Some(draft_id) if is_activity_kind(body.kind()) => {
-            match assess_review::draft_bank_if_assess_review(&mut txn, draft_id).await? {
+            match assess_review::draft_bank_if_assess_review(txn, draft_id).await? {
                 Some(bank) => {
-                    let derived =
-                        derived_new_activity(&mut txn, draft_id, &bank, body.kind()).await?;
+                    let derived = derived_new_activity(txn, draft_id, &bank, body.kind()).await?;
                     // A copied activity keeps its settings; its questions are the bank's.
                     let body = bodies::guard_update(Some(derived), body, &bank);
                     let is_complete = body.is_complete();
@@ -93,11 +103,7 @@ select draft_id from jig where jig.id = $1 for no key update
         _ => (body, is_complete),
     };
 
-    let res = insert(&mut txn, draft_id, &body, is_complete).await;
-
-    txn.commit().await?;
-
-    res
+    insert(txn, draft_id, &body, is_complete).await
 }
 
 /// Append a module to a `jig_data` row, as is.
@@ -273,7 +279,20 @@ pub async fn update(
     is_complete: Option<bool>,
 ) -> anyhow::Result<bool> {
     let mut txn = pool.begin().await?;
+    let exists = update_in(&mut txn, parent_id, id, body, new_index, is_complete).await?;
+    txn.commit().await?;
+    Ok(exists)
+}
 
+/// [`update`], as a part of something larger.
+pub async fn update_in(
+    txn: &mut PgConnection,
+    parent_id: JigId,
+    id: ModuleId,
+    body: Option<&ModuleBody>,
+    new_index: Option<u16>,
+    is_complete: Option<bool>,
+) -> anyhow::Result<bool> {
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
@@ -287,7 +306,7 @@ select draft_id from jig where jig.id = $1 for no key update
 
     // Assess & Review JIGs: the questions come from the bank, never from the editor.
     let guarded = match (draft_id, body) {
-        (Some(draft_id), Some(body)) => guard_assess_review(&mut txn, draft_id, id, body).await?,
+        (Some(draft_id), Some(body)) => guard_assess_review(txn, draft_id, id, body).await?,
         _ => None,
     };
     let is_complete = guarded
@@ -385,14 +404,18 @@ where jig_data_id = $1 and index between $2 and $3
         }
     }
 
-    txn.commit().await?;
-
     Ok(true)
 }
 
 pub async fn delete(pool: &PgPool, parent: JigId, id: ModuleId) -> anyhow::Result<()> {
     let mut txn = pool.begin().await?;
+    delete_in(&mut txn, parent, id).await?;
+    txn.commit().await?;
+    Ok(())
+}
 
+/// [`delete`], as a part of something larger.
+pub async fn delete_in(txn: &mut PgConnection, parent: JigId, id: ModuleId) -> anyhow::Result<()> {
     let draft_id = sqlx::query!(
         //language=SQL
         r#"
@@ -434,8 +457,6 @@ where jig_data_id = $1
         .execute(&mut *txn)
         .await?;
     }
-
-    txn.commit().await?;
 
     Ok(())
 }

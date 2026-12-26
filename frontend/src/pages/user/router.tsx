@@ -12,6 +12,7 @@ import { getUser } from "../../lib/user";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../ui/overlay-container/overlay-container";
+import { ConnectAppPage } from "./connect-app/connect-app";
 import { SendEmailConfirmationPage } from "./email/confirmation/confirmation";
 import { validEmail } from "./email-handler";
 import { VerifyEmailPage } from "./email/verify/verify";
@@ -73,6 +74,7 @@ function pageOf(route: UserRoute | undefined): JSX.Element {
   if ("ContinueRegistration" in route) {
     return isSignedInAtAll() ? <RegisterStepsPage oauthProfile={route.ContinueRegistration} /> : <LoginPage basicTriedOauth={false} />;
   }
+  if ("ConnectApp" in route) return <ConnectAppPage request={route.ConnectApp} />;
   if ("SendEmailConfirmation" in route) return !validEmail(route.SendEmailConfirmation) ? <NoPage /> : <SendEmailConfirmationPage email={route.SendEmailConfirmation} />;
   if ("VerifyEmail" in route) return <VerifyEmailPage token={route.VerifyEmail} />;
   if ("PasswordReset" in route) return <PasswordResetPage token={route.PasswordReset} />;

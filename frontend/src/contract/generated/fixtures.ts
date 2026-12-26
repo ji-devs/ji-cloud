@@ -9,6 +9,11 @@ import type {
   AdditionalResourceUpdateRequest,
   AdminHtmlPackageListQuery,
   AdminSchool,
+  AgentImageSearchQuery,
+  AgentJigListQuery,
+  AgentJigUpdateRequest,
+  AgentModuleCreateRequest,
+  AgentModuleUpdateRequest,
   ApiError,
   AppliedCoupon,
   AssessReviewBrief,
@@ -46,6 +51,7 @@ import type {
   ClassListResponse,
   ClassUpdateRequest,
   ConfigError,
+  ConnectedAppRequest,
   CourseBrowseQuery,
   CourseCreateRequest,
   CourseSearchQuery,
@@ -4046,6 +4052,73 @@ export const omitAdminUpdateSearchSettingsRequestPresent = {
   "resetCharsUsed": true
 } satisfies UpdateSearchSettingsRequest;
 
+export const omitAgentImageSearchQueryAbsent = {
+  "q": "text"
+} satisfies AgentImageSearchQuery;
+
+export const omitAgentImageSearchQueryPresent = {
+  "page": 2,
+  "q": "text"
+} satisfies AgentImageSearchQuery;
+
+export const omitAgentJigListQueryAbsent = {} satisfies AgentJigListQuery;
+
+export const omitAgentJigListQueryPresent = {
+  "page": 2,
+  "q": "text"
+} satisfies AgentJigListQuery;
+
+export const omitAgentJigUpdateRequestAbsent = {} satisfies AgentJigUpdateRequest;
+
+export const omitAgentJigUpdateRequestPresent = {
+  "affiliations": [
+    "00000000-0000-4000-8000-000000000001"
+  ],
+  "ageRanges": [
+    "00000000-0000-4000-8000-000000000001"
+  ],
+  "description": "text",
+  "displayName": "text",
+  "language": "text",
+  "playerSettings": {
+    "direction": "ltr",
+    "dragAssist": true,
+    "scoring": true
+  },
+  "theme": "Blank"
+} satisfies AgentJigUpdateRequest;
+
+export const omitAgentModuleCreateRequestAbsent = {
+  "body": {
+    "htmlPackage": {
+      "content": null
+    }
+  }
+} satisfies AgentModuleCreateRequest;
+
+export const omitAgentModuleCreateRequestPresent = {
+  "body": {
+    "htmlPackage": {
+      "content": null
+    }
+  },
+  "index": 2
+} satisfies AgentModuleCreateRequest;
+
+export const omitAgentModuleUpdateRequestAbsent = {
+  "version": "text"
+} satisfies AgentModuleUpdateRequest;
+
+export const omitAgentModuleUpdateRequestPresent = {
+  "body": {
+    "htmlPackage": {
+      "content": null
+    }
+  },
+  "index": 2,
+  "version": "text"
+} satisfies AgentModuleUpdateRequest;
+
 export const omitBillingAccountAbsent = {
   "account_id": "00000000-0000-4000-8000-000000000001",
   "account_type": "Individual",
@@ -4426,6 +4499,25 @@ export const omitCodesJigCodeListRequestAbsent = {} satisfies JigCodeListRequest
 export const omitCodesJigCodeListRequestPresent = {
   "jigId": "00000000-0000-4000-8000-000000000001"
 } satisfies JigCodeListRequest;
+
+export const omitConnectedAppRequestAbsent = {
+  "clientId": "text",
+  "codeChallenge": "text",
+  "codeChallengeMethod": "text",
+  "redirectUri": "text",
+  "resource": "text",
+  "responseType": "text"
+} satisfies ConnectedAppRequest;
+
+export const omitConnectedAppRequestPresent = {
+  "clientId": "text",
+  "codeChallenge": "text",
+  "codeChallengeMethod": "text",
+  "redirectUri": "text",
+  "resource": "text",
+  "responseType": "text",
+  "state": "text"
+} satisfies ConnectedAppRequest;
 
 export const omitCourseCourseBrowseQueryAbsent = {} satisfies CourseBrowseQuery;
 

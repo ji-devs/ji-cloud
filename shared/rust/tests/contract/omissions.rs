@@ -659,5 +659,35 @@ fn base_pairs() -> Vec<Pair> {
             json!({}),
             json!({"q": "text", "userId": "00000000-0000-4000-8000-000000000001", "page": 2, "pageLimit": 2, "blocked": true, "flagged": true}),
         ),
+        pair::<shared::domain::agent::AgentJigListQuery>(
+            "agent-jig-list-query",
+            json!({}),
+            json!({"q": "text", "page": 2}),
+        ),
+        pair::<shared::domain::agent::AgentImageSearchQuery>(
+            "agent-image-search-query",
+            json!({"q": "text"}),
+            json!({"q": "text", "page": 2}),
+        ),
+        pair::<shared::domain::connected_app::ConnectedAppRequest>(
+            "connected-app-request",
+            json!({"clientId": "text", "redirectUri": "text", "responseType": "text", "codeChallenge": "text", "codeChallengeMethod": "text", "resource": "text"}),
+            json!({"clientId": "text", "redirectUri": "text", "responseType": "text", "codeChallenge": "text", "codeChallengeMethod": "text", "resource": "text", "state": "text"}),
+        ),
+        pair::<shared::domain::agent::AgentJigUpdateRequest>(
+            "agent-jig-update-request",
+            json!({}),
+            json!({"displayName": "text", "description": "text", "language": "text", "theme": "Blank", "ageRanges": ["00000000-0000-4000-8000-000000000001"], "affiliations": ["00000000-0000-4000-8000-000000000001"], "playerSettings": {"direction": "ltr", "scoring": true, "dragAssist": true}}),
+        ),
+        pair::<shared::domain::agent::AgentModuleCreateRequest>(
+            "agent-module-create-request",
+            json!({"body": {"htmlPackage": {"content": null}}}),
+            json!({"body": {"htmlPackage": {"content": null}}, "index": 2}),
+        ),
+        pair::<shared::domain::agent::AgentModuleUpdateRequest>(
+            "agent-module-update-request",
+            json!({"version": "text"}),
+            json!({"version": "text", "body": {"htmlPackage": {"content": null}}, "index": 2}),
+        ),
     ]
 }

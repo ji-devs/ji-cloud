@@ -2703,6 +2703,7 @@ dependencies = [
  "url",
  "uuid 1.26.0",
  "yup-oauth2",
+ "zip",
 ]
 
 [[package]]

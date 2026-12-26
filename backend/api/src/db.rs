@@ -1,4 +1,5 @@
 pub(crate) mod account;
+pub(crate) mod agent;
 pub(crate) mod ai_creator;
 pub(crate) mod animation;
 pub(crate) mod audio;
@@ -7,6 +8,7 @@ pub(crate) mod category;
 pub(crate) mod circle;
 pub(crate) mod class;
 pub(crate) mod class_given;
+pub(crate) mod connected_app;
 pub(crate) mod course;
 pub(crate) mod creation;
 pub(crate) mod entry_code;

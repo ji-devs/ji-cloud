@@ -1,0 +1,30 @@
+.note {
+  margin: 0;
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 24px;
+}
+.app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dark-gray-6);
+  overflow-wrap: anywhere;
+}
+.details {
+  font-size: 14px;
+  color: var(--dark-gray-5);
+  overflow-wrap: anywhere;
+}

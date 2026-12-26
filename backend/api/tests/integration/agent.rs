@@ -1,0 +1,581 @@
+//! AI apps: letting one in (OAuth), and what it may do then.
+
+use http::StatusCode;
+use reqwest::{Client, Method, RequestBuilder};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use sqlx::{
+    postgres::{PgConnectOptions, PgPoolOptions},
+    PgPool,
+};
+
+use crate::{
+    fixture::Fixture,
+    helpers::{initialize_server_and_get_db, LoginExt},
+};
+
+const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
+const JIG: &str = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
+const REDIRECT: &str = "https://claude.ai/api/mcp/auth_callback";
+const VERIFIER: &str = "a-verifier-that-only-the-app-knows-0123456789";
+const MCP: &str = "http://localhost:4113/mcp";
+
+struct Api {
+    port: u16,
+    client: Client,
+    db: PgPool,
+}
+
+/// Status and JSON of an answer; `null` without a body.
+async fn answer(request: RequestBuilder) -> (StatusCode, Value) {
+    let response = request.send().await.unwrap();
+    let status = response.status();
+    let body = response.text().await.unwrap();
+    (status, serde_json::from_str(&body).unwrap_or(Value::Null))
+}
+
+async fn ok(request: RequestBuilder) -> Value {
+    let (status, body) = answer(request).await;
+    assert!(status.is_success(), "{status}: {body}");
+    body
+}
+
+impl Api {
+    async fn start(
+        fixtures: &[Fixture],
+        pool_opts: PgPoolOptions,
+        conn_opts: PgConnectOptions,
+    ) -> Self {
+        let (app, db) = initialize_server_and_get_db(fixtures, &[], pool_opts, conn_opts).await;
+        let port = app.port();
+        tokio::spawn(app.run_until_stopped());
+        Self {
+            port,
+            client: Client::new(),
+            db,
+        }
+    }
+
+    fn request(&self, method: Method, path: &str) -> RequestBuilder {
+        self.client
+            .request(method, format!("http://0.0.0.0:{}{path}", self.port))
+    }
+
+    fn post(&self, path: &str) -> RequestBuilder {
+        self.request(Method::POST, path)
+    }
+
+    async fn register(&self) -> String {
+        let app = json!({ "client_name": "Claude", "redirect_uris": [REDIRECT] });
+        let app = ok(self.post("/v1/oauth/register").json(&app)).await;
+        app["client_id"].as_str().unwrap().to_owned()
+    }
+
+    fn ask(client_id: &str) -> Value {
+        let challenge = Sha256::digest(VERIFIER.as_bytes());
+        json!({
+            "clientId": client_id,
+            "redirectUri": REDIRECT,
+            "responseType": "code",
+            "codeChallenge": base64::encode_config(challenge, base64::URL_SAFE_NO_PAD),
+            "codeChallengeMethod": "S256",
+            "resource": MCP,
+            "state": "s",
+        })
+    }
+
+    /// The person says yes; gives the code.
+    async fn approve(&self, client_id: &str) -> String {
+        let ask = Self::ask(client_id);
+        let yes = ok(self.post("/v1/connected-app/approve").login().json(&ask)).await;
+        let url = url::Url::parse(yes["url"].as_str().unwrap()).unwrap();
+        assert!(url.as_str().starts_with(REDIRECT));
+        let query = |name: &str| {
+            let found = url.query_pairs().find(|(key, _)| key == name);
+            found.unwrap().1.into_owned()
+        };
+        assert_eq!(query("state"), "s");
+        query("code")
+    }
+
+    async fn token(&self, form: &[(&str, &str)]) -> (StatusCode, Value) {
+        answer(self.post("/v1/oauth/token").form(form)).await
+    }
+
+    async fn redeem(&self, client_id: &str, code: &str) -> (StatusCode, Value) {
+        self.token(&[
+            ("grant_type", "authorization_code"),
+            ("client_id", client_id),
+            ("code", code),
+            ("redirect_uri", REDIRECT),
+            ("code_verifier", VERIFIER),
+            ("resource", MCP),
+        ])
+        .await
+    }
+
+    async fn refresh(&self, client_id: &str, token: &str) -> (StatusCode, Value) {
+        self.token(&[
+            ("grant_type", "refresh_token"),
+            ("client_id", client_id),
+            ("refresh_token", token),
+        ])
+        .await
+    }
+
+    async fn exchange(&self, access: &str) -> (StatusCode, Value) {
+        answer(self.post("/v1/oauth/exchange").bearer_auth(access)).await
+    }
+
+    /// Everything from the start: an app that is let in.
+    async fn connect(&self) -> Agent<'_> {
+        let client_id = self.register().await;
+        let code = self.approve(&client_id).await;
+        let (status, tokens) = self.redeem(&client_id, &code).await;
+        assert_eq!(status, StatusCode::OK, "{tokens}");
+        let access = tokens["access_token"].as_str().unwrap().to_owned();
+        let (status, agent) = self.exchange(&access).await;
+        assert_eq!(status, StatusCode::OK);
+        Agent {
+            api: self,
+            token: agent["token"].as_str().unwrap().to_owned(),
+            access,
+        }
+    }
+
+    async fn apps(&self) -> Vec<Value> {
+        let list = ok(self.request(Method::GET, "/v1/connected-app").login()).await;
+        list["apps"].as_array().unwrap().clone()
+    }
+}
+
+struct Agent<'a> {
+    api: &'a Api,
+    token: String,
+    access: String,
+}
+
+impl Agent<'_> {
+    async fn send(&self, method: Method, path: &str, body: Value) -> (StatusCode, Value) {
+        let mut request = self
+            .api
+            .request(method.clone(), &format!("/v1/agent{path}"));
+        if method != Method::GET {
+            request = request.json(&body);
+        }
+        answer(request.bearer_auth(&self.token)).await
+    }
+
+    async fn ok(&self, method: Method, path: &str, body: Value) -> Value {
+        let (status, answer) = self.send(method, path, body).await;
+        assert!(status.is_success(), "{path}: {status}: {answer}");
+        answer
+    }
+
+    async fn refused(&self, method: Method, path: &str, body: Value) -> (u16, String) {
+        let (status, answer) = self.send(method, path, body).await;
+        assert!(status.is_client_error(), "{path}: {status}: {answer}");
+        let message = answer["message"].as_str().unwrap_or_default().to_owned();
+        (status.as_u16(), message)
+    }
+}
+
+#[sqlx::test]
+async fn an_app_is_let_in_and_out(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(&[Fixture::User], pool_opts, conn_opts).await;
+    let about = "/.well-known/oauth-authorization-server";
+    let about = ok(api.request(Method::GET, about)).await;
+    assert_eq!(about["code_challenge_methods_supported"], json!(["S256"]));
+
+    // What the person sees
+    let client_id = api.register().await;
+    let ask = Api::ask(&client_id);
+    let seen = ok(api.post("/v1/connected-app/request").login().json(&ask)).await;
+    assert_eq!(
+        (&seen["name"], &seen["site"]),
+        (&json!("Claude"), &json!("claude.ai"))
+    );
+    assert!(seen["denyUrl"].as_str().unwrap().contains("access_denied"));
+    assert!(api.apps().await.is_empty());
+    for path in ["request", "approve"] {
+        let (status, _) = answer(api.post(&format!("/v1/connected-app/{path}")).json(&ask)).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    // Tokens, once for a code
+    let code = api.approve(&client_id).await;
+    assert!(api.apps().await.is_empty(), "not before it has its tokens");
+    let (status, first) = api.redeem(&client_id, &code).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    let (status, again) = api.redeem(&client_id, &code).await;
+    assert_eq!(
+        (status, &again["error"]),
+        (StatusCode::BAD_REQUEST, &json!("invalid_grant"))
+    );
+    assert_eq!(api.apps().await.len(), 1);
+
+    // New tokens; the last refresh token still works for a moment, in case the answer got lost
+    let refresh = |tokens: &Value| tokens["refresh_token"].as_str().unwrap().to_owned();
+    let (status, second) = api.refresh(&client_id, &refresh(&first)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, third) = api.refresh(&client_id, &refresh(&first)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = api.refresh(&client_id, &refresh(&second)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "nobody uses this one");
+    let other = api.post("/v1/oauth/register");
+    let other = ok(other.json(&json!({ "redirect_uris": [REDIRECT] }))).await;
+    let other = other["client_id"].as_str().unwrap();
+    let (status, _) = api.refresh(other, &refresh(&third)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "another app's");
+    let (status, fourth) = api.refresh(&client_id, &refresh(&third)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    // An old one that comes late ends the access
+    let access = fourth["access_token"].as_str().unwrap();
+    assert_eq!(api.exchange(access).await.0, StatusCode::OK);
+    sqlx::query("update connected_app set refreshed_at = now() - interval '10 minutes'")
+        .execute(&api.db)
+        .await?;
+    let (status, _) = api.refresh(&client_id, &refresh(&third)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(api.apps().await.is_empty());
+    assert_eq!(api.exchange(access).await.0, StatusCode::UNAUTHORIZED);
+    Ok(())
+}
+
+#[sqlx::test]
+async fn a_code_is_only_good_for_the_app_that_asked(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(&[Fixture::User], pool_opts, conn_opts).await;
+    let client_id = api.register().await;
+    let form = |code: &str| {
+        vec![
+            ("grant_type", "authorization_code".to_owned()),
+            ("client_id", client_id.clone()),
+            ("code", code.to_owned()),
+            ("redirect_uri", REDIRECT.to_owned()),
+            ("code_verifier", VERIFIER.to_owned()),
+        ]
+    };
+    for (wrong, value) in [
+        (1, "x"),
+        (3, "https://claude.ai/other"),
+        (4, "another-verifier"),
+    ] {
+        let code = api.approve(&client_id).await;
+        let mut form = form(&code);
+        form[wrong].1 = value.to_owned();
+        let (status, _) = answer(api.post("/v1/oauth/token").form(&form)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = api.redeem(&client_id, &code).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "it was used up");
+    }
+
+    // Too late
+    let code = api.approve(&client_id).await;
+    sqlx::query("update connected_app set created_at = now() - interval '11 minutes'")
+        .execute(&api.db)
+        .await?;
+    assert_eq!(
+        api.redeem(&client_id, &code).await.0,
+        StatusCode::BAD_REQUEST
+    );
+    api.approve(&client_id).await;
+    let left: i64 = sqlx::query_scalar("select count(*) from connected_app")
+        .fetch_one(&api.db)
+        .await?;
+    assert_eq!(left, 1, "what was never picked up is cleared away");
+
+    // A request through someone else's MCP server, or to someone else's address
+    for (key, value) in [
+        ("resource", "https://evil.test/mcp"),
+        ("redirectUri", "https://evil.test/cb"),
+    ] {
+        let mut ask = Api::ask(&client_id);
+        ask[key] = json!(value);
+        for path in ["request", "approve"] {
+            let request = api.post(&format!("/v1/connected-app/{path}"));
+            let (status, body) = answer(request.login().json(&ask)).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST);
+            assert!(body["message"]
+                .as_str()
+                .unwrap()
+                .contains("Nothing was shared"));
+        }
+    }
+    Ok(())
+}
+
+/// Each kind of token opens its own doors only.
+#[sqlx::test]
+async fn tokens_open_nothing_else(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(
+        &[Fixture::User, Fixture::MetaKinds, Fixture::Jig],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let agent = api.connect().await;
+    agent.ok(Method::GET, "/jig", Value::Null).await;
+
+    for token in [&agent.token, &agent.access] {
+        for (method, path) in [
+            (Method::GET, "/v1/user/me/profile".to_owned()),
+            (Method::GET, "/v1/connected-app".to_owned()),
+            (Method::DELETE, format!("/v1/jig/{JIG}")),
+            (Method::PUT, format!("/v1/jig/{JIG}/draft/publish")),
+            (Method::GET, "/v1/admin/html-package".to_owned()),
+        ] {
+            let (status, body) = answer(api.request(method, &path).bearer_auth(token)).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}: {body}");
+        }
+    }
+    // Neither the app's own token nor a person's sign-in is an agent token
+    let list = || api.request(Method::GET, "/v1/agent/jig");
+    let (status, _) = answer(list().bearer_auth(&agent.access)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(answer(list().login()).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(answer(list()).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(api.exchange(&agent.token).await.0, StatusCode::UNAUTHORIZED);
+
+    // Blocked people's apps stop, and so do apps whose access is taken away
+    let block = |blocked: bool| {
+        sqlx::query(r#"update "user" set blocked = $1"#)
+            .bind(blocked)
+            .execute(&api.db)
+    };
+    block(true).await?;
+    let (status, _) = agent.send(Method::GET, "/jig", Value::Null).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    block(false).await?;
+    agent.ok(Method::GET, "/jig", Value::Null).await;
+    let id = api.apps().await[0]["id"].as_str().unwrap().to_owned();
+    let remove = || {
+        api.request(Method::DELETE, &format!("/v1/connected-app/{id}"))
+            .login()
+    };
+    assert_eq!(answer(remove()).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(answer(remove()).await.0, StatusCode::NOT_FOUND);
+    let (status, _) = agent.send(Method::GET, "/jig", Value::Null).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    Ok(())
+}
+
+fn html(id: Option<&str>) -> Value {
+    let package = id.map(|id| json!({ "id": id, "name": "Maze" }));
+    json!({ "htmlPackage": { "content": {
+        "editor_state": { "step": "One", "steps_completed": [] },
+        "theme": "Blank",
+        "instructions": { "text": null, "audio": null, "always_show": false },
+        "package": package,
+        "upload": null,
+    } } })
+}
+
+fn module(jig: &Value, index: usize) -> (String, String) {
+    let module = &jig["modules"][index];
+    let text = |key: &str| module[key].as_str().unwrap().to_owned();
+    (text("id"), text("version"))
+}
+
+fn kinds(jig: &Value) -> Vec<String> {
+    let modules = jig["modules"].as_array().unwrap();
+    let kind = |module: &Value| module["kind"].as_str().unwrap().to_owned();
+    modules.iter().map(kind).collect()
+}
+
+#[sqlx::test]
+async fn an_app_makes_a_jig(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::User, Fixture::MetaKinds, Fixture::ProPlan];
+    let api = Api::start(&fixtures, pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let new = json!({
+        "displayName": "Pesach", "language": "en", "description": "",
+        "defaultPlayerSettings": { "direction": "ltr", "scoring": false, "dragAssist": false },
+    });
+    let jig = agent.ok(Method::POST, "/jig", new).await;
+    let id = jig["id"].as_str().unwrap();
+    assert_eq!(jig["modules"], json!([]));
+    assert!(jig["publishUrl"]
+        .as_str()
+        .unwrap()
+        .ends_with(&format!("/asset/edit/jig/{id}/publish")));
+    let modules = format!("/jig/{id}/module");
+
+    // The cover comes first, and only once
+    let cover = json!({ "body": { "cover": { "content": null } } });
+    let html_module = json!({ "body": html(None) });
+    let (_, said) = agent
+        .refused(Method::POST, &modules, html_module.clone())
+        .await;
+    assert!(said.contains("cover"));
+    agent.ok(Method::POST, &modules, cover.clone()).await;
+    agent.refused(Method::POST, &modules, cover).await;
+    let video = json!({ "body": { "video": { "content": null } } });
+    agent.ok(Method::POST, &modules, video.clone()).await;
+    let mut second = html_module;
+    second["index"] = json!(0);
+    agent.refused(Method::POST, &modules, second.clone()).await;
+    second["index"] = json!(1);
+    let jig = agent.ok(Method::POST, &modules, second).await;
+    assert_eq!(kinds(&jig), ["Cover", "HtmlPackage", "Video"]);
+
+    // Changes name the version that they started from
+    let (html_id, version) = module(&jig, 1);
+    let path = format!("{modules}/{html_id}");
+    let approved: String = sqlx::query_scalar(
+        "insert into html_package (author_id, name, files, total_bytes, status)
+         values ($1::uuid, 'Maze', '[]', 0, 2) returning id::text",
+    )
+    .bind(USER)
+    .fetch_one(&api.db)
+    .await?;
+    let change = json!({ "version": version, "body": html(Some(&approved)) });
+    let changed = agent.ok(Method::PATCH, &path, change.clone()).await;
+    assert_ne!(module(&changed, 1).1, version);
+    assert_eq!(changed["modules"][1]["isComplete"], json!(true));
+    let (status, said) = agent.refused(Method::PATCH, &path, change).await;
+    assert_eq!(status, 409, "{said}");
+    let version = module(&changed, 1).1;
+    let kind = json!({ "version": version, "body": video["body"] });
+    assert!(agent
+        .refused(Method::PATCH, &path, kind)
+        .await
+        .1
+        .contains("kind"));
+
+    // Someone else's Custom Activity, and one that didn't pass
+    for sql in [
+        "update html_package set status = 3",
+        "update html_package set status = 2, author_id = null",
+    ] {
+        sqlx::query(sql).execute(&api.db).await?;
+        let other = json!({ "body": html(Some(&approved)) });
+        let (_, said) = agent.refused(Method::POST, &modules, other).await;
+        assert!(said.contains("hasn't passed"), "{said}");
+    }
+
+    // Moving and removing
+    let to = |index: u16| json!({ "version": version, "index": index });
+    agent.refused(Method::PATCH, &path, to(0)).await;
+    let jig = agent.ok(Method::PATCH, &path, to(2)).await;
+    assert_eq!(kinds(&jig), ["Cover", "Video", "HtmlPackage"]);
+    let jig = agent.ok(Method::PATCH, &path, to(40)).await;
+    assert_eq!(kinds(&jig), ["Cover", "Video", "HtmlPackage"]);
+    let (cover_id, cover_version) = module(&jig, 0);
+    let cover_path = format!("{modules}/{cover_id}");
+    let gone = json!({ "version": cover_version });
+    agent.refused(Method::DELETE, &cover_path, gone).await;
+    let move_cover = json!({ "version": cover_version, "index": 1 });
+    agent.refused(Method::PATCH, &cover_path, move_cover).await;
+    let jig = agent
+        .ok(Method::DELETE, &path, json!({ "version": version }))
+        .await;
+    assert_eq!(kinds(&jig), ["Cover", "Video"]);
+
+    // Details, and the list
+    let change = json!({ "displayName": "Pesach maze" });
+    let jig = agent.ok(Method::PATCH, &format!("/jig/{id}"), change).await;
+    assert_eq!(
+        (&jig["displayName"], &jig["publishedAt"]),
+        (&json!("Pesach maze"), &Value::Null)
+    );
+    let found = agent.ok(Method::GET, "/jig?q=MAZE", Value::Null).await;
+    assert_eq!(
+        (&found["total"], &found["jigs"][0]["moduleCount"]),
+        (&json!(1), &json!(2))
+    );
+    let found = agent.ok(Method::GET, "/jig?q=%25", Value::Null).await;
+    assert_eq!(found["total"], json!(0));
+
+    // Without the keys and the storage, the rest says so
+    let picture = json!({ "prompt": "x", "style": "photo", "shape": "square" });
+    let (status, _) = agent.send(Method::POST, "/image/generate", picture).await;
+    assert_ne!(status, StatusCode::NOT_FOUND);
+    let zip = json!({ "name": "x", "zipSize": 1 });
+    let (status, _) = agent.send(Method::POST, "/html-package", zip).await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    Ok(())
+}
+
+/// Also for an admin, which this user is.
+#[sqlx::test]
+async fn only_the_persons_own_things(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(
+        &[Fixture::User, Fixture::MetaKinds, Fixture::Jig],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let agent = api.connect().await;
+    let path = format!("/jig/{JIG}");
+    let jig = agent.ok(Method::GET, &path, Value::Null).await;
+    let (id, version) = module(&jig, 1);
+
+    let requests = || {
+        [
+            (Method::GET, path.clone(), Value::Null),
+            (Method::PATCH, path.clone(), json!({ "displayName": "x" })),
+            (
+                Method::POST,
+                format!("{path}/module"),
+                json!({ "body": html(None) }),
+            ),
+            (
+                Method::PATCH,
+                format!("{path}/module/{id}"),
+                json!({ "version": version, "index": 1 }),
+            ),
+            (
+                Method::DELETE,
+                format!("{path}/module/{id}"),
+                json!({ "version": version }),
+            ),
+        ]
+    };
+    for sql in [
+        "update jig set author_id = null",
+        "update jig set author_id = creator_id, gated = true, published_at = null",
+    ] {
+        sqlx::query(sql).execute(&api.db).await?;
+        for (method, path, body) in requests() {
+            let (status, _) = agent.refused(method, &path, body).await;
+            assert_eq!(status, 404, "{path}");
+        }
+        let list = agent.ok(Method::GET, "/jig", Value::Null).await;
+        assert_eq!(list["total"], json!(0));
+    }
+
+    let package: String = sqlx::query_scalar(
+        "insert into html_package (name, files, total_bytes) values ('x', '[]', 0) returning id::text",
+    )
+    .fetch_one(&api.db)
+    .await?;
+    let package = format!("/html-package/{package}");
+    assert_eq!(
+        agent.refused(Method::GET, &package, Value::Null).await.0,
+        404
+    );
+    let check = format!("{package}/check");
+    assert_eq!(agent.refused(Method::POST, &check, json!({})).await.0, 404);
+    sqlx::query("update html_package set author_id = $1::uuid")
+        .bind(USER)
+        .execute(&api.db)
+        .await?;
+    agent.ok(Method::GET, &package, Value::Null).await;
+    Ok(())
+}

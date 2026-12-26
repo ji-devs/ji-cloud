@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "clientId": "text",
+    "codeChallenge": "text",
+    "codeChallengeMethod": "text",
+    "redirectUri": "text",
+    "resource": "text",
+    "responseType": "text",
+    "state": "text"
+  }
+}

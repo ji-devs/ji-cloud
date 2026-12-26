@@ -39,7 +39,7 @@ fn token_from_query(query_string: &str) -> Option<String> {
         .unwrap_or(None)
 }
 
-fn token_from_header(headers: &HeaderMap) -> Option<String> {
+pub fn token_from_header(headers: &HeaderMap) -> Option<String> {
     let parse_for_token = |header: &str| -> Option<String> {
         let mut it = header.split(" ");
 
@@ -192,6 +192,34 @@ impl FromRequest for TokenUser {
             .await?;
 
             Ok(Self(claims))
+        }
+        .boxed()
+        .into()
+    }
+}
+
+/// The person that an AI app works for, by the token that `/v1/oauth/exchange` gave. No sign-in of
+/// a person opens the routes that ask for this, and this token opens no other routes.
+pub struct TokenAgent(pub UserId);
+
+impl FromRequest for TokenAgent {
+    type Error = actix_web::Error;
+    type Future = ReadyOrNot<'static, Result<Self, Self::Error>>;
+    fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let settings: &Data<RuntimeSettings> = req.app_data().expect("Settings??");
+        let settings = Data::clone(settings);
+        let db: &Data<PgPool> = req.app_data().expect("Missing `Data` for db?");
+        let db = db.as_ref().clone();
+        let token = token_from_header(req.headers());
+
+        async move {
+            let unauthorized = || BasicError::new(StatusCode::UNAUTHORIZED);
+            let token = token.ok_or_else(unauthorized)?;
+            crate::service::connected_app::agent_user(&db, &settings.token_secret, &token)
+                .await
+                .map_err(|err| crate::error::ise(err.into()))?
+                .map(Self)
+                .ok_or_else(|| unauthorized().into())
         }
         .boxed()
         .into()

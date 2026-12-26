@@ -895,6 +895,7 @@ async fn verify_email_reset(
                     .execute(&mut *txn)
                     .instrument(tracing::info_span!("force logout"))
                     .await?;
+                db::connected_app::delete_all(&mut txn, token.user_id).await?;
             }
 
             txn.commit().await?;
@@ -1217,6 +1218,9 @@ values ($1, $2::text, $3)
         sqlx::query!("delete from session where user_id = $1", user_id.0)
             .execute(&mut *txn)
             .instrument(tracing::info_span!("delete session"))
+            .await
+            .into_anyhow()?;
+        db::connected_app::delete_all(&mut txn, user_id)
             .await
             .into_anyhow()?;
     }

@@ -1,0 +1,21 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "ageRanges": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "description": "text",
+    "displayName": "text",
+    "language": "text",
+    "playerSettings": {
+      "direction": "ltr",
+      "dragAssist": true,
+      "scoring": true
+    },
+    "theme": "Blank"
+  }
+}

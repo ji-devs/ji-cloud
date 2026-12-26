@@ -12,6 +12,7 @@
 
 use futures::future::join_all;
 use image::GenericImageView;
+use ji_core::settings::RuntimeSettings;
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 use shared::domain::{
@@ -20,7 +21,7 @@ use shared::domain::{
             ImageGenerateRequest, ImageGenerateResponse, ImageGenerationId, ImageGenerationShape,
             ImageGenerationStyle, GENERATE_OPTION_COUNT, MAX_GENERATE_PROMPT_CHARS,
         },
-        ImageSize,
+        ImageId, ImageSize,
     },
     user::UserId,
 };
@@ -34,8 +35,9 @@ use crate::{
         claude_tools::{ChatModel, ChatRequest},
         gemini::GeminiApi,
         generated_image::GeneratedImage,
-        image_dispatch::ImageServices,
+        image_dispatch::{ImageDispatch, ImageServices},
         recraft::RecraftApi,
+        s3, upload,
     },
 };
 
@@ -313,4 +315,29 @@ pub async fn option_picture<R: RecraftApi>(
     })?;
     let picture = tokio::task::spawn_blocking(move || picture.fit_to(width, height)).await??;
     Ok((picture, size))
+}
+/// Keep one option of a generation in the user's own library.
+pub async fn keep_option(
+    db: &PgPool,
+    settings: &RuntimeSettings,
+    s3: &s3::Client,
+    user: UserId,
+    generation: ImageGenerationId,
+    option: usize,
+) -> Result<ImageId, Error> {
+    let recraft = ImageDispatch::from_settings(settings)
+        .recraft
+        .ok_or(Error::DisabledService(
+            shared::error::ServiceKindError::Recraft,
+        ))?;
+    let (picture, size) = option_picture(db, &recraft, user, generation, option).await?;
+
+    let id = crate::db::image::user::create(db, &user, size).await?;
+    let mut txn = db.begin().await?;
+    generation::link_image(&mut txn, id, generation).await?;
+    upload::process_user_image_bytes(&mut txn, s3, id.0, size, picture.png)
+        .await
+        .map_err(|err| anyhow::anyhow!("couldn't store a generated picture: {err:?}"))?;
+    txn.commit().await?;
+    Ok(id)
 }

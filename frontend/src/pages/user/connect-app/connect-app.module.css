@@ -1,0 +1,76 @@
+.main {
+  display: grid;
+  gap: 24px;
+  max-width: 480px;
+  /* Below the logo, on a narrow screen. */
+  padding-block: 88px 24px;
+}
+@media (min-width: 1024px) {
+  .main {
+    padding-block: 24px;
+  }
+}
+.title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--dark-blue-4);
+  overflow-wrap: anywhere;
+}
+.who {
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  gap: 4px;
+  border-radius: 12px;
+  background-color: var(--light-blue-1);
+}
+.who dt {
+  font-size: 14px;
+  color: var(--dark-gray-5);
+}
+.who dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dark-gray-6);
+  overflow-wrap: anywhere;
+}
+.who dd:not(:last-child) {
+  margin-block-end: 12px;
+}
+.heading {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+  overflow-wrap: anywhere;
+}
+.rights {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--dark-gray-6);
+}
+.rights li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 12px;
+}
+.icon {
+  color: var(--dark-blue-2);
+}
+.text {
+  margin: 0;
+  font-size: 16px;
+  color: var(--dark-gray-5);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}

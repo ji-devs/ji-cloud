@@ -356,7 +356,11 @@ fn registry_matches_backend_routes() {
     assert_eq!(
         literal,
         [
+            "/.well-known/oauth-authorization-server",
             "/v1/html-package/{id}/run",
+            "/v1/oauth/exchange",
+            "/v1/oauth/register",
+            "/v1/oauth/token",
             "/v1/scheduler/expired-emails-clean",
             "/v1/scheduler/media-clean",
             "/v1/scheduler/translate-descriptions",

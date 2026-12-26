@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect count(*) as \"count!\"\nfrom jig join jig_data draft on draft.id = jig.draft_id\nwhere author_id = $1 and not gated and strpos(lower(draft.display_name), lower($2)) > 0\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "baa598cf1cefafa7cbaca7409fa4bd34c3f333e058ebecdd0259c4430d7bef85"
+}

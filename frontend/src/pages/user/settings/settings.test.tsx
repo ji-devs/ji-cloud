@@ -19,6 +19,7 @@ const PATCH = "PATCH /v1/user/me/profile";
 const RESET = "POST /v1/user/password-reset";
 const UPGRADE = "POST /v1/billing/subscription/upgrade";
 const PAUSE = "PATCH /v1/billing/subscription/pause";
+const APPS = "GET /v1/connected-app";
 const BASIC_AUTH = "PUT /v1/user/me/basic-auth";
 
 const DATES = { created_at: "2026-01-01T00:00:00Z", updated_at: null };
@@ -56,6 +57,7 @@ beforeEach(() => {
     [PORTAL]: [201, "https://billing.example.org/portal"],
     [PATCH]: [204],
     [ACCOUNT]: [200, { account: makeAccount({}) }],
+    [APPS]: [200, { apps: [] }],
   };
   sent = stubApi(answers);
 });
@@ -103,9 +105,9 @@ const clickButton = (text: string): void => {
 /** The button of a slot. */
 const edit = (name: string): void => click([...document.querySelectorAll<HTMLElement>(`[data-slot="${name}"] button`)].at(-1) ?? document.body);
 
-it("asks for profile, metadata and nothing more without an account, and fills in the page", async () => {
+it("asks for profile, metadata, the connected apps and nothing more without an account, and fills in the page", async () => {
   await open({ age_ranges: [AGE_9] });
-  expect(requests(sent)).toEqual([PROFILE, METADATA]);
+  expect(requests(sent)).toEqual([PROFILE, METADATA, APPS]);
   expect([input("settings.email").value, input("settings.givenName").value, input("settings.username").value]).toEqual(["uma@example.org", "Uma", "uma"]);
   expect(slot("age-groups")).toBe("Ages 9-10");
   expect(document.querySelector('[data-section="plan"]')).toBeNull();
@@ -304,7 +306,7 @@ it("shows a Basic monthly plan with its portal link and buttons", async () => {
     { account: makeAccount({}, { stripe_payment_method_id: "pm_1", payment_method_type: { Card: { last4: "4242", payment_network: "union-pay", exp_month: 1, exp_year: 2030 } } }) },
   ];
   await open(subscriber());
-  expect(requests(sent)).toEqual([PROFILE, METADATA, ACCOUNT, PORTAL]);
+  expect(requests(sent)).toEqual([PROFILE, METADATA, ACCOUNT, APPS, PORTAL]);
   expect(["plan-type", "plan-price", "plan-renewal-label", "plan-renews-on", "plan-payment-method"].map(slot)).toEqual([
     "Individual - Basic monthly",
     "$17.99 per month",
@@ -338,8 +340,8 @@ it("switches to annual billing after a yes: the plan is read again, the toast an
   clickButton("Switch to Annual Billing");
   clickButton("Confirm");
   await settle();
-  expect(requests(sent).slice(4)).toEqual([UPGRADE, ACCOUNT]);
-  expect(sent[4]?.body).toBe('{"plan_type":"individual-basic-annually"}');
+  expect(requests(sent).slice(5)).toEqual([UPGRADE, ACCOUNT]);
+  expect(sent[5]?.body).toBe('{"plan_type":"individual-basic-annually"}');
   expect(mocks.toasts).toEqual(["success: Plan updated successfully!"]);
   expect([getUser()?.account_summary?.plan_type, slot("plan-type"), buttons()]).toEqual(["individual-basic-annually", "Individual - Basic annual", ["Switch to Pro Annually"]]);
 });
@@ -351,7 +353,7 @@ it("a refused change shows its error and reads nothing again", async () => {
   expect(document.body.textContent).toContain("You will be charged $29.99 per month. You can pause your subscription or cancel at any time.");
   clickButton("Confirm");
   await settle();
-  expect([requests(sent).slice(4), mocks.toasts]).toEqual([[UPGRADE], ["error: Not found: No subscription"]]);
+  expect([requests(sent).slice(5), mocks.toasts]).toEqual([[UPGRADE], ["error: Not found: No subscription"]]);
 });
 
 it.each([
@@ -376,7 +378,7 @@ it("without a portal link, a pause still says that it worked", async () => {
   clickButton("Pause subscription");
   clickButton("Pause");
   await settle();
-  expect(requests(sent).slice(4)).toEqual([PAUSE, PORTAL]);
+  expect(requests(sent).slice(5)).toEqual([PAUSE, PORTAL]);
   expect(mocks.toasts).toEqual(["error: Stripe", "notice: Subscription paused", "error: Stripe"]);
 });
 
@@ -393,7 +395,7 @@ it("a plan without a customer at Stripe does not ask for the portal link", async
   const { stripe_customer_id: _customer, ...account } = makeAccount({});
   answers[ACCOUNT] = [200, { account }];
   await open(subscriber());
-  expect(requests(sent)).toEqual([PROFILE, METADATA, ACCOUNT]);
+  expect(requests(sent)).toEqual([PROFILE, METADATA, ACCOUNT, APPS]);
 });
 
 it("offers a school's admin the larger plans; a no clears the choice", async () => {
@@ -430,4 +432,25 @@ it("a failed account request is a toast", async () => {
   answers[ACCOUNT] = [500, "InternalServerError"];
   await open(subscriber());
   expect([mocks.toasts, hasCrashed()]).toEqual([["error: Internal server error"], false]);
+});
+
+it("lists the connected apps, and removes one after a question", async () => {
+  const app = { name: "Claude", site: "claude.ai", createdAt: "2026-12-01T10:00:00Z", lastUsedAt: "2026-12-05T10:00:00Z" };
+  answers[APPS] = [200, { apps: [{ ...app, id: uuid(80) }, { ...app, id: uuid(81), name: "Cursor", site: null }] }];
+  const remove = `DELETE /v1/connected-app/${uuid(80)}`;
+  answers[remove] = [500, {}];
+  await open();
+  const listed = (): string[] => [...document.querySelectorAll('[data-testid="settings.connectedApp"]')].map((row) => row.textContent.replace("Remove", ""));
+  expect(listed()).toEqual(["Claudeclaude.ai, last used Dec 5, 2026", "CursorOn your computer, last used Dec 5, 2026"]);
+  const removeFirst = async (): Promise<void> => {
+    clickButton("Remove");
+    await settle();
+    click([...document.querySelectorAll<HTMLElement>("#root button")].find((button) => button.textContent.trim() === "Remove") ?? document.body);
+    await settle();
+  };
+  await removeFirst();
+  expect([listed().length, mocks.toasts.length]).toEqual([2, 1]);
+  answers[remove] = [204];
+  await removeFirst();
+  expect(listed()).toEqual(["CursorOn your computer, last used Dec 5, 2026"]);
 });

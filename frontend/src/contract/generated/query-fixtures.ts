@@ -133,6 +133,22 @@ export const queryFixtures = {
     query: "limit=12&used_as=Background",
     backend: "decodes",
   },
+  "agent.ListJigs": {
+    value: {
+      "page": 1,
+      "q": "Noah & co"
+    } satisfies Endpoints["agent.ListJigs"]["req"],
+    query: "q=Noah+%26+co&page=1",
+    backend: "decodes",
+  },
+  "agent.SearchImages": {
+    value: {
+      "page": 1,
+      "q": "red apple"
+    } satisfies Endpoints["agent.SearchImages"]["req"],
+    query: "q=red+apple&page=1",
+    backend: "decodes",
+  },
   "html_package.AdminList": {
     value: {
       "page": 1,

@@ -573,3 +573,118 @@ async fn routes(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow
     handle.stop(true).await;
     Ok(())
 }
+
+fn zip(files: &[(&str, &str)]) -> Vec<u8> {
+    use std::io::Write;
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (path, text) in files {
+        zip.start_file(*path, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+/// Make a package whose folder comes as a zip, and ask for its check.
+async fn upload_zip(pool: &PgPool, store: &MemoryStore, files: &[(&str, &str)]) -> HtmlPackageId {
+    let bytes = zip(files);
+    let (id, url) = service::create_zip(pool, store, user(), " Maze ", bytes.len() as u64)
+        .await
+        .unwrap();
+    assert!(service::is_zip_missing(store, &package(pool, id).await).await);
+    let key = url.strip_prefix("memory://").unwrap();
+    let (key, size) = key.split_once("?size=").unwrap();
+    assert_eq!(size, bytes.len().to_string());
+    store.0.lock().unwrap().insert(key.to_owned(), bytes);
+    assert!(!service::is_zip_missing(store, &package(pool, id).await).await);
+    assert!(service::request_check(pool, id).await.unwrap());
+    id
+}
+
+#[sqlx::test]
+async fn a_zip_is_unpacked_once_and_goes_live(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let id = upload_zip(&pool, &store, MAZE).await;
+    // The first try fails after it unpacked the zip
+    let failed = run(&pool, &store, &FakeBrowser(None), &approves(), id).await;
+    assert!(matches!(failed, Err(Error::InternalServerError(_))));
+    let found = package(&pool, id).await;
+    assert_eq!((found.name.as_str(), found.files.len()), ("Maze", 2));
+    let zip_key = format!("uploads/{}/package.zip", id.0);
+    let evil = zip(&[("index.html", "evil"), ("js/a.js", "evil()")]);
+    store.0.lock().unwrap().insert(zip_key, evil);
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    let live = store.text(&format!("live/{}/js/a.js", id.0));
+    assert_eq!(live.as_deref(), Some("draw()"));
+    let is_zip_live = store.folders().contains(&"live".to_owned())
+        && store
+            .0
+            .lock()
+            .unwrap()
+            .contains_key(&format!("live/{}/package.zip", id.0));
+    assert!(!is_zip_live);
+    Ok(())
+}
+
+#[sqlx::test]
+async fn a_bad_zip_is_rejected_without_the_ai(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let models = approves();
+    let id = upload_zip(&pool, &store, &[("index.html", "x"), ("../a.js", "x")]).await;
+    run(&pool, &store, &FakeBrowser(None), &models, id)
+        .await
+        .unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("can't be used"));
+    assert_eq!(models.judge.count() + models.reader.count(), 0);
+    assert_eq!(store.folders(), ["uploads"]);
+    assert!(service::request_recheck(&pool, &store, id).await.is_err());
+
+    for size in [0, 60 * 1024 * 1024 + 1] {
+        let refused = service::create_zip(&pool, &store, user(), "Maze", size).await;
+        assert!(matches!(refused, Err(Error::BadRequest(_))));
+    }
+    Ok(())
+}
+
+#[sqlx::test]
+async fn files_can_come_as_text(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let files = |files: &[(&str, &str)]| {
+        files
+            .iter()
+            .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec()))
+            .collect()
+    };
+    let id = service::create_from_files(&pool, &store, user(), "Maze", files(MAZE))
+        .await
+        .unwrap();
+    assert!(service::request_check(&pool, id).await.unwrap());
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    let wrong = files(&[("a.js", "x")]);
+    let refused = service::create_from_files(&pool, &store, user(), "Maze", wrong).await;
+    assert!(matches!(refused, Err(Error::BadRequest(_))));
+    Ok(())
+}

@@ -100,6 +100,12 @@ pub mod word_puzzles;
 /// Custom Activities (uploaded folders of web files)
 pub mod html_package;
 
+/// Letting AI apps into an account.
+pub mod connected_app;
+
+/// What AI apps may do.
+pub mod agent;
+
 /// AI Creator and Assess & Review (question bank) endpoints.
 pub mod ai_creator;
 
