@@ -9,6 +9,10 @@ on:
     paths:
       - '.github/workflows/backend-mcp.yml'
       - 'backend/mcp/**'
+      # How it is deployed, such as the account that it runs as
+      - 'taskfiles/config.yml'
+      - 'taskfiles/deploy.yml'
+      - 'taskfiles/mcp.yml'
       # The server uses parts of the frontend's code
       - 'frontend/config/**'
       - 'frontend/src/contract/**'
