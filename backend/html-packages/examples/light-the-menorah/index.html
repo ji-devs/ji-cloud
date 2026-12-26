@@ -17,7 +17,7 @@
   .touch { fill: transparent; }
   .flame { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
   .lit .flame { opacity: 1; animation: flicker 1.3s infinite alternate ease-in-out; }
-  .glow { opacity: 0; transition: opacity .6s; }
+  .glow { pointer-events: none; opacity: 0; transition: opacity .6s; }
   .lit .glow { opacity: 1; }
   .wrong { animation: shake .4s; }
   @keyframes flicker { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(.9, 1.12) rotate(3deg); } }

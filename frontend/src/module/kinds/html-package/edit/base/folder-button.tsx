@@ -9,7 +9,7 @@ import { readFolder } from "./folder";
 import type { Upload } from "./upload";
 
 const STR_CHOOSE = "Choose a folder";
-const STR_CHOOSE_ANOTHER = "Choose another folder";
+const STR_CHOOSE_ANOTHER = "Change folder";
 
 export interface FolderButtonProps {
   readonly upload: Upload;

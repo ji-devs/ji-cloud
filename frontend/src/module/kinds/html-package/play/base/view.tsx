@@ -11,6 +11,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import { onWindowCapture } from "../../../../../lib/listen";
+import { HTML_PACKAGE_JOINED } from "../../../../../ui/module-kind/html-package-icon";
 import { hasStarted, onPackageMessage, packagesUrl, pageOf, type Base } from "./state";
 import styles from "./view.module.css";
 
@@ -35,7 +36,7 @@ export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
   });
   return (
     <span class={styles["stage"]} data-slot="main" data-testid="htmlPackage.stage">
-      <Show when={hasStarted(base) ? base.packageId : undefined}>
+      <Show when={hasStarted(base) ? base.packageId : undefined} fallback={<img class={styles["waiting"]} src={HTML_PACKAGE_JOINED} alt="" />}>
         {(id) => (
           <iframe
             ref={(element) => { frame = element; }}

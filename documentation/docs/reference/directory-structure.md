@@ -9,6 +9,7 @@ What's in each top-level folder of the repo.
     - `ji_core`: library shared by the backend servers (settings, URL signing, etc.)
     - `fastly-purge`: Cloud Function that purges the Fastly CDN when files change in a bucket
     - `screenshot`: Cloud Functions (Node, puppeteer) that render module screenshots, queued through Cloud Tasks; results are announced through Firestore
+    - `html-packages`: Cloud Functions (Node, puppeteer) that serve and test [Custom Activities](../architecture/how-it-runs/html-packages.md), with example packages
     - `util`: one-off maintenance tools (`media-refresh`, `s3-key-migrate`, `cloud-fn-sticker-resize`)
     - `script`: a vendored copy of `ephemeralpg` (`pg_tmp.sh`, a throwaway Postgres); nothing in the repo calls it
 

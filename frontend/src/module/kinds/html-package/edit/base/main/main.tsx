@@ -28,9 +28,9 @@ const STR_CHECK_AGAIN = "Check again";
 const STR_LOST = "The upload didn’t finish";
 const STR_LOST_HELP = "Check your internet connection, then choose the folder again.";
 const STR_READY = "Your activity is ready";
-const STR_READY_HELP = "It passed the safety check. Continue to add instructions and try it out.";
+const STR_READY_HELP = "It passed the safety check. Try it in the preview.";
 const STR_LOADING = "Loading";
-const STR_STILL_PLAYS = "Until then, your activity stays";
+const STR_STILL_PLAYS = "For now, students still play";
 const STR_KEEP = "Keep it";
 
 const PERCENT = 100;
