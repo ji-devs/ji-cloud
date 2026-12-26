@@ -120,7 +120,7 @@ it("a change in a row is saved once its field is left, and a refused one is told
   expect([takeSent(server).map(bodyOf), premium?.checked]).toEqual([[{ ...nothing, is_premium: true }], true]);
   server.answers[SAVE] = new Answer(500, {});
   await press(premium ?? document.body);
-  expect([premium?.checked, lastToast()]).toEqual([true, "This change wasn’t saved. Error parsing server response"]);
+  expect([premium?.checked, lastToast()]).toEqual([true, "This change wasn’t saved. The server couldn’t do that. Please try again."]);
 });
 
 it("a description typed while the next page is on its way does not lose that page", async () => {

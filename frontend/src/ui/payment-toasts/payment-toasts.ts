@@ -1,5 +1,5 @@
-// The toasts of failed account and billing requests (Display of AccountError and BillingError,
-// shared/rust/src/error/{account,billing,service}.rs, after utils/src/fetch.rs:51-62).
+// The toasts of failed account and billing requests (the texts of AccountError and BillingError,
+// shared/rust/src/error/{account,billing,service}.rs).
 //
 // Consumers: the users and schools pages of the admin bundle; settings, school-start, subscribe1 and subscribe2 of the user
 // bundle. Cases: payment-toasts.test.ts.
@@ -25,12 +25,7 @@ const SERVICE_NAMES: Readonly<Record<ServiceKindError, string>> = {
   Gemini: "Gemini",
 };
 
-/**
- * Legacy behavior: the server writes a failure of Stripe as the string "Stripe", which the old client cannot read
- * (shared/rust/src/error/account.rs:25-32, billing.rs:25-32: the field exists for the server only). So it shows the message
- * of an unreadable answer and never "Stripe error" (PB-T030-001).
- */
-const UNREAD = null;
+const STR_STRIPE = "The payment service couldn’t do this. Please check the payment details and try again.";
 
 function serviceErrorMessage(failure: ServiceError): string {
   if (typeof failure === "object") return SERVICE_NAMES[failure.DisabledService];
@@ -44,12 +39,12 @@ function serviceErrorMessage(failure: ServiceError): string {
   }
 }
 
-export function accountErrorMessage(failure: AccountError): string | typeof UNREAD {
+export function accountErrorMessage(failure: AccountError): string {
   switch (failure) {
     case "InternalServerError":
       return STR_INTERNAL_SERVER_ERROR;
     case "Stripe":
-      return UNREAD;
+      return STR_STRIPE;
     case "UserHasAccount":
       return "User already has an existing account";
     case "Forbidden":
@@ -61,12 +56,12 @@ export function accountErrorMessage(failure: AccountError): string | typeof UNRE
   return "NotFound" in failure ? failure.NotFound : failure.BadRequest;
 }
 
-export function billingErrorMessage(failure: BillingError): string | typeof UNREAD {
+export function billingErrorMessage(failure: BillingError): string {
   switch (failure) {
     case "InternalServerError":
       return STR_INTERNAL_SERVER_ERROR;
     case "Stripe":
-      return UNREAD;
+      return STR_STRIPE;
     case "MissingStripeSignature":
       return "Missing Stripe signature";
     case "InvalidSetupIntentId":
@@ -93,7 +88,7 @@ export function billingErrorMessage(failure: BillingError): string | typeof UNRE
 }
 
 /** toast_on_err: shows the error of a failed answer and hands the answer back. */
-function toastOnErrOf<T, E extends AccountError | BillingError>(answer: Result<T, FetchError<E>>, message: (failure: E) => string | typeof UNREAD): Result<T, FetchError<E>> {
+function toastOnErrOf<T, E extends AccountError | BillingError>(answer: Result<T, FetchError<E>>, message: (failure: E) => string): Result<T, FetchError<E>> {
   if (answer.ok) return answer;
   const failure = answer.error;
   if (failure.kind !== "Response") error(fetchErrorMessage(failure));
@@ -101,10 +96,7 @@ function toastOnErrOf<T, E extends AccountError | BillingError>(answer: Result<T
     const body = failure.error;
     const isConfigError = typeof body === "object" && ("JsonPayloadError" in body || "QueryPayloadError" in body || "PathError" in body);
     if (isConfigError) error(fetchErrorMessage({ kind: "Response", error: body }));
-    else {
-      const text = message(body);
-      error(text === UNREAD ? fetchErrorMessage({ kind: "Parse" }) : `Error: ${text}`);
-    }
+    else error(message(body));
   }
   return answer;
 }

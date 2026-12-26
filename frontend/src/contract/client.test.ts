@@ -210,7 +210,7 @@ describe("responses (res_to_json, error_response_to_err)", () => {
     expect(answer).toEqual({ result: { ok: false, error: { kind: "Parse" } }, status: 204 });
   });
 
-  it("error bodies decode as ApiError<E> or fail with Parse, as serde's untagged enum did (PB-AUD-013)", async () => {
+  it("error bodies decode as ApiError<E> or fail with Parse, as serde's untagged enum did", async () => {
     const legacyMessage = readFixture("api-error-legacy-message").value;
     // EmptyError swallows a {"message"} body ...
     expect(await setup(() => json(404, legacyMessage)).client.withAuthStatus("jig.Publish", { jig_id: JIG })).toEqual({
