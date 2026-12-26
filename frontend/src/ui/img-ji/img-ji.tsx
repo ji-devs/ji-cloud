@@ -44,8 +44,8 @@ export function ImgJi(props: ImgJiProps): JSX.Element {
     return props.cacheBust === undefined || props.cacheBust === false || props.cacheBust === 0 ? url : `${url}?cb=${Date.now()}`;
   });
   const isSameOrigin = routedMemo(() => sameOrigin(src()));
-  // The image is tried again when it is set again, also to the same id.
-  routedEffect(() => image(), () => fallbackVisible.setNeq(false), { defer: true });
+  // The image is tried again when it is set again, also to the same id, and when it should be loaded anew.
+  routedEffect(() => [image(), src()], () => fallbackVisible.setNeq(false), { defer: true });
 
   const setRadius = (radius: string): void => element?.style.setProperty("--border-radius", radius);
   routedOnSettled(() => setRadius(props.borderRadius ?? "0"));
