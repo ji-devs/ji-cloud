@@ -51,8 +51,8 @@ jobs:
             filter contract 'shared/|backend/api/src/http(\.rs|/endpoints/)|frontend/src/contract/|frontend/package(-lock)?\.json|taskfiles/(contract|config|frontend)\.yml|Taskfile\.yml|rust-toolchain\.toml|\.github/workflows/(pr|contract-pr)\.yml'
             filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'
             filter pages 'shared/|backend/ji_core/|backend/pages/|rust-toolchain\.toml|\.github/workflows/(pr|backend-pages-pr)\.yml'
-            # The book includes parts of the test of the Solid idioms.
-            filter docs 'documentation/|frontend/src/ui/solid-idioms\.test\.tsx|\.github/workflows/(pr|documentation)\.yml'
+            # The book includes parts of the test of the Solid idioms, and the TypeScript reference is made from the contract.
+            filter docs 'documentation/|frontend/tsconfig\.json|frontend/src/contract/|frontend/src/lib/iframe\.ts|frontend/src/ui/solid-idioms\.test\.tsx|\.github/workflows/(pr|documentation)\.yml'
           } | tee -a "$GITHUB_OUTPUT"
 
   frontend:
@@ -117,6 +117,18 @@ jobs:
       - name: Build the book
         working-directory: documentation
         run: uv run --locked zensical build --clean --strict
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: documentation/typescript/package-lock.json
+
+      - name: Build the TypeScript reference
+        working-directory: documentation/typescript
+        run: |
+          npm ci --no-audit --no-fund
+          npx typedoc
 
   ci:
     name: CI

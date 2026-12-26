@@ -66,7 +66,7 @@ There is no such task for the frontend; run the `Frontend` workflow on GitHub in
 - **Unit tests** (`task test`) run for every pull request into `master`, whatever it changes, and for none into `sandbox`: a release has to pass them, trying something on sandbox does not wait for them. Run them yourself whenever you like, see [Tests](../frontend/layout.md#tests).
 - `contract-pr.yml` checks that the generated [API contract](../frontend/contract.md) matches the Rust types (`task contract:check`).
 - `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. They also run on pushes to `master` and `sandbox`.
-- The docs check builds the book, so a broken link fails it.
+- The docs check builds the book and the TypeScript reference, so a broken link in either fails it.
 
 The last job, **`CI`**, always runs, and passes if none of those checks failed. The ruleset of `sandbox` and `master` on GitHub requires it. Because the unit tests are part of it for `master` only, both branches can share the one rule. Require no other job there: a check that is skipped never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
 

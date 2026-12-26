@@ -34,6 +34,9 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   display: grid;
+  /* The first row, with the background, is the whole stage. Otherwise what stands beside it, such as the empty element
+     around the stickers, gets a row of its own and an equal share of the height. */
+  grid-template-rows: minmax(100%, auto);
 }
 
 .host[data-legacy] .content {

@@ -138,16 +138,13 @@ class Mixer {
   }
 
   private runFromIframe(message: AudioMessageToTop, source: MessageEventSource): void {
-    if (typeof message === "object" && ("Play" in message || "HandleDropped" in message)) {
-      const handles = this.iframes.find(({ iframe }) => iframe.contentWindow !== null && iframe.contentWindow === source)?.handles;
-      // A frame whose sounds nobody would ever stop.
-      if (handles === undefined) return;
-      if ("Play" in message) {
-        handles.push(message.Play.handle_id);
-      } else {
-        const at = handles.indexOf(message.HandleDropped);
-        if (at !== -1) handles.splice(at, 1);
-      }
+    const handles = this.iframes.find(({ iframe }) => iframe.contentWindow !== null && iframe.contentWindow === source)?.handles;
+    // Not a frame whose audio this window plays, such as the code of a stranger inside a module.
+    if (handles === undefined) return;
+    if (typeof message === "object" && "Play" in message) handles.push(message.Play.handle_id);
+    if (typeof message === "object" && "HandleDropped" in message) {
+      const at = handles.indexOf(message.HandleDropped);
+      if (at !== -1) handles.splice(at, 1);
     }
     this.run(message);
   }

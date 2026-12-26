@@ -33,6 +33,8 @@ Comment why, not what, in the present tense. Every shared file and every module 
 | `Differs from <kind>:` | a difference from a sibling kind | the source `path:line` |
 | `External contract:` | a name, address, storage key or message that another system depends on | who depends on it |
 
+In the files of the [TypeScript reference](https://ji-devs.github.io/ji-cloud/typescript/) (the messages and the API types), a `/** */` comment is published. Write it for someone who doesn't have the code open: what it means, who sends it and when. Keep notes about the old source in a `//` comment above it.
+
 **Known bugs: `PB-...`.** A number such as `PB-Q-memory-08` is a known bug of the old frontend that was kept on purpose, so that the rewrite changed nothing for users. All of them are listed in one GitHub issue of this repo, with links to the lines; search the repo's issues for the number to find it. Do not fix one in passing: agree on it first, then change the code and its test, remove the comments with its number, and tick it off in the issue.
 
 **Old paths.** `frontend/apps/crates/...`, `frontend/elements/...` and names like `state.rs:120` in comments are files of the old frontend, which is no longer in the tree. [For developers of the old frontend](../migration/index.md#reading-the-old-source) shows how to open one.

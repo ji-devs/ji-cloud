@@ -237,7 +237,7 @@ Module `Body` values are built with one constructor per kind (`memoryBody`, `cov
 
 ## Frontend-owned wire shapes
 
-Some wire and stored shapes never lived in `shared/rust`: the frame messages between windows, the audio mixer messages, the WysiwygValue JSON inside design text stickers, the URL forms of the routes, and the values kept in localStorage, sessionStorage and the URL hash. Their types are written by hand in `frontend/src/contract/wire/`, the only hand-written schema of the contract, and exported through `frontend/src/contract/index.ts`. None of their names repeats a generated name.
+Some wire and stored shapes never lived in `shared/rust`: the frame messages between windows, the audio mixer messages, the WysiwygValue JSON inside design text stickers, the URL forms of the routes, and the values kept in localStorage, sessionStorage and the URL hash. Their types are written by hand in `frontend/src/contract/wire/`, the only hand-written schema of the contract, and exported through `frontend/src/contract/index.ts`. None of their names repeats a generated name. What each message between windows means is in [Messages between windows](messages.md).
 
 | File | Shapes |
 |---|---|

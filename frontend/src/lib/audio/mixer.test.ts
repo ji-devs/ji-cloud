@@ -305,6 +305,18 @@ describe("the frames whose audio this window plays", () => {
     expect(FakeAudio.all.some((element) => element.src === url("a"))).toBe(false);
   });
 
+  it("a frame that nobody registered, such as a stranger's code, cannot pause or unlock the sound", () => {
+    const registered = frame();
+    audioIframeMessenger(registered.iframe);
+    registered.send(playMessage("0.25", "a"));
+    const stranger = frame();
+    stranger.send(golden.audioToTop["pause-all-empty"]);
+    stranger.send(golden.audioToTop["pause-handle-called"]);
+    stranger.send(golden.audioToTop["init-silently"]);
+    expect(elementOf("a").log).toEqual(["load", "play"]);
+    expect(registered.received).toEqual([]);
+  });
+
   it("ignores noise and this window's own messages", () => {
     audioMixer.contextAvailable();
     window.dispatchEvent(new MessageEvent("message", { data: playMessage("0.25", "a"), source: window }));

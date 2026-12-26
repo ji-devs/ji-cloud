@@ -36,6 +36,8 @@ For the big picture, read [Hosting and deployment](operations/index.md) and the 
 
 ## About this book
 
-The book is built with [Zensical](https://zensical.org) from `documentation/` in the repo. `.github/workflows/documentation.yml` publishes it to GitHub Pages at [ji-devs.github.io/ji-cloud/book](https://ji-devs.github.io/ji-cloud/book/) on every push to `sandbox`, together with the [`shared` crate's API docs](https://ji-devs.github.io/ji-cloud/crate/shared/).
+The book is built with [Zensical](https://zensical.org) from `documentation/` in the repo. `.github/workflows/documentation.yml` publishes it to GitHub Pages at [ji-devs.github.io/ji-cloud/book](https://ji-devs.github.io/ji-cloud/book/) on every push to `sandbox`, together with the [TypeScript reference](https://ji-devs.github.io/ji-cloud/typescript/) and the [`shared` crate's API docs](https://ji-devs.github.io/ji-cloud/crate/shared/).
+
+The TypeScript reference is made by [TypeDoc](https://typedoc.org) from the `/** */` comments in the frontend. `documentation/typescript/typedoc.json` lists the files it covers. Build it with `task docs:typescript`, then open `documentation/typescript/site/index.html`.
 
 To edit it, change the Markdown under `documentation/docs/` and add new pages to `nav` in `documentation/zensical.toml`. Preview with live reload: `task docs:dev` from the repo root (needs [uv](https://docs.astral.sh/uv/) and [Task](https://taskfile.dev/installation/)), then open <http://127.0.0.1:8000/ji-cloud/book/>. `task docs:build` runs the same strict build as CI, which fails on broken links.

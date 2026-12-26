@@ -4,7 +4,8 @@
 // the key event they carry (utils/src/keyboard.rs), the editor-preview raw module data, and the {kind:"scrollHeight"}
 // message the home and help-centre iframes receive. Each shape has a Schema whose encode writes the old sender's
 // bytes and whose decode accepts what the old receiver accepted (see serde-wasm-bindgen.ts).
-// External contract: every postMessage between these windows (listed in documentation/docs/frontend/contract.md);
+// External contract: every postMessage between these windows (its comments are the published reference,
+// documentation/typescript; the overview is documentation/docs/frontend/messages.md);
 // consumers are lib/iframe and the module shells, and the external pages embedded by home and help centre, which
 // post the scrollHeight message.
 // Also here: the ar_deal / ar_seed parameters of a module iframe's URL (fixtures/assess-review-url.json).
@@ -48,67 +49,213 @@ import {
 import { rethrowIfCrash } from "../crash.ts";
 import type { WasmForm, WasmModuleAssist } from "./wasm-form.ts";
 
-/** Runtime messages (utils/src/iframe.rs:200-204). */
-export type IframeAction<T> = { data: T };
-
-/** Bootstrapping messages and initial data (utils/src/iframe.rs:153-157). Same bytes as IframeAction. */
-export type IframeInit<T> = { data: T };
-
+// utils/src/iframe.rs:200-204
 /**
- * `struct EmptyMessage {}` (utils/src/iframe.rs:173-176): written as {}. It reads from any object, so
- * IframeInit<EmptyMessage> matches every message whose data is an object.
+ * The object around a message: `{ data: message }`. Every message between our windows is sent in it, except
+ * {@link ScrollHeightMessage} and the plain words of a Custom Activity.
+ *
+ * @example
+ * ```ts
+ * { data: "Next" }                   // a message without a value
+ * { data: { AddPoints: 2 } }         // a message with a value
+ * { data: { Complete: [id, true] } } // a message with several values
+ * ```
+ * @typeParam T The message, such as {@link ModuleToJigPlayerMessage}.
+ */
+export type IframeAction<T> = {
+  /** The message itself. */
+  data: T;
+};
+
+// utils/src/iframe.rs:153-157
+/**
+ * The same object as {@link IframeAction}, for what a window sends while it starts: that it's ready
+ * ({@link EmptyMessage}), or the content of a module for the preview in its editor.
+ *
+ * @typeParam T What is sent.
+ */
+export type IframeInit<T> = {
+  /** What is sent. */
+  data: T;
+};
+
+// `struct EmptyMessage {}` (utils/src/iframe.rs:173-176)
+/**
+ * "I'm ready", sent by a module player as `{ data: {} }` once it listens.
+ *
+ * - The preview in a module editor (a player with `?iframe_data=true` in its address) waits for it, then answers
+ *   once with `{ data: <the module's content> }`, so that the preview shows what isn't saved yet.
+ * - The JIG player ignores it.
+ *
+ * It reads from any object, so an `IframeInit<EmptyMessage>` matches every message whose data is an object.
  */
 export type EmptyMessage = { readonly [key: string]: never };
 
-/** The envelope shared by IframeAction and IframeInit. */
+/**
+ * Puts the `{ data }` object around a message's schema.
+ *
+ * @param name The type's name, for error messages.
+ * @param data The schema of the message inside.
+ */
 export function envelope<T>(name: string, data: Schema<T>): Schema<IframeAction<T>> {
   return struct<IframeAction<T>>(name, { data: field(data) });
 }
 
+/** Reads and writes {@link EmptyMessage}. */
 export const emptyMessage: Schema<EmptyMessage> = struct<EmptyMessage>("EmptyMessage", {});
 
-/** Key (utils/src/keyboard.rs:12-20); `#[non_exhaustive]` does not change the wire. */
+// utils/src/keyboard.rs:12-20; `#[non_exhaustive]` does not change the wire.
+/** A key of the keyboard. Any key without a name of its own is `{ Other: key }`, with the browser's name for it. */
 export type Key = "ArrowLeft" | "ArrowUp" | "ArrowRight" | "ArrowDown" | "Delete" | "Backspace" | { Other: string };
 
-/** KeyEvent (utils/src/keyboard.rs:22-29). */
-export type KeyEvent = { is_osx: boolean; shift: boolean; alt: boolean; ctrl_cmd: boolean; key: Key };
+// utils/src/keyboard.rs:22-29
+/** A key that was pressed, and what was held down with it. */
+export type KeyEvent = {
+  /** Whether the browser says it runs on macOS. An iPad says so too. */
+  is_osx: boolean;
+  /** Whether Shift was down. */
+  shift: boolean;
+  /** Whether Alt (Option) was down. */
+  alt: boolean;
+  /** Whether Ctrl or Command was down. */
+  ctrl_cmd: boolean;
+  /** The key itself. */
+  key: Key;
+};
 
-/** VideoPlaybackId (utils/src/iframe.rs:295-296): Rust's f64 Display of Math.random() (iframe.rs:307). */
+// utils/src/iframe.rs:295-296: Rust's f64 Display of Math.random() (iframe.rs:307)
+/** Tells one video of a module from the others. Random, and made anew each time the module loads. */
 export type VideoPlaybackId = string;
 
-/** JigToModulePlayerMessage (utils/src/iframe.rs:234-247). */
-export type JigToModulePlayerMessage = "TimerDone" | "Play" | "Pause" | "Previous" | "Next" | { ModuleAssistDone: ModuleAssistType };
-
-/** ModuleToJigPlayerMessage (utils/src/iframe.rs:249-271). */
-export type ModuleToJigPlayerMessage =
-  | { VideoPlaybackChanged: { session: string; video: VideoPlaybackId; playing: boolean } }
-  | { AddPoints: number }
-  | { Start: [WasmForm<ModuleConfig>, StableModuleId] }
+// utils/src/iframe.rs:234-247
+/**
+ * What the JIG player tells the module it shows.
+ *
+ * - **From:** the JIG player (`pages/asset/play/jig/actions.ts`), with `postToModulePlayer`.
+ * - **To:** the module player in its iframe, which reads it as the receiver `module-player-action`.
+ */
+export type JigToModulePlayerMessage =
+  /** The time is up. The JIG player shows and counts the timer that {@link ModuleToJigPlayerMessage} `Start` asked for. */
+  | "TimerDone"
+  /** The JIG goes on after `Pause`. */
+  | "Play"
+  /** The pause button was pressed. Also sent right after `Start`, when the JIG was paused while the module loaded. */
+  | "Pause"
+  /** The back button was pressed. Sent only when the module takes the steps itself (`navigation_handler: "Module"`). */
   | "Previous"
-  | { AddCodeSessionInfo: WasmForm<JigPlaySessionModule> }
+  /** The next button was pressed. Sent only when the module takes the steps itself (`navigation_handler: "Module"`). */
   | "Next"
+  /** The instructions or the feedback of this type were closed, or their sound ended. After `"Instructions"` the activity begins. */
+  | { ModuleAssistDone: ModuleAssistType };
+
+// utils/src/iframe.rs:249-271
+/**
+ * What a module tells the JIG player around it.
+ *
+ * - **From:** a module player, with `postToJigPlayer`.
+ * - **To:** the JIG player, its parent window, which reads it as the receiver `jig-player` and acts on it in
+ *   `onModuleMessage` (`pages/asset/play/jig/actions.ts`).
+ *
+ * A module opened on its own has no JIG player, and then nothing comes of these messages.
+ */
+export type ModuleToJigPlayerMessage =
+  /**
+   * A video started or stopped, so that the background music stops or goes on. Send it with `VideoPlaybackReporter`.
+   * `session` is the `video_playback_session` of the module's address: a message with another one is late, from a module that is gone.
+   */
+  | { VideoPlaybackChanged: { session: string; video: VideoPlaybackId; playing: boolean } }
+  /** Adds this many points to the score. */
+  | { AddPoints: number }
+  /**
+   * The module has begun. The value is a pair: its settings, and its stable id.
+   *
+   * - `navigation_handler`: `"Player"`, or `"Module"` when the back and next buttons should first go through steps
+   *   of the module's own, such as the questions of Find the Answer.
+   * - `timer`: the seconds it may take, or `undefined` for no timer.
+   *
+   * The first one also starts the background music and counts the play.
+   */
+  | { Start: [WasmForm<ModuleConfig>, StableModuleId] }
+  /** Goes to the module before this one. */
+  | "Previous"
+  /** How the student did, for the teacher's report of a JIG that is played with a code. Each kind of game has a report of its own. */
+  | { AddCodeSessionInfo: WasmForm<JigPlaySessionModule> }
+  /** Goes to the next module, or to the end of the JIG after the last one. */
+  | "Next"
+  /** Starts the timer again, with this many seconds. */
   | { ResetTimer: Seconds }
+  /** Stops the timer for a while. */
   | "PauseTimer"
+  /** Lets the timer go on after `"PauseTimer"`. */
   | "UnpauseTimer"
+  /** Goes to the module at this place in the JIG, counted from 0. A place that the JIG doesn't have is ignored. Sent by Legacy modules. */
   | { JumpToIndex: number }
+  /** Goes to the module with this id. An id that the JIG doesn't have is ignored. The JIG player understands it, but no module sends it. */
   | { JumpToId: ModuleId }
+  /** An arrow key was pressed that the module had no use for, so that it moves the JIG player. */
   | { KeyEvent: KeyEvent }
+  /**
+   * Shows instructions or feedback, as a text, a sound or both. `undefined` takes them away. The JIG player answers
+   * with `ModuleAssistDone` when they are over.
+   */
   | { ModuleAssist: [WasmModuleAssist, ModuleAssistType] | undefined };
 
-/** ModuleToJigEditorMessage (utils/src/iframe.rs:273-279). */
-export type ModuleToJigEditorMessage = { AppendModule: WasmForm<LiteModule> } | "Next" | { Complete: [ModuleId, boolean] };
+// utils/src/iframe.rs:273-279
+/**
+ * What a module editor tells the JIG editor's sidebar.
+ *
+ * - **From:** a module editor, with `postToJigEditor`.
+ * - **To:** the top window, which reads it as the receiver `jig-editor-sidebar` (`pages/asset/edit/edit/sidebar`).
+ */
+export type ModuleToJigEditorMessage =
+  /** A module was made from this one, such as a game from the same cards. It's saved already; the sidebar adds it to the list. */
+  | { AppendModule: WasmForm<LiteModule> }
+  /** The teacher is done with this module: goes back to the overview of the JIG. */
+  | "Next"
+  /** Whether the module with this id has everything it needs. The sidebar marks the ones that don't. */
+  | { Complete: [ModuleId, boolean] };
 
-/** ModuleToAssetEditorMessage (utils/src/iframe.rs:281-286). */
-export type ModuleToAssetEditorMessage = "Publish" | "OpenQuestionBank";
+// utils/src/iframe.rs:281-286
+/**
+ * What a module editor tells the editor around it, of a JIG or any other asset.
+ *
+ * - **From:** a module editor, with `postToAssetEditor`.
+ * - **To:** the top window, which reads it as the receiver `asset-editor` (`pages/asset/edit/edit`).
+ */
+export type ModuleToAssetEditorMessage =
+  /** Opens the publish page. */
+  | "Publish"
+  /** Opens the question bank. Ignored unless the asset is an Assess & Review JIG. */
+  | "OpenQuestionBank";
 
-/** AssetPlayerToPlayerPopup (utils/src/iframe.rs:288-293). Sent as IframeAction and read as IframeInit. */
-export type AssetPlayerToPlayerPopup = "Close" | { CloseButtonShown: boolean };
+// utils/src/iframe.rs:288-293
+/**
+ * What a player tells the popup it is shown in.
+ *
+ * - **From:** the player of a JIG, playlist or course, with `postToPlayerPopup`.
+ * - **To:** the popup, its parent window, which reads it as the receiver `player-popup` (`ui/player-popup`).
+ */
+export type AssetPlayerToPlayerPopup =
+  /** Closes the popup. */
+  | "Close"
+  /** Shows (`true`) or hides (`false`) the popup's own close button. */
+  | { CloseButtonShown: boolean };
 
-/** What the home and help-centre iframes read (entry/home/src/home/dom/iframe.rs:14-18, help_center/dom.rs:12-16). */
-export type ScrollHeightMessage = { kind: string; height: number };
+// entry/home/src/home/dom/iframe.rs:14-18, help_center/dom.rs:12-16
+/**
+ * How tall a page of the marketing site is, so that its iframe on the home page or in the help center can be as tall.
+ * It's sent as it is, without the `{ data }` of the other messages.
+ */
+export type ScrollHeightMessage = {
+  /** `"scrollHeight"`. A message of any other kind is ignored. */
+  kind: string;
+  /** The height of the page, in pixels. */
+  height: number;
+};
 
 const moduleAssistType = externalEnum("ModuleAssistType", { Instructions: unit(), Feedback: unit(), InActivity: unit() });
-/** ModuleKind (shared/rust/src/domain/module.rs), by variant name. */
+// shared/rust/src/domain/module.rs, by variant name
+/** Reads and writes a `ModuleKind`. */
 export const moduleKind = externalEnum("ModuleKind", {
   Cover: unit(),
   Flashcards: unit(),
@@ -135,7 +282,8 @@ const moduleConfig: Schema<WasmForm<ModuleConfig>> = struct<WasmForm<ModuleConfi
   timer: optionField(u32),
 });
 
-/** ModuleAssist in its wasm form (shared/rust/src/domain/module/body.rs:494-509). */
+// shared/rust/src/domain/module/body.rs:494-509
+/** Reads and writes the instructions or feedback of a `ModuleAssist` message. */
 export const moduleAssist: Schema<WasmModuleAssist> = struct<WasmModuleAssist>("ModuleAssist", {
   text: optionField(string),
   audio: optionField(struct("Audio", { id: field(uuid), lib: field(mediaLibrary) })),
@@ -194,6 +342,7 @@ const key: Schema<Key> = externalEnum("Key", {
   Other: content(string),
 });
 
+/** Reads and writes {@link KeyEvent}. */
 export const keyEvent: Schema<KeyEvent> = struct<KeyEvent>("KeyEvent", {
   is_osx: field(bool),
   shift: field(bool),
@@ -202,6 +351,7 @@ export const keyEvent: Schema<KeyEvent> = struct<KeyEvent>("KeyEvent", {
   key: field(key),
 });
 
+/** Reads and writes {@link JigToModulePlayerMessage}. */
 export const jigToModulePlayerMessage: Schema<JigToModulePlayerMessage> = externalEnum("JigToModulePlayerMessage", {
   TimerDone: unit(),
   Play: unit(),
@@ -211,6 +361,7 @@ export const jigToModulePlayerMessage: Schema<JigToModulePlayerMessage> = extern
   ModuleAssistDone: content(moduleAssistType),
 });
 
+/** Reads and writes {@link ModuleToJigPlayerMessage}. */
 export const moduleToJigPlayerMessage: Schema<ModuleToJigPlayerMessage> = externalEnum("ModuleToJigPlayerMessage", {
   VideoPlaybackChanged: content(struct("VideoPlaybackChanged", { session: field(string), video: field(string), playing: field(bool) })),
   AddPoints: content(u32),
@@ -227,6 +378,7 @@ export const moduleToJigPlayerMessage: Schema<ModuleToJigPlayerMessage> = extern
   ModuleAssist: content(option(tuple([moduleAssist, moduleAssistType]))),
 });
 
+/** Reads and writes {@link ModuleToJigEditorMessage}. */
 export const moduleToJigEditorMessage: Schema<ModuleToJigEditorMessage> = externalEnum("ModuleToJigEditorMessage", {
   AppendModule: content(
     struct<WasmForm<LiteModule>>("LiteModule", {
@@ -241,21 +393,37 @@ export const moduleToJigEditorMessage: Schema<ModuleToJigEditorMessage> = extern
   Complete: content(tuple([uuid, bool])),
 });
 
+/** Reads and writes {@link ModuleToAssetEditorMessage}. */
 export const moduleToAssetEditorMessage: Schema<ModuleToAssetEditorMessage> = externalEnum("ModuleToAssetEditorMessage", { Publish: unit(), OpenQuestionBank: unit() });
 
+/** Reads and writes {@link AssetPlayerToPlayerPopup}. */
 export const assetPlayerToPlayerPopup: Schema<AssetPlayerToPlayerPopup> = externalEnum("AssetPlayerToPlayerPopup", {
   Close: unit(),
   CloseButtonShown: content(bool),
 });
 
+/** Reads and writes {@link ScrollHeightMessage}. */
 export const scrollHeightMessage: Schema<ScrollHeightMessage> = struct<ScrollHeightMessage>("IframeMessageData", {
   kind: field(string),
   height: field(usize),
 });
 
+// `version` and `source` are those of the old build's receiver, and the keys are those of fixtures/receivers.json.
 /**
- * Every iframe receiver of the old build (decoded shape, serde-wasm-bindgen version, location), keyed as in
- * fixtures/receivers.json. The editor-preview raw-data receiver (components/src/module/_common/play/entry/dom.rs:114)
+ * Every place that listens for these messages, by name, with the schema it reads them with. Use it through
+ * `useIframeListener` or `readIframeMessage`.
+ *
+ * | Name | Window that listens | Message |
+ * |---|---|---|
+ * | `jig-player` | the JIG player | {@link ModuleToJigPlayerMessage} |
+ * | `module-player-action` | a module player | {@link JigToModulePlayerMessage} |
+ * | `editor-preview-ready` | a module editor, for its preview | {@link EmptyMessage} |
+ * | `asset-editor` | the editor of any asset | {@link ModuleToAssetEditorMessage} |
+ * | `jig-editor-sidebar` | the sidebar of the JIG editor | {@link ModuleToJigEditorMessage} |
+ * | `player-popup` | the popup around a player | {@link AssetPlayerToPlayerPopup} |
+ * | `home-iframe` | the home page and the help center | {@link ScrollHeightMessage} |
+ *
+ * The editor-preview raw-data receiver (components/src/module/_common/play/entry/dom.rs:114)
  * is recorded in receivers.json but has no schema here: it needs a runtime schema of every ModuleData.
  */
 export const iframeReceivers = {
@@ -297,22 +465,36 @@ export const iframeReceivers = {
   },
 } as const;
 
-/** The dealt question ids in a module iframe's URL, comma-separated (ASSESS_REVIEW_DEAL_PARAM, utils/src/iframe.rs:19). */
+// utils/src/iframe.rs:19
+/** Parameter of a module player's address: the ids of the questions dealt to it, with commas between them. */
 export const ASSESS_REVIEW_DEAL_PARAM = "ar_deal";
-/** The seed of the deal in a module iframe's URL (ASSESS_REVIEW_SEED_PARAM, utils/src/iframe.rs:22). */
+// utils/src/iframe.rs:22
+/** Parameter of a module player's address: the seed of the deal, which gives the same order each time. */
 export const ASSESS_REVIEW_SEED_PARAM = "ar_seed";
 
-/** AssessReviewDeal (utils/src/iframe.rs:26-31). The seed is a Rust u64, hence a bigint. */
-export type AssessReviewDeal = { question_ids: QuestionId[]; seed: bigint };
+// utils/src/iframe.rs:26-31
+/** The questions of an Assess & Review JIG that one module shows in this play. */
+export type AssessReviewDeal = {
+  /** The questions, in the order they were dealt. */
+  question_ids: QuestionId[];
+  /** Decides what is left to chance, so that a reload shows the same. A Rust u64, hence a bigint. */
+  seed: bigint;
+};
 
-/** The two parameters the JIG player sets on the module iframe's URL (asset/play jig/dom.rs:264-267, jig/assess_review.rs:109-120). */
+// asset/play jig/dom.rs:264-267, jig/assess_review.rs:109-120
+/** The two parameters that the JIG player puts in the module player's address for a deal. */
 export function assessReviewDealToParams(deal: AssessReviewDeal): { [ASSESS_REVIEW_DEAL_PARAM]: string; [ASSESS_REVIEW_SEED_PARAM]: string } {
   return { [ASSESS_REVIEW_DEAL_PARAM]: deal.question_ids.map(parseUuid).join(","), [ASSESS_REVIEW_SEED_PARAM]: deal.seed.toString() };
 }
 
+// AssessReviewDeal::from_url (utils/src/iframe.rs:35-49)
 /**
- * AssessReviewDeal::from_url (utils/src/iframe.rs:35-49) on the values of the two parameters (null when absent): ids
- * that do not parse are dropped, no id left is no deal, and a seed that is absent or not a u64 is 1.
+ * Reads the deal back from the two parameters. Ids that aren't valid are left out, and a seed that is missing or not
+ * a u64 is 1.
+ *
+ * @param deal The value of `ar_deal`, or null when it isn't there.
+ * @param seed The value of `ar_seed`, or null when it isn't there.
+ * @returns The deal, or `undefined` when no valid id is left.
  */
 export function assessReviewDealFromParams(deal: string | null, seed: string | null): AssessReviewDeal | undefined {
   if (deal === null) return undefined;
@@ -330,7 +512,8 @@ export function assessReviewDealFromParams(deal: string | null, seed: string | n
   return { question_ids, seed: parsed !== undefined && parsed < 2n ** 64n ? parsed : 1n };
 }
 
-/** AssessReviewDeal::seed_u32 (utils/src/iframe.rs:52-54): the low 32 bits. */
+// AssessReviewDeal::seed_u32 (utils/src/iframe.rs:52-54)
+/** The seed for a 32-bit random number generator: its low 32 bits. */
 export function assessReviewSeedU32(deal: AssessReviewDeal): number {
   return Number(BigInt.asUintN(32, deal.seed));
 }

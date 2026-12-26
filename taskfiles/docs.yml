@@ -1,5 +1,5 @@
-# The developer book (namespace `docs`). Needs uv (https://docs.astral.sh/uv/),
-# which provides Python and Zensical on the first run.
+# The developer book and the TypeScript reference (namespace `docs`). The book needs
+# uv (https://docs.astral.sh/uv/), which provides Python and Zensical on the first run.
 version: '3'
 
 tasks:
@@ -14,3 +14,10 @@ tasks:
     dir: '{{.ROOT_DIR}}/{{.DOCS_DIR}}'
     cmds:
       - uv run --locked zensical build --clean --strict
+
+  typescript:
+    desc: Build the TypeScript reference from the comments in the frontend, into documentation/typescript/site (same as CI).
+    dir: '{{.ROOT_DIR}}/{{.DOCS_DIR}}/typescript'
+    cmds:
+      - npm ci --no-audit --no-fund
+      - npx typedoc

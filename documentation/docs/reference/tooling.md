@@ -13,8 +13,8 @@ Everything runs through [Task](https://taskfile.dev/installation/) 3. Run `task`
 | `task dev APP=<app>`, `task build ENV=sandbox\|release APP=<app>` | short for `task frontend:dev` and `task frontend:build` |
 | `task check` | every static check: the task setup, the frontend, the GitHub workflows (needs `actionlint`) and the generated API contract |
 | `task test [-- <part of a path>]` | the frontend's unit tests, all or a part ([more](../frontend/layout.md#tests)) |
-| `task verify` | `check`, `test` and `docs:build`; run it before pushing |
-| `task clean` | deletes `frontend/dist` and `documentation/site`; keeps `node_modules` and the Cargo targets |
+| `task verify` | `check`, `test`, `docs:build` and `docs:typescript`; run it before pushing |
+| `task clean` | deletes `frontend/dist`, `documentation/site` and `documentation/typescript/site`; keeps `node_modules` and the Cargo targets |
 
 The other tasks are grouped by the start of their name:
 
@@ -24,7 +24,7 @@ The other tasks are grouped by the start of their name:
 | `contract:*` | [API contract](../frontend/contract.md) |
 | `api:*`, `pages:*` | [the backend servers](../backend/index.md) |
 | `db:*` | [Database](../getting-started/database.md) |
-| `docs:*` | [this book](../index.md#about-this-book) |
+| `docs:*` | [this book and the TypeScript reference](../index.md#about-this-book) |
 | `deploy:*` | [deploying by hand](../operations/ci-cd.md#deploying-by-hand) |
 | `tasks:*` | checks of the task setup and of `.env` |
 
