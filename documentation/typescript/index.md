@@ -10,5 +10,6 @@ Made from the comments in [`frontend/src`](https://github.com/ji-devs/ji-cloud/t
 | {@link "contract/generated/types"} | The types of the API, made from the Rust code. |
 | {@link "contract/wire/wasm-form"} | How an API type looks inside a message. |
 | {@link "contract/wire/serde-wasm-bindgen"} | The schemas that check a message when it's read. |
+| {@link "contract/wire/ji-message"} | The messages between a Custom Activity and the player. |
 
-A Custom Activity uses none of these. Its three messages are in the [Developer Book](https://ji-devs.github.io/ji-cloud/book/frontend/messages/#custom-activities).
+How to use the last ones in a Custom Activity is in the [Developer Book](https://ji-devs.github.io/ji-cloud/book/frontend/messages/#custom-activities).

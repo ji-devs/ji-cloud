@@ -17,6 +17,7 @@ import {
   type PlayerNavigationHandler,
   type PlaylistResponse,
   type ResourceType,
+  type StableModuleId,
   type TextDirection,
   type VideoPlaybackId,
   type WasmModuleAssist,
@@ -24,6 +25,7 @@ import {
 import type { AudioHandle } from "../../../../lib/audio/index";
 import { initialPlayerDirection } from "../../../../lib/direction";
 import { newJigPlaySession } from "../../../../lib/jig-codes";
+import { createJigMemory, type JigMemory } from "../../../../lib/jig-memory";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { getUserId } from "../../../../lib/user";
 import type { AssessReviewPlay } from "./assess-review";
@@ -61,6 +63,10 @@ export interface JigPlayerState {
   readonly timer: Mutable<Timer | null>;
   readonly points: Mutable<number>;
   readonly maxPoints: Mutable<number>;
+  /** The most points of the opened modules whose saved content doesn't tell it: `maxPoints` is without them. */
+  readonly declaredPoints: Mutable<ReadonlyMap<StableModuleId, number>>;
+  /** What Custom Activities keep for each other during a play. */
+  readonly memory: JigMemory;
   /** The frame of the open module while it is in the page. */
   iframe: HTMLIFrameElement | null;
   /** Whether the open module has started: its Play button was clicked, or it needs none. Not related to `paused`. */
@@ -137,6 +143,8 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     timer: createMutable<Timer | null>(null),
     points: createMutable(0),
     maxPoints: createMutable(0),
+    declaredPoints: createMutable<ReadonlyMap<StableModuleId, number>>(new Map()),
+    memory: createJigMemory(),
     iframe: null,
     started: createMutable(false),
     paused: createMutable(false),

@@ -10,7 +10,6 @@ import { isRtl } from "../../../../lib/direction";
 import { isInIframe, useIframeListener } from "../../../../lib/iframe";
 import { keyEventFromDom } from "../../../../lib/keyboard";
 import { onCapture, onWindowCapture } from "../../../../lib/listen";
-import { moduleKindHasScoring } from "../../../../lib/module-kind";
 import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../lib/routed";
 import { MainEmpty } from "../../../../ui/main-empty/main-empty";
 import {
@@ -45,7 +44,7 @@ import { Sidebar } from "./sidebar/sidebar";
 import { createJigPlayerState, type JigPlayerState } from "./state";
 import { TimeIndicator } from "./time-indicator";
 import { TimeUpDialog } from "./time-up-dialog";
-import { isLegacyModule, isModuleValid, progressPercent } from "./view";
+import { isLegacyModule, isModuleValid, openModuleHasScoring, progressPercent } from "./view";
 
 const STR_EMPTY = "Oops! Looks like you have some empty content in your deck!";
 const STR_LOAD_FAILED = "We couldn’t open this JIG. Please check your connection and the link, and try again.";
@@ -74,10 +73,9 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
   }));
   const pointsIndicator = routedMemo(() => {
     if (!state.scoring.signal()) return undefined;
-    const jig = state.jig.signal();
-    const active = state.activeModule.signal();
-    const module = active === null ? undefined : jig?.jigData.modules[active];
-    return { hasScoring: module !== undefined && moduleKindHasScoring(module.kind) };
+    state.jig.signal();
+    state.activeModule.signal();
+    return {};
   });
   const done = routedMemo(() => (state.done.signal() ? { isDone: true } : undefined));
   const isTimeUp = routedMemo(() => state.timer.signal()?.time.signal() === 0 && !state.done.signal());
@@ -108,7 +106,7 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
           <Show when={state.scoring.signal()}>
             <div style={{ display: "contents" }}>
               <Show when={emitted(pointsIndicator)} keyed>
-                {({ hasScoring }) => <JigPlayPointsIndicator hidden={!hasScoring} value={state.points.signal() * 100} />}
+                {(_indicator) => <JigPlayPointsIndicator hidden={!openModuleHasScoring(state)} value={state.points.signal() * 100} />}
               </Show>
             </div>
           </Show>
@@ -196,12 +194,11 @@ function followState(state: JigPlayerState): void {
       state.moduleAssistVisible.setNeq(false);
     },
   );
-  const hasTimer = routedMemo(() => state.timer.signal() !== null);
   const started = routedMemo(() => state.started.signal());
   routedEffect(
-    // The assist opens once the module has started, again when its first timer starts, and for every new assist.
-    // Another timer does not open it again.
-    () => ({ assist: state.moduleAssist.signal(), hasTimer: hasTimer(), started: started() }),
+    // The assist opens once the module has started, and for every new assist. A timer that starts later does not open
+    // it again.
+    () => ({ assist: state.moduleAssist.signal(), started: started() }),
     (now) => {
       if (now.started && now.assist !== null) offerAssist(state);
       // It only ever opens here. Closing it here would race with the pause button.

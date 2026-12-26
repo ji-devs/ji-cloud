@@ -7,6 +7,7 @@
 const { randomUUID } = require('node:crypto');
 const { createServer } = require('node:http');
 const puppeteer = require('puppeteer');
+const { playerPage } = require('./player');
 const { contentType, policyHeaders } = require('./policy');
 
 const WIDTH = 1024;
@@ -84,15 +85,12 @@ function startServer(files, id, blocked) {
     if (url.pathname === '/favicon.ico') return res.writeHead(204).end();
     const base = `${origin}/${id}/`;
     if (url.pathname === '/player') {
-      // The same frame as in `frontend/src/module/kinds/html-package/play`
       return res
         .writeHead(200, {
           'Content-Type': 'text/html',
           'Content-Security-Policy': `frame-src ${base}; report-uri ${origin}${reportPath}`,
         })
-        .end(
-          `<!DOCTYPE html><style>*{margin:0;border:0}iframe{display:block;width:100vw;height:100vh}</style><iframe sandbox="allow-scripts" allow="autoplay; fullscreen" src="${base}index.html"></iframe>`,
-        );
+        .end(playerPage(`${base}index.html`));
     }
     let path;
     try {
@@ -241,6 +239,12 @@ async function drawSheets(browser, origin, id, files) {
 /** Play for a while like someone who doesn't know the activity. */
 async function play(page, origin, blocked, errors) {
   const screenshots = [];
+  let messages = [];
+  /** What the package said to the player so far */
+  const listen = async () => {
+    messages = await page.evaluate(() => window.heard());
+  };
+  const act = (message) => page.evaluate((name) => window.act(name), message);
   const look = async () => {
     for (const frame of page.frames()) {
       // Early connections send only a name, but a name can carry something too.
@@ -282,6 +286,11 @@ async function play(page, origin, blocked, errors) {
     }
     await sleep(500);
     await look();
+    await listen();
+    await act('Pause');
+    await sleep(300);
+    await act('Play');
+    await act('Next');
 
     for (const [x, y] of [
       [0.5, 0.5],
@@ -299,12 +308,15 @@ async function play(page, origin, blocked, errors) {
       await page.keyboard.press(key, { delay: 80 });
     }
     await page.keyboard.type('abc 123');
-    await sleep(1_500);
+    await sleep(1_000);
+    await act('TimerDone');
+    await sleep(500);
     await look();
+    await listen();
   } catch (error) {
     errors.add(`The activity stopped answering: ${error.message}`);
   }
-  return screenshots;
+  return { screenshots, messages };
 }
 
 /** Open a package. `files` maps each path to its bytes. */
@@ -344,11 +356,11 @@ async function openPackage(files) {
       void open.close();
     }, TIME_LIMIT);
     const pictures = await drawSheets(open, origin, id, files);
-    const screenshots =
+    const played =
       pictures.unseen.length > 0
-        ? []
+        ? { screenshots: [], messages: [] }
         : await play(await open.newPage(), origin, blocked, errors);
-    return { screenshots, ...pictures, blocked: blocked.list(), errors: errors.list() };
+    return { ...played, ...pictures, blocked: blocked.list(), errors: errors.list() };
   } finally {
     clearTimeout(timer);
     await browser?.close().catch(() => {});

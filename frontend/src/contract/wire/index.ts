@@ -40,6 +40,7 @@ export {
   type ModuleToJigPlayerMessage,
   type VideoPlaybackId,
 } from "./iframe.ts";
+export { JI_MESSAGE, readJiMessage, type JiAnswer, type JiEvent, type JiMessage } from "./ji-message.ts";
 export {
   audioMessageFromTop,
   audioMessageToTop,

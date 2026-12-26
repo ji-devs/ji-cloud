@@ -13,7 +13,7 @@ import { Show, untrack } from "solid-js";
 import { readIframeMessage } from "../../../../../lib/iframe";
 import { onWindowCapture } from "../../../../../lib/listen";
 import { HTML_PACKAGE_JOINED } from "../../../../../ui/module-kind/html-package-icon";
-import { hasStarted, onPackageMessage, packagesUrl, pageOf, pauseWordOf, type Base, type PauseWord } from "./state";
+import { hasStarted, packagesUrl, pageOf, type Base } from "./state";
 import styles from "./view.module.css";
 
 const STR_FRAME = "Activity";
@@ -30,35 +30,29 @@ export function allowOnlyPackages(): void {
 
 export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
-  let frame: HTMLIFrameElement | undefined;
-  let lastWord: PauseWord = "play";
-  // The frame has no origin that could be named, and the word isn't a secret.
-  const tell = (): void => frame?.contentWindow?.postMessage(lastWord, "*");
   allowOnlyPackages();
   onWindowCapture("message", (event: MessageEvent<unknown>) => {
-    if (frame !== undefined && event.source === frame.contentWindow) {
-      onPackageMessage(base, event.data);
-      return;
+    if (event.source === null) return;
+    if (event.source === base.frame?.contentWindow) {
+      base.relay.onPackageMessage(event.data);
+    } else if (event.source === window.parent) {
+      const message = readIframeMessage("module-player-action", event);
+      if (message !== undefined) base.relay.onPlayerMessage(message);
     }
-    const word = event.source === window.parent ? pauseWordOf(readIframeMessage("module-player-action", event)) : undefined;
-    if (word === undefined) return;
-    lastWord = word;
-    tell();
   });
   return (
     <span class={styles["stage"]} data-slot="main" data-testid="htmlPackage.stage">
       <Show when={hasStarted(base) ? base.packageId : undefined} fallback={<img class={styles["waiting"]} src={HTML_PACKAGE_JOINED} alt="" />}>
         {(id) => (
           <iframe
-            ref={(element) => { frame = element; }}
+            ref={(element) => { base.frame = element; }}
             class={styles["frame"]}
             title={STR_FRAME}
             sandbox="allow-scripts"
             allow="autoplay; fullscreen"
             referrerpolicy="no-referrer"
             src={pageOf(id())}
-            // A pause from before the page could hear it.
-            onLoad={() => { if (lastWord === "pause") tell(); }}
+            onLoad={() => base.relay.onPackageLoad()}
             data-testid="htmlPackage.frame"
           />
         )}

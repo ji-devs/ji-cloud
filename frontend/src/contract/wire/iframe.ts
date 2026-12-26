@@ -52,7 +52,7 @@ import type { WasmForm, WasmModuleAssist } from "./wasm-form.ts";
 // utils/src/iframe.rs:200-204
 /**
  * The object around a message: `{ data: message }`. Every message between our windows is sent in it, except
- * {@link ScrollHeightMessage} and the plain words of a Custom Activity.
+ * {@link ScrollHeightMessage} and a Custom Activity's `jiMessage` (`contract/wire/ji-message`).
  *
  * @example
  * ```ts
@@ -146,7 +146,12 @@ export type JigToModulePlayerMessage =
   /** The next button was pressed. Sent only when the module takes the steps itself (`navigation_handler: "Module"`). */
   | "Next"
   /** The instructions or the feedback of this type were closed, or their sound ended. After `"Instructions"` the activity begins. */
-  | { ModuleAssistDone: ModuleAssistType };
+  | { ModuleAssistDone: ModuleAssistType }
+  /**
+   * The answer to `SetKey` or `GetKey`, with the `request` that it had. `value` is the kept value as JSON, and
+   * `undefined` when there is none. `error` says why a value wasn't kept.
+   */
+  | { KeyAnswer: { request: string; value: string | undefined; error: string | undefined } };
 
 // utils/src/iframe.rs:249-271
 /**
@@ -198,7 +203,15 @@ export type ModuleToJigPlayerMessage =
    * Shows instructions or feedback, as a text, a sound or both. `undefined` takes them away. The JIG player answers
    * with `ModuleAssistDone` when they are over.
    */
-  | { ModuleAssist: [WasmModuleAssist, ModuleAssistType] | undefined };
+  | { ModuleAssist: [WasmModuleAssist, ModuleAssistType] | undefined }
+  /** The most points that the open module can give, for a module whose saved content doesn't tell. Only Custom Activities send it. */
+  | { SetMaxPoints: number }
+  /** Who takes the steps of the back and next buttons from now on, for a module that couldn't say it in `Start`. Only Custom Activities send it. */
+  | { SetNavigationHandler: PlayerNavigationHandler }
+  /** Keeps `value`, as JSON, for the modules of this play. `undefined` removes it. The JIG player answers with `KeyAnswer`. Only Custom Activities send it. */
+  | { SetKey: { request: string; key: string; value: string | undefined } }
+  /** Asks for what was kept with `SetKey`. The JIG player answers with `KeyAnswer`. Only Custom Activities send it. */
+  | { GetKey: { request: string; key: string } };
 
 // utils/src/iframe.rs:273-279
 /**
@@ -275,7 +288,8 @@ export const moduleKind = externalEnum("ModuleKind", {
   HtmlPackage: unit(),
 }) satisfies Schema<ModuleKind>;
 const mediaLibrary = externalEnum("MediaLibrary", { Global: unit(), User: unit(), Web: unit() });
-const navigationHandler: Schema<PlayerNavigationHandler> = externalEnum("PlayerNavigationHandler", { Player: unit(), Module: unit() });
+/** Reads and writes a `PlayerNavigationHandler`. */
+export const navigationHandler: Schema<PlayerNavigationHandler> = externalEnum("PlayerNavigationHandler", { Player: unit(), Module: unit() });
 
 const moduleConfig: Schema<WasmForm<ModuleConfig>> = struct<WasmForm<ModuleConfig>>("ModuleConfig", {
   navigation_handler: field(navigationHandler),
@@ -359,6 +373,7 @@ export const jigToModulePlayerMessage: Schema<JigToModulePlayerMessage> = extern
   Previous: unit(),
   Next: unit(),
   ModuleAssistDone: content(moduleAssistType),
+  KeyAnswer: content(struct("KeyAnswer", { request: field(string), value: optionField(string), error: optionField(string) })),
 });
 
 /** Reads and writes {@link ModuleToJigPlayerMessage}. */
@@ -376,6 +391,10 @@ export const moduleToJigPlayerMessage: Schema<ModuleToJigPlayerMessage> = extern
   JumpToId: content(uuid),
   KeyEvent: content(keyEvent),
   ModuleAssist: content(option(tuple([moduleAssist, moduleAssistType]))),
+  SetMaxPoints: content(u32),
+  SetNavigationHandler: content(navigationHandler),
+  SetKey: content(struct("SetKey", { request: field(string), key: field(string), value: optionField(string) })),
+  GetKey: content(struct("GetKey", { request: field(string), key: field(string) })),
 });
 
 /** Reads and writes {@link ModuleToJigEditorMessage}. */

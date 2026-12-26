@@ -297,6 +297,8 @@ export function replayJig(state: JigPlayerState): void {
   state.points.set(0);
   state.session = newJigPlaySession();
   state.visits.reset();
+  state.declaredPoints.set(new Map());
+  state.memory.clear();
   dealAssessReview(state);
   state.navigationHandler.set(null);
   const jig = state.jig.get();
@@ -385,7 +387,9 @@ function clearTimer(state: JigPlayerState): void {
 
 function setTimer(state: JigPlayerState, seconds: number): void {
   state.timer.get()?.stop();
-  state.timer.set(startTimer(seconds, () => sendToModule(state, "TimerDone")));
+  const timer = startTimer(seconds, () => sendToModule(state, "TimerDone"));
+  timer.paused = state.paused.get();
+  state.timer.set(timer);
 }
 
 /** The pause button. */
@@ -465,10 +469,30 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
   } else if ("JumpToId" in message) {
     navigateToModule(state, message.JumpToId);
   } else if ("ModuleAssist" in message) {
+    const wasOpen = state.moduleAssistVisible.get();
     setModuleAssist(state, message.ModuleAssist);
+    // The popup paused the JIG, and a popup that is taken away can't be closed. A new one keeps the pause until it is.
+    if (wasOpen && message.ModuleAssist === undefined && !state.isStopped) setPaused(state, false);
+  } else if ("SetMaxPoints" in message) {
+    declarePoints(state, message.SetMaxPoints);
+  } else if ("SetNavigationHandler" in message) {
+    state.navigationHandler.set(message.SetNavigationHandler);
+  } else if ("SetKey" in message) {
+    const { request, key, value } = message.SetKey;
+    sendToModule(state, { KeyAnswer: { request, value: undefined, error: state.memory.set(key, value) } });
+  } else if ("GetKey" in message) {
+    const { request, key } = message.GetKey;
+    sendToModule(state, { KeyAnswer: { request, value: state.memory.get(key), error: undefined } });
   } else {
     navigateFromKeyboardEvent(state, message.KeyEvent);
   }
+}
+
+/** The open module says how many points it can give. The most of all its visits counts, as the best visit does. */
+function declarePoints(state: JigPlayerState, points: number): void {
+  const module = state.jig.get()?.jigData.modules[state.activeModule.get() ?? -1];
+  if (module === undefined) return;
+  state.declaredPoints.update((declared) => new Map(declared).set(module.stable_id, Math.max(points, declared.get(module.stable_id) ?? 0)));
 }
 
 type StartConfig = Extract<ModuleToJigPlayerMessage, { Start: unknown }>["Start"][0];
