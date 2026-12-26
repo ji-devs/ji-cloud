@@ -150,7 +150,7 @@ tasks:
     dir: '{{.ROOT_DIR}}'
     env: *docker_env
     cmds:
-      - gcloud run deploy {{.MCP_SERVICE_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --region {{.GCP_REGION}} --image {{.REGISTRY_RELEASE}}/{{.MCP_SERVICE_RELEASE}}:latest --service-account {{.MCP_ACCOUNT_RELEASE}}@{{.GCP_PROJECT_RELEASE}}.iam.gserviceaccount.com --platform managed --allow-unauthenticated --max-instances 5
+      - gcloud run deploy {{.MCP_SERVICE_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --region {{.GCP_REGION}} --image {{.REGISTRY_RELEASE}}/{{.MCP_SERVICE_RELEASE}}:latest --service-account {{.MCP_ACCOUNT}}@{{.GCP_PROJECT_RELEASE}}.iam.gserviceaccount.com --platform managed --allow-unauthenticated --max-instances 5
 
   sandbox-mcp:
     desc: 'REMOTE: build and push the image of the MCP server, then deploy it to Cloud Run (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
@@ -173,7 +173,7 @@ tasks:
     dir: '{{.ROOT_DIR}}'
     env: *docker_env
     cmds:
-      - gcloud run deploy {{.MCP_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.MCP_SERVICE_SANDBOX}}:latest --service-account {{.MCP_ACCOUNT_SANDBOX}}@{{.GCP_PROJECT_SANDBOX}}.iam.gserviceaccount.com --platform managed --allow-unauthenticated --max-instances 5
+      - gcloud run deploy {{.MCP_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.MCP_SERVICE_SANDBOX}}:latest --service-account {{.MCP_ACCOUNT}}@{{.GCP_PROJECT_SANDBOX}}.iam.gserviceaccount.com --platform managed --allow-unauthenticated --max-instances 5
 
   # ---- Fastly purge (Cloud Functions triggered by bucket uploads) ----
 

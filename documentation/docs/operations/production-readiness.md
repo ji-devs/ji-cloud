@@ -170,13 +170,13 @@ Two other things are off, and can stay so: the [translation of activity text](..
 The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release, but works only once these are done:
 
 - [ ] **Decide whether AI apps may add what the editor hides.** The server offers Tracing, Word Puzzles and Custom Activities whatever the switches above say. The API refuses Custom Activities while those are off, but not the other two. To hide them, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
-- [ ] **Run the setup before the merge**, as an owner of the project `ji-cloud`. It makes the account that the server runs as. Without it, the workflow "MCP - Backend" fails; nothing else is affected.
+- [ ] **Run the setup before the merge**, as an owner of the project `ji-cloud`. It makes the account that the server runs as. Without it, the workflow "MCP - Backend" fails; nothing else is affected. It stops if a person, and not GitHub, was the last to deploy the API or change its settings: then run the API's workflow first.
 
     ```sh
     bash backend/mcp/setup.sh release
     ```
 
-- [ ] **Look at the workflow "MCP - Backend"** after the merge. The first deploy makes the service.
+- [ ] **Look at the workflow "MCP - Backend"** after the merge. The first deploy makes the service. If GitHub isn't allowed to open it to everybody, the check at the end fails with a 403 until the next step is done.
 - [ ] **Run the same setup again** after that deploy. It opens the server to everybody. Add the DNS records that it shows:
 
     ```sh
