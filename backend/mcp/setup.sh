@@ -31,7 +31,7 @@ ci_account=$(gcloud run services describe "$api" --region="$region" \
   --format='value(metadata.annotations["serving.knative.dev/lastModifier"])')
 case "$ci_account" in
   *.gserviceaccount.com) ;;
-  *) echo 'The API was last deployed by a person, not by GitHub. Set ci_account by hand.' >&2; exit 1 ;;
+  *) echo 'The API was last deployed by a person, not by GitHub. Run its workflow on GitHub first, and then this again.' >&2; exit 1 ;;
 esac
 retry gcloud iam service-accounts add-iam-policy-binding "$account" \
   --member="serviceAccount:$ci_account" --role=roles/iam.serviceAccountUser
