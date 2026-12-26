@@ -13,11 +13,24 @@
   left: 0;
 }
 .main {
+  /* On a phone the close button lies above the unit, not beside it. */
+  --side: 16px;
   height: 100dvh;
   width: 100dvw;
   display: grid;
-  grid-template-rows: 1fr 80px 40px;
+  grid-template-rows: minmax(0, 1fr) 80px 40px;
   background-color: var(--light-blue-1);
+}
+@media (min-width: 640px) {
+  .main {
+    --side: 80px;
+  }
+}
+@media (max-width: 639px) {
+  .main {
+    padding-top: 40px;
+    box-sizing: border-box;
+  }
 }
 .close {
   position: absolute;
@@ -36,15 +49,20 @@
 }
 .unitPlay {
   display: grid;
-  margin: 24px 80px 0 80px;
+  margin: 24px var(--side) 0 var(--side);
   border-radius: 16px;
   overflow: hidden;
   object-fit: contain;
 }
+/* The unit fits into the height that is left, so it is no taller than its frame. */
+.unitPlay > div {
+  container-type: size;
+}
 .middleSection {
   display: grid;
   grid-template-columns: 22px 1fr 22px;
-  margin: 0 80px;
+  column-gap: 8px;
+  margin: 0 var(--side);
   align-content: center;
 }
 .name {

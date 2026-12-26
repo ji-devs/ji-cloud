@@ -7,6 +7,7 @@ import { Show } from "solid-js";
 import { elementProperty } from "../element-property";
 import { hostAttrs, type HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
+import { pressWithKey } from "../keyboard";
 import styles from "./menu-line.module.css";
 
 const STR_LABEL_LOOKUP = {
@@ -67,7 +68,7 @@ export function MenuLine(props: MenuLineProps): JSX.Element {
   const label = (): string => props.customLabel || STR_LABEL_LOOKUP[icon()];
   const file = (): string => (isHover() || props.active === true ? `${icon()}-hover` : icon());
   return (
-    <span {...root} tabindex={0} data-active={props.active ?? false}>
+    <span {...root} role="menuitem" tabindex={0} onKeyDown={pressWithKey} data-active={props.active ?? false}>
       <section class={styles["section"]} onMouseEnter={() => hover.setNeq(true)} onMouseLeave={() => hover.setNeq(false)}>
         <div class={styles["img"]}>
           <Show when={icon() !== ""}>
