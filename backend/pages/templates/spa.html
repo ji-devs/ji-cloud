@@ -117,8 +117,10 @@
 
     <!-- A browser that can't run the app stops at an error in this script, and gets the message of the next one. -->
     <script>
-        class Check { #field = 1; static read(check) { return check?.#field ?? 0; } }
-        window.jigziCanRun = [Check].at(-1).read(new Check()) === 1 && Object.hasOwn({ a: 1 }, "a") && CSS.supports("height", "100dvh");
+        {
+            class Check { #field = 1; static read(check) { return check?.#field ?? 0; } }
+            window.jigziCanRun = [Check].at(-1).read(new Check()) === 1 && Object.hasOwn({ a: 1 }, "a") && CSS.supports("height", "100dvh");
+        }
     </script>
     <script>
         if (!window.jigziCanRun) {

@@ -35,7 +35,7 @@ export function ModuleSelection(props: ModuleSelectionProps): JSX.Element {
     <AssetEditJigSelection
       host={{ "data-slot": "main" }}
       modules={
-        // No spots at all is a JIG that is still loading, and one of Assess & Review takes no activities.
+        // No spots at all is a JIG that is still loading.
         <Show when={editor.spots.signal().length > 0}>
           <For each={offeredKinds(REMOTE_TARGET)}>{(kind) => <ModuleSelectionItem kind={kind} state={state} />}</For>
         </Show>
