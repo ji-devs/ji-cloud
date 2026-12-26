@@ -79,6 +79,10 @@ vars:
   API_SERVICE_SANDBOX: ji-cloud-api-sandbox
   MCP_SERVICE_RELEASE: ji-cloud-mcp
   MCP_SERVICE_SANDBOX: ji-cloud-mcp-sandbox
+  # The Google accounts that it runs as, which have no rights. Sandbox shares that of the test browser of Custom
+  # Activities until an owner has run backend/mcp/setup.sh there. Then it can be mcp-server too.
+  MCP_ACCOUNT_RELEASE: mcp-server
+  MCP_ACCOUNT_SANDBOX: html-package-check
 
   # Cloud Functions.
   FUNCTIONS_RUNTIME: nodejs22

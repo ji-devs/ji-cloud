@@ -14,7 +14,7 @@ The address of the server, which Claude calls the *remote MCP server URL*:
 
 | Site | Address |
 |---|---|
-| Sandbox | `https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp`, and `https://mcp.sandbox.jigzi.org/mcp` once its [domain](#its-own-domain) is set up |
+| Sandbox | `https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp`, and `https://mcp.sandbox.jigzi.org/mcp` once its [domain](#its-own-account-and-domain) is set up |
 | Production (jigzi.org) | `https://mcp.jigzi.org/mcp`, after the [release](../../operations/production-readiness.md#mcp-server) |
 
 ### Claude Desktop, claude.ai and the phone app
@@ -140,15 +140,17 @@ task mcp:dev     # http://localhost:4113/mcp
 
 The workflow "MCP - Backend" deploys it from `sandbox` and `master`, and then runs `task mcp:smoke`, which fails if the server can't be reached or can't reach the API.
 
-#### Its own domain
+#### Its own account and domain
 
-An owner of the Google Cloud project runs this once per environment, after the first deploy:
+An owner of the Google Cloud project runs this twice per environment, before and after the first deploy:
 
 ```sh
 bash backend/mcp/setup.sh sandbox
 ```
 
-It opens the server to the internet, gives it a Google account without any rights, and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Until they are there, the `run.app` address works. That address is fixed: it belongs to the project and the service's name. Both are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
+The first time, it makes `mcp-server`, a Google account without any rights that the server runs as, and lets GitHub use it. The second time, it opens the server to the internet and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Until they are there, the `run.app` address works. That address is fixed: it belongs to the project and the service's name. Both are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
+
+Sandbox was deployed without this script. There, the server shares the account of the [test browser](html-packages.md) of Custom Activities, which has no rights either. After the script has run, change `MCP_ACCOUNT_SANDBOX` in `taskfiles/config.yml` to `mcp-server`.
 
 ## Where this lives in the code
 
