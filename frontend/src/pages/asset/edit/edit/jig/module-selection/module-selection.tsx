@@ -34,7 +34,12 @@ export function ModuleSelection(props: ModuleSelectionProps): JSX.Element {
   return (
     <AssetEditJigSelection
       host={{ "data-slot": "main" }}
-      modules={<For each={offeredKinds(REMOTE_TARGET)}>{(kind) => <ModuleSelectionItem kind={kind} state={state} />}</For>}
+      modules={
+        // No spots at all is a JIG that is still loading, and one of Assess & Review takes no activities.
+        <Show when={editor.spots.signal().length > 0}>
+          <For each={offeredKinds(REMOTE_TARGET)}>{(kind) => <ModuleSelectionItem kind={kind} state={state} />}</For>
+        </Show>
+      }
       aiCreator={
         <Show when={emitted(showsAiCreator)}>
           <AiCreatorEditorButton host={{ ref: onCapture("click", () => goToRouteJig(editor, "AiCreator")) }} />

@@ -1,0 +1,5 @@
+.card {
+  padding: 1.5em;
+  border-radius: 8px;
+  background-color: var(--light-blue-1);
+}

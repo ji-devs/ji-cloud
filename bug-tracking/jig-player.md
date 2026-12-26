@@ -78,7 +78,7 @@
 ## Feature requests
 
 - [ ] **[#1882](https://github.com/ji-devs/ji-cloud/issues/1882)** Player: lower the background music while a recording plays. **Value: 4**
-- [ ] **[#3819](https://github.com/ji-devs/ji-cloud/issues/3819)** Old iPads and iPhones: show a message instead of a page that never loads. **Value: 3** *(needs an iPad or iPhone to check)*
+- [ ] **[#3819](https://github.com/ji-devs/ji-cloud/issues/3819)** Old iPads and iPhones: show a message instead of a page that never loads. **Value: 3** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on an old device. A browser that can't run the site gets a message, and one on iOS 15.4 to 17 now gets the few functions it lacks.
 - [ ] **[#4077](https://github.com/ji-devs/ji-cloud/issues/4077)** JIG embedded in an iframe on another site: Hide the EXIT button on the last screen. **Value: 3**
 - [ ] **[#1812](https://github.com/ji-devs/ji-cloud/issues/1812)** Player: show a short Jigzi animation while a JIG loads. **Value: 2**
 - [ ] **[#1938](https://github.com/ji-devs/ji-cloud/issues/1938)** Player: open the side panel for teachers at first, then close it. **Value: 2**

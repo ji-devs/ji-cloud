@@ -9,7 +9,7 @@ import { createMutable } from "../../../../../../../../lib/mutable";
 import { YOUTUBE_URL } from "../../../../../../../../module/systems/stickers/embed/types/youtube";
 import { InputWrapper } from "../../../../../../../../ui/input-wrapper/input-wrapper";
 import type { UnitEditorState } from "../../state";
-import { VideoThirdPartyInputCard } from "./video-third-party-input-card";
+import styles from "./add-video.module.css";
 
 const STR_LABEL = "Add a YouTube link";
 
@@ -29,10 +29,10 @@ export function AddVideo(props: AddVideoProps): JSX.Element {
     if (url.ok) loader.load(async () => state.value.set({ kind: "video", video: newYoutubeEmbed(url.value) }));
   };
   return (
-    <VideoThirdPartyInputCard>
+    <div class={styles["card"]}>
       <InputWrapper label={STR_LABEL} error={hasError.signal()} host={{ "data-slot": "input" }}>
         <input data-testid="unitEditor.video" value={video?.url ?? ""} ref={(input) => onCapture("input", () => read(input.value))(input)} />
       </InputWrapper>
-    </VideoThirdPartyInputCard>
+    </div>
   );
 }

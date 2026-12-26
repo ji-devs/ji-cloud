@@ -5,6 +5,7 @@ import { Show } from "solid-js";
 import type { CourseUnit, LiteModule } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
 import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab/menu-kebab";
+import { EditSidebarModuleMenu } from "../spot/edit-sidebar-module-menu";
 import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
 import { pushRoute, setRouteCourse } from "../../actions";
 import { deleteSpot, moveIndex } from "../spot/actions";
@@ -85,9 +86,7 @@ export function CourseMenu(props: CourseMenuProps): JSX.Element {
   };
   return (
     <MenuKebab handle={(api) => { kebab = api; }} host={{ "data-slot": "menu", onClick: (event) => event.stopPropagation() }}>
-      {/* Legacy behavior: a plain inline element is around the lines, without the width, the spacing and the "Advanced"
-          section of a JIG's menu (entry/asset/edit/src/edit/sidebar/course/menu/dom.rs:25, PB-AUD-002). */}
-      <span>{lines()}</span>
+      <EditSidebarModuleMenu hideAdvancedSection lines={lines()} />
     </MenuKebab>
   );
 }

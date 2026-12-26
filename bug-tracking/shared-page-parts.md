@@ -9,7 +9,7 @@
 ## Other GitHub issues: bugs and tasks
 
 - [ ] **[#2900](https://github.com/ji-devs/ji-cloud/issues/2900)** iPad: top menu does not fit the width in landscape. **Value: 2** *(needs an iPad or iPhone to check)*
-- [ ] **[#3269](https://github.com/ji-devs/ji-cloud/issues/3269)** Mixpanel - add events to the SHARE dialog options. **Value: 2**
+- [x] **[#3269](https://github.com/ji-devs/ji-cloud/issues/3269)** Mixpanel - add events to the SHARE dialog options. **Value: 2**
 - [ ] **[#1875](https://github.com/ji-devs/ji-cloud/issues/1875)** Code clean-up: replace anchored-overlay with the newer overlay system. **Value: 1**
 - [x] **[#3293](https://github.com/ji-devs/ji-cloud/issues/3293)** Footer: make all text regular weight, except the titles. **Value: 1**
 

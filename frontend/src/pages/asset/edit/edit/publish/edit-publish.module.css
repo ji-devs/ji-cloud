@@ -68,7 +68,8 @@
 
 .mainWrapper {
   display: grid;
-  place-content: center;
+  /* safe: in a narrow window the page starts at its left edge and scrolls. */
+  place-content: safe center;
   min-height: 100%;
 }
 .page {

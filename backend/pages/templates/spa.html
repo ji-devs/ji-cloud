@@ -115,6 +115,20 @@
 
     <div id="root"></div>
 
+    <!-- A browser that can't run the app stops at an error in this script, and gets the message of the next one. -->
+    <script>
+        class Check { #field = 1; static read(check) { return check?.#field ?? 0; } }
+        window.jigziCanRun = [Check].at(-1).read(new Check()) === 1 && Object.hasOwn({ a: 1 }, "a") && CSS.supports("height", "100dvh");
+    </script>
+    <script>
+        if (!window.jigziCanRun) {
+            document.body.innerHTML = '<div style="max-width: 480px; margin: 15vh auto 0; padding: 24px; font: 18px/1.5 Poppins, sans-serif; text-align: center; color: #383838">'
+                + '<h1 style="font-size: 26px; color: #1f409a">This browser is too old for Jigzi</h1>'
+                + '<p>Please update your browser or your device, or open Jigzi on another device.</p>'
+                + '<p>On an iPad or iPhone, Jigzi needs iOS 15.4 or newer.</p></div>';
+        }
+    </script>
+
     <script src="{{ app_js|safe }}" type="module"></script>
 
     <script>
