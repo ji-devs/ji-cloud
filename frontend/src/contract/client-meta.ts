@@ -735,7 +735,7 @@ export const queryFields: { readonly [K in EndpointKey]?: readonly QueryField[] 
   "jig.Search": [["q",null],["page",null],["language",null],["ageRanges",null],["affiliations",null],["resourceTypes",null],["categories",null],["isPublished",null],["authorId",null],["authorName",null],["otherKeywords",null],["translatedKeywords",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["isRated",null]],
   "jig.codes.JigCodeList": [["jigId",null]],
   "locale.entry.List": [["bundles",null],["groupBy",null]],
-  "playlist.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["pageLimit",null],["resourceTypes",null]],
+  "playlist.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["pageLimit",null],["resourceTypes",null],["orderBy",null]],
   "playlist.ListLiked": [["page",null],["pageLimit",null]],
   "playlist.Search": [["q",null],["page",null],["language",null],["isPublished",null],["authorId",null],["authorName",null],["otherKeywords",null],["translatedKeywords",null],["privacyLevel",null],["pageLimit",null],["ageRanges",null],["affiliations",null],["resourceTypes",null],["categories",null],["items",null],["isRated",null]],
   "resource.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["resourceTypes",null],["orderBy",null]],

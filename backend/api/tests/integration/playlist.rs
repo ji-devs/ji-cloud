@@ -238,6 +238,47 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
         "Fixture::Playlist"
     )
 )]
+async fn browse_in_order(port: u16) -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+
+    // Made right behind each other: some have the same time.
+    for order_by in ["createdAt", "publishedAt"] {
+        let resp = client
+            .get(&format!(
+                "http://0.0.0.0:{}/v1/playlist/browse?draftOrLive=draft&orderBy={}",
+                port, order_by
+            ))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?;
+
+        let body: serde_json::Value = resp.json().await?;
+        let playlists = body["playlists"].as_array().unwrap();
+        let mut ids: Vec<&str> = playlists
+            .iter()
+            .filter_map(|it| it["id"].as_str())
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+
+        assert!(ids.len() > 1);
+        assert_eq!(ids.len(), playlists.len());
+        assert_eq!(body["totalPlaylistCount"], playlists.len());
+    }
+
+    Ok(())
+}
+
+#[test_service(
+    setup = "setup_service",
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::Playlist"
+    )
+)]
 async fn playlist_jig_index(port: u16) -> anyhow::Result<()> {
     let name = "playlist_jig_index";
 

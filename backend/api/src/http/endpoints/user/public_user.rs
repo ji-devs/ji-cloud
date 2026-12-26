@@ -265,6 +265,7 @@ pub async fn browse_user_playlists(
         query.page.unwrap_or(0) as i32,
         page_limit,
         resource_types.to_owned(),
+        None,
         claim_id,
     );
 

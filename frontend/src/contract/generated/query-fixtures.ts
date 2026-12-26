@@ -219,10 +219,11 @@ export const queryFixtures = {
     value: {
       "authorId": "me",
       "draftOrLive": "draft",
+      "orderBy": "createdAt",
       "privacyLevel": "private",
       "resourceTypes": "00000000-0000-4000-8000-000000000070"
     } satisfies Endpoints["playlist.Browse"]["req"],
-    query: "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070",
+    query: "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=createdAt",
     backend: "decodes",
   },
   "playlist.ListLiked": {

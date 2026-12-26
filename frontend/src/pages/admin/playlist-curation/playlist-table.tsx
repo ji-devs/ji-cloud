@@ -3,6 +3,7 @@
 //
 // Consumers: playlist-curation.tsx. Cases: ../curation/curation.test.tsx.
 import type { JSX } from "@solidjs/web";
+import type { AssetOrderBy } from "../../../contract/index";
 import type { EditablePlaylist } from "../../../lib/editable-asset";
 import { codeToDisplayName } from "../../../lib/languages";
 import { changeAdminData, changePrivacy } from "../curation/actions";
@@ -11,6 +12,7 @@ import { CoverCell } from "../curation/cover-cell";
 import { CurationTable } from "../curation/curation-table";
 import { MetadataLabels } from "../curation/metadata-labels";
 import { NameLink } from "../curation/name-link";
+import { OrderBySelect } from "../curation/order-by-select";
 import { CurationPageControls } from "../curation/page-controls";
 import { PremiumCheckbox } from "../curation/premium-checkbox";
 import { PrivacySelect } from "../curation/privacy-select";
@@ -32,6 +34,7 @@ const STR_HEADERS: readonly string[] = [
   "Age Ranges",
   "Affiliation",
 ];
+const STR_ORDERS: readonly (readonly [AssetOrderBy, string])[] = [["publishedAt", "Published"], ["createdAt", "Created"]];
 
 export interface PlaylistTableProps {
   state: PlaylistCurationState;
@@ -43,7 +46,12 @@ export function PlaylistTable(props: PlaylistTableProps): JSX.Element {
       state={props.state}
       headers={STR_HEADERS}
       elementsBefore={2}
-      controls={<CurationPageControls state={props.state} />}
+      controls={
+        <>
+          <OrderBySelect state={props.state} options={STR_ORDERS} />
+          <CurationPageControls state={props.state} />
+        </>
+      }
     >
       {(playlist: EditablePlaylist) => (
         <>

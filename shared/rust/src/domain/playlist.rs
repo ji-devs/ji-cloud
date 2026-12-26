@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use super::{
     super::api::endpoints::PathPart,
     additional_resource::AdditionalResource,
-    asset::{DraftOrLive, PrivacyLevel, UserOrMe},
+    asset::{DraftOrLive, OrderBy, PrivacyLevel, UserOrMe},
     category::CategoryId,
     jig::JigId,
     meta::{AffiliationId, AgeRangeId, ResourceTypeId},
@@ -372,6 +372,12 @@ pub struct PlaylistBrowseQuery {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
+
+    /// The order of the playlists; without one, the last changed come first
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub order_by: Option<OrderBy>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::playlist::Browse).

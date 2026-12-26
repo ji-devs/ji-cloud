@@ -235,6 +235,7 @@ pub fn all() -> Vec<QueryGolden> {
                 draft_or_live: Some(DraftOrLive::Draft),
                 privacy_level: vec![PrivacyLevel::Private],
                 resource_types: vec![ResourceTypeId(id(0x70))],
+                order_by: Some(OrderBy::CreatedAt),
                 ..Default::default()
             },
         ),

@@ -263,12 +263,13 @@ it("loads only the draft of a JIG that is opened by its address, and says when i
   expect(get('[data-component="CurationDetails"] input', HTMLInputElement).value).toBe("Draft Alpha");
 });
 
-it("lists playlists, for which the server has no order", async () => {
+it("lists playlists, the last published first", async () => {
   server.answers["GET /v1/playlist/browse"] = { playlists: [makePlaylist(11, "Songs")], pages: 1, totalPlaylistCount: 1 };
   mount(() => <PlaylistCurationPage route="Table" />);
   await settle();
   expect(names()).toEqual(["Songs"]);
-  expect(document.querySelector('[data-component="TableOrderBy"]')).toBeNull();
+  expect(document.querySelector('[data-component="TableOrderBy"]')).not.toBeNull();
+  expect(server.sent.map((sent) => decodeURIComponent(sent))).toContain("GET /v1/playlist/browse?page=0&draftOrLive=live&orderBy=publishedAt");
   expect(document.querySelector('[data-component="TablePagination"]')).not.toBeNull();
 });
 
