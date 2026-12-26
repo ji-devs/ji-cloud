@@ -65,6 +65,7 @@ describe("Custom Activities", () => {
     expect(openModuleHasScoring(state)).toBe(false);
     onModuleMessage(state, { SetMaxPoints: 4 });
     onModuleMessage(state, { SetMaxPoints: 5 });
+    onModuleMessage(state, { SetMaxPoints: 1 });
     flush();
     expect([totalMaxPoints(state), openModuleHasScoring(state)]).toEqual([11, true]);
     navigateToIndex(state, 0);
@@ -359,6 +360,21 @@ describe("the assist", () => {
     expect(state.moduleAssistVisible.get()).toBe(false);
     togglePaused(state);
     expect(state.moduleAssistVisible.get()).toBe(true);
+    state.timer.get()?.stop();
+  });
+
+  it("holds a timer that starts while it is open, until it is closed", () => {
+    const state = loadedPlayer(harness, makeJig(["HtmlPackage"]));
+    onModuleMessage(state, START("Player", undefined));
+    setModuleAssist(state, [assist({ text: "Well done!", always_show: true }), "Feedback"]);
+    offerAssist(state);
+    onModuleMessage(state, { ResetTimer: 20 });
+    expect(state.timer.get()?.paused).toBe(true);
+    showAssist(state, false);
+    expect(state.timer.get()?.paused).toBe(false);
+    togglePaused(state);
+    onModuleMessage(state, { ResetTimer: 20 });
+    expect(state.timer.get()?.paused).toBe(true);
     state.timer.get()?.stop();
   });
 

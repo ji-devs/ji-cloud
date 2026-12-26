@@ -21,7 +21,7 @@ const MAX_ASSIST_CHARS = 1000;
 const ANSWER_MS = 3000;
 
 const STR_NO_ANSWER = "The player didn't answer";
-const STR_TIME_UP = "The time is up: the student chooses where to go";
+const STR_TIME_UP = "The time is up, so the student chooses what to do. Send SetNavigationHandler \"Module\" before that to go on yourself";
 
 /** What a message comes to: what is wrong with it, or the data of the answer. */
 type Outcome = { readonly error: string } | { readonly data?: unknown };
@@ -86,18 +86,19 @@ export function createRelay({ playPhase, hasJigPlayer, tell }: RelayOptions): Re
     return error === undefined ? DONE : wrong(error);
   };
 
-  const leave = (run: () => Outcome): Outcome => (isTimeUp(playPhase) ? wrong(STR_TIME_UP) : run());
+  /** Once the time is up the JIG player's dialog is the only way on, so nothing may take it away or cover it. */
+  const unlessTimeUp = (run: () => Outcome): Outcome => (isTimeUp(playPhase) ? wrong(STR_TIME_UP) : run());
 
   const act = (message: JiMessage): Outcome | Promise<Outcome> => {
     if (message === "Next") {
-      return leave(() => {
+      return unlessTimeUp(() => {
         setPlayPhase(playPhase, { Ending: "Next" });
         return DONE;
       });
     }
-    if (message === "Previous") return leave(() => post(message));
+    if (message === "Previous") return unlessTimeUp(() => post(message));
     if (typeof message === "string") return post(message);
-    if ("JumpToIndex" in message) return leave(() => post(message));
+    if ("JumpToIndex" in message) return unlessTimeUp(() => post(message));
     if ("SetMaxPoints" in message) {
       return withinOr(message.SetMaxPoints, Math.max(points, 1), MAX_POINTS, () => {
         maxPoints = message.SetMaxPoints;
@@ -110,18 +111,22 @@ export function createRelay({ playPhase, hasJigPlayer, tell }: RelayOptions): Re
       points += message.AddPoints;
       return post(message);
     }
-    if ("ResetTimer" in message) return withinOr(message.ResetTimer, 1, MAX_SECONDS, () => post(message));
+    if ("ResetTimer" in message) return unlessTimeUp(() => withinOr(message.ResetTimer, 1, MAX_SECONDS, () => post(message)));
     if ("SetNavigationHandler" in message) {
-      handler = message.SetNavigationHandler;
-      return post(message);
+      return unlessTimeUp(() => {
+        handler = message.SetNavigationHandler;
+        return post(message);
+      });
     }
     if ("ModuleAssist" in message) {
       const assist = message.ModuleAssist;
       if (assist === undefined) return post({ ModuleAssist: undefined });
       if (assist.text.trim() === "" || assist.text.length > MAX_ASSIST_CHARS) return wrong(`A text has 1 to ${MAX_ASSIST_CHARS} characters`);
-      // Nobody shows it, so it is over at once.
-      if (!hasJigPlayer) queueMicrotask(() => tellEvent("ModuleAssistDone", assist.type));
-      return post({ ModuleAssist: [{ text: assist.text, audio: undefined, always_show: true }, assist.type] });
+      return unlessTimeUp(() => {
+        // Nobody shows it, so it is over at once.
+        if (!hasJigPlayer) queueMicrotask(() => tellEvent("ModuleAssistDone", assist.type));
+        return post({ ModuleAssist: [{ text: assist.text, audio: undefined, always_show: true }, assist.type] });
+      });
     }
     if ("VideoPlaybackChanged" in message) {
       if (hasJigPlayer) video.setPlaying(message.VideoPlaybackChanged.playing);

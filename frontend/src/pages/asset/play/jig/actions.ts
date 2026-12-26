@@ -387,7 +387,9 @@ function clearTimer(state: JigPlayerState): void {
 
 function setTimer(state: JigPlayerState, seconds: number): void {
   state.timer.get()?.stop();
-  state.timer.set(startTimer(seconds, () => sendToModule(state, "TimerDone")));
+  const timer = startTimer(seconds, () => sendToModule(state, "TimerDone"));
+  timer.paused = state.paused.get();
+  state.timer.set(timer);
 }
 
 /** The pause button. */
@@ -483,10 +485,11 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
   }
 }
 
-/** The open module says how many points it can give. */
+/** The open module says how many points it can give. The most of all its visits counts, as the best visit does. */
 function declarePoints(state: JigPlayerState, points: number): void {
   const module = state.jig.get()?.jigData.modules[state.activeModule.get() ?? -1];
-  if (module !== undefined) state.declaredPoints.update((declared) => new Map(declared).set(module.stable_id, points));
+  if (module === undefined) return;
+  state.declaredPoints.update((declared) => new Map(declared).set(module.stable_id, Math.max(points, declared.get(module.stable_id) ?? 0)));
 }
 
 type StartConfig = Extract<ModuleToJigPlayerMessage, { Start: unknown }>["Start"][0];

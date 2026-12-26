@@ -267,6 +267,17 @@ describe("the assist", () => {
     expect(page.querySelector(component("OverlayTooltipInfo"))).not.toBeNull();
   });
 
+  it("stays closed when a timer starts later", async () => {
+    const page = await open(makeJig(["HtmlPackage"]));
+    await post(START);
+    await post(instructions("Count the apples", true));
+    await click(find(page, `${component("OverlayTooltipInfo")} ${component("ButtonRect")} button`));
+    await post({ ResetTimer: 60 });
+    expect(page.querySelector(component("JigPlayTimerIndicator"))).not.toBeNull();
+    expect(page.querySelector(component("OverlayTooltipInfo"))).toBeNull();
+    expect(find(page, component("JigPlayLanding")).hasAttribute("data-paused")).toBe(false);
+  });
+
   it("repeats its sound, and has no popup when it is only a sound", async () => {
     const audio = { id: "00000000-0000-4000-8000-0000000000c1", lib: "User" };
     const page = await open(makeJig(["Memory"]));

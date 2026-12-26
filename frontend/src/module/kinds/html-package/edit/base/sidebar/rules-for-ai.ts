@@ -24,7 +24,7 @@ Every message with an id is answered with the same id: { type: "jiMessage", id: 
 
 - "Next": the student has finished, and the lesson moves on. Send it once. "Previous": back to the activity before. "JumpToIndex", number: to another activity of the JIG, where the cover is 0.
 - "SetMaxPoints", number from 1 to 100: the most points it can give, once at the start. Use 2 for each question, as other activities do. Then "AddPoints", number: adds to the score. Leave both out if it has no score.
-- "ResetTimer", seconds: shows a timer and starts it. "PauseTimer", "UnpauseTimer". When it's over, the player asks the student what to do next.
+- "ResetTimer", seconds: shows a timer and starts it. "PauseTimer", "UnpauseTimer". When it's over, the player asks the student what to do next, and refuses your messages. To go on by yourself instead, such as with a timer for each question, send "SetNavigationHandler", "Module" before the time is up; on "TimerDone", start a new timer, or wait for "Next" and answer it with "Next".
 - "ModuleAssist", { text: "Well done!", type: "Feedback" }: shows a text in a popup. Type "Instructions" can be opened again with a button. null takes it away.
 - "SetNavigationHandler", "Module": the player's back and next buttons then send you "Previous" and "Next" instead of leaving, so that they can go through your own pages. When there is no page left, send "Next" or "Previous" yourself, or the student is stuck. "Player" gives the buttons back.
 - "VideoPlaybackChanged", { playing: true }: your own music or speech starts, so the JIG's background music stops until you send false.

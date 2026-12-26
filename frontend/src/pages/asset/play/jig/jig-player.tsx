@@ -194,12 +194,11 @@ function followState(state: JigPlayerState): void {
       state.moduleAssistVisible.setNeq(false);
     },
   );
-  const hasTimer = routedMemo(() => state.timer.signal() !== null);
   const started = routedMemo(() => state.started.signal());
   routedEffect(
-    // The assist opens once the module has started, again when its first timer starts, and for every new assist.
-    // Another timer does not open it again.
-    () => ({ assist: state.moduleAssist.signal(), hasTimer: hasTimer(), started: started() }),
+    // The assist opens once the module has started, and for every new assist. A timer that starts later does not open
+    // it again.
+    () => ({ assist: state.moduleAssist.signal(), started: started() }),
     (now) => {
       if (now.started && now.assist !== null) offerAssist(state);
       // It only ever opens here. Closing it here would race with the pause button.

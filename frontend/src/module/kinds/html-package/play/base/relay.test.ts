@@ -48,7 +48,7 @@ it("says what is wrong with a message, and passes nothing on", () => {
     ["AddPoints", "2", "expected u32"],
     ["AddPoints", undefined, "expected u32"],
     ["PauseTimer", 4, "expected unit"],
-    [{ AddPoints: 1, Next: 2 }, undefined, "expected 1"],
+    [{ AddPoints: 1 }, undefined, "expected enum jiMessage"],
     [7, undefined, "expected enum jiMessage"],
     ["ResetTimer", 0, "from 1 to 3600"],
     ["SetMaxPoints", 5000, "from 1 to 100"],
@@ -102,13 +102,14 @@ it("counts points only up to the most it was told", () => {
   expect(posted).toEqual([{ SetMaxPoints: 4 }, { AddPoints: 3 }, { AddPoints: 1 }]);
 });
 
-it("moves on once, and not after the time is up", () => {
-  const { say, playPhase } = open();
+it("moves on once, and leaves the choice to the student after the time is up", () => {
+  const { say, playPhase, relay } = open();
   expect(say("Next")).toEqual(OK);
   expect(playPhase.get()).toEqual({ Ending: "Next" });
   playPhase.set(TIME_UP);
-  for (const [message, data] of [["Next"], ["Previous"], ["JumpToIndex", 1]]) expect(say(message, data)?.["ok"]).toBe(false);
-  expect([playPhase.get(), posted]).toEqual([TIME_UP, []]);
+  const refused = [["Next"], ["Previous"], ["JumpToIndex", 1], ["ResetTimer", 10], ["SetNavigationHandler", "Module"], ["ModuleAssist", { text: "Time's up!", type: "Feedback" }]];
+  for (const [message, data] of refused) expect(say(message as string, data)?.["ok"]).toBe(false);
+  expect([playPhase.get(), posted, relay.navigationHandler()]).toEqual([TIME_UP, [], "Player"]);
 });
 
 it("takes the steps of the buttons when it asks to", () => {

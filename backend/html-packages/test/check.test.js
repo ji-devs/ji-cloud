@@ -75,6 +75,7 @@ test('a package that talks to the player', async () => {
         say('4', 'Dance');
         say('5', 'ModuleAssist', { text: 'Hi', type: 'Feedback' });
         say('6', 'SetNavigationHandler', 'Module');
+        say('7', 'AddPoints', 2);
         parent.postMessage('finished', '*');
         setTimeout(() => console.error(heard.join(' ').slice(0, 290)), 1000);
         setTimeout(() => console.error('later ' + heard.slice(7).join(' ')), 6500);
@@ -85,12 +86,14 @@ test('a package that talks to the player', async () => {
   assert.ok(first.startsWith('{"type":"jiMessage","id":"1","ok":true} {"type":"jiMessage","id":"2","ok":true,"data":[1]} {"type":"jiMessage","id":"3","ok":true,"data":null} {"type":"jiMessage","id":"4","ok":false'), first);
   for (const message of ['Pause', 'Play', 'Next']) assert.ok(later.includes(`"message":"${message}"`), later);
   assert.ok(!later.includes('TimerDone'));
-  assert.deepEqual(report.messages.slice(0, 4), [
+  assert.deepEqual(report.messages.slice(0, 5), [
     'SetKey {"key":"a","value":[1]}',
     'GetKey {"key":"a"}',
     'GetKey {"key":"b"}',
     'Dance',
+    'refused Dance: unknown message Dance',
   ]);
+  assert.ok(report.messages.includes('refused AddPoints: send SetMaxPoints first'));
   assert.ok(report.messages.includes('not a jiMessage: finished'));
 });
 

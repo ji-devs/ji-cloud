@@ -26,6 +26,17 @@ function standIn() {
   const heard = new Set();
   let takesSteps = false;
   let hasTimer = false;
+  let maxPoints;
+  let points = 0;
+  /** What the JIG player would refuse, as far as it tells the reviewers something. */
+  const mistake = (message, data) => {
+    if (!MESSAGES.has(message)) return `unknown message ${short(message)}`;
+    if (message === 'SetMaxPoints' && !(data >= Math.max(points, 1) && data <= 100)) return 'expected 1 to 100';
+    if (message === 'ResetTimer' && !(data >= 1 && data <= 3600)) return 'expected 1 to 3600';
+    if (message !== 'AddPoints') return undefined;
+    if (maxPoints === undefined) return 'send SetMaxPoints first';
+    return points + data <= maxPoints ? undefined : `more than the ${maxPoints} points of SetMaxPoints`;
+  };
   const tell = (message) =>
     document.querySelector('iframe').contentWindow.postMessage({ type: 'jiMessage', ...message }, '*');
 
@@ -37,11 +48,15 @@ function standIn() {
     }
     const { id, message, data } = sent;
     if (heard.size < MAX_HEARD) heard.add(data === undefined ? short(message) : `${short(message)} ${short(data)}`);
-    const known = MESSAGES.has(message);
+    const error = mistake(message, data);
+    if (error !== undefined && heard.size < MAX_HEARD) heard.add(`refused ${short(message)}: ${error}`);
     if (id !== undefined) {
       const answer = message === 'GetKey' ? { data: kept.get(data?.key) ?? null } : {};
-      tell(known ? { id, ok: true, ...answer } : { id, ok: false, error: `unknown message ${short(message)}` });
+      tell(error === undefined ? { id, ok: true, ...answer } : { id, ok: false, error });
     }
+    if (error !== undefined) return;
+    if (message === 'SetMaxPoints') maxPoints = data;
+    if (message === 'AddPoints') points += data;
     if (message === 'SetKey') kept.set(data?.key, data?.value);
     if (message === 'SetNavigationHandler') takesSteps = data === 'Module';
     if (message === 'ResetTimer') hasTimer = true;

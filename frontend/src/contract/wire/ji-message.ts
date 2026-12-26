@@ -98,8 +98,10 @@ export function readJiMessage(value: unknown): JiRequest | undefined {
   const id: unknown = Reflect.get(value, "id");
   const name: unknown = Reflect.get(value, "message");
   const data: unknown = Reflect.get(value, "data");
+  // Only a name is a message: the whole variant in its place would work too, and then have to work forever.
+  const message = typeof name !== "string" ? undefined : data === undefined ? name : { [name]: data };
   return {
     id: typeof id === "string" || typeof id === "number" ? id : undefined,
-    message: tryDecode(jiMessage, typeof name === "string" && data !== undefined ? { [name]: data } : name, "0.6.5"),
+    message: tryDecode(jiMessage, message, "0.6.5"),
   };
 }

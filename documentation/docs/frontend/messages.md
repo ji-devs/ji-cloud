@@ -43,7 +43,7 @@ A message with an `id` always gets an answer with the same `id`:
 { type: "jiMessage", id: "3", ok: false, error: "what is wrong" }
 ```
 
-An activity that gets `ok: false` should go on without what it asked for. A player from before a message existed answers so too.
+An activity that gets `ok: false` should go on without what it asked for. A module player from before a message existed answers so too.
 
 ### From the activity
 
@@ -63,7 +63,9 @@ An activity that gets `ok: false` should go on without what it asked for. A play
 | `SetKey` | `{ key, value }` | [Keeps a value](#shared-memory). `null` removes it |
 | `GetKey` | `{ key }` | Answers with the value, or `null` |
 
-After the time is up, the JIG player asks the student what to do, so `Next`, `Previous` and `JumpToIndex` are refused. An activity with `"Module"` isn't: it hears `TimerDone`, and then `Next` when the student goes on.
+`ok` means that the message was right and was passed on. It doesn't promise that something happened: a jump to a place that the JIG doesn't have goes nowhere.
+
+**When the time is up,** the JIG player asks the student what to do, so messages that would move on, show a popup, start a timer or take over the buttons are refused. An activity that wants to go on itself, such as a quiz with a timer for each question, sends `SetNavigationHandler` `"Module"` *before* that. On `TimerDone` it then starts a new timer, which takes the player's question away, or waits for `Next`, when the student chose to go on, and answers with `Next`. A JIG without points offers only to play the activity again.
 
 **Points.** Other activities give 2 for each question, so do the same: then every question of a JIG counts the same. The percentage at the end counts a Custom Activity once the student has opened it. A teacher's results of a JIG with a code don't show Custom Activities yet.
 
