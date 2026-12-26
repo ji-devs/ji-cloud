@@ -469,7 +469,10 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
   } else if ("JumpToId" in message) {
     navigateToModule(state, message.JumpToId);
   } else if ("ModuleAssist" in message) {
+    const wasOpen = state.moduleAssistVisible.get();
     setModuleAssist(state, message.ModuleAssist);
+    // The popup paused the JIG, and a popup that is taken away can't be closed. A new one keeps the pause until it is.
+    if (wasOpen && message.ModuleAssist === undefined && !state.isStopped) setPaused(state, false);
   } else if ("SetMaxPoints" in message) {
     declarePoints(state, message.SetMaxPoints);
   } else if ("SetNavigationHandler" in message) {

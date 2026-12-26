@@ -378,6 +378,23 @@ describe("the assist", () => {
     state.timer.get()?.stop();
   });
 
+  it("lets the JIG go on when the module takes it away, unless the player is paused", () => {
+    const state = loadedPlayer(harness, makeJig(["HtmlPackage"]));
+    onModuleMessage(state, START("Player", 5));
+    const feedback = (): void => {
+      onModuleMessage(state, { ModuleAssist: [assist({ text: "Well done!", always_show: true }), "Feedback"] });
+      offerAssist(state);
+    };
+    feedback();
+    expect([state.paused.get(), state.timer.get()?.paused]).toEqual([true, true]);
+    onModuleMessage(state, { ModuleAssist: undefined });
+    expect([state.moduleAssistVisible.get(), state.paused.get(), state.timer.get()?.paused]).toEqual([false, false, false]);
+    togglePaused(state);
+    onModuleMessage(state, { ModuleAssist: undefined });
+    expect(state.paused.get()).toBe(true);
+    state.timer.get()?.stop();
+  });
+
   it("shown with its button while it waited, it closes once", () => {
     const state = loadedPlayer(harness, makeJig(["Memory"]));
     const sent = withFrame(state);
