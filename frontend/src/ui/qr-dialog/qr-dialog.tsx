@@ -25,7 +25,7 @@ export interface QrDialogProps {
 
 /** QrDialog::new_jig_code. */
 // Characters that a file name cannot have are left out.
-export function qrFileName(code: string, jigName: string, codeName: string | null, ending: "svg" | "csv" = "svg"): string {
+export function qrFileName(code: string, jigName: string, codeName: string | null, ending: "svg" | "xlsx" = "svg"): string {
   const names = codeName === null ? [code, jigName] : [codeName, code, jigName];
   return `${names.map((name) => name.replace(/[\\/:*?"<>|\p{Cc}]/gu, "").replaceAll(" ", "-")).join("_")}.${ending}`;
 }

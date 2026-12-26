@@ -27,7 +27,7 @@ const STR_COPY_CODE = "Copy code";
 const STR_COPY_LINK = "Copy link";
 const STR_PREVIEW = "Preview JIG";
 const STR_SHOW_QR_CODE = "Show QR code";
-const STR_EXPORT = "Export CSV";
+const STR_EXPORT = "Export to Excel";
 const STR_COPIED_CODE = "Code copied";
 const STR_COPIED_LINK = "Link copied";
 

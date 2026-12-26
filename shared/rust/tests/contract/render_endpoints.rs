@@ -13,7 +13,7 @@ struct FlagView {
     raw_body: Option<&'static str>,
     req_in_query: Option<&'static str>,
     empty_success_body: Option<(u16, &'static str)>,
-    text_csv: Option<&'static str>,
+    excel_file: Option<&'static str>,
     success_body_differs: Option<(u16, &'static str, &'static str)>,
 }
 
@@ -22,7 +22,7 @@ fn flags(e: &Entry) -> FlagView {
         raw_body: None,
         req_in_query: None,
         empty_success_body: None,
-        text_csv: None,
+        excel_file: None,
         success_body_differs: None,
     };
     for f in &e.flags {
@@ -30,7 +30,7 @@ fn flags(e: &Entry) -> FlagView {
             Flag::RawBody(s) => v.raw_body = Some(s),
             Flag::ReqInQuery(s) => v.req_in_query = Some(s),
             Flag::EmptySuccessBody(code, s) => v.empty_success_body = Some((code, s)),
-            Flag::TextCsv(s) => v.text_csv = Some(s),
+            Flag::ExcelFile(s) => v.excel_file = Some(s),
             Flag::SuccessBodyDiffers(code, body, s) => {
                 v.success_body_differs = Some((code, body, s))
             }
@@ -59,17 +59,13 @@ fn flags_literal(e: &Entry) -> String {
             )
         },
     );
-    let csv = f.text_csv.map_or_else(
-        || "null".to_owned(),
-        |s| format!("{{ delimiter: \"\\t\", source: {} }}", q(s)),
-    );
     format!(
-        "{{ rawBody: {}, reqInQuery: {}, emptySuccessBody: {}, successBodyDiffers: {}, textCsv: {} }}",
+        "{{ rawBody: {}, reqInQuery: {}, emptySuccessBody: {}, successBodyDiffers: {}, excelFile: {} }}",
         source(f.raw_body),
         source(f.req_in_query),
         empty,
         differs,
-        csv,
+        source(f.excel_file),
     )
 }
 
@@ -136,7 +132,7 @@ export type EndpointShape = {
     reqInQuery: FlagSource | null;
     emptySuccessBody: (FlagSource & { status: number }) | null;
     successBodyDiffers: (FlagSource & { status: number; bodyType: string }) | null;
-    textCsv: (FlagSource & { delimiter: \"\\t\" }) | null;
+    excelFile: FlagSource | null;
   };
 };
 

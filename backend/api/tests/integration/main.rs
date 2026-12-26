@@ -2,6 +2,7 @@ use crate::helpers::setup_service;
 use macros::test_service;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
+mod admin_export;
 mod ai_creator;
 mod animation;
 mod audio;
