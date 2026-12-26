@@ -77,10 +77,10 @@ test("the weight menu, and a saved weight it does not have", () => {
   const { changes, edit } = open();
   edit({ weight: 900 });
   const shown = (): string | undefined => get('[data-testid="text.weight"]', HTMLElement).dataset["value"];
-  expect(options("text.weight").map((option) => option.textContent.trim())).toEqual(["Light", "Regular", "Bold", "Bolder"]);
+  expect(options("text.weight").map((option) => option.textContent.trim())).toEqual(["Regular", "Bold"]);
   expect(shown()).toBe("Bolder");
   click(get('[data-component="BaseOption"]', HTMLElement, options("text.weight")[0]));
-  expect(changes).toEqual([{ key: "weight", value: 200 }]);
+  expect(changes).toEqual([{ key: "weight", value: 400 }]);
   edit({ weight: 300 });
   expect(shown()).toBe("Custom");
 });
