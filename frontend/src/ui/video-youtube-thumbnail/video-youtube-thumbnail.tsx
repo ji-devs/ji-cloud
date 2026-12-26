@@ -21,7 +21,8 @@ export function VideoYoutubeThumbnail(props: VideoYoutubeThumbnailProps): JSX.El
   const host = hostAttrs("VideoYoutubeThumbnail", styles["host"], withRadius);
   return (
     <span {...host}>
-      <img class={styles["img"]} src={`https://i.ytimg.com/vi_webp/${props.videoId}/mqdefault.webp`} />
+      {/* YouTube makes a jpg for every video, a webp only for some. */}
+      <img class={styles["img"]} src={`https://i.ytimg.com/vi/${props.videoId}/mqdefault.jpg`} />
     </span>
   );
 }

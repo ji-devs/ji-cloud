@@ -19,7 +19,7 @@ export function JigPlayMoveButton(props: JigPlayMoveButtonProps): JSX.Element {
   const kind = (): "back" | "forward" => props.kind ?? "back";
   return (
     <span {...root} data-kind={kind()}>
-      <button class={[actionStyles["action"], kind() === "back" ? actionStyles["small"] : actionStyles["large"]]} data-testid={props.testId}>
+      <button class={[actionStyles["action"], kind() === "back" ? actionStyles["small"] : [actionStyles["large"], actionStyles["forward"]]]} data-testid={props.testId}>
         <ImgUi path="entry/jig/play/arrow-right.svg" host={{ class: [actionStyles["image"], styles["image"]] }} />
       </button>
     </span>

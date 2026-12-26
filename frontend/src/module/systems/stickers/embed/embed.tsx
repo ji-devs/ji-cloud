@@ -9,7 +9,7 @@ import { onCapture } from "../../../../lib/listen";
 import { emitted, routedMemo } from "../../../../lib/routed";
 import { VideoYoutubePlayer, type VideoYoutubePlayerHandle } from "../../../../ui/video-youtube-player/video-youtube-player";
 import { VideoYoutubeThumbnail } from "../../../../ui/video-youtube-thumbnail/video-youtube-thumbnail";
-import { transformBoxStyle } from "../../transform/state";
+import { transformBoxStyle, type ResizeLevel } from "../../transform/state";
 import { Transform } from "../../transform/transform";
 import { selectIndex } from "../actions";
 import { selectedEmission, type Stickers } from "../state";
@@ -47,6 +47,9 @@ function renderedHost(embed: EmbedSticker): Rendered {
 export function StickerEmbed<T>(props: StickerEmbedProps<T>): JSX.Element {
   const { stickers, index, embed, embedTags, onEnded } = props;
   const selected = routedMemo(() => selectedEmission(stickers, index));
+  // Only a video has a shape of its own; a document or a form can fill any.
+  const isVideo = routedMemo(() => ["Youtube", "Vimeo"].includes(embed.host.signal().kind));
+  const resizeLevel = (): ResizeLevel => (emitted(isVideo) === true ? "keep-aspect-ratio" : "full");
   const select = (): void => {
     const at = index();
     if (at !== null) selectIndex(stickers, at);
@@ -75,7 +78,12 @@ export function StickerEmbed<T>(props: StickerEmbedProps<T>): JSX.Element {
           {/* Over a frame too, which would keep the click for itself. */}
           <div data-testid="board.embedSelect" style={{ ...transformBoxStyle(embed.transform), cursor: "pointer" }} ref={onCapture("click", select)} />
           <Show when={emitted(selected)} keyed>
-            {(_emission) => <Transform state={embed.transform} resizeLevel="keep-aspect-ratio" menu={() => <EmbedMenu stickers={stickers} index={index} embed={embed} />} />}
+            {(_emission) => (
+              // Another host can be chosen while the sticker is selected.
+              <Show when={resizeLevel()} keyed>
+                {(level) => <Transform state={embed.transform} resizeLevel={level} menu={() => <EmbedMenu stickers={stickers} index={index} embed={embed} />} />}
+              </Show>
+            )}
           </Show>
           <div style={overStillView()}>
             {embedTags.playButton && embed.host.signal().kind === "Youtube" ? <VideoYoutubePlayButton host={{ "data-testid": "board.embedPlay", ref: onCapture("click", play) }} /> : <span />}

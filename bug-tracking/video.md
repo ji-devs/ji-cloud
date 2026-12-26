@@ -4,8 +4,8 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3877](https://github.com/ji-devs/ji-cloud/issues/3877)** Video and Embed it: accept YouTube Shorts links. **Value: 3**
-- [ ] **[#3776](https://github.com/ji-devs/ji-cloud/issues/3776)** Video module - thumbnail sometimes shows as grey 'missing thumbnail' icon. **Value: 2**
+- [x] **[#3877](https://github.com/ji-devs/ji-cloud/issues/3877)** Video and Embed it: accept YouTube Shorts links. **Value: 3**
+- [x] **[#3776](https://github.com/ji-devs/ji-cloud/issues/3776)** Video module - thumbnail sometimes shows as grey 'missing thumbnail' icon. **Value: 2**
 
 ## Other known bugs
 

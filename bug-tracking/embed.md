@@ -8,8 +8,8 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3867](https://github.com/ji-devs/ji-cloud/issues/3867)** Embed it: resize embeds that are not videos, and support Sutori and Thinglink scene links. **Value: 3**<br>Related: PB-Q-embed-15
-- [ ] **[#3729](https://github.com/ji-devs/ji-cloud/issues/3729)** Embed it: finish the wording and place of the settings. **Value: 2**
+- [x] **[#3867](https://github.com/ji-devs/ji-cloud/issues/3867)** Embed it: resize embeds that are not videos, and support Sutori and Thinglink scene links. **Value: 3**<br>Related: PB-Q-embed-15
+- [ ] **[#3729](https://github.com/ji-devs/ji-cloud/issues/3729)** Embed it: finish the wording and place of the settings. **Value: 2** **Note:** The wording is done (heading, and "end of content"). Left: the captions option on the content tab, which needs the design.
 
 ## Other known bugs
 

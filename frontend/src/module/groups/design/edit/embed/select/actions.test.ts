@@ -18,6 +18,7 @@ const LINKS: Readonly<Record<EmbedHostType, readonly [string, string, (url: stri
   GoogleSlide: [DOC, OTHER_DOC, (url) => ({ GoogleSlide: { url } })],
   Quizlet: ["603057919", "https://quizlet.com/603057918", (url) => ({ Quizlet: { url } })],
   Thinglink: ["1460006433054523395", "1460006433054523396", (url) => ({ Thinglink: { url } })],
+  Sutori: ["https://www.sutori.com/en/story/water--Fio6iy8J3qStAa3s6pRjWV7R", "https://www.sutori.com/en/story/land--Fio6iy8J3qStAa3s6pRjWV7R", (url) => ({ Sutori: { url } })],
 };
 
 function pick(...hosts: readonly EmbedHost[]) {
@@ -75,8 +76,8 @@ it("a wrong link changes and saves nothing", () => {
   expect(createEmbedSelect(EMBED_SELECT_ALL, stickers, embed).host.get()?.embed.url.get()).toBe(VIDEO_ID);
 });
 
-it("a saved Edpuzzle, Puzzel or Sutori embed shows the list, and another host replaces it", () => {
-  for (const host of [{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }, { Sutori: { url: "x" } }] satisfies EmbedHost[]) {
+it("a saved Edpuzzle or Puzzel embed shows the list, and another host replaces it", () => {
+  for (const host of [{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }] satisfies EmbedHost[]) {
     const { state, saves, paste } = pick(host);
     expect(state.host.get()).toBeNull();
     chooseHost(state, "Youtube");

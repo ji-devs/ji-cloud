@@ -15,7 +15,17 @@
   /* Safari has another default padding; without this the button breaks there below 1024px. */
   padding: 6px;
 }
+/* As high as the bottom bar of a phone, which has no room for the large one. */
+.action.forward {
+  height: 38px;
+  width: 38px;
+  padding: 8px;
+  background-color: var(--main-blue);
+}
 @media (min-width: 1024px) {
+  .action.forward {
+    background-color: var(--dark-blue-8);
+  }
   .action.large {
     height: 62px;
     width: 62px;

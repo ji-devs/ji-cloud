@@ -1,11 +1,11 @@
-// Sutori stories (components/src/stickers/embed/types/sutori.rs). Cases: types.test.ts.
-// Not offered in the picker, so no new link comes here. This is the parser of Google spreadsheets, message included: it
-// does not know the links of Sutori itself.
-import { shareLinkParser, WORD } from "./url";
+// Sutori stories: a link to one, or its embed code, which can start with a script. Cases: links.test.ts.
+import { urlParser } from "./url";
 
-export const SUTORI_URL = shareLinkParser({
-  shareUrlBase: "https://docs.google.com/spreadsheets/d/e/",
-  idLength: 86,
-  id: new RegExp(`^2PACX-[${WORD}|\\-]{80}$`, "u"),
-  invalid: "Not a valid Google Sheet url",
-});
+const STORY_URL = /https:\/\/www\.sutori\.com\/(?:[a-z]{2}\/)?story\/([\w%-]+--[A-Za-z0-9]{20,})/;
+const STORY_ID = /^[\w%-]+--[A-Za-z0-9]{20,}$/;
+
+export const SUTORI_URL = urlParser(
+  (url) => (STORY_ID.test(url) ? url : STORY_URL.exec(url)?.[1]),
+  () => true,
+  "Not a valid Sutori url",
+);

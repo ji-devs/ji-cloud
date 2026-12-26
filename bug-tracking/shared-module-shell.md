@@ -9,10 +9,10 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#2912](https://github.com/ji-devs/ji-cloud/issues/2912)** iPad - Creator: panels too large, Preview and undo/redo cover the heading. **Value: 3** *(needs an iPad or iPhone to check)*
-- [ ] **[#3408](https://github.com/ji-devs/ji-cloud/issues/3408)** iPad: buttons and popups too big or cut off when creating. **Value: 3** *(needs an iPad or iPhone to check)*
+- [ ] **[#2912](https://github.com/ji-devs/ji-cloud/issues/2912)** iPad - Creator: panels too large, Preview and undo/redo cover the heading. **Value: 3** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on the device.
+- [ ] **[#3408](https://github.com/ji-devs/ji-cloud/issues/3408)** iPad: buttons and popups too big or cut off when creating. **Value: 3** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on the device.
 - [ ] **[#1797](https://github.com/ji-devs/ji-cloud/issues/1797)** Activity editor: align title, subtitle and Continue button with the canvas, and other layout fixes. **Value: 2**
-- [ ] **[#3739](https://github.com/ji-devs/ji-cloud/issues/3739)** iPad: undo/redo buttons overlap the activity name in the editor. **Value: 2** *(needs an iPad or iPhone to check)*
+- [ ] **[#3739](https://github.com/ji-devs/ji-cloud/issues/3739)** iPad: undo/redo buttons overlap the activity name in the editor. **Value: 2** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on the device.
 - [x] **[#3840](https://github.com/ji-devs/ji-cloud/issues/3840)** Themes - While playing, prevent theme background from showing when there is an uploaded background. **Value: 2**
 - [ ] **[#1539](https://github.com/ji-devs/ji-cloud/issues/1539)** Player: let each activity show its own ending screen. **Value: 1**
 - [ ] **[#3101](https://github.com/ji-devs/ji-cloud/issues/3101)** Code clean-up: rename the "Instructions" component, which is also used for feedback. **Value: 1**

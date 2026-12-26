@@ -28,5 +28,5 @@ export async function startPlayer<RawData, Mode, Step, Base extends PlayBase>(ki
     ),
     unwrapSome(document.getElementById("root")),
   );
-  blockContextMenuGlobally();
+  blockContextMenuGlobally({ selectText: false });
 }

@@ -14,7 +14,7 @@
 ## Other GitHub issues: bugs and tasks
 
 - [x] **[#2146](https://github.com/ji-devs/ji-cloud/issues/2146)** Image panel: loading spinner is out of view when the list of images is long. **Value: 3**
-- [ ] **[#2585](https://github.com/ji-devs/ji-cloud/issues/2585)** Editor: areas can't be drawn with touch (Listen & Learn, Drag & Drop, Answer This). **Value: 3** *(needs a tablet to check)*
+- [ ] **[#2585](https://github.com/ji-devs/ji-cloud/issues/2585)** Editor: areas can't be drawn with touch (Listen & Learn, Drag & Drop, Answer This). **Value: 3** *(needs a tablet to check)* **Note:** Drawing by touch works in Chrome with a touch screen in December 2026; needs a check on the device.
 - [x] **[#2776](https://github.com/ji-devs/ji-cloud/issues/2776)** Image upload: no message when the file is not an image (for example a PDF). **Value: 3**
 - [x] **[#2810](https://github.com/ji-devs/ji-cloud/issues/2810)** IMAGE SEARCH: Web search affects the Jigzi search for images. **Value: 3**<br>Related: PB-T070-image-search-select-drops-search
 - [ ] **[#2831](https://github.com/ji-devs/ji-cloud/issues/2831)** Relative position of text boxes varies according to device size - should be fixed position. **Value: 3** *(not confirmed on the current site, so try it first)*
