@@ -17,6 +17,9 @@
   font-weight: 600;
   text-decoration: underline;
 }
+.comma {
+  color: #fd7076;
+}
 .rated {
   margin: 0 auto;
   width: 100%;

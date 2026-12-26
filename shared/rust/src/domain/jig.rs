@@ -708,8 +708,10 @@ pub struct JigBrowseQuery {
 
     /// Optionally filter jig by their privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally filter jig by blocked status
@@ -846,8 +848,10 @@ pub struct JigSearchQuery {
 
     /// Optionally search for jigs by privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally search for blocked or non-blocked jigs
@@ -995,12 +999,12 @@ make_path_parts!(JigCoverPath => "/v1/jig/{}/cover" => JigId);
 
 make_path_parts!(JigCountPath => "/v1/jig/count");
 
-/// Response for total count of public and published jig.
+/// Response for how many public, published assets there are.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCountResponse {
-    /// Total number of public and published jigs.
+    /// JIGs, playlists and resources together, without blocked ones.
     pub total_count: u64,
 }
 

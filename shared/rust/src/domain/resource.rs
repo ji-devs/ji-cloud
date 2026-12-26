@@ -269,8 +269,10 @@ pub struct ResourceBrowseQuery {
 
     /// Optionally filter Resource by their privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally filter Resource by blocked status
@@ -413,8 +415,10 @@ pub struct ResourceSearchQuery {
 
     /// Optionally search for Resources by privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally search for blocked or non-blocked Resources

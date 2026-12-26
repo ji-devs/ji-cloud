@@ -1,18 +1,8 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "authorId": "me",
-    "blocked": false,
-    "draftOrLive": "draft",
-    "isPublished": true,
-    "orderBy": "playCount",
-    "page": 1,
-    "pageLimit": 20,
-    "resourceTypes": "00000000-0000-4000-8000-000000000070"
-  },
+  "backend": "decodes",
   "endpoint": "course.Browse",
-  "query": "isPublished=true&authorId=me&page=1&draftOrLive=draft&privacyLevel[0]=public&privacyLevel[1]=unlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=playCount",
+  "query": "isPublished=true&authorId=me&page=1&draftOrLive=draft&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=playCount",
   "type": "CourseBrowseQuery",
   "value": {
     "authorId": "me",
@@ -22,10 +12,7 @@
     "orderBy": "playCount",
     "page": 1,
     "pageLimit": 20,
-    "privacyLevel": [
-      "public",
-      "unlisted"
-    ],
+    "privacyLevel": "public,unlisted",
     "resourceTypes": "00000000-0000-4000-8000-000000000070"
   }
 }

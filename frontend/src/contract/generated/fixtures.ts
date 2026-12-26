@@ -4410,9 +4410,7 @@ export const omitCourseCourseBrowseQueryPresent = {
   "orderBy": "playCount",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "resourceTypes": "00000000-0000-4000-8000-000000000001"
 } satisfies CourseBrowseQuery;
 
@@ -4443,9 +4441,7 @@ export const omitCourseCourseSearchQueryPresent = {
   "otherKeywords": "text",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "q": "text",
   "resourceTypes": "00000000-0000-4000-8000-000000000001",
   "translatedKeywords": "text"
@@ -5007,9 +5003,7 @@ export const omitJigJigBrowseQueryPresent = {
   "orderBy": "createdAt",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "resourceTypes": "00000000-0000-4000-8000-000000000001"
 } satisfies JigBrowseQuery;
 
@@ -5268,9 +5262,7 @@ export const omitJigJigSearchQueryPresent = {
   "otherKeywords": "text",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "q": "text",
   "resourceTypes": "00000000-0000-4000-8000-000000000001",
   "translatedKeywords": "text"
@@ -5373,9 +5365,7 @@ export const omitPlaylistPlaylistBrowseQueryPresent = {
   "isPublished": true,
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "resourceTypes": "00000000-0000-4000-8000-000000000001"
 } satisfies PlaylistBrowseQuery;
 
@@ -5415,9 +5405,7 @@ export const omitPlaylistPlaylistSearchQueryPresent = {
   "otherKeywords": "text",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "q": "text",
   "resourceTypes": "00000000-0000-4000-8000-000000000001",
   "translatedKeywords": "text"
@@ -5619,9 +5607,7 @@ export const omitResourceResourceBrowseQueryPresent = {
   "orderBy": "createdAt",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "resourceTypes": "00000000-0000-4000-8000-000000000001"
 } satisfies ResourceBrowseQuery;
 
@@ -5661,9 +5647,7 @@ export const omitResourceResourceSearchQueryPresent = {
   "otherKeywords": "text",
   "page": 2,
   "pageLimit": 2,
-  "privacyLevel": [
-    "public"
-  ],
+  "privacyLevel": "public",
   "q": "text",
   "resourceTypes": "00000000-0000-4000-8000-000000000001",
   "translatedKeywords": "text"
@@ -5968,9 +5952,7 @@ export const omitUserPatchProfileRequestPresent = {
 export const omitUserUserBrowseQueryAbsent = {} satisfies UserUserBrowseQuery;
 
 export const omitUserUserBrowseQueryPresent = {
-  "badge": [
-    "masterTeacher"
-  ],
+  "badge": "masterTeacher",
   "blocked": true,
   "flagged": true,
   "page": 2,

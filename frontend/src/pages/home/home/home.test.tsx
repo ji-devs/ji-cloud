@@ -71,7 +71,7 @@ it("signed out it has the search, the number of JIGs and a page of the marketing
   mount(() => <Home />);
   await settle();
   expect(get("h1", HTMLElement).textContent).toBe("Joyful Jewish Learning");
-  expect(get("h4", HTMLElement).textContent.replace(/\s+/g, " ")).toBe(`Make learning awesome with ${new Intl.NumberFormat().format(1234)} JIGs`);
+  expect(get("h4", HTMLElement).textContent.replace(/\s+/g, " ")).toBe(`${new Intl.NumberFormat().format(1234)} ways to make learning awesome!`);
   expect(frames()).toEqual(["/jigzi-home"]);
   expect(hasComponent("AiCreatorHomeButton")).toBe(true);
   expect(sections()).toEqual([]);

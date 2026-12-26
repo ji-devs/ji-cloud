@@ -503,7 +503,7 @@ async fn admin_transfer_jigs(
 }
 
 async fn count(db: Data<PgPool>) -> Result<Json<<jig::Count as ApiEndpoint>::Res>, error::Server> {
-    let total_count: u64 = db::jig::count(&*db, PrivacyLevel::Public).await?;
+    let total_count: u64 = db::jig::count_public_assets(&*db).await?;
 
     Ok(Json(JigCountResponse { total_count }))
 }
@@ -735,7 +735,7 @@ async fn auth_claims(
             return Ok((author_id, Some(user_id), privacy, blocked));
         } else {
             if is_admin {
-                return Ok((None, Some(user_id), privacy_level, None));
+                return Ok((None, Some(user_id), privacy_level, blocked));
             } else {
                 return Ok((None, Some(user_id), vec![PrivacyLevel::Public], Some(false)));
             }

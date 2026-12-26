@@ -7,6 +7,7 @@ import { Show } from "solid-js";
 import type { Asset, AssetId, SearchQueryParams } from "../../../contract/index";
 import { defaultJigPlayerOptions, defaultPlayerOptionsFromId, type AssetPlayerOptions } from "../../../lib/asset";
 import { getUserId, isUserSet } from "../../../lib/auth";
+import { showChatWhile } from "../../../lib/chat";
 import type { Mutable } from "../../../lib/mutable";
 import { emitted, routedMemo, routedOnCleanup } from "../../../lib/routed";
 import { aiCreatorAvailable, openAiCreator } from "../../../ui/ai-creator/ai-creator";
@@ -44,6 +45,8 @@ export function Home(props: HomeProps): JSX.Element {
     const id = state.playAsset.signal();
     return id === null ? undefined : { id };
   });
+  // It would lie over the results and the player's buttons.
+  showChatWhile(() => state.mode.signal() === null && state.playAsset.signal() === null);
   // Only the start page has a place for it.
   const aiCreator = props.search === undefined ? aiCreatorAvailable() : undefined;
   return (

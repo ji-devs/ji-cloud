@@ -190,5 +190,5 @@ function requestJigs(client: Client, source: Source, q: string, page: number) {
     if (q === "") return client.withAuth("jig.Browse", {}, { isPublished: true, authorId: "me", draftOrLive: "live", page });
     return client.withAuth("jig.Search", {}, { q, page, isPublished: true, authorId: "me" });
   }
-  return client.withAuth("jig.Search", {}, { ...(q === "" ? {} : { q }), page, isPublished: true, privacyLevel: ["public"], blocked: false });
+  return client.withAuth("jig.Search", {}, { ...(q === "" ? {} : { q }), page, isPublished: true, privacyLevel: "public", blocked: false });
 }
