@@ -9,6 +9,6 @@ import { redirectToNoAuth } from "./return-page";
 export async function sideEffectStatusCode(status: number, leave: (status: number) => void = redirectToNoAuth): Promise<void> {
   if (status !== 401 && status !== 403) return;
   leave(status);
-  // Legacy behavior: the awaiting caller is parked for good (frontend/apps/crates/utils/src/fetch.rs:497-506, PB-Q-_shared-chrome-12).
+  // The page is on its way out: the caller never goes on.
   await new Promise<never>(() => undefined);
 }

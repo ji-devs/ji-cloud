@@ -311,7 +311,7 @@ describe("navigateToLogin (window.rs) and logout (page_header/actions.rs)", () =
     expect(alerts).toEqual(["Error logging out!"]);
   });
 
-  it("a 401/403 on logout never resumes: the client parks the task, so the token stays (PB-Q-_shared-chrome-12)", async () => {
+  it("a 401/403 on logout never resumes: the client parks the task, so the token stays", async () => {
     localStorage.setItem("X-CSRF", "t");
     const made = makeEnv();
     const parked: AuthEnv["client"] = { ...made.env.client, withAuth: () => new Promise<never>(() => undefined) };

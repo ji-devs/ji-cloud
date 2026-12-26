@@ -257,7 +257,7 @@ describe("responses (res_to_json, error_response_to_err)", () => {
 
 describe("status side effects and failures", () => {
   for (const status of [401, 403]) {
-    it(`${status}: redirects to /user/no-auth and the caller never resumes (PB-Q-_shared-chrome-12)`, async () => {
+    it(`${status}: redirects to /user/no-auth and the caller never resumes`, async () => {
       const { client, redirect } = setup(() => json(status, {}));
       expect(await settledWithin(client.withAuth("jig.Publish", { jig_id: JIG }))).toBe(never);
       expect(redirect).toHaveBeenCalledTimes(1);
