@@ -12,7 +12,7 @@ import { API_URL } from "./config";
 import { ToolError } from "./errors";
 
 /** Making a picture takes the longest. Apps wait about four minutes for a tool. */
-const TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 220_000;
 
 const STR_UNREACHABLE = "Jigzi can't be reached right now. Try again in a minute.";
 const STR_NOT_FOUND = "There is no such JIG, activity or Custom Activity in this person's account.";

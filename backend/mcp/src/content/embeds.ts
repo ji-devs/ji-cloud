@@ -65,9 +65,10 @@ function hostOf(url: string, hosts: typeof VIDEO_HOSTS, refusal: string): EmbedH
 const embedIn = (stickers: readonly GroupsDesignSticker[]): Embed | undefined => stickers.flatMap((sticker) => ("Embed" in sticker ? [sticker.Embed] : []))[0];
 const isEmbed = (sticker: GroupsDesignSticker): boolean => "Embed" in sticker;
 
-/** The part that is the same for a video and a page. The embed is under the texts and pictures. */
+/** The part that is the same for a video and a page. A new embed is under the texts and pictures. */
 async function writeEmbed(base: DesignBaseContent, input: EmbedInput, isNew: boolean, hosts: typeof VIDEO_HOSTS, refusal: string): Promise<Embed | undefined> {
   const saved = isNew ? undefined : embedIn(base.stickers);
+  const savedPlace = base.stickers.findIndex(isEmbed);
   await writeDesign(base, input, isNew);
   const host = input.url === undefined ? saved?.host : hostOf(input.url, hosts, refusal);
   if (host === undefined) {
@@ -77,7 +78,8 @@ async function writeEmbed(base: DesignBaseContent, input: EmbedInput, isNew: boo
   const isPlaced = saved !== undefined && input.width === undefined;
   const place = writePlace(saved?.transform ?? identityTransform(), input);
   const embed: Embed = { host, transform: isPlaced ? place : withScale(place, (input.width ?? DEFAULT_WIDTH) / YOUTUBE_EMBED_WIDTH) };
-  const at = base.stickers.findIndex(isEmbed);
+  // In front of the elements that it was in front of
+  const at = input.elements === undefined ? savedPlace : input.elements.findLastIndex(({ from }) => from !== undefined && from < savedPlace) + 1;
   const others = base.stickers.filter((sticker) => !isEmbed(sticker));
   base.stickers = others.toSpliced(Math.max(at, 0), 0, { Embed: embed });
   return embed;

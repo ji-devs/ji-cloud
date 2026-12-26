@@ -78,19 +78,35 @@ const DEFAULT_AREA = { width: 260, height: 260 } as const;
 
 /** An area to tap or to drop something on. `saved` is the one it changes. */
 export function writeArea(input: AreaInput, kind: TraceKind, saved?: Trace): Trace {
-  const old = saved === undefined ? undefined : boxOf(saved.shape);
-  const place = saved?.transform ?? identityTransform();
+  const old = saved === undefined ? undefined : areaBox(saved);
+  const middleX = input.x === undefined ? (old?.x ?? 0.5) : input.x / STAGE.width;
+  const middleY = input.y === undefined ? (old?.y ?? 0.5) : input.y / STAGE.height;
   const width = input.width === undefined ? (old?.width ?? DEFAULT_AREA.width / STAGE.width) : input.width / STAGE.width;
   const height = input.height === undefined ? (old?.height ?? DEFAULT_AREA.height / STAGE.height) : input.height / STAGE.height;
-  const middleX = input.x === undefined ? place.translation[0] + (old?.left ?? 0) + (old?.width ?? 1) / 2 : input.x / STAGE.width;
-  const middleY = input.y === undefined ? place.translation[1] + (old?.top ?? 0) + (old?.height ?? 1) / 2 : input.y / STAGE.height;
-  // An area that a person drew by hand keeps its outline, unless the app asks for another shape or size.
-  const keepsShape = saved !== undefined && old?.shape === "drawn" && input.shape === undefined && input.width === undefined && input.height === undefined;
-  const shape = input.shape ?? (old?.shape === "ellipse" ? "ellipse" : "rectangle");
-  const [left, top] = keepsShape ? [old.left, old.top] : [0, 0];
+
+  // Its outline stays, also one that a person drew, and is stretched for another size, as in the editor
+  if (saved !== undefined && input.shape === undefined) {
+    const { transform } = saved;
+    const box = boxOf(saved.shape);
+    const [tx, ty, tz] = transform.translation;
+    const [sx, sy, sz] = transform.scale;
+    const scaleX = input.width === undefined || box.width === 0 ? sx : width / box.width;
+    const scaleY = input.height === undefined || box.height === 0 ? sy : height / box.height;
+    const isStillX = input.x === undefined && input.width === undefined;
+    const isStillY = input.y === undefined && input.height === undefined;
+    return {
+      ...saved,
+      kind,
+      transform: {
+        ...transform,
+        translation: [isStillX ? tx : middleX - box.width / 2 - scaleX * box.left, isStillY ? ty : middleY - box.height / 2 - scaleY * box.top, tz],
+        scale: [scaleX, scaleY, sz],
+      },
+    };
+  }
   return {
-    transform: { ...place, translation: [middleX - width / 2 - left, middleY - height / 2 - top, 0] },
-    shape: keepsShape ? saved.shape : shape === "ellipse" ? { Ellipse: [width / 2, height / 2] } : { Rect: [width, height] },
+    transform: { ...(saved?.transform ?? identityTransform()), translation: [middleX - width / 2, middleY - height / 2, 0], scale: [1, 1, 1] },
+    shape: input.shape === "ellipse" ? { Ellipse: [width / 2, height / 2] } : { Rect: [width, height] },
     kind,
     audio: saved?.audio ?? null,
     text: saved?.text ?? null,
@@ -106,21 +122,19 @@ export interface AreaOutput {
   readonly shape: Box["shape"];
 }
 
-export function readArea({ transform, shape }: Trace, from: number): AreaOutput {
-  const box = boxOf(shape);
-  return {
-    from,
-    x: round((transform.translation[0] + box.left + box.width / 2) * STAGE.width),
-    y: round((transform.translation[1] + box.top + box.height / 2) * STAGE.height),
-    width: round(box.width * STAGE.width),
-    height: round(box.height * STAGE.height),
-    shape: box.shape,
-  };
+export function readArea(trace: Trace, from: number): AreaOutput {
+  const { x, y, width, height } = areaBox(trace);
+  return { from, x: round(x * STAGE.width), y: round(y * STAGE.height), width: round(width * STAGE.width), height: round(height * STAGE.height), shape: boxOf(trace.shape).shape };
 }
 
-/** The middle of an area and its size, as parts of the stage. */
-export function areaBox(trace: Trace): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
-  const { left, top, width, height } = boxOf(trace.shape);
-  const [tx, ty] = trace.transform.translation;
-  return { x: tx + left + width / 2, y: ty + top + height / 2, width, height };
+/** The middle of an area and its size, as parts of the stage. The scale counts from the middle of the shape (traces/canvas.ts). */
+export function areaBox({ shape, transform }: Trace): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  const { left, top, width, height } = boxOf(shape);
+  const { translation, scale } = transform;
+  return {
+    x: translation[0] + width / 2 + scale[0] * left,
+    y: translation[1] + height / 2 + scale[1] * top,
+    width: width * Math.abs(scale[0]),
+    height: height * Math.abs(scale[1]),
+  };
 }

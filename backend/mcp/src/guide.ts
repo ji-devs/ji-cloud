@@ -63,7 +63,7 @@ Use a built-in type when one fits: it works on every device, keeps score, and th
 
 ## Good to know
 
-- A change names only what is different: fields that you leave out stay as they are. A list (\`elements\`, \`pairs\`, \`questions\` and so on) is replaced as a whole. In a list whose items have \`from\`, copy the \`from\` of each item that stays; then you only name what changes in it, and it keeps its recordings, fonts and animations.
+- A change names only what is different: fields that you leave out, or send back as you read them, stay as they are. A list (\`elements\`, \`pairs\`, \`questions\` and so on) is replaced as a whole. In a list whose items have \`from\`, copy the \`from\` of each item that stays; then you only name what changes in it, and it keeps its recordings, fonts and animations.
 - \`update_activity\` and \`remove_activity\` need the \`version\` from the last answer. If the person changed the activity meanwhile, you're told to read it again.
 - You can't add sound. The person can record their voice in the editor; what has a recording says \`hasRecording\`. A recording goes away when you change its text.
 - Write for the age: short texts, large letters, one idea on a screen.
@@ -167,9 +167,9 @@ ${area("a picture or a text in \`elements\`, or over the background")}
 - \`mode\`: ${modes(FIND_ANSWER_MODES)}. Only a label for the editor.
 
 ${area("a picture or a text in \`elements\`, or over the background")}`,
-  "drag-and-drop": () => `Things to drag to their places. Give \`items\` and \`areas\` together:
+  "drag-and-drop": () => `Things to drag to their places:
 - \`areas\`: where things go. The first is number 0.
-- \`items\`: texts and pictures, as in get_guide("design"). \`x\`, \`y\` is where each waits at the start. \`areas\`: the numbers of the areas where it belongs, such as [0]; more than one if it fits in several. An item without \`areas\` stays where it is: use it for the headings and frames of the areas.
+- \`items\`: texts and pictures, as in get_guide("design"). \`x\`, \`y\` is where each waits at the start. \`areas\`: the numbers of the areas where it belongs, such as [0]; more than one if it fits in several. An item without \`areas\` stays where it is: use it for the headings and frames of the areas. In a change, an item with \`from\` still belongs where it did, also when the areas get other numbers; give [] to make it stay where it is.
 - \`hint\`: "highlight" or "none". \`timeLimit\`: seconds, or null. \`background\`, \`theme\`, \`instructions\`, \`feedback\`.
 - \`mode\`: ${modes(DRAG_DROP_MODES)}. Only a label for the editor.
 

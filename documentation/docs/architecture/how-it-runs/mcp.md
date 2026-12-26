@@ -103,10 +103,11 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 
 ## The server
 
-A small TypeScript service on Cloud Run, in `backend/mcp`. It keeps nothing between requests, and turns what an AI writes into what the API stores.
+A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and turns what an AI writes into what the API stores. In memory, it keeps agent tokens until shortly before they end, the sizes of pictures, and the lists of ages and affiliations.
 
 - **It uses the frontend's own code** for the content of activities: the types, themes, sizes of text and pictures, and the rules for when an activity is complete. So a change in `frontend/src` can change this server too, and its workflow runs for those folders. `build.mjs` puts everything in one file.
-- **An AI writes a simple form**, and never sees the stored JSON: "this text, there, as a heading". `src/content/` holds one file per group of activity types, with the form (a Zod schema), how to turn it into the stored body, and how to read a body back. What the form can't say stays as it was: the AI names an element it keeps with `from`.
+- **An AI writes a simple form**, and never sees the stored JSON: "this text, there, as a heading". `src/content/` holds one file per group of activity types, with the form (a Zod schema), how to turn it into the stored body, and how to read a body back. The AI names an element that it keeps with `from`.
+- **A change touches only what's different** (`src/content/changes.ts`). What the AI sends back as it read it doesn't count. What the form can't say, such as one red word in a text, stays.
 - **What's wrong is said in words.** A `ToolError` is for the AI, which then tries again. Anything else is our fault: it goes to the log, and the AI hears only that something went wrong.
 
 ### The tools

@@ -64,15 +64,16 @@ export const tracing = defineKind({
   modeOf: () => null,
   apply: async (content, input, isNew) => {
     await writeDesign(content.base, input, isNew);
-    if (input.set !== undefined && input.characters === undefined) throw new ToolError("Give `characters` together with `set`.");
-    if (input.characters !== undefined) {
+    if (isNew && input.characters === undefined) throw new ToolError("`characters` is missing: the letters, numbers or shapes to trace, one after another.");
+    const characters = input.characters ?? (input.set === undefined ? undefined : content.items.map(({ label }) => label));
+    if (characters !== undefined) {
       const name = input.set ?? setOf(content.source);
       if (name === undefined) throw new ToolError(`Name the \`set\` too: ${TRACING_SETS.join(", ")}.`);
-      content.items = input.characters.map((label) => writeItem(label, name, content.items));
+      content.items = characters.map((label) => writeItem(label, name, content.items));
       const [set, letterCase] = SETS[name];
       content.source = { BuiltIn: { set, case: letterCase } };
       content.selection = "Pick";
-    } else if (isNew) throw new ToolError("`characters` is missing: the letters, numbers or shapes to trace, one after another.");
+    }
     const settings = content.play_settings;
     if (input.strictness !== undefined) settings.strictness = STRICTNESS[input.strictness];
     if (input.outOfOrder !== undefined) settings.out_of_order = OUT_OF_ORDER[input.outOfOrder];

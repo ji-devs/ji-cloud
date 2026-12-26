@@ -1,6 +1,6 @@
 // Text on the stage: plain lines and a style, and the text editor's JSON that activities save.
 import * as z from "zod/v4";
-import type { Text, ThemeId, WysiwygAlign, WysiwygElementType, WysiwygLeaf } from "../../../../frontend/src/contract/index";
+import type { Text, ThemeId, WysiwygAlign, WysiwygElement, WysiwygElementType, WysiwygLeaf } from "../../../../frontend/src/contract/index";
 import { parseWysiwygValue, type WysiwygValue } from "../../../../frontend/src/contract/wire/wysiwyg";
 import { themeConfig } from "../../../../frontend/src/lib/themes";
 import { STAGE } from "./stage";
@@ -71,11 +71,12 @@ const sizeOfStyle = (theme: ThemeId, element: WysiwygElementType): number => {
 const HEX_OPAQUE = "FF";
 const savedColor = (hex: string): string => `${hex.toUpperCase()}${HEX_OPAQUE}`;
 
-/** The saved text with the given changes. `value` is the text so far, or null for a new one. */
-export function writeText(value: string | null, input: TextInput, theme: ThemeId): string {
-  const before = value === null ? empty() : parse(value);
-  const { text: _text, ...first }: WysiwygLeaf = before.content[0]?.children[0] ?? {};
-  const leaf: WysiwygLeaf = { ...first, element: input.style === undefined ? (first.element ?? STYLES.text) : STYLES[input.style] };
+const MARKS = Object.keys(TEXT_FIELDS) as (keyof TextInput)[];
+
+/** A part of a text in its new look. Parts that a person made different stay different in what isn't named. */
+function restyle(saved: WysiwygLeaf, input: TextInput): WysiwygLeaf {
+  const leaf = { ...saved };
+  if (input.style !== undefined) leaf.element = STYLES[input.style];
   // A size that was set by hand belongs to the old style
   if (input.style !== undefined && input.fontSize === undefined) delete leaf.fontSize;
   if (input.fontSize !== undefined) leaf.fontSize = input.fontSize;
@@ -88,13 +89,35 @@ export function writeText(value: string | null, input: TextInput, theme: ThemeId
     if (input[mark] === true) leaf[mark] = true;
     else if (input[mark] === false) delete leaf[mark];
   }
-  const align = input.align === undefined ? before.content[0]?.align : ALIGNS[input.align];
+  return leaf;
+}
 
-  const words = input.text ?? linesOf(before).join("\n");
-  const isBroken = input.text !== undefined || input.maxWidth !== undefined || input.style !== undefined || input.fontSize !== undefined;
-  const size = leaf.fontSize ?? sizeOfStyle(theme, leaf.element ?? STYLES.text);
-  const lines = isBroken ? breakLines(words, input.maxWidth ?? STAGE.width - 2 * STAGE.margin, size) : words.split("\n");
-  const content = lines.map((text) => ({ children: [{ text, ...leaf }], ...(align === undefined ? {} : { align }) }));
+/** The saved text with the given changes. `value` is the text so far, or null for a new one. */
+export function writeText(value: string | null, input: TextInput, theme: ThemeId): string {
+  if (value !== null && MARKS.every((name) => input[name] === undefined)) return value;
+  const before = value === null ? empty() : parse(value);
+  const old = linesOf(before);
+  const isResized = [input.style, input.fontSize, input.maxWidth].some((field) => field !== undefined);
+
+  const write = (saved: WysiwygElement, isNew: boolean): WysiwygElement[] => {
+    const children = saved.children.map((leaf) => restyle(leaf, input));
+    const line: WysiwygElement = { ...saved, children, ...(input.align === undefined ? {} : { align: ALIGNS[input.align] }) };
+    const [leaf] = children;
+    // A line with parts that look different is left to the person who made it
+    if (!(isNew || isResized) || leaf === undefined || children.length > 1) return [line];
+    const size = leaf.fontSize ?? sizeOfStyle(theme, leaf.element ?? STYLES.text);
+    return breakLines(leaf.text ?? "", input.maxWidth ?? STAGE.width - 2 * STAGE.margin, size).map((text) => ({ ...line, children: [{ ...leaf, text }] }));
+  };
+  /** A new line looks like the one that was there. */
+  const lineLike = (saved: WysiwygElement | undefined, text: string): WysiwygElement => ({ ...saved, children: [{ element: STYLES.text, ...saved?.children[0], text }] });
+
+  const content =
+    input.text === undefined
+      ? before.content.flatMap((line) => write(line, false))
+      : input.text.split("\n").flatMap((text, i) => {
+          const same = before.content[old[i] === text ? i : old.indexOf(text)];
+          return same === undefined ? write(lineLike(before.content[i] ?? before.content.at(-1), text), true) : write(same, false);
+        });
   return JSON.stringify({ ...before, content } satisfies WysiwygValue);
 }
 

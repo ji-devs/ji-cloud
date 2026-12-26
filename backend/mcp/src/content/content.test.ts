@@ -1,8 +1,9 @@
 // Each type: what an app writes becomes an activity that a student can play, and what it reads can be sent back.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData } from "../../../../frontend/src/contract/index";
+import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData, type Trace, type VideoModuleData } from "../../../../frontend/src/contract/index";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, type ActivityTypeName } from "./index";
+import { readArea, writeArea } from "./stage";
 import { breakLines, letterCount } from "./text";
 
 const PICTURE = "Global/f2e63cf2-ee11-11eb-9b68-4bf1f063ab1c.png";
@@ -47,8 +48,6 @@ const EXAMPLES: Readonly<Record<ActivityTypeName, object>> = {
 };
 
 const make = (type: ActivityTypeName, content: object = EXAMPLES[type]): Promise<Body> => ACTIVITY_TYPES[type].create(content, "Jigzi");
-/** The parts of an answer that tell something, and aren't sent back. */
-const withoutNotes = (value: object): object => JSON.parse(JSON.stringify(value), (key: string, inner: unknown) => (/^has|HasRecording$|^questionShownInElement$|^embed$/.test(key) ? undefined : inner));
 /** The saved data without its ids. */
 const dataOf = <Data>(body: Body): Data => bodyToBodyByKind(body).data as Data;
 
@@ -59,11 +58,8 @@ for (const type of ACTIVITY_TYPE_NAMES) {
     assert.equal(activity, ACTIVITY_TYPES[type]);
     assert.equal(activity.isComplete(body), true);
     const read = await activity.read(body);
-    const { set, words, puzzle, language, directions, ...rest } = withoutNotes(read) as Record<string, unknown>;
-    // A puzzle is made anew from its words
-    const sent = type === "word-puzzle" ? rest : { ...rest, ...(set === undefined ? {} : { set }) };
-    assert.ok(type !== "word-puzzle" || [words, puzzle, language, directions].every((value) => value !== undefined));
-    assert.deepEqual(await activity.read(await activity.update(body, sent)), read);
+    assert.ok(Object.keys(read).length > 1);
+    assert.deepEqual(await activity.update(body, read), body);
   });
 
   test(`${type}: a field that doesn't exist is refused by name`, async () => {
@@ -159,4 +155,98 @@ test("vowels don't count as letters", () => {
   assert.equal(letterCount(word), 3);
   assert.deepEqual(breakLines(`${word} ${word}`, 7 * 0.56 * 100 + 1, 100), [`${word} ${word}`]);
   assert.equal(breakLines(`${word} ${word}`, 6 * 0.56 * 100, 100).length, 2);
+});
+
+test("a text keeps the parts that a person made different", async () => {
+  const saved = dataOf<PosterModuleData>(await make("poster", { elements: [{ text: "x", x: 500, y: 500 }, { image: PICTURE, x: 900, y: 500 }] }));
+  const value = JSON.stringify({
+    version: "0.1.0",
+    content: [
+      { children: [{ text: "The shofar", element: "H1" }], align: "Center" },
+      { children: [{ text: "is ", element: "P1" }, { text: "blown", element: "P1", color: "#FF0000FF", font: "Some Font" }] },
+    ],
+  });
+  const [sticker] = saved.content?.base.stickers ?? [];
+  assert.ok(sticker !== undefined && "Text" in sticker);
+  sticker.Text.value = value;
+  const change = async (element: object) => {
+    const now = dataOf<PosterModuleData>(await ACTIVITY_TYPES.poster.update({ poster: saved }, { elements: [{ from: 0, ...element }, { from: 1 }] })).content?.base.stickers[0];
+    assert.ok(now !== undefined && "Text" in now);
+    return now.Text.value;
+  };
+  const read = (await ACTIVITY_TYPES.poster.read({ poster: saved })) as { elements: object[] };
+  assert.equal(await change({ x: 700 }), value);
+  assert.equal(await change({ ...read.elements[0], x: 700 }), value);
+
+  const underlined = JSON.parse(await change({ underline: true })).content;
+  assert.deepEqual(underlined[1].children[1], { text: "blown", element: "P1", color: "#FF0000FF", font: "Some Font", underline: true });
+  const renamed = JSON.parse(await change({ text: "A shofar\nis blown\nloudly" })).content;
+  assert.deepEqual(renamed, [
+    { children: [{ text: "A shofar", element: "H1" }], align: "Center" },
+    JSON.parse(value).content[1],
+    { children: [{ text: "loudly", element: "P1" }] },
+  ]);
+});
+
+test("a kept item to drag stays one, with its recording and its area", async () => {
+  const saved = dataOf<DragDropModuleData>(await make("drag-and-drop"));
+  const kind = saved.content?.items[1]?.kind;
+  assert.ok(kind !== undefined && kind !== "Static");
+  kind.Interactive.audio = { id: PACKAGE, lib: "User" };
+  const change = async (content: object) => dataOf<DragDropModuleData>(await ACTIVITY_TYPES["drag-and-drop"].update({ dragDrop: saved }, content)).content;
+  const [target] = saved.content?.item_targets ?? [];
+  assert.equal(target?.sticker_idx, 1);
+
+  const moved = await change({ items: [{ from: 0 }, { from: 1, x: 300 }, { from: 2 }] });
+  assert.deepEqual([moved?.items[1]?.kind, moved?.item_targets, moved?.target_areas], [kind, saved.content?.item_targets, saved.content?.target_areas]);
+  // The areas change places, and so get other numbers
+  const swapped = await change({ areas: [{ from: 1 }, { from: 0 }] });
+  assert.deepEqual(swapped?.item_targets?.find(({ sticker_idx }) => sticker_idx === 1), { ...target, trace_idx: 1 - target.trace_idx });
+  const fixed = await change({ items: [{ from: 0 }, { from: 1, areas: [] }, { from: 2 }] });
+  assert.equal(fixed?.items[1]?.kind, "Static");
+  await assert.rejects(change({ areas: [{ from: 1 - target.trace_idx }] }), /left out/);
+});
+
+test("an older Drag & Drop, which says only where its items go, keeps that", async () => {
+  const saved = dataOf<DragDropModuleData>(await make("drag-and-drop"));
+  assert.ok(saved.content !== null);
+  const { item_targets = [] } = saved.content;
+  saved.content.item_targets = [];
+  const now = dataOf<DragDropModuleData>(await ACTIVITY_TYPES["drag-and-drop"].update({ dragDrop: saved }, { items: [{ from: 0, x: 700 }, { from: 1 }, { from: 2 }] }));
+  // It holds one place for an item
+  assert.deepEqual(now.content?.item_targets, item_targets.filter(({ trace_idx }) => trace_idx === 0));
+});
+
+test("the mode that a person chose stays while the pairs fit it", async () => {
+  const change = async (from: string, to: object[]) =>
+    ((await ACTIVITY_TYPES.matching.read(await ACTIVITY_TYPES.matching.update(await make("matching", { mode: from, pairs }), { pairs: to }))) as { mode: string }).mode;
+  assert.equal(await change("lettering", [...pairs, ["bear", "דוב"]]), "lettering");
+  assert.equal(await change("riddles", [["dog", { image: PICTURE }], ["cat", { image: PICTURE }]]), "words-images");
+  const same = await make("memory");
+  assert.equal(((await ACTIVITY_TYPES.memory.read(await ACTIVITY_TYPES.memory.update(same, { pairs }))) as { mode: string }).mode, "translate");
+});
+
+test("an area that a person stretched or drew is read as it looks, and keeps its outline", () => {
+  const transform = { ...writeArea({ x: 500, y: 500 }, "Regular").transform, translation: [0.1, 0.1, 0] as [number, number, number], scale: [2, 1, 1] as [number, number, number] };
+  const rect: Trace = { transform, shape: { Rect: [0.1, 0.2] }, kind: "Regular", audio: null, text: null };
+  const { x, y, width, height } = readArea(rect, 0);
+  assert.deepEqual([x, y, width, height], [288, 216, 384, 216]);
+  const wider = readArea(writeArea({ width: 480 }, "Regular", rect), 0);
+  assert.deepEqual([wider.x, wider.y, wider.width, wider.height], [288, 216, 480, 216]);
+
+  const drawn: Trace = { ...rect, shape: { Path: [[0, 0], [0.1, 0], [0.1, 0.2]] } };
+  const moved = writeArea({ x: 960 }, "Regular", drawn);
+  assert.deepEqual([moved.shape, moved.transform.scale, readArea(moved, 0).x], [drawn.shape, [2, 1, 1], 960]);
+  assert.equal(readArea(writeArea({ shape: "ellipse" }, "Regular", drawn), 0).width, 384);
+});
+
+test("a video stays in front of what was behind it", async () => {
+  const saved = dataOf<VideoModuleData>(await make("video", { url: "https://www.youtube.com/watch?v=LUQksiZ2TVw", elements: [{ text: "a", x: 1, y: 1 }, { text: "b", x: 1, y: 1 }] }));
+  const stickers = saved.content?.base.stickers;
+  assert.ok(stickers !== undefined);
+  const [embed] = stickers.splice(0, 1);
+  assert.ok(embed !== undefined && "Embed" in embed);
+  stickers.splice(1, 0, embed);
+  const now = dataOf<VideoModuleData>(await ACTIVITY_TYPES.video.update({ video: saved }, { elements: [{ from: 0, x: 50 }, { from: 2 }, { text: "c", x: 1, y: 1 }] }));
+  assert.deepEqual(now.content?.base.stickers.map((sticker) => Object.keys(sticker)[0]), ["Text", "Embed", "Text", "Text"]);
 });

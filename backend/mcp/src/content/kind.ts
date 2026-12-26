@@ -4,13 +4,14 @@ import type { Body, ModuleAssist, ModuleKind, ThemeId } from "../../../../fronte
 import type { BodyExt } from "../../../../frontend/src/lib/module-body/body";
 import { themeConfig, THEME_ID_STR, THEME_IDS } from "../../../../frontend/src/lib/themes";
 import { ToolError } from "../errors";
+import { onlyChanges } from "./changes";
 
 export interface ActivityType {
   readonly kind: ModuleKind;
   readonly schema: z.ZodType;
   create(content: unknown, theme: ThemeId): Promise<Body>;
   update(body: Body, content: unknown): Promise<Body>;
-  /** What an app reads. It can send any part of it back in a change. */
+  /** What an app reads. It can send any part of it back in a change: what is the same there counts as not named. */
   read(body: Body): Promise<object>;
   /** Whether a student can play it. The editor asks the same before publishing. */
   isComplete(body: Body): boolean;
@@ -49,6 +50,12 @@ export function defineKind<Raw extends { content: object | null }, Mode, Step, I
     ext.setEditorStateStepsCompleted(raw, ext.steps.list.filter((step) => step !== ext.steps.preview));
     return ext.asBody(raw);
   };
+  const read = async (body: Body): Promise<object> => {
+    const raw = rawOf(body);
+    const theme = ext.getTheme(raw);
+    if (raw.content === null) return { empty: true };
+    return { ...(theme === undefined ? {} : { theme: THEME_ID_STR[theme] }), ...(await kind.read(raw.content)) };
+  };
   return {
     kind: ext.kind,
     schema: kind.schema,
@@ -57,16 +64,11 @@ export function defineKind<Raw extends { content: object | null }, Mode, Step, I
       return write(ext.newWithModeAndTheme(kind.modeOf(input), theme), input, true);
     },
     update: async (body, content) => {
-      const input = parseInput(kind.schema, content);
       const raw = rawOf(body);
+      const input = parseInput(kind.schema, raw.content === null ? content : onlyChanges(content, await read(body)));
       return raw.content === null ? write(ext.newWithModeAndTheme(kind.modeOf(input), ext.getTheme(raw) ?? "Blank"), input, true) : write(raw, input, false);
     },
-    read: async (body) => {
-      const raw = rawOf(body);
-      const theme = ext.getTheme(raw);
-      if (raw.content === null) return { empty: true };
-      return { ...(theme === undefined ? {} : { theme: THEME_ID_STR[theme] }), ...(await kind.read(raw.content)) };
-    },
+    read,
     isComplete: (body) => ext.isComplete(rawOf(body)),
   };
 }

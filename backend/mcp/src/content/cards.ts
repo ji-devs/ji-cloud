@@ -36,7 +36,7 @@ const isPicture = (card: CardInput | undefined): boolean => typeof card === "obj
 
 /** What the pairs look like, if the app doesn't say. */
 function modeOfPairs(pairs: readonly PairInput[]): CardsMode {
-  if (pairs.some((pair) => pair.length === 1)) return pairs.some(([card]) => isPicture(card)) ? "Images" : "Duplicate";
+  if (pairs.every((pair) => pair.length === 1)) return pairs.some(([card]) => isPicture(card)) ? "Images" : "Duplicate";
   const [first] = pairs;
   if (isPicture(first?.[0])) return "Images";
   return isPicture(first?.[1]) ? "WordsAndImages" : "Translate";
@@ -72,8 +72,11 @@ async function writeCards(base: CardsBaseContent, input: CardsInput, isNew: bool
   base.feedback = writeAssist(base.feedback, input.feedback);
   if (input.background !== undefined) base.background = writeLayer(input.background);
   if (isNew && input.pairs === undefined) throw new ToolError("`pairs` is missing.");
-  base.mode = modes.mode(input.mode, input.pairs === undefined ? base.mode : modeOfPairs(input.pairs));
   if (input.pairs !== undefined) base.pairs = await Promise.all(input.pairs.map((pair) => writePair(pair, base.pairs)));
+  const guessed = input.pairs === undefined ? base.mode : modeOfPairs(input.pairs);
+  // The mode that a person chose, such as riddles, stays while the pairs fit it. Any two texts pass for the same card twice.
+  const isKept = !isNew && pairsValid(base.mode, base.pairs) && (base.mode === "Duplicate") === (guessed === "Duplicate");
+  base.mode = modes.mode(input.mode, isKept ? base.mode : guessed);
   if (!allowed.includes(base.mode)) throw new ToolError(`The mode "${CARDS_MODES.asStrId(base.mode)}" isn't possible here. Use one of: ${allowed.map(CARDS_MODES.asStrId).join(", ")}.`);
   if (!pairsValid(base.mode, base.pairs)) throw new ToolError(`The mode "${CARDS_MODES.asStrId(base.mode)}" needs ${STR_SIDES[base.mode] ?? "a text on both cards"}, in every pair.`);
 }
