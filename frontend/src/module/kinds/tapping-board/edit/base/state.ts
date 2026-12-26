@@ -42,11 +42,7 @@ export interface PlaySettings {
 }
 
 export interface TraceMeta {
-  /**
-   * The preview of the trace, until it ends.
-   * Legacy behavior: edit/src/base/state.rs:75-87 (PB-Q-tapping-board-09): it stays when the step is left before its end, and
-   * then shows and sounds again when the step is opened again.
-   */
+  /** The preview of the trace, until it ends or the step is left. */
   readonly bubble: Mutable<TraceBubbleState | null>;
 }
 

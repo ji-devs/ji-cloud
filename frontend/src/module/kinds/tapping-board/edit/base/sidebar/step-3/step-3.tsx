@@ -17,6 +17,7 @@ import { ModuleSidebarBody } from "../../../../../../shell/edit/components/modul
 import { SidebarEmpty } from "../../../../../../shell/edit/components/sidebar-empty";
 import { AudioInput } from "../../../../../../systems/audio-input/audio-input";
 import { setTraceText } from "../../../../../../systems/traces/edit/actions";
+import { traceAudioSignal } from "../../../../../../systems/traces/edit/state";
 import { STR_EMPTY_SELECTION, STR_LABEL, STR_PLACEHOLDER } from "../../../strings";
 import type { Base } from "../../state";
 import { startPreview } from "./actions";
@@ -35,12 +36,17 @@ interface SidebarProps {
 export function Step3(props: SidebarProps): JSX.Element {
   const sidebar = untrack(() => props.sidebar);
   const { selectedIndex } = sidebar.base.traces;
+  const selectedTab = createSelectedTab();
   const hasSelection = routedMemo(() => selectedIndex.signal() !== null);
   return (
     <Show when={emitted(hasSelection)} fallback={<NoSelection sidebar={sidebar} />}>
-      <Selection sidebar={sidebar} />
+      <Selection sidebar={sidebar} selectedTab={selectedTab} />
     </Show>
   );
+}
+
+interface SelectionProps extends SidebarProps {
+  readonly selectedTab: Mutable<MenuTabKind>;
 }
 
 /** The sidebar's tab_kind stays as it is (step_3/dom.rs:77-84), and Continue goes on to the next step. */
@@ -49,9 +55,8 @@ function NoSelection(props: SidebarProps): JSX.Element {
   return <SidebarEmpty label={STR_EMPTY_SELECTION} imagePath="module/_common/edit/sidebar/illustration-trace-area.svg" />;
 }
 
-function Selection(props: SidebarProps): JSX.Element {
-  const sidebar = untrack(() => props.sidebar);
-  const selectedTab = createSelectedTab();
+function Selection(props: SelectionProps): JSX.Element {
+  const { sidebar, selectedTab } = untrack(() => ({ ...props }));
   // Every change of the tab makes all the tabs anew (step_3/dom.rs:26-75).
   return (
     <Show when={selectedTab.signal()} keyed>
@@ -60,8 +65,7 @@ function Selection(props: SidebarProps): JSX.Element {
   );
 }
 
-interface TabsProps extends SidebarProps {
-  readonly selectedTab: Mutable<MenuTabKind>;
+interface TabsProps extends SelectionProps {
   readonly kind: MenuTabKind;
 }
 
@@ -120,17 +124,19 @@ function Label(props: LabelProps): JSX.Element {
     onCapture("change", () => setTraceText(base.traces, index, textOf(element)))(element);
   };
   const isEmpty = (): boolean => text.signal() === null;
+  const isSilent = (): boolean => isEmpty() && traceAudioSignal(base.traces, index) === null;
+  const remove = (): void => {
+    text.setNeq(null);
+    setTraceText(base.traces, index, null);
+  };
   return (
     <TappingBoardInteractionLabel
-      // Legacy behavior: step_3/dom.rs:135-145 (PB-Q-tapping-board-02): the field is emptied and nothing is saved, so the text is
-      // back when the area is selected again.
       delete={
         <Show when={!isEmpty()}>
-          <InteractionDeleteAction host={{ "data-slot": "delete", ref: onCapture("click", () => text.setNeq(null)) }} />
+          <InteractionDeleteAction host={{ "data-slot": "delete", ref: onCapture("click", remove) }} />
         </Show>
       }
-      // Legacy behavior: step_3/dom.rs:146-154 (PB-Q-tapping-board-08): an area with only an audio has no preview.
-      mainAction={<InteractionPreviewAction disabled={isEmpty()} host={{ "data-slot": "main-action", ref: onCapture("click", () => startPreview(base, index)) }} />}
+      mainAction={<InteractionPreviewAction disabled={isSilent()} host={{ "data-slot": "main-action", ref: onCapture("click", () => startPreview(base, index)) }} />}
     >
       <InputWrapper label={STR_LABEL} hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}>
         <textarea dir="auto" value={text.signal() ?? ""} placeholder={STR_PLACEHOLDER} rows={4} data-testid="tappingBoard.labelText" ref={listen} />

@@ -11,17 +11,5 @@ import { coverBodyExt } from "../../../lib/module-body/cover";
 export type RawData = CoverModuleData;
 export type Step = CoverStep;
 
-/** <Step as Deserialize>. Legacy behavior: cover.rs:142-154 (PB-Q-cover-01): a cover stored on the preview step opens on the settings. */
-const readStep = (step: Step): Step => (step === "Four" ? "Three" : step);
-
 /** BodyExt, BodyConvert and TryFrom<Body> of cover::ModuleData. */
-export const coverBody: BodyExt<RawData, null, Step> = {
-  ...coverBodyExt,
-  tryFromBody: (body) => {
-    const read = coverBodyExt.tryFromBody(body);
-    if (!read.ok || read.value.content === null) return read;
-    const { step, steps_completed } = read.value.content.editor_state;
-    const editor_state = { step: readStep(step), steps_completed: [...new Set(steps_completed.map(readStep))] };
-    return { ok: true, value: { content: { ...read.value.content, editor_state } } };
-  },
-};
+export const coverBody: BodyExt<RawData, null, Step> = coverBodyExt;

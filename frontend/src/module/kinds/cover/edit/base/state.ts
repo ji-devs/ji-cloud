@@ -7,7 +7,6 @@ import { unwrapJi } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
-import { assetTheme } from "../../../../shell/edit/entry/choose/state";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
@@ -31,19 +30,8 @@ export interface Base extends BaseExt<Step>, DesignExt {
 
 /** Base::new. */
 export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
-  const { history, step, themeId, assetId, moduleId, asset } = args;
-  let raw = args.raw;
-  if (raw.content === null) {
-    // Legacy behavior: edit/src/base/state.rs:60-67 (PB-Q-cover-04): a new cover has no mode to choose, so opening it
-    // makes its content and saves it, and the author can undo that.
-    raw = coverBody.newWithModeAndTheme(null, assetTheme(asset));
-    const { content } = raw;
-    history.pushModify((current) => {
-      current.content = content;
-    });
-    themeId.set(assetTheme(asset));
-  }
-  const content = unwrapJi(raw.content);
+  const { history, step, themeId, assetId, moduleId } = args;
+  const content = unwrapJi(args.raw.content);
 
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),

@@ -58,12 +58,12 @@ it("says why it cannot go on after audio that is not there, and saves nothing", 
   expect([active(), saves.length]).toEqual([["clicking next"], 0]);
 });
 
-it("takes after audio back when the audio is gone, as it opens or while it is open", () => {
-  expect(open(null, "AfterAudio").saved()).toEqual(["ClickNext"]);
-  unmountAll();
+it("shows and plays a poster without audio as one that waits for a click, and keeps the choice for the next audio", () => {
   const { base, active, saved } = open(AUDIO, "AfterAudio");
-  expect(saved()).toEqual([]);
   base.audio.set(null);
   flush();
-  expect([active(), saved()]).toEqual([["clicking next"], ["ClickNext"]]);
+  expect(active()).toEqual(["clicking next"]);
+  base.audio.set(AUDIO);
+  flush();
+  expect([active(), saved()]).toEqual([["after audio"], []]);
 });

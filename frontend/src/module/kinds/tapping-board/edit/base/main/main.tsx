@@ -5,7 +5,7 @@
 // Consumers: ../../state.ts. Cases: main.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
-import { emitted, routedMemo } from "../../../../../../lib/routed";
+import { emitted, routedMemo, routedOnCleanup } from "../../../../../../lib/routed";
 import { ImgUi } from "../../../../../../ui/img-ui/img-ui";
 import { OverlayContainer } from "../../../../../../ui/overlay-container/overlay-container";
 import { Backgrounds } from "../../../../../systems/backgrounds/backgrounds";
@@ -41,6 +41,9 @@ function TracePhase(props: MainProps): JSX.Element {
   const base = untrack(() => props.base);
   // Legacy behavior: edit/src/base/main/dom.rs:38-39 (PB-Q-tapping-board-19): as they are when the step opens.
   const [stickers, themeId] = [stickersToRaw(base.stickers), base.themeId.get()];
+  routedOnCleanup(() => {
+    for (const { bubble } of base.tracesMeta.get()) bubble.setNeq(null);
+  });
   return (
     <>
       <StickersRaw stickers={stickers} themeId={themeId} embedTags={EDITOR_EMBED_TAGS} />

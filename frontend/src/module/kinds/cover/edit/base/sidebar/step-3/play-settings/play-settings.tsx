@@ -6,8 +6,6 @@ import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import type { CoverNext } from "../../../../../../../../contract/index";
 import { createMutable } from "../../../../../../../../lib/mutable";
-import { routedEffect } from "../../../../../../../../lib/routed";
-import { defaultCoverPlaySettings } from "../../../../../../../../lib/module-body/cover";
 import { setNext } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/actions";
 import type { PlaySettingsState } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/state";
 import { createSettingsButton, customKind } from "../../../../../../../shell/edit/settings/button/state";
@@ -23,24 +21,16 @@ export function PlaySettings(props: { readonly state: PlaySettingsState<Base> })
   const { audio, playSettings } = state.base;
   const tooltip = createMutable<string | undefined>(undefined);
 
-  // Legacy behavior: play_settings/dom.rs:37-42 (PB-Q-cover-05): the audio that is gone takes "after audio" with it only while
-  // this tab is open; until then the module stays saved with it.
-  routedEffect(
-    () => audio.signal() === null && playSettings.next.signal() === "AfterAudio",
-    (hasLostAudio) => {
-      if (hasLostAudio) setNext(state, defaultCoverPlaySettings().next);
-    },
-  );
-
   /**
    * Reactive: the choice that is shown.
    * Differs from poster: cover/edit/src/base/sidebar/step_3/play_settings/dom.rs:20-33 (PB-Q-cover-03): Auto is shown as what
-   * it does, and stays saved as Auto until the author clicks.
+   * it does, and stays saved as Auto until the author clicks. Without audio the cover always waits for a click; the choice
+   * is kept for the next audio.
    */
   const shownNext = (): CoverNext => {
     const next = playSettings.next.signal();
-    if (next !== "Auto") return next;
-    return audio.signal() === null ? "ClickNext" : "AfterAudio";
+    if (audio.signal() === null) return "ClickNext";
+    return next === "Auto" ? "AfterAudio" : next;
   };
 
   const settings: ModuleSettings = {

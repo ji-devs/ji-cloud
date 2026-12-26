@@ -160,7 +160,7 @@ function describeKind<RawData, Mode, Step>(ext: BodyExt<RawData, Mode, Step>): v
         const data = ext.newWithModeAndTheme(mode, fixture.theme);
         expect(ext.asBody(data)).toStrictEqual(body);
         expect(ext.mode(data)).toBe(mode ?? undefined);
-        expect(ext.getTheme(data)).toBe(ext.kind === "ResourceCover" ? fixture.themeDefault : fixture.theme);
+        expect(ext.getTheme(data)).toBe(fixture.theme);
       }
     });
 

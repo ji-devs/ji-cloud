@@ -1,6 +1,0 @@
-{
-  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backendReads": "Three",
-  "direction": "input",
-  "value": "Four"
-}
