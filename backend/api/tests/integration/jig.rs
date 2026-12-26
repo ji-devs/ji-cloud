@@ -107,7 +107,12 @@ async fn create_default(port: u16) -> anyhow::Result<()> {
 
 #[test_service(
     setup = "setup_service",
-    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::ProPlan"
+    )
 )]
 async fn create_with_params(port: u16) -> anyhow::Result<()> {
     let name = "create_with_params";
@@ -136,7 +141,12 @@ async fn create_with_params(port: u16) -> anyhow::Result<()> {
 
 #[test_service(
     setup = "setup_service",
-    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::ProPlan"
+    )
 )]
 async fn clone(port: u16) -> anyhow::Result<()> {
     let name = "clone";

@@ -4,7 +4,7 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3669](https://github.com/ji-devs/ji-cloud/issues/3669)** Print of cover and poster has a very low resolution. **Value: 3**
+- [x] **[#3669](https://github.com/ji-devs/ji-cloud/issues/3669)** Print of cover and poster has a very low resolution. **Value: 3** **Note:** Pictures taken from now on are twice as sharp: an older cover or poster is printed sharper after its next save.
 - [ ] **[#3162](https://github.com/ji-devs/ji-cloud/issues/3162)** Cover - adding items seems to move other objects around. **Value: 3** *(needs more information first)*
 
 ## Other known bugs

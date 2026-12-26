@@ -125,10 +125,12 @@ pub async fn get_pool(connect_options: PgConnectOptions) -> anyhow::Result<PgPoo
 }
 
 pub async fn get_test_pool(
-    pool_opts: PgPoolOptions,
+    _: PgPoolOptions,
     conn_opts: PgConnectOptions,
 ) -> anyhow::Result<PgPool> {
-    let pool = pool_opts
+    // Not with the options of sqlx, whose pools share the 20 connections of one parent: a server that still runs when
+    // its test ends keeps its share, and later tests would wait for one forever.
+    let pool = PgPoolOptions::new()
         .max_connections(10)
         .idle_timeout(Some(Duration::from_secs(600)))
         .acquire_timeout(Duration::from_secs(30))
