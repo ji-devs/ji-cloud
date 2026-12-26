@@ -6,7 +6,7 @@
 // Cases: state.test.tsx.
 import type { AssetId, CardPair } from "../../../../contract/index";
 import { assetIdUuid } from "../../../../lib/asset-id";
-import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi } from "../../../../lib/crash";
 import { defaultCardQuizPlayerSettings } from "../../../../lib/module-body/card-quiz";
 import { newCardsBaseContent } from "../../../../lib/module-body/cards";
 import { getParam } from "../../../../lib/routes";
@@ -51,12 +51,8 @@ function fixture(): DebugSettings {
   };
 }
 
-/**
- * Legacy behavior: entry/module/card-quiz/edit/src/debug.rs:112-121 (PB-T070-cards-second-editor-url): called once per page,
- * a second module's URL in the same page is a crash (OnceCell::set).
- */
+/** Again for the URL of another module in the same page. */
 export function init(assetId: AssetId): void {
-  unwrapOkJi(current === undefined ? { ok: true, value: undefined } : { ok: false, error: "debug settings are already set" });
   current = assetIdUuid(assetId) === NIL_UUID ? fixture() : NO_DEBUG;
 }
 

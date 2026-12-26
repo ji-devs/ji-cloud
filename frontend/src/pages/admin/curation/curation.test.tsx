@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AdminRoute } from "../../../contract/index";
 import { goToUrl, routeFromUrl, routerUrlSignal } from "../../../lib/routes";
+import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { CourseCurationPage } from "../course-curation/course-curation";
 import { JigCurationPage } from "../jig-curation/jig-curation";
@@ -12,6 +13,8 @@ import { makeCourse, makeJig, makePlaylist, makeResource, METADATA, uuid } from 
 
 const BROWSE = "GET /v1/jig/browse";
 const META = "GET /v1/metadata";
+const CATEGORIES = "GET /v1/category";
+const CATEGORY = { user_scopes: [], created_at: "", updated_at: null };
 const JIG = `/v1/jig/${uuid(1)}`;
 
 let server: FakeServer;
@@ -67,7 +70,7 @@ beforeEach(() => {
   stubBrowser();
   goToUrl("/admin/jig-curation");
   server = startServer();
-  server.answers = { [META]: METADATA, "GET /v1/category": { categories: [] }, [BROWSE]: { jigs: [makeJig(1, "Alpha"), makeJig(2, "Beta")], pages: 3, totalJigCount: 50 } };
+  server.answers = { [META]: METADATA, [CATEGORIES]: { categories: [{ id: "h", name: "Holidays", children: [{ id: "c", name: "Chanukah", ...CATEGORY }], ...CATEGORY }] }, [BROWSE]: { jigs: [makeJig(1, "Alpha"), makeJig(2, "Beta")], pages: 3, totalJigCount: 50 } };
 });
 afterEach(() => {
   cleanUp();
@@ -77,7 +80,7 @@ afterEach(() => {
 it("lists the live JIGs with their metadata; an unknown id is a dash", async () => {
   mount(() => <JigCurationPage route="Table" />);
   await settle();
-  expect(server.sent.map((sent) => decodeURIComponent(sent)).sort()).toEqual([`${BROWSE}?page=0&draftOrLive=live&orderBy=publishedAt`, META]);
+  expect(server.sent.map((sent) => decodeURIComponent(sent)).sort()).toEqual([`${CATEGORIES}?ids=&scope=Descendants`, `${BROWSE}?page=0&draftOrLive=live&orderBy=publishedAt`, META]);
   expect(names()).toEqual(["Alpha", "Beta"]);
   expect(["Author", "Created", "Last published", "Language"].map((header) => cell(1, header).textContent)).toEqual(["Teacher", "May 1, 2024", "May 1, 2024", "English"]);
   expect([...cell(1, "Age Ranges").children].map((age) => age.textContent)).toEqual(["Kindergarten", "-"]);
@@ -233,21 +236,40 @@ it("turns an age around with each choice, and names the chosen ones that it know
   expect(bodies()[0]).toMatchObject({ ageRanges: [uuid(79), uuid(72)] });
 });
 
+it("shows the categories, and saves those that are added and taken away", async () => {
+  mount(() => <OverlayContainer />);
+  await openJigs();
+  answerSaves();
+  server.answers[`GET ${JIG}/draft`] = makeJig(1, "Alpha", { categories: ["h", "gone"] });
+  await press(cell(1, "Jig Name"));
+  takeSent(server);
+  const pills = (): string[] => [...document.querySelectorAll('[data-component="PillClose"]')].map((pill) => pill.textContent.replace("×", "").trim());
+  expect(pills()).toEqual(["Holidays", "-"]);
+  get('input[placeholder="Search to add one or more"]', HTMLInputElement).focus();
+  await settle();
+  await press(document.querySelectorAll('[data-component="InputAutocompleteOption"] div')[1]);
+  expect(pills()).toEqual(["Holidays", "-", "Holidays Chanukah"]);
+  await press(document.querySelector('[data-component="PillCloseDelete"]'));
+  await press(buttonOf("Save and republish"));
+  expect(bodies()[0]).toMatchObject({ categories: ["gone", "c"] });
+});
+
 it("loads only the draft of a JIG that is opened by its address, and says when it can't", async () => {
   mount(() => <JigCurationPage route={{ Jig: uuid(1) }} />);
   await settle();
-  expect(calls().sort()).toEqual([`GET ${JIG}/draft`, META]);
+  expect(calls().sort()).toEqual([`${CATEGORIES}?ids=&scope=Descendants`, `GET ${JIG}/draft`, META]);
   server.answers[`GET ${JIG}/draft`] = makeJig(1, "Draft Alpha");
   await press(buttonOf("Try again"));
   expect(get('[data-component="CurationDetails"] input', HTMLInputElement).value).toBe("Draft Alpha");
 });
 
-it("lists playlists, for which the server has no order", async () => {
+it("lists playlists, the last published first", async () => {
   server.answers["GET /v1/playlist/browse"] = { playlists: [makePlaylist(11, "Songs")], pages: 1, totalPlaylistCount: 1 };
   mount(() => <PlaylistCurationPage route="Table" />);
   await settle();
   expect(names()).toEqual(["Songs"]);
-  expect(document.querySelector('[data-component="TableOrderBy"]')).toBeNull();
+  expect(document.querySelector('[data-component="TableOrderBy"]')).not.toBeNull();
+  expect(server.sent.map((sent) => decodeURIComponent(sent))).toContain("GET /v1/playlist/browse?page=0&draftOrLive=live&orderBy=publishedAt");
   expect(document.querySelector('[data-component="TablePagination"]')).not.toBeNull();
 });
 

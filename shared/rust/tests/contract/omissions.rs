@@ -502,8 +502,8 @@ fn base_pairs() -> Vec<Pair> {
         pair_reads::<shared::domain::playlist::PlaylistBrowseQuery>(
             "playlist-playlist-browse-query",
             json!({}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
         ),
         pair_reads::<shared::domain::playlist::PlaylistSearchQuery>(
             "playlist-playlist-search-query",

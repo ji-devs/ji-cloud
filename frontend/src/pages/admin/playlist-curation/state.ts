@@ -1,17 +1,14 @@
 // The requests of the playlist curation (frontend/apps/crates/entry/admin/src/playlist_curation/actions.rs).
 // Consumers: playlist-curation.tsx. Cases: ../curation/curation.test.tsx.
+import type { AssetOrderBy } from "../../../contract/index";
 import { EditablePlaylist } from "../../../lib/editable-asset";
 import type { CurationKind, CurationState } from "../curation/state";
 
-/** Playlists have no order. */
-export type PlaylistOrder = "none";
+export type PlaylistCurationState = CurationState<EditablePlaylist, AssetOrderBy>;
 
-export type PlaylistCurationState = CurationState<EditablePlaylist, PlaylistOrder>;
-
-export const PLAYLIST_CURATION: CurationKind<EditablePlaylist, PlaylistOrder> = {
-  // The API has no order for playlists
-  browse: async (client, page) => {
-    const answer = await client.withAuth("playlist.Browse", {}, { page, draftOrLive: "live" });
+export const PLAYLIST_CURATION: CurationKind<EditablePlaylist, AssetOrderBy> = {
+  browse: async (client, page, orderBy) => {
+    const answer = await client.withAuth("playlist.Browse", {}, { page, draftOrLive: "live", orderBy });
     return answer.ok ? { assets: answer.value.playlists.map(EditablePlaylist.fromResponse), totalPages: answer.value.pages } : null;
   },
   search: async (client, q, page) => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { InputWrapper } from "../input-wrapper/input-wrapper";
 import { get, mount, stubBrowser, unmountAll } from "../overlay/testing";
 import { ModalDialog } from "./modal-dialog";
@@ -6,11 +6,9 @@ import { ModalDialog } from "./modal-dialog";
 beforeEach(stubBrowser);
 afterEach(() => {
   unmountAll();
-  vi.restoreAllMocks();
 });
 
-function open(vendor: string, focusesField?: boolean) {
-  vi.spyOn(navigator, "vendor", "get").mockReturnValue(vendor);
+function open(focusesField?: boolean): HTMLElement {
   mount(() => (
     <ModalDialog focusesField={focusesField}>
       <input type="file" />
@@ -20,23 +18,15 @@ function open(vendor: string, focusesField?: boolean) {
       <textarea />
     </ModalDialog>
   ));
-  return { field: get("[data-name]", HTMLElement), frame: get('[data-component="InputWrapper"]', HTMLElement) };
+  return get("[data-name]", HTMLElement);
 }
 
-it("in Safari a dialog with its own fields opens in the first one, whose frame does not notice until the focus comes back", () => {
-  const { field, frame } = open("Apple Computer, Inc.", true);
+it("opens in its first field where it is asked to", () => {
+  const field = open(true);
   expect(document.activeElement).toBe(field);
-  expect(frame.hasAttribute("data-unseen-focus")).toBe(true);
-  field.blur();
-  field.focus();
-  expect(frame.hasAttribute("data-unseen-focus")).toBe(false);
 });
 
-it.each([
-  ["another browser", "Google Inc.", true],
-  ["another dialog", "Apple Computer, Inc.", undefined],
-])("no field has the focus: %s", (_, vendor, focusesField) => {
-  const { field, frame } = open(vendor, focusesField);
+it("gives no field the focus otherwise", () => {
+  const field = open();
   expect(document.activeElement).not.toBe(field);
-  expect(frame.hasAttribute("data-unseen-focus")).toBe(false);
 });

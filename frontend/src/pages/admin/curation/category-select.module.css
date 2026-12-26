@@ -1,0 +1,12 @@
+.categories {
+  display: grid;
+  gap: 8px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pills:empty {
+  display: none;
+}

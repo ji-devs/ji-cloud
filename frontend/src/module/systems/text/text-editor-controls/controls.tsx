@@ -16,7 +16,7 @@ import { HebrewButtons } from "../../../../ui/hebrew-buttons/hebrew-buttons";
 import { InputSelectOption } from "../../../../ui/input-select-option/input-select-option";
 import { InputSelect } from "../../../../ui/input-select/input-select";
 import { setControlValue, toggleBold, toggleItalic, toggleUnderline, type TextEditor } from "../state";
-import { ALIGNS, BOLD_WEIGHT, ELEMENT_TYPES, fontToCss, type ControlsState } from "../types";
+import { ALIGNS, BOLD_WEIGHT, ELEMENT_TYPES, fontToCss, REGULAR_WEIGHT, type ControlsState } from "../types";
 import { ColorControls } from "./color-controls";
 import { TextEditorControls } from "./text-editor-controls";
 import { TextEditorControlsButton, type TextControlKind } from "./text-editor-controls-button";
@@ -31,7 +31,8 @@ const STR_WEIGHT_700 = "Bold";
 const STR_WEIGHT_900 = "Bolder";
 const STR_WEIGHT_CUSTOM = "Custom";
 
-const WEIGHT_OPTIONS: readonly number[] = [200, 400, 700, 900];
+/** Every font is one file with one weight, which a browser can only show as it is or bold. */
+const WEIGHT_OPTIONS: readonly number[] = [REGULAR_WEIGHT, BOLD_WEIGHT];
 
 const ELEMENT_KINDS: Readonly<Record<WysiwygElementType, TextControlKind>> = { H1: "h1", H2: "h2", P1: "p1", P2: "p2" };
 const ALIGN_KINDS: Readonly<Record<WysiwygAlign, TextControlKind>> = { Left: "align-left", Center: "align-center", Right: "align-right" };

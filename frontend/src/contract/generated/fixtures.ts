@@ -5387,6 +5387,7 @@ export const omitPlaylistPlaylistBrowseQueryPresent = {
   "authorId": "me",
   "draftOrLive": "draft",
   "isPublished": true,
+  "orderBy": "createdAt",
   "page": 2,
   "pageLimit": 2,
   "privacyLevel": "public",

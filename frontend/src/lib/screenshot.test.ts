@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => goToUrl("/"));
 
-const call = (signal?: AbortSignal): Promise<boolean> => callScreenshotService({ jigId: JIG }, MODULE, "CardQuiz", "draft", signal);
+const call = (): Promise<boolean> => callScreenshotService({ jigId: JIG }, MODULE, "CardQuiz", "draft");
 const answer = (body: string, status = 200): ReturnType<typeof vi.fn> => {
   const fetch = vi.fn(() => Promise.resolve(new Response(body, { status })));
   vi.stubGlobal("fetch", fetch);
@@ -24,7 +24,7 @@ describe("callScreenshotService", () => {
     await call();
     expect(fetch).toHaveBeenCalledWith(
       `https://europe-west1-ji-cloud-developer-sandbox.cloudfunctions.net/queueScreenshotSandbox?asset=${JIG}&asset_type=jig&module=${MODULE}&kind=card-quiz&draft_or_live=draft`,
-      {},
+      { keepalive: true },
     );
     expect(logged).not.toHaveBeenCalled();
   });
@@ -39,16 +39,6 @@ describe("callScreenshotService", () => {
       await call();
       expect(logged.mock.calls).toEqual([["Couldn't deserialize screenshot response!"]]);
     }
-  });
-
-  it("an aborted call says nothing", async () => {
-    const controller = new AbortController();
-    vi.stubGlobal("fetch", () => {
-      controller.abort();
-      return Promise.reject(new DOMException("aborted", "AbortError"));
-    });
-    await call(controller.signal);
-    expect(logged).not.toHaveBeenCalled();
   });
 
   it("?screenshot=true marks the page the function photographs", () => {

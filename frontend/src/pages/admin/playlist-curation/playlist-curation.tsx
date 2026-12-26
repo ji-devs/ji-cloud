@@ -16,7 +16,7 @@ export interface PlaylistCurationPageProps {
 }
 
 export function PlaylistCurationPage(props: PlaylistCurationPageProps): JSX.Element {
-  const state = createCurationState(PLAYLIST_CURATION, "none");
+  const state = createCurationState(PLAYLIST_CURATION, "publishedAt");
   return (
     <CurationPage
       state={state}

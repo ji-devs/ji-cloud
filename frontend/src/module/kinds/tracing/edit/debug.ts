@@ -5,7 +5,7 @@
 // Consumers: ./state.ts. Cases: state.test.ts.
 import type { AssetId } from "../../../../contract/index";
 import { assetIdUuid } from "../../../../lib/asset-id";
-import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi } from "../../../../lib/crash";
 import { defaultDesignBaseContent } from "../../../../lib/module-body/design";
 import { defaultTracingPlaySettings, TRACING_STEPS } from "../../../../lib/module-body/tracing";
 import { getParam } from "../../../../lib/routes";
@@ -57,11 +57,9 @@ let current: DebugSettings | undefined;
 
 /**
  * The nil id of any kind of asset gets the fixture.
- * Legacy behavior: entry/module/tracing/edit/src/debug.rs:68-74 (PB-T070-cards-second-editor-url): called once per page, a second
- * module's URL in the same page is a crash (OnceCell::set).
+ * Again for the URL of another module in the same page.
  */
 export function init(assetId: AssetId): void {
-  unwrapOkJi(current === undefined ? { ok: true, value: undefined } : { ok: false, error: "debug settings are already set" });
   current = assetIdUuid(assetId) === NIL_UUID ? fixture() : NO_DEBUG;
 }
 

@@ -34,9 +34,9 @@ it("makes the module of the nil JIG itself, without questions, opens it on the t
   expect(requests.filter((request) => request.method !== "GET")).toEqual([]);
 });
 
-it("crashes on a second module in the same page", async () => {
+it("starts again for another module in the same page", async () => {
   const { createState } = await openFixture();
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });
 
 it.each([{ jigId: OTHER }, { resourceId: NIL }])("leaves the module of %o alone", async (assetId) => {

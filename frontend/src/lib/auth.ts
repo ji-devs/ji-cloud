@@ -183,7 +183,7 @@ export function loginHref(env: Pick<AuthEnv, "location">): string {
  * ok goes to the login page, anything else alerts. The caller shows its loader while this runs.
  */
 export async function logout(env: AuthEnv): Promise<void> {
-  // A 401/403 here navigates to /user/no-auth and never resumes, so the token stays (PB-Q-_shared-chrome-12).
+  // A 401/403 here navigates to /user/no-auth and never resumes, so the token stays.
   const server = await env.client.withAuth("session.Delete", {});
   // While the session lives, the page still needs its token.
   if (server.ok && removeToken()) {

@@ -191,7 +191,7 @@ it.each([
 });
 
 it("saves a new theme in the module, then in the JIG", async () => {
-  const target = { body: memoryBodyExt, screenshotLoader: createAsyncLoader(), saveLoader: createAsyncLoader(), assetId: { jigId: JIG }, moduleId: MODULE, hasFailed: false };
+  const target = { body: memoryBodyExt, screenshot: { ask: () => undefined }, saveLoader: createAsyncLoader(), assetId: { jigId: JIG }, moduleId: MODULE, hasFailed: false };
   // One pair: an incomplete module asks for no screenshot.
   const { base, step, saves } = mount({ pairs: [textPair("a", "1")], save: (raw) => save(raw, target) });
   step.set("Two");

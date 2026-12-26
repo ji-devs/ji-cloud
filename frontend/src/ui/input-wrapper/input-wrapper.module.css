@@ -83,8 +83,7 @@
 .host[data-pad] .innerWrapper {
   padding: 6px 12px;
 }
-/* data-unseen-focus: ui/modal-dialog, focusFirstField. */
-:where(.host:not([data-unseen-focus])) .innerWrapper:focus-within,
+.host .innerWrapper:focus-within,
 .host[data-focus-within] .innerWrapper {
   border-color: var(--dark-blue-3);
   border-width: 2px;
@@ -101,7 +100,7 @@
   font-weight: 500;
   grid-area: label;
 }
-:where(.host:not([data-unseen-focus])) .label:focus-within,
+.host .label:focus-within,
 .host[data-focus-within] .label {
   color: var(--dark-blue-3);
 }

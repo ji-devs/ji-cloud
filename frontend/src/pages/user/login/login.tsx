@@ -4,6 +4,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show, untrack } from "solid-js";
 import type { LoginQuery } from "../../../contract/index";
+import { getUser } from "../../../lib/auth";
 import { onCapture } from "../../../lib/listen";
 import { rememberPage } from "../../../lib/return-page";
 import { routedOnCleanup } from "../../../lib/routed";
@@ -22,6 +23,8 @@ import { UserLogin } from "./user-login";
 
 const STR_GOOGLE_LABEL = "Log in with Google";
 const STR_BASIC_TRIED_OAUTH = "Looks like you didn't sign up with Google, try logging in with a password";
+const STR_NO_ACCESS = "Your account isn’t allowed to open that page. Log in with another account, or ";
+const STR_GO_HOME = "go to the home page";
 
 export interface LoginPageProps {
   /** Read once. */
@@ -34,6 +37,8 @@ export function LoginPage(props: LoginPageProps): JSX.Element {
   // Google's way and the registration end on another page, which does not have the address of this one.
   const page = untrack(() => props.redirect);
   if (page !== undefined) rememberPage(page);
+  // A page that this user may not see sent them here, not one that needs a login.
+  const isRefused = page === undefined && getUser() !== null;
   const state = createLoginState({ basic_tried_oauth: props.basicTriedOauth });
   // The email task holds the page's state and outlives it; Google's does not (login/actions.rs:9-47).
   routedOnCleanup(() => {
@@ -48,7 +53,16 @@ export function LoginPage(props: LoginPageProps): JSX.Element {
       <WindowLoaderBlock visible={state.loader.isLoading()} />
       <UserLogin
         onEnter={onEnter(state.loader, () => signinEmail(state))}
-        alert={state.basicTriedOauth ? <p data-slot="alert">{STR_BASIC_TRIED_OAUTH}</p> : null}
+        alert={
+          isRefused ? (
+            <p data-slot="alert">
+              {STR_NO_ACCESS}
+              <a href="/">{STR_GO_HOME}</a>
+            </p>
+          ) : state.basicTriedOauth ? (
+            <p data-slot="alert">{STR_BASIC_TRIED_OAUTH}</p>
+          ) : null
+        }
         email={
           <InputWrapper
             label={STR_EMAIL_LABEL}

@@ -32,9 +32,9 @@ it("the nil id has no content yet: the choose page, without a write", async () =
   expect(requests.filter((request) => request.method !== "GET")).toEqual([]);
 });
 
-it("crashes on a second module in the same page", async () => {
+it("starts again for another module in the same page", async () => {
   const { createState } = await openFixture();
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });
 
 it("acts as an Assess & Review activity when the URL asks for it", async () => {

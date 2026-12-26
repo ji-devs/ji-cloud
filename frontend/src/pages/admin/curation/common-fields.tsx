@@ -1,4 +1,4 @@
-// The fields that a JIG, a playlist and a resource have alike: the author, the language, the ages, the affiliations
+// The fields that a JIG, a playlist and a resource have alike: the author, the language, the ages, the affiliations, the categories
 // and, at the end, the description and the keywords
 // (frontend/apps/crates/entry/admin/src/jig_curation/details/dom/{mod,language,age,affiliation}.rs).
 // Consumers: the JIG, playlist and resource details. Cases: curation.test.tsx.
@@ -10,6 +10,7 @@ import type { Mutable } from "../../../lib/mutable";
 import { InputSelect } from "../../../ui/input-select/input-select";
 import { InputSelectOption } from "../../../ui/input-select-option/input-select-option";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
+import { CategorySelect } from "./category-select";
 import { MetadataSelect } from "./metadata-select";
 import { SignatureCheckbox } from "./signature-checkbox";
 import type { CurationState } from "./state";
@@ -65,6 +66,7 @@ export function CommonFields<A extends AssetWithDetails, O extends string>(props
       </InputSelect>
       <MetadataSelect label={STR_AGE_LABEL} available={props.state.ages.signal()} selected={props.asset.ageRanges} />
       <MetadataSelect label={STR_AFFILIATION_LABEL} available={props.state.affiliations.signal()} selected={props.asset.affiliations} />
+      <CategorySelect available={props.state.categories.signal()} selected={props.asset.categories} />
       <TextField label={props.descriptionLabel} value={props.asset.description} multiline />
       <TextField label={STR_KEYWORDS} value={props.asset.otherKeywords} multiline />
     </>

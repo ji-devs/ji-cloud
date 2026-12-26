@@ -71,3 +71,39 @@ it("empties on focus, filters, toggles on a click or a key, and shows the value 
   expect(input.value).toBe("");
   expect(options()).toHaveLength(4);
 });
+
+it("goes through the options with the arrows, and closes with Escape", () => {
+  mount(() => (
+    <>
+      <OverlayContainer />
+      <CategoriesInput value="Aleph" placeholder="Select" categories={TREE} selected={new Set()} onToggle={() => undefined} />
+    </>
+  ));
+  const input = get("input", HTMLInputElement);
+  const press = (key: string): boolean => {
+    const goesOn = (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    flush();
+    return goesOn;
+  };
+  const place = (): number | "input" => (document.activeElement === input ? "input" : options().findIndex((option) => option === document.activeElement));
+  input.focus();
+  input.value = "ha";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  flush();
+  expect([press("ArrowDown"), place()]).toEqual([false, 0]);
+  expect([press("ArrowDown"), place()]).toEqual([false, 1]);
+  press("ArrowUp");
+  press("ArrowUp");
+  // The search is still there.
+  expect([place(), input.value]).toEqual(["input", "ha"]);
+  press("ArrowDown");
+  press("Escape");
+  expect([place(), options().length, input.value]).toEqual(["input", 0, "Aleph"]);
+  input.value = "Alephs";
+  input.dispatchEvent(new InputEvent("input", { data: "s", bubbles: true }));
+  flush();
+  expect([input.value, options().length]).toEqual(["s", 3]);
+  press("Escape");
+  press("ArrowDown");
+  expect([place(), options().length]).toEqual(["input", 4]);
+});

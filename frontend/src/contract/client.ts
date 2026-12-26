@@ -240,7 +240,7 @@ export function createClient(env: ClientEnv) {
   const sideEffect = async (status: number): Promise<void> => {
     if (status === 401 || status === 403) {
       env.redirectToNoAuth(status);
-      // Legacy behavior: the awaiting task is parked forever (fetch.rs:506-515, PB-Q-_shared-chrome-12).
+      // The page is on its way out: the caller never goes on.
       await new Promise<never>(() => undefined);
     }
   };

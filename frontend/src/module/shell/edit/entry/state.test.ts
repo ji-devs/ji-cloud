@@ -31,7 +31,10 @@ beforeEach(() => {
     posted.push(message.data);
   });
 });
+/** The author goes to another activity: what waits for a pause is sent. */
+const leave = (): boolean => window.dispatchEvent(new Event("pagehide"));
 afterEach(() => {
+  leave();
   vi.clearAllMocks();
 });
 
@@ -87,7 +90,9 @@ it("sends the whole body with the asset id, then reports completion, then asks f
   saves()[0]?.answer();
   await settle();
   expect(posted).toEqual([{ Complete: [MODULE, true] }]);
-  expect(callScreenshotService).toHaveBeenCalledExactlyOnceWith(JIG_ID, MODULE, "Memory", "draft", expect.any(AbortSignal));
+  expect(callScreenshotService).not.toHaveBeenCalled();
+  leave();
+  expect(callScreenshotService).toHaveBeenCalledExactlyOnceWith(JIG_ID, MODULE, "Memory", "draft");
 });
 
 it("an incomplete module gets no screenshot; the first of the failed saves tells the author, and none reports", async () => {
@@ -107,6 +112,7 @@ it("an incomplete module gets no screenshot; the first of the failed saves tells
   saves()[2]?.answer();
   await settle();
   expect(posted).toEqual([{ Complete: [MODULE, false] }]);
+  leave();
   expect(callScreenshotService).not.toHaveBeenCalled();
 });
 
@@ -127,23 +133,8 @@ it("saves at once: only the last push of a tick is sent, and a later one aborts 
   saves()[1]?.answer();
   await settle();
   expect(posted).toEqual([{ Complete: [MODULE, true] }]);
+  leave();
   expect(callScreenshotService).toHaveBeenCalledTimes(1);
-});
-
-it("a newer screenshot aborts the running one, a new save alone does not", async () => {
-  vi.mocked(callScreenshotService).mockReturnValue(new Promise(() => undefined));
-  const { history, saves } = await load(RAW, {}, COMPLETE);
-  const signal = (at: number) => vi.mocked(callScreenshotService).mock.calls[at]?.[4];
-  history.push(RAW);
-  await settle();
-  saves()[0]?.answer();
-  await settle();
-  history.push(RAW);
-  await settle();
-  expect(signal(0)?.aborted).toBe(false);
-  saves()[1]?.answer();
-  await settle();
-  expect([signal(0)?.aborted, signal(1)?.aborted]).toEqual([true, false]);
 });
 
 function kindTheme(raw: Raw, theme: "Comix" | "Denim" | "Sport"): void {

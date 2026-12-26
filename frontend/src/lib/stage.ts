@@ -143,6 +143,8 @@ export function setResizeOnDocumentRoot(info: ResizeInfo): void {
 export interface ResizerOptions {
   stage: ResizeStageConfig;
   canvas: HTMLElement;
+  /** What moves the canvas when it changes its size, such as a header above it once its title is there. */
+  around?: Iterable<Element> | undefined;
 }
 
 /**
@@ -150,7 +152,7 @@ export interface ResizerOptions {
  * one. The first measurement is compared with EMPTY_RESIZE_INFO, so an all-zero first result is not reported
  * (resize.ts:87-146). Returns the cancel function.
  */
-export function startResizer({ canvas, stage }: ResizerOptions, onResize: (info: ResizeInfo) => void): () => void {
+export function startResizer({ canvas, stage, around = [] }: ResizerOptions, onResize: (info: ResizeInfo) => void): () => void {
   let lastInfo: ResizeInfo = EMPTY_RESIZE_INFO;
   const resize = (): void => {
     const info = computeResizeInfo(canvas.getBoundingClientRect(), stage);
@@ -160,8 +162,7 @@ export function startResizer({ canvas, stage }: ResizerOptions, onResize: (info:
     }
   };
   const observer = new ResizeObserver(resize);
-  // What stands beside the stage moves it when it changes its size, such as the header once its title is there.
-  for (const element of canvas.parentElement?.children ?? [canvas]) observer.observe(element);
+  for (const element of [canvas, ...around]) observer.observe(element);
   resize();
   return () => observer.disconnect();
 }

@@ -2,9 +2,11 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { initUser, setUser } from "../../lib/auth";
 import { goToUrl } from "../../lib/routes";
 import { error as toastError } from "../../ui/toasts/toasts";
 import { UserRouter } from "./router";
+import { makeProfile } from "./testing";
 
 vi.mock(import("../../ui/toasts/toasts"), { spy: true });
 
@@ -24,7 +26,8 @@ let sent: Sent[] = [];
 let answer: () => Response | Promise<Response> = () => new Response("{}", { status: 500 });
 let dispose: (() => void) | undefined;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
   sent = [];
   page.assigned.length = 0;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -190,6 +193,13 @@ it("shows the alert only for basic_tried_oauth", () => {
   open("/user/no-auth");
   expect(document.querySelector('[data-slot="alert"]')).toBeNull();
   expect(email()).toBeTruthy();
+});
+
+it("says so when an account was refused a page", () => {
+  setUser(makeProfile({}));
+  open("/user/no-auth");
+  expect(find('[data-slot="alert"]').textContent).toContain("Your account isn’t allowed to open that page.");
+  expect(find('[data-slot="alert"] a').getAttribute("href")).toBe("/");
 });
 
 it("Enter in a field logs in, once until the answer comes", async () => {

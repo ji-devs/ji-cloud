@@ -14,10 +14,12 @@ import { audioMixer } from "../../../../lib/audio/mixer";
 import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { DEFAULT_THEME_ID, type BodyExt } from "../../../../lib/module-body/body";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { callScreenshotService } from "../../../../lib/screenshot";
 import { createHistoryState, type HistoryState } from "../history/state";
 import { changePhaseBase, changePhaseChoose, keepSteps, resetFromHistory, saveHistory } from "./actions";
 import { createBaseInitFromRawArgs, type AppBase } from "./base/state";
 import { assetTheme, type Choose } from "./choose/state";
+import { createScreenshotAsker } from "./screenshot-asker";
 import type { BaseExt, InitSource, ModuleEditStrategy, StateOpts } from "./strategy";
 
 export type Phase<RawData, Mode, Step, Base extends BaseExt<Step>> =
@@ -112,7 +114,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
   const { body } = strategy;
   const { assetId, moduleId } = opts;
   const rawLoader = createAsyncLoader();
-  const screenshotLoader = createAsyncLoader();
+  const screenshot = createScreenshotAsker(() => void callScreenshotService(assetId, moduleId, body.kind, "draft"));
   const saveLoader = createAsyncLoader();
   const state: GenericState<RawData, Mode, Step, Base> = {
     strategy,
@@ -152,7 +154,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
 
     const history = createHistoryState(
       raw,
-      saveHistory(opts.skipSaveForDebug, { body, screenshotLoader, saveLoader, assetId, moduleId, hasFailed: false }),
+      saveHistory(opts.skipSaveForDebug, { body, screenshot, saveLoader, assetId, moduleId, hasFailed: false }),
       resetFromHistory(state),
       keepSteps(body),
       (value) => body.requiresChooseMode(value),

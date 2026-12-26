@@ -8,7 +8,7 @@ Creating, showing and sharing playlists, courses and resources. Known bugs of th
 
 - [x] **[#3875](https://github.com/ji-devs/ji-cloud/issues/3875)** Resources - should not be allowed to publish if there is no resource added. **Value: 3**
 - [x] **[#3953](https://github.com/ji-devs/ji-cloud/issues/3953)** Video in ProDev course player - cut off - need to resize. **Value: 3**
-- [ ] **[#3997](https://github.com/ji-devs/ji-cloud/issues/3997)** ProDev courses: the editor gets slow in Chrome with 12 or more units. **Value: 3** *(not confirmed on the current site, so try it first)*
+- [x] **[#3997](https://github.com/ji-devs/ji-cloud/issues/3997)** ProDev courses: the editor gets slow in Chrome with 12 or more units. **Value: 3** *(not confirmed on the current site, so try it first)* **Note:** The slow part was a YouTube player for each unit; the new editor shows a still picture instead.
 - [x] **[#4140](https://github.com/ji-devs/ji-cloud/issues/4140)** Resources: opening or previewing the cover gives an "Oops" error. **Value: 3** *(not confirmed on the current site, so try it first)*
 - [x] **[#2288](https://github.com/ji-devs/ji-cloud/issues/2288)** Resources: the cover of an older resource cannot be opened. **Value: 2**
 - [x] **[#3568](https://github.com/ji-devs/ji-cloud/issues/3568)** Playlist editor: replace the last JIG wording and pictures in the side panel. **Value: 2**

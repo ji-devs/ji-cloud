@@ -7,7 +7,7 @@
 // Cases: state.test.tsx.
 import type { AssetId } from "../../../../contract/index";
 import { assetIdUuid } from "../../../../lib/asset-id";
-import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
+import { unwrapJi } from "../../../../lib/crash";
 import { getParam } from "../../../../lib/routes";
 import { NO_DEBUG_SETTINGS, type DebugSettings as BaseDebugSettings } from "../../../groups/cards/edit/debug";
 import type { RawData, Step } from "../body";
@@ -38,12 +38,8 @@ function fixture(): DebugSettings {
   };
 }
 
-/**
- * Legacy behavior: entry/module/matching/edit/src/debug.rs:114-121 (PB-T070-cards-second-editor-url): called once per page,
- * a second module's URL in the same page is a crash (OnceCell::set).
- */
+/** Again for the URL of another module in the same page. */
 export function init(assetId: AssetId): void {
-  unwrapOkJi(current === undefined ? { ok: true, value: undefined } : { ok: false, error: "debug settings are already set" });
   current = assetIdUuid(assetId) === NIL_UUID ? fixture() : NO_DEBUG;
 }
 

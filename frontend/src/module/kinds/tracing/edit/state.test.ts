@@ -41,5 +41,5 @@ it.each([
   setPassingScore(base, 40, true);
   await settle();
   expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });

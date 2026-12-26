@@ -15,7 +15,7 @@
 ## Other GitHub issues: bugs and tasks
 
 - [x] **[#2937](https://github.com/ji-devs/ji-cloud/issues/2937)** Text panel shows the Heading 1 font size for H2, P1 and P2 text. **Value: 3**<br>Related: PB-Q-text-01
-- [ ] **[#2435](https://github.com/ji-devs/ji-cloud/issues/2435)** Text weight: "Light" looks like "Regular", and "Bolder" looks like "Bold". **Value: 2**
+- [x] **[#2435](https://github.com/ji-devs/ji-cloud/issues/2435)** Text weight: "Light" looks like "Regular", and "Bolder" looks like "Bold". **Value: 2** **Note:** The menu offers only Regular and Bold now, which is all a font of one weight can show. Saved texts stay as they are; real light and heavy fonts would be #3136.
 
 ## Other known bugs
 

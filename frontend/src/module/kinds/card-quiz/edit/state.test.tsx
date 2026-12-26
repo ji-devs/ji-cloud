@@ -42,9 +42,9 @@ it("acts as an Assess & Review activity when the URL asks for it, and still open
   expect([base.assessReview, step.get(), base.isStepLocked?.("One")]).toEqual([true, "One", true]);
 });
 
-it("crashes on a second module in the same page", async () => {
+it("starts again for another module in the same page", async () => {
   const { createState } = await openFixture();
-  expect(() => createState({ jigId: NIL }, NIL)).toThrow();
+  expect(() => createState({ jigId: NIL }, NIL)).not.toThrow();
 });
 
 it("prints its cards one side each, and leaves an empty question_ids out of the preview's message", async () => {

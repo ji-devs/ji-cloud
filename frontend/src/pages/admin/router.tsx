@@ -15,6 +15,7 @@ import { adminRouteAllowed, replaceWith, routeFromUrl, routerUrlSignal, routeToS
 import { ButtonRect } from "../../ui/button-rect/button-rect";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
+import { OverlayContainer } from "../../ui/overlay-container/overlay-container";
 import { PageHeader } from "../../ui/page-header/page-header";
 import { PageFailed, PageNotFound } from "../../ui/page-message/page-message";
 import { CategoriesPage } from "./categories/categories";
@@ -192,6 +193,7 @@ export function AdminRouter(): JSX.Element {
           );
         }}
       </Show>
+      <OverlayContainer />
     </div>
   );
 }

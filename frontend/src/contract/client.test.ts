@@ -56,9 +56,9 @@ const settledWithin = async <T>(p: Promise<T>, ms = 30): Promise<T | typeof neve
 describe("query strings: byte-equal to the serde_qs 0.8.5 goldens", () => {
   const keys = Object.keys(queryFixtures) as Array<keyof typeof queryFixtures>;
 
-  it("covers all 41 goldens, 1 of them decoded differently by the backend", () => {
+  it("covers all 41 goldens, which the backend decodes to what they were", () => {
     expect(keys).toHaveLength(41);
-    expect(keys.filter((k) => queryFixtures[k].backend === "decodes-differently")).toHaveLength(1);
+    expect(keys.filter((k) => queryFixtures[k].backend === "decodes-differently")).toEqual([]);
   });
 
   for (const key of keys) {
@@ -257,7 +257,7 @@ describe("responses (res_to_json, error_response_to_err)", () => {
 
 describe("status side effects and failures", () => {
   for (const status of [401, 403]) {
-    it(`${status}: redirects to /user/no-auth and the caller never resumes (PB-Q-_shared-chrome-12)`, async () => {
+    it(`${status}: redirects to /user/no-auth and the caller never resumes`, async () => {
       const { client, redirect } = setup(() => json(status, {}));
       expect(await settledWithin(client.withAuth("jig.Publish", { jig_id: JIG }))).toBe(never);
       expect(redirect).toHaveBeenCalledTimes(1);

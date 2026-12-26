@@ -2,11 +2,12 @@
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
   "backend": "decodes",
   "endpoint": "playlist.Browse",
-  "query": "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070",
+  "query": "authorId=me&draftOrLive=draft&privacyLevel=private&resourceTypes=00000000-0000-4000-8000-000000000070&orderBy=createdAt",
   "type": "PlaylistBrowseQuery",
   "value": {
     "authorId": "me",
     "draftOrLive": "draft",
+    "orderBy": "createdAt",
     "privacyLevel": "private",
     "resourceTypes": "00000000-0000-4000-8000-000000000070"
   }
