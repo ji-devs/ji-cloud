@@ -268,8 +268,9 @@ const TELLING: &[&str] = &[
     "postMessage",
     "location",
 ];
-/// Places shown for each word, in the whole package
-const PLACES_PER_WORD: usize = 8;
+/// Places shown for each word: in one file, so that a library doesn't push out the rest, and in all
+const PLACES_PER_FILE: usize = 3;
+const PLACES_PER_WORD: usize = 24;
 /// Bytes shown before and after a word
 const AROUND: usize = 100;
 
@@ -282,6 +283,7 @@ fn telling_places(texts: &[(String, String)]) -> String {
             .iter()
             .flat_map(|(path, text)| {
                 text.match_indices(word)
+                    .take(PLACES_PER_FILE)
                     .map(move |(at, _)| (path, text, at))
             })
             .take(PLACES_PER_WORD);

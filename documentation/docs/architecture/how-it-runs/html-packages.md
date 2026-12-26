@@ -86,8 +86,6 @@ The editor gives creators these rules as text for an AI to follow (`rules-for-ai
 - Sound starts only after a click or tap.
 - `parent.postMessage("finished", "*")` moves the JIG on to the next activity. It's the only message the player listens to.
 
-`backend/html-packages/examples` has packages that work: WebGL 2 with textures, a custom font, WebAudio, a small game, and a page that tests what the browser allows.
-
 ## In the player
 
 - The iframe is 85% of the stage's width and height, in the same 16:9 shape, so that the JIG player's buttons never cover it.
@@ -123,7 +121,7 @@ To test the functions: `npm test` in `backend/html-packages`. Locally, the playe
 
 - [`backend/api/src/service/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/html_package.rs) and its folder (the check)
 - [`backend/api/src/http/endpoints/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/html_package.rs) (the routes)
-- [`backend/html-packages/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/html-packages) (the package server, the test browser, the setup and the examples)
+- [`backend/html-packages/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/html-packages) (the package server, the test browser and the setup)
 - [`frontend/src/module/kinds/html-package/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/kinds/html-package/) (the editor and the player)
 - [`frontend/src/pages/admin/custom-activities/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/admin/custom-activities/) (the admin page)
 
