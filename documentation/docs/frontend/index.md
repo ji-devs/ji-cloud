@@ -41,6 +41,7 @@ Editors and the player show other bundles in iframes: a module's player inside i
 | know what a review looks for | [Conventions](conventions.md) |
 | write Solid 2 | [Solid 2 idioms](idioms.md) |
 | call the API, or change a type of it | [API contract](contract.md) |
+| send or receive a `postMessage` | [Messages between windows](messages.md) |
 | find why a page shows an error, or nothing | [Crashes](crashes.md) |
 | test | [Layout and build](layout.md#tests) |
 | see how a change reaches the site | [From code to deploy](pipeline.md) |

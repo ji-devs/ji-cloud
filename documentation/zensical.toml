@@ -29,6 +29,7 @@ nav = [
     { "Crashes" = "frontend/crashes.md" },
     { "Stage model" = "frontend/stage.md" },
     { "API contract" = "frontend/contract.md" },
+    { "Messages between windows" = "frontend/messages.md" },
   ] },
   { "Backend" = [
     { "Running, testing and deploying" = "backend/index.md" },
