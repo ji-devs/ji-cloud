@@ -54,7 +54,7 @@ async fn check(
         return Ok(false);
     }
 
-    // Those that the indexing job passes over don't count: they would wait for ever.
+    // Asked with the indexing job's own conditions: what it passes over would wait for ever.
     let is_waiting = match searched {
         Searched::Pictures => {
             sqlx::query_scalar!(
@@ -64,8 +64,8 @@ select exists (
     select 1
     from image_metadata
              inner join image_upload on image_upload.image_id = image_metadata.id
-    where last_synced_at = '1970-01-01'
-      and (updated_at is not null or publish_at < now())
+    where last_synced_at is not null
+      and not has_english_index
       and processed_at is not null
 ) as "exists!"
 "#
@@ -81,8 +81,8 @@ select exists (
     select 1
     from jig_data
              inner join jig on jig.live_id = jig_data.id
-    where last_synced_at = '1970-01-01'
-      and (jig_data.updated_at is not null or jig.published_at < now())
+    where last_synced_at is not null
+      and not has_english_index
 ) as "exists!"
 "#
             )

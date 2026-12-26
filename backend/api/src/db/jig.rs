@@ -1563,13 +1563,14 @@ async fn clone_data(
         //language=SQL
         r#"
 insert into jig_data
-(display_name, created_at, updated_at, language, last_synced_at, description, theme, audio_background,
+(display_name, created_at, updated_at, language, last_synced_at, has_english_index, description, theme, audio_background,
  audio_feedback_negative, audio_feedback_positive, direction, scoring, drag_assist, privacy_level, other_keywords, translated_keywords, translated_description, assess_review)
 select display_name,
        created_at,
        updated_at,
        language,
        last_synced_at,
+       has_english_index,
        description,
        theme,
        audio_background,

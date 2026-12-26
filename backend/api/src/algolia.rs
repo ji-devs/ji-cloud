@@ -641,6 +641,8 @@ where ((last_synced_at is null and published_at is not null)
     or (published_at < now() is true and last_synced_at < published_at)
     -- search inside JIGs: published JIGs whose activity text hasn't been extracted yet (the backfill)
     or (published_at is not null and not exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id))
+    -- those that only lack their English texts in the index
+    or (last_synced_at is not null and not has_english_index)
     -- and JIGs whose activity-text translations changed since they were last indexed
     or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
 -- regular syncs first, so the backfill can't delay newly published JIGs (they stay out of browse until synced);
@@ -780,7 +782,7 @@ limit 100 for no key update skip locked;
             //language=SQL
             r#"
 update jig_data
-set last_synced_at = now()
+set last_synced_at = now(), has_english_index = true
 where jig_data.id = any (select live_id from jig where jig.id = any ($1))
 "#,
             &ids
@@ -1041,10 +1043,11 @@ from image_metadata
          join image_upload on id = image_id
 where ((last_synced_at is null and publish_at is not null) or
        (updated_at is not null and last_synced_at < updated_at) or
-       (publish_at < now() is true and last_synced_at < publish_at))
+       (publish_at < now() is true and last_synced_at < publish_at) or
+       (last_synced_at is not null and not has_english_index))
   and processed_at is not null
--- those that a migration marked with this date to be indexed again come last
-order by coalesce(last_synced_at = '1970-01-01', false)
+-- those that only lack their English texts in the index come last
+order by coalesce(last_synced_at >= greatest(updated_at, publish_at), false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1113,7 +1116,7 @@ translated_description: &translation_description,
         log::debug!("Updated a batch of {} image(s)", ids.len());
 
         sqlx::query!(
-            "update image_metadata set last_synced_at = now() where id = any($1)",
+            "update image_metadata set last_synced_at = now(), has_english_index = true where id = any($1)",
             &ids
         )
         .execute(&mut *txn)

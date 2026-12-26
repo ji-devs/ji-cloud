@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update image_metadata set last_synced_at = now(), has_english_index = true where id = any($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5ceb49c198a0d9785225a6bbe3da748d8ed8a6ba7f8f4bce4c26b5905d4f87b3"
+}
