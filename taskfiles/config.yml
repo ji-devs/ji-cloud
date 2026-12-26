@@ -59,6 +59,7 @@ vars:
   FRONTEND_BUNDLES_DIR: '{{.FRONTEND_DIR}}/dist'
   DOCS_DIR: documentation
   DOCS_SITE_DIR: '{{.DOCS_DIR}}/site'
+  DOCS_TYPESCRIPT_SITE_DIR: '{{.DOCS_DIR}}/typescript/site'
   DOCS_DEV_URL: http://127.0.0.1:8000/ji-cloud/book/
 
   # Google Cloud.

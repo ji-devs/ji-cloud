@@ -130,14 +130,15 @@ tasks:
       - task: frontend:test
 
   verify:
-    desc: Everything to run before pushing - check, test and docs:build.
+    desc: Everything to run before pushing - check, test and the docs builds.
     cmds:
       - task: check
       - task: test
       - task: docs:build
+      - task: docs:typescript
 
   clean:
-    desc: Delete generated output inside the repo ({{.FRONTEND_BUNDLES_DIR}}, {{.DOCS_SITE_DIR}}). Keeps node_modules and Cargo targets.
+    desc: Delete generated output inside the repo ({{.FRONTEND_BUNDLES_DIR}}, {{.DOCS_SITE_DIR}}, {{.DOCS_TYPESCRIPT_SITE_DIR}}). Keeps node_modules and Cargo targets.
     dir: '{{.ROOT_DIR}}'
     cmds:
-      - rm -rf {{.FRONTEND_BUNDLES_DIR}} {{.DOCS_SITE_DIR}}
+      - rm -rf {{.FRONTEND_BUNDLES_DIR}} {{.DOCS_SITE_DIR}} {{.DOCS_TYPESCRIPT_SITE_DIR}}

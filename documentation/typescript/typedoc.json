@@ -1,0 +1,27 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Jigzi TypeScript reference",
+  "entryPoints": [
+    "../../frontend/src/contract/generated/types.ts",
+    "../../frontend/src/contract/wire/audio-mixer.ts",
+    "../../frontend/src/contract/wire/iframe.ts",
+    "../../frontend/src/contract/wire/serde-wasm-bindgen.ts",
+    "../../frontend/src/contract/wire/wasm-form.ts",
+    "../../frontend/src/lib/iframe.ts"
+  ],
+  "basePath": "../../frontend/src",
+  "displayBasePath": "../../frontend/src",
+  "tsconfig": "tsconfig.json",
+  "out": "site",
+  "readme": "index.md",
+  "treatWarningsAsErrors": true,
+  "treatValidationWarningsAsErrors": true,
+  "navigationLinks": {
+    "Developer Book": "https://ji-devs.github.io/ji-cloud/book/",
+    "GitHub": "https://github.com/ji-devs/ji-cloud"
+  },
+  "validation": {
+    "notExported": false,
+    "invalidLink": true
+  }
+}

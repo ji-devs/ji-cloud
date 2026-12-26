@@ -1,10 +1,11 @@
 name: Documentation
 
-# Builds the developer book (documentation/, Zensical) and the `shared` crate docs,
-# and publishes both to GitHub Pages from the `sandbox` branch:
+# Builds the developer book (documentation/, Zensical), the TypeScript reference
+# (documentation/typescript, TypeDoc) and the `shared` crate docs, and publishes them to GitHub Pages from the `sandbox` branch:
 #   https://ji-devs.github.io/ji-cloud/book/
+#   https://ji-devs.github.io/ji-cloud/typescript/
 #   https://ji-devs.github.io/ji-cloud/crate/shared/
-# Pull requests build the book in pr.yml.
+# Pull requests build the first two in pr.yml.
 
 on:
   workflow_dispatch:
@@ -16,6 +17,10 @@ on:
       - 'documentation/**'
       # The book includes parts of this test.
       - 'frontend/src/ui/solid-idioms.test.tsx'
+      # The TypeScript reference is made from these.
+      - 'frontend/tsconfig.json'
+      - 'frontend/src/contract/**'
+      - 'frontend/src/lib/iframe.ts'
       - 'shared/rust/**'
 
 permissions:
@@ -45,6 +50,15 @@ jobs:
       - name: Build the book
         run: task docs:build
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: documentation/typescript/package-lock.json
+
+      - name: Build the TypeScript reference
+        run: task docs:typescript
+
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: nightly
@@ -57,6 +71,7 @@ jobs:
         run: |
           mkdir -p public
           cp -R documentation/site public/book
+          cp -R documentation/typescript/site public/typescript
           cp -R shared/rust/target/doc public/crate
           cp documentation/site/404.html public/404.html
           cat > public/index.html <<'HTML'
