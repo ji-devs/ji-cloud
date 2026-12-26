@@ -38,7 +38,7 @@ it("toasts the error and hands the answer back", () => {
   expect(mock.error.mock.calls).toEqual([["Forbidden"], ["We couldn’t reach Jigzi. Please check your connection and try again."], ["The server couldn’t do that. Please try again."]]);
 });
 
-const STRIPE = "The payment service couldn’t do this. Please check the payment details and try again.";
+const STRIPE = "The payment service couldn’t do this. Please try again.";
 
 it("a failure of Stripe is told as one", () => {
   const failed = { ok: false, error: { kind: "Response", error: "Stripe" } } as const;

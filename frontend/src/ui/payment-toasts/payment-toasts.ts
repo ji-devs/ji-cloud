@@ -25,7 +25,7 @@ const SERVICE_NAMES: Readonly<Record<ServiceKindError, string>> = {
   Gemini: "Gemini",
 };
 
-const STR_STRIPE = "The payment service couldn’t do this. Please check the payment details and try again.";
+const STR_STRIPE = "The payment service couldn’t do this. Please try again.";
 
 function serviceErrorMessage(failure: ServiceError): string {
   if (typeof failure === "object") return SERVICE_NAMES[failure.DisabledService];
