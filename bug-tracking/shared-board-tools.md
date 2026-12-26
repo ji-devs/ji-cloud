@@ -9,7 +9,7 @@
 - [x] **[#2549](https://github.com/ji-devs/ji-cloud/issues/2549)** Audio tab: choosing "Upload a file" deletes the recording without asking. **Value: 4**<br>Related: PB-Q-shared-board-109, PB-Q-shared-board-110
 - [x] **[#2918](https://github.com/ji-devs/ji-cloud/issues/2918)** Three-dots menu of a text or picture opens outside the screen. **Value: 4**
 - [x] **[#3422](https://github.com/ji-devs/ji-cloud/issues/3422)** Web images: no message when an image cannot be added, the panel stays stuck. **Value: 4**
-- [ ] **[#4045](https://github.com/ji-devs/ji-cloud/issues/4045)** Listen & Learn and Drag & Drop editors: a traced area shifts after drawing it. **Value: 4** *(not confirmed on the current site, so try it first)*
+- [ ] **[#4045](https://github.com/ji-devs/ji-cloud/issues/4045)** Listen & Learn and Drag & Drop editors: a traced area shifts after drawing it. **Value: 4** *(not confirmed on the current site, so try it first)* **Note:** Tried in Chrome in December 2026: an area stays exactly where it is drawn. The editor used to miss that its canvas moved when the title above it appeared, which is fixed. Needs a check on the computers where it happened.
 
 ## Other GitHub issues: bugs and tasks
 
@@ -17,7 +17,7 @@
 - [ ] **[#2585](https://github.com/ji-devs/ji-cloud/issues/2585)** Editor: areas can't be drawn with touch (Listen & Learn, Drag & Drop, Answer This). **Value: 3** *(needs a tablet to check)* **Note:** Drawing by touch works in Chrome with a touch screen in December 2026; needs a check on the device.
 - [x] **[#2776](https://github.com/ji-devs/ji-cloud/issues/2776)** Image upload: no message when the file is not an image (for example a PDF). **Value: 3**
 - [x] **[#2810](https://github.com/ji-devs/ji-cloud/issues/2810)** IMAGE SEARCH: Web search affects the Jigzi search for images. **Value: 3**<br>Related: PB-T070-image-search-select-drops-search
-- [ ] **[#2831](https://github.com/ji-devs/ji-cloud/issues/2831)** Relative position of text boxes varies according to device size - should be fixed position. **Value: 3** *(not confirmed on the current site, so try it first)*
+- [x] **[#2831](https://github.com/ji-devs/ji-cloud/issues/2831)** Relative position of text boxes varies according to device size - should be fixed position. **Value: 3** *(not confirmed on the current site, so try it first)* **Note:** Tried in Chrome in December 2026 at five window sizes: a text keeps its place and size. How a long text wraps is #3507.
 - [x] **[#1822](https://github.com/ji-devs/ji-cloud/issues/1822)** Image search: recent images should match the tab (backgrounds or images). **Value: 2**
 - [x] **[#1184](https://github.com/ji-devs/ji-cloud/issues/1184)** Sticker frame: calculate the position of the menu (three dots) button properly. **Value: 1**
 - [ ] **[#1543](https://github.com/ji-devs/ji-cloud/issues/1543)** Image upload: loading screens for the profile picture and the editors. **Value: 1** *(needs more information first)*
