@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from connected_app where old_refresh_hash = $1 and client_hash = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "83b14000c602399239c8f13878673b657e88ede9f5761eeb4e7fb512aa9108ce"
+}

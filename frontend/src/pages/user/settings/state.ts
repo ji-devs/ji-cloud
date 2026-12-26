@@ -7,6 +7,7 @@ import type {
   AffiliationId,
   AgeRangeId,
   AppliedCoupon,
+  ConnectedApp,
   ImageId,
   MetadataResponse,
   PatchProfileRequest,
@@ -87,6 +88,9 @@ export interface SettingsState {
   readonly metadata: Mutable<MetadataResponse | null>;
   readonly planInfo: Mutable<PlanInfo | null>;
   readonly portalLink: Mutable<string | null>;
+  /** The AI apps that have access to the account. */
+  readonly apps: Mutable<readonly ConnectedApp[]>;
+  readonly removeAppLoader: AsyncLoader;
 }
 
 export function createSettingsState(): SettingsState {
@@ -118,6 +122,8 @@ export function createSettingsState(): SettingsState {
     metadata: createMutable<MetadataResponse | null>(null),
     planInfo: createMutable<PlanInfo | null>(null),
     portalLink: createMutable<string | null>(null),
+    apps: createMutable<readonly ConnectedApp[]>([]),
+    removeAppLoader: createAsyncLoader(),
   };
 }
 

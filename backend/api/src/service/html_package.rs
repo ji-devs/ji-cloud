@@ -4,6 +4,8 @@
 //!   change them there, so a check first copies them to `checked/`, reads them only there, and
 //!   copies those same files to `live/` when they pass. The package server
 //!   (`backend/html-packages`) gives out nothing but `live/`.
+//! - An AI app uploads its folder as one zip (or as texts). The check unpacks it ([`zip`]), and
+//!   puts the files in `checked/`.
 //! - A check is one request, sent by a Cloud Tasks queue that repeats it if it fails. It holds a
 //!   lease on the package's row. A package without a clear yes is never approved.
 //! - The fixed [`rules`] come first; then a [`browser`] opens the package and an AI [`review`]s it.
@@ -11,6 +13,7 @@
 pub mod browser;
 pub mod review;
 pub mod rules;
+pub mod zip;
 
 use std::{
     sync::atomic::{AtomicI64, Ordering},
@@ -21,8 +24,8 @@ use anyhow::{anyhow, Context};
 use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
-        HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageId, HtmlPackageStatus,
-        HtmlPackageUpload, ENTRY_FILE, MAX_NAME_CHARS,
+        HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
+        HtmlPackageStatus, HtmlPackageUpload, ENTRY_FILE, MAX_NAME_CHARS, MAX_PACKAGE_BYTES,
     },
     user::UserId,
 };
@@ -64,12 +67,113 @@ const PARALLEL: usize = 16;
 
 /// The parts of a package's life, each a folder in the bucket
 const UPLOADS: &str = "uploads";
+/// The zip of an AI app, in `uploads/`. No file in a folder can have this name.
+const ZIP: &str = "package.zip";
 const CHECKED: &str = "checked";
 const LIVE: &str = "live";
 const DISABLED: &str = "disabled";
 
 fn key(folder: &str, id: HtmlPackageId, path: &str) -> String {
     format!("{folder}/{}/{path}", id.0)
+}
+
+fn clean_name(name: &str) -> String {
+    let name: String = name
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_NAME_CHARS)
+        .collect();
+    name.trim().to_owned()
+}
+
+async fn check_usage(db: &PgPool, user: UserId) -> Result<(), Error> {
+    let today = db::usage_today(db, user).await?;
+    if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
+        return Err(Error::TooManyRequests);
+    }
+    if today.total_cost >= MAX_TOTAL_COST_PER_DAY {
+        log::error!("Custom Activities reached the most that checks may cost in a day");
+        return Err(Error::TooManyRequests);
+    }
+    Ok(())
+}
+
+/// Start the upload of a zip, for an AI app: save the package and give an address for the zip.
+/// Its list of files stays empty until the check has unpacked it.
+pub async fn create_zip<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    user: UserId,
+    name: &str,
+    size: u64,
+) -> Result<(HtmlPackageId, String), Error> {
+    if size == 0 || size > MAX_PACKAGE_BYTES {
+        return Err(Error::BadRequest(format!(
+            "The zip can be at most {} MB.",
+            MAX_PACKAGE_BYTES >> 20
+        )));
+    }
+    check_usage(db, user).await?;
+    let id = db::create(db, user, &clean_name(name), &[]).await?;
+    let url = store
+        .presign_put(
+            Bucket::HtmlPackages,
+            &key(UPLOADS, id, ZIP),
+            size,
+            UPLOAD_TIME,
+        )
+        .await?;
+    Ok((id, url))
+}
+
+/// Whether the package still waits for its zip.
+pub async fn is_zip_missing<S: FileStore>(store: &S, package: &Package) -> bool {
+    let zip = key(UPLOADS, package.id, ZIP);
+    package.status == HtmlPackageStatus::Uploading
+        && package.files.is_empty()
+        && store.size(Bucket::HtmlPackages, &zip).await.is_err()
+}
+
+/// Save a package whose files came with the request, for an AI app that can't upload a zip.
+pub async fn create_from_files<S: FileStore>(
+    db: &PgPool,
+    store: &S,
+    user: UserId,
+    name: &str,
+    files: Vec<(String, Vec<u8>)>,
+) -> Result<HtmlPackageId, Error> {
+    let list = zip::list(&files);
+    let problems = rules::check_list(&list);
+    if !problems.is_empty() {
+        return Err(Error::BadRequest(problems.join("\n")));
+    }
+    check_usage(db, user).await?;
+    let id = db::create(db, user, &clean_name(name), &list).await?;
+    put_files(store, id, UPLOADS, files).await?;
+    Ok(id)
+}
+
+async fn put_files<S: FileStore>(
+    store: &S,
+    id: HtmlPackageId,
+    folder: &str,
+    files: Vec<(String, Vec<u8>)>,
+) -> anyhow::Result<()> {
+    stream::iter(files)
+        .map(|(path, bytes)| async move {
+            let key = key(folder, id, &path);
+            store
+                .put(
+                    Bucket::HtmlPackages,
+                    &key,
+                    bytes,
+                    "application/octet-stream",
+                )
+                .await
+        })
+        .buffer_unordered(PARALLEL)
+        .try_collect()
+        .await
 }
 
 /// Start an upload: save the package and give an address for each file.
@@ -81,26 +185,14 @@ pub async fn create<S: FileStore>(
     request: HtmlPackageCreateRequest,
 ) -> Result<HtmlPackageCreateResponse, Error> {
     let HtmlPackageCreateRequest { name, files } = request;
-    let name: String = name
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(MAX_NAME_CHARS)
-        .collect();
     let problems = rules::check_list(&files);
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
     if !is_admin {
-        let today = db::usage_today(db, user).await?;
-        if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
-            return Err(Error::TooManyRequests);
-        }
-        if today.total_cost >= MAX_TOTAL_COST_PER_DAY {
-            log::error!("Custom Activities reached the most that checks may cost in a day");
-            return Err(Error::TooManyRequests);
-        }
+        check_usage(db, user).await?;
     }
-    let id = db::create(db, user, name.trim(), &files).await?;
+    let id = db::create(db, user, &clean_name(&name), &files).await?;
     let uploads = stream::iter(files)
         .map(|file| async move {
             let key = key(UPLOADS, id, &file.path);
@@ -298,7 +390,7 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
     }
 
     async fn check(&self, id: HtmlPackageId, cost: &AtomicI64) -> anyhow::Result<Outcome> {
-        let package = db::get(self.db, id).await?.context("the package is gone")?;
+        let mut package = db::get(self.db, id).await?.context("the package is gone")?;
         let (prompt_id, prompt) = match db::current_prompt(self.db).await? {
             Some((id, text)) => (Some(id), text),
             None => (None, DEFAULT_PROMPT.to_owned()),
@@ -312,7 +404,14 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             prompt_id,
         };
 
-        copy_files(self.store, &package, UPLOADS, CHECKED).await?;
+        if package.files.is_empty() {
+            match self.unpack(id).await? {
+                Ok(files) => package.files = files,
+                Err(problems) => return Ok(reject(problems)),
+            }
+        } else {
+            copy_files(self.store, &package, UPLOADS, CHECKED).await?;
+        }
         let contents = match rules::check_contents(self.read_files(&package).await?) {
             Ok(contents) => contents,
             Err(problems) => return Ok(reject(problems)),
@@ -375,6 +474,28 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             report,
             prompt_id,
         })
+    }
+
+    /// Take the package's files out of its zip: the files, or why that can't be done.
+    async fn unpack(
+        &self,
+        id: HtmlPackageId,
+    ) -> anyhow::Result<Result<Vec<HtmlPackageFile>, Vec<String>>> {
+        let zip = key(UPLOADS, id, ZIP);
+        let size = self.store.size(Bucket::HtmlPackages, &zip).await?;
+        anyhow::ensure!(
+            size <= MAX_PACKAGE_BYTES,
+            "the zip is larger than was allowed"
+        );
+        let bytes = self.store.get(Bucket::HtmlPackages, &zip).await?;
+        let files = match tokio::task::spawn_blocking(move || zip::unpack(&bytes)).await? {
+            Ok(files) => files,
+            Err(problems) => return Ok(Err(problems)),
+        };
+        let list = zip::list(&files);
+        put_files(self.store, id, CHECKED, files).await?;
+        db::set_files(self.db, id, &list).await?;
+        Ok(Ok(list))
     }
 
     async fn read_files(&self, package: &Package) -> anyhow::Result<Vec<(String, Vec<u8>)>> {

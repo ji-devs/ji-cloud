@@ -1,6 +1,6 @@
 // What the settings page loads and saves (frontend/apps/crates/entry/user/src/settings/actions.rs).
 // Cases: settings.test.tsx.
-import type { Client, PlanType } from "../../../contract/index";
+import type { Client, ConnectedApp, PlanType } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { Run } from "../../../lib/async-loader";
 import { getUser, setUser } from "../../../lib/auth";
@@ -17,11 +17,12 @@ const STR_NOT_SAVED = "We couldn’t save your changes. Please check your connec
 const STR_STILL_LOADING = "Your profile is still loading. Please try again in a moment.";
 const STR_LISTS_FAILED = "The lists of ages, subjects and affiliations could not be loaded. Please reload the page.";
 const STR_EMAIL_FAILED = "We couldn’t send the email. Please try again.";
+const STR_NOT_REMOVED = "We couldn’t remove the app. Please try again.";
 const STR_NOT_SWITCHED = "We couldn’t enable password login. Please try again.";
 
 const SENT_SHOWS_MS = 5000;
 
-/** The three requests go out together; the page fills in as each is answered. */
+/** The requests go out together; the page fills in as each is answered. */
 export function loadInitialData(state: SettingsState): void {
   state.profileStatus.set("loading");
   state.loader.load(async (run, client) => {
@@ -39,7 +40,12 @@ export function loadInitialData(state: SettingsState): void {
       const plan = await fetchPlanInfo(run, client);
       if (plan !== undefined) state.planInfo.set(plan);
     };
-    await Promise.all([loadProfile(), loadMetadata(), loadAccount()]);
+    // Most people have none, so a failure says nothing.
+    const loadApps = async (): Promise<void> => {
+      const answer = await run(client.withAuth("connected_app.List", {}));
+      if (answer.ok) state.apps.set(answer.value.apps);
+    };
+    await Promise.all([loadProfile(), loadMetadata(), loadAccount(), loadApps()]);
   });
 }
 
@@ -72,6 +78,16 @@ export function saveProfile(state: SettingsState): void {
     // The header shows the name and the picture.
     const user = getUser();
     if (user !== null) setUser({ ...user, given_name: sent.given_name ?? user.given_name, family_name: sent.family_name ?? user.family_name, profile_image: sent.profile_image ?? null });
+  });
+}
+
+export function removeApp(state: SettingsState, { id }: ConnectedApp): void {
+  if (state.removeAppLoader.isLoading()) return;
+  state.removeAppLoader.load(async (run, client) => {
+    const { result, status } = await run(client.withAuthStatus("connected_app.Delete", { connected_app_id: id }));
+    // 404: it is gone already.
+    if (result.ok || status === 404) state.apps.update((apps) => apps.filter((app) => app.id !== id));
+    else error(STR_NOT_REMOVED);
   });
 }
 

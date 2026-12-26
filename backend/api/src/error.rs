@@ -1036,6 +1036,8 @@ pub enum ImageGenerate {
     DisabledService(ServiceKindError),
     /// An AI service failed or timed out: 502
     BadGateway,
+    /// An AI app had as many made as it may in a day: 429
+    TooManyRequests(String),
     InternalServerError(anyhow::Error),
 }
 
@@ -1052,6 +1054,7 @@ impl ImageGenerate {
         match self {
             Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
             Self::Unsuitable => http::StatusCode::UNPROCESSABLE_ENTITY,
+            Self::TooManyRequests(_) => http::StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => http::StatusCode::NOT_FOUND,
             Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
             Self::BadGateway => http::StatusCode::BAD_GATEWAY,
@@ -1064,7 +1067,7 @@ impl Into<actix_web::Error> for ImageGenerate {
     fn into(self) -> actix_web::Error {
         let status = self.status();
         let message = match self {
-            Self::BadRequest(message) => message,
+            Self::BadRequest(message) | Self::TooManyRequests(message) => message,
             Self::Unsuitable => "Not suitable for a classroom".to_owned(),
             Self::NotFound => "Resource Not Found".to_owned(),
             Self::DisabledService(s) => format!("{s} is disabled"),
@@ -1117,6 +1120,57 @@ impl Into<actix_web::Error> for HtmlPackage {
                 http::StatusCode::SERVICE_UNAVAILABLE,
                 "The package is being checked".to_owned(),
             ),
+            Self::InternalServerError(e) => return ise(e),
+        };
+        BasicError::with_message(status, message).into()
+    }
+}
+
+/// Errors of the routes for AI apps, and of letting one into an account
+#[derive(Debug)]
+pub enum Agent {
+    /// The request can't be used; the message says why, for the person or the app
+    BadRequest(String),
+    /// No such thing (or someone else's)
+    NotFound,
+    /// The plan of the person allows no more JIGs: 402
+    JigLimitReached,
+    /// Something changed or is busy; the message says what
+    Conflict(String),
+    /// Too many of these in a day; the message says of what
+    TooManyRequests(String),
+    /// An answer that another part of the API gives in its own words
+    Other(actix_web::Error),
+    InternalServerError(anyhow::Error),
+}
+
+impl Agent {
+    /// A request that can't be used, and why
+    pub fn bad(message: impl Into<String>) -> Self {
+        Self::BadRequest(message.into())
+    }
+
+    /// Another part of the API's own error
+    pub fn other(err: impl Into<actix_web::Error>) -> Self {
+        Self::Other(err.into())
+    }
+}
+
+impl<T: Into<anyhow::Error>> From<T> for Agent {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl Into<actix_web::Error> for Agent {
+    fn into(self) -> actix_web::Error {
+        let (status, message) = match self {
+            Self::BadRequest(message) => (http::StatusCode::BAD_REQUEST, message),
+            Self::NotFound => (http::StatusCode::NOT_FOUND, "Not found".to_owned()),
+            Self::JigLimitReached => return CreateWithMetadata::JigLimitReached.into(),
+            Self::Conflict(message) => (http::StatusCode::CONFLICT, message),
+            Self::TooManyRequests(message) => (http::StatusCode::TOO_MANY_REQUESTS, message),
+            Self::Other(e) => return e,
             Self::InternalServerError(e) => return ise(e),
         };
         BasicError::with_message(status, message).into()

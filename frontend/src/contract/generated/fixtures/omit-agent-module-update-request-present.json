@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "body": {
+      "htmlPackage": {
+        "content": null
+      }
+    },
+    "index": 2,
+    "version": "text"
+  }
+}

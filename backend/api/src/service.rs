@@ -18,6 +18,7 @@ pub mod ai_creator;
 pub mod class_secret;
 pub mod claude;
 pub mod claude_tools;
+pub mod connected_app;
 pub mod gemini;
 pub mod generated_image;
 pub mod html_package;

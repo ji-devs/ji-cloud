@@ -121,6 +121,7 @@ macro_rules! ts_via_mirror {
 
 pub mod additional_resource;
 pub mod admin;
+pub mod agent;
 pub mod ai_creator;
 pub mod animation;
 pub mod asset;
@@ -129,6 +130,7 @@ pub mod billing;
 pub mod category;
 pub mod circle;
 pub mod class;
+pub mod connected_app;
 pub mod course;
 pub mod html_package;
 pub mod image;

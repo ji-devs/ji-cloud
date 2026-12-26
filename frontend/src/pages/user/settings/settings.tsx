@@ -22,6 +22,7 @@ import { PageFailed } from "../../../ui/page-message/page-message";
 import { PillClose } from "../../../ui/pill-close/pill-close";
 import { isIndividualPlan } from "../plans";
 import { loadInitialData, loadPortalLink, saveProfile, sendResetPassword } from "./actions";
+import { ConnectedApps } from "./connected-apps";
 import { optionsOf } from "./options";
 import { OptionsPopup } from "./options-popup";
 import { FullPlan, PartialPlan } from "./plan-section";
@@ -157,6 +158,8 @@ function Settings(props: { readonly state: SettingsState; readonly account: User
         affiliations={<Pills state={state} kind="affiliations" slot="affiliations" />}
         affiliationsEdit={<EditButton state={state} kind="affiliations" slot="affiliations-edit" />}
         plan={showsAll ? <FullPlan state={state} /> : account !== null && <PartialPlan account={account} />}
+        showApps={state.apps.signal().length > 0}
+        apps={<ConnectedApps state={state} />}
         popup={
           <Show when={state.activePopup.signal()} keyed>
             {(kind) => <OptionsPopup state={state} kind={kind} />}

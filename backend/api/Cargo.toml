@@ -67,6 +67,8 @@ aws-sdk-s3 = { version = "1.135.0", default-features = false, features = ["rustl
 aws-credential-types = "1.2.10"
 lopdf = { version = "0.48.0", default-features = false }
 rust_xlsxwriter = { version = "0.107", default-features = false }
+# The zips of Custom Activities; only reading, and only the usual packing
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dependencies.sendgrid]
 default-features = false

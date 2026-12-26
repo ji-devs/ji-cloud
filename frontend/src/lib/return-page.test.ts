@@ -29,6 +29,12 @@ it.each(["/", "/user/login?redirect=%2Fa", "/user/continue-registration", "//x",
   expect(rememberedPage()).toBeUndefined();
 });
 
+it("goes on with an AI app that waits for an answer", () => {
+  const page = "/user/connect-app?client_id=a&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb";
+  rememberPage(page);
+  expect(takeReturnPage()).toBe(page);
+});
+
 it("forgets after an hour, and reads nothing from a broken value", () => {
   vi.useFakeTimers();
   rememberPage("/user/settings");

@@ -24,11 +24,12 @@ const STR_PREFERRED_LANGUAGE = "Jigzi emails you in";
 const STR_RELEVANT_AGE_GROUPS = "Age groups";
 const STR_RELEVANT_SUBJECTS = "Subjects";
 const STR_AFFILIATION = "Affiliation";
+const STR_CONNECTED_APPS = "Connected apps";
 const STR_FILTER_MESSAGE =
   "A note about our filters: Ji believes in making Jewish education accessible to ALL Jews, of all ages and affiliations. If you would like to see only what Jigzi tags as relevant to you, use these filters to fine-tune your search results.";
 const STR_FILTER_MESSAGE_BOLD = "If you would like to see ALL our images, resources and JIGs leave these blank.";
 
-type SectionId = "basic-info" | "jigzi-filters" | "plan";
+type SectionId = "basic-info" | "jigzi-filters" | "plan" | "connected-apps";
 
 /** The slots; each element carries data-slot with the slot's name. */
 export interface UserProfileProps {
@@ -54,6 +55,8 @@ export interface UserProfileProps {
   readonly affiliations: JSX.Element;
   readonly affiliationsEdit: JSX.Element;
   readonly plan: JSX.Element;
+  readonly showApps: boolean;
+  readonly apps: JSX.Element;
   readonly popup: JSX.Element;
 }
 
@@ -105,6 +108,7 @@ export function UserProfile(props: UserProfileProps): JSX.Element {
           {link("basic-info", () => STR_BASIC_INFO)}
           {link("jigzi-filters", () => STR_JIGZI_FILTERS)}
           <Show when={props.showPlan}>{link("plan", () => props.planSectionTitle)}</Show>
+          <Show when={props.showApps}>{link("connected-apps", () => STR_CONNECTED_APPS)}</Show>
         </nav>
       </aside>
       <main class={styles["main"]} data-shadow ref={(element) => { main = element; }} onScroll={recalculateActive}>
@@ -160,6 +164,12 @@ export function UserProfile(props: UserProfileProps): JSX.Element {
             <section class={[styles["section"], styles["plan"]]} data-section="plan" ref={sectionRef("plan")}>
               <h2 class={styles["heading"]}>{props.planSectionTitle}</h2>
               {props.plan}
+            </section>
+          </Show>
+          <Show when={props.showApps}>
+            <section class={styles["section"]} data-section="connected-apps" ref={sectionRef("connected-apps")}>
+              <h2 class={styles["heading"]}>{STR_CONNECTED_APPS}</h2>
+              {props.apps}
             </section>
           </Show>
         </div>

@@ -243,6 +243,23 @@ impl RemoteTarget {
         }
     }
 
+    /// The addresses of the MCP server, through which AI apps work in people's accounts. An app may
+    /// sign in only for one of these. The first is the one to show; the second always works,
+    /// because Google gives it, also before the first is set up.
+    pub const fn mcp_urls(&self) -> &'static [&'static str] {
+        match self {
+            Self::Local => &["http://localhost:4113"],
+            Self::Sandbox => &[
+                "https://mcp.sandbox.jigzi.org",
+                "https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app",
+            ],
+            Self::Release => &[
+                "https://mcp.jigzi.org",
+                "https://ji-cloud-mcp-zkhkelxlzq-ew.a.run.app",
+            ],
+        }
+    }
+
     /// The Cloud Tasks queue of the checks of Custom Activities. `None`: a check starts by itself.
     pub const fn html_packages_queue(&self) -> Option<&'static str> {
         match self {

@@ -12,6 +12,7 @@
 
 use futures::future::join_all;
 use image::GenericImageView;
+use ji_core::settings::RuntimeSettings;
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 use shared::domain::{
@@ -20,7 +21,7 @@ use shared::domain::{
             ImageGenerateRequest, ImageGenerateResponse, ImageGenerationId, ImageGenerationShape,
             ImageGenerationStyle, GENERATE_OPTION_COUNT, MAX_GENERATE_PROMPT_CHARS,
         },
-        ImageSize,
+        ImageId, ImageSize,
     },
     user::UserId,
 };
@@ -34,8 +35,9 @@ use crate::{
         claude_tools::{ChatModel, ChatRequest},
         gemini::GeminiApi,
         generated_image::GeneratedImage,
-        image_dispatch::ImageServices,
+        image_dispatch::{ImageDispatch, ImageServices},
         recraft::RecraftApi,
+        s3, upload,
     },
 };
 
@@ -221,6 +223,32 @@ async fn suitable_options<M: ChatModel, R: RecraftApi>(
     Ok(urls)
 }
 
+/// How many pictures one request makes, and how many requests a user has in a day.
+pub struct Amount {
+    pub options: u8,
+    pub per_day: Option<i64>,
+}
+
+impl Amount {
+    /// For people, who choose one of a few
+    pub const EDITOR: Self = Self {
+        options: GENERATE_OPTION_COUNT,
+        per_day: None,
+    };
+
+    /// Whether the user may make another. `before` is how many of them have to be free.
+    async fn check(&self, db: &PgPool, user: UserId, before: i64) -> Result<(), Error> {
+        match self.per_day {
+            Some(most) if generation::count_today(db, user).await? + before > most => {
+                Err(Error::TooManyRequests(format!(
+                    "{most} pictures were made today, which is the most for a day. Look for one in the library."
+                )))
+            }
+            _ => Ok(()),
+        }
+    }
+}
+
 /// Make a few pictures from a description.
 ///
 /// # Errors
@@ -232,7 +260,9 @@ pub async fn generate<G: GeminiApi, R: RecraftApi, M: ChatModel>(
     claude: &M,
     user: UserId,
     req: &ImageGenerateRequest,
+    amount: Amount,
 ) -> Result<ImageGenerateResponse, Error> {
+    amount.check(db, user, 1).await?;
     let description = req.prompt.trim();
     if description.is_empty() {
         return Err(Error::BadRequest("Describe the picture".to_owned()));
@@ -256,13 +286,15 @@ pub async fn generate<G: GeminiApi, R: RecraftApi, M: ChatModel>(
     };
 
     let model = generation::model(db).await?;
-    let price = ImageServices::<G, R>::options_price_micro_usd(
-        model,
-        GENERATE_OPTION_COUNT,
-        req.transparent,
-    );
+    let price =
+        ImageServices::<G, R>::options_price_micro_usd(model, amount.options, req.transparent);
     // recorded first, so one whose request is dropped still counts
     let id = generation::start(db, user, description, req, model, price).await?;
+    // Again with this one saved: several at once all saw the same number above
+    if let Err(err) = amount.check(db, user, 0).await {
+        generation::set_cost(db, id, 0).await?;
+        return Err(err);
+    }
 
     let (width, height, _) = target(req.shape);
     let made = images
@@ -271,7 +303,7 @@ pub async fn generate<G: GeminiApi, R: RecraftApi, M: ChatModel>(
             width,
             height,
             model,
-            GENERATE_OPTION_COUNT,
+            amount.options,
             req.transparent,
         )
         .await;
@@ -313,4 +345,29 @@ pub async fn option_picture<R: RecraftApi>(
     })?;
     let picture = tokio::task::spawn_blocking(move || picture.fit_to(width, height)).await??;
     Ok((picture, size))
+}
+/// Keep one option of a generation in the user's own library.
+pub async fn keep_option(
+    db: &PgPool,
+    settings: &RuntimeSettings,
+    s3: &s3::Client,
+    user: UserId,
+    generation: ImageGenerationId,
+    option: usize,
+) -> Result<ImageId, Error> {
+    let recraft = ImageDispatch::from_settings(settings)
+        .recraft
+        .ok_or(Error::DisabledService(
+            shared::error::ServiceKindError::Recraft,
+        ))?;
+    let (picture, size) = option_picture(db, &recraft, user, generation, option).await?;
+
+    let id = crate::db::image::user::create(db, &user, size).await?;
+    let mut txn = db.begin().await?;
+    generation::link_image(&mut txn, id, generation).await?;
+    upload::process_user_image_bytes(&mut txn, s3, id.0, size, picture.png)
+        .await
+        .map_err(|err| anyhow::anyhow!("couldn't store a generated picture: {err:?}"))?;
+    txn.commit().await?;
+    Ok(id)
 }

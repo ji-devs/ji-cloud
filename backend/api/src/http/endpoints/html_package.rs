@@ -48,14 +48,17 @@ use crate::{
 const RUN_DEADLINE: Duration = Duration::from_mins(5);
 
 /// What the routes need, or 501.
-struct Services {
+pub(super) struct Services {
     remote_target: RemoteTarget,
     s3: ServiceData<s3::Client>,
     reviewers: Reviewers<ClaudeTools>,
 }
 
 impl Services {
-    fn new(settings: &RuntimeSettings, s3: Option<ServiceData<s3::Client>>) -> Result<Self, Error> {
+    pub(super) fn new(
+        settings: &RuntimeSettings,
+        s3: Option<ServiceData<s3::Client>>,
+    ) -> Result<Self, Error> {
         let remote_target = settings.remote_target();
         let key = settings.anthropic_api_key.as_deref();
         let reader = ClaudeTools::new(key, AI_CREATOR_FAST_MODEL);
@@ -70,6 +73,10 @@ impl Services {
             }
             _ => Err(Error::DisabledService),
         }
+    }
+
+    pub(super) fn store(&self) -> &s3::Client {
+        &self.s3
     }
 
     async fn run(&self, db: &PgPool, id: HtmlPackageId) -> Result<(), Error> {
@@ -145,6 +152,19 @@ async fn start(
     Ok(())
 }
 
+/// Ask for the check of a package, unless it has one.
+pub(super) async fn start_check(
+    db: &Data<PgPool>,
+    services: Services,
+    gcp: Option<ServiceData<GcpAccessKeyStore>>,
+    id: HtmlPackageId,
+) -> Result<(), Error> {
+    if service::request_check(db, id).await? {
+        start(db, services, gcp, id).await?;
+    }
+    Ok(())
+}
+
 /// The package, if it is the user's. For anyone else it doesn't exist, except for admins.
 async fn package_of(db: &PgPool, user: UserId, id: HtmlPackageId) -> Result<Package, Error> {
     let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
@@ -155,7 +175,7 @@ async fn package_of(db: &PgPool, user: UserId, id: HtmlPackageId) -> Result<Pack
     }
 }
 
-fn response(package: Package) -> HtmlPackageResponse {
+pub(super) fn response(package: Package) -> HtmlPackageResponse {
     let is_rejected = package.status == HtmlPackageStatus::Rejected;
     HtmlPackageResponse {
         id: package.id,
@@ -204,9 +224,7 @@ async fn check(
     let services = Services::new(&settings, s3)?;
     let id = id.into_inner();
     package_of(&db, auth.user_id(), id).await?;
-    if service::request_check(&db, id).await? {
-        start(&db, services, gcp, id).await?;
-    }
+    start_check(&db, services, gcp, id).await?;
     let package = db::get(&db, id).await?.ok_or(Error::NotFound)?;
     Ok(Json(response(package)))
 }

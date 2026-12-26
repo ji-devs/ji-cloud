@@ -6,7 +6,7 @@ use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
 use shared::api::endpoints::{
-    additional_resource, admin, category, circle, course, html_package, image, jig, locale,
+    additional_resource, admin, agent, category, circle, course, html_package, image, jig, locale,
     playlist, resource, search, student, tracing_alphabet, user,
 };
 use shared::api::ApiEndpoint;
@@ -152,6 +152,20 @@ pub fn all() -> Vec<QueryGolden> {
             &shared::domain::image::recent::UserRecentImageListRequest {
                 limit: 12,
                 used_as: Some(shared::domain::image::recent::RecentImageUse::Background),
+            },
+        ),
+        q::<agent::ListJigs>(
+            "agent.ListJigs",
+            &shared::domain::agent::AgentJigListQuery {
+                q: Some("Noah & co".to_owned()),
+                page: Some(1),
+            },
+        ),
+        q::<agent::SearchImages>(
+            "agent.SearchImages",
+            &shared::domain::agent::AgentImageSearchQuery {
+                q: "red apple".to_owned(),
+                page: Some(1),
             },
         ),
         q::<html_package::AdminList>(

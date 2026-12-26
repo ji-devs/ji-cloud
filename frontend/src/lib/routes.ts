@@ -30,6 +30,7 @@ import {
   type HomeRoute,
   type JigPlayerOptions,
   type KidsRoute,
+  type ConnectedAppRequest,
   type LoginQuery,
   type ModuleRoute,
   type PlaylistPlayerOptions,
@@ -959,6 +960,40 @@ function loginQueryFromQs(query: string): Result<LoginQuery, Error> {
   });
 }
 
+/** The names are OAuth's (RFC 6749, 4.1.1; 7636 and 8707), because the app makes this address. */
+const CONNECT_APP_PARAMS = [
+  ["clientId", "client_id"],
+  ["redirectUri", "redirect_uri"],
+  ["responseType", "response_type"],
+  ["codeChallenge", "code_challenge"],
+  ["codeChallengeMethod", "code_challenge_method"],
+  ["resource", "resource"],
+  ["state", "state"],
+] as const;
+
+function connectAppToQs(request: ConnectedAppRequest): string {
+  const params = new URLSearchParams();
+  for (const [key, name] of CONNECT_APP_PARAMS) {
+    const value = request[key];
+    if (value !== undefined) params.set(name, value);
+  }
+  return params.toString();
+}
+
+function connectAppFromParams(params: URLSearchParams): ConnectedAppRequest {
+  const read = (name: string): string => params.get(name) ?? "";
+  const state = params.get("state");
+  return {
+    clientId: read("client_id"),
+    redirectUri: read("redirect_uri"),
+    responseType: read("response_type"),
+    codeChallenge: read("code_challenge"),
+    codeChallengeMethod: read("code_challenge_method"),
+    resource: read("resource"),
+    ...(state === null ? {} : { state }),
+  };
+}
+
 /** RegisterQuery (routes.rs:232-237). */
 function registerQueryFromQs(query: string): Result<RegisterQuery, Error> {
   return fromQs(() => ({ login_before_register: qsStruct<RegisterQuery>(query, { login_before_register: qsBool }).login_before_register ?? false }));
@@ -1256,6 +1291,7 @@ function userToString(route: UserRoute): string {
     case "SchoolEnd":
       return "/user/school-end";
   }
+  if ("ConnectApp" in route) return `/user/connect-app?${connectAppToQs(route.ConnectApp)}`;
   if ("ContinueRegistration" in route) {
     const profile = route.ContinueRegistration;
     return profile === null ? "/user/continue-registration" : `/user/continue-registration?${oauthUserProfileToQs(profile)}`;
@@ -1495,6 +1531,7 @@ function readRoute(url: URL, env: RouteEnv): Route {
   if (is("community", "courses")) return { Community: "Courses" };
   if (is("user", "settings")) return { User: "Settings" };
   if (is("user", "likes")) return { User: "Likes" };
+  if (is("user", "connect-app")) return { User: { ConnectApp: connectAppFromParams(params) } };
   // Of a damaged address under /user the page opens without what the address says.
   if (is("user", "login")) return { User: { Login: orElse(loginQueryFromQs(query), { redirect: "", basic_tried_oauth: false }) } };
   if (is("user", "register")) return { User: { Register: orElse(registerQueryFromQs(query), { login_before_register: false }) } };

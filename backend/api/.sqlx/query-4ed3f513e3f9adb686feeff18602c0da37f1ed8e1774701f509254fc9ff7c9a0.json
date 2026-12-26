@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ndelete from connected_app\nwhere (code_hash is not null and created_at < now() - make_interval(secs => $1))\n   or last_used_at < now() - make_interval(days => $2)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ed3f513e3f9adb686feeff18602c0da37f1ed8e1774701f509254fc9ff7c9a0"
+}

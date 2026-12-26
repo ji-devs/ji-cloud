@@ -190,7 +190,7 @@ impl FileStore for Client {
             .collect()
             .await
             .context("failed to read object from s3")?;
-        Ok(bytes.into_bytes().to_vec())
+        Ok(bytes.into_bytes().into())
     }
 
     async fn put(
@@ -277,7 +277,7 @@ impl FileStore for Client {
             .collect()
             .await
             .context("failed to read object range from s3")?;
-        Ok(bytes.into_bytes().to_vec())
+        Ok(bytes.into_bytes().into())
     }
 
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()> {

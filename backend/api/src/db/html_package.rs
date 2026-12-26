@@ -76,6 +76,25 @@ returning id
     Ok(HtmlPackageId(id))
 }
 
+/// Save the files that came out of the package's zip.
+pub async fn set_files(
+    db: &PgPool,
+    id: HtmlPackageId,
+    files: &[HtmlPackageFile],
+) -> sqlx::Result<()> {
+    let total: u64 = files.iter().map(|file| file.size).sum();
+    sqlx::query!(
+        //language=SQL
+        r#"update html_package set files = $2, total_bytes = $3 where id = $1"#,
+        id.0,
+        Json(files) as _,
+        total as i64,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// What the packages of the last day add up to.
 pub struct Usage {
     /// How many the user uploaded

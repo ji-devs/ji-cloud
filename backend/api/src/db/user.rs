@@ -959,6 +959,7 @@ and ($2 is distinct from blocked or ($2 = false and flagged = true))
             .execute(&mut *txn)
             .instrument(tracing::info_span!("delete sessions for blocked user"))
             .await?;
+            super::connected_app::delete_all(&mut txn, user_id).await?;
         }
     }
 

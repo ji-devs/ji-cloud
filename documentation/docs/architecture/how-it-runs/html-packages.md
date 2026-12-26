@@ -5,7 +5,7 @@ A [module](../product/glossary.md#module) that plays a folder of web files: a cr
 
 It's switched on for sandbox and local only: see [Going live](#going-live).
 
-Related: [Media and uploads](media-and-uploads.md) · [Developing a module](../code/module-development.md) · [Google Cloud](../../operations/google-cloud.md) · [Background jobs](../operations/background-jobs.md)
+Related: [MCP server](mcp.md) · [Media and uploads](media-and-uploads.md) · [Developing a module](../code/module-development.md) · [Google Cloud](../../operations/google-cloud.md) · [Background jobs](../operations/background-jobs.md)
 
 ## The rules
 
@@ -20,6 +20,7 @@ Related: [Media and uploads](media-and-uploads.md) · [Developing a module](../c
 | Step | What happens | Folder in the bucket |
 |---|---|---|
 | Upload | `POST /v1/html-package` checks the list of files and returns a signed address for each. The browser uploads straight to storage | `uploads/<id>/`, deleted after 2 days |
+| Upload by an [AI app](mcp.md) | `POST /v1/agent/html-package` returns one signed address, for a zip of the folder. The check unpacks it: see [Zips](#zips) | `uploads/<id>/package.zip`, deleted after 2 days |
 | Check | `POST /v1/html-package/{id}/check` puts it in the `html-package-check` queue, which calls `/run`. The API copies the files and works only from the copy, because the signed addresses may still work | `checked/<id>/`, deleted after 30 days |
 | Approved | The checked copy is copied, byte for byte, to where it plays | `live/<id>/` |
 | Switched off by an admin | The files are moved away, so it stops playing in every JIG | `disabled/<id>/` |
@@ -27,6 +28,24 @@ Related: [Media and uploads](media-and-uploads.md) · [Developing a module](../c
 The status is `uploading`, `checking`, `approved`, `rejected`, `failed` or `disabled`. `failed` means that the check broke down three times and says nothing about the package; the creator can ask again.
 
 A new upload is a new package with a new id, so an approved package never changes. The module's body stores the id and name of the approved package, and the id of an upload that isn't approved yet. While a new folder is being checked, students still play the old one.
+
+## Zips
+
+An AI app uploads its folder as one zip, because that takes one request instead of one per file. A person's browser never does. Someone could make a zip to do harm, so the first step of the check takes it apart (`backend/api/src/service/html_package/zip.rs`), before the AI and at no cost. The package is rejected, with a sentence that says why, if any of these fails:
+
+| Danger | What stops it |
+|---|---|
+| A small zip that unpacks to something enormous (a "zip bomb") | What counts is the bytes that come out, never the sizes that the zip gives. Unpacking stops at the byte that goes over a limit: 25 MB for a file, 60 MB together. The zip itself can be 60 MB at most: its signed address takes only the size that the app gave |
+| A zip inside a zip inside a zip | It's never opened. `.zip` isn't a type of file that a folder may have |
+| A list of millions of files | The number is read first. Over 2,000 entries (files and folders), nothing else is read. Over 500 files, it's refused |
+| Names that lead out of the folder (`../`, `/`, `\`), and the same name twice | The same [rules](#the-check) for names as for an uploaded folder. The files never touch a disk: they go from memory to the storage, under the package's id |
+| Links to other files, passwords, unusual packing | Refused. Only plain and "deflate" packing is read |
+| A list that says something else than what is in front of each file | Refused: the two have to agree |
+| A damaged zip that breaks the program that reads it | The `zip` crate is memory-safe Rust. A damaged file is an error, not a crash |
+
+What macOS and Windows add by themselves (`__MACOSX`, `.DS_Store`, `Thumbs.db`) is left out. The files go straight to `checked/`, where the app can't change them, and the zip isn't read again. From there, a package from a zip is checked like any other.
+
+An app that can't upload files can send them as text instead (`POST /v1/agent/html-package/text`), up to 256 KB together.
 
 ## What the browser blocks
 
@@ -116,7 +135,6 @@ The checkboxes for these steps are in [Production readiness](../../operations/pr
 ## Later
 
 - **A CDN.** Approved packages never change, so Fastly can cache them for good. Point `html_packages_url` (`shared/rust/src/config.rs`) and `htmlPackagesUrl` (`frontend/src/lib/env.ts`) at a domain that is **not** under `jigzi.org`, set `PACKAGES_URL` of the package server to the same, and purge a package when it's switched off.
-- **MCP.** Uploading, the status and the reasons are ordinary API routes, so an AI tool can use the ones the editor uses. The [limits on costs](#the-check) hold for them too.
 - **Students.** Their packages should belong to them and be deleted with them, as their [pictures and recordings](../../backend/uploads.md#pictures-and-recordings-from-students) are. Decide first what to do about a student's name, photo or voice in a package, since anyone with its address can open it.
 
 ## Where this lives in the code

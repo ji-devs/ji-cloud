@@ -179,6 +179,19 @@ pub async fn user_template(settings: Data<RuntimeSettings>) -> actix_web::Result
     spa_template(&settings, SpaPage::User, None)
 }
 
+/// Where a person lets an AI app into their account. No other page may show it in a frame, where
+/// they wouldn't see what they press.
+pub async fn connect_app_template(
+    settings: Data<RuntimeSettings>,
+) -> actix_web::Result<HttpResponse> {
+    let mut page = spa_template(&settings, SpaPage::User, None)?;
+    page.headers_mut().insert(
+        HeaderName::from_static("x-frame-options"),
+        HeaderValue::from_static("DENY"),
+    );
+    Ok(page)
+}
+
 pub async fn community_template(
     settings: Data<RuntimeSettings>,
 ) -> actix_web::Result<HttpResponse> {

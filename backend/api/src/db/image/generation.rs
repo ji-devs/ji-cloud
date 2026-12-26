@@ -86,6 +86,20 @@ returning id
     Ok(ImageGenerationId(id))
 }
 
+/// How many generations the user started in the last day.
+pub async fn count_today(db: &PgPool, user: UserId) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"
+select count(*) as "count!"
+from image_generation
+where user_id = $1 and created_at > now() - interval '1 day'
+"#,
+        user.0,
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// Record what a generation cost.
 pub async fn set_cost(db: &PgPool, id: ImageGenerationId, cost_micro_usd: i64) -> sqlx::Result<()> {
     sqlx::query!(

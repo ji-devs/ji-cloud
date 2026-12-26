@@ -20,6 +20,7 @@ import type {
   CategoryId,
   CircleId,
   ClassId,
+  ConnectedAppRequest,
   CourseId,
   CourseUnitId,
   ImageId,
@@ -167,7 +168,9 @@ export type UserRoute =
   | "SchoolEnd"
   | { Subscribe1: [RoutePlanType, string | null] }
   | { Subscribe2: [RoutePlanType, StripeRedirectParams | null, string | null] }
-  | { Welcome: WelcomeParams };
+  | { Welcome: WelcomeParams }
+  /** An AI app asks for access. The address comes from the app; what it leaves out is empty. */
+  | { ConnectApp: ConnectedAppRequest };
 
 export type CommunityMembersRoute = "List" | { Member: UserId };
 export type CommunityCirclesRoute = "List" | { Circle: CircleId };

@@ -1,0 +1,176 @@
+//! Routes for AI apps, through the MCP server.
+//!
+//! # Authorization
+//! All of these take only the short-lived token that `/v1/oauth/exchange` gives, which opens no
+//! other route. They reach only what the person made themself, also when that person is an admin.
+
+use super::ApiEndpoint;
+use crate::{
+    api::Method,
+    domain::{
+        agent::{
+            AgentHtmlPackageCheckPath, AgentHtmlPackageCreatePath, AgentHtmlPackageCreateRequest,
+            AgentHtmlPackageCreateResponse, AgentHtmlPackageGetPath, AgentHtmlPackageTextPath,
+            AgentHtmlPackageTextRequest, AgentImage, AgentImageGeneratePath,
+            AgentImageGenerateRequest, AgentImageSearchPath, AgentImageSearchQuery,
+            AgentImageSearchResponse, AgentJig, AgentJigListPath, AgentJigListQuery,
+            AgentJigListResponse, AgentJigPath, AgentJigUpdateRequest, AgentModuleCreatePath,
+            AgentModuleCreateRequest, AgentModuleDeleteRequest, AgentModulePath,
+            AgentModuleUpdateRequest,
+        },
+        html_package::HtmlPackageResponse,
+        jig::JigCreateRequest,
+    },
+    error::{EmptyError, MetadataNotFound},
+};
+
+/// The user's own JIGs, last edited first.
+pub struct ListJigs;
+impl ApiEndpoint for ListJigs {
+    type Path = AgentJigListPath;
+    type Req = AgentJigListQuery;
+    type Res = AgentJigListResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Make a JIG. It has no activities yet, not even a cover.
+///
+/// # Errors
+/// * [`Conflict`](http::StatusCode::CONFLICT) if the user's plan allows no more JIGs.
+pub struct CreateJig;
+impl ApiEndpoint for CreateJig {
+    type Path = AgentJigListPath;
+    type Req = JigCreateRequest;
+    type Res = AgentJig;
+    type Err = MetadataNotFound;
+    const METHOD: Method = Method::Post;
+}
+
+/// Read the draft of one of the user's JIGs.
+///
+/// # Errors
+/// * [`NotFound`](http::StatusCode::NOT_FOUND) if there is no such JIG or it is someone else's.
+pub struct GetJig;
+impl ApiEndpoint for GetJig {
+    type Path = AgentJigPath;
+    type Req = ();
+    type Res = AgentJig;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Change the details of a draft.
+pub struct UpdateJig;
+impl ApiEndpoint for UpdateJig {
+    type Path = AgentJigPath;
+    type Req = AgentJigUpdateRequest;
+    type Res = AgentJig;
+    type Err = MetadataNotFound;
+    const METHOD: Method = Method::Patch;
+}
+
+/// Add an activity to a draft.
+///
+/// # Errors
+/// * [`Conflict`](http::StatusCode::CONFLICT) while the AI Creator builds the JIG.
+/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the activity can't be used, with a message.
+pub struct CreateModule;
+impl ApiEndpoint for CreateModule {
+    type Path = AgentModuleCreatePath;
+    type Req = AgentModuleCreateRequest;
+    type Res = AgentJig;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Change or move an activity of a draft.
+///
+/// # Errors
+/// * [`Conflict`](http::StatusCode::CONFLICT) if its content changed since `version`.
+pub struct UpdateModule;
+impl ApiEndpoint for UpdateModule {
+    type Path = AgentModulePath;
+    type Req = AgentModuleUpdateRequest;
+    type Res = AgentJig;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Patch;
+}
+
+/// Remove an activity from a draft. Not the cover.
+///
+/// # Errors
+/// As for [`UpdateModule`].
+pub struct DeleteModule;
+impl ApiEndpoint for DeleteModule {
+    type Path = AgentModulePath;
+    type Req = AgentModuleDeleteRequest;
+    type Res = AgentJig;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Delete;
+}
+
+/// Look for a picture in Jigzi's library.
+pub struct SearchImages;
+impl ApiEndpoint for SearchImages {
+    type Path = AgentImageSearchPath;
+    type Req = AgentImageSearchQuery;
+    type Res = AgentImageSearchResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Have a picture made, and keep it in the user's own library.
+///
+/// # Errors
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
+///   [`AGENT_IMAGES_PER_DAY`](crate::domain::agent::AGENT_IMAGES_PER_DAY) pictures.
+/// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it isn't suitable.
+pub struct GenerateImage;
+impl ApiEndpoint for GenerateImage {
+    type Path = AgentImageGeneratePath;
+    type Req = AgentImageGenerateRequest;
+    type Res = AgentImage;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Start the upload of a Custom Activity: gives an address for its zip.
+pub struct CreateHtmlPackage;
+impl ApiEndpoint for CreateHtmlPackage {
+    type Path = AgentHtmlPackageCreatePath;
+    type Req = AgentHtmlPackageCreateRequest;
+    type Res = AgentHtmlPackageCreateResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Save a Custom Activity whose files are all text.
+pub struct CreateHtmlPackageFromText;
+impl ApiEndpoint for CreateHtmlPackageFromText {
+    type Path = AgentHtmlPackageTextPath;
+    type Req = AgentHtmlPackageTextRequest;
+    type Res = HtmlPackageResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Read where a Custom Activity's check is.
+pub struct GetHtmlPackage;
+impl ApiEndpoint for GetHtmlPackage {
+    type Path = AgentHtmlPackageGetPath;
+    type Req = ();
+    type Res = HtmlPackageResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Ask for the check of a Custom Activity whose files are uploaded.
+pub struct CheckHtmlPackage;
+impl ApiEndpoint for CheckHtmlPackage {
+    type Path = AgentHtmlPackageCheckPath;
+    type Req = ();
+    type Res = HtmlPackageResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
