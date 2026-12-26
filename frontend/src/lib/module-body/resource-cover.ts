@@ -2,7 +2,7 @@
 //
 // Copies shared/rust/src/domain/module/body/resource_cover.rs. Used by: index.ts and module/kinds/resource-cover.
 // Checked by: module-body.test.ts against contract/generated/fixtures/module-body.json.
-import { bodyToBodyByKind, resourceCoverBody, type ResourceCoverContent, type ResourceCoverModuleData, type ResourceCoverStep } from "../../contract/index";
+import { bodyToBodyByKind, resourceCoverBody, type ResourceCoverContent, type ResourceCoverModuleData, type ResourceCoverStep, type ThemeId } from "../../contract/index";
 import { contentBodyExt, stepExt, UNIT_MODE, type BodyExt, type StepExt } from "./body";
 import { defaultDesignBaseContent } from "./design";
 
@@ -10,8 +10,8 @@ import { defaultDesignBaseContent } from "./design";
 export const RESOURCE_COVER_STEPS: StepExt<ResourceCoverStep> = stepExt({ One: "Design", Two: "Content", Three: "Preview" });
 
 /** Content::default() */
-export function defaultResourceCoverContent(): ResourceCoverContent {
-  return { editor_state: { step: RESOURCE_COVER_STEPS.default, steps_completed: [] }, base: defaultDesignBaseContent() };
+export function defaultResourceCoverContent(themeId?: ThemeId): ResourceCoverContent {
+  return { editor_state: { step: RESOURCE_COVER_STEPS.default, steps_completed: [] }, base: defaultDesignBaseContent(themeId) };
 }
 
 /** `impl BodyExt<(), Step> for ModuleData`, BodyConvert (converts to nothing) and TryFrom<Body> */
@@ -20,13 +20,10 @@ export const resourceCoverBodyExt: BodyExt<ResourceCoverModuleData, null, Resour
   modes: UNIT_MODE,
   steps: RESOURCE_COVER_STEPS,
   asBody: resourceCoverBody,
-  // Legacy behavior: shared/rust/src/domain/module/body/resource_cover.rs:95 (PB-T105-resource-cover-body-text): the text names the cover.
   tryFromBody: (body) => {
     const value = bodyToBodyByKind(body);
-    return value.kind === "ResourceCover" ? { ok: true, value: value.data } : { ok: false, error: "cannot convert body to cover!" };
+    return value.kind === "ResourceCover" ? { ok: true, value: value.data } : { ok: false, error: "cannot convert body to resource cover!" };
   },
-  // Legacy behavior: shared/rust/src/domain/module/body/resource_cover.rs:39-43 (PB-Q-resource-cover-01): the theme
-  // asked for is ignored, a new body has the default theme.
-  newContent: defaultResourceCoverContent,
+  newContent: (_mode, themeId) => defaultResourceCoverContent(themeId),
   themed: (content) => content.base,
 });

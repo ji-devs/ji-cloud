@@ -647,7 +647,7 @@
       "expect": "served",
       "since": "before 553c78cde 2022-02-04",
       "source": "shared/rust/src/domain/module/body/cover.rs:130-158",
-      "shape": "editor step \"Four\" (read as Three), also in steps_completed (the set collapses)",
+      "shape": "editor step \"Four\", the preview, also in steps_completed",
       "stored": {
         "content": {
           "audio": null,

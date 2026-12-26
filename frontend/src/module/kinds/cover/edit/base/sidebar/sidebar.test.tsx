@@ -66,13 +66,11 @@ it("goes with Continue from the play settings to the instructions, and starts on
   expect(sidebar.tabKind.get()).toBe("play-settings");
 });
 
-it("searches anew when the open tab of the images is clicked", () => {
+it("keeps the image search when the open tab is clicked", () => {
   open("Two");
   click(at(tabs(), 1));
   const search = document.querySelector('[data-component="ImageSearch"]');
   expect(search).not.toBeNull();
   click(at(tabs(), 1));
-  const again = document.querySelector('[data-component="ImageSearch"]');
-  expect(again).not.toBeNull();
-  expect(again).not.toBe(search);
+  expect(document.querySelector('[data-component="ImageSearch"]')).toBe(search);
 });

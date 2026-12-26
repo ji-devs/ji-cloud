@@ -2,8 +2,7 @@
 //
 // Owns: the menu-tabs, render_tab and the tab_kind future that every tabbed step of the design editors repeats
 // (sidebar/step_*/dom.rs of the kinds, theme_background/custom_background/dom.rs).
-// Legacy behavior: cover/edit/src/base/sidebar/step_2/dom.rs:55-70 (PB-Q-cover-10, PB-Q-poster-08, PB-Q-resource-cover-07): a
-// click on any tab, also the open one, makes the tab's state and its body anew.
+// A click on the open tab leaves it as it is, with what was typed in it.
 // Consumers: the steps of this directory, ../../../theme-background/custom-background, kinds/<kind>/edit/base/sidebar.
 // Cases: step-tabs.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -28,7 +27,7 @@ export interface StepTabsProps<State extends StepTab> {
   readonly kinds: readonly State["kind"][];
   /** Whether a closed tab shows only its icon. */
   readonly sizeable: boolean;
-  /** The click: replaces the open tab. */
+  /** The click on another tab: replaces the open one. */
   readonly onOpenTab: (kind: State["kind"]) => void;
   /** Inherited overflow, or the Hebrew helpers above a text would be cut off. Default false. */
   readonly inheritOverflow?: boolean;
@@ -51,7 +50,7 @@ export function StepTabs<State extends StepTab>(props: StepTabsProps<State>): JS
         <For each={kinds}>
           {(kind) => (
             <Tab
-              state={createMenuTab({ kind, sizeable, enabled: true, active: () => emitted(openKind) === kind, onClick: () => onOpenTab(kind) })}
+              state={createMenuTab({ kind, sizeable, enabled: true, active: () => emitted(openKind) === kind, onClick: () => { if (tab.get().kind !== kind) onOpenTab(kind); } })}
               host={{ "data-slot": "tabs" }}
             />
           )}

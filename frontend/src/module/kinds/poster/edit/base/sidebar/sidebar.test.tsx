@@ -49,13 +49,12 @@ it("chooses the theme first, and has nothing beside the preview", () => {
   expect([tabs().length, document.querySelectorAll('[data-testid="theme.option"]').length]).toEqual([0, 0]);
 });
 
-it("goes with Continue from the texts to the images, and past the audio to the next step", () => {
+it("goes with Continue over the texts, the images and the audio, and then on to the next step", () => {
   const { sidebar, next, saves } = open("Two");
   expect([tabs().length, sidebar.tabKind.get()]).toEqual([3, "text"]);
   expect([next(), sidebar.tabKind.get(), hasComponent("ImageSearch")]).toEqual([true, "image", true]);
-  expect([next(), sidebar.tabKind.get(), hasComponent("AudioInput")]).toEqual([false, "image", false]);
-  click(at(tabs(), 2));
-  expect([sidebar.tabKind.get(), hasComponent("AudioInput"), next()]).toEqual(["audio", true, false]);
+  expect([next(), sidebar.tabKind.get(), hasComponent("AudioInput")]).toEqual([true, "audio", true]);
+  expect(next()).toBe(false);
   expect(saves).toHaveLength(0);
 });
 
@@ -70,13 +69,11 @@ it("goes with Continue from the play settings to the instructions, and starts on
   expect(sidebar.tabKind.get()).toBe("play-settings");
 });
 
-it("searches anew when the open tab of the images is clicked", () => {
+it("keeps the image search when the open tab is clicked", () => {
   open("Two");
   click(at(tabs(), 1));
   const search = document.querySelector('[data-component="ImageSearch"]');
   expect(search).not.toBeNull();
   click(at(tabs(), 1));
-  const again = document.querySelector('[data-component="ImageSearch"]');
-  expect(again).not.toBeNull();
-  expect(again).not.toBe(search);
+  expect(document.querySelector('[data-component="ImageSearch"]')).toBe(search);
 });

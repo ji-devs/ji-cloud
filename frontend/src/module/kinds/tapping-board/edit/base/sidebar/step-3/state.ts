@@ -16,11 +16,7 @@ export type Step3Tab =
   | { readonly kind: "label"; readonly index: number; readonly text: Mutable<string | null> }
   | { readonly kind: "audio"; readonly input: AudioInputState };
 
-/**
- * The open tab while an area is selected (selected_tab_signal).
- * Legacy behavior: step_3/state.rs:27-42 (PB-Q-tapping-board-18): made when a selection starts, not when it goes from one area to
- * another, so the tab stays then.
- */
+/** The open tab while an area is selected (selected_tab_signal). It stays while the step is open, whichever area is next. */
 export function createSelectedTab(): Mutable<MenuTabKind> {
   return createMutable<MenuTabKind>(debugSettings().interactionTab ?? "audio");
 }

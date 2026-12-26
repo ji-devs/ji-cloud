@@ -175,11 +175,10 @@ export function throughBody<RawData, Mode, Step>(body: BodyExt<RawData, Mode, St
  * Defines a test per old row of the strategy's kind (case C-corpus-editor-gate): the editor loads it as the answer of the
  * draft module request, saves it unchanged through its history, and the body in the request is `request` byte for byte.
  * A row without content opens the choose page, which saves nothing: there the bytes go through the body functions.
- * With seedsContent the kind has no choose page (Cover): it makes the content and saves it as it opens
- * (cover/edit/src/base/state.rs:60-67). crashesOn names the rows on which the old editor crashes as it opens: this one
+ * A kind without a choose page gets its content, in the JIG's theme, and saves it as it opens. crashesOn names the rows on which the old editor crashes as it opens: this one
  * does too, stays on its first page and saves nothing.
  */
-export function corpusTests<RawData, Mode, Step, Base extends BaseExt<Step>>(strategy: ModuleEditStrategy<RawData, Mode, Step, Base>, { seedsContent = false, crashesOn = [] }: { readonly seedsContent?: boolean; readonly crashesOn?: readonly string[] } = {}): void {
+export function corpusTests<RawData, Mode, Step, Base extends BaseExt<Step>>(strategy: ModuleEditStrategy<RawData, Mode, Step, Base>, { crashesOn = [] }: { readonly crashesOn?: readonly string[] } = {}): void {
   const { body } = strategy;
   for (const { name, served, request } of corpus().get(body.kind) ?? []) {
     it(`${name}: loaded and saved unchanged`, async () => {
@@ -197,9 +196,10 @@ export function corpusTests<RawData, Mode, Step, Base extends BaseExt<Step>>(str
       }
       await vi.waitFor(() => expect(state.phase.get().kind).not.toBe("Init"));
       await settle();
-      if (seedsContent && request.includes('"content":null')) {
-        expect(state.phase.get().kind).toBe("Base");
+      if (request.includes('"content":null') && state.phase.get().kind === "Base") {
         expect(saved, "a module without a choose page is made and saved as it opens").toHaveLength(1);
+        const history = unwrapJi(state.history);
+        expect([body.getTheme(history.getCurrent()), history.undoable()]).toEqual(["Jigzi", false]);
         expect(throughBody(body, served)).toBe(request);
         return;
       }

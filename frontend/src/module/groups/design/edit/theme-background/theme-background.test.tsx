@@ -211,6 +211,7 @@ it("puts the colour picker at the button's right, and 10 px to its left where th
   // "rt" takes no margin until the box is flipped (PB-T070-ui-content-anchor-rt).
   expect(pickerLeft()).toBe("580px");
   left = window.innerWidth - 80;
+  clickTab(1);
   clickTab(0);
   expect(pickerLeft()).toBe(`${left - 110}px`);
 });
@@ -223,7 +224,7 @@ it("asks for backgrounds with the mode's tags first, and for overlays too", () =
   expect(dialog().tab.get().images.options).toMatchObject({ kind: "Overlay", tagsPriority: [ImageTag.Table] });
 });
 
-it("starts a new search on every tab click and ends the one before; closing ends the last", async () => {
+it("starts a new search on another tab and ends the one before; closing ends the last", async () => {
   const { dialog } = mount();
   click(find("design.fromScratch"));
   const styles = () => requests.filter(({ path }) => path === "/v1/metadata").map(({ signal }) => signal.aborted);
@@ -231,13 +232,13 @@ it("starts a new search on every tab click and ends the one before; closing ends
   const first = dialog().tab.get();
   clickTab(0);
   await settle();
-  expect(dialog().tab.get()).not.toBe(first);
-  expect(styles()).toEqual([true, false]);
+  expect(dialog().tab.get()).toBe(first);
+  expect(styles()).toEqual([false]);
   clickTab(1);
   await settle();
-  expect(styles()).toEqual([true, true, false]);
+  expect(styles()).toEqual([true, false]);
   click(find("design.backgroundModalClose"));
-  expect(styles()).toEqual([true, true, true]);
+  expect(styles()).toEqual([true, true]);
 });
 
 it("keeps an open dialog's search running when the step is left", async () => {

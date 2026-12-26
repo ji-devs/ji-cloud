@@ -11,7 +11,6 @@ import { validateItem } from "../../../../../lib/module-body/tracing/validation"
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
-import { assetTheme } from "../../../../shell/edit/entry/choose/state";
 import { isPublished } from "../../../../shell/edit/entry/base/actions";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
@@ -176,17 +175,7 @@ function canContinue(step: Step, items: readonly TraceItem[]): boolean {
 /** Base::new. */
 export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   const { history, step, stepsCompleted, themeId, assetId, moduleId, asset } = args;
-  let raw = args.raw;
-  if (raw.content === null) {
-    // A new activity has no mode to choose, so opening it makes its content and saves it. That is no step to undo.
-    raw = tracingBody.newWithModeAndTheme(null, assetTheme(asset));
-    const { content } = raw;
-    history.saveCurrentModify((current) => {
-      current.content = content;
-    });
-    themeId.set(assetTheme(asset));
-  }
-  const content = unwrapJi(raw.content);
+  const content = unwrapJi(args.raw.content);
 
   const textEditor = createTextEditor(themeId.signal, null, {
     onNewText: (value) => addText(stickers, value),
