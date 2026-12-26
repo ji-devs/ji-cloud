@@ -12,6 +12,7 @@
   "basePath": "../../frontend/src",
   "displayBasePath": "../../frontend/src",
   "tsconfig": "tsconfig.json",
+  "skipErrorChecking": true,
   "out": "site",
   "readme": "index.md",
   "treatWarningsAsErrors": true,

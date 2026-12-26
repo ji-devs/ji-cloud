@@ -19,7 +19,7 @@ export type AudioHandleId = string;
 export type PlayAudioMessage = {
   /** The address of the sound file. */
   url: string;
-  /** Whether it starts at once. Otherwise it waits for `PlayHandleCalled`. */
+  /** Always `true`, and not read: a sound starts at once. */
   auto_play: boolean;
   /** Whether it starts again each time it ends. */
   is_loop: boolean;
