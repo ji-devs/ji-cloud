@@ -189,10 +189,10 @@ pub fn configure(cfg: &mut ServiceConfig) {
     )
     .route(
         <endpoints::media::DeleteId as ApiEndpoint>::Path::PATH,
-        endpoints::media::DeleteId::METHOD.route().to(delete_url),
+        endpoints::media::DeleteId::METHOD.route().to(delete_media),
     )
     .route(
         <endpoints::media::DeleteUrl as ApiEndpoint>::Path::PATH,
-        endpoints::media::DeleteUrl::METHOD.route().to(delete_media),
+        endpoints::media::DeleteUrl::METHOD.route().to(delete_url),
     );
 }

@@ -1,20 +1,12 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "q": "ana"
-  },
+  "backend": "decodes",
   "endpoint": "user.public_user.SearchPublicUser",
-  "query": "q=ana&languagesSpoken[0]=en&languagesSpoken[1]=he&persona[0]=Teacher",
+  "query": "q=ana&languagesSpoken=en%2Che&persona=Teacher",
   "type": "SearchPublicUserQuery",
   "value": {
-    "languagesSpoken": [
-      "en",
-      "he"
-    ],
-    "persona": [
-      "Teacher"
-    ],
+    "languagesSpoken": "en,he",
+    "persona": "Teacher",
     "q": "ana"
   }
 }

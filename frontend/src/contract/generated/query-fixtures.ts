@@ -371,16 +371,11 @@ export const queryFixtures = {
   },
   "user.public_user.SearchPublicUser": {
     value: {
-      "languagesSpoken": [
-        "en",
-        "he"
-      ],
-      "persona": [
-        "Teacher"
-      ],
+      "languagesSpoken": "en,he",
+      "persona": "Teacher",
       "q": "ana"
     } satisfies Endpoints["user.public_user.SearchPublicUser"]["req"],
-    query: "q=ana&languagesSpoken[0]=en&languagesSpoken[1]=he&persona[0]=Teacher",
-    backend: "decodes-differently",
+    query: "q=ana&languagesSpoken=en%2Che&persona=Teacher",
+    backend: "decodes",
   },
 };

@@ -993,10 +993,6 @@ make_path_parts!(JigClonePath => "/v1/jig/{}/clone" => JigId);
 
 make_path_parts!(JigDeletePath => "/v1/jig/{}" => JigId);
 
-make_path_parts!(JigDeleteAllPath => "/v1/jig");
-
-make_path_parts!(JigCoverPath => "/v1/jig/{}/cover" => JigId);
-
 make_path_parts!(JigCountPath => "/v1/jig/count");
 
 /// Response for how many public, published assets there are.

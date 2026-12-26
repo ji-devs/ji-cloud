@@ -376,8 +376,8 @@ pub fn all() -> Vec<QueryGolden> {
             "user.public_user.SearchPublicUser",
             &shared::domain::user::public_user::SearchPublicUserQuery {
                 q: "ana".into(),
-                languages_spoken: Some(vec!["en".into(), "he".into()]),
-                persona: Some(vec!["Teacher".into()]),
+                languages_spoken: vec!["en".into(), "he".into()],
+                persona: vec!["Teacher".into()],
                 ..Default::default()
             },
         ),

@@ -10,10 +10,13 @@ tasks:
     cmds:
       - docker-compose up -d db
 
-  # The proxies run the npm scripts in build-utils/package.json (which hold the
-  # instance names and the proxy port), from backend/api as they always did.
   proxy-sandbox:
     desc: 'REMOTE: proxy the sandbox Cloud SQL database to localhost (needs the v1 cloud_sql_proxy and a gcloud login). Deploys nothing.'
-    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
     cmds:
-      - npm --prefix ../../build-utils run cloud-sql-proxy-sandbox
+      - cloud_sql_proxy --instances=ji-cloud-developer-sandbox:europe-west1:ji-cloud-004-sandbox=tcp:6432
+
+  proxy-release:
+    desc: 'REMOTE: proxy the database of the LIVE site to localhost (needs the v1 cloud_sql_proxy and a gcloud login). Asks first.'
+    prompt: This connects your computer to the database of the live site. An API that starts on it also runs its migrations there. Go on?
+    cmds:
+      - cloud_sql_proxy --instances=ji-cloud:europe-west1:ji-cloud-003=tcp:6432

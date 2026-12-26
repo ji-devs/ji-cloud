@@ -195,9 +195,11 @@ pub struct SearchPublicUserQuery {
 
     /// Optionally filter by the user's spoken language(s)
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub languages_spoken: Option<Vec<String>>,
+    #[serde(serialize_with = "to_csv")]
+    #[serde(deserialize_with = "from_csv")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
+    pub languages_spoken: Vec<String>,
 
     /// Optionally filter by the user's organization
     #[serde(default)]
@@ -207,9 +209,11 @@ pub struct SearchPublicUserQuery {
 
     /// Optionally filter by the user's persona(s)
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub persona: Option<Vec<String>>,
+    #[serde(serialize_with = "to_csv")]
+    #[serde(deserialize_with = "from_csv")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
+    pub persona: Vec<String>,
 
     /// Optionally filter by the user's bio
     #[serde(default)]

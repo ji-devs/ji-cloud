@@ -613,10 +613,6 @@ pub fn configure(cfg: &mut ServiceConfig) {
         resource::Liked::METHOD.route().to(liked),
     )
     .route(
-        <resource::Unlike as ApiEndpoint>::Path::PATH,
-        resource::Unlike::METHOD.route().to(unlike),
-    )
-    .route(
         <resource::ListLiked as ApiEndpoint>::Path::PATH,
         resource::ListLiked::METHOD.route().to(list_liked),
     );

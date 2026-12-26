@@ -30,7 +30,7 @@ The other tasks are grouped by the start of their name:
 
 Task loads the root [`.env`](../getting-started/env.md) for every task.
 
-A description that starts with `REMOTE:` means that the task talks to Google Cloud. Those are the `deploy:*` tasks, `db:proxy-sandbox`, and `api:dev-proxy`, which runs your local API on the shared sandbox database.
+A description that starts with `REMOTE:` means that the task talks to Google Cloud. Those are the `deploy:*` tasks, `db:proxy-sandbox`, `db:proxy-release`, and `api:dev-proxy`, which runs your local API on the shared sandbox database.
 
 ### Troubleshooting
 
