@@ -1,3 +1,4 @@
+import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures, type JigToModulePlayerMessage, type ModuleToJigPlayerMessage, type WasmModuleAssist } from "../../../../contract/index";
 import {
@@ -21,6 +22,7 @@ import {
   togglePaused,
 } from "./actions";
 import type { JigPlayerState } from "./state";
+import { openModuleHasScoring, totalMaxPoints } from "./view";
 import { createHarness, loadedPlayer, makeJig, moduleId, settle, signIn, stableId, type Harness } from "./testing";
 
 let harness: Harness;
@@ -53,6 +55,55 @@ const START = (handler: "Player" | "Module" = "Player", timer?: number, module =
 const assist = (parts: Partial<WasmModuleAssist>): WasmModuleAssist => ({ text: undefined, audio: undefined, always_show: false, ...parts });
 const AUDIO = { id: "00000000-0000-4000-8000-0000000000c1", lib: "User" } as const;
 const key = (name: string) => ({ is_osx: false, shift: false, alt: false, ctrl_cmd: false, key: name }) as never;
+
+describe("Custom Activities", () => {
+  it("say their most points once, whatever the visits, until the JIG is played again", () => {
+    const state = loadedPlayer(harness, makeJig(["Cover", "HtmlPackage", "Memory"]));
+    state.maxPoints.set(6);
+    navigateToIndex(state, 1);
+    flush();
+    expect(openModuleHasScoring(state)).toBe(false);
+    onModuleMessage(state, { SetMaxPoints: 4 });
+    onModuleMessage(state, { SetMaxPoints: 5 });
+    flush();
+    expect([totalMaxPoints(state), openModuleHasScoring(state)]).toEqual([11, true]);
+    navigateToIndex(state, 0);
+    flush();
+    expect([totalMaxPoints(state), openModuleHasScoring(state)]).toEqual([11, false]);
+    replayJig(state);
+    flush();
+    expect(totalMaxPoints(state)).toBe(6);
+  });
+
+  it("can take the steps later than at their start", () => {
+    const state = loadedPlayer(harness, makeJig(["Cover", "HtmlPackage", "Memory"]));
+    const sent = withFrame(state);
+    onModuleMessage(state, START());
+    onModuleMessage(state, { SetNavigationHandler: "Module" });
+    navigateForwardOrHandle(state);
+    expect([sent, state.activeModule.get()]).toEqual([["Next"], 0]);
+    onModuleMessage(state, { SetNavigationHandler: "Player" });
+    navigateForwardOrHandle(state);
+    expect(state.activeModule.get()).toBe(1);
+  });
+
+  it("find what another one kept, until the JIG is played again", () => {
+    const state = loadedPlayer(harness, makeJig(["Cover", "HtmlPackage", "HtmlPackage"]));
+    const sent = withFrame(state);
+    onModuleMessage(state, { SetKey: { request: "a", key: "hasKey", value: "true" } });
+    navigateToIndex(state, 2);
+    onModuleMessage(state, { GetKey: { request: "b", key: "hasKey" } });
+    replayJig(state);
+    onModuleMessage(state, { GetKey: { request: "c", key: "hasKey" } });
+    onModuleMessage(state, { SetKey: { request: "d", key: "", value: "1" } });
+    expect(sent).toEqual([
+      { KeyAnswer: { request: "a", value: undefined, error: undefined } },
+      { KeyAnswer: { request: "b", value: "true", error: undefined } },
+      { KeyAnswer: { request: "c", value: undefined, error: undefined } },
+      { KeyAnswer: { request: "d", value: undefined, error: expect.stringContaining("1 to 200") as never } },
+    ]);
+  });
+});
 
 describe("navigation", () => {
   it("moves by one module, resets the timer, the end and the pause, and ends after the last", () => {

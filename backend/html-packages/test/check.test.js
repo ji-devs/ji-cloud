@@ -62,6 +62,38 @@ test('ways out that other browsers leave open', async () => {
   ]);
 });
 
+test('a package that talks to the player', async () => {
+  const report = await openPackage(
+    pack({
+      'index.html': `<script>
+        const heard = [];
+        const say = (id, message, data) => parent.postMessage({ type: 'jiMessage', id, message, data }, '*');
+        addEventListener('message', ({ data }) => heard.push(JSON.stringify(data)));
+        say('1', 'SetKey', { key: 'a', value: [1] });
+        say('2', 'GetKey', { key: 'a' });
+        say('3', 'GetKey', { key: 'b' });
+        say('4', 'Dance');
+        say('5', 'ModuleAssist', { text: 'Hi', type: 'Feedback' });
+        say('6', 'SetNavigationHandler', 'Module');
+        parent.postMessage('finished', '*');
+        setTimeout(() => console.error(heard.join(' ').slice(0, 290)), 1000);
+        setTimeout(() => console.error('later ' + heard.slice(7).join(' ')), 6500);
+      </script>`,
+    }),
+  );
+  const [first, later] = report.errors;
+  assert.ok(first.startsWith('{"type":"jiMessage","id":"1","ok":true} {"type":"jiMessage","id":"2","ok":true,"data":[1]} {"type":"jiMessage","id":"3","ok":true,"data":null} {"type":"jiMessage","id":"4","ok":false'), first);
+  for (const message of ['Pause', 'Play', 'Next']) assert.ok(later.includes(`"message":"${message}"`), later);
+  assert.ok(!later.includes('TimerDone'));
+  assert.deepEqual(report.messages.slice(0, 4), [
+    'SetKey {"key":"a","value":[1]}',
+    'GetKey {"key":"a"}',
+    'GetKey {"key":"b"}',
+    'Dance',
+  ]);
+  assert.ok(report.messages.includes('not a jiMessage: finished'));
+});
+
 test('a package that freezes still gets a report', async () => {
   const report = await openPackage(pack({ 'index.html': '<p>x<script>for (;;);</script>' }));
   assert.ok(report.errors.length > 0);

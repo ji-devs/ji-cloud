@@ -6,9 +6,10 @@ import { assessReviewDealToParams } from "../../../../contract/index";
 import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
 import { addJigPassTo } from "../../../../lib/jig-pass";
+import { moduleKindHasScoring } from "../../../../lib/module-kind";
 import { routeToString } from "../../../../lib/routes";
 import { parseUrl } from "./actions";
-import type { PlayModuleAssist } from "./state";
+import type { JigPlayerState, PlayModuleAssist } from "./state";
 
 export const STR_DEFAULT_INSTRUCTIONS = "1, 2, 3 Go!";
 
@@ -59,6 +60,17 @@ export function progressPercent(moduleCount: number, activeModule: number | null
   const found = played.findIndex((index) => index >= activeModule);
   const position = found === -1 ? length - 1 : found;
   return Math.round((position / length) * 100);
+}
+
+/** Reactive: the most points of the play. A Custom Activity counts once it was opened and has said how many it can give. */
+export function totalMaxPoints(state: JigPlayerState): number {
+  return [...state.declaredPoints.signal().values()].reduce((sum, points) => sum + points, state.maxPoints.signal());
+}
+
+/** Reactive: whether the open module can give points, so that they show beside it. */
+export function openModuleHasScoring(state: JigPlayerState): boolean {
+  const module = state.jig.signal()?.jigData.modules[state.activeModule.signal() ?? -1];
+  return module !== undefined && (moduleKindHasScoring(module.kind) || state.declaredPoints.signal().has(module.stable_id));
 }
 
 /** The done popup's percentage; undefined without points to earn. Never above 100, also when a module reports points twice. */

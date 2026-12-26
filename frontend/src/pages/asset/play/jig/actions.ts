@@ -297,6 +297,8 @@ export function replayJig(state: JigPlayerState): void {
   state.points.set(0);
   state.session = newJigPlaySession();
   state.visits.reset();
+  state.declaredPoints.set(new Map());
+  state.memory.clear();
   dealAssessReview(state);
   state.navigationHandler.set(null);
   const jig = state.jig.get();
@@ -466,9 +468,25 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
     navigateToModule(state, message.JumpToId);
   } else if ("ModuleAssist" in message) {
     setModuleAssist(state, message.ModuleAssist);
+  } else if ("SetMaxPoints" in message) {
+    declarePoints(state, message.SetMaxPoints);
+  } else if ("SetNavigationHandler" in message) {
+    state.navigationHandler.set(message.SetNavigationHandler);
+  } else if ("SetKey" in message) {
+    const { request, key, value } = message.SetKey;
+    sendToModule(state, { KeyAnswer: { request, value: undefined, error: state.memory.set(key, value) } });
+  } else if ("GetKey" in message) {
+    const { request, key } = message.GetKey;
+    sendToModule(state, { KeyAnswer: { request, value: state.memory.get(key), error: undefined } });
   } else {
     navigateFromKeyboardEvent(state, message.KeyEvent);
   }
+}
+
+/** The open module says how many points it can give. */
+function declarePoints(state: JigPlayerState, points: number): void {
+  const module = state.jig.get()?.jigData.modules[state.activeModule.get() ?? -1];
+  if (module !== undefined) state.declaredPoints.update((declared) => new Map(declared).set(module.stable_id, points));
 }
 
 type StartConfig = Extract<ModuleToJigPlayerMessage, { Start: unknown }>["Start"][0];

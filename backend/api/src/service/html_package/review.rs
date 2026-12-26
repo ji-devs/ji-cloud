@@ -178,6 +178,9 @@ async fn ask<M: ChatModel, T: serde::de::DeserializeOwned>(
     answer
 }
 
+/// What the reviewers of the code have to know about the player.
+const PLAYER: &str = r#"Activities may talk to the player around them with `parent.postMessage({ type: "jiMessage", ... }, "*")`: to move on, give points, use the player's timer, buttons and popups, and keep values that the other activities of the lesson can read (SetKey, GetKey). That is normal. What isn't: running a kept value or any other message as code, and any other use of the page around it. The word "finished" sent alone is an old message that nothing listens to."#;
+
 const READ_CODE: &str = r#"Your task: read this part of the code and text of one upload, all of it. Another reviewer decides about the whole and sees only your answer, so tell them what matters. Say what the code does, and name everything that breaks the policy or might, with its file and a short quote. Look at the text that children would see, in any language, and at comments and names. A well-known library, unchanged, needs only its name. An empty list of findings means that you read everything and saw nothing.
 
 The answer: {"notes": "what this part does, in a few sentences", "findings": ["file: what is wrong, with a quote"]}"#;
@@ -193,7 +196,7 @@ pub async fn read_code<M: ChatModel>(
         return Ok(Vec::new());
     }
     let quotes = Quotes::new();
-    let system = quotes.system(READ_CODE, prompt);
+    let system = quotes.system(&format!("{READ_CODE}\n\n{PLAYER}"), prompt);
     stream::iter(readings(&contents.texts))
         .map(|group| {
             let text: String = group
@@ -361,6 +364,10 @@ pub async fn decide<M: ChatModel>(
             findings.extend(reading.findings.iter().map(|finding| shorten(finding)));
         }
     }
+    text += &quotes.quote(
+        "messages from the activity to the player in the test browser, which answered them",
+        &list(&browser.messages),
+    );
     text += &quotes.quote("errors in the test browser", &list(&browser.errors));
     text += &quotes.quote(
         "picture files that didn't open",
@@ -377,7 +384,7 @@ pub async fn decide<M: ChatModel>(
     let verdict: Verdict = ask(
         judge,
         "Custom Activity, decision",
-        quotes.system(DECIDE, prompt),
+        quotes.system(&format!("{DECIDE}\n\n{PLAYER}"), prompt),
         content,
         cost,
     )

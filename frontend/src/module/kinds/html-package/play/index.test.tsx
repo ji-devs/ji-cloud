@@ -52,32 +52,31 @@ it("gives the package no origin and no way out of its frame", () => {
   expect(metas.map((meta) => meta.getAttribute("content"))).toEqual([`frame-src ${PACKAGES}`]);
 });
 
-it("moves on when the package says it is finished, and hears nothing else", () => {
+const say = (data: unknown, source: Window | null): void => void window.dispatchEvent(new MessageEvent("message", { data, source }));
+
+it("hears the package's own window only", () => {
   const playPhase = open("IframeData", "Playing");
   const { contentWindow } = get("iframe", HTMLIFrameElement);
-  const say = (data: unknown, source: Window | null): void => void window.dispatchEvent(new MessageEvent("message", { data, source }));
-  say("finished", window);
-  say({ kind: "finished" }, contentWindow);
+  const next = { type: "jiMessage", id: "1", message: "Next" };
+  say(next, window);
+  say(next, null);
   expect(playPhase.get()).toBe("Playing");
-  say("finished", contentWindow);
+  say(next, contentWindow);
   expect(playPhase.get()).toEqual({ Ending: "Next" });
 });
 
-it("tells the package when the student pauses and goes on, and nothing else", () => {
+it("tells the package what the JIG player says, and what it missed while it loaded", () => {
   open("IframeData", "Playing");
   const frame = get("iframe", HTMLIFrameElement).contentWindow;
   if (frame === null) throw new Error("no frame");
   const told = vi.spyOn(frame, "postMessage").mockImplementation(() => undefined);
-  const say = (data: unknown, source: Window | null): void => void window.dispatchEvent(new MessageEvent("message", { data, source }));
-  for (const message of ["Pause", "Play", "TimerDone"]) say({ data: message }, window.parent);
   say({ data: "Pause" }, null);
-  expect(told.mock.calls).toEqual([["pause", "*"], ["play", "*"]]);
-  const load = (): void => void get("iframe", HTMLIFrameElement).dispatchEvent(new Event("load"));
-  load();
-  expect(told).toHaveBeenCalledTimes(2);
+  say({ data: "Dance" }, window.parent);
+  expect(told).not.toHaveBeenCalled();
   say({ data: "Pause" }, window.parent);
-  load();
-  expect(told.mock.calls.slice(2)).toEqual([["pause", "*"], ["pause", "*"]]);
+  get("iframe", HTMLIFrameElement).dispatchEvent(new Event("load"));
+  const pause = [{ type: "jiMessage", message: "Pause" }, "*"];
+  expect(told.mock.calls).toEqual([pause, pause]);
 });
 
 it("reads what an editor's preview sends", () => {

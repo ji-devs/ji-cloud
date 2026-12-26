@@ -49,7 +49,7 @@ The package server is on Google's own address, not under `jigzi.org`, because th
 It's one request to the API, sent by a queue that repeats it when it fails. `backend/api/src/service/html_package.rs` runs it:
 
 1. **Fixed rules** (`rules.rs`): file types, sizes, WebRTC, and tags that load from the internet. The limits and types are in `shared/rust/src/domain/html_package.rs`.
-2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. Any blocked connection is an automatic rejection, and so is a picture that brings the browser down.
+2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. It answers a package's messages like the JIG player does (`player.js`), and tells the reviewers what they were. Any blocked connection is an automatic rejection, and so is a picture that brings the browser down.
 3. **A small, cheap model** looks at the sheets, and reads all the code in parts if there's too much for the next step.
 4. **A stronger model** (`ANTHROPIC_MODEL`) decides, from the code or the notes about it, what the browser saw, and the pictures. With notes, it also gets the code around telling words such as `fetch(` and `eval(`, so a fooled reader isn't the only one who saw them.
 
@@ -84,9 +84,7 @@ The editor gives creators these rules as text for an AI to follow (`rules-for-ai
 - **Pictures for WebGL** or for a canvas that's read back need `image.crossOrigin = "anonymous"` before `src`. Without it the browser refuses the picture as "cross-origin data". Three.js does this itself.
 - `SharedArrayBuffer` isn't available, so Unity and Godot exports must be single-threaded. Exports that contain unused WebRTC code are refused.
 - Sound starts only after a click or tap.
-- `parent.postMessage("finished", "*")` moves the JIG on to the next activity. It's the only message the player listens to.
-- The package's window gets the message `"pause"` when the student pauses the JIG, and `"play"` when they go on. Either can come more than once. Stopping sound and motion is up to the package.
-- Both are also in [Messages between windows](../../frontend/messages.md#custom-activities), with an example.
+- It talks to the player with [`jiMessage`](../../frontend/messages.md#custom-activities): to move on, give points, use the timer, the buttons and the popups, and share values with the other Custom Activities of the JIG. Stopping its own sound and motion at `Pause` is up to the package.
 
 ## In the player
 

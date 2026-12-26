@@ -37,6 +37,8 @@ pub struct BrowserReport {
     pub unseen: Vec<String>,
     /// Connections that the package tried, and WebRTC if it touched that
     pub blocked: Vec<String>,
+    /// What the activity said to the player around it
+    pub messages: Vec<String>,
     /// Errors that the activity had
     pub errors: Vec<String>,
 }

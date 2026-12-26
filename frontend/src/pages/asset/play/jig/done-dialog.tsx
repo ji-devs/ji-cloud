@@ -11,7 +11,7 @@ import { isInFrame } from "./in-frame";
 import { JigPlayDoneAction } from "./jig-play-done-action";
 import { JigPlayDonePopup } from "./jig-play-done-popup";
 import type { JigPlayerState } from "./state";
-import { scorePercentage } from "./view";
+import { scorePercentage, totalMaxPoints } from "./view";
 
 export interface DoneDialogProps {
   /** Read once. */
@@ -34,7 +34,7 @@ export function DoneDialog(props: DoneDialogProps): JSX.Element {
         host={{ "data-testid": "player.done" }}
         // A point is shown as 100; the percentage is of the points themselves.
         score={scoring ? state.points.signal() * 100 : undefined}
-        percentage={scoring ? scorePercentage(state.points.signal(), state.maxPoints.signal()) : undefined}
+        percentage={scoring ? scorePercentage(state.points.signal(), totalMaxPoints(state)) : undefined}
         reviewItems={reviewItems}
         actions={
           <>
