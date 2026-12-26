@@ -36,9 +36,11 @@ impl BodyExt<(), Step> for ModuleData {
         ModuleKind::ResourceCover
     }
 
-    fn new_with_mode_and_theme(_mode: (), _theme_id: ThemeId) -> Self {
+    fn new_with_mode_and_theme(_mode: (), theme_id: ThemeId) -> Self {
+        let mut content = Content::default();
+        content.base.theme = theme_id;
         ModuleData {
-            content: Some(Content::default()),
+            content: Some(content),
         }
     }
 
@@ -92,7 +94,7 @@ impl TryFrom<Body> for ModuleData {
     fn try_from(body: Body) -> Result<Self, Self::Error> {
         match body {
             Body::ResourceCover(data) => Ok(data),
-            _ => Err("cannot convert body to cover!"),
+            _ => Err("cannot convert body to resource cover!"),
         }
     }
 }

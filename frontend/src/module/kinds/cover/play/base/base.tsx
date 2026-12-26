@@ -22,8 +22,7 @@ export function CoverView(props: { readonly base: Base<CoverPlaySettings> }): JS
     // Differs from poster: cover/play/src/base/dom.rs:26: a cover whose choice was never made (Auto) moves on too.
     if (base.playSettings.next !== "ClickNext") setPlayPhase(base.playPhase, { Ending: "Next" });
   };
-  // Legacy behavior: play/src/base/dom.rs:16-37 (PB-Q-cover-06): a screenshot never gets to Playing,
-  // so the audio is not heard there.
+  // A page that is being photographed never gets to Playing, so the audio is not heard there.
   routedEffect(
     () => base.playPhase.signal(),
     (phase) => {

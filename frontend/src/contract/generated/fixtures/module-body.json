@@ -11967,7 +11967,7 @@
                       }
                     }
                   ],
-                  "theme": "Blank"
+                  "theme": "Chanukah"
                 },
                 "editor_state": {
                   "step": "One",
@@ -12222,7 +12222,7 @@
                       }
                     }
                   ],
-                  "theme": "Blank"
+                  "theme": "Chanukah"
                 },
                 "editor_state": {
                   "step": "One",
@@ -12268,7 +12268,7 @@
             "step": "Three"
           }
         ],
-        "tryFromError": "cannot convert body to cover!"
+        "tryFromError": "cannot convert body to resource cover!"
       }
     },
     "TappingBoard": {

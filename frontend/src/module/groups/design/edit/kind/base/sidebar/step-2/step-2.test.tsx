@@ -112,14 +112,13 @@ function mountCover() {
     return { kind, audio: createAudioInput({ extAudio: base.audio.signal, onAdd: (audio) => setAudio(base, audio), onDelete: () => setAudio(base, null) }) };
   };
   const tab = createMutable<CoverPosterTab>(createKindTab("text"));
-  const next = { text: "image", image: "audio", audio: undefined } as const;
-  const state: CoverPosterStep2 = { sidebar, tab, createTab: createKindTab, nextKind: () => next[tab.get().kind] };
+  const state: CoverPosterStep2 = { sidebar, tab, createTab: createKindTab };
   dispose = render(() => <Step2CoverPoster state={state} />, document.body);
   flush();
   return { base, saves, sidebar };
 }
 
-it("shows the three tabs of a cover, follows the kind's own order with Continue, and saves the audio", () => {
+it("shows the three tabs of a cover, goes over them with Continue, and saves the audio", () => {
   const { base, saves, sidebar } = mountCover();
   const seen = [sidebar.tabKind.get()];
   while (base.continueNextFn.run()) {
@@ -134,10 +133,11 @@ it("shows the three tabs of a cover, follows the kind's own order with Continue,
   expect(base.audio.get()).toBeNull();
 });
 
-it("ends a cover's image search on a tab click, and on the next step's function", async () => {
+it("ends a cover's image search on a click on another tab, and on the next step's function", async () => {
   const { base } = mountCover();
   clickTab(1);
   await settle();
+  clickTab(2);
   clickTab(1);
   await settle();
   expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);

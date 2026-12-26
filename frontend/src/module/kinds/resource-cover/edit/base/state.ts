@@ -25,8 +25,6 @@ export interface Base extends BaseExt<Step>, DesignExt {
 
 /** Base::new. */
 export function createBase({ raw, history, step, themeId, assetId, moduleId }: BaseInitFromRawArgs<RawData, Step>): Base {
-  // Legacy behavior: entry/module/resource-cover/edit/src/base/state.rs:50 (PB-C5-resource-cover-without-content): a stored
-  // cover without content crashes the editor. Cover makes its content here.
   const { base: content } = unwrapJi(raw.content);
 
   const textEditor = createTextEditor(themeId.signal, null, {

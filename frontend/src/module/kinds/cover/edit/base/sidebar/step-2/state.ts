@@ -14,14 +14,11 @@ import { addSprite } from "../../../../../../systems/stickers/actions";
 import { settings as debugSettings } from "../../../debug";
 import type { Base } from "../../state";
 
-/** Differs from poster: cover/edit/src/base/sidebar/step_2/state.rs:32-38 (PB-Q-poster-04): Continue also opens the Audio tab. */
-const NEXT: Readonly<Record<CoverPosterTab["kind"], CoverPosterTab["kind"] | undefined>> = { text: "image", image: "audio", audio: undefined };
-
 /** Step2::new. */
 export function createStep2(sidebar: SidebarState<Base>): CoverPosterStep2 {
   const { base } = sidebar;
   const tab = createMutable(createTab(base, debugSettings().contentTab ?? "text"));
-  return { sidebar, tab, createTab: (kind) => createTab(base, kind), nextKind: () => NEXT[tab.get().kind] };
+  return { sidebar, tab, createTab: (kind) => createTab(base, kind) };
 }
 
 /** Tab::new. */

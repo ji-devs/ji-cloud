@@ -52,7 +52,6 @@ import type {
   CourseUpdateAdminDataRequest,
   CourseUpdateDraftDataRequest,
   CoverModuleData,
-  CoverStep,
   CreateProfileRequest,
   CreateResponse,
   CreateSchoolAccountRequest,
@@ -1643,7 +1642,7 @@ export const bodyResourceCover = {
             }
           }
         ],
-        "theme": "Blank"
+        "theme": "Chalkboard"
       },
       "editor_state": {
         "step": "One",
@@ -2536,11 +2535,6 @@ export const configErrorPath = {
 export const configErrorQuery = {
   "QueryPayloadError": {}
 } satisfies ConfigError;
-
-export const coverStep = "Two" satisfies CoverStep;
-
-/** Accepted on input only; see fixtures/cover-step-four-input.json for what the backend reads. */
-export const coverStepFourInput = "Four" satisfies CoverStep;
 
 export const createResponse = {
   "id": "00000000-0000-4000-8000-000000000001"
@@ -7532,7 +7526,7 @@ export const storedResourceCover = {
           }
         }
       ],
-      "theme": "Blank"
+      "theme": "Chalkboard"
     },
     "editor_state": {
       "step": "One",

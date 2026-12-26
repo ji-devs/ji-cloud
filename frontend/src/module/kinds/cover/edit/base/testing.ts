@@ -21,11 +21,10 @@ export const CONTENT: CoverContent = {
   play_settings: defaultCoverPlaySettings(),
 };
 
-/** `null` is a cover that was never opened. */
-export function createTestBase(content: Partial<CoverContent> | null = {}, step: Step = "Two") {
+export function createTestBase(content: Partial<CoverContent> = {}, step: Step = "Two") {
   if (!isDebugSet) debug.init(JIG_ID);
   isDebugSet = true;
-  const raw: RawData = { content: content === null ? null : { ...CONTENT, ...content } };
+  const raw: RawData = { content: { ...CONTENT, ...content } };
   /** What was saved, in order. */
   const saves: CoverContent[] = [];
   const history = createHistoryState(
