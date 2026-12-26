@@ -3,6 +3,7 @@ import { flush, For } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { GroupsDesignSticker, HoverAnimation, StickerHidden } from "../../../../contract/index";
 import { textFromValue } from "../../../../lib/module-body/design";
+import { EMPTY_RESIZE_INFO, setResizeInfo } from "../../../../lib/stage";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
 import { click, get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { createTextEditor } from "../../text/state";
@@ -18,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   unmountAll();
+  setResizeInfo(EMPTY_RESIZE_INFO);
   vi.useRealTimers();
   await Promise.resolve();
   vi.unstubAllGlobals();
@@ -230,4 +232,37 @@ test("the side lines of the highlight are as long as the box is high", () => {
   mount(() => <HighlightBox width={40} height={90} />);
   const lines = [...document.querySelectorAll('[data-testid="board.highlightBox"] line')];
   expect(lines.slice(2).map((side) => [side.getAttribute("y2"), side.closest("svg")?.getAttribute("height")])).toEqual([["90px", "90px"], ["90px", "90px"]]);
+});
+
+test("the box of a text that wraps at the canvas's edge is as big as the text, and its place is saved from the size without that", () => {
+  const observers: [() => void, Element[]][] = [];
+  vi.stubGlobal("ResizeObserver", class {
+    readonly #observed: Element[] = [];
+    constructor(report: () => void) { observers.push([report, this.#observed]); }
+    observe(element: Element): void { this.#observed.push(element); }
+    disconnect(): void { this.#observed.length = 0; }
+  });
+  setResizeInfo({ ...EMPTY_RESIZE_INFO, scale: 0.5 });
+  const { text } = board(["a long text"]);
+  flush();
+  text(0).transform.size.set([800, 50]);
+  click(shown()[0]);
+  flush();
+  const box = (): string[] => { const { style } = get('[data-testid="moduleEditor.selectionBox"]', HTMLElement); return [style.width, style.height]; };
+  const whole = box();
+  expect(whole).toEqual(["400px", "25px"]);
+  const lay = (width: number, height: number): void => {
+    for (const [report, [element]] of observers) {
+      if (!(element instanceof HTMLElement) || element.dataset["testid"] !== "board.sticker") continue;
+      vi.spyOn(element, "offsetWidth", "get").mockReturnValue(width);
+      vi.spyOn(element, "offsetHeight", "get").mockReturnValue(height);
+      report();
+    }
+    flush();
+  };
+  lay(400, 7);
+  expect(box()).toEqual(whole);
+  lay(12, 34);
+  expect(box()).toEqual(["12px", "34px"]);
+  expect(text(0).transform.size.get()).toEqual([800, 50]);
 });

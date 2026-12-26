@@ -10,12 +10,13 @@ import { isForField, keyEventFromDom } from "../../../lib/keyboard";
 import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { getTurn2d, invertRotationMatrixString } from "../../../lib/math/transform";
 import { routedOnCleanup, routedOnSettled } from "../../../lib/routed";
+import type { Pair } from "../../../lib/stage";
 import { ButtonIcon } from "../../../ui/button-icon/button-icon";
 import { MenuContainer } from "../../../ui/menu-container/menu-container";
 import { OverlayDrag } from "../../../ui/overlay-drag/overlay-drag";
 import { OverlayHandle } from "../../../ui/overlay/overlay-handle";
 import { closeMenu, focusWithin, mouseMove, onFocusOut, onTransformKeyDown, onTransformKeyUp, startTrackingAction, stopTrackingAction } from "./actions";
-import { transformBoxPx, transformBoxStyle, type ResizeLevel, type ScaleFrom, type TransformState } from "./state";
+import { px, transformBoxPx, transformPositionStyle, type ResizeLevel, type ScaleFrom, type TransformState } from "./state";
 import { TransformBox, type DotPos, type TransformBoxHandle } from "./transform-box";
 
 const SCALE_FROM: Readonly<Record<DotPos, ScaleFrom>> = {
@@ -38,12 +39,19 @@ export interface TransformProps {
   resizeLevel: ResizeLevel;
   /** get_menu_contents: called each time the menu opens. Without it there is no menu button. */
   menu?: (() => JSX.Element) | undefined;
+  /** The size it is drawn with, in stage px, where the canvas's right edge makes it another than the one its place comes from. The only reactive one. */
+  drawnSize?: Pair | null | undefined;
 }
 
 export function Transform(props: TransformProps): JSX.Element {
   const { state, resizeLevel, menu } = props;
   const { live, callbacks } = state;
   let box: TransformBoxHandle | undefined;
+  const size = (): Pair => {
+    if (props.drawnSize != null) return props.drawnSize;
+    const { width, height } = transformBoxPx(state);
+    return [width, height];
+  };
 
   onWindowCapture("keydown", (event) => onTransformKeyDown(state, keyEventFromDom(event), isForField(event)));
   onWindowCapture("keyup", (event) => onTransformKeyUp(state, keyEventFromDom(event), isForField(event)));
@@ -75,11 +83,12 @@ export function Transform(props: TransformProps): JSX.Element {
   return (
     <>
       <TransformBox
-        width={transformBoxPx(state).width}
-        height={transformBoxPx(state).height}
+        width={size()[0]}
+        height={size()[1]}
         turn={getTurn2d(state.transform.signal())}
         isTransforming={state.isTransforming.signal()}
         hasMenu={menu !== undefined}
+        isAtRightEdge={props.drawnSize != null}
         resizeLevel={resizeLevel}
         menuButton={
           <ButtonIcon
@@ -100,7 +109,7 @@ export function Transform(props: TransformProps): JSX.Element {
         handle={(api) => { box = api; }}
         host={{
           get style() {
-            return { display: "block", ...transformBoxStyle(state) } as const;
+            return { display: "block", ...transformPositionStyle(state), width: px(size()[0]), height: px(size()[1]) } as const;
           },
           ref: (element) => element.addEventListener("focusout", () => onFocusOut(state, element), { capture: true, passive: true }),
         }}

@@ -6,12 +6,13 @@
 // A player or a preview uses ./text-raw.tsx.
 // Cases: text.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { onCapture } from "../../../../lib/listen";
-import { emitted, routedMemo, routedOnSettled } from "../../../../lib/routed";
+import { emitted, routedEffect, routedMemo, routedOnSettled } from "../../../../lib/routed";
 import { setTextEditorValue } from "../../text/state";
 import { TextEditorWysiwyg } from "../../text/wysiwyg";
 import { WysiwygOutputRenderer, type WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
+import type { Pair } from "../../../../lib/stage";
 import { px, transformBoxPx, transformPositionStyle } from "../../transform/state";
 import { Transform } from "../../transform/transform";
 import { selectIndex } from "../actions";
@@ -59,6 +60,12 @@ export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
   });
   const isHighlighted = routedMemo(() => !(isActive() && !text.isEditing.signal()) && text.highlight.signal() && !text.isEditing.signal());
 
+  const drawnSize = wrappedSize(text);
+  const highlightSize = (): Pair => {
+    const { width, height } = transformBoxPx(text.transform);
+    return drawnSize() ?? [width, height];
+  };
+
   return (
     <>
       <MeasuredText
@@ -78,26 +85,52 @@ export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
           <Transform
             state={text.transform}
             resizeLevel="none"
+            drawnSize={drawnSize()}
             menu={editable ? () => <TextMenu stickers={stickers} index={index} text={text} opts={opts} /> : undefined}
           />
         )}
       </Show>
       <Show when={emitted(isHighlighted) === true}>
         <HighlightBox
-          width={transformBoxPx(text.transform).width}
-          height={transformBoxPx(text.transform).height}
+          width={highlightSize()[0]}
+          height={highlightSize()[1]}
           host={{
             style: {
               display: "block",
               ...transformPositionStyle(text.transform),
-              width: px(transformBoxPx(text.transform).width),
-              height: px(transformBoxPx(text.transform).height),
+              width: px(highlightSize()[0]),
+              height: px(highlightSize()[1]),
             },
           }}
         />
       </Show>
     </>
   );
+}
+
+/**
+ * The size of a text that wraps because it reaches the canvas's right edge, in stage px; null for any other. Its place comes
+ * from its size without that, which players use too.
+ */
+function wrappedSize(text: Text): () => Pair | null {
+  const [drawn, setDrawn] = createSignal<Pair | null>(null);
+  routedEffect(
+    () => text.rendererRef.signal(),
+    (renderer) => {
+      if (renderer === null) return undefined;
+      const { element } = renderer;
+      const observer = new ResizeObserver(() => setDrawn([element.offsetWidth, element.offsetHeight]));
+      observer.observe(element);
+      return () => {
+        observer.disconnect();
+        setDrawn(null);
+      };
+    },
+  );
+  return () => {
+    const size = drawn();
+    return size === null || size[0] >= Math.floor(transformBoxPx(text.transform).width) ? null : size;
+  };
 }
 
 /** after_inserted and after_removed of a renderer. Call it in the component's body. */
