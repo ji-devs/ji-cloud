@@ -2,6 +2,8 @@
 
 **Progress: 1,288/1,603 completed**
 
+**[Open questions](bug-tracking/open-questions.md)**: what waits for a decision, a test or information from the team.
+
 Everything we know that needs fixing in Jigzi, with a checkbox for each item:
 
 - **1,247 known bugs**, with numbers such as `PB-Q-memory-08`. The new SolidJS frontend copied the old one exactly, bugs included, so that nothing changed for users by surprise. 1,168 are confirmed; the 79 marked *(not checked)* were only read in the code.
@@ -15,6 +17,7 @@ This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracki
 - **Fixing something:** tick its box (`[x]`) in the same commit as the fix. A security item with a `PB-` number has a second box under "Fix first" in its area's file: tick both.
 - **Never delete, shorten or move an entry.** When something is fixed, only change `[ ]` to `[x]`. A short note at the end of an entry is fine.
 - **Progress line:** keep the line under the title up to date. It counts the lines of this page and `bug-tracking/*.md` that start with `- [x]`, out of all that start with `- [x]` or `- [ ]`. Count them, don't add up. The total must never go down.
+- **Questions for the team:** add them to [Open questions](bug-tracking/open-questions.md), and leave the entry itself where it is.
 - **Looking up a number:** search `bug-tracking/` for it.
 - **Known bugs:** comments and tests in the code carry the number. Fix the bug, remove those comments, and change the tests that expect the old behavior.
 - **GitHub issues:** the issue itself says what is done, what is left and where to look. Claude uses the `check-issue` skill before reading one. Close the issue once the fix is on sandbox.
