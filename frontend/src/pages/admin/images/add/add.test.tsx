@@ -33,7 +33,7 @@ async function choose(type: string): Promise<void> {
   chooseFile(file(), new File(["x"], "moon", { type }));
   await settle();
 }
-const STR_NO_ANSWER = "Error when communicating with server";
+const STR_NO_ANSWER = "We couldn’t reach Jigzi. Please check your connection and try again.";
 const kind = (value: string): HTMLInputElement => get(`input[value="${value}"]`, HTMLInputElement);
 
 it("makes the record with every age and stream, uploads the file and opens the new image", async () => {

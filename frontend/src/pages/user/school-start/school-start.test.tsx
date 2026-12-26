@@ -78,7 +78,7 @@ it("a refusal is a toast, and the page stays", async () => {
   open();
   click(byText("Continue"));
   await settle();
-  expect([requests(sent), mocks.toasts, url()]).toEqual([[CREATE], ["error: Error: User already has an existing account"], "/user/school-start/school-level-1-monthly"]);
+  expect([requests(sent), mocks.toasts, url()]).toEqual([[CREATE], ["error: User already has an existing account"], "/user/school-start/school-level-1-monthly"]);
 });
 
 it("signed out, shows nothing and goes to the sign-in page", async () => {

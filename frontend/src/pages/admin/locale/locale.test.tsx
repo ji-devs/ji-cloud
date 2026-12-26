@@ -169,7 +169,7 @@ it("adds, clones and deletes a text", async () => {
   expect([ids(), get("select", HTMLSelectElement, cell(1, "Status")).value]).toEqual([["6", "5"], "Approved"]);
   await press(buttonOf("Delete", rows()[1]));
   await press(buttonOf("Yes, delete"));
-  expect([ids(), lastToast()]).toEqual([["6", "5"], "Error when communicating with server"]);
+  expect([ids(), lastToast()]).toEqual([["6", "5"], "We couldn’t reach Jigzi. Please check your connection and try again."]);
 });
 
 it("the bundles that are chosen are asked for", async () => {

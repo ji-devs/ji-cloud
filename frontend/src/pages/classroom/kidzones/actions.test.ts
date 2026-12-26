@@ -379,7 +379,7 @@ describe("giving", () => {
     picker.source.set("Mine");
     searchJigs(state, picker, false);
     await settle();
-    const all = { isPublished: true, privacyLevel: ["public"], blocked: false };
+    const all = { isPublished: true, privacyLevel: "public", blocked: false };
     expect(fake.calls).toEqual([
       ["jig.Browse", {}, { isPublished: true, authorId: "me", draftOrLive: "live", page: 0 }],
       ["jig.Search", {}, { ...all, page: 0 }],

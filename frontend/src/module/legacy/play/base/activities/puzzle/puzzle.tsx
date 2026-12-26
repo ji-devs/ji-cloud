@@ -25,6 +25,7 @@ export function PuzzleView(props: { /** Read once. */ readonly state: Puzzle }):
   routedOnSettled(() => {
     loader.load(async (run) => {
       const picture = await run(createImageEffectFromUrl(designMediaUrl(base, base.slide.image_full)));
+      if (picture === null) return;
       const game = createGame(state, unwrapJi(canvas), picture);
       if (!raw.show_preview) {
         startGame(game);

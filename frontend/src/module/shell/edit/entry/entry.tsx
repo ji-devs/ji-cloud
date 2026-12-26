@@ -1,7 +1,7 @@
 // The page of a module editor: the page element of the phase and the step, with its sections.
 //
 // Owns: render_page_body (components/src/module/_common/edit/entry/dom.rs) and the choice of the sections
-// (entry/base/dom.rs). Pages with a stage show their sections after the stage's first size.
+// (entry/base/dom.rs). Pages with a stage of their own show their sections after its first size.
 // Legacy behavior: components/src/module/_common/edit/entry/dom.rs:36-120 (PB-Q-base-07, PB-Q-shared-board-114): every change of the
 // phase, the step or the post-preview flag makes the whole page again, with the help timer, the tips request and the
 // fonts.
@@ -15,6 +15,7 @@ import { ModulePageGridPlain } from "../../../../ui/module-page-grid-plain/modul
 import { ModulePageGridResize } from "../../../../ui/module-page-grid-resize/module-page-grid-resize";
 import { ModulePagePreview } from "../../../../ui/module-page-preview/module-page-preview";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
+import { PageFailed } from "../../../../ui/page-message/page-message";
 import { isResizePage, isScrollablePage, type ModulePageKind } from "../../page-kind";
 import { Preview } from "./base/preview";
 import { Regular, type RegularSection } from "./base/regular";
@@ -63,9 +64,14 @@ export function PageBody<RawData, Mode, Step, Base extends BaseExt<Step>>(props:
   );
 }
 
+function beforeEditing<RawData, Mode, Step, Base extends BaseExt<Step>>(phase: Exclude<Phase<RawData, Mode, Step, Base>, { readonly kind: "Base" }>): JSX.Element {
+  if (phase.kind === "Choose") return <Choose state={phase.choose} />;
+  return phase.kind === "Failed" ? <PageFailed onRetry={() => window.location.reload()} /> : <Init />;
+}
+
 function PageOf<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Page<RawData, Mode, Step, Base>): JSX.Element {
   const { kind, phase } = untrack(() => ({ kind: props.kind, phase: props.phase }));
-  const [hasResizedOnce, setHasResizedOnce] = createSignal(!isResizePage(kind));
+  const [hasResizedOnce, setHasResizedOnce] = createSignal(!isResizePage(kind) || kind === "GridResizePreview");
   const onModuleResize = (info: ResizeInfo): void => {
     setResizeInfo(info);
     setHasResizedOnce(true);
@@ -73,7 +79,7 @@ function PageOf<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Page<Raw
   const overlayLayer = (): JSX.Element => <OverlayContainer host={{ "data-slot": "overlay" }} />;
 
   if (phase.kind !== "Base") {
-    return <ModulePageGridPlain main={phase.kind === "Choose" ? <Choose state={phase.choose} /> : <Init />} overlay={overlayLayer()} />;
+    return <ModulePageGridPlain main={beforeEditing(phase)} overlay={overlayLayer()} />;
   }
 
   const { appBase } = phase;
@@ -95,17 +101,8 @@ function PageOf<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Page<Raw
   if (kind === "GridResizePreview") {
     return (
       <ModulePagePreview
-        onModuleResize={onModuleResize}
-        header={
-          <Show when={hasResizedOnce()}>
-            <Preview state={appBase} section="header" />
-          </Show>
-        }
-        main={
-          <Show when={hasResizedOnce()}>
-            <Preview state={appBase} section="main" />
-          </Show>
-        }
+        header={<Preview state={appBase} section="header" />}
+        main={<Preview state={appBase} section="main" />}
         overlay={previewOverlay()}
       />
     );

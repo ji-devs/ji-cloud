@@ -35,12 +35,14 @@ it("toasts the error and hands the answer back", () => {
   expect(toastOnBillingErr({ ok: false, error: { kind: "Connection" } }).ok).toBe(false);
   toastOnAccountErr({ ok: false, error: { kind: "Response", error: { JsonPayloadError: {} } } });
   expect(toastOnBillingErr({ ok: true, value: null })).toEqual({ ok: true, value: null });
-  expect(mock.error.mock.calls).toEqual([["Error: Forbidden"], ["Error when communicating with server"], ["Error: Invalid JSON body"]]);
+  expect(mock.error.mock.calls).toEqual([["Forbidden"], ["We couldn’t reach Jigzi. Please check your connection and try again."], ["The server couldn’t do that. Please try again."]]);
 });
 
-it("a failure of Stripe reads as an answer that cannot be read", () => {
+const STRIPE = "The payment service couldn’t do this. Please try again.";
+
+it("a failure of Stripe is told as one", () => {
   const failed = { ok: false, error: { kind: "Response", error: "Stripe" } } as const;
   expect(toastOnBillingErr(failed)).toBe(failed);
   expect(toastOnAccountErr(failed)).toBe(failed);
-  expect(mock.error.mock.calls).toEqual([["Error parsing server response"], ["Error parsing server response"]]);
+  expect(mock.error.mock.calls).toEqual([[STRIPE], [STRIPE]]);
 });

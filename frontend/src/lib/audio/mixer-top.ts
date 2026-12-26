@@ -1,4 +1,4 @@
-// The mixer of the window that owns the audio: a fixed pool of audio elements on one AudioContext
+// The mixer of the window that owns the audio: a pool of audio elements on one AudioContext
 // (frontend/apps/crates/components/src/audio/mixer/mixer_top.rs).
 //
 // Owns: creating the pool on the first sound or the first silent init (which has to happen in a user gesture), the
@@ -7,7 +7,7 @@
 import type { AudioHandleId, AudioMessageFromTop, AudioMessageToTop, PlayAudioMessage, Result } from "../../contract/index";
 import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "../crash";
 
-/** The elements created at once; there are never more (mixer_top.rs:82). */
+/** The elements created at once; more are made only while all of them play. */
 export const AUDIO_POOL_SIZE = 10;
 
 /** A silent clip: what an element holds while it has nothing to play, so that it is unlocked with the others. */
@@ -44,6 +44,8 @@ function isAbortError(error: unknown): boolean {
 export class AudioMixerTop {
   /** Undefined until the first sound or silent init. */
   private audioContext: AudioContext | undefined;
+  /** Whether everyone was told that there is a context: a sound can make one without telling. */
+  private isAnnounced = false;
   private readonly active = new Map<AudioHandleId, HTMLAudioElement>();
   private inactive: HTMLAudioElement[] = [];
   private readonly endedCallbacks: EndedCallback[] = [];
@@ -52,13 +54,11 @@ export class AudioMixerTop {
 
   runAudioMessage(message: AudioMessageToTop): void {
     if (message === "InitSilently") {
-      // Legacy behavior: the frames are not told that the context is there now
-      // (frontend/apps/crates/components/src/audio/mixer/mixer_top.rs:47-49, PB-Q-base-25).
+      if (this.isAnnounced) return;
       this.initIfNotReady();
+      this.tellContextAvailable();
     } else if (message === "BroadcastContextAvailable") {
-      const available = this.audioContext !== undefined;
-      this.host.setContextAvailable(available);
-      this.host.messageAllIframes({ ContextAvailable: available });
+      this.tellContextAvailable();
     } else if ("Play" in message) {
       this.play(message.Play);
     } else if ("PauseHandleCalled" in message) {
@@ -79,6 +79,13 @@ export class AudioMixerTop {
         if (!except.has(handleId) && !element.ended) this.playElement(element, handleId);
       }
     }
+  }
+
+  private tellContextAvailable(): void {
+    const available = this.audioContext !== undefined;
+    this.isAnnounced = available;
+    this.host.setContextAvailable(available);
+    this.host.messageAllIframes({ ContextAvailable: available });
   }
 
   private initIfNotReady(): void {
@@ -107,9 +114,7 @@ export class AudioMixerTop {
 
   private play(message: PlayAudioMessage): void {
     this.initIfNotReady();
-    // Legacy behavior: an eleventh sound at the same time crashes on the empty pool
-    // (frontend/apps/crates/components/src/audio/mixer/mixer_top.rs:91, PB-Q-base-26).
-    const element = unwrapJi(this.inactive.pop());
+    const element = this.inactive.pop() ?? this.createElement(unwrapJi(this.audioContext));
     const handleId = message.handle_id;
     element.src = message.url;
     element.loop = message.is_loop;

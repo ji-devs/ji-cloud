@@ -118,6 +118,7 @@ pub struct Content {
     pub traces: Vec<Trace>,
 
     /// play settings
+    #[serde(default)]
     pub play_settings: PlaySettings,
 }
 

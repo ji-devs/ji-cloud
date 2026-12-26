@@ -160,7 +160,8 @@ export function startResizer({ canvas, stage }: ResizerOptions, onResize: (info:
     }
   };
   const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  // What stands beside the stage moves it when it changes its size, such as the header once its title is there.
+  for (const element of canvas.parentElement?.children ?? [canvas]) observer.observe(element);
   resize();
   return () => observer.disconnect();
 }

@@ -1,19 +1,11 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "blocked": true,
-    "page": 1,
-    "pageLimit": 10,
-    "userId": "00000000-0000-4000-8000-00000000000e"
-  },
+  "backend": "decodes",
   "endpoint": "user.Browse",
-  "query": "userId=00000000-0000-4000-8000-00000000000e&page=1&pageLimit=10&badge[0]=jiTeam&blocked=true",
+  "query": "userId=00000000-0000-4000-8000-00000000000e&page=1&pageLimit=10&badge=jiTeam&blocked=true",
   "type": "UserUserBrowseQuery",
   "value": {
-    "badge": [
-      "jiTeam"
-    ],
+    "badge": "jiTeam",
     "blocked": true,
     "page": 1,
     "pageLimit": 10,

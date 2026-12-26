@@ -95,14 +95,13 @@ function toRendered(value: unknown): Rendered {
   };
 }
 
-// Legacy behavior: elements/src/core/wysiwyg/wysiwyg-output-renderer.ts:83-104 (PB-Q-text-15): the LAST run with letters stays, with its
-// marks and its paragraph's alignment, and everything else goes. Without a run that has letters nothing changes, so
+// The first run with letters stays, with its marks and its paragraph's alignment, and everything else goes. Without a run that has letters nothing changes, so
 // after "" no later text shows (find-answer passes " ").
 function withText(value: unknown, text: string): unknown {
   let kept: object | undefined;
   for (const element of list(field(value, "content"), "content")) {
     for (const leaf of list(field(element, "children"), "children")) {
-      if (field(leaf, "text")) kept = { ...(element ?? {}), children: [{ ...(leaf ?? {}), text }] };
+      if (kept === undefined && field(leaf, "text")) kept = { ...(element ?? {}), children: [{ ...(leaf ?? {}), text }] };
     }
   }
   return kept === undefined ? value : { ...(value ?? {}), content: [kept] };

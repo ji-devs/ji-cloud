@@ -254,11 +254,9 @@ export const HOVER_ANIMATION_STR: Readonly<Record<HoverAnimation, string>> = {
   Buzz: "buzz",
 };
 
-// Legacy behavior: shared/rust/src/domain/module/body.rs:739 (PB-Q-base-16): "Appear" is capitalised, the
-// other ids are kebab-case.
 /** ShowHideAnimation::as_str */
 export const SHOW_HIDE_ANIMATION_STR: Readonly<Record<ShowHideAnimation, string>> = {
-  Appear: "Appear",
+  Appear: "appear",
   FadeInTop: "fade-in-top",
   FadeInBottom: "fade-in-bottom",
   FadeInLeft: "fade-in-left",

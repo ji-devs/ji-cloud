@@ -3,7 +3,6 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Asset, AssetId } from "../../../../contract/index";
 import { unwrapJi } from "../../../../lib/crash";
-import { getResizeInfo } from "../../../../lib/stage";
 import { documentFonts } from "../../../../lib/themes";
 import { ASSET, EMPTY, fakeApi, JIG_ASSET, JIG_ID, MODULE, RAW, settle, testKind, type KindOptions, type Raw } from "../testing";
 import { loadHeaderConfig } from "./base/header-tips";
@@ -185,7 +184,6 @@ it("the preview step plays the JIG's module; Done opens the post-preview page, w
   unwrapJi(state.history).pushModify(() => undefined);
   click(byId("moduleEditor.preview"));
   expect(page()).toBe("ModulePagePreview");
-  expect(getResizeInfo().scale).toBe(-1);
   expect(el(byId("popup")).textContent).toBe(`${MODULE} Draft`);
   click(byId("popup"));
   expect(all(byId("popup"))).toEqual([]);

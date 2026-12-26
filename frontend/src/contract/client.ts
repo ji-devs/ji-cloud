@@ -142,8 +142,8 @@ async function readErr<K extends EndpointKey>(key: K, response: Response): Promi
     return { ok: false, error: { kind: "Parse" } };
   }
   const parsed = parseJson(text);
-  // ApiError is untagged: E first, then ConfigError. Legacy behavior: a body neither accepts is Parse, and
-  // EmptyError accepts any object, so a {"message"} body is swallowed (fetch.rs:350, PB-AUD-013).
+  // ApiError is untagged: E first, then ConfigError. A body that neither accepts is Parse; EmptyError accepts any object,
+  // such as the {"code", "message"} of most failures. That message is for developers: pages say what failed in their words.
   const config = shapes["ConfigError"];
   if (!parsed.ok || !(accepts(errShape[key], parsed.value) || (config !== undefined && accepts(config, parsed.value)))) {
     return { ok: false, error: { kind: "Parse" } };

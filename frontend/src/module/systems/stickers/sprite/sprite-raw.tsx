@@ -33,8 +33,13 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
     isRemoved = true;
   });
   const show = async (): Promise<void> => {
-    const rendered = await loadAndRender(sprite.image, sprite.effects, opts?.onLoadFailed);
+    const rendered = await loadAndRender(sprite.image, sprite.effects);
     if (isRemoved) return;
+    // A picture that does not load just never appears.
+    if (rendered === null) {
+      opts?.onLoadFailed?.();
+      return;
+    }
     size.set(rendered.size);
     src.set(rendered.src);
   };

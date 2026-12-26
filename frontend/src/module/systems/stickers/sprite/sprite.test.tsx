@@ -79,10 +79,10 @@ describe("the picture", () => {
     );
     const gif = { ...sprite().image, kind: "gif" } as const;
     const shown = await loadAndRender(gif, []);
-    expect(shown.src).toMatch(/animation\.gif$/);
-    expect(shown.size).toEqual([64, 32]);
+    expect(shown?.src).toMatch(/animation\.gif$/);
+    expect(shown?.size).toEqual([64, 32]);
     expect(createImageEffect).not.toHaveBeenCalled();
-    expect((await loadAndRender(gif, ["remove_white"])).src).toBe("blob:1");
+    expect((await loadAndRender(gif, ["remove_white"]))?.src).toBe("blob:1");
   });
 
   it("is drawn one at a time, and of several changes only the last", async () => {

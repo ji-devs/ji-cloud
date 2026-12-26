@@ -7,10 +7,11 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { emitted, routedEffect, routedMemo } from "../../../../../../lib/routed";
 import { MenuTabs } from "../../../../../../ui/menu-tabs/menu-tabs";
-import { createMenuTab, type MenuTabKind } from "../../../../../../ui/tabs/state";
+import { createMenuTab } from "../../../../../../ui/tabs/state";
 import { Tab } from "../../../../../../ui/tabs/tab";
 import { AssessReviewBankPanel } from "../../../../../shell/edit/components/assess-review-bank-panel";
 import { ModuleSidebarBody } from "../../../../../shell/edit/components/module-sidebar-body";
+import { takeKeptTab } from "../../../../../shell/edit/kept-tab";
 import { InstructionsEditor } from "../../../../../systems/instructions/editor/editor";
 import { openQuestionBank, questionTexts, setContinueNext, type CardsRawData } from "../../state";
 import { createTab, nextKind, type Step3State, type Step3Tab } from "./state";
@@ -39,13 +40,15 @@ export function Step3<RawData extends CardsRawData, Extra>(props: Step3Props<Raw
     state.tab.set(createTab(base, kind));
     return true;
   });
+  const kinds = hasFeedback ? (["play-settings", "instructions", "feedback"] as const) : (["play-settings", "instructions"] as const);
+  const kept = takeKeptTab(kinds);
+  if (kept !== undefined && kept !== state.tab.get().kind) state.tab.set(createTab(base, kept));
   const openKind = routedMemo(() => state.tab.signal().kind);
   routedEffect(
     () => openKind(),
     (kind) => tabKind.set(kind),
   );
 
-  const kinds: readonly MenuTabKind[] = hasFeedback ? ["play-settings", "instructions", "feedback"] : ["play-settings", "instructions"];
   return (
     <MenuTabs
       tabs={
