@@ -33,7 +33,7 @@ A listener also has to check who sent the message (`event.source`). `useIframeLi
 
 ## Custom Activities
 
-What a creator's own HTML can use. It can't send any of the other messages on this page: the module player passes nothing on.
+What a creator's own HTML can use. The other messages on this page are only for Jigzi's own windows.
 
 | Message | Direction | Meaning |
 |---|---|---|
@@ -99,8 +99,8 @@ A browser allows sound only in a window the student has clicked in, so a module 
 | `PauseHandleCalled` | handle | Pause this sound. |
 | `PlayHandleCalled` | handle | Let this sound go on. |
 | `HandleDropped` | handle | Stop this sound and forget it. |
-| `PauseAll` | `{ except: Set of handles }` | Pause every sound but these. |
-| `PlayAll` | `{ except: Set of handles }` | Let every sound but these go on. |
+| `PauseAll` | `{ except: list of handles }` | Pause every sound but these. |
+| `PlayAll` | `{ except: list of handles }` | Let every sound but these go on. |
 | `InitSilently` | | Unlock the sound without playing anything. |
 | `BroadcastContextAvailable` | | Ask whether sound is unlocked. |
 
@@ -152,7 +152,7 @@ The marketing site's pages send `{ kind: "scrollHeight", height }`, without the 
 
 ## Not covered here
 
-Vimeo's and YouTube's players have messages of their own (`frontend/src/module/systems/stickers/embed`), and the Legacy player talks to a worker, not a window (`frontend/src/contract/wire/gif-worker.ts`).
+Kidzone's first screen takes any message of the activity it shows as a sign that it's drawn (`frontend/src/ui/kidzone/first-screen.tsx`). Vimeo's and YouTube's players have messages of their own (`frontend/src/module/systems/stickers/embed`), and the Legacy player talks to a worker, not a window (`frontend/src/contract/wire/gif-worker.ts`).
 
 ## Adding or changing a message
 

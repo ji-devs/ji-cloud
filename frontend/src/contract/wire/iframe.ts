@@ -4,7 +4,7 @@
 // the key event they carry (utils/src/keyboard.rs), the editor-preview raw module data, and the {kind:"scrollHeight"}
 // message the home and help-centre iframes receive. Each shape has a Schema whose encode writes the old sender's
 // bytes and whose decode accepts what the old receiver accepted (see serde-wasm-bindgen.ts).
-// External contract: every postMessage between these windows (listed in documentation/docs/frontend/contract.md);
+// External contract: every postMessage between these windows (listed in documentation/docs/frontend/messages.md);
 // consumers are lib/iframe and the module shells, and the external pages embedded by home and help centre, which
 // post the scrollHeight message.
 // Also here: the ar_deal / ar_seed parameters of a module iframe's URL (fixtures/assess-review-url.json).
