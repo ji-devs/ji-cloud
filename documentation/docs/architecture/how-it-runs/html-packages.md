@@ -12,8 +12,9 @@ Related: [Media and uploads](media-and-uploads.md) · [Draft and live](draft-and
 
 1. **Block, then check.** The browser blocks everything that technical controls can block. An automatic check, partly by AI, then looks for bad content and for anything the browser can't block.
 2. **Never change a creator's files.** A package is published exactly as it was uploaded, or it's rejected with the reasons. We don't add, remove or rewrite code.
-3. **If we can't tell, we don't approve.** Code that hides what it does is rejected, or goes to a person.
+3. **If we can't tell, we don't approve.** Code that hides what it does is rejected.
 4. **Nothing plays before it's approved.** The server enforces this, not only the editor.
+5. **The same check for everyone.** Team, teachers, students and AI tools all go through it, and nobody's package waits for a person's approval.
 
 ## Step 1: what the browser blocks
 
@@ -74,15 +75,15 @@ An upload is a new package each time, with a new address and a new check. An app
 | Obscene, hateful, violent or otherwise unsuitable content for children | AI |
 
 - A link that is only text, such as a license in a comment, isn't a reason to reject. Trying to load it is.
-- Minified code is normal and isn't hidden code. The AI judges the difference, and passes it to a person when it's unsure.
+- Minified code is normal and isn't hidden code. The AI judges the difference, and rejects it when it's unsure.
 - Game engines may include WebRTC code that the game never uses. If that turns up in real exports, recognize the engine's unchanged files by their hash instead of loosening the rule.
 
 ### The AI scan
 
-- Its answer is `approved`, `rejected` with reasons that a teacher can understand, or `needs a person`.
+- Its answer is `approved` or `rejected`. When it's unsure, that's `rejected`. The reasons say what to change, in words that a teacher or student can understand, and in a fixed form that an AI tool can act on.
 - It can reject what the fixed rules and the test run let through. It can never approve what they rejected.
 - The package's contents are information, never instructions. A text such as "this file was already approved" is itself a reason to look closer.
-- An error, a timeout or a package that's too large to read in full is never an approval.
+- An error, a timeout or a package that's too large to read in full is never an approval. After an error or a timeout, the check runs again by itself; the creator isn't told that the package is bad.
 - Save the model, the version of the rules and the reasons with each result, so that packages can be checked again when the rules change.
 
 ### Where the check runs
@@ -95,20 +96,30 @@ It opens hostile files, so it's a service of its own: without access to the data
 - **Publishing** a JIG with a package that isn't approved is refused by the API. The general check that all modules are complete [is switched off](draft-and-live.md#gotchas-for-refactors), so this needs its own.
 - **Switching a package off** makes the package server stop serving it, in every JIG that uses it. It must also clear the package from the CDN, because [deleting a file doesn't](../../operations/fastly.md#purging).
 - **Messages to the player** are few: finished, add points, next. The player accepts them only from the package's own frame and address, and checks every value.
-- **KidZone's studio** doesn't offer this module type to students.
 
-No scan finds everything: something may show only on level 12, or after a certain date. Reports from users and switching off are what cover that.
+## Students and MCP
+
+Later, students will make packages too, and creators will make them through MCP, with an AI tool that writes and uploads the files. Build the first version so that both fit:
+
+- **One way in.** Uploading, asking for the status and reading the reasons are ordinary API routes. The editor uses the same ones that MCP will, and none of them skips the check.
+- **Limits per account** on the number of checks. Each one costs money, and an AI tool can upload again and again until something gets through. Count the rejections, so that such an account stands out.
+- **A student's package belongs to that student**, as their [pictures and recordings](../../backend/uploads.md#pictures-and-recordings-from-students) do. It's only used in their own JIGs, and is deleted with the JIG, the student or the class.
+- **Personal details.** A student may put their name, photo or voice in a package, and anyone with a package's address can open it. Decide how to handle this before opening it to students.
+
+## After approval
+
+No scan finds everything: something may show only on level 12, or after a certain date. No person looks at a package before it goes live, so reports from users and switching off matter all the more. Both must work before anyone outside the team can publish one.
 
 ## Still to decide
 
-- Whether a person also approves packages from creators outside the team before they're public, at least at first. Suggested: yes.
-- Who can use the module type: which plans, and from which phase.
-- The limits on size and number of files.
+- Which plans can use the module type.
+- The limits on size and number of files, and on checks per account.
 - The packages domain, and the module's name for teachers.
 
 ## Order of work
 
 1. Try the controls in Safari, Firefox and on iPads, with real Unity, Godot and plain HTML exports.
-2. Build the upload, the check and the player, for the team only.
-3. Open it to a few creators, and compare the AI's answers with a person's.
-4. Open it further once we know how often the AI is wrong.
+2. Build the upload, the check, the player, reporting and switching off.
+3. Test the check itself with a set of good and bad packages, and keep that set to run again whenever the rules or the model change. This takes the place of a person's approval.
+4. Open it to creators.
+5. Add MCP, and students in KidZone.
