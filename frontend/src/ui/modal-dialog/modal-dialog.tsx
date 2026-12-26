@@ -15,22 +15,8 @@ export interface ModalDialogProps {
   class?: string | undefined;
   /** A click anywhere in the dialog, in the bubble phase (the callers' EventOptions::bubbles()). */
   onClick?: ((event: MouseEvent) => void) | undefined;
-  /** Its fields stood in the tree of the dialog itself in Lit, slotted into elements not rendered yet: Safari opens it in the first one. */
+  /** Opens with the focus in the first field, so that one can type at once. */
   focusesField?: boolean | undefined;
-}
-
-/**
- * Legacy behavior: utils/src/quick_elements.rs:33-36 (PB-C2-dialog-webkit-first-field): Safari, unlike Chrome and Firefox,
- * gives the focus to a slotted field that is not rendered yet. The frame around it does not notice, so it shows no ring
- * until the focus has left the field and come back (data-unseen-focus, ui/input-wrapper).
- */
-function focusFirstField(dialog: HTMLDialogElement): void {
-  if (!navigator.vendor.startsWith("Apple")) return;
-  const field = dialog.querySelector<HTMLElement>("input:not([type=file]), textarea");
-  const frame = field?.closest('[data-component="InputWrapper"]');
-  frame?.setAttribute("data-unseen-focus", "");
-  field?.addEventListener("blur", () => frame?.removeAttribute("data-unseen-focus"), { once: true });
-  field?.focus();
 }
 
 export function ModalDialog(props: ModalDialogProps): JSX.Element {
@@ -38,7 +24,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
   routedOnSettled(() => {
     if (dialog === undefined) return;
     openDialog(dialog, "show");
-    if (props.focusesField ?? false) focusFirstField(dialog);
+    if (props.focusesField ?? false) dialog.querySelector<HTMLElement>("input:not([type=file]), textarea")?.focus();
   });
   onWindow("keydown", (event) => {
     // One that closed something in the dialog, such as a list, was meant for that.
