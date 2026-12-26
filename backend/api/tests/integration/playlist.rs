@@ -241,11 +241,11 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
 async fn browse_in_order(port: u16) -> anyhow::Result<()> {
     let client = reqwest::Client::new();
 
-    // Made right behind each other: some have the same time.
+    // Some of them have the same time.
     for order_by in ["createdAt", "publishedAt"] {
         let resp = client
             .get(&format!(
-                "http://0.0.0.0:{}/v1/playlist/browse?draftOrLive=draft&orderBy={}",
+                "http://0.0.0.0:{}/v1/playlist/browse?draftOrLive=live&orderBy={}",
                 port, order_by
             ))
             .login()
@@ -261,6 +261,15 @@ async fn browse_in_order(port: u16) -> anyhow::Result<()> {
             .collect();
         ids.sort_unstable();
         ids.dedup();
+
+        // The answer doesn't tell when a playlist was made.
+        if order_by == "publishedAt" {
+            let times: Vec<&str> = playlists
+                .iter()
+                .filter_map(|it| it["publishedAt"].as_str())
+                .collect();
+            assert!(times.windows(2).all(|pair| pair[0] >= pair[1]));
+        }
 
         assert!(ids.len() > 1);
         assert_eq!(ids.len(), playlists.len());
