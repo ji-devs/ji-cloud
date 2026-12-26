@@ -81,7 +81,8 @@ async function writeItems(content: DragDropContent, items: readonly ItemInput[],
       const { areas: _areas, ...element } = item;
       const sticker = await writeElement(element, saved?.sticker, content.theme);
       const wasInteractive = saved !== undefined && isInteractive(saved.kind) ? saved.kind.Interactive : undefined;
-      const isDragged = areasOfItems[i]?.length || (item.areas === undefined && wasInteractive !== undefined);
+      const hadNoArea = !savedTargets.some(({ sticker_idx }) => sticker_idx === item.from);
+      const isDragged = areasOfItems[i]?.length || (wasInteractive !== undefined && (item.areas === undefined || hadNoArea));
       return { sticker, kind: isDragged ? { Interactive: { audio: wasInteractive?.audio ?? null, target_transform: null } } : "Static" };
     }),
   );

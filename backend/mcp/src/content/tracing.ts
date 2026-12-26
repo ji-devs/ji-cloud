@@ -28,11 +28,13 @@ const glyphSet = (name: SetName) => glyphSetForSource(SETS[name][0], SETS[name][
 /** What there is to trace, for the guide. */
 export const labelsOf = (name: SetName): string[] => glyphSet(name).glyphs.map(({ label }) => label);
 
-function writeItem(label: string, name: SetName, saved: readonly TraceItem[]): TraceItem {
-  const glyph = findGlyph(glyphSet(name), label);
-  // One that a person drew or recorded stays. The same label can be in two sets, so a built-in one has to be the same drawing.
-  const old = saved.find((item) => item.label === label && (glyph === undefined || item.strokes.every(({ path }, i) => path === glyph.strokes[i])));
+/** One that is there stays (and is taken out of `saved`, so that it's used once), with what a person drew or recorded. In another set, the same letter is another drawing. */
+function writeItem(label: string, name: SetName | undefined, saved: TraceItem[], isOtherSet: boolean): TraceItem {
+  const glyph = name === undefined ? undefined : findGlyph(glyphSet(name), label);
+  const at = saved.findIndex((item) => item.label === label && (!isOtherSet || glyph === undefined || item.strokes.every(({ path }, i) => path === glyph.strokes[i])));
+  const [old] = at === -1 ? [] : saved.splice(at, 1);
   if (old !== undefined) return old;
+  if (name === undefined) throw new ToolError(`"${label}" isn't among the person's own characters. For others, name the \`set\` too: ${TRACING_SETS.join(", ")}.`);
   if (glyph === undefined) throw new ToolError(`"${label}" isn't in the set ${name}. It has: ${labelsOf(name).join(" ")}`);
   return glyphToItem(glyph, crypto.randomUUID());
 }
@@ -67,11 +69,16 @@ export const tracing = defineKind({
     if (isNew && input.characters === undefined) throw new ToolError("`characters` is missing: the letters, numbers or shapes to trace, one after another.");
     const characters = input.characters ?? (input.set === undefined ? undefined : content.items.map(({ label }) => label));
     if (characters !== undefined) {
-      const name = input.set ?? setOf(content.source);
-      if (name === undefined) throw new ToolError(`Name the \`set\` too: ${TRACING_SETS.join(", ")}.`);
-      content.items = characters.map((label) => writeItem(label, name, content.items));
-      const [set, letterCase] = SETS[name];
-      content.source = { BuiltIn: { set, case: letterCase } };
+      const before = setOf(content.source);
+      const name = input.set ?? (isNew ? undefined : before);
+      if (isNew && name === undefined) throw new ToolError(`Name the \`set\` too: ${TRACING_SETS.join(", ")}.`);
+      const isOtherSet = !isNew && before !== undefined && name !== before;
+      const saved = [...content.items];
+      content.items = characters.map((label) => writeItem(label, name, saved, isOtherSet));
+      if (name !== undefined) {
+        const [set, letterCase] = SETS[name];
+        content.source = { BuiltIn: { set, case: letterCase } };
+      }
       content.selection = "Pick";
     }
     const settings = content.play_settings;

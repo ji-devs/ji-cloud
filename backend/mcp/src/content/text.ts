@@ -1,4 +1,5 @@
 // Text on the stage: plain lines and a style, and the text editor's JSON that activities save.
+import { isDeepStrictEqual } from "node:util";
 import * as z from "zod/v4";
 import type { Text, ThemeId, WysiwygAlign, WysiwygElement, WysiwygElementType, WysiwygLeaf } from "../../../../frontend/src/contract/index";
 import { parseWysiwygValue, type WysiwygValue } from "../../../../frontend/src/contract/wire/wysiwyg";
@@ -123,8 +124,14 @@ export function writeText(value: string | null, input: TextInput, theme: ThemeId
 
 const keyOf = <K extends string, V>(table: Readonly<Record<K, V>>, value: V | undefined): K | undefined => (Object.keys(table) as K[]).find((key) => table[key] === value);
 
-/** What a text looks like, for the AI app. */
-export function readText(text: Text): Omit<TextInput, "maxWidth"> {
+/** Whether some part of a text looks different from the first. */
+function isMixed({ content }: WysiwygValue): boolean {
+  const looks = content.flatMap(({ children, align }) => children.map(({ text: _text, ...look }) => ({ ...look, align })));
+  return looks.some((look) => !isDeepStrictEqual(look, looks[0]));
+}
+
+/** What the first part of a text looks like, for the AI app. */
+export function readText(text: Text): Omit<TextInput, "maxWidth"> & { readonly hasOtherFormatting?: boolean } {
   const value = parse(text.value);
   const [first] = value.content;
   const leaf = first?.children[0] ?? {};
@@ -141,5 +148,6 @@ export function readText(text: Text): Omit<TextInput, "maxWidth"> {
     ...(leaf.weight !== undefined && leaf.weight >= BOLD ? { bold: true } : {}),
     ...(leaf.italic ? { italic: true } : {}),
     ...(leaf.underline ? { underline: true } : {}),
+    ...(isMixed(value) ? { hasOtherFormatting: true } : {}),
   };
 }

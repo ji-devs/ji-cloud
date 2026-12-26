@@ -93,7 +93,7 @@ A picture: { "image": "Global/….png", "x": 500, "y": 600, "width": 600 }
 - \`image\` is that of a result of search_images or generate_image. The picture keeps its shape: give \`width\` or \`height\`, or both for a box to fit in.
 - \`flip\` mirrors it. \`removeWhite\` makes a white background see-through.
 
-To change an element that's there: { "from": 2, "x": 700 }. To take it out, leave it out of the list.
+To change an element that's there: { "from": 2, "x": 700 }. To take it out, leave it out of the list. \`hasOtherFormatting\` says that parts of a text look different from what you read, which is the look of its first part. They stay different; to make all of it alike, put a new text in its place.
 
 Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits.
 

@@ -1,7 +1,7 @@
 // Each type: what an app writes becomes an activity that a student can play, and what it reads can be sent back.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData, type Trace, type VideoModuleData } from "../../../../frontend/src/contract/index";
+import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData, type Trace, type TracingModuleData, type VideoModuleData } from "../../../../frontend/src/contract/index";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, type ActivityTypeName } from "./index";
 import { readArea, writeArea } from "./stage";
 import { breakLines, letterCount } from "./text";
@@ -178,6 +178,8 @@ test("a text keeps the parts that a person made different", async () => {
   assert.equal(await change({ x: 700 }), value);
   assert.equal(await change({ ...read.elements[0], x: 700 }), value);
 
+  assert.equal(Reflect.get(read.elements[0] ?? {}, "hasOtherFormatting"), true);
+
   const underlined = JSON.parse(await change({ underline: true })).content;
   assert.deepEqual(underlined[1].children[1], { text: "blown", element: "P1", color: "#FF0000FF", font: "Some Font", underline: true });
   const renamed = JSON.parse(await change({ text: "A shofar\nis blown\nloudly" })).content;
@@ -202,6 +204,9 @@ test("a kept item to drag stays one, with its recording and its area", async () 
   // The areas change places, and so get other numbers
   const swapped = await change({ areas: [{ from: 1 }, { from: 0 }] });
   assert.deepEqual(swapped?.item_targets?.find(({ sticker_idx }) => sticker_idx === 1), { ...target, trace_idx: 1 - target.trace_idx });
+  // A number that an item had before can mean another area now
+  const renamed = await change({ areas: [{ from: 1 }, { from: 0 }], items: [{ from: 0 }, { from: 1, areas: [target.trace_idx] }, { from: 2 }] });
+  assert.equal(renamed?.item_targets?.find(({ sticker_idx }) => sticker_idx === 1)?.trace_idx, target.trace_idx);
   const fixed = await change({ items: [{ from: 0 }, { from: 1, areas: [] }, { from: 2 }] });
   assert.equal(fixed?.items[1]?.kind, "Static");
   await assert.rejects(change({ areas: [{ from: 1 - target.trace_idx }] }), /left out/);
@@ -249,4 +254,31 @@ test("a video stays in front of what was behind it", async () => {
   stickers.splice(1, 0, embed);
   const now = dataOf<VideoModuleData>(await ACTIVITY_TYPES.video.update({ video: saved }, { elements: [{ from: 0, x: 50 }, { from: 2 }, { text: "c", x: 1, y: 1 }] }));
   assert.deepEqual(now.content?.base.stickers.map((sticker) => Object.keys(sticker)[0]), ["Text", "Embed", "Text", "Text"]);
+});
+
+test("a letter that a person redrew and recorded stays, until another set is asked for", async () => {
+  const { tracing } = ACTIVITY_TYPES;
+  const saved = dataOf<TracingModuleData>(await make("tracing"));
+  const [alef] = saved.content?.items ?? [];
+  const [stroke] = alef?.strokes ?? [];
+  assert.ok(saved.content !== null && alef !== undefined && stroke !== undefined);
+  stroke.path = "M0 0 L1 1";
+  alef.audio = { id: PACKAGE, lib: "User" };
+  const change = async (content: object) => dataOf<TracingModuleData>(await tracing.update({ tracing: saved }, content)).content;
+  assert.deepEqual((await change({ characters: ["ג", "א"] }))?.items[1], alef);
+  const twice = (await change({ characters: ["א", "א"] }))?.items ?? [];
+  assert.notEqual(twice[0]?.id, twice[1]?.id);
+  assert.notDeepEqual((await change({ set: "hebrew-cursive" }))?.items[0], alef);
+
+  // Letters of the person's own can be put in another order, and others added from a set
+  saved.content.source = "Upload";
+  const swapped = await change({ characters: ["ב", "א"] });
+  assert.deepEqual([swapped?.source, swapped?.items[1]], ["Upload", alef]);
+  await assert.rejects(change({ characters: ["א", "ג"] }), /name the `set`/);
+  assert.deepEqual((await change({ set: "hebrew-print", characters: ["א", "ג"] }))?.items[0], alef);
+});
+
+test("cards stay the same card twice when the mode says so", async () => {
+  const now = await ACTIVITY_TYPES.memory.update(await make("memory"), { mode: "duplicate", pairs: [["ark", "ark"], ["dog"]] });
+  assert.equal(((await ACTIVITY_TYPES.memory.read(now)) as { mode: string }).mode, "duplicate");
 });
