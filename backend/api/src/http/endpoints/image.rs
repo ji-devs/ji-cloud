@@ -122,7 +122,7 @@ async fn get_one(
 async fn search(
     db: Data<PgPool>,
     algolia: ServiceData<crate::algolia::Client>,
-    _claims: TokenUser,
+    claims: TokenUser,
     query: Option<Query<<endpoints::image::Search as ApiEndpoint>::Req>>,
 ) -> Result<Json<<endpoints::image::Search as ApiEndpoint>::Res>, ServiceError> {
     let query = query.map_or_else(Default::default, Query::into_inner);
@@ -130,6 +130,14 @@ async fn search(
     let page_limit = page_limit(query.page_limit)
         .await
         .map_err(|e| ServiceError::InternalServerError(e.into()))?;
+
+    let is_english = db::search_language::is_english(
+        &db,
+        &query.q,
+        Some(claims.user_id()),
+        db::search_language::Searched::Pictures,
+    )
+    .await;
 
     let (ids, pages, total_hits) = algolia
         .search_image(
@@ -145,6 +153,7 @@ async fn search(
             &query.tags,
             &query.tags_priority,
             page_limit,
+            is_english,
         )
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;

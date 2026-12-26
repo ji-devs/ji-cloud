@@ -641,6 +641,8 @@ where ((last_synced_at is null and published_at is not null)
     or (published_at < now() is true and last_synced_at < published_at)
     -- search inside JIGs: published JIGs whose activity text hasn't been extracted yet (the backfill)
     or (published_at is not null and not exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id))
+    -- those that only lack their English texts in the index
+    or (last_synced_at is not null and not has_english_index)
     -- and JIGs whose activity-text translations changed since they were last indexed
     or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
 -- regular syncs first, so the backfill can't delay newly published JIGs (they stay out of browse until synced);
@@ -780,7 +782,7 @@ limit 100 for no key update skip locked;
             //language=SQL
             r#"
 update jig_data
-set last_synced_at = now()
+set last_synced_at = now(), has_english_index = true
 where jig_data.id = any (select live_id from jig where jig.id = any ($1))
 "#,
             &ids
@@ -1041,8 +1043,11 @@ from image_metadata
          join image_upload on id = image_id
 where ((last_synced_at is null and publish_at is not null) or
        (updated_at is not null and last_synced_at < updated_at) or
-       (publish_at < now() is true and last_synced_at < publish_at))
+       (publish_at < now() is true and last_synced_at < publish_at) or
+       (last_synced_at is not null and not has_english_index))
   and processed_at is not null
+-- those that only lack their English texts in the index come last
+order by coalesce(last_synced_at >= greatest(updated_at, publish_at), false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1111,7 +1116,7 @@ translated_description: &translation_description,
         log::debug!("Updated a batch of {} image(s)", ids.len());
 
         sqlx::query!(
-            "update image_metadata set last_synced_at = now() where id = any($1)",
+            "update image_metadata set last_synced_at = now(), has_english_index = true where id = any($1)",
             &ids
         )
         .execute(&mut *txn)
@@ -1975,6 +1980,32 @@ const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
     "translated_name",
 ];
 
+/// Everything but the translations into every language together. The text of the activities stays with its
+/// translations: it comes last in the order.
+const ENGLISH_JIG_ATTRIBUTES: [&str; 13] = [
+    "name",
+    "author_name",
+    "translated_keywords",
+    "description",
+    "category_names",
+    "resource_type_names",
+    "language",
+    "other_keywords",
+    "translated_english",
+    "content_text",
+    "translated_content_text",
+    "content_he_variants",
+    "translated_content_he_variants",
+];
+const ENGLISH_MEDIA_ATTRIBUTES: [&str; 2] = ["name", "translated_english"];
+
+/// A hit of which only the ID counts.
+#[derive(serde::Deserialize)]
+struct EnglishHit {
+    #[serde(rename = "objectID")]
+    object_id: String,
+}
+
 /// The English texts of an asset, apart from the other languages: `monster` is Swedish for `pattern`.
 fn english_texts<'a>(
     name: &'a HashMap<String, String>,
@@ -2136,6 +2167,21 @@ impl Client {
         }
     }
 
+    /// A search that leaves the other languages out. None without a hit or an answer: then everything is searched.
+    async fn search_english<T: serde::de::DeserializeOwned>(
+        &self,
+        index: &str,
+        params: &ext::SearchParams,
+    ) -> Option<ext::SearchResponse<T>> {
+        match self.ext.search(index, params).await {
+            Ok(found) => Some(found).filter(|it| it.hit_count > 0),
+            Err(error) => {
+                log::error!("the search in English failed: {:?}", error);
+                None
+            }
+        }
+    }
+
     // todo: return ImageId (can't because of repr issues in sqlx)
     pub async fn search_image(
         &self,
@@ -2151,6 +2197,8 @@ impl Client {
         tags: &[ImageTagIndex],
         tags_priority: &[ImageTagIndex],
         page_limit: u32,
+        // `db::search_language`
+        is_english: bool,
     ) -> anyhow::Result<Option<(Vec<Uuid>, u32, u64)>> {
         let mut filters = algolia::filter::AndFilter {
             filters: vec![Box::new(media_filter(MediaGroupKind::Image, false))],
@@ -2193,6 +2241,30 @@ impl Client {
                 .map(|it| it.0 as i64)
                 .collect::<Vec<i64>>(),
         );
+
+        if is_english {
+            let params = ext::SearchParams {
+                query: query.to_owned(),
+                page,
+                hits_per_page: Some(page_limit),
+                filters: Some(filters.to_string()),
+                optional_filters: optional_filters.iter().map(|it| it.to_string()).collect(),
+                sum_or_filters_scores: true,
+                restrict_searchable_attributes: ENGLISH_MEDIA_ATTRIBUTES.to_vec(),
+                ..Default::default()
+            };
+            if let Some(found) = self
+                .search_english::<EnglishHit>(&self.media_index, &params)
+                .await
+            {
+                let ids = found
+                    .hits
+                    .into_iter()
+                    .map(|hit| hit.object_id.parse())
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(Some((ids, found.page_count, found.hit_count)));
+            }
+        }
 
         let results: SearchResponse = self
             .inner
@@ -2241,6 +2313,8 @@ impl Client {
         blocked: Option<bool>,
         is_rated: Option<bool>,
         first: JigsToPutFirst,
+        // `db::search_language`
+        is_english: bool,
     ) -> anyhow::Result<Option<JigSearchResults>> {
         let mut and_filters = algolia::filter::AndFilter { filters: vec![] };
 
@@ -2365,14 +2439,29 @@ impl Client {
             highlight_pre_tag: content::QUERY_PRE_TAG,
             highlight_post_tag: content::QUERY_POST_TAG,
             snippet_ellipsis_text: "…",
+            ..Default::default()
         };
 
-        let results: ext::SearchResponse<content::JigHit> = match self
-            .ext
-            .search(&self.jig_index, &params)
-            .instrument(tracing::info_span!("perform algolia search"))
-            .await
-        {
+        let in_english = if is_english {
+            let params = ext::SearchParams {
+                restrict_searchable_attributes: ENGLISH_JIG_ATTRIBUTES.to_vec(),
+                ..params.clone()
+            };
+            self.search_english(&self.jig_index, &params).await
+        } else {
+            None
+        };
+        let answer = match in_english {
+            Some(found) => Ok(found),
+            None => {
+                self.ext
+                    .search(&self.jig_index, &params)
+                    .instrument(tracing::info_span!("perform algolia search"))
+                    .await
+            }
+        };
+
+        let results: ext::SearchResponse<content::JigHit> = match answer {
             Ok(results) => results,
             Err(error) => {
                 // Safety net: if the extended request is rejected, search the
