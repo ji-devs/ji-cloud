@@ -1,0 +1,94 @@
+// Tracing letters, numbers and shapes of Jigzi's own sets.
+import * as z from "zod/v4";
+import type { BuiltInSet, ItemSource, LetterCase, OutOfOrder, Strictness, TraceItem } from "../../../../frontend/src/contract/index";
+import { MAX_ITEMS, tracingBodyExt } from "../../../../frontend/src/lib/module-body/tracing";
+import { findGlyph, glyphSetForSource, glyphToItem } from "../../../../frontend/src/module/systems/tracing/glyphs";
+import { ToolError } from "../errors";
+import { DESIGN_FIELDS, readDesign, writeDesign } from "./design";
+import { defineKind, namesOf } from "./kind";
+
+const SETS = {
+  "english-upper": ["English", "Upper"],
+  "english-lower": ["English", "Lower"],
+  "hebrew-print": ["HebrewPrint", "Upper"],
+  "hebrew-cursive": ["HebrewCursive", "Upper"],
+  numbers: ["Numbers", "Upper"],
+  shapes: ["Shapes", "Upper"],
+} as const satisfies Record<string, readonly [BuiltInSet, LetterCase]>;
+type SetName = keyof typeof SETS;
+export const TRACING_SETS = Object.keys(SETS) as SetName[];
+
+const STRICTNESS = { gentle: "Gentle", medium: "Medium", strict: "Strict" } as const satisfies Record<string, Strictness>;
+const OUT_OF_ORDER = { "stop-and-show-start": "StopAndShowStart", "continue-lose-points": "ContinueLosePoints" } as const satisfies Record<string, OutOfOrder>;
+const strictness = namesOf<keyof typeof STRICTNESS, Strictness>(STRICTNESS);
+const outOfOrder = namesOf<keyof typeof OUT_OF_ORDER, OutOfOrder>(OUT_OF_ORDER);
+
+const glyphSet = (name: SetName) => glyphSetForSource(SETS[name][0], SETS[name][1]);
+
+/** What there is to trace, for the guide. */
+export const labelsOf = (name: SetName): string[] => glyphSet(name).glyphs.map(({ label }) => label);
+
+function writeItem(label: string, name: SetName, saved: readonly TraceItem[]): TraceItem {
+  const glyph = findGlyph(glyphSet(name), label);
+  // One that a person drew or recorded stays. The same label can be in two sets, so a built-in one has to be the same drawing.
+  const old = saved.find((item) => item.label === label && (glyph === undefined || item.strokes.every(({ path }, i) => path === glyph.strokes[i])));
+  if (old !== undefined) return old;
+  if (glyph === undefined) throw new ToolError(`"${label}" isn't in the set ${name}. It has: ${labelsOf(name).join(" ")}`);
+  return glyphToItem(glyph, crypto.randomUUID());
+}
+
+/** Only English has a case. */
+const setOf = (source: ItemSource): SetName | undefined => {
+  if (typeof source !== "object" || !("BuiltIn" in source)) return undefined;
+  const { set, case: letterCase } = source.BuiltIn;
+  return TRACING_SETS.find((name) => SETS[name][0] === set && (set !== "English" || SETS[name][1] === letterCase));
+};
+
+const SETTINGS = { showStart: "show_start", showScore: "show_score", studentPicksColor: "student_picks_color", cursors: "unlock_cursors" } as const;
+
+export const tracing = defineKind({
+  ext: tracingBodyExt,
+  schema: z.strictObject({
+    ...DESIGN_FIELDS,
+    set: z.enum(TRACING_SETS as [SetName, ...SetName[]]).optional(),
+    characters: z.array(z.string().min(1).max(20)).min(1).max(MAX_ITEMS).optional(),
+    strictness: strictness.schema.optional(),
+    outOfOrder: outOfOrder.schema.optional(),
+    attempts: z.int().min(1).max(20).nullable().optional(),
+    passingScore: z.int().min(1).max(100).optional(),
+    showStart: z.boolean().optional(),
+    showScore: z.boolean().optional(),
+    studentPicksColor: z.boolean().optional(),
+    cursors: z.boolean().optional(),
+  }),
+  modeOf: () => null,
+  apply: async (content, input, isNew) => {
+    await writeDesign(content.base, input, isNew);
+    if (input.set !== undefined && input.characters === undefined) throw new ToolError("Give `characters` together with `set`.");
+    if (input.characters !== undefined) {
+      const name = input.set ?? setOf(content.source);
+      if (name === undefined) throw new ToolError(`Name the \`set\` too: ${TRACING_SETS.join(", ")}.`);
+      content.items = input.characters.map((label) => writeItem(label, name, content.items));
+      const [set, letterCase] = SETS[name];
+      content.source = { BuiltIn: { set, case: letterCase } };
+      content.selection = "Pick";
+    } else if (isNew) throw new ToolError("`characters` is missing: the letters, numbers or shapes to trace, one after another.");
+    const settings = content.play_settings;
+    if (input.strictness !== undefined) settings.strictness = STRICTNESS[input.strictness];
+    if (input.outOfOrder !== undefined) settings.out_of_order = OUT_OF_ORDER[input.outOfOrder];
+    if (input.attempts !== undefined) settings.attempts = input.attempts === null ? "Unlimited" : { Limited: input.attempts };
+    if (input.passingScore !== undefined) settings.passing_score = input.passingScore;
+    for (const [name, saved] of Object.entries(SETTINGS) as [keyof typeof SETTINGS, (typeof SETTINGS)[keyof typeof SETTINGS]][]) settings[saved] = input[name] ?? settings[saved];
+  },
+  read: async ({ base, source, items, play_settings }) => ({
+    ...(await readDesign(base)),
+    set: setOf(source) ?? "the person's own",
+    characters: items.map(({ label }) => label),
+    ...(items.some(({ audio }) => audio !== null) ? { hasRecordings: true } : {}),
+    strictness: strictness.name(play_settings.strictness),
+    outOfOrder: outOfOrder.name(play_settings.out_of_order),
+    attempts: play_settings.attempts === "Unlimited" ? null : play_settings.attempts.Limited,
+    passingScore: play_settings.passing_score,
+    ...Object.fromEntries(Object.entries(SETTINGS).map(([name, saved]) => [name, play_settings[saved]])),
+  }),
+});

@@ -26,7 +26,7 @@ jobs:
           # GitHub needs a moment to start the others.
           sleep 60
           failed=0
-          for workflow in backend-api backend-pages backend-screenshot backend-fastly-purge frontend; do
+          for workflow in backend-api backend-pages backend-mcp backend-screenshot backend-fastly-purge frontend; do
             started=$(gh api "repos/$GH_REPO/actions/workflows/$workflow.yml/runs?branch=master&head_sha=$GITHUB_SHA" --jq .total_count) || started=0
             if [ "$started" = 0 ]; then
               echo "Starting $workflow"

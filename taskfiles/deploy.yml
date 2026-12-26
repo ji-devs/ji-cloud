@@ -127,6 +127,54 @@ tasks:
     cmds:
       - gcloud run deploy {{.API_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.API_SERVICE_SANDBOX}}:latest --platform managed
 
+  # ---- MCP server (Docker image -> Artifact Registry -> Cloud Run) ----
+
+  release-mcp:
+    desc: 'REMOTE: build and push the image of the MCP server, then deploy it to Cloud Run (release). Needs JI_DEPLOY_TARGET=release.'
+    preconditions: *release_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-release-mcp
+      - task: deploy-release-mcp
+
+  docker-build-release-mcp:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.MCP_DIR}}/Dockerfile --tag {{.REGISTRY_RELEASE}}/{{.MCP_SERVICE_RELEASE}}:latest --push --target release .
+
+  # Everybody may call it, because it asks each app for its own access.
+  deploy-release-mcp:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.MCP_SERVICE_RELEASE}} --project {{.GCP_PROJECT_RELEASE}} --region {{.GCP_REGION}} --image {{.REGISTRY_RELEASE}}/{{.MCP_SERVICE_RELEASE}}:latest --platform managed --allow-unauthenticated --max-instances 5
+
+  sandbox-mcp:
+    desc: 'REMOTE: build and push the image of the MCP server, then deploy it to Cloud Run (sandbox). Needs JI_DEPLOY_TARGET=sandbox.'
+    preconditions: *sandbox_guard
+    cmds:
+      - task: gcloud-configure-docker
+      - task: docker-build-sandbox-mcp
+      - task: deploy-sandbox-mcp
+
+  docker-build-sandbox-mcp:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - docker buildx build -f {{.MCP_DIR}}/Dockerfile --tag {{.REGISTRY_SANDBOX}}/{{.MCP_SERVICE_SANDBOX}}:latest --push --target sandbox .
+
+  # Everybody may call it, because it asks each app for its own access.
+  deploy-sandbox-mcp:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    env: *docker_env
+    cmds:
+      - gcloud run deploy {{.MCP_SERVICE_SANDBOX}} --project {{.GCP_PROJECT_SANDBOX}} --region {{.GCP_REGION}} --image {{.REGISTRY_SANDBOX}}/{{.MCP_SERVICE_SANDBOX}}:latest --platform managed --allow-unauthenticated --max-instances 5
+
   # ---- Fastly purge (Cloud Functions triggered by bucket uploads) ----
 
   release-fastly-purge:

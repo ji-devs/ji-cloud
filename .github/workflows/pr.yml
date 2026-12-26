@@ -26,6 +26,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       api: ${{ steps.filter.outputs.api }}
       pages: ${{ steps.filter.outputs.pages }}
+      mcp: ${{ steps.filter.outputs.mcp }}
       docs: ${{ steps.filter.outputs.docs }}
       contract: ${{ steps.filter.outputs.contract }}
     steps:
@@ -51,6 +52,8 @@ jobs:
             filter contract 'shared/|backend/api/src/http(\.rs|/endpoints/)|frontend/src/contract/|frontend/package(-lock)?\.json|taskfiles/(contract|config|frontend)\.yml|Taskfile\.yml|rust-toolchain\.toml|\.github/workflows/(pr|contract-pr)\.yml'
             filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'
             filter pages 'shared/|backend/ji_core/|backend/pages/|rust-toolchain\.toml|\.github/workflows/(pr|backend-pages-pr)\.yml'
+            # The MCP server uses the frontend's code, and compares its addresses with the shared config.
+            filter mcp 'backend/mcp/|frontend/src/|frontend/config/|shared/rust/src/config\.rs|taskfiles/(mcp|config)\.yml|Taskfile\.yml|\.github/workflows/(pr|backend-mcp)\.yml'
             # The book includes parts of the test of the Solid idioms, and the TypeScript reference is made from the contract.
             filter docs 'documentation/|frontend/tsconfig\.json|frontend/src/contract/|frontend/src/lib/iframe\.ts|frontend/src/ui/solid-idioms\.test\.tsx|\.github/workflows/(pr|documentation)\.yml'
           } | tee -a "$GITHUB_OUTPUT"
@@ -101,6 +104,29 @@ jobs:
       - run: task frontend:install
       - run: task test
 
+  mcp:
+    name: MCP server
+    needs: [changes]
+    if: needs.changes.outputs.mcp == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/mcp/package-lock.json
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task mcp:install
+      - run: task mcp:check
+      - run: task mcp:test
+
   docs:
     name: Docs
     needs: [changes]
@@ -132,7 +158,7 @@ jobs:
 
   ci:
     name: CI
-    needs: [changes, frontend, api, pages, contract, unit-tests, docs]
+    needs: [changes, frontend, api, pages, contract, unit-tests, mcp, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:
