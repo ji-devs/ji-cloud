@@ -96,12 +96,14 @@ function noSelectionFromEmptyPlaces(page: HTMLElement): void {
 
 export function ModulePageGridResize(props: ModulePageGridResizeProps): JSX.Element {
   let canvas!: HTMLDivElement;
+  const [canvasWidth, setCanvasWidth] = createSignal<number>();
   const [fontsLoaded, setFontsLoaded] = createSignal(false);
 
   routedOnSettled(() => {
     const stage = props.legacy === true ? STAGE_LEGACY : props.preview === true ? STAGE_PLAYER : STAGE_EDIT;
     const cancelResize = startResizer({ stage, canvas }, (info) => {
       setResizeOnDocumentRoot(info);
+      setCanvasWidth(info.width);
       props.onModuleResize?.(info);
     });
     const fonts = documentFonts();
@@ -120,12 +122,12 @@ export function ModulePageGridResize(props: ModulePageGridResizeProps): JSX.Elem
     >
       <div class={styles["grid"]}>
         <aside data-shadow class={styles["aside"]}>{props.sidebar}</aside>
-        <main class={styles["main"]}>
-          <header>{props.header}</header>
+        <main class={styles["main"]} style={{ "--canvas-width": canvasWidth() === undefined ? undefined : `${canvasWidth()}px` }}>
+          <header class={styles["beside"]}>{props.header}</header>
           <div ref={canvas} data-shadow class={styles["canvas"]} data-testid="moduleEditor.stage">
             {props.main}
           </div>
-          <footer>{props.footer}</footer>
+          <footer class={styles["beside"]}>{props.footer}</footer>
         </main>
       </div>
       <div class={styles["overlay"]}>{props.overlay}</div>

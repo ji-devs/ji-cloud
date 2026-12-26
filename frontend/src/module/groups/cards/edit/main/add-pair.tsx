@@ -11,7 +11,7 @@ import { hostAttrs, type HostProps } from "../../../../../ui/host";
 import { ImgUi } from "../../../../../ui/img-ui/img-ui";
 import styles from "./add-pair.module.css";
 
-const STR_ADD_PAIR = "Add pair";
+const STR_ADD_PAIR = "Add a pair";
 const KEY_ENTER = "Enter";
 const KEY_SPACE = "Space";
 

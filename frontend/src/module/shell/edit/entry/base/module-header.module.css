@@ -31,8 +31,8 @@
   color: var(--dark-blue-4);
 }
 
-/* On a tablet the title is smaller, and keeps out of the way of the buttons. */
-@media (max-width: 1280px) {
+/* On a tablet and in a low window the title and what stands beside it are smaller, and keeps out of the way of the buttons. */
+@media (max-width: 1280px), (max-height: 700px) {
   .topRight {
     --jigzi-help-size: 64px;
     top: 12px;

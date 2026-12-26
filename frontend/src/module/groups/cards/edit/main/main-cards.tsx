@@ -1,4 +1,4 @@
-// The grid of card pairs, with "Add pair" at its end in the content step.
+// The grid of card pairs, with "Add a pair" at its end in the content step.
 //
 // Owns: render_main_cards (components/src/module/_groups/cards/edit/main/dom.rs) and
 // elements/src/module/_groups/cards/edit/main/main.ts.

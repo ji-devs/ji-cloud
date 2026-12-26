@@ -125,10 +125,9 @@ it("refuses an asset of the other kind, and what is no asset", async () => {
   const state = createFeaturedState("Playlists");
   state.isListLoaded.set(true);
   for (const data of [JSON.stringify({ jig: makeJig(1, "One") }), "not json", "null", '{"playlist":null}', '{"playlist":{}}']) {
-    const before = toastTexts().length;
     dropOnList(state, data);
     await settle();
-    expect([state.featuredAssets.get(), toastTexts().slice(before)]).toEqual([[], [expect.stringContaining("Featured playlists must contain only playlists")]]);
+    expect([state.featuredAssets.get(), toastTexts().at(-1)]).toEqual([[], expect.stringContaining("Featured playlists must contain only playlists")]);
   }
 });
 

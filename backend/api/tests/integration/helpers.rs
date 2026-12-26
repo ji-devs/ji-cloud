@@ -78,6 +78,16 @@ pub async fn initialize_server(
     app
 }
 
+/// The links to share an asset hold the site's address and a signature, which differ on each machine.
+fn mask_share_links() {
+    let mut settings = insta::Settings::clone_current();
+    for key in ["shareUrl", "studentShareUrl"] {
+        settings.add_redaction(&format!(".**.{key}"), "[link]");
+    }
+    // Each test has its own thread, so this never has to be undone.
+    std::mem::forget(settings.bind_to_scope());
+}
+
 // FIXME: is there a cleaner way to get a db connection from the application?
 pub async fn initialize_server_and_get_db(
     fixtures: &[Fixture],
@@ -86,6 +96,7 @@ pub async fn initialize_server_and_get_db(
     conn_opts: PgConnectOptions,
 ) -> (Application, PgPool) {
     let _ = dotenv::dotenv().ok();
+    mask_share_links();
 
     log_init();
     let jwk_verifier = ji_cloud_api::jwk::create_verifier(JwkAudiences {

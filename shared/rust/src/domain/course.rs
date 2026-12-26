@@ -1,5 +1,5 @@
 //! Types for Courses.
-use crate::domain::UpdateNonNullable;
+use crate::domain::{UpdateNonNullable, UpdateNullable};
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
@@ -514,8 +514,8 @@ make_path_parts!(CourseAdminDataUpdatePath => "/v1/course/{}/admin" => CourseId)
 #[serde(rename_all = "camelCase")]
 pub struct CourseUpdateAdminDataRequest {
     /// Rating for jig, weighted for jig search
-    #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
-    pub rating: UpdateNonNullable<CourseRating>,
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub rating: UpdateNullable<CourseRating>,
 
     /// if true does not appear in search
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]

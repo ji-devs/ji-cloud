@@ -42,7 +42,15 @@
   height: 100dvh;
 }
 
+/* As wide as the canvas, which a low window makes narrow, but never too narrow for the title and its buttons. */
+.beside {
+  width: clamp(min(100%, 640px), var(--canvas-width, 100%), 100%);
+  margin: 0 auto;
+}
+
 .canvas {
+  border-radius: 12px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
   max-height: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
