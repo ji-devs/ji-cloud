@@ -7,6 +7,9 @@
 }
 
 .grid {
+  position: absolute;
+  z-index: 100;
+  pointer-events: none;
   height: 100%;
   width: 100%;
 }

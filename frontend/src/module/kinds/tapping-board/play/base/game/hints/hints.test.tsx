@@ -21,16 +21,20 @@ const wait = (ms: number): void => {
   vi.advanceTimersByTime(ms);
   flush();
 };
-function open(hint: "Highlight" | "None"): void {
+function open(hint: "Highlight" | "None") {
   const base = activity({ traces: [ellipse({ text: "Cat" })], play_settings: { hint, next: "Continue" } });
   // Behind the play button.
   base.playPhase.set("PreStart");
   mount(() => <TappingBoardView base={base} />);
+  return base;
 }
 
-it("highlights the areas for three seconds from the start, whatever the play is doing, and ignores taps", () => {
-  open("Highlight");
+it("highlights the areas for three seconds from the moment the play starts, and ignores taps", () => {
+  const base = open("Highlight");
+  wait(5000);
   expect(isShaded()).toBe(true);
+  base.playPhase.set("Playing");
+  flush();
   tap(0);
   wait(2999);
   expect([isShaded(), bubbles()]).toEqual([true, []]);

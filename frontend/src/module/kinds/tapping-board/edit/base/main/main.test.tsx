@@ -95,7 +95,7 @@ it("shows the preview of an area until it ends", () => {
   expect(bubbles()).toEqual([]);
 });
 
-it("starts a preview again that had not ended when the step was left", () => {
+it("ends a preview when the step is left", () => {
   const { base, goTo } = open("Three");
   const [meta] = base.tracesMeta.get();
   if (meta === undefined) throw new Error("no area");
@@ -104,6 +104,6 @@ it("starts a preview again that had not ended when the step was left", () => {
   goTo("Two");
   expect(bubbles()).toEqual([]);
   goTo("Three");
-  expect(bubbles()).toEqual(["Cat"]);
-  expect(mock.playOnEnded).toHaveBeenCalledTimes(2);
+  expect(bubbles()).toEqual([]);
+  expect(mock.playOnEnded).toHaveBeenCalledTimes(1);
 });

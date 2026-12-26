@@ -79,7 +79,6 @@ The TypeScript type of a Rust type describes the JSON serde writes under `backen
     | `UserOrMe` | `"me" \| string` | `"me"` or a uuid |
     | `Base64<T>` | `string` | writes base64, but **reads the plain string**: its Deserialize does not decode (fixtures `base64`, `base64-reads-plain-string`) |
     | `Card` (cards group) | `{ audio, card_content }` | also reads the legacy bare `CardContent` form `{ "Text": "..." }` (fixture `card-legacy-input`) |
-    | `cover::Step` (`CoverStep`) | `"One" \| "Two" \| "Three" \| "Four"` | reads `"Four"` as `Three` (fixture `cover-step-four-input`) |
     | `UpdateNullable<T>`, `UpdateNonNullable<T>` | `null \| T`, `T` | see partial updates |
 
 - **`EmptyError`** is `{ [key in string]?: unknown }`: it reads any object, because serde ignores unknown fields.

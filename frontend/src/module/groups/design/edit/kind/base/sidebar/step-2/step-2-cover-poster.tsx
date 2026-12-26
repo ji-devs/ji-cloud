@@ -1,7 +1,6 @@
 // The content step's sidebar of Cover and Poster: tabs that add texts, images and the module's audio.
 //
-// Owns: entry/module/{cover,poster}/edit/src/base/sidebar/step_2/dom.rs. The state is the kind's: Continue goes on to the
-// audio in a Cover only (PB-Q-poster-04).
+// Owns: entry/module/{cover,poster}/edit/src/base/sidebar/step_2/dom.rs.
 // Consumers: the sidebar of those kinds. Cases: step-2.test.tsx.
 import type { JSX } from "@solidjs/web";
 import type { Mutable } from "../../../../../../../../lib/mutable";
@@ -20,13 +19,14 @@ export type CoverPosterTab =
   | { readonly kind: "image"; readonly images: ImageSearchState }
   | { readonly kind: "audio"; readonly audio: AudioInputState };
 
+/** The tab that Continue opens; after the last one it goes on to the next step. */
+const NEXT: Readonly<Record<CoverPosterTab["kind"], CoverPosterTab["kind"] | undefined>> = { text: "image", image: "audio", audio: undefined };
+
 export interface CoverPosterStep2 {
   readonly sidebar: SidebarState<{ readonly textEditor: TextEditor; readonly continueNextFn: ContinueNext }>;
   readonly tab: Mutable<CoverPosterTab>;
   /** Tab::new. An image search is made with keepAlive; this file ends it. */
   createTab(kind: CoverPosterTab["kind"]): CoverPosterTab;
-  /** next_kind of the open tab. */
-  nextKind(): CoverPosterTab["kind"] | undefined;
 }
 
 export interface Step2CoverPosterProps {
@@ -40,7 +40,7 @@ export function Step2CoverPoster(props: Step2CoverPosterProps): JSX.Element {
   const openTab = (kind: CoverPosterTab["kind"]): void => dropTab(state.tab.replace(state.createTab(kind)));
   base.continueNextFn.set(
     () => {
-      const kind = state.nextKind();
+      const kind = NEXT[state.tab.get().kind];
       if (kind === undefined) return false;
       openTab(kind);
       return true;

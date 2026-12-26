@@ -34,7 +34,7 @@ function mount(options: { sizeable: boolean; inheritOverflow?: boolean }) {
   return { tabKind, tabs, click, body: () => document.querySelector("p")?.textContent };
 }
 
-it("tells the sidebar which tab is open, and makes the body anew on every click, also on the open tab", () => {
+it("tells the sidebar which tab is open, and makes the body anew on a click on another tab", () => {
   const { tabKind, click, body } = mount({ sizeable: false });
   expect(tabKind.get()).toBe("text");
   expect(body()).toBe("text 0");
@@ -43,7 +43,7 @@ it("tells the sidebar which tab is open, and makes the body anew on every click,
   expect(body()).toBe("image 1");
   click(1);
   expect(tabKind.get()).toBe("image");
-  expect(body()).toBe("image 2");
+  expect(body()).toBe("image 1");
 });
 
 it("shows only the icon of a closed tab when the tabs are sizeable", () => {

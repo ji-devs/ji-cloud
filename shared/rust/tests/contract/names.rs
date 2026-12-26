@@ -375,7 +375,6 @@ pub const EXCLUDED: &[(&str, &str)] = &[
 
 const ALIAS: &str = "an extra name accepted on input only; the TS type lists the name serde writes, which the backend also reads";
 const OPTION_OPTION: &str = "reads an absent field as None and null as Some(None): exactly `field?: T | null`, which #[ts(optional)] on Option<Option<T>> gives";
-const REMOTE_STEP: &str = "the remote derive only feeds cover::Step's hand-written impls; the JSON is the variant name, and \"Four\" is also read (as Three)";
 const TRANSPARENT: &str = "ts-rs already emits a one-field tuple struct as its field's type";
 pub const LIST_STRING: &str = "#[ts(type = \"string\")] spells the comma-joined string serialize_list writes; the type is only serialized (CSV export)";
 pub const CSV_STRING: &str = "#[ts(type = \"string\")] spells the comma-separated string the serializer writes and from_csv reads back";
@@ -829,13 +828,6 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "design-*",
     ),
     (
-        "domain::module::body::cover::Step",
-        "container",
-        "serde(remote = \"Step\")",
-        REMOTE_STEP,
-        "cover-step-four-input",
-    ),
-    (
         "domain::module::body::legacy::activity::Hotspot",
         "container",
         "#[skip_serializing_none]",
@@ -1271,7 +1263,6 @@ pub const REVIEWED_HAND_IMPLS: &[(&str, &str, &str)] = &[
     ("domain::UpdateNullable", "derived untagged Serialize, Keep variant ts(skip): `null | T`; Deserialize reads null as Unset, a value as Change", "tri-state-update-*"),
     ("domain::asset::UserOrMe", "ts(type = \"\\\"me\\\" | string\"): writes and reads \"me\" or the uuid", "user-or-me-me, user-or-me-user"),
     ("domain::module::body::_groups::cards::Card", "derived Serialize decides the TS shape; the Deserialize also reads the legacy bare CardContent", "card, card-legacy-input"),
-    ("domain::module::body::cover::Step", "the impls call the remote derive: variant names; \"Four\" is read as Three", "cover-step, cover-step-four-input"),
 ];
 
 /// Exported types with omittable keys but no omission pair: (type, why, fixtures).

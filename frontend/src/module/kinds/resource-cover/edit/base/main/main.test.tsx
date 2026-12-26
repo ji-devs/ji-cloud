@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("draws its own grid before the stickers, and the layers of the background apart from them", () => {
+it("draws the grid over the stickers, and the layers of the background apart from them", () => {
   const { base } = createTestBase();
   const main = document.createElement("div");
   const bg = document.createElement("div");
@@ -27,7 +27,7 @@ it("draws its own grid before the stickers, and the layers of the background apa
   setLayer(base.backgrounds, "One", { Color: { r: 255, g: 0, b: 0, a: 255 } });
   flush();
   const drawn = [...main.querySelectorAll("[data-path], [data-testid='board.sticker']")].map((element) => element.getAttribute("data-path") ?? "sticker");
-  expect(drawn).toEqual(["jig/play/design-grid.svg", "sticker"]);
+  expect(drawn).toEqual(["jig/play/design-grid-jig.svg", "sticker"]);
   expect(bg.querySelector('[style*="background-color"]')).not.toBeNull();
   expect(main.querySelector('[style*="background-color"]')).toBeNull();
 });

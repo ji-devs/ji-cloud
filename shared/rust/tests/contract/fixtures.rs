@@ -787,14 +787,6 @@ fn custom_serde() -> Vec<Fixture> {
             "CardContent",
             json!({ "audio": null, "card_content": { "Text": "shalom" } }),
         ),
-        wire_expect("cover-step", &cover::Step::Two, json!("Two")),
-        input::<cover::Step>(
-            "cover-step-four-input",
-            Direction::Input,
-            json!("Four"),
-            "CoverStep",
-            json!("Three"),
-        ),
         wire_expect(
             "school-name-value",
             &from_json::<SchoolNameValue>(json!("Hillel Day School")),

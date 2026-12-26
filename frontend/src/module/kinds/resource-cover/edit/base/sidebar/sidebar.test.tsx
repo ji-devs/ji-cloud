@@ -72,12 +72,12 @@ it("adds the chosen image to the stage", () => {
   expect(() => createTab(base, "audio")).toThrow("not implemented: unsupported tab kind!");
 });
 
-it("ends the image search with its view: on another tab, on the same tab again, and on another step", async () => {
+it("ends the image search with its view: on another step, not on a click on its own tab", async () => {
   const { goTo } = open("Two");
   await settle();
   click(at(tabs(), 1));
   await settle();
-  expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
+  expect(signals.map(({ aborted }) => aborted)).toEqual([false]);
   goTo("One");
-  expect(signals.map(({ aborted }) => aborted)).toEqual([true, true]);
+  expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
 });

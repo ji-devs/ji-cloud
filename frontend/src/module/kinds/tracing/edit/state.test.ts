@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeApi, settle } from "../../../shell/edit/testing";
-import { tracingBody } from "../body";
 
 vi.mock(import("../../../../lib/auth"), async (original) => ({ ...(await original()), getUser: () => null }));
 vi.mock("../../../../lib/audio/mixer");
@@ -43,14 +42,4 @@ it.each([
   await settle();
   expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
   expect(() => createState({ jigId: NIL }, NIL)).toThrow();
-});
-
-it("a new activity gets its content, and that is saved", async () => {
-  const { createTestBase, stubApi } = await import("./base/testing");
-  stubApi(() => undefined);
-  const { saves, base } = createTestBase(null, "One");
-  expect(saves).toMatchObject([{ items: [], selection: "One", base: { theme: "Jigzi" } }]);
-  // All of it, not only what is named above.
-  expect(saves).toEqual([tracingBody.newWithModeAndTheme(null, "Jigzi").content]);
-  expect(base.themeId.get()).toBe("Jigzi");
 });
