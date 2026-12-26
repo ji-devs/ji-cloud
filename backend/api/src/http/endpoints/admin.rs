@@ -130,22 +130,57 @@ async fn export_playlist_data(
 fn create_csv_response(
     data: Vec<impl Serialize>,
 ) -> actix_web::Result<HttpResponse, error::Server> {
-    let mut writer = csv::WriterBuilder::new()
-        .delimiter(b'\t')
-        .quote_style(csv::QuoteStyle::Necessary)
-        .from_writer(vec![]);
-
-    for profile in data.iter() {
-        writer.serialize(&profile)?;
-    }
-
-    writer.flush()?;
-
-    let data = String::from_utf8(writer.into_inner()?)?;
-
     Ok(HttpResponse::Ok()
         .content_type(ContentType(mime::TEXT_CSV_UTF_8))
-        .body(data))
+        .body(to_csv(&data)?))
+}
+
+/// The records separated by tabs, with the names of their fields first. No cell is a formula to a spreadsheet.
+fn to_csv(data: &[impl Serialize]) -> anyhow::Result<String> {
+    let mut writer = csv::WriterBuilder::new()
+        .delimiter(b'\t')
+        .from_writer(vec![]);
+    for record in data {
+        writer.serialize(record)?;
+    }
+    let raw = writer.into_inner()?;
+
+    let mut reader = csv::ReaderBuilder::new()
+        .delimiter(b'\t')
+        .has_headers(false)
+        .from_reader(raw.as_slice());
+    let mut writer = csv::WriterBuilder::new()
+        .delimiter(b'\t')
+        .from_writer(vec![]);
+    for record in reader.records() {
+        writer.write_record(record?.iter().map(without_formulas))?;
+    }
+
+    Ok(String::from_utf8(writer.into_inner()?)?)
+}
+
+/// People write their names and descriptions themselves, and a spreadsheet calculates a cell that starts with one of
+/// these signs. An apostrophe in front keeps it text. A spreadsheet may also split the file at commas or semicolons,
+/// so the same goes for what follows one of those or a line break.
+fn without_formulas(cell: &str) -> String {
+    let mut text = String::with_capacity(cell.len());
+    let mut is_start = true;
+    for c in cell.chars() {
+        match c {
+            ',' | ';' | '\t' | '\r' | '\n' => is_start = true,
+            '=' | '+' | '-' | '@' | '＝' | '＋' | '－' | '＠' if is_start => {
+                text.push('\'');
+                is_start = false;
+            }
+            // Invisible, or left out by a spreadsheet.
+            '"' | '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' => {}
+            '\u{2060}'..='\u{206f}' | '\u{feff}' => {}
+            c if c.is_whitespace() || c.is_control() => {}
+            _ => is_start = false,
+        }
+        text.push(c);
+    }
+    text
 }
 
 async fn create_or_update_subscription_plans(
@@ -706,4 +741,57 @@ pub fn configure(cfg: &mut ServiceConfig) {
             .route()
             .to(admin_send_password_reset),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cells_are_no_formulas() {
+        for (typed, cell) in [
+            ("=1+1", "'=1+1"),
+            ("+1", "'+1"),
+            ("-1", "'-1"),
+            ("@SUM(1)", "'@SUM(1)"),
+            ("＝1", "'＝1"),
+            (" \u{200b}=1", " \u{200b}'=1"),
+            ("a,=1", "a,'=1"),
+            ("a; \"=1\"", "a; \"'=1\""),
+            ("a\n\n=1", "a\n\n'=1"),
+            // Everything else stays as it is.
+            ("", ""),
+            ("Anna-Lea", "Anna-Lea"),
+            ("someone+jigzi@example.com", "someone+jigzi@example.com"),
+            ("דנה", "דנה"),
+            ("2026-12-26T10:00:00Z", "2026-12-26T10:00:00Z"),
+        ] {
+            assert_eq!(without_formulas(typed), cell);
+        }
+    }
+
+    #[test]
+    fn csv_keeps_its_records() -> anyhow::Result<()> {
+        #[derive(Serialize)]
+        struct Record {
+            name: String,
+            city: Option<String>,
+            plays: i64,
+        }
+        let record = |name: &str, city: Option<&str>| Record {
+            name: name.to_owned(),
+            city: city.map(ToOwned::to_owned),
+            plays: 3,
+        };
+
+        assert_eq!(to_csv(&Vec::<Record>::new())?, "");
+        assert_eq!(
+            to_csv(&[
+                record("Dana \"D\"", None),
+                record("=1", Some("two\nlines\tand a tab")),
+            ])?,
+            "name\tcity\tplays\n\"Dana \"\"D\"\"\"\t\t3\n'=1\t\"two\nlines\tand a tab\"\t3\n"
+        );
+        Ok(())
+    }
 }
