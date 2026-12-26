@@ -24,6 +24,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Draft and live]
 
 !!! note "What is searched"
     besides names, descriptions and tags, the JIG index holds the text inside a JIG's activities (`jig_data_content_text`) and its translations.
+    The translations of names and descriptions into every language share one field, and the English ones are also in `translated_english`. A search in English looks only there first, so that "monster" doesn't find Swedish patterns (`backend/api/src/db/search_language.rs`).
 
 !!! note "Index settings are code"
     `algolia/migration.rs` holds them; a hash per index sits in `algolia_index_settings` and the API re-applies changed settings at start.
