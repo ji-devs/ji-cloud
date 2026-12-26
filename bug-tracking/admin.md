@@ -4,7 +4,7 @@
 
 ## Other known bugs
 
-- [ ] **PB-T115-ai-images-loading** AI images: when the settings cannot be loaded, the word Loading… stays above the red message (the same as PB-Q-admin-curation-65 for the search settings). **Effect:** The page seems to go on loading although it has already failed. *(not checked)*<br>Comments: [image-generation.tsx:36](../frontend/src/pages/admin/image-generation/image-generation.tsx#L36)
+- [x] **PB-T115-ai-images-loading** AI images: when the settings cannot be loaded, the word Loading… stays above the red message (the same as PB-Q-admin-curation-65 for the search settings). **Effect:** The page seems to go on loading although it has already failed. *(not checked)*<br>Comments: [image-generation.tsx:36](../frontend/src/pages/admin/image-generation/image-generation.tsx#L36)
 
 ## Feature requests
 

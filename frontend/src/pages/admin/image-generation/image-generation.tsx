@@ -32,9 +32,7 @@ export function ImageGenerationPage(): JSX.Element {
       <div class={page["main"]}>
         <h1 class={page["title"]}>{STR_TITLE}</h1>
         <p class={page["text"]}>{STR_INTRO}</p>
-        {/* Legacy behavior: the word stays above the message of a failed load. visible_signal hides it with a class of the
-            document, which does not reach into a shadow root (image_generation/dom.rs:74-81, PB-T115-ai-images-loading). */}
-        <Show when={state.loaded.signal() !== null} fallback={<p class={page["text"]}>{STR_LOADING}</p>}>
+        <Show when={state.loaded.signal() !== null} fallback={<Show when={state.error.signal() === null}><p class={page["text"]}>{STR_LOADING}</p></Show>}>
           <SettingsForm state={state} />
         </Show>
         <Show when={state.error.signal()} keyed>

@@ -41,7 +41,7 @@ it("shows the missing-image text or the fallback, and tries again when the id is
   expect(get("img", HTMLImageElement).src).toMatch(/media\/global\/one\/resized\.png$/);
 });
 
-it("requests a module's screenshot again for the same id only with cacheBust, and keeps a shown placeholder", () => {
+it("requests a module's screenshot again for the same id only with cacheBust, also in place of a shown placeholder", () => {
   const now = vi.spyOn(Date, "now").mockReturnValue(1);
   const [module, setModule] = createSignal({ id: "m" });
   const [cacheBust, setCacheBust] = createSignal(false);
@@ -59,10 +59,11 @@ it("requests a module's screenshot again for the same id only with cacheBust, an
   expect(url()).toMatch(/\?cb=2$/);
   get("img", HTMLImageElement).dispatchEvent(new Event("error"));
   flush();
+  expect(url()).toMatch(/thumb-placeholder\.svg$/);
   now.mockReturnValue(3);
   setModule({ id: "m" });
   flush();
-  expect(url()).toMatch(/thumb-placeholder\.svg$/);
+  expect(url()).toMatch(/j\/m\/thumb\.jpg\?cb=3$/);
   setModule({ id: "n" });
   flush();
   expect(url()).toMatch(/j\/n\/thumb\.jpg\?cb=3$/);

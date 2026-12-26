@@ -26,9 +26,8 @@ export interface ImgModuleScreenshotProps {
 export function ImgModuleScreenshot(props: ImgModuleScreenshotProps): JSX.Element {
   const root = hostAttrs("ImgModuleScreenshot", styles["host"], () => props.host);
   const moduleId = routedMemo(() => props.moduleId ?? "");
-  // The same id set again changes nothing for ImgJi, so a shown placeholder stays (module-screenshot.ts:50-61)...
   const imageId = routedMemo(() => `${props.jigId ?? ""}/${moduleId()}`);
-  // ...except that with cacheBust every write of a property counts, so a shown screenshot loads again.
+  // With cacheBust every write of a property loads the screenshot again, also in place of a shown placeholder.
   const writes = routedMemo(() => [props.moduleId, props.jigId, props.moduleKind, props.size]);
   const cacheBust = routedMemo<number | false>((count) => {
     writes();

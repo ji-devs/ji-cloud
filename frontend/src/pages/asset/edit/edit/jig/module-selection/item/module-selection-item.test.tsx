@@ -1,4 +1,4 @@
-// The hover of a card of the picker, whose listeners also hear the pictures given to the card.
+// The hover of a card of the picker.
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, it } from "vitest";
@@ -34,18 +34,11 @@ function open(): { card: Element; find(selector: string): Element; send(type: st
   };
 }
 
-it("ends when the pointer goes from the picture to the text of the card", () => {
+it("lasts while the pointer is on the card, whatever it goes over", () => {
   const { card, find, send } = open();
   const picture = find('[data-slot="stationery"]');
   expect(send("pointerenter", card)).toBe(true);
-  expect(send("pointerleave", picture)).toBe(false);
-  expect(send("pointerenter", picture)).toBe(true);
-  expect(send("pointerleave", card)).toBe(false);
-});
-
-it("does not hear the card's own elements", () => {
-  const { card, find, send } = open();
-  expect(send("pointerenter", find("section"))).toBe(false);
-  expect(send("pointerenter", card)).toBe(true);
+  expect(send("pointerleave", picture)).toBe(true);
   expect(send("pointerleave", find("section"))).toBe(true);
+  expect(send("pointerleave", card)).toBe(false);
 });

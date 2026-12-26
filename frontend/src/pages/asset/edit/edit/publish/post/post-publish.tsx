@@ -10,6 +10,7 @@ import { redirect } from "../../../../../../lib/routes";
 import { AssetCard } from "../../../../../../ui/asset-card/asset-card";
 import { dialogLimit } from "../../../../../../ui/paywall-dialog/paywall-dialog";
 import { ShareAsset } from "../../../../../../ui/share-asset/share-asset";
+import { getPlayerOptions } from "../../sidebar/jig/actions";
 import type { AssetEditState } from "../../state";
 import { STR_ASSET_TYPE } from "../state";
 import { PostPublishAction } from "./post-publish-action";
@@ -35,9 +36,8 @@ export function PostPublish(props: PostPublishProps): JSX.Element {
   const { editor, asset } = props;
   const { kind } = editor.asset;
   const name = STR_ASSET_TYPE[kind];
-  // Legacy behavior: the published copy plays with the default options, not with the settings of the page
-  // (frontend/apps/crates/entry/asset/edit/src/edit/publish/post_publish/dom.rs:83-86, PB-Q-asset-edit-30).
-  const play = (): void => editor.playJig.set(defaultPlayerOptionsFromId(editor.assetId));
+  const play = (): void =>
+    editor.playJig.set(editor.asset.kind === "jig" ? { Jig: { ...getPlayerOptions(editor.jig), draft_or_live: "Live" } } : defaultPlayerOptionsFromId(editor.assetId));
   const createAction = (): JSX.Element => (
     <PostPublishAction kind="new" assetDisplayName={name} host={{ "data-slot": "actions", ref: onCapture("click", () => CREATE[kind](dialogLimit)) }} />
   );
