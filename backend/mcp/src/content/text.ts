@@ -45,6 +45,9 @@ export const plainText = ({ value }: Pick<Text, "value">): string => linesOf(par
 /** About how wide a letter is, as a part of the size of the font. Wide enough for the bold fonts of the themes. */
 const LETTER_WIDTH = 0.56;
 
+/** Vowels and other marks take no room of their own. */
+export const letterCount = (text: string): number => [...text.replace(/\p{M}/gu, "")].length;
+
 /** A text on the stage never breaks its lines by itself, so long ones are broken here. */
 export function breakLines(text: string, maxWidth: number, fontSize: number): string[] {
   const most = Math.max(1, Math.floor(maxWidth / (fontSize * LETTER_WIDTH)));
@@ -53,7 +56,7 @@ export function breakLines(text: string, maxWidth: number, fontSize: number): st
     for (const word of line.split(" ")) {
       const last = lines.at(-1) ?? "";
       const longer = last === "" ? word : `${last} ${word}`;
-      if (last === "" || [...longer].length <= most) lines[lines.length - 1] = longer;
+      if (last === "" || letterCount(longer) <= most) lines[lines.length - 1] = longer;
       else lines.push(word);
     }
     return lines;

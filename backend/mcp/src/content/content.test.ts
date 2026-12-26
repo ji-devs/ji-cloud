@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData } from "../../../../frontend/src/contract/index";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, type ActivityTypeName } from "./index";
-import { breakLines } from "./text";
+import { breakLines, letterCount } from "./text";
 
 const PICTURE = "Global/f2e63cf2-ee11-11eb-9b68-4bf1f063ab1c.png";
 const OTHER = "User/0b0de1f0-0000-4000-8000-000000000001.png";
@@ -152,4 +152,11 @@ test("what can't work is refused with what to do instead", async () => {
   await assert.rejects(make("word-puzzle", { words: ["ark", "x", "dove", "boat"].map((word) => ({ word })) }), /"x": Too short/);
   await assert.rejects(make("poster", { elements: [{ image: "ark.png" }] }), /is not a picture/);
   await assert.rejects(ACTIVITY_TYPES.poster.update(await make("poster"), { elements: [{ from: 7 }] }), /`from`: 7/);
+});
+
+test("vowels don't count as letters", () => {
+  const word = "תֵּבַת";
+  assert.equal(letterCount(word), 3);
+  assert.deepEqual(breakLines(`${word} ${word}`, 7 * 0.56 * 100 + 1, 100), [`${word} ${word}`]);
+  assert.equal(breakLines(`${word} ${word}`, 6 * 0.56 * 100, 100).length, 2);
 });

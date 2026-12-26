@@ -12,10 +12,11 @@ import { ToolError } from "../errors";
 import { imageRef, imageSize, parseImageRef } from "../images";
 import { readLayer, writeLayer } from "./elements";
 import { COMMON_FIELDS, defineKind, modeNames, namesOf, readAssist, seconds, writeAssist } from "./kind";
+import { letterCount } from "./text";
 
 const MAX_CARD_CHARS = 80;
 
-const cardSchema = z.union([z.string().min(1).max(MAX_CARD_CHARS), z.strictObject({ image: z.string() })], "a text of at most 80 letters, or { image }");
+const cardSchema = z.union([z.string().min(1).refine((text) => letterCount(text) <= MAX_CARD_CHARS), z.strictObject({ image: z.string() })], "a text of at most 80 letters, or { image }");
 type CardInput = z.infer<typeof cardSchema>;
 /** The same card twice has one side. */
 const pairSchema = z.union([z.tuple([cardSchema, cardSchema]), z.tuple([cardSchema])], "[first card, second card], or [card] for two that are the same");

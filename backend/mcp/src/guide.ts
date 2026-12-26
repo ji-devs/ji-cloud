@@ -4,7 +4,8 @@ import { SITE_LOGIN } from "./config";
 import { ACTIVITY_TYPE_NAMES, type ActivityTypeName } from "./content/index";
 import { labelsOf, TRACING_SETS } from "./content/tracing";
 import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
-import { THEME_ID_STR, THEME_IDS, themeColors, themeLabel, themePremium } from "../../../frontend/src/lib/themes";
+import { THEME_ID_STR, THEME_IDS, themeColors, themeConfig, themeLabel, themePremium } from "../../../frontend/src/lib/themes";
+import type { ThemeId } from "../../../frontend/src/contract/index";
 import { rgba8ToHex } from "../../../frontend/src/lib/colors";
 import { CARDS_MODES } from "../../../frontend/src/lib/module-body/cards";
 import { DRAG_DROP_MODES } from "../../../frontend/src/lib/module-body/drag-drop";
@@ -76,16 +77,17 @@ const DESIGN = `# Texts and pictures on the stage
 cover, poster, video, embed, listen-and-learn, answer-this, tracing and word-puzzle have these fields; drag-and-drop has all but \`elements\`:
 
 - \`theme\`: the name of a theme. The JIG's theme if you leave it out.
-- \`background\`: a colour such as "#FDF6E3", the \`image\` of a picture that fills the stage, or null for the theme's own background, which is a good default.
+- \`background\`: a colour such as "#FDF6E3", the \`image\` of a picture that fills the stage, or null for the theme's own background, which is a good default. Many themes have drawings of their own, mostly at the bottom and the sides: look at the picture that view_activity gives, and give texts room or a \`highlight\` where they're hard to read.
 - \`overlay\`: a second picture or colour over the background. Rarely needed.
-- \`instructions\`: a text that's shown when the activity starts. \`feedback\`: one when it's done.
+- \`instructions\`: a text that's shown when the activity starts, in a box at the top right corner that the student closes. \`feedback\`: one when it's done. One or two short sentences.
 - \`elements\`: texts and pictures, from back to front.
 
-The stage is 1920 wide and 1080 high. \`x\` and \`y\` are the MIDDLE of an element: 960, 540 is the middle of the stage. Keep about 100 free at every edge, and 150 at the bottom.
+The stage is 1920 wide and 1080 high. \`x\` and \`y\` are the MIDDLE of an element: 960, 540 is the middle of the stage. \`x\` counts from the left in every language, so in a Hebrew JIG put what comes first on the right. Keep about 100 free at every edge, and 150 at the bottom.
 
 A text: { "text": "Noah's Ark", "x": 960, "y": 180, "style": "title" }
-- \`style\`: title, heading, text or small. The theme gives each its font and size. \`fontSize\` changes the size; \`color\`, \`highlight\` ("#RRGGBB"), \`bold\`, \`italic\`, \`underline\`, \`rotate\` (degrees), \`align\` (left, center, right).
+- \`style\`: title, heading, text or small. The theme gives each its font, its color and its size: about 120, 70, 45 and 35. \`fontSize\` changes the size; \`color\`, \`highlight\` ("#RRGGBB"), \`bold\`, \`italic\`, \`underline\`, \`rotate\` (degrees), \`align\` (left, center, right).
 - Long lines are broken to fit \`maxWidth\` (1760 if you leave it out), or put \\n where you want a new line. The height is about 1.3 times the font size for each line: leave room for it.
+- Emoji work, in texts and on cards. A large one can stand in for a picture that you can't find.
 
 A picture: { "image": "Global/….png", "x": 500, "y": 600, "width": 600 }
 - \`image\` is that of a result of search_images or generate_image. The picture keeps its shape: give \`width\` or \`height\`, or both for a box to fit in.
@@ -93,18 +95,26 @@ A picture: { "image": "Global/….png", "x": 500, "y": 600, "width": 600 }
 
 To change an element that's there: { "from": 2, "x": 700 }. To take it out, leave it out of the list.
 
-Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits.`;
+Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits.
+
+Nothing tells you when elements overlap or run off the stage: \`isComplete\` only means that no needed part is missing. So look.`;
+
+function colorsOf(id: ThemeId): string {
+  const colors = themeColors(id).map((color) => rgba8ToHex(color).slice(0, 7));
+  const text = colors[themeConfig(id).textEditor.p1.fontColor];
+  return [...new Set([text, ...colors])].filter((color) => color !== undefined).join(" ");
+}
 
 const themes = (): string =>
   `# Themes
 
-A theme gives the background, the fonts and the colours. Those with * are for people on a paid plan: use another, unless the person asks for one.
+A theme gives the background, the fonts and the colours. Those with * are for people on a paid plan: use another, unless the person asks for one. In brackets: the color of its texts, and then its other colors.
 
-${THEME_IDS.map((id) => `- ${THEME_ID_STR[id]}: ${themeLabel(id)}${themePremium(id) ? " *" : ""} (${themeColors(id).slice(0, 3).map((color) => rgba8ToHex(color).slice(0, 7)).join(" ")})`).join("\n")}`;
+${THEME_IDS.map((id) => `- ${THEME_ID_STR[id]}: ${themeLabel(id)}${themePremium(id) ? " *" : ""} (${colorsOf(id)})`).join("\n")}`;
 
 async function ages(): Promise<string> {
   const { age_ranges, affiliations } = await getMetadata();
-  const names = (items: readonly { readonly display_name: string }[]): string => items.map(({ display_name }) => `"${display_name}"`).join(", ");
+  const names = (items: readonly { readonly display_name: string }[]): string => items.map(({ display_name }) => `"${display_name}"`).join(", ") || "there are none here, so leave it out";
   return `# Ages and affiliations
 
 They help teachers find the JIG once it's published. Use the names exactly.
@@ -114,8 +124,8 @@ Ages (\`ages\`): ${names(age_ranges)}
 Affiliations (\`affiliations\`): ${names(affiliations)}`;
 }
 
-const STR_AREA = `An area: { "x": 400, "y": 500, "width": 300, "height": 200, "shape": "rectangle" }, or "ellipse". \`x\` and \`y\` are its middle. Areas can't be seen by themselves: put them over a picture or a text in \`elements\` or the background.`;
-const STR_CARDS = (kind: string): string => `\`pairs\`: 2 to 14 pairs of cards, such as [["dog", "כלב"], ["cat", "חתול"]] or [["dog", { "image": "Global/….png" }]]. A card is a text of at most 80 letters (shorter is better) or a picture.
+const area = (over: string): string => `An area: { "x": 400, "y": 500, "width": 300, "height": 200, "shape": "rectangle" }, or "ellipse". \`x\` and \`y\` are its middle. Areas can't be seen by themselves: put them over ${over}.`;
+const STR_CARDS = (kind: string): string => `\`pairs\`: 2 to 14 pairs of cards, such as [["dog", "כלב"], ["cat", "חתול"]] or [["dog", { "image": "Global/….png" }]]. A card is a text of at most 80 letters (shorter is better; \\n starts a new line) or a picture.
 
 \`mode\` says what kind of pairs they are, and is guessed if you leave it out: ${kind}.
 
@@ -148,7 +158,7 @@ const TYPES: Readonly<Record<ActivityTypeName, () => string>> = {
 - \`hint\`: "highlight" shows the places at the start, "none" doesn't. \`continueAfter\`: "any" or "all-places".
 - \`mode\`: ${modes(TAPPING_BOARD_MODES)}. Only a label for the editor.
 
-${STR_AREA}
+${area("a picture or a text in \`elements\`, or over the background")}
 
 { "elements": [{ "image": "Global/….png", "x": 960, "y": 540, "height": 900 }], "places": [{ "x": 700, "y": 400, "width": 250, "height": 250, "shape": "ellipse", "text": "The shofar is blown on Rosh Hashanah." }], "hint": "highlight" }`,
   "answer-this": () => `Questions about one picture: the student taps the right area. It fits multiple choice too, with the answers as texts in \`elements\` and an area over each. Fields: those of get_guide("design"), and:
@@ -156,14 +166,14 @@ ${STR_AREA}
 - \`order\`: "in-order" or "random". \`attempts\`: how many tries for a question, or null. \`secondsPerQuestion\`: or null.
 - \`mode\`: ${modes(FIND_ANSWER_MODES)}. Only a label for the editor.
 
-${STR_AREA}`,
+${area("a picture or a text in \`elements\`, or over the background")}`,
   "drag-and-drop": () => `Things to drag to their places. Give \`items\` and \`areas\` together:
 - \`areas\`: where things go. The first is number 0.
 - \`items\`: texts and pictures, as in get_guide("design"). \`x\`, \`y\` is where each waits at the start. \`areas\`: the numbers of the areas where it belongs, such as [0]; more than one if it fits in several. An item without \`areas\` stays where it is: use it for the headings and frames of the areas.
 - \`hint\`: "highlight" or "none". \`timeLimit\`: seconds, or null. \`background\`, \`theme\`, \`instructions\`, \`feedback\`.
 - \`mode\`: ${modes(DRAG_DROP_MODES)}. Only a label for the editor.
 
-${STR_AREA} Make each area large enough for all that belongs in it: things that share one are spread over it.
+${area("a picture or a heading, which are \`items\` without \`areas\` here, or over the background")} Make each area large enough for all that belongs in it: things that share one are spread over it.
 
 { "areas": [{ "x": 480, "y": 400, "width": 700, "height": 450 }, { "x": 1440, "y": 400, "width": 700, "height": 450 }],
   "items": [{ "text": "Meat", "style": "heading", "x": 480, "y": 130 }, { "text": "Milk", "style": "heading", "x": 1440, "y": 130 },
