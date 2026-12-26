@@ -44,6 +44,8 @@ function isAbortError(error: unknown): boolean {
 export class AudioMixerTop {
   /** Undefined until the first sound or silent init. */
   private audioContext: AudioContext | undefined;
+  /** Whether everyone was told that there is a context: a sound can make one without telling. */
+  private isAnnounced = false;
   private readonly active = new Map<AudioHandleId, HTMLAudioElement>();
   private inactive: HTMLAudioElement[] = [];
   private readonly endedCallbacks: EndedCallback[] = [];
@@ -52,7 +54,7 @@ export class AudioMixerTop {
 
   runAudioMessage(message: AudioMessageToTop): void {
     if (message === "InitSilently") {
-      if (this.audioContext !== undefined) return;
+      if (this.isAnnounced) return;
       this.initIfNotReady();
       this.tellContextAvailable();
     } else if (message === "BroadcastContextAvailable") {
@@ -81,6 +83,7 @@ export class AudioMixerTop {
 
   private tellContextAvailable(): void {
     const available = this.audioContext !== undefined;
+    this.isAnnounced = available;
     this.host.setContextAvailable(available);
     this.host.messageAllIframes({ ContextAvailable: available });
   }
