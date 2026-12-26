@@ -100,8 +100,10 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
       const higher = best.onScreen[1] - onScreen[1];
       if (higher > SAME_HEIGHT || (higher > -SAME_HEIGHT && onScreen[0] > best.onScreen[0])) best = { dot, onScreen };
     }
-    const x = best.dot[0] - (props.isAtRightEdge === true ? BUTTON_RADIUS + DOT_OFFSET + DOT_RADIUS : 0);
-    const y = best.dot[1];
+    // To the left as one sees it, however the box is turned.
+    const inwards = props.isAtRightEdge === true ? BUTTON_RADIUS + DOT_OFFSET + DOT_RADIUS : 0;
+    const x = best.dot[0] - cos * inwards;
+    const y = best.dot[1] + sin * inwards;
     return { left: `${x - sin * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px`, top: `${y - cos * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px` };
   };
   const point = (event: MouseEvent): TransformBoxPoint => ({ x: event.clientX, y: event.clientY });
