@@ -21,8 +21,6 @@ pub enum Flag {
     RawBody(&'static str),
     /// The handler reads `Req` from the query string even though the method is not GET.
     ReqInQuery(&'static str),
-    /// No backend handler registers this method and path; a call gets the default 404.
-    NoBackendRoute(&'static str),
     /// Some success branches answer with this status and an empty body although `Res` is not `()`.
     EmptySuccessBody(u16, &'static str),
     /// The success body is `text/csv` (tab-delimited, written by csv::Writer with b'\t'), not JSON.
@@ -427,18 +425,8 @@ pub fn all() -> Vec<Entry> {
         ep!(jig::Browse, []),
         ep!(jig::Clone, [0]),
         ep!(jig::Count, []),
-        ep!(
-            jig::Cover,
-            [0],
-            Flag::NoBackendRoute("shared/rust/src/api/endpoints/jig.rs:249")
-        ),
         ep!(jig::Create, []),
         ep!(jig::Delete, [0]),
-        ep!(
-            jig::DeleteAll,
-            [],
-            Flag::NoBackendRoute("shared/rust/src/api/endpoints/jig.rs:236")
-        ),
         ep!(jig::Featured, []),
         ep!(jig::FeaturedUpdate, []),
         ep!(jig::GetDraft, [0]),
@@ -533,18 +521,8 @@ pub fn all() -> Vec<Entry> {
         ep!(resource::Browse, []),
         ep!(resource::Clone, [0]),
         ep!(resource::Count, []),
-        ep!(
-            resource::Cover,
-            [0],
-            Flag::NoBackendRoute("shared/rust/src/api/endpoints/resource.rs:193")
-        ),
         ep!(resource::Create, []),
         ep!(resource::Delete, [0]),
-        ep!(
-            resource::DeleteAll,
-            [],
-            Flag::NoBackendRoute("shared/rust/src/api/endpoints/resource.rs:180")
-        ),
         ep!(resource::GetDraft, [0]),
         ep!(resource::GetLive, [0]),
         ep!(resource::Like, [0]),

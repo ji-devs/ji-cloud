@@ -19,7 +19,7 @@ pub const REMOTE_DB_USER: &str = "postgres";
 /// Name of the DB
 pub const REMOTE_DB_NAME: &str = "jicloud";
 /// SQL proxy port.
-/// Must match the port number in build-utils/package.json where cloud-sql-proxy is launched
+/// Must match the port of the proxies in taskfiles/db.yml
 pub const SQL_PROXY_PORT: u16 = 6432;
 
 //////////////

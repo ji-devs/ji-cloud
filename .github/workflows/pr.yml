@@ -45,8 +45,8 @@ jobs:
             fi
           }
           {
-            # `task tasks:check` compares the task setup with the ports in ji_core and build-utils.
-            filter frontend 'shared/|frontend/|backend/ji_core/src/config\.rs|build-utils/(package\.json|task-checks/)|\.env\.sample|taskfiles/|Taskfile\.yml|\.github/workflows/(pr|frontend|frontend-pr)\.yml'
+            # `task tasks:check` compares the task setup with the ports in ji_core.
+            filter frontend 'shared/|frontend/|backend/ji_core/src/config\.rs|build-utils/task-checks/|\.env\.sample|taskfiles/|Taskfile\.yml|\.github/workflows/(pr|frontend|frontend-pr)\.yml'
             # The generator compares its endpoint registry with the routes in backend/api/src/http.
             filter contract 'shared/|backend/api/src/http(\.rs|/endpoints/)|frontend/src/contract/|frontend/package(-lock)?\.json|taskfiles/(contract|config|frontend)\.yml|Taskfile\.yml|rust-toolchain\.toml|\.github/workflows/(pr|contract-pr)\.yml'
             filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'

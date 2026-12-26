@@ -335,30 +335,21 @@ fn registry_matches_backend_routes() {
             Route::Literal { path, .. } => literal.push(path),
         }
     }
-    let routed: BTreeSet<String> = entries
-        .iter()
-        .filter(|e| {
-            !e.flags
-                .iter()
-                .any(|f| matches!(f, endpoints::Flag::NoBackendRoute(_)))
-        })
-        .map(|e| e.key.clone())
-        .collect();
+    let routed: BTreeSet<String> = entries.iter().map(|e| e.key.clone()).collect();
     let backend: BTreeSet<String> = registered.keys().cloned().collect();
     let only_backend: Vec<_> = backend.difference(&routed).collect();
     let only_registry: Vec<_> = routed.difference(&backend).collect();
     assert!(
         only_backend.is_empty() && only_registry.is_empty(),
-        "routed by the backend but not in the registry (or flagged noBackendRoute): {only_backend:?}; in the registry without a backend route and not flagged noBackendRoute: {only_registry:?}"
+        "routed by the backend but not in the registry: {only_backend:?}; in the registry without a backend route: {only_registry:?}"
     );
     let twice: BTreeMap<&str, &Vec<String>> = registered
         .iter()
         .filter(|(_, v)| v.len() > 1)
         .map(|(k, v)| (k.as_str(), v))
         .collect();
-    assert_eq!(
-        twice.keys().copied().collect::<Vec<_>>(),
-        ["resource.Unlike"],
+    assert!(
+        twice.is_empty(),
         "endpoints registered more than once: {twice:?}"
     );
     literal.sort();

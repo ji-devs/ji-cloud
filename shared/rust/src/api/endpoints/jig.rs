@@ -4,15 +4,15 @@ use crate::{
         jig::{
             GetJigPlaylistsPath, GetJigPlaylistsResponse, JigAdminDataUpdatePath,
             JigAdminTransferRequest, JigBrowsePath, JigBrowseQuery, JigBrowseResponse,
-            JigClonePath, JigCountPath, JigCountResponse, JigCoverPath, JigCreatePath,
-            JigCreateRequest, JigDeleteAllPath, JigDeletePath, JigFeaturedPath,
-            JigFeaturedResponse, JigFeaturedUpdateRequest, JigGetDraftPath, JigGetLivePath, JigId,
-            JigLikePath, JigLikedPath, JigLikedResponse, JigPlayPath, JigPublishPath, JigResponse,
-            JigSearchPath, JigSearchQuery, JigSearchResponse, JigShareUrlPath, JigShareUrlRequest,
-            JigShareUrlResponse, JigTransferAdminPath, JigTrendingPath, JigTrendingResponse,
-            JigUnlikePath, JigUpdateAdminDataRequest, JigUpdateDraftDataPath,
-            JigUpdateDraftDataRequest, JigUserPlayPath, ListLikedPath, ListLikedRequest,
-            ListLikedResponse, ListPlayedPath, ListPlayedRequest, ListPlayedResponse,
+            JigClonePath, JigCountPath, JigCountResponse, JigCreatePath, JigCreateRequest,
+            JigDeletePath, JigFeaturedPath, JigFeaturedResponse, JigFeaturedUpdateRequest,
+            JigGetDraftPath, JigGetLivePath, JigId, JigLikePath, JigLikedPath, JigLikedResponse,
+            JigPlayPath, JigPublishPath, JigResponse, JigSearchPath, JigSearchQuery,
+            JigSearchResponse, JigShareUrlPath, JigShareUrlRequest, JigShareUrlResponse,
+            JigTransferAdminPath, JigTrendingPath, JigTrendingResponse, JigUnlikePath,
+            JigUpdateAdminDataRequest, JigUpdateDraftDataPath, JigUpdateDraftDataRequest,
+            JigUserPlayPath, ListLikedPath, ListLikedRequest, ListLikedResponse, ListPlayedPath,
+            ListPlayedRequest, ListPlayedResponse,
         },
         CreateResponse,
     },
@@ -226,32 +226,6 @@ impl ApiEndpoint for Delete {
     type Path = JigDeletePath;
     type Err = EmptyError;
     const METHOD: Method = Method::Delete;
-}
-
-/// Delete all jigs associated with current user.
-///
-/// # Authorization
-/// * One of `Admin`, `AdminAsset`, or `ManageSelfAsset` for owned JIGs
-pub struct DeleteAll;
-impl ApiEndpoint for DeleteAll {
-    type Req = ();
-    type Res = ();
-    type Path = JigDeleteAllPath;
-    type Err = EmptyError;
-    const METHOD: Method = Method::Delete;
-}
-
-/// Indicates that a jig has a cover
-///
-/// # Authorization
-/// * One of `Admin`, `AdminAsset`, or `ManageSelfAsset` for owned JIGs
-pub struct Cover;
-impl ApiEndpoint for Cover {
-    type Req = ();
-    type Res = ();
-    type Path = JigCoverPath;
-    type Err = EmptyError;
-    const METHOD: Method = Method::Patch;
 }
 
 /// Count of all public JIGs, playlists and resources. See [`PrivacyLevel`](crate::domain::jig::PrivacyLevel).

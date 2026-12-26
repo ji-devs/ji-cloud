@@ -30,12 +30,27 @@ function get<T extends Element>(selector: string, type: new () => T): T {
   return element;
 }
 
-it("focuses the field on a click in the frame and does not name the field by its label", () => {
+it("names the field by its label, unless it has a name of its own", () => {
+  const [label, setLabel] = createSignal("Name");
+  mount(() => (
+    <>
+      <InputWrapper label={label()} tag="new"><span><textarea /></span></InputWrapper>
+      <InputWrapper label="Search"><input aria-label="Search for JIGs" /></InputWrapper>
+    </>
+  ));
+  const field = get("textarea", HTMLTextAreaElement);
+  expect(document.getElementById(field.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Name");
+  expect(get("input", HTMLInputElement).hasAttribute("aria-labelledby")).toBe(false);
+  setLabel("");
+  flush();
+  expect(field.hasAttribute("aria-labelledby")).toBe(false);
+});
+
+it("focuses the field on a click in the frame", () => {
   mount(() => <InputWrapper label="Name"><input id="field" /></InputWrapper>);
   get("label", HTMLLabelElement).click();
   const field = get("#field", HTMLInputElement);
   expect(document.activeElement).toBe(field);
-  expect(field.labels).toHaveLength(0);
 });
 
 it("keeps the typed password when the value changes, and reports input and change", () => {

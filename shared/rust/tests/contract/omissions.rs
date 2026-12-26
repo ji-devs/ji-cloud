@@ -586,7 +586,7 @@ fn base_pairs() -> Vec<Pair> {
         pair::<shared::domain::user::public_user::SearchPublicUserQuery>(
             "public-user-search-public-user-query",
             json!({}),
-            json!({"q": "text", "page": 2, "userId": "me", "username": "text", "name": "text", "languagesSpoken": ["text"], "organization": "text", "persona": ["text"], "bio": "text", "pageLimit": 2}),
+            json!({"q": "text", "page": 2, "userId": "me", "username": "text", "name": "text", "languagesSpoken": "text", "organization": "text", "persona": "text", "bio": "text", "pageLimit": 2}),
         ),
         pair::<shared::domain::user::public_user::BrowsePublicUserJigsQuery>(
             "public-user-browse-public-user-jigs-query",

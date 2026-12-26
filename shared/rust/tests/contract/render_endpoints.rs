@@ -12,7 +12,6 @@ fn q(s: &str) -> String {
 struct FlagView {
     raw_body: Option<&'static str>,
     req_in_query: Option<&'static str>,
-    no_backend_route: Option<&'static str>,
     empty_success_body: Option<(u16, &'static str)>,
     text_csv: Option<&'static str>,
     success_body_differs: Option<(u16, &'static str, &'static str)>,
@@ -22,7 +21,6 @@ fn flags(e: &Entry) -> FlagView {
     let mut v = FlagView {
         raw_body: None,
         req_in_query: None,
-        no_backend_route: None,
         empty_success_body: None,
         text_csv: None,
         success_body_differs: None,
@@ -31,7 +29,6 @@ fn flags(e: &Entry) -> FlagView {
         match *f {
             Flag::RawBody(s) => v.raw_body = Some(s),
             Flag::ReqInQuery(s) => v.req_in_query = Some(s),
-            Flag::NoBackendRoute(s) => v.no_backend_route = Some(s),
             Flag::EmptySuccessBody(code, s) => v.empty_success_body = Some((code, s)),
             Flag::TextCsv(s) => v.text_csv = Some(s),
             Flag::SuccessBodyDiffers(code, body, s) => {
@@ -67,10 +64,9 @@ fn flags_literal(e: &Entry) -> String {
         |s| format!("{{ delimiter: \"\\t\", source: {} }}", q(s)),
     );
     format!(
-        "{{ rawBody: {}, reqInQuery: {}, noBackendRoute: {}, emptySuccessBody: {}, successBodyDiffers: {}, textCsv: {} }}",
+        "{{ rawBody: {}, reqInQuery: {}, emptySuccessBody: {}, successBodyDiffers: {}, textCsv: {} }}",
         source(f.raw_body),
         source(f.req_in_query),
-        source(f.no_backend_route),
         empty,
         differs,
         csv,
@@ -138,7 +134,6 @@ export type EndpointShape = {
   flags: {
     rawBody: FlagSource | null;
     reqInQuery: FlagSource | null;
-    noBackendRoute: FlagSource | null;
     emptySuccessBody: (FlagSource & { status: number }) | null;
     successBodyDiffers: (FlagSource & { status: number; bodyType: string }) | null;
     textCsv: (FlagSource & { delimiter: \"\\t\" }) | null;

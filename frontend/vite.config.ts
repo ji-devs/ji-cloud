@@ -26,7 +26,7 @@ const repoRoot = path.resolve(frontendDir, "..");
 export const TARGETS = ["local", "sandbox", "release"] as const;
 export type Target = (typeof TARGETS)[number];
 
-// The variables of the root .env that a bundle of any target may hold. Empty counts as unset, as in shared/rust/src/config.rs env_var.
+// The variables of the root .env that a bundle may hold, LOCAL_* only one of the local target. Empty counts as unset, as in shared/rust/src/config.rs env_var.
 export const INJECTED_ENV_KEYS = [
   "LOCAL_API_URL",
   "LOCAL_UPLOADS_URL",
@@ -60,13 +60,15 @@ function isTarget(value: string | undefined): value is Target {
   return value !== undefined && (TARGETS as readonly string[]).includes(value);
 }
 
-function injectedEnv(): Record<string, string> {
+function injectedEnv(target: Target): Record<string, string> {
   // The process environment wins (Task loads the root .env into it), then the root .env itself: only that file, never
   // the .env.local or .env.<mode> files Vite's own loader would add.
   const file = path.join(repoRoot, ".env");
   const fromFile = fs.existsSync(file) ? parseEnv(fs.readFileSync(file, "utf8")) : {};
   const out: Record<string, string> = {};
   for (const key of INJECTED_ENV_KEYS) {
+    // The settings of somebody's own machine have no place in a bundle for the site.
+    if (key.startsWith("LOCAL_") && target !== "local") continue;
     const value = process.env[key] ?? fromFile[key];
     if (value !== undefined && value !== "") out[key] = value;
   }
@@ -137,7 +139,7 @@ export default defineConfig(({ mode }) => {
       __JI_TARGET__: JSON.stringify(target),
       // Unit tests run in the local target's default; a test of the other mode mocks lib/env PANIC_MODE.
       __JI_PANIC__: JSON.stringify(panicModeFor(target, isTest ? undefined : process.env["JI_PANIC"])),
-      __JI_INJECTED_ENV__: JSON.stringify(isTest ? {} : injectedEnv()),
+      __JI_INJECTED_ENV__: JSON.stringify(isTest ? {} : injectedEnv(target)),
     },
     plugins: [solid(), productCodeOnly(), cssLinkedByEntry()],
     build: {

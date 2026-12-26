@@ -18,11 +18,11 @@ jobs:
     steps:
       - name: Get branch from ref
         id: branch
-        run: echo "value=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+        run: echo "value=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
       - name: Ensure valid branch
         if: false == contains(fromJson('["master", "sandbox"]'), steps.branch.outputs.value)
         run: |
-          echo "::error ${{ steps.branch.outputs.value }} cannot be deployed"
+          echo "::error::${{ steps.branch.outputs.value }} cannot be deployed"
           exit 1
 
   bundle:
@@ -36,31 +36,22 @@ jobs:
           BRANCH: ${{ needs.prepare.outputs.branch }}
         run: |
           if [[ ${BRANCH} == 'master' ]]; then
-            echo "ENVIRONMENT=release" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}" >> $GITHUB_ENV
+            echo "ENVIRONMENT=release"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}"
           elif [[ ${BRANCH} == 'sandbox' ]]; then
-            echo "ENVIRONMENT=sandbox" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}" >> $GITHUB_ENV
-          fi
+            echo "ENVIRONMENT=sandbox"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}"
+          fi >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
 
-      - name: Extract label
-        shell: bash
-        run: echo "value=\"[${{needs.prepare.outputs.branch}} - backend/screenshot]\"" >> $GITHUB_OUTPUT
-        id: extract_label
-
       - id: 'auth'
-        uses: 'google-github-actions/auth@v1'
+        uses: 'google-github-actions/auth@v2'
         with:
           credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
 
       - name: install google cloud sdk
-        uses: google-github-actions/setup-gcloud@v1
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: nightly
+        uses: google-github-actions/setup-gcloud@v2
 
       - uses: arduino/setup-task@v2
         with:

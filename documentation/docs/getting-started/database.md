@@ -41,8 +41,7 @@ Migrations are in `backend/api/migrations`. The instance names are in `backend/j
 2. Start the proxy. It listens on port 6432:
 
     ```sh
-    cd build-utils
-    npm run cloud-sql-proxy-sandbox   # or cloud-sql-proxy-release
+    task db:proxy-sandbox   # or db:proxy-release, which asks first
     ```
 
 3. Run the server with the `sqlproxy` argument:

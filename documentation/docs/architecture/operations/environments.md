@@ -41,6 +41,6 @@ Related: [Build and deploy](build-and-deploy.md) · [Auth](../how-it-runs/auth.m
 - [`frontend/src/lib/env.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/lib/env.ts) (the hosts of each target)
 - [`frontend/dev/server/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/dev/server/) (the dev server)
 - [`backend/api/README.md`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/README.md)
-- [`build-utils/package.json`](https://github.com/ji-devs/ji-cloud/blob/sandbox/build-utils/package.json) (Cloud SQL proxy commands)
+- [`taskfiles/db.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/db.yml) (Cloud SQL proxy commands)
 
 *Checked against the code on 2026-12-25.*

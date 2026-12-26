@@ -47,3 +47,4 @@ jobs:
 
       - run: task frontend:install
       - run: task contract:check
+      - run: cargo test --manifest-path shared/rust/Cargo.toml --lib

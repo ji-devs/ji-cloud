@@ -120,9 +120,7 @@ tasks:
     cmds:
       - task: tasks:check
       - task: frontend:check
-      # The ignored findings predate the move to Task (old action versions and
-      # shellcheck notes on the deploy label scripts); anything else fails.
-      - actionlint -ignore 'action is too old to run on GitHub Actions' -ignore 'SC2086:info' -ignore 'SC2129:style'
+      - actionlint
       # Last: it compiles the shared crate.
       - task: contract:check
 
