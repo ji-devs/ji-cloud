@@ -150,8 +150,6 @@ bash backend/mcp/setup.sh sandbox
 
 The first time, it makes `mcp-server`, a Google account without any rights that the server runs as, and lets GitHub use it. The second time, it opens the server to the internet and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Until they are there, the `run.app` address works. That address is fixed: it belongs to the project and the service's name. Both are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
 
-Sandbox was deployed without this script. There, the server shares the account of the [test browser](html-packages.md) of Custom Activities, which has no rights either. After the script has run, change `MCP_ACCOUNT_SANDBOX` in `taskfiles/config.yml` to `mcp-server`.
-
 ## Where this lives in the code
 
 - [`backend/mcp/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/mcp): `src/server.ts` (the tools), `src/guide.ts` (the instructions), `src/content/` (the activity types), `src/auth.ts` and `src/main.ts`
