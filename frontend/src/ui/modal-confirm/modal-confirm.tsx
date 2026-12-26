@@ -9,8 +9,10 @@ import { ButtonRect } from "../button-rect/button-rect";
 import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
+import { holdFocus, pressWithKey } from "../keyboard";
 import styles from "./modal-confirm.module.css";
 
+const STR_CLOSE = "Close";
 const STR_DEFAULT_CANCEL_TEXT = "Cancel";
 const STR_DEFAULT_CONFIRM_TEXT = "Confirm";
 
@@ -46,11 +48,13 @@ export function ModalConfirm(props: ModalConfirmProps): JSX.Element {
   const dangerous = () => props.dangerous === true;
   const host = hostAttrs("ModalConfirm", styles["host"], () => props.host);
   onEscape(() => true, () => cancel());
+  let section: HTMLDivElement | undefined;
+  holdFocus(() => section);
   return (
     <span {...host}>
       <div class={styles["overlay"]} onClick={cancel} />
-      <div class={styles["section"]}>
-        <ButtonIcon size="x-small" icon="x" host={{ class: styles["close"], onClick: cancel }} />
+      <div class={styles["section"]} role="alertdialog" aria-modal="true" aria-label={props.title} tabindex={-1} ref={section}>
+        <ButtonIcon size="x-small" icon="x" host={{ class: styles["close"], role: "button", "aria-label": STR_CLOSE, tabindex: 0, onClick: cancel, onKeyDown: pressWithKey }} />
         <div class={styles["contents"]}>
           <div class={[styles["title"], dangerous() && styles["warning"]]}>{props.title}</div>
           <div class={styles["divider"]} />

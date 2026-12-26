@@ -23,7 +23,8 @@ import { isSelected, movableIndex, spotKind, unitName, windowState, type SpotSta
 import { UnitTile } from "./unit-tile";
 
 const STR_DELETE_TITLE = "Warning";
-const STR_DELETE_CONTENT = "Are you sure you want to delete this activity?";
+const STR_DELETE_ACTIVITY = "Are you sure you want to delete this activity?";
+const STR_DELETE_ITEM = "Are you sure you want to remove this item?";
 const STR_DELETE_CONFIRM = "Yes, delete";
 const STR_DELETE_CANCEL = "Don't delete";
 const STR_NEEDS_ATTENTION_1 = "This part of your ";
@@ -90,7 +91,7 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
           <ModalConfirm
             dangerous
             title={STR_DELETE_TITLE}
-            content={STR_DELETE_CONTENT}
+            content={asset.kind === "playlist" || asset.kind === "course" ? STR_DELETE_ITEM : STR_DELETE_ACTIVITY}
             cancelText={STR_DELETE_CANCEL}
             confirmText={STR_DELETE_CONFIRM}
             confirmIcon="core/menus/delete-white.svg"

@@ -16,7 +16,7 @@ Creating, showing and sharing playlists, courses and resources. Known bugs of th
 - [x] **[#3891](https://github.com/ji-devs/ji-cloud/issues/3891)** Playlist change - Please check texts on sandbox. **Value: 2**
 - [x] **[#3892](https://github.com/ji-devs/ji-cloud/issues/3892)** Playlist editor: menu buttons show through the "delete" question. **Value: 2**
 - [x] **[#3983](https://github.com/ji-devs/ji-cloud/issues/3983)** Course: The duration does not appear on the cards. **Value: 2**<br>Related: [PB-Q-asset-edit-06](jig-editor.md) in JIG editor
-- [x] **[#3998](https://github.com/ji-devs/ji-cloud/issues/3998)** Pro-dev courses - when editing, make the UPDATE UNIT button active if all fields filled. **Value: 2**<br>Related: [PB-Q-asset-edit-31](jig-editor.md) in JIG editor
+- [x] **[#3998](https://github.com/ji-devs/ji-cloud/issues/3998)** Pro-dev courses - when editing, make the UPDATE UNIT button active if all fields filled. **Value: 2**<br>Related: [PB-Q-asset-edit-31](jig-editor.md) in JIG editor **Note:** It already worked when it was checked; nothing was changed.
 
 ## Feature requests
 
