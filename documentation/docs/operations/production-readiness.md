@@ -47,11 +47,13 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 
 - [ ] **The `media-clean` job runs in production** (to confirm). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
+- [ ] **Make the MCP server's account**: steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
+
 Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 17 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 18 are new. None of them deletes data.
 
 - [ ] **Postgres 13 or newer** (to confirm). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
@@ -97,7 +99,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     gcloud sql backups create --instance ji-cloud-003 --project ji-cloud
     ```
 
-- [ ] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, Screenshot and FastlyPurge should all run and succeed.
+- [ ] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, MCP, Screenshot and FastlyPurge should all run and succeed. The check at the end of MCP may need a second try: see step 3 [below](#mcp-server).
 - [ ] **Look at the API's log** in Cloud Run for `Migrations complete`, and for errors after it.
 
 !!! warning "There is no quick way back"
@@ -106,6 +108,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 ## After the merge
 
 - [ ] **Try the live site**: sign in, play a JIG, make and publish one, upload a picture, search, print cards, and open a student link.
+- [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
 - [ ] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:
 
@@ -167,23 +170,37 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### MCP server
 
-The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release, but works only once these are done:
+The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release. The setup script runs twice, before and after the merge. On sandbox it was run on 26 December 2026 and worked.
 
-- [ ] **Decide whether AI apps may add what the editor hides.** The server offers Tracing, Word Puzzles and Custom Activities whatever the switches above say. The API refuses Custom Activities while those are off, but not the other two. To hide them, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
-- [ ] **Run the setup before the merge**, as an owner of the project `ji-cloud`. It makes the account that the server runs as. Without it, the workflow "MCP - Backend" fails; nothing else is affected. It stops if a person, and not GitHub, was the last to deploy the API or change its settings: then run the API's workflow first.
+It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing installed: open [Cloud Shell](https://shell.cloud.google.com/?project=ji-cloud) in a browser, and check that the right Google account is signed in.
 
-    ```sh
-    bash backend/mcp/setup.sh release
-    ```
+**Before the merge**
 
-- [ ] **Look at the workflow "MCP - Backend"** after the merge. The first deploy makes the service. If GitHub isn't allowed to open it to everybody, the check at the end fails with a 403 until the next step is done.
-- [ ] **Run the same setup again** after that deploy. It opens the server to everybody. Add the DNS records that it shows:
+- [ ] **1. Decide whether AI apps may add what the editor hides.** The server offers Tracing, Word Puzzles and Custom Activities whatever the switches above say. The API refuses Custom Activities while those are off, but not the other two. To hide them, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
+- [ ] **2. Make the server's account.** In Cloud Shell:
 
     ```sh
-    bash backend/mcp/setup.sh release
+    git clone --depth 1 --branch sandbox https://github.com/ji-devs/ji-cloud.git ~/ji-cloud-setup
+    bash ~/ji-cloud-setup/backend/mcp/setup.sh release
     ```
 
-- [ ] **Try it**: `task mcp:smoke TARGET=release`, and then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG.
+    This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy the API or change its settings (such as its memory, [above](#google-cloud)), run the API's workflow on `master` first, and then the script again.
+
+**After the merge**
+
+- [ ] **3. Look at the workflow "MCP - Backend".** It makes the service. On sandbox, GitHub was allowed to open it to everybody. If it isn't here, the check at the end fails with a 403 until the next step is done.
+
+    The check probably fails the first time with "The API doesn't let apps in", because the new API takes longer to deploy than this server. Wait until "Api - Backend" has succeeded, and run "MCP - Backend" again.
+
+- [ ] **4. Run the same script again**, which is safe to repeat. It makes sure that the server is open to everybody, connects `mcp.jigzi.org`, and shows a DNS record. If Google says that the domain isn't verified, use the account that ran this for sandbox.
+
+    ```sh
+    bash ~/ji-cloud-setup/backend/mcp/setup.sh release
+    ```
+
+- [ ] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
+- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG, with a Custom Activity if those are on.
+- [ ] **7. Tidy up**: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do
 
