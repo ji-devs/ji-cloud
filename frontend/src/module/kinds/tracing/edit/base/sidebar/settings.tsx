@@ -9,19 +9,19 @@ import { createMutable } from "../../../../../../lib/mutable";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import type { SidebarState } from "../../../../../groups/design/edit/kind/base/sidebar/state";
 import { StepTabs } from "../../../../../groups/design/edit/kind/base/sidebar/step-tabs";
-import { InstructionsEditor } from "../../../../../systems/instructions/editor/editor";
-import { createInstructionsEditor, type InstructionsEditorState } from "../../../../../systems/instructions/editor/state";
+import { TextAudioEditor } from "../../../../../systems/text-audio/editor/editor";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../systems/text-audio/editor/state";
 import { STR_TRY_IT } from "../../strings";
 import { goToPreview, setPassingScore, updatePlaySettings } from "../actions";
 import { modifyContent, saveContent, type Base } from "../state";
 import { TracingSettings } from "./tracing-settings";
 
 /** A new object is a new tab body, also when the open tab is clicked. */
-type SettingsTab = { readonly kind: "play-settings" } | { readonly kind: "instructions" | "feedback"; readonly editor: InstructionsEditorState };
+type SettingsTab = { readonly kind: "play-settings" } | { readonly kind: "instructions" | "feedback"; readonly editor: TextAudioEditorState };
 
 function createTab(base: Base, kind: SettingsTab["kind"]): SettingsTab {
   if (kind === "play-settings") return { kind };
-  const editor = createInstructionsEditor(
+  const editor = createTextAudioEditor(
     base[kind],
     {
       save: (assist, alsoHistory) =>
@@ -56,7 +56,7 @@ export function SettingsStep(props: { readonly sidebar: SidebarState<Base> }): J
     >
       {(open) =>
         open.kind !== "play-settings" ? (
-          <InstructionsEditor state={open.editor} />
+          <TextAudioEditor state={open.editor} />
         ) : (
           <TracingSettings settings={base.playSettings.signal()} onPassingScore={(score, isCommit) => setPassingScore(base, score, isCommit)} onChange={(change) => updatePlaySettings(base, change)}>
             <ButtonRect kind="outline" color="blue" host={{ ref: onCapture("click", () => goToPreview(base)) }}>

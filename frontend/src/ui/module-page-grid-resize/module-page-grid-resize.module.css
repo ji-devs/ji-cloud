@@ -14,11 +14,17 @@
 }
 
 .grid {
+  scrollbar-color: var(--light-gray-1) transparent;
   display: grid;
   /* What is on the stage never makes it wider than its place. */
   grid-template-columns: auto minmax(0, 1fr);
   width: 100%;
   height: 100%;
+}
+
+/* Every scrollbar here looks like that of the JIG editor. */
+:where(.grid *) {
+  scrollbar-width: thin;
 }
 
 .aside {

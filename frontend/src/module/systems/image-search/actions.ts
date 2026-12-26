@@ -6,7 +6,7 @@
 // Consumers: image-search.tsx, generate/actions.ts.
 // Cases: actions.test.ts.
 import { untrack } from "solid-js";
-import type { Client, Image, ImageSearchQuery, UserProfile, WebImageSearchQuery } from "../../../contract/index";
+import type { Client, Image, ImageSearchQuery, RecentImageUse, UserProfile, WebImageSearchQuery } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { AsyncLoader, LoaderTask, Run } from "../../../lib/async-loader";
 import { handleCrash, panic, unwrapOkJi } from "../../../lib/crash";
@@ -165,8 +165,13 @@ async function searchLibrary(state: ImageSearchState, page: number, run: Run, cl
   state.nextPage = next >= answer.value.pages ? "End" : { page: next };
 }
 
+/** The recent images are a list for each use. */
+function usedAs(state: ImageSearchState): RecentImageUse {
+  return state.options.kind === "Background" ? "Background" : "Picture";
+}
+
 async function getRecent(state: ImageSearchState, run: Run, client: Client): Promise<void> {
-  const answer = await run(client.withAuth("image.recent.List", {}, { limit: RECENT_COUNT }));
+  const answer = await run(client.withAuth("image.recent.List", {}, { limit: RECENT_COUNT, used_as: usedAs(state) }));
   if (!answer.ok) {
     logError("Error getting recent images");
     return;
@@ -178,14 +183,15 @@ function isSameImage(a: Image, b: Image): boolean {
   return a.id === b.id && a.lib === b.lib && a.kind === b.kind;
 }
 
-/** Puts the image first in the recent list, here and on the server. */
+/** Puts the image first in the recent list, here and on the server. An overlay is in none. */
 export function addRecent(state: ImageSearchState, image: Image): void {
+  if (!state.recent) return;
   state.recentList.update((list) => {
     const at = list.findIndex((other) => isSameImage(other, image));
     return [{ ...image }, ...list.filter((_, position) => position !== at)].slice(0, RECENT_COUNT);
   });
   // Not a task of the loader, which a search may be using.
-  void api.withAuth("image.recent.Put", {}, { id: image.id, library: image.lib, kind: image.kind }).then(undefined, handleCrash);
+  void api.withAuth("image.recent.Put", {}, { id: image.id, library: image.lib, kind: image.kind, used_as: usedAs(state) }).then(undefined, handleCrash);
 }
 
 /** Uploads the file in the size of what is searched for, and selects it. */

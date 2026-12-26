@@ -156,7 +156,7 @@ it("previews the label and the audio that are saved", () => {
 it("goes from the settings to the instructions and on, without a feedback", () => {
   const { sidebar, next } = open("Four");
   expect([titles(), sidebar.tabKind.get()]).toEqual([["Play Settings", "Instructions"], "play-settings"]);
-  expect([next(), sidebar.tabKind.get(), hasComponent("InstructionsEditor")]).toEqual([true, "instructions", true]);
+  expect([next(), sidebar.tabKind.get(), hasComponent("TextAudioEditor")]).toEqual([true, "instructions", true]);
   expect(next()).toBe(false);
 });
 

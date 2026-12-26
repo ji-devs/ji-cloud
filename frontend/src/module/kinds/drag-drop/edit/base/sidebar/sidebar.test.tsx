@@ -104,8 +104,8 @@ it("has the audio of the selected item, and a new input for each time it is sele
 
 it("goes from the settings over the instructions to the feedback, beside the finished scene", () => {
   const { sidebar, next, stage } = open("Four");
-  expect([sidebar.tabKind.get(), hasComponent("InstructionsEditor"), ...stage()]).toEqual(["play-settings", false, "Static", undefined]);
-  expect([next(), sidebar.tabKind.get(), hasComponent("InstructionsEditor")]).toEqual([true, "instructions", true]);
+  expect([sidebar.tabKind.get(), hasComponent("TextAudioEditor"), ...stage()]).toEqual(["play-settings", false, "Static", undefined]);
+  expect([next(), sidebar.tabKind.get(), hasComponent("TextAudioEditor")]).toEqual([true, "instructions", true]);
   expect([next(), sidebar.tabKind.get(), next()]).toEqual([true, "feedback", false]);
 });
 

@@ -1,5 +1,6 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { rotateZ } from "../../../lib/math/transform";
 import { EMPTY_RESIZE_INFO, setResizeInfo } from "../../../lib/stage";
 import { click, component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
@@ -149,49 +150,45 @@ it("leaves the arrows that are typed in a field to it", () => {
   expect(onActionFinished).not.toHaveBeenCalled();
 });
 
-it("shows the menu button a second after the start and after each drag began, above the highest dot", () => {
-  const rects: Record<string, [number, number]> = { tl: [0, 50], t: [10, 20], tr: [20, 20] };
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function rect(this: Element) {
-    const [x, y] = rects[this.querySelector("[data-pos]")?.getAttribute("data-pos") ?? ""] ?? [0, 90];
-    return new DOMRect(x, y, 14, 14);
-  });
+it.each(["full", "none"] as const)("has the menu button above the highest corner on the screen, however the box is turned; dots: %s", (level) => {
+  const { state } = show(level, () => document.createElement("i"));
+  // The middle of the button, in the 100 x 50 box before it is turned.
+  const place = (): readonly number[] => {
+    const style = test("transform.menuButton").parentElement?.style;
+    return [style?.left, style?.top].map((value) => Math.round(parseFloat(value ?? "") + 16));
+  };
+  // Both corners on top are equally high; the right one counts.
+  expect(place()).toEqual([113, -36]);
+  const turns = [
+    [90, [-36, -11]],
+    [180, [-11, 88]],
+    [-90, [138, 63]],
+  ] as const;
+  for (const [degrees, expected] of turns) {
+    state.transform.set(rotateZ(at(0, 0), (degrees * Math.PI) / 180));
+    flush();
+    expect(place(), String(degrees)).toEqual(expected);
+  }
+});
+
+it("has no menu button during a drag", () => {
   show("full", () => document.createElement("i"));
   const isShown = (): boolean => document.querySelector('[data-testid="transform.menuButton"]') !== null;
-  expect(isShown()).toBe(false);
-  vi.advanceTimersByTime(999);
-  flush();
-  expect(isShown()).toBe(false);
-  vi.advanceTimersByTime(1);
-  flush();
-  const place = () => test("transform.menuButton").parentElement?.style.left;
-  // tr and t are equally high; tr is further right: 100 + 5.5 - 16 + 7.
-  expect(place()).toBe("calc(96.5px)");
+  expect(isShown()).toBe(true);
   pointer(test("transform.rect"), "pointerdown", 100, 100);
   expect(isShown()).toBe(false);
-  vi.advanceTimersByTime(400);
   pointer(window, "pointerup", 100, 100);
-  vi.advanceTimersByTime(599);
-  flush();
-  expect(isShown()).toBe(false);
-  rects["tl"] = [0, 1];
-  vi.advanceTimersByTime(1);
-  flush();
-  expect(place()).toBe("calc(-27px)");
-  vi.restoreAllMocks();
+  expect(isShown()).toBe(true);
 });
 
 it("has no menu button without a menu", () => {
   show();
-  vi.advanceTimersByTime(1000);
-  flush();
   expect(document.querySelector('[data-testid="transform.menuButton"]')).toBeNull();
 });
 
 it("opens the menu in the overlay, makes it again at each click, and closes it from outside", () => {
   const menu = vi.fn(() => document.createElement("button"));
   const { state } = show("full", menu);
-  vi.advanceTimersByTime(1000);
-  flush();
   click(get('[data-testid="transform.menuButton"]', HTMLElement));
   expect(hasComponent("MenuContainer")).toBe(true);
   expect(component("MenuContainer").contains(menu.mock.results[0]?.value ?? null)).toBe(true);

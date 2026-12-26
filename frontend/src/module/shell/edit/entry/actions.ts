@@ -38,8 +38,6 @@ export function resetFromHistory<RawData, Mode, Step, Base extends BaseExt<Step>
     state.resetFromHistoryLoader.load(async (run) => {
       const asset = unwrapJi(state.asset);
       if (state.strategy.body.requiresChooseMode(raw)) {
-        // Legacy behavior: components/src/module/_common/edit/entry/actions.rs:88-90 (PB-Q-shared-board-128): undo past the choice
-        // of a mode shows the choose page again, and the empty body was saved.
         changePhaseChoose(state);
         return;
       }

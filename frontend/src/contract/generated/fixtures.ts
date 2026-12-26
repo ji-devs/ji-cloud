@@ -191,6 +191,8 @@ import type {
   UserOrMe,
   UserProfile,
   UserProfileExport,
+  UserRecentImageListRequest,
+  UserRecentImageUpsertRequest,
   UserSearchQuery,
   UserUserBrowseQuery,
   VerifyResetEmailRequest,
@@ -4940,6 +4942,28 @@ export const omitImageImageUpdateRequestPresent = {
     2
   ]
 } satisfies ImageUpdateRequest;
+
+export const omitImageRecentUserRecentImageListRequestAbsent = {
+  "limit": 2
+} satisfies UserRecentImageListRequest;
+
+export const omitImageRecentUserRecentImageListRequestPresent = {
+  "limit": 2,
+  "used_as": "Background"
+} satisfies UserRecentImageListRequest;
+
+export const omitImageRecentUserRecentImageUpsertRequestAbsent = {
+  "id": "00000000-0000-4000-8000-000000000001",
+  "kind": "png",
+  "library": "User"
+} satisfies UserRecentImageUpsertRequest;
+
+export const omitImageRecentUserRecentImageUpsertRequestPresent = {
+  "id": "00000000-0000-4000-8000-000000000001",
+  "kind": "png",
+  "library": "User",
+  "used_as": "Picture"
+} satisfies UserRecentImageUpsertRequest;
 
 export const omitImageUserCreateRequestAbsent = {
   "size": "Sticker"

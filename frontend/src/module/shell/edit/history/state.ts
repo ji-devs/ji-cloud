@@ -29,13 +29,15 @@ export interface HistoryState<T> {
 
 /**
  * HistoryState::new. `onSave` gets every value to save and only reads it; `onUndoRedo` gets the value the cursor moved
- * to. `keep` writes into that value what undo and redo leave as it is.
+ * to. `keep` writes into that value what undo and redo leave as it is. A value for which `isEmpty` is true can be reached
+ * only from the entry after it while that is the last: with more work done, one undo too many would leave nothing of it.
  */
 export function createHistoryState<T>(
   init: T,
   onSave: (value: T) => void,
   onUndoRedo: (value: T) => void,
   keep: (current: T, moved: T) => void = () => undefined,
+  isEmpty: (value: T) => boolean = () => false,
 ): HistoryState<T> {
   const history = createMutable<readonly T[]>([structuredClone(init)]);
   const cursor = createMutable(0);
@@ -68,6 +70,8 @@ export function createHistoryState<T>(
     onUndoRedo(getCurrent());
   };
 
+  const canUndo = (entries: readonly T[], at: number): boolean => at > 0 && (at === entries.length - 1 || !isEmpty(index(entries, at - 1)));
+
   const maybePushModify = (modify: (raw: T) => T | undefined): void => {
     const value = modify(getCurrent());
     if (value !== undefined) push(value);
@@ -81,10 +85,10 @@ export function createHistoryState<T>(
 
   return {
     getCurrent,
-    undoable: () => cursor.signal() > 0,
+    undoable: () => canUndo(history.signal(), cursor.signal()),
     redoable: () => cursor.signal() < history.signal().length - 1,
     undo: () => {
-      if (cursor.get() > 0) moveTo(cursor.get() - 1);
+      if (canUndo(history.get(), cursor.get())) moveTo(cursor.get() - 1);
     },
     redo: () => {
       if (cursor.get() < history.get().length - 1) moveTo(cursor.get() + 1);
