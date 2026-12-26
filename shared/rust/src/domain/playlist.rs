@@ -1,6 +1,6 @@
 //! Types for Playlists.
 
-use crate::domain::UpdateNonNullable;
+use crate::domain::{UpdateNonNullable, UpdateNullable};
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
@@ -537,8 +537,8 @@ pub struct PlaylistLikedResponse {
 #[serde(rename_all = "camelCase")]
 pub struct PlaylistUpdateAdminDataRequest {
     /// Rating for jig, weighted for jig search
-    #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
-    pub rating: UpdateNonNullable<PlaylistRating>,
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub rating: UpdateNullable<PlaylistRating>,
 
     /// if true does not appear in search
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]

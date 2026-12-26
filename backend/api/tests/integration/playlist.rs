@@ -536,3 +536,44 @@ async fn republish_keeps_translations(
     )
     .await
 }
+
+#[test_service(
+    setup = "setup_service",
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::Playlist"
+    )
+)]
+async fn a_rating_can_be_given_and_taken_away(port: u16) -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+    let url = format!("http://0.0.0.0:{port}/v1/playlist/3a6a3660-f3ec-11ec-b8ef-071747fa2a0d");
+
+    for (update, expected) in [
+        (json!({ "rating": "two" }), json!("two")),
+        // Without the rating's name it stays.
+        (json!({ "blocked": false }), json!("two")),
+        (json!({ "rating": null }), json!(null)),
+    ] {
+        client
+            .patch(format!("{url}/admin"))
+            .json(&update)
+            .login()
+            .send()
+            .await?
+            .error_for_status()?;
+        let playlist: serde_json::Value = client
+            .get(format!("{url}/live"))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+
+        assert_eq!(playlist["adminData"]["rating"], expected);
+    }
+
+    Ok(())
+}

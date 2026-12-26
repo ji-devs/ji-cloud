@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import type { SidebarState } from "../../../../../../groups/design/edit/kind/base/sidebar/state";
 import { StepTabs } from "../../../../../../groups/design/edit/kind/base/sidebar/step-tabs";
-import { InstructionsEditor } from "../../../../../../systems/instructions/editor/editor";
+import { TextAudioEditor } from "../../../../../../systems/text-audio/editor/editor";
 import type { Base } from "../../state";
 import { PlaySettings } from "./play-settings/play-settings";
 import { createStep4, nextKind, openTab, type Step4Tab } from "./state";
@@ -22,7 +22,7 @@ export function Step4(props: { readonly sidebar: SidebarState<Base> }): JSX.Elem
   });
   return (
     <StepTabs<Step4Tab> tab={state.tab} tabKind={sidebar.tabKind} kinds={["play-settings", "instructions"]} sizeable={false} inheritOverflow onOpenTab={(kind) => openTab(state, kind)}>
-      {(tab) => (tab.kind === "play-settings" ? <PlaySettings state={tab.settings} /> : <InstructionsEditor state={tab.editor} />)}
+      {(tab) => (tab.kind === "play-settings" ? <PlaySettings state={tab.settings} /> : <TextAudioEditor state={tab.editor} />)}
     </StepTabs>
   );
 }

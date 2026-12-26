@@ -5,7 +5,7 @@
 import type { ModuleAssist } from "../../../../../../../../contract/index";
 import { createMutable, type Mutable } from "../../../../../../../../lib/mutable";
 import type { HistoryState } from "../../../../../../../shell/edit/history/state";
-import { createInstructionsEditor, type InstructionsEditorState } from "../../../../../../../systems/instructions/editor/state";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../../../systems/text-audio/editor/state";
 import type { DesignRawData } from "../../../../../raw-data";
 import type { ContinueNext } from "../../continue-next";
 import type { SidebarState } from "../state";
@@ -20,7 +20,7 @@ export interface Step3Base {
 
 export type Step3Tab<Base> =
   | { readonly kind: "play-settings"; readonly settings: PlaySettingsState<Base> }
-  | { readonly kind: "instructions"; readonly editor: InstructionsEditorState };
+  | { readonly kind: "instructions"; readonly editor: TextAudioEditorState };
 
 export interface Step3State<Base extends Step3Base> {
   readonly sidebar: SidebarState<Base>;
@@ -42,7 +42,7 @@ export function createTab<Base extends Step3Base>(base: Base, kind: Step3Tab<Bas
     if (alsoHistory) base.history.pushModify(modify);
     else base.history.saveCurrentModify(modify);
   };
-  return { kind, editor: createInstructionsEditor(base.instructions, { save }, "Instructions") };
+  return { kind, editor: createTextAudioEditor(base.instructions, { save }, "Instructions") };
 }
 
 /** next_kind: the tab Continue opens; undefined on the last one. */

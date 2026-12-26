@@ -6,7 +6,7 @@ import type { ModuleAssist } from "../../../../../../../../contract/index";
 import { createMutable, type Mutable } from "../../../../../../../../lib/mutable";
 import type { HistoryState } from "../../../../../../../shell/edit/history/state";
 import { createEmbedSettings, type EmbedSettingsState } from "../../../../embed/settings/state";
-import { createInstructionsEditor, type InstructionsEditorState } from "../../../../../../../systems/instructions/editor/state";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../../../systems/text-audio/editor/state";
 import type { EmbedSticker, Sticker, Stickers } from "../../../../../../../systems/stickers/state";
 import type { DesignRawData } from "../../../../../raw-data";
 import type { ContinueNext } from "../../continue-next";
@@ -24,7 +24,7 @@ export interface Step3EmbedVideoBase {
 
 export type Step3Tab =
   | { readonly kind: "play-settings"; readonly settings: EmbedSettingsState<Sticker> }
-  | { readonly kind: "instructions"; readonly editor: InstructionsEditorState };
+  | { readonly kind: "instructions"; readonly editor: TextAudioEditorState };
 
 export interface Step3State {
   readonly noun: EmbedSettingsState["noun"];
@@ -47,7 +47,7 @@ export function createTab(base: Step3EmbedVideoBase, kind: Step3Tab["kind"], nou
     if (alsoHistory) base.history.pushModify(modify);
     else base.history.saveCurrentModify(modify);
   };
-  return { kind, editor: createInstructionsEditor(base.instructions, { save }, "Instructions") };
+  return { kind, editor: createTextAudioEditor(base.instructions, { save }, "Instructions") };
 }
 
 /** next_kind: the tab Continue opens; undefined on the last one. */

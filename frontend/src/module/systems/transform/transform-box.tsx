@@ -4,9 +4,7 @@
 // Consumers: transform.tsx. Cases: transform.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { createMutable } from "../../../lib/mutable";
 import { noSelection } from "../../../lib/no-selection";
-import { routedEffect, routedOnCleanup } from "../../../lib/routed";
 import type { Pair } from "../../../lib/stage";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { ImgUi } from "../../../ui/img-ui/img-ui";
@@ -28,8 +26,10 @@ const RECT_STROKE = 3;
 const ROT_LINE_DISTANCE = 30;
 /** The CSS of .rotLine has the same number. */
 const ROT_STROKE = 2;
-/** How long the menu button is away until the dots are measured, in ms. */
-const MENU_BUTTON_DELAY = 1000;
+/** From the middle of a dot to the middle of the menu button above it. */
+const MENU_BUTTON_DISTANCE = 25;
+/** Two corners that far apart in height count as equally high. */
+const SAME_HEIGHT = 0.5;
 
 export interface TransformBoxPoint {
   /** viewport px */
@@ -45,6 +45,8 @@ export interface TransformBoxProps {
   /** px */
   width: number;
   height: number;
+  /** The cosine and the sine of how far the box is turned, clockwise. */
+  turn: Pair;
   isTransforming: boolean;
   hasMenu: boolean;
   resizeLevel: ResizeLevel;
@@ -60,39 +62,6 @@ export interface TransformBoxProps {
 
 export function TransformBox(props: TransformBoxProps): JSX.Element {
   const root = hostAttrs("TransformBox", styles["host"], () => props.host);
-  const dots = new Map<DotPos, SVGSVGElement>();
-  const menuButtonDot = createMutable<DotPos>("tr");
-  const isMenuButtonAway = createMutable(true);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const dotRect = (pos: DotPos): DOMRect | undefined => {
-    const dot = dots.get(pos);
-    return dot?.isConnected === true ? dot.getBoundingClientRect() : undefined;
-  };
-  /** The menu button goes to the highest dot on the screen, to the right one of two at the same height. */
-  const updateMenuButton = (): void => {
-    isMenuButtonAway.setNeq(true);
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      let best: { readonly pos: DotPos; readonly rect: DOMRect } | undefined;
-      for (const pos of DOTS) {
-        const rect = dotRect(pos);
-        if (rect === undefined) continue;
-        if (best === undefined || rect.y < best.rect.y || (rect.y === best.rect.y && rect.x > best.rect.x)) best = { pos, rect };
-      }
-      if (best !== undefined) menuButtonDot.setNeq(best.pos);
-      isMenuButtonAway.setNeq(false);
-    }, MENU_BUTTON_DELAY);
-  };
-  routedOnCleanup(() => clearTimeout(timer));
-  // At the start, and at the start of each drag; the wait goes on when the drag ends sooner.
-  routedEffect(
-    () => props.isTransforming,
-    (isTransforming, before) => {
-      if (before === undefined || isTransforming) updateMenuButton();
-    },
-  );
-
   const setUp = (element: HTMLElement): void => {
     // Safari on iOS reports no double click inside the svg without a listener here.
     element.addEventListener("dblclick", () => undefined);
@@ -110,13 +79,27 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
     return [x, y];
   };
   const shownDots = (): readonly DotPos[] => (props.resizeLevel === "none" ? [] : props.resizeLevel === "keep-aspect-ratio" ? CORNERS : DOTS);
-  /** Where a 32px button stands above a dot. */
-  const aboveDot = (pos: DotPos): JSX.CSSProperties => {
-    const [x] = position(pos);
+  const rotateButtonStyle = (): JSX.CSSProperties => {
+    const [x] = position("t");
     return {
       left: `calc(${x}px - ${BUTTON_RADIUS}px + ${DOT_RADIUS}px)`,
       top: `calc(${RECT_STROKE}px - ${BUTTON_RADIUS * 3}px - ${DOT_RADIUS}px)`,
     };
+  };
+  /** The menu button stands above the highest corner on the screen, the right one of two at the same height, with or without dots. */
+  const menuButtonStyle = (): JSX.CSSProperties => {
+    const [cos, sin] = props.turn;
+    let best: { readonly dot: Pair; readonly onScreen: Pair } = { dot: [0, 0], onScreen: [0, Infinity] };
+    for (const pos of CORNERS) {
+      const [left, top] = position(pos);
+      const dot: Pair = [left + DOT_RADIUS, top + DOT_RADIUS];
+      const [x, y] = [dot[0] - props.width / 2, dot[1] - props.height / 2];
+      const onScreen: Pair = [cos * x - sin * y, sin * x + cos * y];
+      const higher = best.onScreen[1] - onScreen[1];
+      if (higher > SAME_HEIGHT || (higher > -SAME_HEIGHT && onScreen[0] > best.onScreen[0])) best = { dot, onScreen };
+    }
+    const [x, y] = best.dot;
+    return { left: `${x - sin * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px`, top: `${y - cos * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px` };
   };
   const point = (event: MouseEvent): TransformBoxPoint => ({ x: event.clientX, y: event.clientY });
 
@@ -162,7 +145,6 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
         {(pos) => (
           <svg
             class={styles["svg"]}
-            ref={(element) => { dots.set(pos, element); }}
             width={`${DOT_RADIUS * 2}px`}
             height={`${DOT_RADIUS * 2}px`}
             style={{ left: `${position(pos)[0]}px`, top: `${position(pos)[1]}px` }}
@@ -203,13 +185,13 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
           class: styles["rotButton"],
           "data-testid": "transform.rotate",
           get style() {
-            return { width: `${BUTTON_RADIUS * 2}px`, height: `${BUTTON_RADIUS * 2}px`, ...aboveDot("t") };
+            return { width: `${BUTTON_RADIUS * 2}px`, height: `${BUTTON_RADIUS * 2}px`, ...rotateButtonStyle() };
           },
           onPointerDown: (event) => props.onRotateStart?.(point(event)),
         }}
       />
-      <Show when={!props.isTransforming && props.hasMenu && !isMenuButtonAway.signal()}>
-        <div class={styles["menuBtn"]} style={aboveDot(menuButtonDot.signal())}>
+      <Show when={!props.isTransforming && props.hasMenu}>
+        <div class={styles["menuBtn"]} style={menuButtonStyle()}>
           {props.menuButton}
         </div>
       </Show>

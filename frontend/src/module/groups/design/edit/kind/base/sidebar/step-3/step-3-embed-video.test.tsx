@@ -39,7 +39,7 @@ it("goes from the settings of the embed to the instructions with Continue, and t
   expect([base.canContinue.get(), sidebar.tabKind.get()]).toEqual([true, "play-settings"]);
   expect(document.body.textContent).toContain("No settings for Vimeo");
   expect(next(base.continueNextFn.run)).toBe(true);
-  expect([sidebar.tabKind.get(), hasComponent("InstructionsEditor")]).toEqual(["instructions", true]);
+  expect([sidebar.tabKind.get(), hasComponent("TextAudioEditor")]).toEqual(["instructions", true]);
   // Or the Hebrew controls above the text would be cut off.
   expect(get('[data-component="ModuleSidebarBody"]', HTMLElement).style.overflow).toBe("inherit");
   expect(next(base.continueNextFn.run)).toBe(false);

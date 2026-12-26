@@ -27,7 +27,11 @@ expression: body
       "schoolName": null,
       "accountId": null,
       "tierOverride": null,
-      "loginType": "Email"
+      "classMate": false,
+      "loginType": "Email",
+      "blocked": false,
+      "flagged": false,
+      "lastLogin": "[timestamptz]"
     }
   ],
   "pages": 1,

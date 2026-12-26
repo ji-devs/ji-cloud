@@ -347,6 +347,16 @@ fn base_pairs() -> Vec<Pair> {
             json!({"name": null, "description": null, "is_premium": null, "styles": null, "age_ranges": null, "affiliations": null, "categories": null, "tags": null}),
             json!({"name": "text", "description": "text", "is_premium": true, "publish_at": {"At": "2024-05-01T12:30:00Z"}, "styles": ["00000000-0000-4000-8000-000000000001"], "age_ranges": ["00000000-0000-4000-8000-000000000001"], "affiliations": ["00000000-0000-4000-8000-000000000001"], "categories": ["00000000-0000-4000-8000-000000000001"], "tags": [2]}),
         ),
+        pair::<shared::domain::image::recent::UserRecentImageUpsertRequest>(
+            "image-recent-user-recent-image-upsert-request",
+            json!({"id": "00000000-0000-4000-8000-000000000001", "library": "User", "kind": "png"}),
+            json!({"id": "00000000-0000-4000-8000-000000000001", "library": "User", "kind": "png", "used_as": "Picture"}),
+        ),
+        pair::<shared::domain::image::recent::UserRecentImageListRequest>(
+            "image-recent-user-recent-image-list-request",
+            json!({"limit": 2}),
+            json!({"limit": 2, "used_as": "Background"}),
+        ),
         pair::<shared::domain::image::ImageSearchQuery>(
             "image-image-search-query",
             json!({"q": "text"}),

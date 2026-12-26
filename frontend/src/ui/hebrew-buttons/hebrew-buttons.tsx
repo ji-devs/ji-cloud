@@ -4,7 +4,7 @@
 // in the page: opening one closes those of every other row through the window event below.
 // With a field, the popup opens next to it and in place: the page's OverlayContainer is behind modal dialogs, and some
 // pages have none.
-// Consumers: ui/lists, groups/cards/edit/main/pair, module/systems/instructions, pages/kids, pages/classroom.
+// Consumers: ui/lists, groups/cards/edit/main/pair, module/systems/text-audio, pages/kids, pages/classroom.
 // Cases: hebrew-buttons.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";

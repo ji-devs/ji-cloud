@@ -99,3 +99,21 @@ it("hands out copies", () => {
   history.undo();
   expect(history.getCurrent().list).toEqual([5]);
 });
+
+it("goes back to an empty value only while nothing more was done", () => {
+  const history = createHistoryState<number>(0, () => undefined, () => undefined, undefined, (value) => value === 0);
+  const can = () => {
+    flush();
+    return [history.undoable(), history.redoable()];
+  };
+  history.push(1);
+  expect(can()).toEqual([true, false]);
+  history.undo();
+  expect(history.getCurrent()).toBe(0);
+  history.push(1);
+  history.push(2);
+  history.undo();
+  expect(can()).toEqual([false, true]);
+  history.undo();
+  expect(history.getCurrent()).toBe(1);
+});

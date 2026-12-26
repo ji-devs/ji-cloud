@@ -155,6 +155,7 @@ export function createEditState<RawData, Mode, Step, Base extends BaseExt<Step>>
       saveHistory(opts.skipSaveForDebug, { body, screenshotLoader, saveLoader, assetId, moduleId, hasFailed: false }),
       resetFromHistory(state),
       keepSteps(body),
+      (value) => body.requiresChooseMode(value),
     );
     state.history = history;
     // Saved at once: what the author sees is what the JIG has, also when nothing is changed.

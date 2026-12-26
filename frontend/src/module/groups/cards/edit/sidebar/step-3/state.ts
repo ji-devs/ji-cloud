@@ -7,15 +7,15 @@ import type { ModuleAssist } from "../../../../../../contract/index";
 import { panic } from "../../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
 import type { MenuTabKind } from "../../../../../../ui/tabs/state";
-import { createInstructionsEditor, type InstructionsEditorState } from "../../../../../systems/instructions/editor/state";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../systems/text-audio/editor/state";
 import { getContent, type CardsBase, type CardsRawData } from "../../state";
 import type { SidebarState } from "../state";
 
 /** A new object is a new tab body, also when the open tab is clicked. */
 export type Step3Tab =
   | { readonly kind: "play-settings" }
-  | { readonly kind: "instructions"; readonly editor: InstructionsEditorState }
-  | { readonly kind: "feedback"; readonly editor: InstructionsEditorState };
+  | { readonly kind: "instructions"; readonly editor: TextAudioEditorState }
+  | { readonly kind: "feedback"; readonly editor: TextAudioEditorState };
 
 export interface Step3State<RawData extends CardsRawData, Extra> {
   readonly sidebar: SidebarState<RawData, Extra>;
@@ -32,9 +32,9 @@ export function createTab<RawData extends CardsRawData, Extra>(base: CardsBase<R
     case "play-settings":
       return { kind };
     case "instructions":
-      return { kind, editor: createInstructionsEditor(base.instructions, { save: saveAssist(base, kind) }, "Instructions") };
+      return { kind, editor: createTextAudioEditor(base.instructions, { save: saveAssist(base, kind) }, "Instructions") };
     case "feedback":
-      return { kind, editor: createInstructionsEditor(base.feedback, { save: saveAssist(base, kind) }, "Feedback") };
+      return { kind, editor: createTextAudioEditor(base.feedback, { save: saveAssist(base, kind) }, "Feedback") };
     default:
       return panic("not implemented: unsupported tab kind!");
   }

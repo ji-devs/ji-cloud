@@ -7,8 +7,8 @@ import { untrack } from "solid-js";
 import type { Timer } from "../../../../../../contract/index";
 import { onCapture } from "../../../../../../lib/listen";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
-import { InstructionsEditor } from "../../../../../systems/instructions/editor/editor";
-import { createInstructionsEditor } from "../../../../../systems/instructions/editor/state";
+import { TextAudioEditor } from "../../../../../systems/text-audio/editor/editor";
+import { createTextAudioEditor } from "../../../../../systems/text-audio/editor/state";
 import { DEFAULT_COUNTDOWN_SECONDS } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { STR_AR_PER_PLAY, STR_AR_PER_PLAY_HELP, STR_TRY_IT } from "../../strings";
 import { goToPreview, setDirections, setPerPlay, updateSettings } from "../actions";
@@ -46,7 +46,7 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
     help: STR_AR_PER_PLAY_HELP,
     onChange: (value) => setPerPlay(base, Math.max(Math.round(value), 0)),
   });
-  const instructions = createInstructionsEditor(
+  const instructions = createTextAudioEditor(
     base.instructions,
     {
       save: (value, alsoHistory) => {
@@ -84,7 +84,7 @@ export function Settings(props: { readonly base: Base }): JSX.Element {
         check={settings().check_answers}
         instructions={
           <div>
-            <InstructionsEditor state={instructions} />
+            <TextAudioEditor state={instructions} />
           </div>
         }
         onDirection={(direction, isOn) => setDirections(base, { [direction]: isOn })}

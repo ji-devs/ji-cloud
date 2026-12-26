@@ -4,8 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ModuleAssist } from "../../../../contract/index";
 import { uploadAudio } from "../../../../lib/audio-upload";
 import { createMutable } from "../../../../lib/mutable";
-import { InstructionsEditor, MAX_INSTRUCTION_TEXT_LEN } from "./editor";
-import { createInstructionsEditor, type InstructionsType } from "./state";
+import { TextAudioEditor, MAX_INSTRUCTION_TEXT_LEN } from "./editor";
+import { createTextAudioEditor, type InstructionsType } from "./state";
 
 vi.mock("../../../../lib/audio-upload");
 
@@ -20,9 +20,9 @@ afterEach(() => {
 
 function mount(initial: ModuleAssist, type: InstructionsType = "Instructions") {
   const instructions = createMutable(initial);
-  const state = createInstructionsEditor(instructions, { save }, type);
+  const state = createTextAudioEditor(instructions, { save }, type);
   const container = document.body.appendChild(document.createElement("div"));
-  dispose = render(() => <InstructionsEditor state={state} />, container);
+  dispose = render(() => <TextAudioEditor state={state} />, container);
   flush();
   const textarea = container.querySelector("textarea");
   if (textarea === null) throw new Error("no textarea");

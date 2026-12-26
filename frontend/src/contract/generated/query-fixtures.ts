@@ -127,9 +127,10 @@ export const queryFixtures = {
   },
   "image.recent.List": {
     value: {
-      "limit": 12
+      "limit": 12,
+      "used_as": "Background"
     } satisfies Endpoints["image.recent.List"]["req"],
-    query: "limit=12",
+    query: "limit=12&used_as=Background",
     backend: "decodes",
   },
   "image.user.List": {

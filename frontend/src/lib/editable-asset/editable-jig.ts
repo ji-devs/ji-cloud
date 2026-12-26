@@ -144,6 +144,8 @@ export class EditableJig {
   readonly dragAssist: Mutable<boolean>;
   readonly otherKeywords: Mutable<string>;
   readonly rating: Mutable<JigRating | null>;
+  /** Whether the server may have a rating, which then has to be taken away by name. */
+  private wasRated: boolean;
   readonly blocked: Mutable<boolean>;
   readonly premium: Mutable<boolean>;
   readonly requiresSignature: Mutable<boolean>;
@@ -178,6 +180,7 @@ export class EditableJig {
     this.dragAssist = createMutable(values.dragAssist);
     this.otherKeywords = createMutable(values.otherKeywords);
     this.rating = createMutable(values.rating);
+    this.wasRated = values.rating !== null;
     this.blocked = createMutable(values.blocked);
     this.premium = createMutable(values.premium);
     this.requiresSignature = createMutable(values.requiresSignature);
@@ -198,6 +201,7 @@ export class EditableJig {
   /** fill_from_jig: everything but the id, authorName and createdAt. */
   fill(jig: JigResponse): void {
     fillFields<JigValues>(this, valuesOf(jig));
+    this.wasRated = this.rating.get() !== null;
   }
 
   deepClone(): EditableJig {
@@ -252,10 +256,9 @@ export class EditableJig {
 
   toUpdateAdminDataRequest(): JigUpdateAdminDataRequest {
     const rating = this.rating.get();
+    this.wasRated ||= rating !== null;
     return {
-      // Legacy behavior: clearing the rating is not sent, so the old one stays
-      // (frontend/apps/crates/utils/src/editable_asset/editable_jig.rs:243, PB-Q-admin-curation-29).
-      ...(rating === null ? {} : { rating }),
+      ...(this.wasRated ? { rating } : {}),
       blocked: this.blocked.get(),
       premium: this.premium.get(),
       requiresSignature: this.requiresSignature.get(),

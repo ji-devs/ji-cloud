@@ -45,8 +45,12 @@ expression: body
           "rating": null,
           "blocked": false,
           "curated": false,
-          "premium": false
-        }
+          "premium": false,
+          "requiresSignature": true
+        },
+        "maxScore": 0,
+        "shareUrl": "[link]",
+        "studentShareUrl": "[link]"
       },
       "codes": [
         {
@@ -148,8 +152,12 @@ expression: body
           "rating": null,
           "blocked": false,
           "curated": false,
-          "premium": false
-        }
+          "premium": false,
+          "requiresSignature": true
+        },
+        "maxScore": 0,
+        "shareUrl": "[link]",
+        "studentShareUrl": "[link]"
       },
       "codes": [
         {

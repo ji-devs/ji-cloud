@@ -227,6 +227,7 @@ pub fn all() -> Vec<TypeEntry> {
         shared::domain::image::generate::ImageGenerationShape,
         shared::domain::image::generate::ImageGenerationStyle,
         shared::domain::image::generate::ImageGenerationUseRequest,
+        shared::domain::image::recent::RecentImageUse,
         shared::domain::image::recent::UserRecentImageListRequest,
         shared::domain::image::recent::UserRecentImageListResponse,
         shared::domain::image::recent::UserRecentImageResponse,

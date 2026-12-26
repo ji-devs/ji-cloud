@@ -43,8 +43,11 @@ expression: body
         "rating": null,
         "blocked": false,
         "curated": false,
-        "premium": false
-      }
+        "premium": false,
+        "requiresSignature": true
+      },
+      "shareUrl": "[link]",
+      "studentShareUrl": "[link]"
     },
     {
       "id": "ef0c4d42-f3ec-11ec-b8ef-af940a9cfba5",
@@ -82,8 +85,11 @@ expression: body
         "rating": null,
         "blocked": false,
         "curated": false,
-        "premium": false
-      }
+        "premium": false,
+        "requiresSignature": true
+      },
+      "shareUrl": "[link]",
+      "studentShareUrl": "[link]"
     },
     {
       "id": "ef0c4d42-f3ec-11ec-b8ef-af940a9cfba5",
@@ -116,8 +122,11 @@ expression: body
         "rating": null,
         "blocked": false,
         "curated": false,
-        "premium": false
-      }
+        "premium": false,
+        "requiresSignature": true
+      },
+      "shareUrl": "[link]",
+      "studentShareUrl": "[link]"
     }
   ],
   "pages": 1,
