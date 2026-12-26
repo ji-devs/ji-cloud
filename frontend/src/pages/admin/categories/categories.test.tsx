@@ -19,7 +19,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const STR_NO_ANSWER = "Error when communicating with server";
+const STR_NO_ANSWER = "We couldn’t reach Jigzi. Please check your connection and try again.";
 const trees = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-component="DropdownTree"]')];
 const openNames = (): string[] => trees().filter((tree) => tree.querySelector("img")?.src.includes("chevron-circle-down")).map(nameOf);
 const nameField = (tree: HTMLElement): HTMLElement => partOf("InputTextContent", tree);

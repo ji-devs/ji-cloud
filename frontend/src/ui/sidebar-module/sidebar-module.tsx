@@ -23,7 +23,7 @@ export interface SidebarModuleProps {
   unitName?: string | undefined;
   dragging?: boolean | undefined;
   collapsed?: boolean | undefined;
-  /** "course": no Jiggling. */
+  /** "course" and "playlist": no Jiggling. */
   assetType?: "jig" | "resource" | "playlist" | "course" | "" | undefined;
   /** data-slot "window". */
   window?: JSX.Element;
@@ -87,7 +87,7 @@ export function SidebarModule(props: SidebarModuleProps): JSX.Element {
           </div>
           <div class={styles["openOnly"]}>
             <div class={styles["decorations"]}>
-              <Show when={props.assetType !== "course"}>
+              <Show when={props.assetType !== "course" && props.assetType !== "playlist"}>
                 {jigglingParts(index(), props.isLastModule === true).map(([file, styleName]) => (
                   <ImgUi path={`entry/jig/jiggling/${file}`} host={{ class: styles[styleName] }} />
                 ))}

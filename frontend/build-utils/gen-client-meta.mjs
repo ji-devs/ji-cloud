@@ -6,8 +6,8 @@
 //     (the Rust declaration order, which ts-rs keeps in types.ts). JSON values carry no reliable order.
 //     An upload has the file as its body, so its query is no `Req` of the contract: RAW_BODY_QUERIES names it.
 //   - errorShapes: what each error type's serde Deserialize accepts, so an error body decodes (or fails with
-//     Parse) exactly as the old client's ApiError<E> did (preserved defect PB-AUD-013: a plain {"message"}
-//     body is swallowed by EmptyError and fails to parse for the other error types).
+//     Parse) exactly as the old client's ApiError<E> did (a plain {"message"} body is
+//     accepted by EmptyError and fails to parse for the other error types).
 //
 //   node build-utils/gen-client-meta.mjs           write src/contract/client-meta.ts
 //   node build-utils/gen-client-meta.mjs --check   fail if the file differs from what the contract gives

@@ -8,8 +8,11 @@ import { ButtonIcon } from "../button-icon/button-icon";
 import { elementProperty } from "../element-property";
 import { onEscape } from "../escape";
 import { hostAttrs, type HostProps } from "../host";
+import { pressWithKey } from "../keyboard";
 import { onToggleClick } from "../toggle-click";
 import styles from "./menu-kebab.module.css";
+
+const STR_MENU = "Menu";
 
 export interface MenuKebabHandle {
   /** Sets the element's `visible`, without an open or close event. */
@@ -71,7 +74,7 @@ export function MenuKebab(props: MenuKebabProps): JSX.Element {
         anchor={
           <ButtonIcon
             icon={visible.signal() ? "circle-kebab-blue" : "circle-kebab-grey"}
-            host={{ class: styles["button"], "data-slot": "anchor", "data-testid": props.testId, ref: onToggleClick(() => visible.get(), toggle) }}
+            host={{ class: styles["button"], "data-slot": "anchor", "data-testid": props.testId, role: "button", "aria-label": STR_MENU, tabindex: 0, onKeyDown: pressWithKey, ref: onToggleClick(() => visible.get(), toggle) }}
           />
         }
         overlay={

@@ -44,12 +44,7 @@ export function UnitPopup(props: UnitPopupProps): JSX.Element {
     <dialog class={styles["dialog"]} open data-slot="dialog">
       <main class={styles["main"]}>
         <Show when={emitted(shown)} keyed>
-          {(unit) => (
-            <div class={styles["unitPlay"]}>
-              {/* The inner element has the same class name, so the margin and the frame apply twice. */}
-              <UnitValueView value={unit} isStudent={state.options.is_student} class={styles["unitPlay"]} />
-            </div>
-          )}
+          {(unit) => <UnitValueView value={unit} isStudent={state.options.is_student} class={styles["unitPlay"]} />}
         </Show>
         <div class={styles["middleSection"]}>
           <Show when={emitted(text)} keyed>

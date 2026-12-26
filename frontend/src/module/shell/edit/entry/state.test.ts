@@ -3,20 +3,22 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audioMixer } from "../../../../lib/audio";
 import { unwrapJi } from "../../../../lib/crash";
 import { callScreenshotService } from "../../../../lib/screenshot";
+import { error } from "../../../../ui/toasts/toasts";
 import { ASSET, EMPTY, fakeApi, JIG_ID, MODULE, RAW, settle, testKind, type KindOptions, type Raw } from "../testing";
 import { currentStep, createEditState } from "./state";
 import { createStateOpts, type StateOpts } from "./strategy";
 
 vi.mock("../../../../lib/audio/mixer");
 vi.mock("../../../../lib/screenshot");
+vi.mock("../../../../ui/toasts/toasts");
 
 let posted: unknown[] = [];
 const crashes = vi.hoisted((): unknown[] => []);
 // The loader hands a task's crash to handleCrash; the crash itself is what the cases check.
 vi.mock("../../../../lib/crash", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../lib/crash")>()),
-  handleCrash: (error: unknown): void => {
-    crashes.push(error);
+  handleCrash: (crash: unknown): void => {
+    crashes.push(crash);
   },
 }));
 
@@ -55,13 +57,13 @@ it("loads the draft JIG, then the draft module, then opens the editor at the sav
   expect(posted).toEqual([]);
 });
 
-it("crashes when the module cannot be loaded", async () => {
+it("says so when the module cannot be loaded", async () => {
   const requests = fakeApi(null);
   const state = createEditState(testKind(), createStateOpts<Raw>(JIG_ID, MODULE));
   await settle();
   expect(requests).toHaveLength(2);
-  expect(crashes).toMatchObject([{ message: "error loading module!" }]);
-  expect(state.phase.get().kind).toBe("Init");
+  expect(crashes).toEqual([]);
+  expect(state.phase.get().kind).toBe("Failed");
 });
 
 it("a module without content opens the choose page; a mode saves the new content with the JIG's theme and opens the editor", async () => {
@@ -88,11 +90,21 @@ it("sends the whole body with the asset id, then reports completion, then asks f
   expect(callScreenshotService).toHaveBeenCalledExactlyOnceWith(JIG_ID, MODULE, "Memory", "draft", expect.any(AbortSignal));
 });
 
-it("an incomplete module gets no screenshot, and a failed save still reports", async () => {
+it("an incomplete module gets no screenshot; the first of the failed saves tells the author, and none reports", async () => {
   const { history, saves } = await load(RAW, {}, INCOMPLETE);
   history.push(RAW);
   await settle();
   saves()[0]?.answer(500);
+  await settle();
+  history.push(RAW);
+  await settle();
+  saves()[1]?.answer(500);
+  await settle();
+  expect(posted).toEqual([]);
+  expect(error).toHaveBeenCalledTimes(1);
+  history.push(RAW);
+  await settle();
+  saves()[2]?.answer();
   await settle();
   expect(posted).toEqual([{ Complete: [MODULE, false] }]);
   expect(callScreenshotService).not.toHaveBeenCalled();

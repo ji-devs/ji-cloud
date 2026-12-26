@@ -56,9 +56,9 @@ const settledWithin = async <T>(p: Promise<T>, ms = 30): Promise<T | typeof neve
 describe("query strings: byte-equal to the serde_qs 0.8.5 goldens", () => {
   const keys = Object.keys(queryFixtures) as Array<keyof typeof queryFixtures>;
 
-  it("covers all 41 goldens, 9 of them decoded differently by the backend", () => {
+  it("covers all 41 goldens, 1 of them decoded differently by the backend", () => {
     expect(keys).toHaveLength(41);
-    expect(keys.filter((k) => queryFixtures[k].backend === "decodes-differently")).toHaveLength(9);
+    expect(keys.filter((k) => queryFixtures[k].backend === "decodes-differently")).toHaveLength(1);
   });
 
   for (const key of keys) {
@@ -210,7 +210,7 @@ describe("responses (res_to_json, error_response_to_err)", () => {
     expect(answer).toEqual({ result: { ok: false, error: { kind: "Parse" } }, status: 204 });
   });
 
-  it("error bodies decode as ApiError<E> or fail with Parse, as serde's untagged enum did (PB-AUD-013)", async () => {
+  it("error bodies decode as ApiError<E> or fail with Parse, as serde's untagged enum did", async () => {
     const legacyMessage = readFixture("api-error-legacy-message").value;
     // EmptyError swallows a {"message"} body ...
     expect(await setup(() => json(404, legacyMessage)).client.withAuthStatus("jig.Publish", { jig_id: JIG })).toEqual({

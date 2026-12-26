@@ -7,9 +7,7 @@
     "isPublished": true,
     "page": 2,
     "pageLimit": 2,
-    "privacyLevel": [
-      "public"
-    ],
+    "privacyLevel": "public",
     "resourceTypes": "00000000-0000-4000-8000-000000000001"
   }
 }

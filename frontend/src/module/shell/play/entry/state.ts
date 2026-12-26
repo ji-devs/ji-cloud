@@ -128,6 +128,8 @@ export interface PlayKind<RawData, Mode, Step, Base extends PlayBase> {
 }
 
 export type InitPhase<RawData, Base extends PlayBase> =
+  /** The JIG or the activity did not load. */
+  | { readonly kind: "Failed" }
   | { readonly kind: "Loading" }
   | { readonly kind: "WaitingIframeRaw"; readonly onRaw: (raw: RawData) => void }
   | { readonly kind: "Ready"; readonly ready: Ready<Base> };
@@ -291,7 +293,11 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
   };
 
   loader.load(async (run, client) => {
-    const asset: Asset = skipLoadJig ? { jig: standInJig() } : ((await run(loadAsset(client, assetId, draftOrLive))) ?? panic("error loading jig!"));
+    const asset = skipLoadJig ? { jig: standInJig() } : await run(loadAsset(client, assetId, draftOrLive));
+    if (asset === undefined) {
+      phase.set({ kind: "Failed" });
+      return;
+    }
     if ("jig" in asset) audioMixer.setFromJig(asset.jig.jigData);
 
     let raw: RawData;
@@ -303,7 +309,10 @@ export function createGenericState<RawData, Mode, Step, Base extends PlayBase>(
     } else {
       const key = draftOrLive === "draft" ? "module.GetDraft" : "module.GetLive";
       const resp = await run(client.noAuth(key, { asset_type: assetIdType(assetId), module_id: moduleId }));
-      if (!resp.ok) return panic("error loading module!");
+      if (!resp.ok) {
+        phase.set({ kind: "Failed" });
+        return;
+      }
       raw = unwrapOkJi(kind.body.tryFromBody(resp.value.module.body));
     }
 

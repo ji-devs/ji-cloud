@@ -55,7 +55,7 @@ it("searches for what the URL says, and adds nothing to the history", async () =
   const state = await searched(PARAMS);
   expect(window.history.length).toBe(entries);
   expect(keys()).toEqual(["jig.Search", "resource.Search", "playlist.Search"]);
-  const query = { q: "aleph", page: 0, language: "he", isRated: true, ageRanges: "a1", affiliations: "f1", categories: "c1,c2", authorId: "u9" };
+  const query = { q: "aleph", page: 0, language: "he", isRated: true, ageRanges: "a1", affiliations: "f1", categories: "c1,c2", authorId: "u9", privacyLevel: "public", blocked: false };
   for (const [, , request] of fake.calls) expect(request).toEqual(query);
   expect(new URLSearchParams(window.location.search).get("q")).toBe("aleph");
   expect(window.location.pathname).toBe("/home/search");

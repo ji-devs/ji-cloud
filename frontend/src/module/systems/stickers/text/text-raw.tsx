@@ -3,8 +3,6 @@
 // Owns: render_sticker_text_raw of components/src/stickers/text/dom.rs:200-292.
 // Consumers: stickers/sticker-raw.tsx, the video and embed players.
 // No React is reachable from here (text-raw.test.tsx walks the imports): every player bundle has this file.
-// Legacy behavior: components/src/stickers/text/dom.rs:264 (PB-Q-shared-board-516): the place follows the caller's transform, the rotation
-// stays the saved one.
 // Legacy behavior: components/src/stickers/text/dom.rs:260-268 (PB-Q-shared-board-518): the saved scale is not drawn, though hits count it.
 // Cases: text-raw.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -50,7 +48,7 @@ export function StickerTextRaw(props: StickerTextRawProps): JSX.Element {
           "user-select": "none",
           position: "absolute",
           "z-index": stickerLevel(base()),
-          transform: rotationMatrixString(props.text.transform),
+          transform: rotationMatrixString(effectiveTransform(props.text.transform, base())),
           left: px(place().x),
           top: px(place().y),
         }}

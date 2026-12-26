@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ResizeInfo } from "../../lib/stage";
 import { documentFonts } from "../../lib/themes";
 import { ModulePageGridPlain } from "../module-page-grid-plain/module-page-grid-plain";
-import { ModulePagePreview, PREVIEW_RESIZE_INFO } from "../module-page-preview/module-page-preview";
+import { ModulePagePreview } from "../module-page-preview/module-page-preview";
 import { ModulePageGridResize } from "./module-page-grid-resize";
 
 vi.mock(import("../../lib/themes"), async (original) => ({ ...(await original()), documentFonts: vi.fn() }));
@@ -152,9 +152,7 @@ it("grid-plain loads the fonts and shows its sections at once", () => {
   expect(document.body.textContent).toBe("mainoverlay");
 });
 
-it("preview reports a stage of -1 once", () => {
-  const onModuleResize = vi.fn();
-  mount(() => <ModulePagePreview onModuleResize={onModuleResize} />);
-  expect(onModuleResize).toHaveBeenCalledExactlyOnceWith(PREVIEW_RESIZE_INFO);
-  expect(new Set(Object.values(PREVIEW_RESIZE_INFO))).toEqual(new Set([-1]));
+it("preview has a header and its content, without a stage", () => {
+  mount(() => <ModulePagePreview header={<p>header</p>} main={<p>main</p>} overlay={<i>overlay</i>} />);
+  expect(document.body.textContent).toBe("headermainoverlay");
 });

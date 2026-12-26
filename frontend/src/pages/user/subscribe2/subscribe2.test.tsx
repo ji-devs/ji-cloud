@@ -59,8 +59,8 @@ it.each(["RequiresPaymentMethod", "Processing"] as const)("a payment method that
 });
 
 it.each([
-  [501, { Service: { DisabledService: "Stripe" } }, "error: Error: Stripe"],
-  [400, { InvalidPromotionCode: "SPRING" }, "error: Error: Invalid promotion code SPRING"],
+  [501, { Service: { DisabledService: "Stripe" } }, "error: Stripe"],
+  [400, { InvalidPromotionCode: "SPRING" }, "error: Invalid promotion code SPRING"],
 ])("a refusal %i brings the form back with its error", async (status, body, toast) => {
   answers[SUBSCRIBE] = [status, body];
   await open(PARAMS, "SPRING");

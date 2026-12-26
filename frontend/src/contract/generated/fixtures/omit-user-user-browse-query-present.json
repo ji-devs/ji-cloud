@@ -2,9 +2,7 @@
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
   "direction": "wire",
   "value": {
-    "badge": [
-      "masterTeacher"
-    ],
+    "badge": "masterTeacher",
     "blocked": true,
     "flagged": true,
     "page": 2,

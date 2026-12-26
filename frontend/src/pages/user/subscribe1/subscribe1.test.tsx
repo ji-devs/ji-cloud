@@ -98,7 +98,7 @@ it("sends the promo code without the white space around it, and white space for 
 it("a refused setup intent shows its error and neither form nor buttons", async () => {
   answers[INTENT] = [501, { Service: { DisabledService: "Stripe" } }];
   await open();
-  expect(mocks.toasts).toEqual(["error: Error: Stripe"]);
+  expect(mocks.toasts).toEqual(["error: Stripe"]);
   expect([...document.querySelectorAll("button")]).toEqual([]);
   expect(mocks.loads).not.toHaveBeenCalled();
 });

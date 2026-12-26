@@ -5,6 +5,7 @@
 // Cases: sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
+import { keepTab } from "../../../../shell/edit/kept-tab";
 import type { CardsRawData } from "../state";
 import type { SidebarState } from "./state";
 import { Step1 } from "./step-1/step-1";
@@ -21,11 +22,13 @@ export interface SidebarProps<RawData extends CardsRawData, Extra> {
 
 export function Sidebar<RawData extends CardsRawData, Extra>(props: SidebarProps<RawData, Extra>): JSX.Element {
   const { state } = props;
+  const firstStep = state.base.step.get();
   return (
     <Show when={state.base.step.signal()} keyed>
       {(step) => {
         // A step opens on its own first tab.
         state.tabKind.set(undefined);
+        if (step !== firstStep) keepTab(undefined);
         return (
           <Switch>
             <Match when={step === "One"}>

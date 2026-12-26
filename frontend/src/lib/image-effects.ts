@@ -3,14 +3,11 @@
 // Owns: loading an image into a canvas and removing its white background.
 // Consumers: the sprite stickers, the legacy puzzle. Cases: image-effects.test.ts.
 import type { Image as LibraryImage, Result } from "../contract/index";
-import { panic, rethrowIfCrash, unwrapJi, unwrapOkJi } from "./crash";
+import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "./crash";
 import { moduleImageUrl } from "./path";
 
 /** A pixel counts as white when red, green and blue are all above this. */
 export const WHITE_THRESHOLD = 250;
-
-/** How long a failed image waits before it crashes the page: a little over ten days. */
-export const LOAD_FAILURE_DELAY_MS = 900_000_000;
 
 export interface ImageEffect {
   readonly imageElement: HTMLImageElement;
@@ -57,28 +54,23 @@ export function removeWhitePixels(data: Uint8ClampedArray): void {
 }
 
 /** ImageEffect::new, on the resized picture of the library image. */
-export function createImageEffect(image: LibraryImage, options?: ImageEffectOptions): Promise<ImageEffect> {
+export function createImageEffect(image: LibraryImage, options?: ImageEffectOptions): Promise<ImageEffect | null> {
   return createImageEffectFromUrl(moduleImageUrl(image.lib, image.kind, "Resized", image.id), options);
 }
 
 export interface ImageEffectOptions {
   /** Drawn on; default: a new one. */
   readonly canvas?: HTMLCanvasElement | undefined;
-  readonly onLoadFailed?: (() => void) | undefined;
 }
 
-/** ImageEffect::new_url. */
-export async function createImageEffectFromUrl(url: string, options: ImageEffectOptions = {}): Promise<ImageEffect> {
+/** ImageEffect::new_url: null when the picture does not load. */
+export async function createImageEffectFromUrl(url: string, options: ImageEffectOptions = {}): Promise<ImageEffect | null> {
   let image: HTMLImageElement;
   try {
     image = await loadImage(url);
   } catch (error) {
     rethrowIfCrash(error);
-    options.onLoadFailed?.();
-    // Legacy behavior: a picture that does not load just never appears; the page would crash ten days later
-    // (frontend/apps/crates/utils/src/image_effects.rs:33, PB-Q-shared-board-510).
-    await new Promise((resolve) => setTimeout(resolve, LOAD_FAILURE_DELAY_MS));
-    return panic("could not load image!");
+    return null;
   }
   const { naturalWidth: width, naturalHeight: height } = image;
   const canvas = options.canvas ?? document.createElement("canvas");

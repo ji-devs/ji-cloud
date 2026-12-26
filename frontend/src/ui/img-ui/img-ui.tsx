@@ -4,7 +4,7 @@
 // Legacy behavior: a failing hover image also switches the normal image to the fallback (ui.ts:45-51,94-95,
 // PB-Q-base-43).
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { Show, untrack } from "solid-js";
 import { mediaUi } from "../../lib/path";
 import { createMutable } from "../../lib/mutable";
 import { emitted, routedEffect, routedMemo } from "../../lib/routed";
@@ -30,16 +30,17 @@ export interface ImgUiProps {
 
 export function ImgUi(props: ImgUiProps): JSX.Element {
   const root = hostAttrs("ImgUi", styles["host"], () => props.host);
-  const failed = createMutable(false);
+  /** The path that did not load. */
+  const failed = createMutable<string | null>(null);
   const hover = createMutable(false);
   const path = routedMemo(() => props.path ?? "");
   // Another path is tried afresh.
-  routedEffect(() => path(), () => failed.setNeq(false), { defer: true });
+  routedEffect(() => path(), () => failed.setNeq(null), { defer: true });
   const src = routedMemo(() => {
     const hoverPath = props.hoverPath ?? null;
     const wanted = hover.signal() && hoverPath !== null ? hoverPath : path();
     const fallback = props.fallbackPath ?? "";
-    return mediaUi(failed.signal() && fallback !== "" ? fallback : wanted);
+    return mediaUi(failed.signal() === path() && fallback !== "" ? fallback : wanted);
   });
   const isSameOrigin = routedMemo(() => sameOrigin(src()));
 
@@ -53,7 +54,7 @@ export function ImgUi(props: ImgUiProps): JSX.Element {
   };
   const onError = (): void => {
     props.onImageError?.();
-    if ((props.fallbackPath ?? "") !== "") failed.setNeq(true);
+    if ((props.fallbackPath ?? "") !== "") failed.setNeq(untrack(() => props.path ?? ""));
   };
 
   return (

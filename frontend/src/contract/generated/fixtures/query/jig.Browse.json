@@ -1,18 +1,8 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "authorId": "me",
-    "blocked": false,
-    "draftOrLive": "live",
-    "isPublished": true,
-    "orderBy": "publishedAt",
-    "page": 1,
-    "pageLimit": 20,
-    "resourceTypes": "00000000-0000-4000-8000-000000000070,00000000-0000-4000-8000-000000000071"
-  },
+  "backend": "decodes",
   "endpoint": "jig.Browse",
-  "query": "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel[0]=public&privacyLevel[1]=unlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt",
+  "query": "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt",
   "type": "JigBrowseQuery",
   "value": {
     "authorId": "me",
@@ -22,10 +12,7 @@
     "orderBy": "publishedAt",
     "page": 1,
     "pageLimit": 20,
-    "privacyLevel": [
-      "public",
-      "unlisted"
-    ],
+    "privacyLevel": "public,unlisted",
     "resourceTypes": "00000000-0000-4000-8000-000000000070,00000000-0000-4000-8000-000000000071"
   }
 }

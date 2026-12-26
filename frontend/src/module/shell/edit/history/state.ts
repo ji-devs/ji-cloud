@@ -55,7 +55,7 @@ export function createHistoryState<T>(
     onSave(entry);
   };
 
-  // Legacy behavior: components/src/module/_common/edit/history/state.rs:59-77 (PB-Q-base-03, PB-Q-shared-board-105): undo and
+  // Legacy behavior: components/src/module/_common/edit/history/state.rs:59-77 (PB-Q-shared-board-105): undo and
   // redo save the value they move to, before the page is rebuilt from it.
   const moveTo = (to: number): void => {
     const before = getCurrent();

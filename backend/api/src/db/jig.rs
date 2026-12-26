@@ -1404,16 +1404,32 @@ pub async fn filtered_count(
     Ok((jig.count as u64, jig_data.count as u64))
 }
 
-pub async fn count(db: &PgPool, privacy_level: PrivacyLevel) -> sqlx::Result<u64> {
+/// How many JIGs, playlists and resources a search without words finds for a visitor.
+pub async fn count_public_assets(db: &PgPool) -> sqlx::Result<u64> {
     sqlx::query!(
         //language=SQL
         r#"
-select count(*) as "count!: i64"
-from jig_data
-inner join jig on jig.live_id = jig_data.id
-where not jig.gated and (privacy_level = coalesce($1, privacy_level))
+select (
+    select count(*)
+    from jig
+    inner join jig_data on jig_data.id = jig.live_id
+    inner join jig_admin_data "admin" on admin.jig_id = jig.id
+    where not jig.gated and not admin.blocked and jig.published_at is not null and privacy_level = $1
+) + (
+    select count(*)
+    from playlist
+    inner join playlist_data on playlist_data.id = playlist.live_id
+    inner join playlist_admin_data "admin" on admin.playlist_id = playlist.id
+    where not admin.blocked and playlist.published_at is not null and privacy_level = $1
+) + (
+    select count(*)
+    from resource
+    inner join resource_data on resource_data.id = resource.live_id
+    inner join resource_admin_data "admin" on admin.resource_id = resource.id
+    where not admin.blocked and resource.published_at is not null and privacy_level = $1
+) as "count!: i64"
 "#,
-        privacy_level as i16,
+        PrivacyLevel::Public as i16,
     )
     .fetch_one(db)
     .await

@@ -208,7 +208,7 @@ it("saves only what was changed, without the spaces at the ends", async () => {
   await fill("School name", "Elm", "change");
   server.answers[put] = new Answer(500, "InternalServerError");
   await press(buttonOf("Save school"));
-  expect(toastTexts().at(-1)).toBe("Error: Internal server error");
+  expect(toastTexts().at(-1)).toBe("Internal server error");
   expect(isTable()).toBe(false);
   server.answers[put] = null;
   await press(buttonOf("Save school"));
@@ -267,7 +267,7 @@ it("removes a member after a question, and reads the members again", async () =>
   expect(takeSent(server)).toEqual([]);
   await answer("Remove");
   expect(takeSent(server)).toEqual([`${remove} "${idOf(5)}"`, DETAILS]);
-  expect(toastTexts().at(-1)).toBe("Error: No member");
+  expect(toastTexts().at(-1)).toBe("No member");
   expect(rows()).toHaveLength(0);
 });
 
@@ -311,7 +311,7 @@ const titles = (): string[] => [...document.querySelectorAll("h2")].map((heading
   await fill("Edit current school name", "Elm ", "input");
   await press(buttonOf("Save internal name"));
   expect(takeSent(server)).toEqual([`${update} "Elm"`]);
-  expect(toastTexts().at(-1)).toBe("Error: A school name of Elm already exists");
+  expect(toastTexts().at(-1)).toBe("A school name of Elm already exists");
   await press(buttonOf("Cancel"));
   expect(titles()).toEqual(["School", "Account", "Members"]);
   expect(document.querySelector('[class*="isHidden"]')).toBeNull();

@@ -378,7 +378,6 @@ const OPTION_OPTION: &str = "reads an absent field as None and null as Some(None
 const TRANSPARENT: &str = "ts-rs already emits a one-field tuple struct as its field's type";
 pub const LIST_STRING: &str = "#[ts(type = \"string\")] spells the comma-joined string serialize_list writes; the type is only serialized (CSV export)";
 pub const CSV_STRING: &str = "#[ts(type = \"string\")] spells the comma-separated string the serializer writes and from_csv reads back";
-const CSV_READ_ONLY: &str = "no serializer: the TS type is the array serde writes (what the old client sent); the backend reads only a comma-separated string, so the old client's `field[0]=` query keys are ignored (preserved defect, see the query goldens)";
 const SKIP_NONE: &str = "serde_with adds skip_serializing_if = \"Option::is_none\" to every Option field; each of those carries ts(optional), which optional_fields_match_serde checks";
 const BACKEND_ONLY_FIELD: &str = "the field exists only under `backend` and is serde(skip): the backend writes the variant as its bare name (see the feature table in the docs)";
 const BACKEND_SKIP: &str = "skipped under `backend`, the exported form; a wasm build wrote the key and the backend ignores it";
@@ -433,7 +432,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::course::CourseBrowseQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::course::CourseBrowseQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -468,7 +474,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::course::CourseSearchQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::course::CourseSearchQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -594,7 +607,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::jig::JigBrowseQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::jig::JigBrowseQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -657,7 +677,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::jig::JigSearchQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::jig::JigSearchQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -881,7 +908,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::playlist::PlaylistBrowseQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::playlist::PlaylistBrowseQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -958,7 +992,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::playlist::PlaylistSearchQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::playlist::PlaylistSearchQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -979,7 +1020,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::resource::ResourceBrowseQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::resource::ResourceBrowseQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -1042,7 +1090,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::resource::ResourceSearchQuery",
         "field privacy_level",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::resource::ResourceSearchQuery",
+        "field privacy_level",
+        "serde(serialize_with = \"super::privacy_levels_to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (
@@ -1091,7 +1146,14 @@ pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
         "domain::user::UserBrowseQuery",
         "field badge",
         "serde(deserialize_with = \"super::from_csv\")",
-        CSV_READ_ONLY,
+        CSV_STRING,
+        "query/*",
+    ),
+    (
+        "domain::user::UserBrowseQuery",
+        "field badge",
+        "serde(serialize_with = \"super::to_csv\")",
+        CSV_STRING,
         "query/*",
     ),
     (

@@ -40,6 +40,18 @@ it("shows toasts below each other, each for six seconds", () => {
   expect(shown()).toEqual(["b"]);
 });
 
+it("shows the same message once, for six seconds from its last time", () => {
+  error("a");
+  notice("b");
+  vi.advanceTimersByTime(1000);
+  error("a");
+  flush();
+  expect(shown()).toEqual(["b", "a"]);
+  vi.advanceTimersByTime(TOAST_MS - 1);
+  flush();
+  expect(shown()).toEqual(["a"]);
+});
+
 it("toasts a failed answer and returns it", () => {
   const failed = { ok: false, error: { kind: "Connection" } } as const;
   expect(toastOnErr(failed)).toBe(failed);

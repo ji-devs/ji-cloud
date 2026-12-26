@@ -723,7 +723,7 @@ impl fmt::Display for ShowHideAnimation {
             f,
             "{}",
             match self {
-                ShowHideAnimation::Appear => "Appear",
+                ShowHideAnimation::Appear => "appear",
                 ShowHideAnimation::FadeInTop => "Top",
                 ShowHideAnimation::FadeInBottom => "Bottom",
                 ShowHideAnimation::FadeInLeft => "Left",
@@ -736,7 +736,7 @@ impl fmt::Display for ShowHideAnimation {
 impl ShowHideAnimation {
     pub fn as_str(&self) -> &'static str {
         match self {
-            ShowHideAnimation::Appear => "Appear",
+            ShowHideAnimation::Appear => "appear",
             ShowHideAnimation::FadeInTop => "fade-in-top",
             ShowHideAnimation::FadeInBottom => "fade-in-bottom",
             ShowHideAnimation::FadeInLeft => "fade-in-left",
