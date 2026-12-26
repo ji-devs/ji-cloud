@@ -147,6 +147,9 @@
     color: var(--dark-gray-3);
     grid-column: 2;
 }
+.duration {
+    grid-column: 1;
+}
 
 .bottomIndicator {
     display: none;

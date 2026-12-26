@@ -21,6 +21,7 @@ import {
   type ResourceEditRoute,
   type Route,
 } from "../../../../contract/index";
+import { addCover } from "../../../../lib/asset";
 import { assetIdUuid, routeAssetIdToAssetId } from "../../../../lib/asset-id";
 import { rethrowIfCrash, unwrapJi, unwrapOkJi } from "../../../../lib/crash";
 import { pushState, replaceWith, routeFromUrl, routeToString } from "../../../../lib/routes";
@@ -69,6 +70,14 @@ function getCourseSpots(state: AssetEditState, course: CourseResponse): void {
   state.spots.update((current) => [...current, ...spots]);
 }
 
+/** An older asset may never have got a cover, which its editor needs: it gets one now, and is asked for again. */
+async function loadWithCover<T>(client: Client, parent: Parameters<typeof addCover>[0], get: () => Promise<ApiResult<T, EmptyError>>, coverOf: (asset: T) => unknown): Promise<T> {
+  const asset = unwrapOkJi(await get());
+  if (coverOf(asset) !== null) return asset;
+  await addCover(parent, client);
+  return unwrapOkJi(await get());
+}
+
 /** load_data: the spots, then the record. A failed request crashes the page. A resource has no sidebar and no spots. */
 export async function loadData(state: AssetEditState): Promise<void> {
   const { asset } = state;
@@ -81,16 +90,16 @@ export async function loadData(state: AssetEditState): Promise<void> {
       break;
     }
     case "playlist": {
-      const playlist = unwrapOkJi(await client.withAuth("playlist.GetDraft", { playlist_id: asset.id }));
+      const playlist = await loadWithCover(client, { playlistId: asset.id }, () => client.withAuth("playlist.GetDraft", { playlist_id: asset.id }), ({ playlistData }) => playlistData.cover);
       await getPlaylistSpots(state, playlist);
       asset.fill(playlist);
       break;
     }
     case "resource":
-      asset.fill(unwrapOkJi(await client.withAuth("resource.GetDraft", { resource_id: asset.id })));
+      asset.fill(await loadWithCover(client, { resourceId: asset.id }, () => client.withAuth("resource.GetDraft", { resource_id: asset.id }), ({ resourceData }) => resourceData.cover));
       break;
     case "course": {
-      const course = unwrapOkJi(await client.withAuth("course.GetDraft", { course_id: asset.id }));
+      const course = await loadWithCover(client, { courseId: asset.id }, () => client.withAuth("course.GetDraft", { course_id: asset.id }), ({ courseData }) => courseData.cover);
       getCourseSpots(state, course);
       asset.fill(course);
       break;

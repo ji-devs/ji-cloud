@@ -24,7 +24,7 @@ import styles from "./playlist-selection.module.css";
 import { createPlaylistSelection, searchAnew, searchMore, startDrag, type PlaylistSelectionState } from "./state";
 
 const STR_TITLE = "New Playlist";
-const STR_SUBTITLE = "Search for JIGs or resources and drag them to your playlist journey";
+const STR_SUBTITLE = "Search for content and drag to add them to your playlist";
 const STR_LOAD_MORE = "See more";
 
 export function PlaylistSelection(props: { editor: AssetEditState }): JSX.Element {

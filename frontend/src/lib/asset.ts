@@ -9,6 +9,7 @@ import type {
   AudioBackground,
   AudioFeedbackNegative,
   AudioFeedbackPositive,
+  Client,
   CoursePlayerOptions,
   CourseUnitValue,
   JigCreateRequest,
@@ -289,7 +290,7 @@ export function createCourse(dialogLimit: DialogLimit): void {
 }
 
 /** add_playlist_or_resource_cover; the editor of a course cannot do without one either. */
-async function addCover(parent: Extract<AssetId, { resourceId: unknown } | { playlistId: unknown } | { courseId: unknown }>): Promise<void> {
+export async function addCover(parent: Extract<AssetId, { resourceId: unknown } | { playlistId: unknown } | { courseId: unknown }>, client: Client = api): Promise<void> {
   const request: ModuleCreateRequest = { ...parent, body: newBody("ResourceCover") };
-  unwrapOkJi(await api.withAuth("module.Create", {}, request));
+  unwrapOkJi(await client.withAuth("module.Create", {}, request));
 }
