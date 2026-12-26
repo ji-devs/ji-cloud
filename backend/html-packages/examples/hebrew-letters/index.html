@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hebrew letters</title>
+<style>
+  /* Secular One, under the SIL Open Font License (fonts/OFL.txt) */
+  @font-face { font-family: "Secular One"; src: url("fonts/secular-one-hebrew-400-normal.woff2") format("woff2"); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+  @font-face { font-family: "Secular One"; src: url("fonts/secular-one-latin-400-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-columns: 2fr 3fr; background: #fff6e5; color: #28304f; font-family: "Secular One", sans-serif; }
+  #card { display: grid; place-content: center; justify-items: center; gap: 1vmin; padding: 3vmin; background: #ff8a5c; color: #fff; text-align: center; transition: background .3s; }
+  #letter { font-size: min(44vmin, 26vw); line-height: 1; }
+  #name { font-size: min(8vmin, 5vw); }
+  #word { font-size: min(6vmin, 3.6vw); line-height: 1.4; }
+  #letters { display: grid; direction: rtl; grid-template-columns: repeat(5, 1fr); gap: 1.6vmin; padding: 3vmin; margin: 0; }
+  button { border: 0; border-radius: 2.4vmin; background: #fff; color: inherit; font: inherit; font-size: min(9vmin, 5vw); line-height: 1; cursor: pointer; box-shadow: 0 .5vmin 0 #ecd9b8; }
+  button:hover { background: #ffe9c4; }
+  button:focus-visible { outline: .6vmin solid #28304f; }
+  button[aria-pressed="true"] { background: #28304f; color: #fff; box-shadow: none; transform: translateY(.5vmin); }
+  .pop { animation: pop .35s; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } }
+  @media (max-aspect-ratio: 1/1) { body { grid-template: 2fr 3fr / 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+</style>
+</head>
+<body>
+<main id="card" aria-live="polite">
+  <div id="letter" lang="he"></div>
+  <div id="name"></div>
+  <div id="word"></div>
+</main>
+<nav id="letters" aria-label="Letters"></nav>
+<script>
+  const LETTERS = [
+    ["א", "Alef", "אריה", "lion"], ["ב", "Bet", "בית", "house"], ["ג", "Gimel", "גמל", "camel"], ["ד", "Dalet", "דג", "fish"],
+    ["ה", "Hei", "הר", "mountain"], ["ו", "Vav", "ורד", "rose"], ["ז", "Zayin", "זית", "olive"], ["ח", "Chet", "חלה", "challah"],
+    ["ט", "Tet", "טלית", "prayer shawl"], ["י", "Yud", "יד", "hand"], ["כ", "Kaf", "כלב", "dog"], ["ל", "Lamed", "לב", "heart"],
+    ["מ", "Mem", "מים", "water"], ["נ", "Nun", "נר", "candle"], ["ס", "Samech", "ספר", "book"], ["ע", "Ayin", "עץ", "tree"],
+    ["פ", "Pei", "פיל", "elephant"], ["צ", "Tzadi", "צב", "turtle"], ["ק", "Kuf", "קשת", "rainbow"], ["ר", "Resh", "רימון", "pomegranate"],
+    ["ש", "Shin", "שמש", "sun"], ["ת", "Tav", "תפוח", "apple"],
+  ];
+  const COLORS = ["#ff8a5c", "#3fa796", "#5b7bd5", "#c45ba0", "#7a63c9"];
+  const [card, letter, name, word, letters] = ["card", "letter", "name", "word", "letters"].map((id) => document.getElementById(id));
+
+  function show(index) {
+    const [sign, title, hebrew, english] = LETTERS[index];
+    letter.textContent = sign;
+    name.textContent = title;
+    const example = document.createElement("bdi");
+    example.lang = "he";
+    example.textContent = hebrew;
+    word.replaceChildren(example, document.createElement("br"), english);
+    card.style.background = COLORS[index % COLORS.length];
+    letter.classList.remove("pop");
+    void letter.offsetWidth;
+    letter.classList.add("pop");
+    [...letters.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  }
+
+  LETTERS.forEach(([sign, title], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = sign;
+    button.setAttribute("aria-label", title);
+    button.addEventListener("click", () => show(index));
+    letters.append(button);
+  });
+  show(0);
+</script>
+</body>
+</html>

@@ -75,6 +75,14 @@ test('only approved files are given out, and only inside a JIG', async () => {
   }
 });
 
+test('an activity that was switched off says so', async () => {
+  const response = await get(`/${ID.replace('6a', '6b')}/index.html`);
+  assert.equal(response.status, 404);
+  assert.match(await response.text(), /isn’t available right now/);
+  assert.match(response.headers.get('Content-Security-Policy'), /^sandbox allow-scripts; /);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+});
+
 test('parts of a file', async () => {
   const response = await get(`/${ID}/a%20b/song.mp3`, { Range: 'bytes=2-4' });
   assert.equal(response.status, 206);

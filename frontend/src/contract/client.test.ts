@@ -56,8 +56,8 @@ const settledWithin = async <T>(p: Promise<T>, ms = 30): Promise<T | typeof neve
 describe("query strings: byte-equal to the serde_qs 0.8.5 goldens", () => {
   const keys = Object.keys(queryFixtures) as Array<keyof typeof queryFixtures>;
 
-  it("covers all 41 goldens, which the backend decodes to what they were", () => {
-    expect(keys).toHaveLength(41);
+  it("covers all 42 goldens, which the backend decodes to what they were", () => {
+    expect(keys).toHaveLength(42);
     expect(keys.filter((k) => queryFixtures[k].backend === "decodes-differently")).toEqual([]);
   });
 

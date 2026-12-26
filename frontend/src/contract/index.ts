@@ -36,6 +36,7 @@ export {
   dragDropContentToWire,
   dragDropBody,
   embedBody,
+  htmlPackageBody,
   findAnswerBody,
   flashcardsBody,
   jigPlaySessionToWire,

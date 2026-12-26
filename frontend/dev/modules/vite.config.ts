@@ -25,6 +25,7 @@ export default defineConfig(async (env) => {
         LOCAL_MEDIA_URL: mediaOrigin,
         LOCAL_LEGACY_URL: `${origin}${LEGACY_PATH}`,
         LOCAL_FRONTEND_URL: origin,
+        LOCAL_HTML_PACKAGES_URL: process.env["LOCAL_HTML_PACKAGES_URL"],
         LOCAL_PAGES_URL_IFRAME: origin,
       }),
     },

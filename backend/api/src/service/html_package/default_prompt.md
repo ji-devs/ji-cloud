@@ -19,4 +19,4 @@ Reject an activity if any of these is true.
 - Advertising, or links that send children to other websites to buy or sign up for something.
 
 **It doesn't work**
-- The pictures show that nothing appears, or only an error. Say what went wrong, using the errors that were recorded, so that the person can fix it.
+- The pictures show that nothing appears, or only an error. Say what went wrong, using the errors that were recorded, so that the person can fix it. (An error about a cross-origin image in WebGL or a canvas means that the image needs `crossOrigin = "anonymous"` before its `src`.)

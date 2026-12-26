@@ -5,6 +5,7 @@ import type { ModuleKind } from "../../contract/index";
 import { MODULE_KIND_STR } from "../../lib/module-kind";
 import type { HostProps } from "../host";
 import { ImgUi } from "../img-ui/img-ui";
+import { moduleIconFallback } from "../module-kind/module-kind";
 
 export interface ActivityPictureProps {
   kind: ModuleKind;
@@ -12,5 +13,6 @@ export interface ActivityPictureProps {
 }
 
 export function ActivityPicture(props: ActivityPictureProps): JSX.Element {
-  return <ImgUi path={`entry/jig/modules/large/${MODULE_KIND_STR[props.kind]}.svg`} host={{ ...props.host, "aria-hidden": "true" }} />;
+  const path = (): string => `entry/jig/modules/large/${MODULE_KIND_STR[props.kind]}.svg`;
+  return <ImgUi path={path()} fallbackPath={moduleIconFallback(path())} host={{ ...props.host, "aria-hidden": "true" }} />;
 }

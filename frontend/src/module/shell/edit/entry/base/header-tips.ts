@@ -7,6 +7,7 @@ import type { ModuleKind } from "../../../../../contract/index";
 import { rethrowIfCrash } from "../../../../../lib/crash";
 import { MODULE_KIND_STR } from "../../../../../lib/module-kind";
 import { configCdnUrl } from "../../../../../lib/path";
+import { STR_MODULE_CHOOSE_HEADER } from "../../../../../ui/module-kind/module-kind";
 import { menuTabKindToString, type MenuTabKind } from "../../../../../ui/tabs/state";
 
 export interface HeaderTip {
@@ -73,8 +74,24 @@ export function parseHeaderConfig(text: string): HeaderConfig {
   return { title, steps: parsed };
 }
 
+/** The kinds that have their texts here instead of on the CDN. */
+const OWN_CONFIGS: Partial<Readonly<Record<ModuleKind, HeaderConfig>>> = {
+  HtmlPackage: {
+    title: STR_MODULE_CHOOSE_HEADER["html-package"],
+    steps: [
+      {
+        default: { title: "Add your folder", body: "Choose the folder with your activity. We check that it's safe for students, and then it's ready to play." },
+        tabs: new Map(),
+      },
+      { default: { title: "Add a quick intro", body: "These instructions come before the activity. Tell your students what to do." }, tabs: new Map() },
+    ],
+  },
+};
+
 /** Loads the file of a kind. An error status is not looked at: its body is just not a tips file. */
 export async function loadHeaderConfig(kind: ModuleKind, signal: AbortSignal): Promise<HeaderConfig> {
+  const own = OWN_CONFIGS[kind];
+  if (own !== undefined) return own;
   try {
     const response = await fetch(configCdnUrl(`module/_header/tips/${MODULE_KIND_STR[kind]}.json`), { signal });
     return parseHeaderConfig(await response.text());

@@ -109,7 +109,7 @@ jobs:
 
     strategy:
       matrix:
-        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, legacy, find-answer, tracing, word-puzzles]
+        app: [poster, video, embed, tapping-board, drag-drop, memory, matching, flashcards, card-quiz, cover, resource-cover, legacy, find-answer, tracing, word-puzzles, html-package]
         mode: [edit, play]
     steps:
       - name: "Set environment"

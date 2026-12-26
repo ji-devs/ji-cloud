@@ -6,6 +6,20 @@ const { contentType, policyHeaders } = require('./policy');
 
 const PACKAGE_PATH = /^(?:\/html-package)?\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/(.+)$/;
 
+/** What stands in for a package that was switched off or removed. */
+const NOT_AVAILABLE = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Not available</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; }
+  p { margin: 0; font: 600 20px/1.5 Poppins, system-ui, sans-serif; color: #4a4a4a; text-align: center; }
+</style>
+<p>This activity isn’t available right now.</p>
+</html>
+`;
+
 /** Files that get much smaller */
 const COMPRESSES = /^(?:text\/|application\/(?:json|manifest|wasm)|model\/|image\/svg)/;
 
@@ -35,7 +49,8 @@ function servePackage(bucket, address) {
     if (!match) return refuse(404);
     const [, id, path] = match;
     const type = contentType(path);
-    if (!type) return refuse(404);
+    if (!type || path.split('/').includes('..')) return refuse(404);
+    const isPage = type.startsWith('text/html');
     // Only inside a JIG: never as a page of its own, and never a worker that outlives it.
     if (req.get('Sec-Fetch-Dest') === 'document' || req.get('Service-Worker')) return refuse(403);
 
@@ -45,12 +60,15 @@ function servePackage(bucket, address) {
       const [metadata] = await file.getMetadata();
       size = Number(metadata.size);
     } catch (error) {
-      if (error.code === 404) return refuse(404);
-      throw error;
+      if (error.code !== 404) throw error;
+      if (!isPage) return refuse(404);
+      return res
+        .status(404)
+        .set({ ...policyHeaders(`${address}/${id}/`), 'Content-Type': type, 'Cache-Control': 'no-store' })
+        .send(req.method === 'HEAD' ? '' : NOT_AVAILABLE);
     }
 
     // Short, so that a package that is switched off stops soon.
-    const isPage = type.startsWith('text/html');
     res.set({
       ...policyHeaders(`${address}/${id}/`),
       'Content-Type': type,

@@ -20,6 +20,7 @@ import type {
   PosterModuleData,
   VideoModuleData,
   EmbedModuleData,
+  HtmlPackageModuleData,
   TappingBoardModuleData,
   DragDropModuleData,
   CoverModuleData,
@@ -49,7 +50,8 @@ export type BodyByKind =
   | { kind: "FindAnswer"; data: FindAnswerModuleData }
   | { kind: "Legacy"; data: LegacyModuleData }
   | { kind: "Tracing"; data: TracingModuleData }
-  | { kind: "WordPuzzles"; data: WordPuzzlesModuleData };
+  | { kind: "WordPuzzles"; data: WordPuzzlesModuleData }
+  | { kind: "HtmlPackage"; data: HtmlPackageModuleData };
 
 export function memoryBody(data: MemoryModuleData): Body {
   return { memoryGame: data };
@@ -111,6 +113,10 @@ export function wordPuzzlesBody(data: WordPuzzlesModuleData): Body {
   return { wordPuzzles: data };
 }
 
+export function htmlPackageBody(data: HtmlPackageModuleData): Body {
+  return { htmlPackage: data };
+}
+
 /** The variant key of each kind. */
 const TAG_OF_KIND = {
   Memory: "memoryGame",
@@ -128,6 +134,7 @@ const TAG_OF_KIND = {
   Legacy: "legacy",
   Tracing: "tracing",
   WordPuzzles: "wordPuzzles",
+  HtmlPackage: "htmlPackage",
 } as const satisfies Record<ModuleKind, string>;
 
 type BodyKind = keyof typeof TAG_OF_KIND;
@@ -180,6 +187,8 @@ export function bodyByKindToBody(value: BodyByKind): Body {
       return tracingBody(value.data);
     case "WordPuzzles":
       return wordPuzzlesBody(value.data);
+    case "HtmlPackage":
+      return htmlPackageBody(value.data);
   }
 }
 

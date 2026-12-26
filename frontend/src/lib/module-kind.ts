@@ -23,6 +23,7 @@ export const MODULE_KIND_STR: Readonly<Record<ModuleKind, string>> = {
   Legacy: "legacy",
   FindAnswer: "find-answer",
   WordPuzzles: "word-puzzles",
+  HtmlPackage: "html-package",
 };
 
 /** ModuleKind::as_str as a function. */

@@ -70,7 +70,8 @@ export type RouteModuleKind =
   | "ResourceCover"
   | "FindAnswer"
   | "WordPuzzles"
-  | "Embed";
+  | "Embed"
+  | "HtmlPackage";
 /** shared::domain::image::ImageSize, by variant name. */
 export type RouteImageSize = "Canvas" | "Sticker" | "UserProfile";
 
@@ -208,7 +209,8 @@ export type AdminRoute =
   | { ImageMeta: [ImageId, boolean] }
   | "Export"
   | "SearchSettings"
-  | "ImageGeneration";
+  | "ImageGeneration"
+  | "CustomActivities";
 
 export type JigEditRoute = "Landing" | { Module: ModuleId } | "Publish" | "AiCreator" | "QuestionBank" | "AssessReview";
 export type ResourceEditRoute = "Landing" | { Cover: ModuleId };
