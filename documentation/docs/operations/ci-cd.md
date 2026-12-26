@@ -10,12 +10,13 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 | `frontend.yml` | every page bundle, every module's `edit` and `play`, and `static/` | `task frontend:build ENV={release\|sandbox} APP=<app>` (or `task frontend:static`), then `gsutil` to the frontend bucket |
 | `backend-api.yml` | the API, to Cloud Run | `task deploy:{release\|sandbox}-api` |
 | `backend-pages.yml` | the pages server, to Cloud Run | `task deploy:{release\|sandbox}-pages` |
+| `backend-mcp.yml` | the [MCP server](../architecture/how-it-runs/mcp.md), to Cloud Run, and asks it whether it works | `task deploy:{release\|sandbox}-mcp`, `task mcp:smoke` |
 | `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `task deploy:{release\|sandbox}-fastly-purge` |
 | `backend-screenshot.yml` | the screenshot Cloud Functions | `task deploy:{release\|sandbox}-screenshot` |
 | `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only, after `setup.sh` has run) | `task deploy:{release\|sandbox}-html-packages` |
 | `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `task docs:build` and `cargo doc`, then `actions/deploy-pages` |
 
-The frontend, API and pages workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.
+The frontend, API, pages and MCP workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.
 
 `frontend.yml` only builds and uploads. The checks have to pass on the pull request.
 
@@ -50,7 +51,7 @@ Revert the pull request on GitHub, and merge the revert into the same branch. Th
 
 ## Deploying by hand
 
-Normally you don't. If you have to, the `deploy:{release|sandbox}-{api|pages|fastly-purge|screenshot}` tasks ([`taskfiles/deploy.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/deploy.yml)) are the ones CI runs. They need the Google Cloud SDK and Docker `buildx`, installed and logged in. Each refuses to run unless `JI_DEPLOY_TARGET` names its own environment, so a typo can't deploy:
+Normally you don't. If you have to, the `deploy:{release|sandbox}-{api|pages|mcp|fastly-purge|screenshot}` tasks ([`taskfiles/deploy.yml`](https://github.com/ji-devs/ji-cloud/blob/sandbox/taskfiles/deploy.yml)) are the ones CI runs. They need the Google Cloud SDK and Docker `buildx`, installed and logged in. Each refuses to run unless `JI_DEPLOY_TARGET` names its own environment, so a typo can't deploy:
 
 ```sh
 JI_DEPLOY_TARGET=sandbox task deploy:sandbox-api
@@ -68,6 +69,7 @@ There is no such task for the frontend; run the `Frontend` workflow on GitHub in
 - **Unit tests** (`task test`) run for every pull request into `master`, whatever it changes, and for none into `sandbox`: a release has to pass them, trying something on sandbox does not wait for them. Run them yourself whenever you like, see [Tests](../frontend/layout.md#tests).
 - `contract-pr.yml` checks that the generated [API contract](../frontend/contract.md) matches the Rust types (`task contract:check`).
 - `backend-api-pr.yml` and `backend-pages-pr.yml` run format checks and `cargo check`. They also run on pushes to `master` and `sandbox`.
+- The MCP server's check runs `task mcp:check` and `task mcp:test`, also when only the frontend's code changed, because the server uses it.
 - The docs check builds the book and the TypeScript reference, so a broken link in either fails it.
 
 The last job, **`CI`**, always runs, and passes if none of those checks failed. The ruleset of `sandbox` and `master` on GitHub requires it. Because the unit tests are part of it for `master` only, both branches can share the one rule. Require no other job there: a check that is skipped never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.

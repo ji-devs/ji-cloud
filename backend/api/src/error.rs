@@ -1137,8 +1137,6 @@ pub enum Agent {
     JigLimitReached,
     /// Something changed or is busy; the message says what
     Conflict(String),
-    /// Too many of these in a day; the message says of what
-    TooManyRequests(String),
     /// An answer that another part of the API gives in its own words
     Other(actix_web::Error),
     InternalServerError(anyhow::Error),
@@ -1169,7 +1167,6 @@ impl Into<actix_web::Error> for Agent {
             Self::NotFound => (http::StatusCode::NOT_FOUND, "Not found".to_owned()),
             Self::JigLimitReached => return CreateWithMetadata::JigLimitReached.into(),
             Self::Conflict(message) => (http::StatusCode::CONFLICT, message),
-            Self::TooManyRequests(message) => (http::StatusCode::TOO_MANY_REQUESTS, message),
             Self::Other(e) => return e,
             Self::InternalServerError(e) => return ise(e),
         };

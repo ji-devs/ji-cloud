@@ -3,7 +3,53 @@
 Lets AI apps such as Claude make JIGs in a person's own account. The app talks to our MCP server, and the MCP server talks to the API.
 { .lead }
 
+!!! tip "Just want to use it?"
+    Go to [Connect Claude](#connect-claude).
+
 Related: [Custom Activities](html-packages.md) · [Authentication](auth.md) · [Draft and live](draft-and-live.md)
+
+## Connect Claude
+
+The address of the server, which Claude calls the *remote MCP server URL*:
+
+| Site | Address |
+|---|---|
+| Sandbox | `https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp`, and `https://mcp.sandbox.jigzi.org/mcp` once its [domain](#its-own-domain) is set up |
+| Production (jigzi.org) | `https://mcp.jigzi.org/mcp`, after the [release](../../operations/production-readiness.md#mcp-server) |
+
+### Claude Desktop, claude.ai and the phone app
+
+A connector belongs to your Claude account, so adding it in one of them adds it to all.
+
+1. Open **Customize → Connectors** in Claude Desktop, or [claude.ai/customize/connectors](https://claude.ai/customize/connectors) in a browser.
+2. Choose **+ Add**, then **Add custom connector**.
+3. Paste the address from the table, with `/mcp` at the end, and choose **Continue**.
+4. Name it, for example "Jigzi sandbox". Leave the sign-in method on **OAuth**, with **Automatic registration (DCR)**, and choose **Add**.
+5. A Jigzi page opens in your browser. Sign in with your Jigzi account if it asks, check that it says **claude.ai**, and allow it. On sandbox, the browser may first ask for the site's own login: the name is `jigzi`, and the password stays empty.
+6. In a chat, open **+ → Connectors** and switch Jigzi on.
+
+Then ask for a JIG, for example: *"Make a JIG about Noah's Ark for kindergarten: a poster with the story, a memory game with the animals, and a small game of your own in which the children bring the animals into the ark."* Claude answers with a link to look at the draft, one to edit it, and one to publish it.
+
+- **Team and Enterprise plans:** an owner adds the connector first, under **Organization settings → Connectors → Add → Custom → Web**. Everybody then finds it under Customize → Connectors, and chooses **Connect**.
+- **The free plan** allows one custom connector.
+- **To end the access**, remove the app in Jigzi, under Settings → Connected apps. Removing the connector in Claude only makes Claude forget it.
+- **Not in `claude_desktop_config.json`:** that file is for servers that run on your own computer.
+
+### Claude Code
+
+```sh
+claude mcp add --transport http jigzi https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp
+```
+
+Then start `claude`, type `/mcp`, choose jigzi and sign in. Claude Code can build and try a Custom Activity on your own computer before it uploads it, which suits bigger ones.
+
+### When it doesn't work
+
+| What you see | What to do |
+|---|---|
+| Claude can't reach the server | Check that the address ends in `/mcp`. `task mcp:smoke TARGET=sandbox` asks the server whether it works |
+| It worked, and now asks to sign in again | The app wasn't used for 90 days, was removed in Jigzi, or the password was reset. Connect again |
+| "This activity was changed since you read it" | You changed it in the editor meanwhile. Claude reads it again by itself |
 
 ## The rules
 
@@ -53,7 +99,60 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 - **A JIG that the AI Creator is building** can't be changed until that's finished.
 - **Links to the draft** (`previewUrl`) are signed. Anyone who has one can play the draft, without signing in. They have no end date, and keep working after the app is removed.
 
+- **At most 40 pictures a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day.
+
+## The server
+
+A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and turns what an AI writes into what the API stores. In memory, it keeps agent tokens until shortly before they end, the sizes of pictures, and the lists of ages and affiliations.
+
+- **It uses the frontend's own code** for the content of activities: the types, themes, sizes of text and pictures, and the rules for when an activity is complete. So a change in `frontend/src` can change this server too, and its workflow runs for those folders. `build.mjs` puts everything in one file.
+- **An AI writes a simple form**, and never sees the stored JSON: "this text, there, as a heading". `src/content/` holds one file per group of activity types, with the form (a Zod schema), how to turn it into the stored body, and how to read a body back. The AI names an element that it keeps with `from`.
+- **A change touches only what's different** (`src/content/changes.ts`). What the AI sends back as it read it doesn't count. What the form can't say, such as one red word in a text, stays.
+- **What's wrong is said in words.** A `ToolError` is for the AI, which then tries again. Anything else is our fault: it goes to the log, and the AI hears only that something went wrong.
+
+### The tools
+
+| Tools | What they do |
+|---|---|
+| `get_guide` | The instructions, by topic: how a good JIG is made, design, themes, ages and each activity type. The AI reads what it needs, so that its memory isn't full from the start |
+| `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, and their details |
+| `get_activity`, `add_activity`, `update_activity`, `move_activity`, `remove_activity` | One activity at a time |
+| `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
+| `search_images`, `generate_image` | Pictures from the library, or new ones |
+| `start_custom_activity_upload`, `submit_custom_activity_files`, `check_custom_activity` | A Custom Activity: an address to upload a zip to, or the files as text, and then its check |
+
+An app that can run programs, such as Claude Code, uploads a zip to an address that is signed for that one file. An app that can't, such as a plain chat, sends the files as text. Both end in the same [check](html-packages.md).
+
+### Working on it
+
+```sh
+task mcp:install
+task mcp:check   # types
+task mcp:test    # tests, against a made-up API; needs port 4113 free
+task mcp:dev     # http://localhost:4113/mcp
+```
+
+`task mcp:dev` needs the local API (`task api:dev`, with `LOCAL_API_URL=http://localhost:8080` in `.env`), because each API lets in only the apps of its own MCP server. Add it to Claude Code with the local address. Claude Desktop can't reach it, because its connectors call from Anthropic's servers.
+
+**A new activity type** needs an entry in `src/content/`, one in `ACTIVITY_TYPES` in `src/content/index.ts`, and a topic in `src/guide.ts`. A test fails while one of them is missing. **When the format of a module changes**, its file there has to change with it; the type check finds most of this.
+
+### Deploys
+
+The workflow "MCP - Backend" deploys it from `sandbox` and `master`, and then runs `task mcp:smoke`, which fails if the server can't be reached or can't reach the API.
+
+#### Its own domain
+
+An owner of the Google Cloud project runs this once per environment, after the first deploy:
+
+```sh
+bash backend/mcp/setup.sh sandbox
+```
+
+It opens the server to the internet, gives it a Google account without any rights, and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Until they are there, the `run.app` address works. That address is fixed: it belongs to the project and the service's name. Both are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
+
 ## Where this lives in the code
+
+- [`backend/mcp/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/mcp): `src/server.ts` (the tools), `src/guide.ts` (the instructions), `src/content/` (the activity types), `src/auth.ts` and `src/main.ts`
 
 - [`backend/api/src/service/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/connected_app.rs) (letting apps in) and [`db/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/connected_app.rs)
 - [`backend/api/src/http/endpoints/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/api/src/http/endpoints/): `oauth_server.rs` (for apps), `connected_app.rs` (for the person) and `agent.rs`

@@ -13,6 +13,7 @@ Most things exist once per environment: Cloud Run services get a `-sandbox` suff
 |---|---|---|
 | API | Cloud Run `ji-cloud-api` | `backend/api` |
 | Pages (HTML) server | Cloud Run `ji-cloud-pages` | `backend/pages` |
+| [MCP server](../architecture/how-it-runs/mcp.md) | Cloud Run `ji-cloud-mcp`; `setup.sh` opens it and connects its domain | `backend/mcp` |
 | CDN purge on file change | Cloud Functions `purgeFrontend*`, `purgeUploads*`, `purgeMedia` | `backend/fastly-purge` |
 | Module screenshots | Cloud Functions `queueScreenshot*`, `saveScreenshot*`, `showScreenshot*`, a Cloud Tasks queue named `screenshot`, and Firestore | `backend/screenshot` |
 | [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only) | Cloud Functions `html-package` (public, serves approved packages) and `html-package-check` (the test browser, only for the API), and a Cloud Tasks queue named `html-package-check`; made by `setup.sh` | `backend/html-packages` |

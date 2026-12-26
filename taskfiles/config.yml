@@ -22,6 +22,7 @@ vars:
   FASTLY_PURGE_DIR: backend/fastly-purge
   SCREENSHOT_DIR: backend/screenshot
   HTML_PACKAGES_DIR: backend/html-packages
+  MCP_DIR: backend/mcp
   DB_LOCAL_DIR: build-utils/db_local
   TASK_CHECKS_DIR: build-utils/task-checks
   FRONTEND_DIR: frontend
@@ -76,6 +77,8 @@ vars:
   PAGES_SERVICE_SANDBOX: ji-cloud-pages-sandbox
   API_SERVICE_RELEASE: ji-cloud-api
   API_SERVICE_SANDBOX: ji-cloud-api-sandbox
+  MCP_SERVICE_RELEASE: ji-cloud-mcp
+  MCP_SERVICE_SANDBOX: ji-cloud-mcp-sandbox
 
   # Cloud Functions.
   FUNCTIONS_RUNTIME: nodejs22

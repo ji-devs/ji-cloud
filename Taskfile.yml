@@ -22,6 +22,7 @@ includes:
   docs: taskfiles/docs.yml
   frontend: taskfiles/frontend.yml
   modules: taskfiles/modules.yml
+  mcp: taskfiles/mcp.yml
   contract: taskfiles/contract.yml
   tasks: taskfiles/tasks.yml
 

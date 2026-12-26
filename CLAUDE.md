@@ -43,6 +43,7 @@ play interactive lessons called **JIGs**. A JIG is an ordered list of
 | `frontend/src/module` | The modules: an `edit` and a `play` app per module, and what they share |
 | `frontend/src/ui` | The components that pages and modules draw their screens with |
 | `backend/api` | The API server (Rust, Postgres). Migrations are in `migrations/` |
+| `backend/mcp` | The MCP server, through which AI apps make JIGs (TypeScript). It uses code from `frontend/src` |
 | `backend/pages` | The server for the HTML pages that load the apps |
 | `shared/rust` | Types and API routes used by both frontend and backend. `frontend/src/contract/generated` is made from it |
 | `documentation/docs` | The dev book. Read the relevant page before working in an unfamiliar area |

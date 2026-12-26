@@ -1,0 +1,123 @@
+// Word searches and crosswords: a list of words, from which the grid is made.
+import * as z from "zod/v4";
+import type { AgeBand, CheckAnswers, CrosswordInput, WordItem, WordLanguage, WordListShows, WordPuzzlesContent } from "../../../../frontend/src/contract/index";
+import { isWordPuzzlesContentComplete, wordPuzzlesBodyExt } from "../../../../frontend/src/lib/module-body/word-puzzles";
+import { defaultInstructions, MAX_CLUE_CHARS, MAX_COUNTDOWN_SECONDS, MAX_TOPIC_CHARS, MIN_COUNTDOWN_SECONDS, newWordItem, trimText, wordErrorMessage } from "../../../../frontend/src/lib/module-body/word-puzzles/domain";
+import { gridForm, MAX_WORDS, MIN_WORDS, wordErrors } from "../../../../frontend/src/lib/module-body/word-puzzles/validation";
+import { generateCrossword } from "../../../../frontend/src/module/systems/word-puzzles/crossword";
+import { generateWordSearch, gridWords } from "../../../../frontend/src/module/systems/word-puzzles/word-search";
+import { ToolError } from "../errors";
+import { imageRef, imageSize, parseImageRef } from "../images";
+import { DESIGN_FIELDS, readDesign, writeDesign } from "./design";
+import { defineKind, namesOf } from "./kind";
+
+const AGES = { "4-6": "Ages4To6", "7-9": "Ages7To9", "10-13": "Ages10To13" } as const satisfies Record<string, AgeBand>;
+const LANGUAGES = { en: "English", he: "Hebrew" } as const satisfies Record<string, WordLanguage>;
+const LIST_SHOWS = { words: "Words", pictures: "Pictures", sounds: "SoundOnly", clues: "Clues" } as const satisfies Record<string, WordListShows>;
+const INPUTS = { keyboard: "Keyboard", "letter-tiles": "LetterTiles" } as const satisfies Record<string, CrosswordInput>;
+const CHECKS = { "at-the-end": "AtTheEnd", "as-they-type": "AsTheyType" } as const satisfies Record<string, CheckAnswers>;
+const ages = namesOf<keyof typeof AGES, AgeBand>(AGES);
+const languages = namesOf<keyof typeof LANGUAGES, WordLanguage>(LANGUAGES);
+const listShows = namesOf<keyof typeof LIST_SHOWS, WordListShows>(LIST_SHOWS);
+const inputs = namesOf<keyof typeof INPUTS, CrosswordInput>(INPUTS);
+const checks = namesOf<keyof typeof CHECKS, CheckAnswers>(CHECKS);
+
+const PUZZLES = { "word-search": "WordSearch", crossword: "Crossword" } as const;
+
+const wordSchema = z.strictObject({
+  word: z.string().max(40),
+  clue: z.string().max(MAX_CLUE_CHARS).optional(),
+  image: z.string().nullable().optional(),
+});
+
+/** A word that is there already keeps its recordings. */
+async function writeWord({ word, clue, image }: z.infer<typeof wordSchema>, saved: readonly WordItem[], language: WordLanguage): Promise<WordItem> {
+  const text = trimText(word);
+  const item = saved.find((old) => gridForm(old.text, language) === gridForm(text, language)) ?? newWordItem(crypto.randomUUID(), text, "Teacher");
+  const picture = image === undefined ? item.image : image === null ? null : parseImageRef(image);
+  // Fails for one that isn't there
+  if (picture !== null && picture !== item.image) await imageSize(picture);
+  const isSameClue = clue === undefined || clue === item.clue.text;
+  return { ...item, text, image: picture, clue: isSameClue ? item.clue : { ...item.clue, text: clue, origin: "Teacher", audio: null } };
+}
+
+function checkWords({ words, topic, mode }: WordPuzzlesContent): void {
+  const errors = wordErrors(words.map(({ text }) => text), topic.language, mode);
+  const wrong = errors.flatMap((error, i) => (error === undefined ? [] : [`"${words[i]?.text}": ${wordErrorMessage(error, topic.language)}`]));
+  if (wrong.length > 0) throw new ToolError(`Some words can't be used:\n${wrong.join("\n")}`);
+  if (words.length < MIN_WORDS || words.length > MAX_WORDS) throw new ToolError(`A puzzle needs ${MIN_WORDS} to ${MAX_WORDS} words.`);
+  const without = words.find(({ clue, image }) => clue.text === "" && image === null);
+  if (mode === "Crossword" && without !== undefined) throw new ToolError(`Each word of a crossword needs a \`clue\` (or an \`image\`). "${without.text}" has none.`);
+}
+
+function makeGrid(content: WordPuzzlesContent): void {
+  const { words, topic, play_settings, mode } = content;
+  const grid = gridWords(words, topic.language);
+  const seed = Math.floor(Math.random() * 1_000_000);
+  if (mode === "WordSearch") content.word_search = generateWordSearch(grid, content.word_search?.grid_size ?? "Auto", play_settings.directions, topic.language, seed) ?? null;
+  else content.crossword = generateCrossword(grid, seed);
+  if (!isWordPuzzlesContentComplete(content)) throw new ToolError("These words don't fit together in a puzzle. Use words that share more letters, or shorter ones.");
+}
+
+export const wordPuzzle = defineKind({
+  ext: wordPuzzlesBodyExt,
+  schema: z.strictObject({
+    ...DESIGN_FIELDS,
+    puzzle: z.enum(["word-search", "crossword"]).optional(),
+    topic: z.string().max(MAX_TOPIC_CHARS).optional(),
+    language: languages.schema.optional(),
+    ages: ages.schema.optional(),
+    words: z.array(wordSchema).optional(),
+    directions: z.strictObject({ across: z.boolean(), down: z.boolean(), diagonal: z.boolean(), backwards: z.boolean() }).optional(),
+    wordListShows: listShows.schema.optional(),
+    timer: z.union([z.enum(["off", "count-up"]), z.int().min(MIN_COUNTDOWN_SECONDS).max(MAX_COUNTDOWN_SECONDS)]).optional(),
+    hints: z.boolean().optional(),
+    showScore: z.boolean().optional(),
+    crosswordInput: inputs.schema.optional(),
+    checkAnswers: checks.schema.optional(),
+  }),
+  modeOf: ({ puzzle }) => PUZZLES[puzzle ?? "word-search"],
+  apply: async (content, input, isNew) => {
+    if (isNew && input.words === undefined) throw new ToolError("`words` is missing.");
+    if (input.puzzle !== undefined) content.mode = PUZZLES[input.puzzle];
+    const { topic, play_settings: settings } = content;
+    topic.text = input.topic ?? topic.text;
+    if (input.language !== undefined) topic.language = LANGUAGES[input.language];
+    if (input.ages !== undefined) topic.age = AGES[input.ages];
+    await writeDesign(content.base, input, isNew);
+    if (isNew && input.instructions === undefined) content.base.instructions.text = defaultInstructions(content.mode, topic.text, topic.language);
+    if (input.words !== undefined) content.words = await Promise.all(input.words.map((word) => writeWord(word, content.words, topic.language)));
+    if (input.directions !== undefined) settings.directions = input.directions;
+    if (input.wordListShows !== undefined) settings.word_list_shows = LIST_SHOWS[input.wordListShows];
+    if (input.timer !== undefined) settings.timer = typeof input.timer === "number" ? { CountDown: { seconds: input.timer } } : input.timer === "off" ? "Off" : "CountUp";
+    settings.hints = input.hints ?? settings.hints;
+    settings.show_score = input.showScore ?? settings.show_score;
+    if (input.crosswordInput !== undefined) settings.crossword_input = INPUTS[input.crosswordInput];
+    if (input.checkAnswers !== undefined) settings.check_answers = CHECKS[input.checkAnswers];
+    // The grid is the same until something in it changes
+    if ([input.words, input.puzzle, input.language, input.directions].some((value) => value !== undefined)) {
+      checkWords(content);
+      makeGrid(content);
+    }
+  },
+  read: async ({ base, mode, topic, words, play_settings }) => ({
+    ...(await readDesign(base)),
+    puzzle: wordPuzzlesBodyExt.modes.asStrId(mode),
+    topic: topic.text,
+    language: languages.name(topic.language),
+    ages: ages.name(topic.age),
+    words: words.map(({ text, clue, image, audio }) => ({
+      word: text,
+      ...(clue.text === "" ? {} : { clue: clue.text }),
+      ...(image === null ? {} : { image: imageRef(image) }),
+      ...(audio === null ? {} : { hasRecording: true }),
+    })),
+    directions: play_settings.directions,
+    wordListShows: listShows.name(play_settings.word_list_shows),
+    timer: play_settings.timer === "Off" ? "off" : play_settings.timer === "CountUp" ? "count-up" : play_settings.timer.CountDown.seconds,
+    hints: play_settings.hints,
+    showScore: play_settings.show_score,
+    crosswordInput: inputs.name(play_settings.crossword_input),
+    checkAnswers: checks.name(play_settings.check_answers),
+  }),
+});

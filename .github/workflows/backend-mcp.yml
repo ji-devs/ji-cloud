@@ -1,0 +1,87 @@
+name: MCP - Backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - sandbox
+    paths:
+      - '.github/workflows/backend-mcp.yml'
+      - 'backend/mcp/**'
+      # The server uses parts of the frontend's code
+      - 'frontend/config/**'
+      - 'frontend/src/contract/**'
+      - 'frontend/src/lib/**'
+      - 'frontend/src/module/**'
+
+# One deploy at a time per branch, so an older one can't finish last and
+# overwrite a newer one. Of the runs that are waiting, GitHub keeps only the
+# newest, which is fine because every run deploys everything here.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    outputs:
+      branch: "${{ steps.branch.outputs.value }}"
+    steps:
+      - name: Get branch from ref
+        id: branch
+        run: echo "value=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
+      - name: Ensure valid branch
+        if: false == contains(fromJson('["master", "sandbox"]'), steps.branch.outputs.value)
+        run: |
+          echo "::error::${{ steps.branch.outputs.value }} cannot be deployed"
+          exit 1
+
+  bundle:
+    needs: [prepare]
+    name: "[${{ needs.prepare.outputs.branch }}] Bundle"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Set environment"
+        env:
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+        run: |
+          if [[ ${BRANCH} == 'master' ]]; then
+            echo "ENVIRONMENT=release"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}"
+          elif [[ ${BRANCH} == 'sandbox' ]]; then
+            echo "ENVIRONMENT=sandbox"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}"
+          fi >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
+
+      - name: install google cloud sdk
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: build and deploy the MCP server
+        run: task deploy:${{ env.ENVIRONMENT }}-mcp
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/mcp/package-lock.json
+
+      - run: task mcp:install
+
+      - name: ask it whether it works
+        run: task mcp:smoke TARGET=${{ env.ENVIRONMENT }}

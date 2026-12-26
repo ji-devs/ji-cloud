@@ -43,6 +43,8 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
     gcloud run services describe ji-cloud-api-sandbox --project ji-cloud-developer-sandbox --region europe-west1 --format="$format"
     ```
 
+    The check of a Custom Activity takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
+
 - [ ] **The `media-clean` job runs in production** (to confirm). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
 Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
@@ -162,6 +164,20 @@ Two other things are off, and can stay so: the [translation of activity text](..
     It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
 
 - [ ] **Switch it on** in the code and the workflows: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
+
+### MCP server
+
+The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release, but works only once these are done:
+
+- [ ] **Decide whether AI apps may add what the editor hides.** The server offers Tracing, Word Puzzles and Custom Activities whatever the switches above say. The API refuses Custom Activities while those are off, but not the other two. To hide them, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
+- [ ] **Look at the workflow "MCP - Backend"** after the merge. The first deploy makes the service. If GitHub's account isn't allowed to, or to open it to everybody, the check at the end fails, and nothing else is affected.
+- [ ] **Run the setup**, as an owner of the project `ji-cloud`, after that first deploy, and add the DNS records that it shows:
+
+    ```sh
+    bash backend/mcp/setup.sh release
+    ```
+
+- [ ] **Try it**: `task mcp:smoke TARGET=release`, and then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG.
 
 ## Nothing to do
 
