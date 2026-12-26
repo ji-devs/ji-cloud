@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect exists (\n    select 1\n    from jig_data\n             inner join jig on jig.live_id = jig_data.id\n    where last_synced_at = '1970-01-01'\n      and (jig_data.updated_at is not null or jig.published_at < now())\n) as \"exists!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2d90aca352183401934a7e2b9d5d8a4926865713fc66d9d42c068283a31acf00"
+}

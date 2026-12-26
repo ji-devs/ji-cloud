@@ -126,6 +126,13 @@ async fn library(
     _student: TokenStudent,
     query: Query<<student::LibraryPictures as ApiEndpoint>::Req>,
 ) -> Result<Json<StudentPicturesResponse>, Error> {
+    let is_english = db::search_language::is_english(
+        &db,
+        &query.q,
+        None,
+        db::search_language::Searched::Pictures,
+    )
+    .await;
     let (ids, pages, _) = algolia
         .search_image(
             &query.q,
@@ -141,6 +148,7 @@ async fn library(
             &[],
             &[],
             PICTURES_PER_PAGE,
+            is_english,
         )
         .await?
         .unwrap_or_default();

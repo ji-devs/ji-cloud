@@ -360,6 +360,19 @@ async fn search(
         }
     };
 
+    let is_english = match query.language.as_deref() {
+        None | Some("") | Some("en") => {
+            db::search_language::is_english(
+                &db,
+                &query.q,
+                user_id,
+                db::search_language::Searched::Jigs,
+            )
+            .await
+        }
+        Some(_) => false,
+    };
+
     let results = algolia
         .search_jig(
             &query.q,
@@ -378,6 +391,7 @@ async fn search(
             blocked,
             query.is_rated,
             first,
+            is_english,
         )
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;

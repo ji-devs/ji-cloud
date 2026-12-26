@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect exists (\n    select 1\n    from image_metadata\n             inner join image_upload on image_upload.image_id = image_metadata.id\n    where last_synced_at = '1970-01-01'\n      and (updated_at is not null or publish_at < now())\n      and processed_at is not null\n) as \"exists!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d2d1ec1daac2a1658c8b0021c4a8b243d748281327d7734fe69ac75b6093abcd"
+}
