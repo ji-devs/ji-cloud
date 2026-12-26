@@ -20,6 +20,7 @@ Related: [Local, sandbox and release](environments.md) · [Background jobs](back
 | Pages - Backend | `shared/**`, `backend/ji_core/**`, `backend/pages/**` | `task deploy:{env}-pages`: Docker build, `gcloud run deploy` | Cloud Run ji-cloud-pages[-sandbox], europe-west1 |
 | Screenshot | `backend/screenshot/**` | `gcloud functions deploy` × 3: queue, save, show | Cloud Functions, europe-west1 |
 | FastlyPurge | `backend/fastly-purge/**` | `gcloud functions deploy`, one per bucket, fired by storage object finalize | Cloud Functions, europe-west1 |
+| Release | every push to master | after a minute, starts the workflows above that GitHub did not start itself: for the folder rules it looks at a limited number of files, so a big release could leave a part behind. When it is green, those have only been started: look at their own runs | whatever those deploy |
 | PR checks | every pull request; each part's checks only when it changes | frontend: types and source rules; the generated API contract; api and pages: `cargo fmt --check` and `cargo check`, no tests; the docs; the ports in the task files. The frontend's unit tests run only for a pull request into `master`, whatever it changes | nothing deployed |
 | Documentation | `documentation/**`, `shared/rust/**`, and a frontend test that the book quotes (sandbox only) | `zensical build --strict` and `cargo doc` | GitHub Pages: this book and the `shared` crate docs |
 

@@ -1,0 +1,36 @@
+name: Release
+
+# Makes sure that a release to the live site deploys every part. The other
+# workflows start only when GitHub sees a change in their folders, and it looks
+# at a limited number of files: a big release can leave a part behind. This
+# starts the ones that GitHub did not start itself.
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  actions: write
+
+jobs:
+  deploy-the-rest:
+    name: Deploy the parts that did not start
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # GitHub needs a moment to start the others.
+          sleep 60
+          failed=0
+          for workflow in backend-api backend-pages backend-screenshot backend-fastly-purge frontend; do
+            started=$(gh api "repos/$GH_REPO/actions/workflows/$workflow.yml/runs?branch=master&head_sha=$GITHUB_SHA" --jq .total_count) || started=0
+            if [ "$started" = 0 ]; then
+              echo "Starting $workflow"
+              gh api "repos/$GH_REPO/actions/workflows/$workflow.yml/dispatches" -f ref=master || failed=1
+            fi
+          done
+          exit $failed

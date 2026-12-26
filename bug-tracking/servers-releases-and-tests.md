@@ -7,7 +7,7 @@ The servers, the releases and the tests, which people using the site do not see 
 ## Other GitHub issues: bugs and tasks
 
 - [ ] **[#1532](https://github.com/ji-devs/ji-cloud/issues/1532)** API server: look into slow cold starts on Cloud Run. **Value: 2**
-- [ ] **[#2002](https://github.com/ji-devs/ji-cloud/issues/2002)** Release to the live site: build every part, not only the parts that changed. **Value: 2**
+- [x] **[#2002](https://github.com/ji-devs/ji-cloud/issues/2002)** Release to the live site: build every part, not only the parts that changed. **Value: 2** **Note:** A release now also starts the deploys that GitHub skipped. It runs for the first time at the next release: look at Actions, "Release".
 - [ ] **[#2139](https://github.com/ji-devs/ji-cloud/issues/2139)** Stress-test the backend before heavy use. **Value: 2**
 - [x] **[#3148](https://github.com/ji-devs/ji-cloud/issues/3148)** Issues on the screenshot server. **Value: 2** **Note:** A screenshot is asked for once, when the author pauses for 3 seconds or leaves the activity, instead of at every letter.
 - [x] **[#4381](https://github.com/ji-devs/ji-cloud/issues/4381)** API integration tests fail on unmodified sandbox code. **Value: 2** **Note:** All pass in December 2026 but image::user::create and audio::user::create_returns_created, which need the media storage's keys.

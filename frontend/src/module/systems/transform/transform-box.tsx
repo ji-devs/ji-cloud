@@ -49,6 +49,8 @@ export interface TransformBoxProps {
   turn: Pair;
   isTransforming: boolean;
   hasMenu: boolean;
+  /** Its right side is the canvas's edge, which would cut off the menu button above the corner. Default false. */
+  isAtRightEdge?: boolean | undefined;
   resizeLevel: ResizeLevel;
   /** The slot "menu-btn". */
   menuButton?: JSX.Element;
@@ -95,10 +97,15 @@ export function TransformBox(props: TransformBoxProps): JSX.Element {
       const dot: Pair = [left + DOT_RADIUS, top + DOT_RADIUS];
       const [x, y] = [dot[0] - props.width / 2, dot[1] - props.height / 2];
       const onScreen: Pair = [cos * x - sin * y, sin * x + cos * y];
+      // The left side of a box at the right edge can be outside the canvas.
+      if (props.isAtRightEdge === true && onScreen[0] < 0) continue;
       const higher = best.onScreen[1] - onScreen[1];
       if (higher > SAME_HEIGHT || (higher > -SAME_HEIGHT && onScreen[0] > best.onScreen[0])) best = { dot, onScreen };
     }
-    const [x, y] = best.dot;
+    // To the left as one sees it, however the box is turned.
+    const inwards = props.isAtRightEdge === true ? BUTTON_RADIUS + DOT_OFFSET + DOT_RADIUS : 0;
+    const x = best.dot[0] - cos * inwards;
+    const y = best.dot[1] + sin * inwards;
     return { left: `${x - sin * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px`, top: `${y - cos * MENU_BUTTON_DISTANCE - BUTTON_RADIUS}px` };
   };
   const point = (event: MouseEvent): TransformBoxPoint => ({ x: event.clientX, y: event.clientY });

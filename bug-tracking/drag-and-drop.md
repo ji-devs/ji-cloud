@@ -42,7 +42,7 @@
 - [x] **PB-Q-drag-drop-31** The debug play route has hint Highlight but no player to move it to Playing, so the hint never runs and nothing can be dragged. **Effect:** The debug route shows a still picture only<br>Comments: [debug.ts:73](../frontend/src/module/kinds/drag-drop/play/debug.ts#L73)
 - [x] **PB-C3-drag-drop-duplicate-audio** A duplicated interactive item shares the audio value of its source: the save changes one item, the next sticker change saves the audio on both. **Effect:** Changing the audio of a copy changes the original too *(not checked)*<br>Comments: [state.ts:115](../frontend/src/module/kinds/drag-drop/edit/base/state.ts#L115)
 - [ ] **PB-C3-drag-drop-embed-tags** The Drag & Drop bundles do not define all YouTube elements: the editor has no play button, thumbnail or player, the player only the thumbnail. A saved YouTube embed is an empty box in both (a screenshot shows the thumbnail), and no embed can be played in the editor; frames of other hosts show. *(not checked)*<br>Comments: [tags.ts:5](../frontend/src/module/systems/stickers/embed/tags.ts#L5) **Note:** Left: these editors offer no videos to add, so only very old saved data could have one.
-- [ ] **PB-C3-dd-back-from-preview** After a reload at step 5, going back to step 3 saves nothing. *(not checked)*
+- [x] **PB-C3-dd-back-from-preview** After a reload at step 5, going back to step 3 saves nothing. *(not checked)* **Note:** Every change of step is saved now, from Preview too.
 
 ## Feature requests
 
