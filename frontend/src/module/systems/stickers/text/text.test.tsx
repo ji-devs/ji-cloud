@@ -246,7 +246,7 @@ test("the box of a text that wraps at the canvas's edge is as big as the text, a
   const { text } = board(["a long text"]);
   flush();
   text(0).transform.size.set([800, 50]);
-  click(shown()[0]);
+  click(get(`[data-testid="board.sticker"]`, HTMLElement));
   flush();
   const box = (): string[] => { const { style } = get('[data-testid="moduleEditor.selectionBox"]', HTMLElement); return [style.width, style.height]; };
   const whole = box();
