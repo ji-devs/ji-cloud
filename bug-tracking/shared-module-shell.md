@@ -4,7 +4,7 @@
 
 ## Fix first
 
-- [ ] **PB-T105-print-apostrophe** Print cards: a card's text goes unescaped into a single-quoted attribute of the print page, so it ends at its first apostrophe. The new page does not run or show markup in the text; the old one did. **Effect:** Printed text stops at the first apostrophe<br>Comments: [cards.tsx:39](../frontend/src/module/shell/edit/jig/post-preview/print/cards.tsx#L39)
+- [ ] **PB-T105-print-apostrophe** Print cards: a card's text goes unescaped into a single-quoted attribute of the print page, so it ends at its first apostrophe. The new page does not run or show markup in the text; the old one did. **Effect:** Printed text stops at the first apostrophe<br>Comments: [cards.tsx:39](../frontend/src/module/shell/edit/jig/post-preview/print/cards.tsx#L39) **Note:** Fixed in the new frontend, which prints the whole text; open until jigzi.org has it.
 - [x] **[#2015](https://github.com/ji-devs/ji-cloud/issues/2015)** Activities download every font before they show, which makes the first open slow. **Value: 4**
 
 ## Other GitHub issues: bugs and tasks

@@ -158,6 +158,20 @@ it("the gear opens the settings, where a background sound is chosen and saved", 
   expect(server.bodies.at(-1)).toMatchObject({ audioBackground: "dancingHappy", theme: "Chalkboard" });
 });
 
+it("an old JIG's music, which is not offered any more, is shown as chosen and can be taken away", async () => {
+  await open([COVER], "Landing", { audioBackground: "legacyNapTime" });
+  server.on(`PATCH /v1/jig/${JIG}`, { status: 204 });
+  click(all('[data-slot="settings"] [data-slot="anchor"]')[0]);
+  await settle();
+  click(all('[data-component="JigSettingsButton"]')[0]?.querySelector("button") ?? undefined);
+  await settle();
+  const sounds = [...document.querySelectorAll<HTMLInputElement>('[data-component="JigAudioLine"] input[type="checkbox"]')];
+  expect([sounds.length, sounds.filter((sound) => sound.checked).length, sounds[0]?.checked]).toEqual([18, 1, true]);
+  click(sounds[0]);
+  await settle();
+  expect(server.bodies.at(-1)).toMatchObject({ audioBackground: null });
+});
+
 it("a menu line duplicates the module, and delete asks first", async () => {
   await open([COVER, MEMORY]);
   const line = (text: string): HTMLElement | undefined =>

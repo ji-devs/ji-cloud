@@ -24,7 +24,10 @@ export interface JigSettingsBackgroundProps {
 export function JigSettingsBackground(props: JigSettingsBackgroundProps): JSX.Element {
   const { settings } = props;
   const navigation = settingsNavigation(settings);
-  const options = AUDIO_BACKGROUNDS.map((background) => ({
+  // An old JIG can have music that is no longer offered: it is listed only there.
+  const saved = settings.jig.audioBackground.get();
+  const backgrounds = saved === null || AUDIO_BACKGROUNDS.includes(saved) ? AUDIO_BACKGROUNDS : [saved, ...AUDIO_BACKGROUNDS];
+  const options = backgrounds.map((background) => ({
     label: audioDisplayNameBackground(background),
     path: audioPathBackground(background),
     checked: () => settings.jig.audioBackground.signal() === background,
