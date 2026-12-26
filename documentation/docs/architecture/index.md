@@ -24,6 +24,7 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [Auth](how-it-runs/auth.md): Signing in creates a session row and returns an encrypted PASETO token in an HttpOnly cookie, plus a CSRF value the app keeps in `localStorage`.
 - [Draft and live](how-it-runs/draft-and-live.md): Editors only ever touch the draft.
 - [Media and uploads](how-it-runs/media-and-uploads.md): Media reaches the product three ways: stock art synced from a Dropbox folder, uploads that pass through the API, and web images imported by URL.
+- [HTML packages](how-it-runs/html-packages.md): Planned, not built yet: a module that plays a folder of web files uploaded by a creator, blocked from the internet and checked before it goes live.
 - [Search](how-it-runs/search.md): Postgres is the source of truth and Algolia is a copy.
 
 **Product rules**

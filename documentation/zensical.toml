@@ -54,6 +54,7 @@ nav = [
       { "Auth" = "architecture/how-it-runs/auth.md" },
       { "Draft and live" = "architecture/how-it-runs/draft-and-live.md" },
       { "Media and uploads" = "architecture/how-it-runs/media-and-uploads.md" },
+      { "HTML packages (planned)" = "architecture/how-it-runs/html-packages.md" },
       { "Search" = "architecture/how-it-runs/search.md" },
     ] },
     { "Product rules" = [
