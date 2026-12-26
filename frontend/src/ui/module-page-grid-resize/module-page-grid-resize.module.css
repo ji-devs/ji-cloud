@@ -48,16 +48,26 @@
   margin: 0 auto;
 }
 
+.stage {
+  container-type: size;
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  align-content: center;
+}
+
 .canvas {
   border-radius: 12px;
   box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
   max-height: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
+  /* The largest that fits, in numbers: Safari doesn't make it narrower for a low window by the ratio alone. */
+  width: 100%;
+  width: min(100cqw, 100cqh * 16 / 9);
   position: relative;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  /* What is fixed on the stage is placed by it. */
+  transform: translate(0);
   background-color: white;
   display: grid;
   /* Hidden would let the browser scroll the stage to a text dragged over its edge, with no way back. */

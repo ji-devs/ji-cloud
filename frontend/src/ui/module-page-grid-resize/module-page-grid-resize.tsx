@@ -95,13 +95,14 @@ function noSelectionFromEmptyPlaces(page: HTMLElement): void {
 }
 
 export function ModulePageGridResize(props: ModulePageGridResizeProps): JSX.Element {
+  let main!: HTMLElement;
   let canvas!: HTMLDivElement;
   const [canvasWidth, setCanvasWidth] = createSignal<number>();
   const [fontsLoaded, setFontsLoaded] = createSignal(false);
 
   routedOnSettled(() => {
     const stage = props.legacy === true ? STAGE_LEGACY : props.preview === true ? STAGE_PLAYER : STAGE_EDIT;
-    const cancelResize = startResizer({ stage, canvas }, (info) => {
+    const cancelResize = startResizer({ stage, canvas, around: main.children }, (info) => {
       setResizeOnDocumentRoot(info);
       setCanvasWidth(info.width);
       props.onModuleResize?.(info);
@@ -122,10 +123,12 @@ export function ModulePageGridResize(props: ModulePageGridResizeProps): JSX.Elem
     >
       <div class={styles["grid"]}>
         <aside data-shadow class={styles["aside"]}>{props.sidebar}</aside>
-        <main class={styles["main"]} style={{ "--canvas-width": canvasWidth() === undefined ? undefined : `${canvasWidth()}px` }}>
+        <main ref={main} class={styles["main"]} style={{ "--canvas-width": canvasWidth() === undefined ? undefined : `${canvasWidth()}px` }}>
           <header class={styles["beside"]}>{props.header}</header>
-          <div ref={canvas} data-shadow class={styles["canvas"]} data-testid="moduleEditor.stage">
-            {props.main}
+          <div class={styles["stage"]}>
+            <div ref={canvas} data-shadow class={styles["canvas"]} data-testid="moduleEditor.stage">
+              {props.main}
+            </div>
           </div>
           <footer class={styles["beside"]}>{props.footer}</footer>
         </main>
