@@ -29,7 +29,7 @@ const STR_BAD_LINKS: Partial<Record<EmbedHostType, string>> = {
   GoogleSheet: STR_PUBLISH,
   GoogleSlide: STR_PUBLISH,
   GoogleForm: "Please use the link from the form’s Send button.",
-  Thinglink: "Please use a link that starts with https://www.thinglink.com/card/",
+  Thinglink: "Please use a link that starts with https://www.thinglink.com/scene/ or /card/.",
 };
 const IMAGES = "module/_common/edit/widgets/sidebar/embed";
 

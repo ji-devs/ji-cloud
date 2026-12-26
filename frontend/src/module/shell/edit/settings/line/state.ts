@@ -11,6 +11,5 @@ export type LineKind =
   | "time-limit"
   | "attempts"
   | "score"
-  | "video-play"
   | "video-features"
   | "ordering";

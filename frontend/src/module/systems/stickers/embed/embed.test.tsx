@@ -167,7 +167,7 @@ it.each<[FrameHostKind, string, string]>([
   ["GoogleSlide", SHEET, `https://docs.google.com/presentation/d/e/${SHEET}/embed`],
   ["Quizlet", "603057919", "https://quizlet.com/603057919/flashcards/embed"],
   ["Thinglink", "1460006433054523395", "https://www.thinglink.com/card/1460006433054523395"],
-  ["Sutori", SHEET, `https://www.sutori.com/en/story/${SHEET}/embed`],
+  ["Sutori", "water--Fio6iy8J3qStAa3s6pRjWV7R", "https://www.sutori.com/en/story/water--Fio6iy8J3qStAa3s6pRjWV7R/embed"],
 ])("%s is shown at its own address", (kind, id, url) => {
   expect(frameUrl(kind, id)).toBe(url);
 });

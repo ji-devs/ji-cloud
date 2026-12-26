@@ -72,7 +72,7 @@ const options = () => [...document.querySelectorAll('[data-testid="embedSelect.o
 
 it("offers its hosts, and neither the other tabs nor Continue without an embed", () => {
   const { state } = open(TEXT);
-  expect(options()).toEqual(["youtube", "vimeo", "google-docs", "google-forms", "google-sheets", "google-slides", "quizlet", "thinglink"]);
+  expect(options()).toEqual(["youtube", "vimeo", "google-docs", "google-forms", "google-sheets", "google-slides", "quizlet", "thinglink", "sutori"]);
   expect(disabled()).toEqual([false, true, true]);
   expect(state()).toEqual(["embed", false]);
 });

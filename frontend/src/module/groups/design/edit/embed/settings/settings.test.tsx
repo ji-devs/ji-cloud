@@ -19,7 +19,7 @@ function click(label: string): void {
 }
 function show(...hosts: readonly EmbedHost[]) {
   const board = createEmbedBoard(...hosts);
-  const { container } = mount(() => <EmbedSettings state={createEmbedSettings(board.stickers, board.embed)} />);
+  const { container } = mount(() => <EmbedSettings state={createEmbedSettings(board.stickers, board.embed, "video")} />);
   return { ...board, container };
 }
 

@@ -47,6 +47,7 @@ it("lists the hosts with their pictures and names", () => {
     ["google-slides", "Google Slide"],
     ["quizlet", "Quizlet"],
     ["thinglink", "Thinglink"],
+    ["sutori", "Sutori"],
   ]);
   expect(all("optionImage").map(({ dataset, style }) => [dataset["path"], style.outlineStyle])[2]).toEqual(["module/_common/edit/widgets/sidebar/embed/square/google-docs.png", "none"]);
   unmountAll();
@@ -94,14 +95,14 @@ it("marks a wrong link and keeps its text; a good one removes the mark", () => {
 it("Back shows the hosts, with the one of the embed marked, and Delete deletes the embed", () => {
   const { saves } = show(EMBED_SELECT_ALL, youtube());
   click(one("back"));
-  expect([saves, all("option").length]).toEqual([[], 8]);
+  expect([saves, all("option").length]).toEqual([[], 9]);
   const [option] = all("option");
-  expect(all("optionImage").map(({ style }) => style.outlineStyle !== "none")).toEqual([true, ...Array<boolean>(7).fill(false)]);
+  expect(all("optionImage").map(({ style }) => style.outlineStyle !== "none")).toEqual([true, ...Array<boolean>(8).fill(false)]);
   if (option === undefined) throw new Error("no option");
   click(option);
   expect(url().value).toBe(VIDEO_ID);
   click(one("delete"));
-  expect([saves, all("option").length]).toEqual([[[]], 8]);
+  expect([saves, all("option").length]).toEqual([[[]], 9]);
 });
 
 it("shows the times of a clip while the box is checked and the link is good", () => {
@@ -123,9 +124,9 @@ it("no other host has a clip", () => {
   expect([url().value, all("clip").length]).toEqual(["603057919", 0]);
 });
 
-it.each<EmbedHost>([{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }, { Sutori: { url: "x" } }])("lists the hosts for a saved %o", (host) => {
+it.each<EmbedHost>([{ Edpuzzle: { url: "x" } }, { Puzzel: { url: "x" } }])("lists the hosts for a saved %o", (host) => {
   show(EMBED_SELECT_ALL, host);
-  expect([all("option").length, all("url").length]).toEqual([8, 0]);
+  expect([all("option").length, all("url").length]).toEqual([9, 0]);
 });
 
 it("says what is wrong with a link, and has nothing to delete before there is an embed", () => {

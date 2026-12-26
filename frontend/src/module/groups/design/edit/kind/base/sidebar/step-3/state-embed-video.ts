@@ -27,18 +27,19 @@ export type Step3Tab =
   | { readonly kind: "instructions"; readonly editor: InstructionsEditorState };
 
 export interface Step3State {
+  readonly noun: EmbedSettingsState["noun"];
   readonly sidebar: SidebarState<Step3EmbedVideoBase>;
   readonly tab: Mutable<Step3Tab>;
 }
 
 /** Step3::new. */
-export function createStep3(sidebar: SidebarState<Step3EmbedVideoBase>): Step3State {
-  return { sidebar, tab: createMutable(createTab(sidebar.base, "play-settings")) };
+export function createStep3(sidebar: SidebarState<Step3EmbedVideoBase>, noun: Step3State["noun"]): Step3State {
+  return { sidebar, noun, tab: createMutable(createTab(sidebar.base, "play-settings", noun)) };
 }
 
 /** Tab::new. */
-export function createTab(base: Step3EmbedVideoBase, kind: Step3Tab["kind"]): Step3Tab {
-  if (kind === "play-settings") return { kind, settings: createEmbedSettings(base.stickers, base.embed) };
+export function createTab(base: Step3EmbedVideoBase, kind: Step3Tab["kind"], noun: Step3State["noun"]): Step3Tab {
+  if (kind === "play-settings") return { kind, settings: createEmbedSettings(base.stickers, base.embed, noun) };
   const save = (instructions: ModuleAssist, alsoHistory: boolean): void => {
     const modify = (raw: DesignRawData): void => {
       if (raw.content !== null) raw.content.base.instructions = instructions;
