@@ -15,7 +15,6 @@ const STR_LABEL: Record<LineKind, string> = {
   "time-limit": "Would you like to set a time limit?",
   attempts: "How many tries does the student get?",
   score: "Would you like to include score?",
-  "video-play": "How to play your video:",
   "video-features": "Play features",
   ordering: "Would you like questions to be asked in order?",
 };

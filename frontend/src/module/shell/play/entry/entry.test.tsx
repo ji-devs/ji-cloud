@@ -2,7 +2,7 @@ import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audioMixer } from "../../../../lib/audio";
-import { createMutable } from "../../../../lib/mutable";
+import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { documentFonts } from "../../../../lib/themes";
 import { MODULE, RAW, setUrl, STABLE, testKind, type KindOptions, type Mode, type Raw, type Step, type TestBase } from "../testing";
 import { PageBody } from "./entry";
@@ -14,6 +14,7 @@ vi.mock(import("../../../../lib/themes"), async (original) => ({ ...(await origi
 
 let dispose: (() => void) | undefined;
 let sent: unknown[] = [];
+let soundIsReady: Mutable<boolean>;
 
 beforeEach(() => {
   setUrl("");
@@ -27,7 +28,9 @@ beforeEach(() => {
     sent.push(message.data);
   });
   vi.spyOn(console, "info").mockImplementation(() => undefined);
-  vi.mocked(audioMixer.contextAvailable).mockReturnValue(false);
+  soundIsReady = createMutable(false);
+  vi.mocked(audioMixer.contextAvailable).mockImplementation(() => soundIsReady.get());
+  vi.mocked(audioMixer.contextAvailableSignal).mockImplementation(() => soundIsReady.signal());
 });
 afterEach(() => {
   dispose?.();
@@ -89,10 +92,18 @@ it("posts ready, and Start with the instructions after the click", () => {
 });
 
 it("starts by itself with unlocked audio, in the same message order", () => {
-  vi.mocked(audioMixer.contextAvailable).mockReturnValue(true);
+  soundIsReady.set(true);
   const base = mount();
   expect(sent).toEqual([{}, START]);
   // No instructions: the play begins at once.
+  expect(base.playPhase.get()).toBe("Playing");
+});
+
+it("starts when the sound is unlocked while the button shows", () => {
+  const base = mount();
+  expect(base.playPhase.get()).toBe("Init");
+  soundIsReady.set(true);
+  flush();
   expect(base.playPhase.get()).toBe("Playing");
 });
 
@@ -199,9 +210,18 @@ it("without a JIG player the feedback is over at once", () => {
   expect([base.log, sent]).toEqual([["assist ended Feedback"], []]);
 });
 
+it.each([[false, "try again"], [true, null]] as const)("an activity that cannot be loaded, on a screenshot page: %s", (isScreenshot, button) => {
+  setUrl(isScreenshot ? "?screenshot=true" : "");
+  const { state } = readyState({}, true, false);
+  state.phase.set({ kind: "Failed" });
+  mountState(state);
+  expect(document.querySelector("button")?.textContent.toLowerCase().trim() ?? null).toBe(button);
+  expect(document.querySelector("panic-message") !== null).toBe(isScreenshot);
+});
+
 it("a screenshot page shows the module alone and never starts", () => {
   setUrl("?screenshot=true");
-  vi.mocked(audioMixer.contextAvailable).mockReturnValue(true);
+  soundIsReady.set(true);
   const base = mount();
   expect(document.querySelector("article")).not.toBeNull();
   expect(playButton()).toBeNull();
@@ -240,14 +260,21 @@ it("the play button has another icon while the pointer is on it", () => {
 });
 
 it("forwards arrow keys only", () => {
-  mount({}, { jigPlayer: false });
+  mount();
   sent = [];
   for (const key of ["a", "Delete", "ArrowLeft"]) window.dispatchEvent(new KeyboardEvent("keyup", { key, shiftKey: true }));
   expect(sent).toMatchObject([{ KeyEvent: { key: "ArrowLeft", shift: true, alt: false, ctrl_cmd: false } }]);
 });
 
-it("an arrow key that the module used stays with it", () => {
+it("keeps the arrow keys when there is no JIG player", () => {
   mount({}, { jigPlayer: false });
+  sent = [];
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowLeft" }));
+  expect(sent).toEqual([]);
+});
+
+it("an arrow key that the module used stays with it", () => {
+  mount();
   sent = [];
   const input = document.body.appendChild(document.createElement("input"));
   input.addEventListener("keydown", (event) => event.preventDefault());
@@ -258,7 +285,7 @@ it("an arrow key that the module used stays with it", () => {
 });
 
 it("forwards an arrow key and starts on a click also when an inner element stops the event", () => {
-  const base = mount({}, { jigPlayer: false });
+  const base = mount();
   sent = [];
   const input = document.body.appendChild(document.createElement("input"));
   input.addEventListener("keyup", (event) => event.stopPropagation());

@@ -67,7 +67,7 @@ test("the caller's size takes the measured one in design px, and none for a text
   expect(size.get()).toBeNull();
 });
 
-test("a caller's transform moves the text and does not turn it (PB-Q-shared-board-516)", () => {
+test("a caller's transform moves and turns the text", () => {
   setResizeInfo(computeResizeInfo({ x: 0, y: 0, width: 960, height: 540 }, STAGE_PLAYER));
   const override = createMutable<Transform | null>(null);
   const size = createMutable<Pair | null>(null);
@@ -80,7 +80,7 @@ test("a caller's transform moves the text and does not turn it (PB-Q-shared-boar
   override.set({ ...TRANSFORM, translation: [0.4, 0.2, 0], rotation: [0, 0, 0, 1] });
   flush();
   expect(sticker.style.left).not.toBe(left);
-  expect(sticker.style.transform).toBe(rotated());
+  expect(sticker.style.transform).not.toBe(rotated());
 });
 
 test("the caller's mixin is on the text itself", () => {

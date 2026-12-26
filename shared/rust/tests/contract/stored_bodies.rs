@@ -195,6 +195,13 @@ fn stored_rows_without_feedback_or_play_settings_are_served_filled() {
     let sent = served(poster, ModuleKind::Poster);
     assert!(sent["poster"]["content"].get("play_settings").is_some());
 
+    let mut board = fixture("stored-tapping-board");
+    object(&mut board["content"]).remove("play_settings");
+    let sent = served(board, ModuleKind::TappingBoard);
+    assert!(sent["tappingBoard"]["content"]
+        .get("play_settings")
+        .is_some());
+
     let mut memory = fixture("stored-memory");
     object(&mut memory["content"]["base"]).remove("feedback");
     let sent = served(memory, ModuleKind::Memory);

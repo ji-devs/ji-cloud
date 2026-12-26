@@ -7,7 +7,7 @@ import { Show, untrack } from "solid-js";
 import { emitted, routedMemo } from "../../../../../../lib/routed";
 import { createSettingsButton, customKind } from "../../../../../shell/edit/settings/button/state";
 import { Settings } from "../../../../../shell/edit/settings/settings";
-import { moduleSettingsLine, type ModuleSettings } from "../../../../../shell/edit/settings/state";
+import { moduleSettingsLine, moduleSettingsLineWithLabel, type ModuleSettings } from "../../../../../shell/edit/settings/state";
 import type { EmbedHostState, UrlHostKind } from "../../../../../systems/stickers/embed/types/types";
 import type { VideoEmbed } from "../../../../../systems/stickers/embed/types/video";
 import { setAutoplay, setDoneAction, toggleOption } from "./actions";
@@ -16,6 +16,8 @@ import type { EmbedSettingsState } from "./state";
 const STR_NO_EMBED = "Please select an embed in step 2 before editing settings";
 
 const STR_PLAY_AUTOMATICALLY = "play automatically";
+const STR_PLAY: Readonly<Record<EmbedSettingsState["noun"], string>> = { video: "How to play your video:", content: "How to play your embedded content:" };
+const STR_AT_END: Readonly<Record<EmbedSettingsState["noun"], string>> = { video: "after video", content: "end of content" };
 
 const HOST_NAMES: Readonly<Record<UrlHostKind | "Vimeo", string>> = {
   Vimeo: "Vimeo",
@@ -51,7 +53,7 @@ function youtubeSettings<T>(state: EmbedSettingsState<T>, youtube: VideoEmbed): 
   const { autoplay, captions, muted, doneAction } = youtube;
   return {
     lines: [
-      moduleSettingsLine("video-play", [
+      moduleSettingsLineWithLabel(STR_PLAY[state.noun], [
         createSettingsButton({ kind: "play-click", active: () => !autoplay.signal(), onClick: () => setAutoplay(state, youtube, false) }),
         createSettingsButton({ kind: customKind("continue-automatically", STR_PLAY_AUTOMATICALLY), active: autoplay.signal, onClick: () => setAutoplay(state, youtube, true) }),
         createSettingsButton({ kind: "video-captions", active: captions.signal, onClick: () => toggleOption(state, youtube, "captions") }),
@@ -59,7 +61,7 @@ function youtubeSettings<T>(state: EmbedSettingsState<T>, youtube: VideoEmbed): 
       ]),
       moduleSettingsLine("next", [
         createSettingsButton({ kind: "continue-click", active: () => doneAction.signal() === null, onClick: () => setDoneAction(state, youtube, null) }),
-        createSettingsButton({ kind: "continue-automatically", active: () => doneAction.signal() === "Next", onClick: () => setDoneAction(state, youtube, "Next") }),
+        createSettingsButton({ kind: customKind("continue-automatically", STR_AT_END[state.noun]), active: () => doneAction.signal() === "Next", onClick: () => setDoneAction(state, youtube, "Next") }),
       ]),
     ],
   };

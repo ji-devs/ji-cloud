@@ -11,6 +11,8 @@ const SHARE_URL_BASE = "https://youtu.be/";
 const EMBED_IFRAME_BASE = "<iframe ";
 const EMBED_URL_BASE = "https://www.youtube.com/embed/";
 const ID_LENGTH = 11;
+/** Shorts and live streams, whose address names the video in its path. */
+const PATH_URL = /^https?:\/\/(?:www\.|m\.)?youtube\.com\/(?:shorts|live)\/([\w-]{11})(?![\w-])/;
 
 // Rust's \w, and a "|": links were saved with such ids. A new one must pass isYoutubeId.
 const ID = new RegExp(String.raw`^[\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}|\-]{${ID_LENGTH}}$`, "u");
@@ -39,6 +41,8 @@ export function findYoutubeId(url: string): string | undefined {
   if (url.startsWith(REGULAR_URL_BASE)) return idAfter(url, REGULAR_URL_BASE);
   if (url.startsWith(SHARE_URL_BASE) && new TextEncoder().encode(url).length >= SHARE_URL_BASE.length + ID_LENGTH) return idAfter(url, SHARE_URL_BASE);
   if (url.startsWith(EMBED_IFRAME_BASE) || url.startsWith(EMBED_URL_BASE)) return idAfter(url, EMBED_URL_BASE);
+  const inPath = PATH_URL.exec(url)?.[1];
+  if (inPath !== undefined) return inPath;
   // Not checked, so it may have any length: such links were saved.
   return url.includes(ANY_YOUTUBE_DOMAIN) ? videoIdFromQuery(url) : undefined;
 }

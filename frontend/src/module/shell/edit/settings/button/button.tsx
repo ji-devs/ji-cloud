@@ -30,6 +30,7 @@ const STR_LABEL: Record<SettingsButtonId, string> = {
   "score-off": "don't include in final score",
   "time-limit-off": "no time limit",
   "time-limit": "time limit",
+  "continue-automatically": "after video",
   "continue-click": "clicking next",
   "continue-all": "clicking all items",
   "continue-some": "clicking a minimum",
@@ -48,7 +49,6 @@ const STR_LABEL: Record<SettingsButtonId, string> = {
   "play-click": "play on click",
   mute: "play without sound",
   loop: "play on loop",
-  "continue-automatically": "after video",
 };
 
 const ICONS = "module/_common/edit/widgets/sidebar/settings/icons";

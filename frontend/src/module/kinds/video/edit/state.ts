@@ -28,7 +28,7 @@ interface StepProps {
 const STEPS = {
   One: (props: StepProps) => createComponent(Step1EmbedVideo, { state: createStep1(props.sidebar) }),
   Two: Step2,
-  Three: (props: StepProps) => createComponent(Step3EmbedVideo, { state: createStep3(props.sidebar) }),
+  Three: (props: StepProps) => createComponent(Step3EmbedVideo, { state: createStep3(props.sidebar, "video") }),
 };
 
 const KIND: DesignEditKind<RawData, Step, Base> = {

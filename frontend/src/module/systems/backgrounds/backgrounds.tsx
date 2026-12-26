@@ -91,8 +91,7 @@ function Layer(props: { background: Background | null }): JSX.Element {
         {(color) => <div class={styles["layer"]} style={{ "background-color": color() }} />}
       </Show>
       <Show when={backgroundImage(props.background)}>
-        {/* Legacy behavior: components/src/backgrounds/dom.rs:138-142 (PB-Q-shared-board-509): the image's kind is not passed. */}
-        {(image) => <ImgJi id={image().id} lib={imageProps(image()).lib} size="full" host={{ class: styles["layer"] }} />}
+        {(image) => <ImgJi {...imageProps(image())} size="full" host={{ class: styles["layer"] }} />}
       </Show>
     </>
   );

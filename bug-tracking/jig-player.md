@@ -9,7 +9,7 @@
 - [x] **[#2262](https://github.com/ji-devs/ji-cloud/issues/2262)** Jig Player - when playing a video, pause button should pause the video. **Value: 4**<br>Related: PB-Q-asset-play-43
 - [ ] **[#3046](https://github.com/ji-devs/ji-cloud/issues/3046)** iPad and iPhone: some audio does not play. **Value: 4** *(needs an iPad or iPhone to check)*
 - [ ] **[#3721](https://github.com/ji-devs/ji-cloud/issues/3721)** iPhone landscape: browser at top covers close button and Jigzi panel - can't close. **Value: 4** *(needs an iPad or iPhone to check)*
-- [ ] **[#3771](https://github.com/ji-devs/ji-cloud/issues/3771)** iPad player: a long tap opens the browser's menu during a game. **Value: 4** *(needs an iPad or iPhone to check)*
+- [ ] **[#3771](https://github.com/ji-devs/ji-cloud/issues/3771)** iPad player: a long tap opens the browser's menu during a game. **Value: 4** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on the device.
 - [ ] **[#4073](https://github.com/ji-devs/ji-cloud/issues/4073)** iPad player: the bottom of the screen is cut off and tap areas are in the wrong place. **Value: 4** *(needs an iPad or iPhone to check)*
 - [ ] **[#4085](https://github.com/ji-devs/ji-cloud/issues/4085)** iPad player: the arrow bar at the bottom is sometimes missing until you open the side panel. **Value: 4** *(needs an iPad or iPhone to check)*
 - [ ] **[#4119](https://github.com/ji-devs/ji-cloud/issues/4119)** iPad: the beginning of short sounds is cut off. **Value: 4** *(needs an iPad or iPhone to check)*
@@ -20,7 +20,7 @@
 - [ ] **[#4097](https://github.com/ji-devs/ji-cloud/issues/4097)** Scoring - share a JIG that was published with scoring to a student, scoring not showing. **Value: 3** **Note:** looks right in the code after the player fixes, but not tried with a real scored JIG.
 - [x] **[#3319](https://github.com/ji-devs/ji-cloud/issues/3319)** Player: after Pause, going back or forward can play sound while still paused. **Value: 2**<br>Related: PB-Q-asset-play-06
 - [ ] **[#3442](https://github.com/ji-devs/ji-cloud/issues/3442)** iPad player - opening the i button - info is cut off. **Value: 2** *(needs an iPad or iPhone to check)*
-- [ ] **[#3779](https://github.com/ji-devs/ji-cloud/issues/3779)** Phone player: make the forward arrow stand out from the back arrow. **Value: 2**
+- [x] **[#3779](https://github.com/ji-devs/ji-cloud/issues/3779)** Phone player: make the forward arrow stand out from the back arrow. **Value: 2**
 
 ## Other known bugs
 
@@ -59,7 +59,7 @@
 - [ ] **PB-Q-asset-play-42** Replay does not count as a new play and does not check the limit of free plays, but the end of each replay sends its report again. **Effect:** A visitor can replay the last free JIG as often as they like; a class code gets one report for each replay.<br>Comments: [actions.ts:286](../frontend/src/pages/asset/play/jig/actions.ts#L286)
 - [x] **PB-Q-asset-play-43** The player never tells an activity that it was paused or goes on. It only stops the timer and the sounds and covers the activity. **Effect:** Animations in the activity run on during the pause.<br>Code: [actions.ts:372](../frontend/src/pages/asset/play/jig/actions.ts#L372)
 - [ ] **PB-Q-asset-play-44** The direction and the scoring of the address are not passed on to the activity: its address names only the video session. **Effect:** An activity cannot follow these settings.<br>Comments: [view.ts:36](../frontend/src/pages/asset/play/jig/view.ts#L36)
-- [ ] **PB-Q-asset-play-47** Module audio: a Play/HandleDropped AudioMessageToTop from a window that is not a registered iframe (e.g. nested PlayerPopup) unwraps None and panics; more than 10 concurrent sounds exhaust the pool and panic. **Effect:** The player crashes: that sound does not play. No ordinary use of the site was seen to cause it.
+- [x] **PB-Q-asset-play-47** Module audio: a Play/HandleDropped AudioMessageToTop from a window that is not a registered iframe (e.g. nested PlayerPopup) unwraps None and panics; more than 10 concurrent sounds exhaust the pool and panic. **Effect:** The player crashes: that sound does not play. No ordinary use of the site was seen to cause it.
 - [x] **PB-AUD-007** The same as PB-Q-asset-play-30 for the popup of a unit: its full description stands in an element that was never written.<br>Comments: [unit-popup.tsx:136](../frontend/src/pages/asset/play/course/unit-popup.tsx#L136)
 - [x] **PB-AUD-008** The same as PB-Q-asset-play-15: the large play button of the JIG player has no place in the page and never shows. **Effect:** The button is missing.<br>Comments: [jig-player.tsx:149](../frontend/src/pages/asset/play/jig/jig-player.tsx#L149)
 - [x] **PB-T032-003** A player's name in the address that cannot be read ("#players\_name=%E0") stops the player with an uncaught error before anything is shown. A name that can be read is sent with the report. (Only read in the source: everything after "#players\_name=" counts as the name, and a "+" stays a "+".) **Effect:** An empty page; the local build shows the error page.<br>Comments: [storage.ts:316](../frontend/src/contract/wire/storage.ts#L316), [state.ts:117](../frontend/src/pages/asset/play/jig/state.ts#L117)

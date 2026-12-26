@@ -7,6 +7,9 @@
 }
 
 .input {
+  /* The players let nothing else be selected. */
+  -webkit-user-select: text;
+  user-select: text;
   position: absolute;
   text-align: center;
 }

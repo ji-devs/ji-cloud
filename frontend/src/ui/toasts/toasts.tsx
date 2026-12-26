@@ -53,7 +53,8 @@ function enqueue(toast: Toast): void {
       mounted = { container, dispose: render(() => <For each={toasts()}>{(item) => <ToastView toast={item} />}</For>, container) };
     });
   }
-  setToasts((list) => [...list, toast]);
+  // The same message again takes the place of the one that is still there.
+  setToasts((list) => [...list.filter(({ msg, kind }) => msg !== toast.msg || kind !== toast.kind), toast]);
   setTimeout(() => setToasts((list) => list.filter((item) => item !== toast)), TOAST_MS);
 }
 

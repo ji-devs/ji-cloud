@@ -35,7 +35,7 @@ const next = (run: () => boolean): boolean => {
 
 it("goes from the settings of the embed to the instructions with Continue, and then lets the shell go on", () => {
   const { base, sidebar } = setup({ Vimeo: { url: "123456789", start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null } });
-  mount(() => <Step3EmbedVideo state={createStep3(sidebar)} />);
+  mount(() => <Step3EmbedVideo state={createStep3(sidebar, "content")} />);
   expect([base.canContinue.get(), sidebar.tabKind.get()]).toEqual([true, "play-settings"]);
   expect(document.body.textContent).toContain("No settings for Vimeo");
   expect(next(base.continueNextFn.run)).toBe(true);
@@ -47,13 +47,13 @@ it("goes from the settings of the embed to the instructions with Continue, and t
 
 it("asks for an embed when there is none", () => {
   const { sidebar } = setup();
-  mount(() => <Step3EmbedVideo state={createStep3(sidebar)} />);
+  mount(() => <Step3EmbedVideo state={createStep3(sidebar, "content")} />);
   expect(document.body.textContent).toContain("Please select an embed in step 2 before editing settings");
 });
 
 it("saves typed instructions at once, and makes one undo step of them at the end", () => {
   const { base, sidebar, saved } = setup();
-  mount(() => <Step3EmbedVideo state={createStep3(sidebar)} />);
+  mount(() => <Step3EmbedVideo state={createStep3(sidebar, "content")} />);
   next(base.continueNextFn.run);
   const area = get("textarea", HTMLTextAreaElement);
   area.value = "Watch";
