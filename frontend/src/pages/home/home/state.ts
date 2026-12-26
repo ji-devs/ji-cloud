@@ -115,6 +115,9 @@ export function searchQuery(selected: HomeSearchSelected, page: number): JigSear
   const userId = selected.userId.get();
   return {
     ...jigSearchQuery(selected, page),
+    // The server gives nobody else but an admin anything more.
+    privacyLevel: "public",
+    blocked: false,
     ...(affiliations.length === 0 ? {} : { affiliations: affiliations.join(",") }),
     ...(categories.length === 0 ? {} : { categories: categories.join(",") }),
     ...(userId === null ? {} : { authorId: userId }),

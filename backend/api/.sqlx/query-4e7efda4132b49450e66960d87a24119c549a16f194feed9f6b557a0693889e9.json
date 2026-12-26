@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect (\n    select count(*)\n    from jig\n    inner join jig_data on jig_data.id = jig.live_id\n    inner join jig_admin_data \"admin\" on admin.jig_id = jig.id\n    where not jig.gated and not admin.blocked and jig.published_at is not null and privacy_level = $1\n) + (\n    select count(*)\n    from playlist\n    inner join playlist_data on playlist_data.id = playlist.live_id\n    inner join playlist_admin_data \"admin\" on admin.playlist_id = playlist.id\n    where not admin.blocked and playlist.published_at is not null and privacy_level = $1\n) + (\n    select count(*)\n    from resource\n    inner join resource_data on resource_data.id = resource.live_id\n    inner join resource_admin_data \"admin\" on admin.resource_id = resource.id\n    where not admin.blocked and resource.published_at is not null and privacy_level = $1\n) as \"count!: i64\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!: i64",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4e7efda4132b49450e66960d87a24119c549a16f194feed9f6b557a0693889e9"
+}

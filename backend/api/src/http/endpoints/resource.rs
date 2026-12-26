@@ -530,7 +530,7 @@ async fn auth_claims(
             return Ok((author_id, Some(user_id), privacy, blocked));
         } else {
             if is_admin {
-                return Ok((None, Some(user_id), privacy_level, None));
+                return Ok((None, Some(user_id), privacy_level, blocked));
             } else {
                 return Ok((None, Some(user_id), vec![PrivacyLevel::Public], Some(false)));
             }

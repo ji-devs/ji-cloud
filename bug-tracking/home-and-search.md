@@ -10,12 +10,12 @@
 
 ## Other GitHub issues: bugs and tasks
 
-- [ ] **[#3749](https://github.com/ji-devs/ji-cloud/issues/3749)** Browser back button from search results to home page does not work. **Value: 3**<br>Related: PB-Q-home-05
-- [ ] **[#2783](https://github.com/ji-devs/ji-cloud/issues/2783)** Chatbot from Hubspot should only appear on home page, not inner pages nor player. **Value: 2**
+- [x] **[#3749](https://github.com/ji-devs/ji-cloud/issues/3749)** Browser back button from search results to home page does not work. **Value: 3**<br>Related: PB-Q-home-05
+- [x] **[#2783](https://github.com/ji-devs/ji-cloud/issues/2783)** Chatbot from Hubspot should only appear on home page, not inner pages nor player. **Value: 2** **Note:** The chat can only be tried on the live site.
 - [ ] **[#2826](https://github.com/ji-devs/ji-cloud/issues/2826)** Search results: some JIG covers are missing or show the "Oops" page. **Value: 2**
-- [ ] **[#3680](https://github.com/ji-devs/ji-cloud/issues/3680)** Counts on Home page and Content page should correspond and make sense. **Value: 2**
-- [ ] **[#3212](https://github.com/ji-devs/ji-cloud/issues/3212)** Search bars: use the Poppins font, and a white field with a blue border on the Create page. **Value: 1**
-- [ ] **[#3658](https://github.com/ji-devs/ji-cloud/issues/3658)** Search results: make the comma between the counts red. **Value: 1**
+- [x] **[#3680](https://github.com/ji-devs/ji-cloud/issues/3680)** Counts on Home page and Content page should correspond and make sense. **Value: 2**
+- [x] **[#3212](https://github.com/ji-devs/ji-cloud/issues/3212)** Search bars: use the Poppins font, and a white field with a blue border on the Create page. **Value: 1**
+- [x] **[#3658](https://github.com/ji-devs/ji-cloud/issues/3658)** Search results: make the comma between the counts red. **Value: 1**
 
 ## Other known bugs
 

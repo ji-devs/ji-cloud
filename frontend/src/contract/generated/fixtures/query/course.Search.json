@@ -1,22 +1,14 @@
 {
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
-  "backend": "decodes-differently",
-  "backendDecoded": {
-    "categories": "00000000-0000-4000-8000-0000000000c1,00000000-0000-4000-8000-0000000000c2",
-    "language": "he",
-    "page": 2,
-    "q": "aleph"
-  },
+  "backend": "decodes",
   "endpoint": "course.Search",
-  "query": "q=aleph&page=2&language=he&privacyLevel[0]=public&categories=00000000-0000-4000-8000-0000000000c1%2C00000000-0000-4000-8000-0000000000c2",
+  "query": "q=aleph&page=2&language=he&privacyLevel=public&categories=00000000-0000-4000-8000-0000000000c1%2C00000000-0000-4000-8000-0000000000c2",
   "type": "CourseSearchQuery",
   "value": {
     "categories": "00000000-0000-4000-8000-0000000000c1,00000000-0000-4000-8000-0000000000c2",
     "language": "he",
     "page": 2,
-    "privacyLevel": [
-      "public"
-    ],
+    "privacyLevel": "public",
     "q": "aleph"
   }
 }

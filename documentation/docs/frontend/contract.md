@@ -150,7 +150,7 @@ A path part of type `JigCode` is written as the plain integer: the derived `Path
 
 A GET request goes in the query string in the form that the Rust crate serde_qs 0.8.5 writes; the backend reads it with actix `web::Query` (serde_urlencoded), which has no bracket syntax and cannot read sequences. Each file in `frontend/src/contract/generated/fixtures/query/` holds the request `value` (as JSON), the `query` serde_qs wrote for it, and `backend`: `decodes` (the backend reads the same value back), `decodes-differently` (with `backendDecoded`, what it actually sees) or `rejects`. The encoder, `frontend/src/contract/query.ts`, reproduces `query` from `value`.
 
-Fields with a CSV serializer are typed `string` (the comma-separated list) and decode fine. Fields that only have a CSV deserializer (`privacy_level` in the browse and search queries of jigs, playlists, resources and courses, and `badge` in `user::UserBrowseQuery`) are typed as the array serde writes; serde_qs writes them as `privacyLevel[0]=public`, and the backend ignores those keys, so the filter is silently dropped. The `languages_spoken` and `persona` lists of `SearchPublicUserQuery` are dropped the same way. These are preserved defects: the goldens record them as `decodes-differently`.
+Fields with a CSV serializer are typed `string` (the comma-separated list) and decode fine. The two lists of `SearchPublicUserQuery` have none: they go out as `field[0]=…` keys, which the backend drops without an error. No page uses them.
 
 ## What the tests enforce
 
