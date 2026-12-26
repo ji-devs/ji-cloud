@@ -20,7 +20,7 @@ deploy() {
 deploy html-package --entry-point=servePackage \
   --service-account="html-package@$accounts" \
   --set-env-vars="PACKAGES_BUCKET=$bucket,PACKAGES_URL=https://$region-$project.cloudfunctions.net/html-package" \
-  --memory=512Mi --cpu=1 --concurrency=40 --timeout=60s
+  --memory=512Mi --cpu=1 --concurrency=40 --max-instances=20 --timeout=60s
 
 # The test browser: one package at a time. Only the API may call it, so never make it public.
 deploy html-package-check --entry-point=checkPackage \

@@ -1,7 +1,8 @@
 use anyhow::Context;
 use aws_credential_types::Credentials;
 use aws_sdk_s3::{
-    config::Region, presigning::PresigningConfig, primitives::ByteStream, Client as S3Client,
+    config::Region, presigning::PresigningConfig, primitives::ByteStream, types::MetadataDirective,
+    Client as S3Client,
 };
 use ji_core::settings::S3Settings;
 use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
@@ -220,6 +221,9 @@ impl FileStore for Client {
             .bucket(bucket)
             .copy_source(format!("{bucket}/{source}"))
             .key(to)
+            // An uploader can add headers, such as an encoding that changes what a reader gets.
+            .metadata_directive(MetadataDirective::Replace)
+            .content_type("application/octet-stream")
             .send()
             .await
             .context("failed to copy object in s3")?;
@@ -277,14 +281,18 @@ impl FileStore for Client {
     }
 
     async fn delete(&self, bucket: Bucket, key: &str) -> anyhow::Result<()> {
-        self.client
+        let deleted = self
+            .client
             .delete_object()
             .bucket(self.bucket_name(bucket))
             .key(key)
             .send()
-            .await
-            .context("failed to delete object from s3")?;
-        Ok(())
+            .await;
+        match deleted {
+            // Google Cloud Storage says so when there is nothing to delete; S3 doesn't.
+            Err(err) if err.raw_response().map(|r| r.status().as_u16()) == Some(404) => Ok(()),
+            other => other.map(|_| ()).context("failed to delete object from s3"),
+        }
     }
 
     async fn presign_get(

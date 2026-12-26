@@ -1,6 +1,6 @@
 // The sidebar of the first step: the folder picker, what a folder needs, and the same as a text for an AI that makes one.
 //
-// Consumers: ./sidebar.tsx. Cases: ../views.test.tsx.
+// Consumers: ./sidebar.tsx. Cases: ../../editor.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";

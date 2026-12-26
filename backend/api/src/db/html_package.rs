@@ -43,6 +43,8 @@ pub struct Package {
     pub name: String,
     /// Its files
     pub files: Vec<HtmlPackageFile>,
+    /// How many checks of it were ever started
+    pub checks: i32,
     /// Where it is in its life
     pub status: HtmlPackageStatus,
     /// The last check's conclusion
@@ -74,13 +76,27 @@ returning id
     Ok(HtmlPackageId(id))
 }
 
-/// How many packages the user uploaded in the last day.
-pub async fn uploads_today(db: &PgPool, author: UserId) -> sqlx::Result<i64> {
-    sqlx::query_scalar!(
+/// What the packages of the last day add up to.
+pub struct Usage {
+    /// How many the user uploaded
+    pub uploads: i64,
+    /// What the checks of the user's cost, in millionths of a dollar
+    pub cost: i64,
+    /// What the checks of everybody's cost
+    pub total_cost: i64,
+}
+
+/// What was uploaded and spent in the last day.
+pub async fn usage_today(db: &PgPool, author: UserId) -> sqlx::Result<Usage> {
+    sqlx::query_as!(
+        Usage,
         //language=SQL
         r#"
-select count(*) as "count!" from html_package
-where author_id = $1 and created_at > now() - interval '1 day'
+select count(*) filter (where author_id = $1) as "uploads!",
+       coalesce(sum(cost_micro_usd) filter (where author_id = $1), 0)::bigint as "cost!",
+       coalesce(sum(cost_micro_usd), 0)::bigint as "total_cost!"
+from html_package
+where created_at > now() - interval '1 day'
 "#,
         author.0,
     )
@@ -107,7 +123,7 @@ where id = $1 and status = $3 and updated_at < now() - make_interval(secs => $4)
         //language=SQL
         r#"
 select id, author_id, name, files as "files: Json<Vec<HtmlPackageFile>>",
-       status as "status: HtmlPackageStatus", report as "report: Json<Report>"
+       checks, status as "status: HtmlPackageStatus", report as "report: Json<Report>"
 from html_package
 where id = $1
 "#,
@@ -120,6 +136,7 @@ where id = $1
         author_id: row.author_id.map(UserId),
         name: row.name,
         files: row.files.0,
+        checks: row.checks,
         status: row.status,
         report: row.report.0,
     }))
@@ -168,7 +185,8 @@ pub async fn claim(db: &PgPool, id: HtmlPackageId) -> sqlx::Result<Claim> {
         //language=SQL
         r#"
 update html_package
-set running_until = now() + make_interval(secs => $3), tries = tries + 1
+set running_until = now() + make_interval(secs => $3), tries = tries + 1,
+    checks = checks + 1
 where id = $1 and status = $2 and (running_until is null or running_until < now())
 returning running_until as "running_until!", tries
 "#,

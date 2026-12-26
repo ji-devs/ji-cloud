@@ -1,6 +1,6 @@
 // The sidebar of the open step: the folder with what may be in it, or the instructions. The preview has none.
 //
-// Consumers: ../../state.ts. Cases: ../views.test.tsx.
+// Consumers: ../../state.ts. Cases: ../../editor.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import type { ModuleAssist } from "../../../../../../contract/index";

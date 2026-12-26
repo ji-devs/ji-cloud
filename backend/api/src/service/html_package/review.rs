@@ -251,6 +251,49 @@ pub async fn read_pictures<M: ChatModel>(
         .await
 }
 
+/// Words around which the decision always sees the code itself, however long a package is
+const TELLING: &[&str] = &[
+    "RTC",
+    "WebSocket",
+    "WebTransport",
+    "sendBeacon",
+    "XMLHttpRequest",
+    "fetch(",
+    "preconnect",
+    "dns-prefetch",
+    "eval(",
+    "Function(",
+    "atob(",
+    "fromCharCode",
+    "postMessage",
+    "location",
+];
+/// Places shown for each word, in the whole package
+const PLACES_PER_WORD: usize = 8;
+/// Bytes shown before and after a word
+const AROUND: usize = 100;
+
+/// The places in the code that matter most, so that a reader who was fooled isn't the only one who
+/// saw them.
+fn telling_places(texts: &[(String, String)]) -> String {
+    let mut places = String::new();
+    for word in TELLING {
+        let found = texts
+            .iter()
+            .flat_map(|(path, text)| {
+                text.match_indices(word)
+                    .map(move |(at, _)| (path, text, at))
+            })
+            .take(PLACES_PER_WORD);
+        for (path, text, at) in found {
+            let start = boundary_before(text, at.saturating_sub(AROUND));
+            let end = boundary_before(text, (at + word.len() + AROUND).min(text.len()));
+            places += &format!("{path}: {}\n", text[start..end].replace('\n', " "));
+        }
+    }
+    places
+}
+
 const DECIDE: &str = r#"Your task: decide whether children may play this upload. You get its list of files, what a test browser recorded, pictures of the activity as it ran, and either all its code or the notes of reviewers who read it. The reviewers only noticed things: whether they matter is your decision.
 
 Some files can't be read by anyone here: sound, fonts, 3D models and compiled code (WebAssembly). They are normal parts of games. Judge them by their names, by the code that uses them and by what the test browser saw. Don't reject only because they exist.
@@ -298,6 +341,11 @@ pub async fn decide<M: ChatModel>(
         for (path, content) in &contents.texts {
             text += &quotes.quote(path, content);
         }
+    } else {
+        text += &quotes.quote(
+            "some places in the code, cut out by a search for telling words",
+            &telling_places(&contents.texts),
+        );
     }
     let mut findings = Vec::new();
     for (kind, readings) in [("code", code), ("pictures", pictures)] {

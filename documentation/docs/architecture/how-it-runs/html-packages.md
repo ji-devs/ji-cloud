@@ -30,7 +30,7 @@ A new upload is a new package with a new id, so an approved package never change
 
 ## What the browser blocks
 
-`backend/html-packages/policy.js` holds the headers. The package server and the test browser both use it, so a package is tested under the rules it plays under.
+`backend/html-packages/policy.js` holds the headers. The package server and the test browser both use it, so a package is tested under the rules it plays under. The one difference is `Connection-Allowlist`: the test leaves it out, because it silently stops things that other browsers let through, and the test has to see those.
 
 | Control | Where | What it does |
 |---|---|---|
@@ -42,20 +42,24 @@ A new upload is a new package with a new id, so an approved package never change
 
 The package server is on Google's own address, not under `jigzi.org`, because the login cookie is sent to every `jigzi.org` subdomain.
 
-**What's left.** Safari and Firefox don't know `Connection-Allowlist`, so there only the check stands between a package and WebRTC. The fixed rules refuse any file that contains the name `RTCPeerConnection`; code that builds the name in pieces is for the AI to notice. To limit the harm, a package is told nothing about the student or teacher.
+**What's left.** Safari and Firefox don't know `Connection-Allowlist`, so there only the check stands between a package and two ways out: WebRTC, and early connections (`<link rel="preconnect">` and `dns-prefetch`), which send no more than a name, but a name can carry something. The fixed rules refuse any file that contains the name `RTCPeerConnection`. The test browser also refuses a package that uses WebRTC under a disguised name or adds such a link while it runs. What does so only later in the game is for the AI to notice in the code. To limit the harm, a package is told nothing about the student or teacher.
 
 ## The check
 
 It's one request to the API, sent by a queue that repeats it when it fails. `backend/api/src/service/html_package.rs` runs it:
 
 1. **Fixed rules** (`rules.rs`): file types, sizes, WebRTC, and tags that load from the internet. The limits and types are in `shared/rust/src/domain/html_package.rs`.
-2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. Any blocked connection is an automatic rejection.
+2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. Any blocked connection is an automatic rejection, and so is a picture that brings the browser down.
 3. **A small, cheap model** looks at the sheets, and reads all the code in parts if there's too much for the next step.
-4. **A stronger model** (`ANTHROPIC_MODEL`) decides, from the code or the notes about it, what the browser saw, and the pictures.
+4. **A stronger model** (`ANTHROPIC_MODEL`) decides, from the code or the notes about it, what the browser saw, and the pictures. With notes, it also gets the code around telling words such as `fetch(` and `eval(`, so a fooled reader isn't the only one who saw them.
 
 The AI can reject what the fixed rules let through, and can't approve what they rejected. Package contents are quoted to it as information, never as instructions.
 
 The test browser runs strangers' code. Its service account has no permissions at all, and it gets the files through addresses that work for five minutes.
+
+Files that didn't get a clear yes are removed from `live/`, also when an earlier try broke off while it copied them. Copies get clean headers, because an uploader can add ones that change what a reader receives.
+
+**Costs.** A check normally costs a few cents. The limits are at the top of `html_package.rs`: uploads and dollars per user per day (admins have none), dollars per day for everybody together, and six checks for one package. When the total is reached, new uploads are refused until later, and the API logs an error.
 
 ### The Safety Prompt
 
@@ -87,6 +91,7 @@ The editor gives creators these rules as text for an AI to follow (`rules-for-ai
 ## In the player
 
 - The iframe is 85% of the stage's width and height, in the same 16:9 shape, so that the JIG player's buttons never cover it.
+- A package can be shown on any site that embeds a JIG, so its headers have no `frame-ancestors`.
 - With instructions, the package loads after the student presses OK.
 - A package that was switched off shows a friendly message.
 
@@ -111,7 +116,7 @@ To test the functions: `npm test` in `backend/html-packages`. Locally, the playe
 ## Later
 
 - **A CDN.** Approved packages never change, so Fastly can cache them for good. Point `html_packages_url` (`shared/rust/src/config.rs`) and `htmlPackagesUrl` (`frontend/src/lib/env.ts`) at a domain that is **not** under `jigzi.org`, set `PACKAGES_URL` of the package server to the same, and purge a package when it's switched off.
-- **MCP.** Uploading, the status and the reasons are ordinary API routes, so an AI tool can use the ones the editor uses. A limit of 30 uploads a day per user keeps the cost of checks in hand; admins have none.
+- **MCP.** Uploading, the status and the reasons are ordinary API routes, so an AI tool can use the ones the editor uses. The [limits on costs](#the-check) hold for them too.
 - **Students.** Their packages should belong to them and be deleted with them, as their [pictures and recordings](../../backend/uploads.md#pictures-and-recordings-from-students) are. Decide first what to do about a student's name, photo or voice in a package, since anyone with its address can open it.
 
 ## Where this lives in the code

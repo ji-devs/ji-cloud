@@ -58,6 +58,8 @@ function servePackage(bucket, address) {
     let size;
     try {
       const [metadata] = await file.getMetadata();
+      // The check copies files without one. The storage would send something else than was checked.
+      if (metadata.contentEncoding) return refuse(404);
       size = Number(metadata.size);
     } catch (error) {
       if (error.code !== 404) throw error;
@@ -88,7 +90,7 @@ function servePackage(bucket, address) {
     }
     if (range) res.status(206).set('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
     if (req.method === 'HEAD') return res.end();
-    const stages = [file.createReadStream(range ?? {}), ...(gzip ? [createGzip()] : []), res];
+    const stages = [file.createReadStream({ ...range, decompress: false }), ...(gzip ? [createGzip()] : []), res];
     try {
       await pipeline(...stages);
     } catch (error) {

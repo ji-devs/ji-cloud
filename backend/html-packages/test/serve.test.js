@@ -11,6 +11,7 @@ const FILES = {
   [`live/${ID}/index.html`]: '<p>hello',
   [`live/${ID}/a b/song.mp3`]: '0123456789',
   [`live/${ID}/notes.exe`]: 'no',
+  [`live/${ID}/packed.js`]: 'other bytes than were checked',
   [`checked/${ID}/index.html`]: 'not approved',
 };
 
@@ -18,7 +19,12 @@ const bucket = {
   file: (key) => ({
     getMetadata: async () => {
       if (!(key in FILES)) throw Object.assign(new Error('missing'), { code: 404 });
-      return [{ size: String(FILES[key].length) }];
+      return [
+        {
+          size: String(FILES[key].length),
+          contentEncoding: key.endsWith('packed.js') ? 'gzip' : undefined,
+        },
+      ];
     },
     createReadStream: ({ start = 0, end } = {}) =>
       Readable.from([FILES[key].slice(start, end === undefined ? undefined : end + 1)]),
@@ -61,6 +67,7 @@ test('only approved files are given out, and only inside a JIG', async () => {
   for (const [path, status, headers, method] of [
     [`/${ID}/missing.js`, 404],
     [`/${ID}/notes.exe`, 404],
+    [`/${ID}/packed.js`, 404],
     [`/${ID}/`, 404],
     [`/${ID}/..%2F..%2Fchecked%2F${ID}%2Findex.html`, 404],
     [`/checked/${ID}/index.html`, 404],

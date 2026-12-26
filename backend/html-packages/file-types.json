@@ -7,6 +7,7 @@
   "json": "application/json; charset=utf-8",
   "gltf": "model/gltf+json",
   "txt": "text/plain; charset=utf-8",
+  "md": "text/plain; charset=utf-8",
   "csv": "text/csv; charset=utf-8",
   "xml": "text/xml; charset=utf-8",
   "svg": "image/svg+xml",

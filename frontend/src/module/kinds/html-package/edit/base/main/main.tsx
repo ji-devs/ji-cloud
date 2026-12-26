@@ -1,7 +1,7 @@
 // The stage of the editor: how the upload is doing, and what the activity plays. The activity itself runs only in the
 // preview step, as students get it.
 //
-// Consumers: ../../state.ts. Cases: ../views.test.tsx.
+// Consumers: ../../state.ts. Cases: ../../editor.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
@@ -85,7 +85,7 @@ export function Main(props: MainProps): JSX.Element {
               {(state) => (
                 <>
                   <h2 class={styles["title"]}>{STR_REFUSED}</h2>
-                  <Name name={state().name} />
+                  <Show when={state().name}>{(name) => <Name name={name()} />}</Show>
                   <ul class={styles["reasons"]}>
                     <For each={state().reasons}>{(reason) => <li dir={DIR_AUTO}>{reason}</li>}</For>
                   </ul>

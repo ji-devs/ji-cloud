@@ -43,6 +43,11 @@ use crate::{
 
 /// Uploads by one user in a day
 const MAX_UPLOADS_PER_DAY: i64 = 30;
+/// What the checks of one user's uploads of a day may cost, in millionths of a dollar. A check
+/// normally costs a few cents.
+const MAX_COST_PER_DAY: i64 = 5_000_000;
+/// The same for everybody together, so that no one with many accounts can run up a bill
+const MAX_TOTAL_COST_PER_DAY: i64 = 50_000_000;
 /// How long the upload addresses work
 const UPLOAD_TIME: Duration = Duration::from_hours(1);
 /// How long the test browser may fetch files
@@ -51,6 +56,9 @@ const BROWSER_TIME: Duration = Duration::from_mins(5);
 const CHECK_TIME: Duration = Duration::from_secs(240);
 /// How often a check that fails is tried
 const MAX_TRIES: i32 = 3;
+/// How many checks of one package its uploader can cause. Each costs money, and one that keeps
+/// failing would otherwise never end.
+const MAX_CHECKS: i32 = 6;
 /// Files copied or read at once
 const PARALLEL: usize = 16;
 
@@ -82,8 +90,15 @@ pub async fn create<S: FileStore>(
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
-    if !is_admin && db::uploads_today(db, user).await? >= MAX_UPLOADS_PER_DAY {
-        return Err(Error::TooManyRequests);
+    if !is_admin {
+        let today = db::usage_today(db, user).await?;
+        if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
+            return Err(Error::TooManyRequests);
+        }
+        if today.total_cost >= MAX_TOTAL_COST_PER_DAY {
+            log::error!("Custom Activities reached the most that checks may cost in a day");
+            return Err(Error::TooManyRequests);
+        }
     }
     let id = db::create(db, user, name.trim(), &files).await?;
     let uploads = stream::iter(files)
@@ -106,8 +121,18 @@ pub async fn create<S: FileStore>(
 /// Ask for a check of a package that has none yet, or whose check couldn't be finished. `true` if
 /// a check has to be started.
 pub async fn request_check(db: &PgPool, id: HtmlPackageId) -> Result<bool, Error> {
-    let from = [HtmlPackageStatus::Uploading, HtmlPackageStatus::Failed];
-    Ok(db::change_status(db, id, &from, HtmlPackageStatus::Checking).await?)
+    let checking = HtmlPackageStatus::Checking;
+    if db::change_status(db, id, &[HtmlPackageStatus::Uploading], checking).await? {
+        return Ok(true);
+    }
+    let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
+    if package.status == HtmlPackageStatus::Failed && package.checks >= MAX_CHECKS {
+        return Err(Error::Conflict(
+            "The check of this folder keeps breaking off. Try a simpler or smaller version of the activity."
+                .to_owned(),
+        ));
+    }
+    Ok(db::change_status(db, id, &[HtmlPackageStatus::Failed], checking).await?)
 }
 
 /// Ask for another check of a rejected package.
@@ -226,8 +251,19 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             Claim::NothingToDo => return Ok(()),
         };
         let cost = AtomicI64::new(0);
-        let result = self.check_in_time(id, &cost).await;
-        db::add_cost(self.db, id, cost.into_inner()).await?;
+        let result = if tries > MAX_TRIES {
+            Err(anyhow::anyhow!("the checks before this one never ended"))
+        } else {
+            self.check_in_time(id, &cost).await
+        };
+        if let Err(err) = db::add_cost(self.db, id, cost.into_inner()).await {
+            log::error!("the cost of checking package {} is lost: {err:?}", id.0);
+        }
+        if !matches!(&result, Ok(outcome) if outcome.approved) {
+            // This check, or one before it, may have broken off while it put the files there.
+            let package = db::get(self.db, id).await?.ok_or(Error::NotFound)?;
+            delete_files(self.store, &package, LIVE).await?;
+        }
         match result {
             Ok(outcome) => {
                 let status = if outcome.approved {
@@ -285,7 +321,7 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         let look = async {
             let files = self.browser_files(&package).await?;
             let seen = self.browser.open(&files).await?;
-            let pictures = if seen.blocked.is_empty() {
+            let pictures = if seen.blocked.is_empty() && seen.unseen.is_empty() {
                 review::read_pictures(&self.reviewers.reader, &prompt, &seen.sheets, cost)
                     .await
                     .map_err(ask_failed)?
@@ -306,6 +342,12 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
                 format!(
                     "It tries to connect to {address}. Activities can't use the internet: put everything it needs in the folder."
                 )
+            });
+            return Ok(reject(reasons.collect()));
+        }
+        if !seen.unseen.is_empty() {
+            let reasons = seen.unseen.iter().take(5).map(|path| {
+                format!("The picture “{path}” is too heavy to look at. Make it smaller.")
             });
             return Ok(reject(reasons.collect()));
         }

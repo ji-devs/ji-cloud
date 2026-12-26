@@ -16,7 +16,7 @@ export interface FolderFile extends HtmlPackageFile {
 }
 
 /** What systems and tools leave in a folder, and what a browser never asks for: not worth an error, so it stays behind. */
-const LEFT_OUT = /^(?:thumbs\.db|desktop\.ini|(?:license|licence|readme)(?:\.\w+)?|.+\.(?:map|md))$/i;
+const LEFT_OUT = /^(?:thumbs\.db|desktop\.ini|license|licence|readme|.+\.map)$/i;
 const LEFT_OUT_FOLDER = "__MACOSX";
 
 function isLeftOut(path: string): boolean {

@@ -3,7 +3,7 @@
 // It outlives the editor's base, which undo and redo make again: there is one per history. The module keeps the id of the
 // latest upload, so the check goes on without the page, and its answer is there when the teacher comes back.
 // External contract: each file goes with PUT to an address that the API gives, straight to the storage.
-// Consumers: ./state.ts; the views read `state`. Cases: upload.test.ts.
+// Consumers: ./state.ts; the views read `state`. Cases: ../editor.test.tsx.
 import type { Answer, Client, EndpointKey, HtmlPackageContent, HtmlPackageId, HtmlPackageRef, HtmlPackageResponse } from "../../../../../contract/index";
 import { createAsyncLoader, type Run } from "../../../../../lib/async-loader";
 import { rethrowIfCrash } from "../../../../../lib/crash";
@@ -40,6 +40,8 @@ export interface Upload {
   /** What the module keeps of it. */
   readonly id: Pick<Mutable<HtmlPackageId | null>, "get">;
   start(folder: Folder): void;
+  /** Says why nothing can be uploaded. */
+  refuse(reason: string): void;
   /** Once more, for a check that stopped. */
   checkAgain(id: HtmlPackageId, name: string): void;
   /** Forgets the upload, whatever its state. */
@@ -177,9 +179,15 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
     loader.load(async (run, client) => {
       const answer = await run(client.withAuth("html_package.Get", { html_package_id: id }));
       if (answer.ok) await follow(run, client, answer.value);
-      else state.set({ kind: "Lost" });
+      // A copy of a JIG has the upload of the person who made the original, which is nobody else's business.
+      else state.set({ kind: saved.package === null ? "Lost" : "Idle" });
     });
   }
+
+  const refuse = (name: string, reason: string): void => {
+    loader.cancel();
+    state.set({ kind: "Refused", name, reasons: [reason] });
+  };
 
   return {
     state,
@@ -190,10 +198,10 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
       if (problem === undefined) {
         loader.load((run, client, signal) => send(run, client, signal, folder));
       } else {
-        loader.cancel();
-        state.set({ kind: "Refused", name, reasons: [problem] });
+        refuse(name, problem);
       }
     },
+    refuse: (reason) => refuse("", reason),
     checkAgain: (id, name) => loader.load((run, client) => check(run, client, id, name)),
     forget: () => {
       loader.cancel();

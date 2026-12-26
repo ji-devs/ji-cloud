@@ -52,6 +52,7 @@ pub const FILE_TYPES: &[(&str, &str, FileClass)] = &[
     ("json", "application/json; charset=utf-8", FileClass::Text),
     ("gltf", "model/gltf+json", FileClass::Text),
     ("txt", "text/plain; charset=utf-8", FileClass::Text),
+    ("md", "text/plain; charset=utf-8", FileClass::Text),
     ("csv", "text/csv; charset=utf-8", FileClass::Text),
     ("xml", "text/xml; charset=utf-8", FileClass::Text),
     ("svg", "image/svg+xml", FileClass::Text),

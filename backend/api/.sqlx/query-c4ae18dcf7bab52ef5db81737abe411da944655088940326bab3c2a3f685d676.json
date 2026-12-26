@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id, author_id, name, files as \"files: Json<Vec<HtmlPackageFile>>\",\n       status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
+  "query": "\nselect id, author_id, name, files as \"files: Json<Vec<HtmlPackageFile>>\",\n       checks, status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
   "describe": {
     "columns": [
       {
@@ -49,6 +49,17 @@
       },
       {
         "ordinal": 4,
+        "name": "checks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "checks"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "status: HtmlPackageStatus",
         "type_info": "Int2",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "report: Json<Report>",
         "type_info": "Jsonb",
         "origin": {
@@ -81,8 +92,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "75b7a4a98e3c299ec5899d8b98c80dcd849c19171478f2f096bc1352a95c2091"
+  "hash": "c4ae18dcf7bab52ef5db81737abe411da944655088940326bab3c2a3f685d676"
 }

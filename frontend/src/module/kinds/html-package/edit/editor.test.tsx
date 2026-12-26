@@ -217,3 +217,26 @@ it("goes on with the upload after an undo, for the base that is open then", asyn
   await pass(3000);
   expect([base.package.get()?.id, saved(history)?.package?.id, saved(history)?.instructions.text]).toEqual([ID, ID, null]);
 });
+
+it("says so when a browser has no picker for folders", () => {
+  const { base } = open();
+  const input = get('[data-testid="htmlPackage.folder"]', HTMLInputElement);
+  const file = new File(["x"], "index.html");
+  Object.defineProperty(file, "webkitRelativePath", { value: "" });
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+  expect(base.upload.state.get()).toMatchObject({ kind: "Refused", reasons: [expect.stringContaining("on a computer")] });
+  expect(api.calls).toEqual([]);
+});
+
+it("leaves the activity alone when the upload is somebody else's", async () => {
+  vi.stubGlobal("fetch", async () => Promise.resolve(Response.json({ code: 404, message: "Not found" }, { status: 404 })));
+  const { base } = open((content) => {
+    content.package = OLD;
+    content.upload = ID;
+  });
+  await vi.advanceTimersByTimeAsync(10);
+  flush();
+  expect(base.upload.state.get().kind).toBe("Idle");
+});

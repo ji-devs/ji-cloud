@@ -14,8 +14,8 @@ it("reads the name of the folder and the paths inside it", () => {
 });
 
 it("leaves out what the activity doesn't use", () => {
-  const paths = [".DS_Store", ".git/HEAD", "img/Thumbs.db", "__MACOSX/a.png", "app.js.map", "README.md", "LICENSE", "lib/license.txt", "app.js"];
-  expect(readFolder(paths.map((path) => picked(`maze/${path}`)))?.files.map(({ path }) => path)).toEqual(["app.js"]);
+  const paths = [".DS_Store", ".git/HEAD", "img/Thumbs.db", "__MACOSX/a.png", "app.js.map", "LICENSE", "lib/license.txt", "story.md", "app.js"];
+  expect(readFolder(paths.map((path) => picked(`maze/${path}`)))?.files.map(({ path }) => path)).toEqual(["lib/license.txt", "story.md", "app.js"]);
 });
 
 it("writes an accent as one letter, as a page does", () => {

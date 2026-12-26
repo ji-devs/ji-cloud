@@ -154,6 +154,8 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
     onWindowCapture("message", (event) => {
       // A module opened as the page itself hears its own messages.
       if (event.source === window) return;
+      // Only the JIG player speaks to a module, not a frame inside it.
+      if (event.source !== null && event.source !== window.parent) return;
       const message = readIframeMessage("module-player-action", event);
       if (message === undefined) {
         logInfo(LOG_OTHER_MESSAGE);

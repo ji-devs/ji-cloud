@@ -11,7 +11,8 @@ create table html_package (
   status         smallint not null default 0, -- shared::domain::html_package::HtmlPackageStatus
   report         jsonb not null default '{}', -- db::html_package::Report
   prompt_id      int null,                    -- the prompt of the last check; null: the default
-  tries          int not null default 0,      -- checks that were started
+  tries          int not null default 0,      -- checks started since the last time it was asked for
+  checks         int not null default 0,      -- checks that were ever started
   cost_micro_usd bigint not null default 0,
   running_until  timestamptz null,            -- the lease of the check that is running
   created_at     timestamptz not null default now(),

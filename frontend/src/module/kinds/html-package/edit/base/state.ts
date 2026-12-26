@@ -1,6 +1,6 @@
 // The state of a Custom Activity while it is edited: its package, the upload that may replace it, and its instructions.
 //
-// Consumers: ../state.ts, ./main, ./sidebar. Cases: ../state.test.ts.
+// Consumers: ../state.ts, ./main, ./sidebar. Cases: ../editor.test.tsx.
 import type { HtmlPackageRef, ModuleAssist } from "../../../../../contract/index";
 import { unwrapJi } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";

@@ -88,7 +88,7 @@ function startServer(files, id, blocked) {
       return res
         .writeHead(200, {
           'Content-Type': 'text/html',
-          'Content-Security-Policy': `frame-src ${base}`,
+          'Content-Security-Policy': `frame-src ${base}; report-uri ${origin}${reportPath}`,
         })
         .end(
           `<!DOCTYPE html><style>*{margin:0;border:0}iframe{display:block;width:100vw;height:100vh}</style><iframe sandbox="allow-scripts" allow="autoplay; fullscreen" src="${base}index.html"></iframe>`,
@@ -121,6 +121,23 @@ function startServer(files, id, blocked) {
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => resolve(server));
   });
+}
+
+/**
+ * Runs in every frame before the package's own code: tells of WebRTC, which leaves no other trace,
+ * also when the code hides its name. The package's files stay as they are.
+ */
+function watchWebRtc(tell) {
+  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) {
+    if (!window[name]) continue;
+    const report = window[tell];
+    window[name] = new Proxy(window[name], {
+      construct(target, args, self) {
+        report?.();
+        return Reflect.construct(target, args, self);
+      },
+    });
+  }
 }
 
 /** Runs in the page: draws pictures on one sheet, and gives back the ones that don't open. */
@@ -194,29 +211,46 @@ async function drawSheets(browser, origin, id, files) {
       type: contentType(path),
       url: `${origin}/${id}/${path.split('/').map(encodeURIComponent).join('/')}`,
     }));
-  const page = await browser.newPage();
-  await page.goto(`${origin}/blank`);
   const sheets = [];
   const brokenImages = [];
   const perSheet = SHEET_CELLS ** 2;
   for (let i = 0; i < pictures.length; i += perSheet) {
-    const { sheet, broken } = await page.evaluate(drawSheet, {
-      pictures: pictures.slice(i, i + perSheet),
-      cells: SHEET_CELLS,
-      cell: CELL,
-      frames: FRAMES,
-    });
-    sheets.push(sheet);
-    brokenImages.push(...broken);
+    const batch = pictures.slice(i, i + perSheet);
+    try {
+      // A new page each time, so that the memory of the last pictures is free again
+      const page = await browser.newPage();
+      await page.goto(`${origin}/blank`);
+      const { sheet, broken } = await page.evaluate(drawSheet, {
+        pictures: batch,
+        cells: SHEET_CELLS,
+        cell: CELL,
+        frames: FRAMES,
+      });
+      await page.close();
+      sheets.push(sheet);
+      brokenImages.push(...broken);
+    } catch (error) {
+      // A picture that brings the browser down. The package is refused, so the rest can wait.
+      console.warn(`pictures couldn't be drawn: ${error.message}`);
+      return { sheets, brokenImages, unseen: batch.map(({ path }) => path) };
+    }
   }
-  await page.close();
-  return { sheets, brokenImages };
+  return { sheets, brokenImages, unseen: [] };
 }
 
 /** Play for a while like someone who doesn't know the activity. */
-async function play(page, origin, errors) {
+async function play(page, origin, blocked, errors) {
   const screenshots = [];
   const look = async () => {
+    for (const frame of page.frames()) {
+      // Early connections send only a name, but a name can carry something too.
+      const links = await frame
+        .$$eval('link[rel~="preconnect" i], link[rel~="dns-prefetch" i]', (all) =>
+          all.map((link) => link.href),
+        )
+        .catch(() => []);
+      for (const address of links.map(outsideOrigin)) if (address) blocked.add(address);
+    }
     screenshots.push(
       await page.screenshot({ type: 'jpeg', quality: 70, encoding: 'base64', timeout: 15_000 }),
     );
@@ -225,6 +259,9 @@ async function play(page, origin, errors) {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.add(message.text());
   });
+  const tell = `tell${randomUUID().replaceAll('-', '')}`;
+  await page.exposeFunction(tell, () => blocked.add('another computer, with WebRTC'));
+  await page.evaluateOnNewDocument(watchWebRtc, tell);
   try {
     await page.goto(`${origin}/player`, { waitUntil: 'load', timeout: 20_000 });
     await sleep(1_500);
@@ -306,10 +343,12 @@ async function openPackage(files) {
       errors.add('The activity took too long');
       void open.close();
     }, TIME_LIMIT);
-    const { sheets, brokenImages } = await drawSheets(open, origin, id, files);
-    const page = await open.newPage();
-    const screenshots = await play(page, origin, errors);
-    return { screenshots, sheets, brokenImages, blocked: blocked.list(), errors: errors.list() };
+    const pictures = await drawSheets(open, origin, id, files);
+    const screenshots =
+      pictures.unseen.length > 0
+        ? []
+        : await play(await open.newPage(), origin, blocked, errors);
+    return { screenshots, ...pictures, blocked: blocked.list(), errors: errors.list() };
   } finally {
     clearTimeout(timer);
     await browser?.close().catch(() => {});

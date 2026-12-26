@@ -42,6 +42,26 @@ test('a package that reaches for the internet', async () => {
   assert.ok(report.errors.some((error) => error.includes('boom')));
 });
 
+test('ways out that other browsers leave open', async () => {
+  const report = await openPackage(
+    pack({
+      'index.html': `<script>
+        new window['RTC' + 'PeerConnection']({ iceServers: [{ urls: 'stun:stun.test:3478' }] });
+        const link = document.createElement('link');
+        link.rel = 'preconnect';
+        link.href = 'https://early.test';
+        document.head.append(link);
+        setTimeout(() => { location.href = 'https://moved.test/?secret'; }, 3000);
+      </script>`,
+    }),
+  );
+  assert.deepEqual(report.blocked.toSorted(), [
+    'another computer, with WebRTC',
+    'https://early.test',
+    'https://moved.test',
+  ]);
+});
+
 test('a package that freezes still gets a report', async () => {
   const report = await openPackage(pack({ 'index.html': '<p>x<script>for (;;);</script>' }));
   assert.ok(report.errors.length > 0);

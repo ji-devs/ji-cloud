@@ -33,7 +33,9 @@ pub struct BrowserReport {
     pub sheets: Vec<String>,
     /// Picture files that the browser couldn't open
     pub broken_images: Vec<String>,
-    /// Connections that the package tried and didn't get
+    /// Picture files that nobody could look at, because the browser gave up on them
+    pub unseen: Vec<String>,
+    /// Connections that the package tried, and WebRTC if it touched that
     pub blocked: Vec<String>,
     /// Errors that the activity had
     pub errors: Vec<String>,

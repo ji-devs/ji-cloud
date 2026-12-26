@@ -1,6 +1,6 @@
 // The editor of a Custom Activity as the edit shell takes it.
 //
-// Consumers: entries/module/html-package/edit. Cases: state.test.ts.
+// Consumers: entries/module/html-package/edit. Cases: editor.test.tsx.
 import type { AssetId, ModuleId } from "../../../../contract/index";
 import { initFromRaw, type DesignEditKind } from "../../../groups/design/edit/kind/base/actions";
 import { createState as createDesignState } from "../../../groups/design/edit/kind/state";

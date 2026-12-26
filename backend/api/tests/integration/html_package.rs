@@ -401,6 +401,48 @@ async fn no_clear_answer_is_never_a_yes(
     ));
     let busy = run(&pool, &store, &working_browser(), &unclear, id).await;
     assert!(matches!(busy, Err(Error::Busy)));
+
+    // But not for ever: here every check dies without a word
+    for _ in 0..3 {
+        sqlx::query("update html_package set running_until = null")
+            .execute(&pool)
+            .await?;
+        let _ = run(&pool, &store, &working_browser(), &unclear, id).await;
+    }
+    assert_eq!(package(&pool, id).await.status, Status::Failed);
+    let refused = service::request_check(&pool, id).await;
+    assert!(matches!(refused, Err(Error::Conflict(_))));
+    Ok(())
+}
+
+/// A check that broke off after it put files in `live/`, followed by one that says no.
+#[sqlx::test]
+async fn nothing_stays_live_without_a_yes(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let id = upload(&pool, &store, MAZE).await;
+    store.put_text(format!("live/{}/index.html", id.0), "<p>half");
+    let no = reviewers(json!({ "approve": false }));
+    run(&pool, &store, &working_browser(), &no, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Rejected);
+    assert_eq!(store.folders(), ["checked", "uploads"]);
+
+    // A picture that nobody could look at
+    let id = upload(&pool, &store, MAZE).await;
+    let browser = FakeBrowser(Some(BrowserReport {
+        unseen: vec!["huge.png".to_owned()],
+        ..BrowserReport::default()
+    }));
+    run(&pool, &store, &browser, &approves(), id).await.unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("huge.png"));
     Ok(())
 }
 
@@ -412,7 +454,7 @@ async fn long_code_is_read_in_parts(
     let (_app, pool) =
         initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
     let store = MemoryStore::default();
-    let code = "draw();".repeat(70_000);
+    let code = format!("{0}navigator.sendBeacon();{0}", "draw();".repeat(35_000));
     let files = [("index.html", "<p>hi"), ("a.js", code.as_str())];
     let id = upload(&pool, &store, &files).await;
     let models = approves();
@@ -423,7 +465,9 @@ async fn long_code_is_read_in_parts(
     // Three or four parts and the pictures
     assert!(models.reader.count() >= 4);
     let asked = models.judge.last();
-    assert!(asked.contains("A maze") && !asked.contains("draw();draw();"));
+    assert!(asked.contains("A maze") && !asked.contains(&"draw();".repeat(32)));
+    // Except around telling words
+    assert!(asked.contains("sendBeacon"));
     Ok(())
 }
 
@@ -452,6 +496,17 @@ async fn bad_lists_and_too_many_uploads_are_refused(
     assert!(matches!(made, Err(Error::TooManyRequests)));
     let made = service::create(&pool, &store, user(), true, request("index.html")).await;
     assert!(made.is_ok());
+
+    // One expensive upload counts too
+    sqlx::query("delete from html_package")
+        .execute(&pool)
+        .await?;
+    let made = service::create(&pool, &store, user(), false, request("index.html"))
+        .await
+        .unwrap();
+    db::add_cost(&pool, made.id, 5_000_000).await?;
+    let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+    assert!(matches!(made, Err(Error::TooManyRequests)));
     Ok(())
 }
 
