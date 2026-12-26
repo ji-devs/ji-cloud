@@ -35,10 +35,15 @@ async function loadAssets<A extends EditableAsset, O extends string>(state: Cura
   state.totalPages.setNeq(list.totalPages);
 }
 
-/** The names of the ages, affiliations and resource types. Without them the page works, but shows no names. */
+/** The names of the ages, affiliations, resource types and categories. Without them the page works, but shows no names. */
 export function loadMeta<A extends EditableAsset, O extends string>(state: CurationState<A, O>): void {
   state.metaLoader.load(async (run, client) => {
-    const meta = toastOnErr(await run(client.withAuth("meta.Get", {})));
+    const [metaAnswer, categories] = await Promise.all([
+      run(client.withAuth("meta.Get", {})),
+      run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" })),
+    ]);
+    if (categories.ok) state.categories.set(categories.value.categories);
+    const meta = toastOnErr(metaAnswer);
     if (!meta.ok) return;
     state.ages.set(meta.value.age_ranges);
     state.affiliations.set(meta.value.affiliations);

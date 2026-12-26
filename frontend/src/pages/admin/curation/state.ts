@@ -3,7 +3,7 @@
 //
 // Owns: CurationState and CurationKind, the requests in which the four differ. Consumers: pages/admin/*-curation.
 // Cases: curation.test.tsx.
-import type { AdminRoute, Affiliation, AgeRange, Client, ResourceType, Result } from "../../../contract/index";
+import type { AdminRoute, Affiliation, AgeRange, Category, Client, ResourceType, Result } from "../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../lib/async-loader";
 import type { EditableAsset } from "../../../lib/editable-asset";
 import { createMutable, type Mutable } from "../../../lib/mutable";
@@ -48,6 +48,8 @@ export interface CurationState<A extends EditableAsset, O extends string> {
   readonly ages: Mutable<readonly AgeRange[]>;
   readonly affiliations: Mutable<readonly Affiliation[]>;
   readonly resourceTypes: Mutable<readonly ResourceType[]>;
+  /** The tree. */
+  readonly categories: Mutable<readonly Category[]>;
   /** From 0. */
   readonly activePage: Mutable<number>;
   /** Null until the first list. */
@@ -69,6 +71,7 @@ export function createCurationState<A extends EditableAsset, O extends string>(k
     ages: createMutable<readonly AgeRange[]>([]),
     affiliations: createMutable<readonly Affiliation[]>([]),
     resourceTypes: createMutable<readonly ResourceType[]>([]),
+    categories: createMutable<readonly Category[]>([]),
     activePage: createMutable(0),
     totalPages: createMutable<number | null>(null),
     orderBy: createMutable(orderBy),
