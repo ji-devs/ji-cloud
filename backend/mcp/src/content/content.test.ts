@@ -207,6 +207,12 @@ test("a kept item to drag stays one, with its recording and its area", async () 
   // A number that an item had before can mean another area now
   const renamed = await change({ areas: [{ from: 1 }, { from: 0 }], items: [{ from: 0 }, { from: 1, areas: [target.trace_idx] }, { from: 2 }] });
   assert.equal(renamed?.item_targets?.find(({ sticker_idx }) => sticker_idx === 1)?.trace_idx, target.trace_idx);
+  // Also when the items are sent as they were read
+  const { items } = (await ACTIVITY_TYPES["drag-and-drop"].read({ dragDrop: saved })) as { items: object[] };
+  const targetsAfter = async (areas: object[]) => (await change({ areas, items }))?.item_targets?.map(({ sticker_idx, trace_idx }) => [sticker_idx, trace_idx]).sort();
+  const numbers = saved.content?.item_targets?.map(({ sticker_idx, trace_idx }) => [sticker_idx, trace_idx]).sort();
+  assert.deepEqual(await targetsAfter([{ from: 1 }, { from: 0 }]), numbers);
+  assert.deepEqual(await targetsAfter([{ ...area, y: 700 }, { from: 1 }]), numbers);
   const fixed = await change({ items: [{ from: 0 }, { from: 1, areas: [] }, { from: 2 }] });
   assert.equal(fixed?.items[1]?.kind, "Static");
   await assert.rejects(change({ areas: [{ from: 1 - target.trace_idx }] }), /left out/);
@@ -281,4 +287,13 @@ test("a letter that a person redrew and recorded stays, until another set is ask
 test("cards stay the same card twice when the mode says so", async () => {
   const now = await ACTIVITY_TYPES.memory.update(await make("memory"), { mode: "duplicate", pairs: [["ark", "ark"], ["dog"]] });
   assert.equal(((await ACTIVITY_TYPES.memory.read(now)) as { mode: string }).mode, "duplicate");
+});
+
+test("a Drag & Drop that a person hasn't finished can be sent back", async () => {
+  const saved = dataOf<DragDropModuleData>(await make("drag-and-drop"));
+  assert.ok(saved.content !== null);
+  Object.assign(saved.content, { items: saved.content.items.slice(0, 1), target_areas: [], item_targets: [] });
+  const read = await ACTIVITY_TYPES["drag-and-drop"].read({ dragDrop: saved });
+  const now = dataOf<DragDropModuleData>(await ACTIVITY_TYPES["drag-and-drop"].update({ dragDrop: saved }, { ...read, instructions: "Drag" }));
+  assert.equal(now.content?.instructions.text, "Drag");
 });

@@ -7,25 +7,34 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 /** What `read` only tells: hasRecording, instructionsHasRecording and so on. */
 const isNote = (name: string): boolean => /^has[A-Z]|HasRecording$/.test(name);
 
-/** The areas of an item, by number. They say something new when the areas get other numbers, so they always count. */
-const isNumbers = (value: unknown): boolean => Array.isArray(value) && value.every((item) => typeof item === "number");
-
 /** What the rest of a change is read with: a mode says how to understand new pairs of cards. */
 const ALWAYS = ["from", "mode"];
+
+/** The areas of an item to drag, by number. */
+const isNumbers = (value: unknown): boolean => Array.isArray(value) && value.every((item) => typeof item === "number");
+const hasNumbers = (value: unknown): boolean => Array.isArray(value) && value.some((item) => isRecord(item) && Object.values(item).some(isNumbers));
 
 /** `input` without the fields that are as they were. Items of a list are compared by their `from`. */
 export function onlyChanges(input: unknown, current: unknown): unknown {
   if (!isRecord(input) || !isRecord(current)) return input;
-  return Object.fromEntries(
+  const isSame = (name: string): boolean => isDeepStrictEqual(input[name], current[name]);
+  // The same numbers say something new when the areas get other ones
+  const isRenumbered = input["areas"] !== undefined && !isSame("areas");
+  const isUnchanged = (name: string): boolean => isNote(name) || (!ALWAYS.includes(name) && isSame(name) && !(isRenumbered && hasNumbers(input[name])));
+  return changesOf(input, current, isUnchanged);
+}
+
+const changesOf = (input: Readonly<Record<string, unknown>>, current: Readonly<Record<string, unknown>>, isUnchanged: (name: string) => boolean): object =>
+  Object.fromEntries(
     Object.entries(input)
-      .filter(([name, value]) => ALWAYS.includes(name) || !(isNote(name) || (isDeepStrictEqual(value, current[name]) && !isNumbers(value))))
+      .filter(([name]) => !isUnchanged(name))
       .map(([name, value]) => [name, Array.isArray(value) ? value.map((item) => changesOfItem(item, current[name])) : value]),
   );
-}
 
 function changesOfItem(item: unknown, list: unknown): unknown {
   if (!isRecord(item)) return item;
   const { from } = item;
   const saved: unknown = from !== undefined && Array.isArray(list) ? list.find((other) => isRecord(other) && other["from"] === from) : undefined;
-  return onlyChanges(item, saved ?? {});
+  const current = isRecord(saved) ? saved : {};
+  return changesOf(item, current, (name) => isNote(name) || (!ALWAYS.includes(name) && isDeepStrictEqual(item[name], current[name]) && !isNumbers(item[name])));
 }
