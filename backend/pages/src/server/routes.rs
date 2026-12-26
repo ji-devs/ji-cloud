@@ -43,6 +43,10 @@ pub fn configure(config: &mut ServiceConfig) {
             "/user/connect-app",
             web::get().to(spa::connect_app_template),
         )
+        .route(
+            "/user/connect-app/",
+            web::get().to(spa::connect_app_template),
+        )
         .route("/user/{path:.*}", web::get().to(spa::user_template))
         .route("/admin/{path:.*}", web::get().to(spa::admin_template))
         .route("/admin", web::get().to(spa::admin_template))
