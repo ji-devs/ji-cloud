@@ -26,7 +26,8 @@ use crate::{
 pub const AGENT_JIGS_PER_PAGE: u32 = 20;
 /// Most activities in a JIG that an AI app adds to
 pub const AGENT_MAX_MODULES: usize = 50;
-/// Pictures that AI apps may have made for one user in a day
+/// Pictures made for a user in a day, after which AI apps can have no more made. Those that the
+/// person made in the editor count too.
 pub const AGENT_IMAGES_PER_DAY: i64 = 40;
 
 make_path_parts!(AgentJigListPath => "/v1/agent/jig");

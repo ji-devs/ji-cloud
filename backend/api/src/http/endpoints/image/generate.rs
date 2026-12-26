@@ -40,7 +40,14 @@ async fn generate(
         .ok_or(Error::DisabledService(ServiceKindError::Claude))?;
     let images = ImageDispatch::from_settings(&settings);
     let services = images.services();
-    let made = service::generate(&db, &services, &claude, claims.user_id(), &req);
+    let made = service::generate(
+        &db,
+        &services,
+        &claude,
+        claims.user_id(),
+        &req,
+        service::Amount::EDITOR,
+    );
     let made = tokio::time::timeout(DEADLINE, made)
         .await
         .map_err(|_| Error::BadGateway)??;

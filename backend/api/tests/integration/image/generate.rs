@@ -130,11 +130,21 @@ async fn generate(
     claude: &ScriptedClaude,
     req: &ImageGenerateRequest,
 ) -> Result<ImageGenerateResponse, Error> {
+    generate_amount(db, recraft, claude, req, service::Amount::EDITOR).await
+}
+
+async fn generate_amount(
+    db: &PgPool,
+    recraft: &FakeRecraft,
+    claude: &ScriptedClaude,
+    req: &ImageGenerateRequest,
+    amount: service::Amount,
+) -> Result<ImageGenerateResponse, Error> {
     let services = ImageServices::<Gemini, _> {
         gemini: None,
         recraft: Some(recraft),
     };
-    service::generate(db, &services, claude, user(), req).await
+    service::generate(db, &services, claude, user(), req, amount).await
 }
 
 /// The recorded generations: description, number of options, cost
@@ -149,6 +159,31 @@ async fn recorded(db: &PgPool) -> Vec<(String, usize, i64)> {
 }
 
 const SUITABLE: (&str, &str) = ("end_turn", r#"{"suitable": true, "english": "a whale"}"#);
+
+#[sqlx::test]
+async fn an_app_gets_one_picture_and_a_daily_limit(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, db) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let (db, req) = (&db, &request(ImageGenerationShape::Square, false));
+    let limit = |per_day| service::Amount {
+        options: 1,
+        per_day: Some(per_day),
+    };
+
+    let recraft = FakeRecraft::default();
+    let claude = ScriptedClaude::new(&[SUITABLE, ("end_turn", r#"{"unsuitable": []}"#)]);
+    let made = generate_amount(db, &recraft, &claude, req, limit(1)).await;
+    assert_eq!(made.unwrap().options.len(), 1);
+
+    let claude = ScriptedClaude::new(&[]);
+    let err = generate_amount(db, &recraft, &claude, req, limit(1)).await;
+    assert!(matches!(err, Err(Error::TooManyRequests(_))));
+    assert_eq!(recorded(db).await.len(), 1);
+    Ok(())
+}
 
 #[sqlx::test]
 async fn makes_checked_options(

@@ -223,8 +223,7 @@ async fn an_app_is_let_in_and_out(
     assert_eq!(status, StatusCode::OK);
     let (status, third) = api.refresh(&client_id, &refresh(&first)).await;
     assert_eq!(status, StatusCode::OK);
-    let (status, _) = api.refresh(&client_id, &refresh(&second)).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "nobody uses this one");
+    assert_eq!(refresh(&second), refresh(&third), "the same answer");
     let other = api.post("/v1/oauth/register");
     let other = ok(other.json(&json!({ "redirect_uris": [REDIRECT] }))).await;
     let other = other["client_id"].as_str().unwrap();
@@ -471,7 +470,7 @@ async fn an_app_makes_a_jig(
     agent.refused(Method::PATCH, &path, to(0)).await;
     let jig = agent.ok(Method::PATCH, &path, to(2)).await;
     assert_eq!(kinds(&jig), ["Cover", "Video", "HtmlPackage"]);
-    let jig = agent.ok(Method::PATCH, &path, to(40)).await;
+    let jig = agent.ok(Method::PATCH, &path, to(u16::MAX)).await;
     assert_eq!(kinds(&jig), ["Cover", "Video", "HtmlPackage"]);
     let (cover_id, cover_version) = module(&jig, 0);
     let cover_path = format!("{modules}/{cover_id}");

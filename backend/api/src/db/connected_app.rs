@@ -98,8 +98,9 @@ returning id, client_hash, redirect_uri, code_challenge
     Ok(is_right.then_some(ConnectedAppId(app.id)))
 }
 
-/// Swap a refresh token for a new one. An old one that turns up late means that somebody else has a
-/// copy, so the access ends.
+/// Swap a refresh token for the one that follows it. The last one works again for a moment, with the
+/// same answer. An old one that turns up later means that somebody else has a copy, so the access
+/// ends.
 pub async fn refresh(
     db: &PgPool,
     old: Hash,
@@ -128,13 +129,16 @@ returning id
     .fetch_optional(db)
     .await?;
     if app.is_none() {
-        sqlx::query!(
+        let ended = sqlx::query!(
             "delete from connected_app where old_refresh_hash = $1 and client_hash = $2",
             &old[..],
             &client[..],
         )
         .execute(db)
         .await?;
+        if ended.rows_affected() > 0 {
+            log::warn!("an app's old refresh token turned up again, so its access ended");
+        }
     }
     Ok(app.map(ConnectedAppId))
 }

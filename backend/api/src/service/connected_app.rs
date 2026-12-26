@@ -6,7 +6,8 @@
 //!   (PKCE, S256 only). The yes is a row in `connected_app`; without the row nothing works.
 //! - The app's **access token** is good for one thing: [`exchange`]. The MCP server swaps it there
 //!   for an **agent token**, which opens the routes under `/v1/agent` and nothing else, for 15
-//!   minutes. The app itself never sees that one. Neither is a sign-in to Jigzi.
+//!   minutes. An app could make the swap itself, so every rule is checked behind those routes and
+//!   none in the MCP server. Neither token is a sign-in to Jigzi.
 //!
 //! An app asks for access to one MCP server. Only ours counts ([`RemoteTarget::mcp_urls`]), or
 //! else a stranger's server could have an app fetch a token for it and use it here.
@@ -300,6 +301,13 @@ pub async fn redeem_code(
     tokens(key, app, refresh)
 }
 
+/// The refresh token that follows this one. Always the same, so that an app that asks twice at once
+/// doesn't hold one that no longer works. Nobody can work it out without the key.
+fn next_secret(key: &[u8; 32], old: &str) -> String {
+    let next = Sha256::new().chain(key).chain(hash(old)).finalize();
+    base64::encode_config(next, base64::URL_SAFE_NO_PAD)
+}
+
 /// Swap a refresh token for new tokens; `None` if it isn't good any more.
 pub async fn refresh(
     pool: &PgPool,
@@ -307,7 +315,7 @@ pub async fn refresh(
     client_id: &str,
     old: &str,
 ) -> anyhow::Result<Option<Tokens>> {
-    let refresh = new_secret();
+    let refresh = next_secret(key, old);
     let app = db::refresh(pool, hash(old), hash(client_id), hash(&refresh)).await?;
     tokens(key, app, refresh)
 }

@@ -356,8 +356,6 @@ where jig_data_id = $1
     .await?;
 
     if let Some(new_index) = new_index {
-        let new_index = new_index as i16;
-
         let max_index = sqlx::query!(
             //language=SQL
             r#"select count(*) - 1 as "max_index!" from jig_data_module where jig_data_id = $1"#,
@@ -367,7 +365,7 @@ where jig_data_id = $1
         .await?
         .max_index;
 
-        let new_index = cmp::min(new_index, max_index as i16);
+        let new_index = cmp::min(i64::from(new_index), max_index) as i16;
 
         if new_index < index {
             sqlx::query!(

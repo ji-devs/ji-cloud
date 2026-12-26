@@ -226,33 +226,31 @@ fn is_retired(kind: ModuleKind) -> bool {
     matches!(kind, ModuleKind::Legacy | ModuleKind::ResourceCover)
 }
 
-/// A Custom Activity has to be the person's own and to have passed its check. `current` is one
-/// that is there already.
-async fn check_package(
-    db: &PgPool,
-    user: UserId,
-    body: &Body,
-    current: Option<&Body>,
-) -> Result<(), Error> {
-    let package_in = |body: &Body| match body {
+/// The Custom Activity in a body
+fn package_in(body: &Body) -> Option<HtmlPackageId> {
+    match body {
         Body::HtmlPackage(data) => data.content.as_ref()?.package.as_ref().map(|it| it.id),
         _ => None,
-    };
-    let Some(id) = package_in(body) else {
-        return Ok(());
-    };
-    if current.and_then(package_in) == Some(id) {
-        return Ok(());
     }
-    let is_ready = db::html_package::get(db, id).await?.is_some_and(|package| {
+}
+
+/// Whether an activity may have this Custom Activity: it has to be the person's own, and to have
+/// passed its check. Not to be called with a transaction open, which already has a connection.
+async fn is_package_ready(
+    db: &PgPool,
+    user: UserId,
+    package: Option<HtmlPackageId>,
+) -> Result<bool, Error> {
+    let Some(id) = package else {
+        return Ok(true);
+    };
+    Ok(db::html_package::get(db, id).await?.is_some_and(|package| {
         package.author_id == Some(user) && package.status == HtmlPackageStatus::Approved
-    });
-    if !is_ready {
-        return Err(Error::bad(
-            "This Custom Activity isn't there, or hasn't passed its check yet",
-        ));
-    }
-    Ok(())
+    }))
+}
+
+fn package_not_ready() -> Error {
+    Error::bad("This Custom Activity isn't there, or hasn't passed its check yet")
 }
 
 fn find<'a>(
@@ -282,7 +280,9 @@ async fn create_module(
 ) -> Result<Json<AgentJig>, Error> {
     let (id, req) = (id.into_inner(), req.into_inner());
     check_can_edit(&db, user, id).await?;
-    check_package(&db, user, &req.body, None).await?;
+    if !is_package_ready(&db, user, package_in(&req.body)).await? {
+        return Err(package_not_ready());
+    }
     let is_cover = req.body.kind() == ModuleKind::Cover;
     if is_retired(req.body.kind()) {
         return Err(Error::bad("This kind of activity can't be made any more"));
@@ -324,6 +324,8 @@ async fn update_module(
 ) -> Result<Json<AgentJig>, Error> {
     let ((id, module), req) = (path.into_inner(), req.into_inner());
     check_can_edit(&db, user, id).await?;
+    let package = req.body.as_ref().and_then(package_in);
+    let is_ready = is_package_ready(&db, user, package).await?;
 
     let mut txn = db.begin().await?;
     let draft = db::agent::own_draft(&mut txn, user, id)
@@ -337,7 +339,10 @@ async fn update_module(
                 "An activity can't change into another kind. Remove it and add a new one.",
             ));
         }
-        check_package(&db, user, body, current.body.as_ref()).await?;
+        // One that is there already may stay, such as another person's in a copied JIG
+        if !is_ready && package != current.body.as_ref().and_then(package_in) {
+            return Err(package_not_ready());
+        }
     }
     if req.index.is_some_and(|new| (new == 0) != (index == 0)) {
         return Err(Error::bad("The cover stays in the first place"));
@@ -457,11 +462,6 @@ async fn generate_image(
     let s3 = s3.ok_or_else(|| disabled(ServiceKindError::S3))?;
     let claude = ClaudeTools::new(settings.anthropic_api_key.as_deref(), AI_CREATOR_FAST_MODEL)
         .ok_or_else(|| disabled(ServiceKindError::Claude))?;
-    if db::image::generation::count_today(&db, user).await? >= AGENT_IMAGES_PER_DAY {
-        return Err(Error::TooManyRequests(format!(
-            "{AGENT_IMAGES_PER_DAY} pictures were made today, which is the most for a day. Look for one in the library."
-        )));
-    }
     let req = req.into_inner();
     let name = req.prompt.clone();
     let req = ImageGenerateRequest {
@@ -472,7 +472,12 @@ async fn generate_image(
     };
     let make = async {
         let images = ImageDispatch::from_settings(&settings);
-        let made = image_generate::generate(&db, &images.services(), &claude, user, &req).await?;
+        let amount = image_generate::Amount {
+            options: 1,
+            per_day: Some(AGENT_IMAGES_PER_DAY),
+        };
+        let services = images.services();
+        let made = image_generate::generate(&db, &services, &claude, user, &req, amount).await?;
         image_generate::keep_option(&db, &settings, &s3, user, made.id, 0).await
     };
     let id = tokio::time::timeout(IMAGE_DEADLINE, make)

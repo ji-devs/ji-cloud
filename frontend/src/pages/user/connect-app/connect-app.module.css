@@ -2,13 +2,7 @@
   display: grid;
   gap: 24px;
   max-width: 480px;
-  /* Below the logo, on a narrow screen. */
-  padding-block: 88px 24px;
-}
-@media (min-width: 1024px) {
-  .main {
-    padding-block: 24px;
-  }
+  padding-block: 24px;
 }
 .title {
   margin: 0;
