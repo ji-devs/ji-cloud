@@ -27,6 +27,8 @@ use crate::db::html_package::PackageKind;
 
 /// Folders are in the list too, and so is what macOS adds
 const MAX_ENTRIES: usize = 4 * MAX_FILES;
+/// With the [`TOOL_FOLDERS`] of a source, which are passed over without unpacking them
+const MAX_ENTRIES_WITH_TOOLS: usize = 50_000;
 
 /// Folders of a project that a tool fills by itself, and that would only be in the way in a source
 const TOOL_FOLDERS: &[&str] = &["node_modules", ".git"];
@@ -54,7 +56,11 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
     let mut archive = ZipIterable::try_new(Cursor::new(zip), Config::default())
         .map_err(broken)?
         .enforce_header_consistency(true);
-    if archive.len() > MAX_ENTRIES {
+    let most_entries = match kind {
+        PackageKind::Activity => MAX_ENTRIES,
+        PackageKind::Source => MAX_ENTRIES_WITH_TOOLS,
+    };
+    if archive.len() > most_entries {
         return problem(format!(
             "The zip has {} files and folders in it. The most is {MAX_FILES} files.",
             archive.len()
@@ -62,6 +68,7 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
     }
 
     let mut files = Vec::new();
+    let mut count = 0;
     let mut room = MAX_PACKAGE_BYTES;
     let mut entries = archive
         .files_with_cloned_reader(ZipReadOptions::new())
@@ -77,7 +84,16 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
         let Ok(path) = std::str::from_utf8(entry.name_raw()).map(str::to_owned) else {
             return problem("A file's name in the zip can't be read. Use plain letters.");
         };
-        if entry.is_dir() || is_clutter(&path, kind) {
+        if is_clutter(&path, kind) {
+            continue;
+        }
+        count += 1;
+        if count > MAX_ENTRIES {
+            return problem(format!(
+                "The zip has too many files in it. The most is {MAX_FILES} files."
+            ));
+        }
+        if entry.is_dir() {
             continue;
         }
         if entry.is_symlink() {
@@ -236,6 +252,20 @@ mod tests {
         assert_eq!(names, ["maze/PROMPT.md", "maze/.gitignore"]);
         let again = unpack(&pack(&files).unwrap(), PackageKind::Source).unwrap();
         assert_eq!(again, files);
+    }
+
+    #[test]
+    fn what_tools_put_in_a_source_does_not_count() {
+        let many = |folder: &str| {
+            let names: Vec<_> = (0..=MAX_ENTRIES)
+                .map(|i| format!("{folder}/{i}.js"))
+                .collect();
+            let mut files: Vec<(&str, &[u8])> = names.iter().map(|it| (&**it, &b"x"[..])).collect();
+            files.push(("PROMPT.md", b"Make a maze"));
+            unpack(&zip(&files), PackageKind::Source)
+        };
+        assert_eq!(many("node_modules").unwrap().len(), 1);
+        assert!(many("dist").unwrap_err()[0].contains("too many files"));
     }
 
     #[test]

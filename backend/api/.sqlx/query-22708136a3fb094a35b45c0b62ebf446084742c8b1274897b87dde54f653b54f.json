@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package_source set upload_id = null, upload_package_id = null\nwhere jig_id = $1 and stable_module_id = $2 and upload_id = $3\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "22708136a3fb094a35b45c0b62ebf446084742c8b1274897b87dde54f653b54f"
+}

@@ -121,7 +121,7 @@ it("says why it was refused, also at the next visit, and can be given up", async
   expect(section()?.textContent).toContain("2 files");
   button("forget").click();
   await pass();
-  expect(calls.at(-1)).toBe('DELETE {"onlyUpload":true}');
+  expect(calls.at(-1)).toBe(`DELETE {"upload":"${ID}"}`);
   expect(section()?.dataset["state"]).toBe("Idle");
 });
 
@@ -135,13 +135,13 @@ it("is downloaded, and removed after a question", async () => {
   await pass();
   click(byText("Cancel"));
   await pass();
-  expect(calls).not.toContain('DELETE {"onlyUpload":false}');
+  expect(calls).not.toContain('DELETE {"upload":null}');
   button("remove").click();
   await pass();
   const inDialog = [...document.querySelectorAll("dialog button")].find((item) => item.textContent === "Remove");
   if (inDialog instanceof HTMLElement) click(inDialog);
   await pass();
-  expect(calls.at(-1)).toBe('DELETE {"onlyUpload":false}');
+  expect(calls.at(-1)).toBe('DELETE {"upload":null}');
   expect(document.querySelector('[data-testid="htmlPackage.source.kept"]')).toBeNull();
 });
 

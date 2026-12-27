@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id from html_package p\nwhere kind = $1 and status in (2, 5) and files <> '[]' and updated_at < now() - interval '1 day'\n  and not exists (select 1 from html_package_source s where p.id in (s.source_id, s.upload_id))\nlimit 5\n",
+  "query": "\nselect id from html_package p\nwhere kind = $1 and status = any($2) and files <> '[]' and updated_at < now() - interval '1 day'\n  and not exists (select 1 from html_package_source s where p.id in (s.source_id, s.upload_id))\nlimit 5\n",
   "describe": {
     "columns": [
       {
@@ -17,12 +17,13 @@
     ],
     "parameters": {
       "Left": [
-        "Int2"
+        "Int2",
+        "Int2Array"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "209af821106a49ab70d7784841a11953573d93967d557061f3c475f99ea3c3a7"
+  "hash": "85b1885802709e2bd6a613d0a35b5ad8e3b795c8de829111a648bfe85bcce0eb"
 }

@@ -806,6 +806,10 @@ async fn a_source_is_kept_and_never_goes_live(
     assert_eq!((link.source, link.upload), (Some(first), Some(second)));
     assert!(store.text(&format!("source/{}/PROMPT", second.0)).is_none());
 
+    // Giving up an upload doesn't touch another one
+    source::remove(&pool, place, Some(first)).await?;
+    assert_eq!(source::get(&pool, place).await?.upload, Some(second));
+
     // An admin switches it off, on, and has it checked again
     service::set_disabled(&pool, &store, first, true)
         .await
@@ -942,7 +946,7 @@ async fn only_who_can_edit_the_jig_gets_its_source(
     let resp = client
         .delete(&mine)
         .login()
-        .json(&json!({ "onlyUpload": false }))
+        .json(&json!({ "upload": null }))
         .send()
         .await?;
     assert_eq!(resp.status(), StatusCode::NO_CONTENT);

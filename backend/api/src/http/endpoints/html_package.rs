@@ -293,7 +293,8 @@ async fn source_response(
         file_count: package.files.len() as u32,
         total_bytes: package.files.iter().map(|file| file.size).sum(),
         created_at: package.created_at,
-        is_older: link.package.is_some() && link.package != activity.package,
+        // A source can also be there before its activity.
+        is_older: activity.package.is_some() && link.package != activity.package,
         is_disabled: package.status != HtmlPackageStatus::Approved,
     });
     Ok(HtmlPackageSourceResponse {
@@ -352,7 +353,7 @@ async fn delete_source(
     req: Json<<api::DeleteSource as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
     let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
-    source::remove(&db, activity.place, req.only_upload).await?;
+    source::remove(&db, activity.place, req.upload).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 

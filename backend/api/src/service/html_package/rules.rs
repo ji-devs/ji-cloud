@@ -243,6 +243,20 @@ fn has_hidden_text(text: &str) -> bool {
     false
 }
 
+/// How programs and packed files begin, whatever their name says. The last four are for macOS.
+const REFUSED_STARTS: &[&[u8]] = &[
+    b"MZ",
+    b"\x7fELF",
+    b"PK\x03\x04",
+    b"\x1f\x8b",
+    b"Rar!",
+    b"7z\xbc\xaf",
+    b"\xcf\xfa\xed\xfe",
+    b"\xce\xfa\xed\xfe",
+    b"\xca\xfe\xba\xbe",
+    b"\xfe\xed\xfa",
+];
+
 /// What the files of a source show, or else their contents. Anything can be in it that can be read,
 /// looked at, or is of a type that an activity can have too.
 pub fn check_source(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<String>> {
@@ -266,7 +280,12 @@ pub fn check_source(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<Strin
             }
             Err(err) => err.into_bytes(),
         };
-        debug_assert!(!bytes.is_empty());
+        if REFUSED_STARTS.iter().any(|start| bytes.starts_with(start)) {
+            problems.push(format!(
+                "“{path}” is a program or a packed file, whatever its name says. Leave it out."
+            ));
+            continue;
+        }
         match file_type(&path).map(|(_, class)| class) {
             Some(FileClass::Image) => contents.images.push(path),
             Some(FileClass::Audio | FileClass::Data) => contents.unread.push(path),
@@ -457,6 +476,7 @@ mod tests {
         assert_eq!(source("a.wasm", &[0xff]).unwrap().unread, ["a.wasm"]);
         for (path, bytes, said) in [
             ("data", &[0xff][..], "can't be checked"),
+            ("a.wasm", b"MZ\x90\xff", "a program"),
             ("a.md", &[0xff, 0xfe], "UTF-8"),
             ("a.md", b"-----BEGIN RSA PRIVATE KEY-----", "secret"),
             ("a.js", b"const k = 'AKIAABCDEFGHIJKLMNOP'", "secret"),

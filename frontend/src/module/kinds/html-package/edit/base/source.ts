@@ -39,7 +39,7 @@ export function createSource(jigId: JigId, moduleId: ModuleId, played: Pick<Muta
     kept.set(keep(answer));
     return answer.upload ?? { id, name: "", status: "approved", reasons: [] };
   };
-  const removeOnServer = (client: Client, onlyUpload: boolean) => client.withAuth("html_package.DeleteSource", params, { onlyUpload });
+  const removeOnServer = (client: Client, given: HtmlPackageId | null) => client.withAuth("html_package.DeleteSource", params, { upload: given });
 
   const upload = createUpload(
     {
@@ -52,9 +52,9 @@ export function createSource(jigId: JigId, moduleId: ModuleId, played: Pick<Muta
         const answer = await client.withAuth("html_package.GetSource", params);
         return answer.ok ? read(id, answer.value) : undefined;
       },
-      remember: (id) => {
+      remember: (id, before) => {
         // The API has it already. If it doesn't hear that it was given up, the upload is here again next time.
-        if (id === null) loader.load(async (run, client) => void (await run(removeOnServer(client, true))));
+        if (id === null && before !== null) loader.load(async (run, client) => void (await run(removeOnServer(client, before))));
       },
       onApproved: () => undefined,
       unknown: () => ({ kind: "Lost" }),
@@ -76,7 +76,7 @@ export function createSource(jigId: JigId, moduleId: ModuleId, played: Pick<Muta
     },
     remove: () =>
       loader.load(async (run, client) => {
-        const answer = await run(removeOnServer(client, false));
+        const answer = await run(removeOnServer(client, null));
         if (answer.ok) kept.set(null);
         else errorToast(STR_NOT_REMOVED + fetchErrorMessage(answer.error));
       }),

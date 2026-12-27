@@ -242,8 +242,8 @@ pub struct HtmlPackageSourceResponse {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct HtmlPackageSourceDeleteRequest {
-    /// Only gives up the upload, and keeps the source that was there
-    pub only_upload: bool,
+    /// Only gives up this upload, if it is still there, and keeps the source from before
+    pub upload: Option<HtmlPackageId>,
 }
 
 /// Where to get the source.

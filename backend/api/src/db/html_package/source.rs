@@ -4,7 +4,7 @@
 //! only who can edit that JIG gets it.
 
 use shared::domain::{
-    html_package::HtmlPackageId,
+    html_package::{HtmlPackageId, HtmlPackageStatus},
     jig::JigId,
     module::{body::Body, ModuleId, ModuleKind, StableModuleId},
     user::{UserId, UserScope},
@@ -200,22 +200,23 @@ async fn release(txn: &mut PgConnection, sources: Vec<Uuid>) -> sqlx::Result<()>
     Ok(())
 }
 
-/// Take the upload away, and the source too unless `only_upload`.
+/// Take the source and any upload away, or only this upload.
 pub async fn remove(
     db: &PgPool,
     Place { jig, activity }: Place,
-    only_upload: bool,
+    upload: Option<HtmlPackageId>,
 ) -> sqlx::Result<()> {
     let mut txn = db.begin().await?;
-    if only_upload {
+    if let Some(upload) = upload {
         sqlx::query!(
             //language=SQL
             r#"
 update html_package_source set upload_id = null, upload_package_id = null
-where jig_id = $1 and stable_module_id = $2
+where jig_id = $1 and stable_module_id = $2 and upload_id = $3
 "#,
             jig.0,
             activity.0,
+            upload.0,
         )
         .execute(&mut *txn)
         .await?;
@@ -290,11 +291,15 @@ update html_package set updated_at = now() where id in (select source_id from go
         //language=SQL
         r#"
 select id from html_package p
-where kind = $1 and status in (2, 5) and files <> '[]' and updated_at < now() - interval '1 day'
+where kind = $1 and status = any($2) and files <> '[]' and updated_at < now() - interval '1 day'
   and not exists (select 1 from html_package_source s where p.id in (s.source_id, s.upload_id))
 limit 5
 "#,
         super::PackageKind::Source as i16,
+        &[
+            HtmlPackageStatus::Approved as i16,
+            HtmlPackageStatus::Disabled as i16
+        ][..],
     )
     .fetch_all(db)
     .await?;

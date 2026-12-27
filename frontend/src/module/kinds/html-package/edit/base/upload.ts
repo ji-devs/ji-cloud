@@ -62,8 +62,8 @@ export interface UploadTarget {
   check(client: Client, id: HtmlPackageId): Promise<Answered<"html_package.Check" | "html_package.CheckSource"> & { readonly now: HtmlPackageResponse | undefined }>;
   /** How it is doing; undefined when the API gives no answer. */
   get(client: Client, id: HtmlPackageId): Promise<HtmlPackageResponse | undefined>;
-  /** Keeps the id for the next visit. Null: the person gave it up. */
-  remember(id: HtmlPackageId | null): void;
+  /** Keeps the id for the next visit, in the place of the one before. Null: the person gave it up. */
+  remember(id: HtmlPackageId | null, before: HtmlPackageId | null): void;
   /** It passed. */
   onApproved(approved: HtmlPackageRef): void;
   /** The state when nothing is known about the upload of the last visit. */
@@ -102,8 +102,7 @@ export function createUpload(target: UploadTarget, saved: HtmlPackageId | null):
   const loader = createAsyncLoader();
 
   const remember = (id: HtmlPackageId | null): void => {
-    upload.set(id);
-    target.remember(id);
+    target.remember(id, upload.replace(id));
   };
 
   /** Shows the state of a package and waits while it is being checked. */
