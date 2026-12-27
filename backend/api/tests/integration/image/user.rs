@@ -2,7 +2,21 @@ use http::StatusCode;
 use ji_cloud_api::{db::image::user as images, error::Delete};
 use macros::test_service;
 use serde_json::json;
-use shared::domain::{image::ImageId, user::UserId};
+use shared::{
+    domain::{
+        additional_resource::ResourceContent,
+        image::{ImageFileKind, ImageId},
+        module::{
+            body::{
+                _groups::design::{Backgrounds, BaseContent},
+                resource_cover, Background, Image,
+            },
+            ModuleBody,
+        },
+        user::UserId,
+    },
+    media::MediaLibrary,
+};
 use sqlx::{
     postgres::{PgConnectOptions, PgPoolOptions},
     AssertSqlSafe,
@@ -157,22 +171,40 @@ async fn a_picture_in_use_is_kept(
     .execute(&db)
     .await?;
 
-    const BODY: &str = r#"'{"a": [{"image": {"id": "0b0de1f0-0000-4000-8000-000000000001", "lib": "User", "kind": "png"}}]}'"#;
-    const FILE: &str = r#"'{"imageId": "0b0de1f0-0000-4000-8000-000000000001"}'"#;
+    // As the API saves them
+    let body = ModuleBody::ResourceCover(resource_cover::ModuleData {
+        content: Some(resource_cover::Content {
+            base: BaseContent {
+                backgrounds: Backgrounds {
+                    layer_1: Some(Background::Image(Image {
+                        id: PICTURE,
+                        lib: MediaLibrary::User,
+                        kind: ImageFileKind::Png,
+                    })),
+                    layer_2: None,
+                },
+                ..Default::default()
+            },
+            ..Default::default()
+        }),
+    });
+    let body = format!("'{}'", serde_json::to_string(&body)?);
+    let file_content = ResourceContent::ImageId(PICTURE);
+    let file_content = format!("'{}'", serde_json::to_string(&file_content)?);
     const ID: &str = "'0b0de1f0-0000-4000-8000-000000000001'";
     let kind = "(select id from resource_type limit 1)";
     let module = |asset: &str| {
         format!(
             "delete from {asset}_data_module where {asset}_data_id = (select draft_id from {asset} where author_id = '{0}' order by id limit 1);
              insert into {asset}_data_module ({asset}_data_id, index, kind, contents)
-             select draft_id, 0, 0, {BODY} from {asset} where author_id = '{0}' order by id limit 1",
+             select draft_id, 0, 0, {body} from {asset} where author_id = '{0}' order by id limit 1",
             USER.0
         )
     };
     let file = |table: &str, asset: &str| {
         format!(
             "insert into {table} ({asset}_data_id, display_name, resource_type_id, resource_content)
-             select draft_id, '', {kind}, {FILE} from {asset} where author_id = '{0}' order by id limit 1",
+             select draft_id, '', {kind}, {file_content} from {asset} where author_id = '{0}' order by id limit 1",
             USER.0
         )
     };
@@ -183,7 +215,7 @@ async fn a_picture_in_use_is_kept(
         ("course", file("course_data_resource", "course")),
         (
             "course",
-            format!("update course_data_unit set value = {FILE} where course_data_id = 'f7722350-906b-11ed-b4f6-7f6f12b6b72a'"),
+            format!("update course_data_unit set value = {file_content} where course_data_id = 'f7722350-906b-11ed-b4f6-7f6f12b6b72a'"),
         ),
         ("playlist", module("playlist")),
         ("playlist", file("playlist_data_resource", "playlist")),
@@ -219,7 +251,7 @@ async fn a_picture_in_use_is_kept(
 
     // In the published version alone, and then in a JIG of somebody else
     sqlx::raw_sql(AssertSqlSafe(format!(
-        "update jig_data_module set contents = {BODY} where jig_data_id = 'd4cad43c-1dd5-11ec-8426-83d4a42e3ac9' and index = 1"
+        "update jig_data_module set contents = {body} where jig_data_id = 'd4cad43c-1dd5-11ec-8426-83d4a42e3ac9' and index = 1"
     )))
     .execute(&db)
     .await?;
@@ -245,6 +277,56 @@ async fn a_picture_in_use_is_kept(
     assert!(images::delete(&db, USER, PICTURE).await.is_ok());
     let again = images::delete(&db, USER, PICTURE).await;
     assert!(matches!(again, Err(Delete::ResourceNotFound)));
+    Ok(())
+}
+
+/// Deleting a picture would delete a circle with it, so a circle can't get the picture in the meantime.
+#[sqlx::test]
+async fn a_circle_cant_get_a_picture_that_is_being_deleted(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::User, Fixture::Image, Fixture::Circle];
+    let (_app, db) = initialize_server_and_get_db(&fixtures, &[], pool_opts, conn_opts).await;
+    let picture = ImageId("8a473dd6-ffaa-11eb-86a5-dba3538e5a15".parse()?);
+    let mut deleting = db.begin().await?;
+    assert!(images::lock(&mut deleting, USER, picture).await?);
+    let mut other = db.begin().await?;
+    sqlx::query("set local lock_timeout = '200ms'")
+        .execute(&mut *other)
+        .await?;
+    let taken = sqlx::query("update circle set image = $1")
+        .bind(picture.0)
+        .execute(&mut *other)
+        .await;
+    let code = taken
+        .err()
+        .and_then(|e| Some(e.as_database_error()?.code()?.into_owned()));
+    assert_eq!(code.as_deref(), Some("55P03"));
+    Ok(())
+}
+
+/// The indexes only help while the query has the very expression that they are on.
+#[sqlx::test]
+async fn the_indexes_on_pictures_are_used(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let db = ji_cloud_api::db::get_test_pool(pool_opts, conn_opts).await?;
+    let mut txn = db.begin().await?;
+    sqlx::query("set local enable_seqscan = off")
+        .execute(&mut *txn)
+        .await?;
+    for asset in ["jig", "course", "playlist", "resource"] {
+        let sql = format!(
+            "explain select id from {asset}_data_module where own_pictures_in(contents) @> array ['{}'::uuid]",
+            PICTURE.0
+        );
+        let plan: Vec<String> = sqlx::query_scalar(AssertSqlSafe(sql))
+            .fetch_all(&mut *txn)
+            .await?;
+        assert!(plan.join(" ").contains("_own_pictures_idx"), "{plan:?}");
+    }
     Ok(())
 }
 

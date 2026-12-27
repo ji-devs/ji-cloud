@@ -71,16 +71,24 @@ pub async fn delete(db: &PgPool, user_id: UserId, image_id: ImageId) -> Result<(
     Ok(())
 }
 
-/// Whether the user has this picture. Nobody else can delete it until the transaction ends.
-async fn lock(txn: &mut PgConnection, user: UserId, image: ImageId) -> sqlx::Result<bool> {
-    sqlx::query_scalar!(
+/// Whether the user has this picture. Until the transaction ends, nothing with a foreign key to it can
+/// start using it: profiles and schools point to the picture, and circles to its upload. That matters,
+/// because deleting the picture would delete such a circle or profile.
+pub async fn lock(txn: &mut PgConnection, user: UserId, image: ImageId) -> sqlx::Result<bool> {
+    let found = sqlx::query_scalar!(
         "select id from user_image_library where user_id = $1 and id = $2 for update",
         user.0,
         image.0
     )
+    .fetch_optional(&mut *txn)
+    .await?;
+    sqlx::query_scalar!(
+        "select image_id from user_image_upload where image_id = $1 for update",
+        image.0
+    )
     .fetch_optional(txn)
-    .await
-    .map(|it| it.is_some())
+    .await?;
+    Ok(found.is_some())
 }
 
 pub async fn get(
@@ -174,18 +182,4 @@ select exists(select 1 from user_image_library where user_id = $1 and id = $2) a
     }
 
     Ok(())
-}
-
-/// How many pictures the user got in the last day.
-pub async fn count_today(db: &PgPool, user: UserId) -> sqlx::Result<i64> {
-    sqlx::query_scalar!(
-        //language=SQL
-        r#"
-select count(*) as "count!" from user_image_library
-where user_id = $1 and created_at > now() - interval '1 day'
-"#,
-        user.0,
-    )
-    .fetch_one(db)
-    .await
 }

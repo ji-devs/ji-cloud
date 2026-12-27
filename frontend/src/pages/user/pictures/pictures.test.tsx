@@ -76,6 +76,18 @@ it("says when there are none, and that a search found none", async () => {
   expect(document.querySelector('[data-testid="pictures.search"]')).toBeNull();
 });
 
+it("searches, and says when nothing matches", async () => {
+  answers[`${LIST}?q=cow`] = [200, { images: [], has_more: false }];
+  await open();
+  const input = document.querySelector<HTMLInputElement>('[data-testid="pictures.search"]');
+  if (input === null) throw new Error("no search");
+  input.value = "cow";
+  input.form?.requestSubmit();
+  await settle();
+  expect(pictures()).toHaveLength(0);
+  expect(document.body.textContent).toContain("None of your pictures match that search.");
+});
+
 it("offers another try when the pictures can't be loaded", async () => {
   answers[LIST] = [500, {}];
   await open();
@@ -139,7 +151,7 @@ it("a picture that is used has links to where, and can't be deleted", async () =
   ]);
   expect(dialog()?.textContent).toContain("2. Memory Game");
   expect(dialog()?.textContent).toContain("In the published version");
-  expect(dialog()?.textContent).toContain("Also used in 2 JIGs by other people");
+  expect(dialog()?.textContent).toContain("Also used in 2 places by other people");
   expect(deleteButton()?.disabled).toBe(true);
 });
 
@@ -160,6 +172,6 @@ it("a picture that got used in the meantime stays, and shows where", async () =>
   deleteButton()?.click();
   await settle();
   expect(mocks.toasts).toEqual(["error: This picture is used now, so it can’t be deleted."]);
-  expect(dialog()?.textContent).toContain("Used in 1 JIG by other people");
+  expect(dialog()?.textContent).toContain("Used in 1 place by other people");
   expect(names()).toHaveLength(2);
 });

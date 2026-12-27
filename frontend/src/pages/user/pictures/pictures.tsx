@@ -71,7 +71,13 @@ function AddPictures(props: { readonly state: PicturesState }): JSX.Element {
       }
     >
       {(upload) => (
-        <div class={[styles["add"], styles["adding"]]} role="status">
+        <div
+          class={[styles["add"], styles["adding"]]}
+          role="status"
+          // Or the browser would leave the page for a file that is dropped here.
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => event.preventDefault()}
+        >
           <span class={styles["addText"]}>{STR_ADDING(upload().done, upload().total)}</span>
           <ProgressBar progress="infinite" color="blue" host={{ class: styles["progress"] }} />
         </div>
