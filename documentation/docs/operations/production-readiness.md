@@ -169,7 +169,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 - [ ] **Deploy the functions with the API** (step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
 - [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
 - [ ] **Switch it on** in the code and the workflows: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
-- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source.
+- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
 
 ### MCP server
 

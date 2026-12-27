@@ -61,8 +61,12 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
         PackageKind::Source => MAX_ENTRIES_WITH_TOOLS,
     };
     if archive.len() > most_entries {
+        let hint = match kind {
+            PackageKind::Activity => "",
+            PackageKind::Source => " Leave out folders that a tool fills, such as node_modules.",
+        };
         return problem(format!(
-            "The zip has {} files and folders in it. The most is {MAX_FILES} files.",
+            "The zip has {} files and folders in it, which is too many. The most is {MAX_FILES} files.{hint}",
             archive.len()
         ));
     }

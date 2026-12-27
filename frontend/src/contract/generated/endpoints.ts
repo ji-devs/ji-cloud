@@ -14,6 +14,7 @@ import type {
   AdminUserExportRequest,
   AgentHtmlPackageCreateRequest,
   AgentHtmlPackageCreateResponse,
+  AgentHtmlPackageTextFile,
   AgentHtmlPackageTextRequest,
   AgentImage,
   AgentImageGenerateRequest,
@@ -26,6 +27,8 @@ import type {
   AgentModuleCreateRequest,
   AgentModuleDeleteRequest,
   AgentModuleUpdateRequest,
+  AgentSourceFileQuery,
+  AgentSourceResponse,
   AiCreatorJobId,
   AnimationCreateRequest,
   AnimationId,
@@ -760,6 +763,17 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "agent.CheckSource": {
+    method: "POST";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/check";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: AgentSourceResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "agent.CreateHtmlPackage": {
     method: "POST";
     path: "/v1/agent/html-package";
@@ -804,6 +818,28 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "agent.CreateSource": {
+    method: "POST";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: AgentHtmlPackageCreateRequest;
+    reqIn: "json";
+    res: AgentHtmlPackageCreateResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "agent.CreateSourceFromText": {
+    method: "POST";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/text";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: AgentHtmlPackageTextRequest;
+    reqIn: "json";
+    res: AgentSourceResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "agent.DeleteModule": {
     method: "DELETE";
     path: "/v1/agent/jig/{jig_id}/module/{module_id}";
@@ -812,6 +848,17 @@ export type Endpoints = {
     req: AgentModuleDeleteRequest;
     reqIn: "json";
     res: AgentJig;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "agent.DownloadSource": {
+    method: "GET";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/download";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageSourceDownloadResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -848,6 +895,17 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "agent.GetSource": {
+    method: "GET";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: AgentSourceResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "agent.ListJigs": {
     method: "GET";
     path: "/v1/agent/jig";
@@ -856,6 +914,17 @@ export type Endpoints = {
     req: AgentJigListQuery;
     reqIn: "query";
     res: AgentJigListResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "agent.ReadSourceFile": {
+    method: "GET";
+    path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/file";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: AgentSourceFileQuery;
+    reqIn: "query";
+    res: AgentHtmlPackageTextFile;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -4311,15 +4380,21 @@ export const endpoints = {
   "admin.UpdateSearchSettings": { method: "PATCH", path: "/v1/admin/search-settings", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "admin.VerifySchool": { method: "PATCH", path: "/v1/admin/schools/verify", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.CheckHtmlPackage": { method: "POST", path: "/v1/agent/html-package/{html_package_id}/check", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.CheckSource": { method: "POST", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/check", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.CreateHtmlPackage": { method: "POST", path: "/v1/agent/html-package", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.CreateHtmlPackageFromText": { method: "POST", path: "/v1/agent/html-package/text", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.CreateJig": { method: "POST", path: "/v1/agent/jig", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.CreateModule": { method: "POST", path: "/v1/agent/jig/{jig_id}/module", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.CreateSource": { method: "POST", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.CreateSourceFromText": { method: "POST", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/text", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.DeleteModule": { method: "DELETE", path: "/v1/agent/jig/{jig_id}/module/{module_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.DownloadSource": { method: "GET", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/download", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.GenerateImage": { method: "POST", path: "/v1/agent/image/generate", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.GetHtmlPackage": { method: "GET", path: "/v1/agent/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.GetJig": { method: "GET", path: "/v1/agent/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.GetSource": { method: "GET", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.ListJigs": { method: "GET", path: "/v1/agent/jig", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.ReadSourceFile": { method: "GET", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/file", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.SearchImages": { method: "GET", path: "/v1/agent/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateJig": { method: "PATCH", path: "/v1/agent/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateModule": { method: "PATCH", path: "/v1/agent/jig/{jig_id}/module/{module_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4632,7 +4707,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 353 endpoint keys, sorted. */
+/** All 359 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4668,15 +4743,21 @@ export const endpointKeys = [
   "admin.UpdateSearchSettings",
   "admin.VerifySchool",
   "agent.CheckHtmlPackage",
+  "agent.CheckSource",
   "agent.CreateHtmlPackage",
   "agent.CreateHtmlPackageFromText",
   "agent.CreateJig",
   "agent.CreateModule",
+  "agent.CreateSource",
+  "agent.CreateSourceFromText",
   "agent.DeleteModule",
+  "agent.DownloadSource",
   "agent.GenerateImage",
   "agent.GetHtmlPackage",
   "agent.GetJig",
+  "agent.GetSource",
   "agent.ListJigs",
+  "agent.ReadSourceFile",
   "agent.SearchImages",
   "agent.UpdateJig",
   "agent.UpdateModule",

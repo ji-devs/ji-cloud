@@ -578,3 +578,92 @@ async fn only_the_persons_own_things(
     agent.ok(Method::GET, &package, Value::Null).await;
     Ok(())
 }
+
+/// An app gets the source of an activity only through a JIG that is the person's own.
+#[sqlx::test]
+async fn an_app_reads_the_source_of_an_activity(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::User, Fixture::MetaKinds, Fixture::Jig];
+    let api = Api::start(&fixtures, pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let modules = format!("/jig/{JIG}/module");
+    let new = json!({ "body": html(None) });
+    let jig = agent.ok(Method::POST, &modules, new).await;
+    let index = kinds(&jig)
+        .iter()
+        .position(|kind| kind == "HtmlPackage")
+        .unwrap();
+    let source = format!("{modules}/{}/source", module(&jig, index).0);
+
+    let found = agent.ok(Method::GET, &source, Value::Null).await;
+    let nothing = json!({ "source": null, "files": [], "isOwn": false, "upload": null });
+    assert_eq!(found, nothing);
+    // An activity of another type has no source
+    let cover = format!("{modules}/{}/source", module(&jig, 0).0);
+    let refused = agent.refused(Method::GET, &cover, Value::Null).await;
+    assert_eq!(refused.0, 404);
+
+    sqlx::query(
+        r#"
+with package as (
+    insert into html_package (author_id, name, files, total_bytes, status, kind)
+    values ($1::uuid, 'Maze', '[{"path": "PROMPT.md", "size": 3}]', 3, 2, 1) returning id
+)
+insert into html_package_source (jig_id, stable_module_id, source_id)
+select $2::uuid, m.stable_id, package.id from jig_data_module m, package where m.id = $3::uuid
+"#,
+    )
+    .bind(USER)
+    .bind(JIG)
+    .bind(module(&jig, index).0)
+    .execute(&api.db)
+    .await?;
+    let found = agent.ok(Method::GET, &source, Value::Null).await;
+    assert_eq!(found["source"]["name"], json!("Maze"));
+    assert_eq!(found["files"][0]["path"], json!("PROMPT.md"));
+    assert_eq!(found["isOwn"], json!(true));
+
+    // One that an admin switched off, and one that another person uploaded
+    sqlx::query("update html_package set status = 5")
+        .execute(&api.db)
+        .await?;
+    let found = agent.ok(Method::GET, &source, Value::Null).await;
+    assert_eq!(found["source"]["isDisabled"], json!(true));
+    assert_eq!(found["files"], json!([]));
+    sqlx::query("update html_package set status = 2, author_id = null")
+        .execute(&api.db)
+        .await?;
+    let found = agent.ok(Method::GET, &source, Value::Null).await;
+    assert_eq!(found["isOwn"], json!(false));
+
+    // This user is an admin, who gets any source in the editor. Their app doesn't.
+    let zip = json!({ "name": "x", "zipSize": 1 });
+    let text = json!({ "name": "x", "files": [{ "path": "a.md", "text": "x" }] });
+    let requests = [
+        (Method::GET, source.clone(), Value::Null),
+        (
+            Method::GET,
+            format!("{source}/file?path=PROMPT.md"),
+            Value::Null,
+        ),
+        (Method::GET, format!("{source}/download"), Value::Null),
+        (Method::POST, source.clone(), zip),
+        (Method::POST, format!("{source}/text"), text),
+        (Method::POST, format!("{source}/check"), json!({})),
+    ];
+    // Without the storage, the person's own get further than this
+    for (method, path, body) in requests.iter().skip(1).cloned() {
+        let (status, _) = agent.send(method, &path, body).await;
+        assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "{path}");
+    }
+    sqlx::query("update jig set author_id = null")
+        .execute(&api.db)
+        .await?;
+    for (method, path, body) in requests {
+        let (status, _) = agent.refused(method, &path, body).await;
+        assert_eq!(status, 404, "{path}");
+    }
+    Ok(())
+}

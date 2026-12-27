@@ -27,7 +27,8 @@ use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
-        HtmlPackageStatus, HtmlPackageUpload, MAX_NAME_CHARS, MAX_PACKAGE_BYTES, ZIP_FILE,
+        HtmlPackageStatus, HtmlPackageUpload, MAX_NAME_CHARS, MAX_PACKAGE_BYTES, MAX_TEXT_BYTES,
+        ZIP_FILE,
     },
     user::UserId,
 };
@@ -114,20 +115,22 @@ pub async fn is_zip_missing<S: FileStore>(store: &S, package: &Package) -> bool 
 }
 
 /// Save a package whose files came with the request, for an AI app that can't upload a zip.
+/// `source_of`: it is the source of this activity.
 pub async fn create_from_files<S: FileStore>(
     db: &PgPool,
     store: &S,
     user: UserId,
+    source_of: Option<Activity>,
     name: &str,
     files: Vec<(String, Vec<u8>)>,
 ) -> Result<HtmlPackageId, Error> {
     let list = zip::list(&files);
-    let problems = rules::check_list(&list, PackageKind::Activity);
+    let problems = rules::check_list(&list, kind_of(source_of));
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
-    check_usage(db, user, PackageKind::Activity).await?;
-    let id = save(db, user, name, &list, None).await?;
+    check_usage(db, user, kind_of(source_of)).await?;
+    let id = save(db, user, name, &list, source_of).await?;
     put_files(store, id, UPLOADS, files).await?;
     Ok(id)
 }
@@ -362,15 +365,42 @@ async fn delete_source<S: FileStore>(store: &S, package: &Package) -> anyhow::Re
     store.delete(Bucket::HtmlPackages, &zip).await
 }
 
+fn check_is_source(package: &Package) -> Result<(), Error> {
+    if package.kind == PackageKind::Source && package.status == HtmlPackageStatus::Approved {
+        Ok(())
+    } else {
+        Err(Error::NotFound)
+    }
+}
+
+/// What a text file of a source says.
+pub async fn source_text<S: FileStore>(
+    store: &S,
+    package: &Package,
+    path: &str,
+) -> Result<String, Error> {
+    check_is_source(package)?;
+    let file = package.files.iter().find(|file| file.path == path);
+    let file = file.ok_or_else(|| {
+        Error::BadRequest("The source has no such file. Use a path from its list.".to_owned())
+    })?;
+    let not_text = || Error::BadRequest("This file isn't text. It's in the zip.".to_owned());
+    // The check allows no more text than this in all files together.
+    if file.size > MAX_TEXT_BYTES {
+        return Err(not_text());
+    }
+    let key = key(SOURCE, package.id, &file.path);
+    let bytes = store.get(Bucket::HtmlPackages, &key).await?;
+    String::from_utf8(bytes).map_err(|_| not_text())
+}
+
 /// An address that gives the zip of a source for a while.
 pub async fn source_url<S: FileStore>(
     store: &S,
     package: &Package,
     time: Duration,
 ) -> Result<String, Error> {
-    if package.kind != PackageKind::Source || package.status != HtmlPackageStatus::Approved {
-        return Err(Error::NotFound);
-    }
+    check_is_source(package)?;
     let name =
         percent_encoding::utf8_percent_encode(&package.name, percent_encoding::NON_ALPHANUMERIC);
     let disposition =
