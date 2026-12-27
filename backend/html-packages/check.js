@@ -22,6 +22,9 @@ const MAX_LINES = 20;
 /** How long everything together may take, in milliseconds */
 const TIME_LIMIT = 90_000;
 
+/** How long an activity that says "Loading" is waited for, as in `backend/screenshot`, in milliseconds */
+const LOADING_LIMIT = 30_000;
+
 const PICTURES = /^image\/(?!ktx2)/;
 
 /** What Chrome asks for by itself, whatever page is open */
@@ -271,6 +274,9 @@ async function play(page, origin, blocked, errors) {
     await sleep(1_500);
     await look();
     await sleep(2_500);
+    // It said that it will be ready: whoever judges it should see it, and the clicks should reach it.
+    const until = Date.now() + LOADING_LIMIT;
+    while ((await page.evaluate(() => window.isLoading())) && Date.now() < until) await sleep(250);
     await look();
 
     const frame = page.frames().find((candidate) => candidate !== page.mainFrame());

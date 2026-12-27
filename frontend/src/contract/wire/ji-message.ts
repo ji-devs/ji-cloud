@@ -51,7 +51,11 @@ export type JiMessage =
   /** Keeps a value for the other activities of the JIG, until it is closed or played again. `null` removes it. */
   | { SetKey: { key: string; value: unknown } }
   /** Asks for a value that this activity or another one kept. The answer is `null` when there is none. */
-  | { GetKey: { key: string } };
+  | { GetKey: { key: string } }
+  /** It isn't ready to be seen yet, and will send `Ready`. Its picture waits for that, for this many seconds at most. Without `data`, as long as Jigzi waits for any. */
+  | { Loading: number | undefined }
+  /** It can be seen now. */
+  | "Ready";
 
 /** The answer to a {@link JiMessage}, with the `id` that it had. A message without an `id` gets no answer. */
 export type JiAnswer =
@@ -84,6 +88,8 @@ const jiMessage: Schema<JiMessage> = externalEnum("jiMessage", {
   KeyEvent: content(struct("data", { key: field(string) })),
   SetKey: content(struct("data", { key: field(string), value: field(anything) })),
   GetKey: content(struct("data", { key: field(string) })),
+  Loading: content(option(u32)),
+  Ready: unit(),
 });
 
 interface JiRequest {
@@ -99,7 +105,8 @@ export function readJiMessage(value: unknown): JiRequest | undefined {
   const name: unknown = Reflect.get(value, "message");
   const data: unknown = Reflect.get(value, "data");
   // Only a name is a message: the whole variant in its place would work too, and then have to work forever.
-  const message = typeof name !== "string" ? undefined : data === undefined ? name : { [name]: data };
+  const isBare = data === undefined && name !== "Loading";
+  const message = typeof name !== "string" ? undefined : isBare ? name : { [name]: data };
   return {
     id: typeof id === "string" || typeof id === "number" ? id : undefined,
     message: tryDecode(jiMessage, message, "0.6.5"),

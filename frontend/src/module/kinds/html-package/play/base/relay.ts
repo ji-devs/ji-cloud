@@ -41,14 +41,19 @@ export interface Relay {
   onPackageLoad(): void;
 }
 
+/** Whether the package can be seen: the seconds that it asked to be waited for, or as long as may be. */
+export type Readiness = "Ready" | { readonly loading: number | undefined };
+
 export interface RelayOptions {
   readonly playPhase: Mutable<ModulePlayPhase>;
   readonly hasJigPlayer: boolean;
+  /** What the package says about it, for whoever takes a picture. */
+  readonly onReadiness: (readiness: Readiness) => void;
   /** Sends to the package's window. */
   readonly tell: (message: JiAnswer | JiEvent) => void;
 }
 
-export function createRelay({ playPhase, hasJigPlayer, tell }: RelayOptions): Relay {
+export function createRelay({ playPhase, hasJigPlayer, onReadiness, tell }: RelayOptions): Relay {
   const post = (message: ModuleToJigPlayerMessage): Outcome => {
     if (hasJigPlayer) postToJigPlayer(message);
     return DONE;
@@ -96,9 +101,21 @@ export function createRelay({ playPhase, hasJigPlayer, tell }: RelayOptions): Re
         return DONE;
       });
     }
+    if (message === "Ready") {
+      onReadiness(message);
+      return DONE;
+    }
     if (message === "Previous") return unlessTimeUp(() => post(message));
     if (typeof message === "string") return post(message);
     if ("JumpToIndex" in message) return unlessTimeUp(() => post(message));
+    if ("Loading" in message) {
+      const seconds = message.Loading;
+      const wait = (): Outcome => {
+        onReadiness({ loading: seconds });
+        return DONE;
+      };
+      return seconds === undefined ? wait() : withinOr(seconds, 1, MAX_SECONDS, wait);
+    }
     if ("SetMaxPoints" in message) {
       return withinOr(message.SetMaxPoints, Math.max(points, 1), MAX_POINTS, () => {
         maxPoints = message.SetMaxPoints;

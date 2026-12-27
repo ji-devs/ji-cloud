@@ -62,6 +62,19 @@ test('ways out that other browsers leave open', async () => {
   ]);
 });
 
+test('a package that says when it is ready', async () => {
+  const report = await openPackage(
+    pack({
+      'index.html': `<button onclick="console.error('clicked ' + window.done)">x</button><script>
+        parent.postMessage({ type: 'jiMessage', message: 'Loading', data: 20 }, '*');
+        setTimeout(() => { window.done = true; parent.postMessage({ type: 'jiMessage', message: 'Ready' }, '*'); }, 7000);
+      </script>`,
+    }),
+  );
+  assert.deepEqual(report.messages, ['Loading 20', 'Ready']);
+  assert.ok(report.errors.includes('clicked true'));
+});
+
 test('a package that talks to the player', async () => {
   const report = await openPackage(
     pack({

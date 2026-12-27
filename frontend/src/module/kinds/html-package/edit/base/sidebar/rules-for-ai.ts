@@ -30,6 +30,7 @@ Every message with an id is answered with the same id: { type: "jiMessage", id: 
 - "VideoPlaybackChanged", { playing: true }: your own music or speech starts, so the JIG's background music stops until you send false.
 - "KeyEvent", { key: event.key }: an arrow key that you have no use for, so that it moves the lesson.
 - "SetKey", { key: "hasKey", value: true } and "GetKey", { key: "hasKey" }: a memory that all activities of the JIG share, until it is closed or played again. Any JSON value, at most 64 KB in all. The answer to GetKey has the value as its data, or null if there is none, so the activity must also work when it is played alone. Never run a value as code.
+- "Loading", seconds: send it at once if the activity needs more than 3 seconds to load or draw, with how long it may take (at most 30), and "Ready" when it can be seen. Its picture, which teachers see on the card of the JIG, waits for that.
 
 What the player sends you, without an id:
 

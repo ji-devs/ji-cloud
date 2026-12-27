@@ -15,6 +15,8 @@ const PIXEL_DENSITY = 2;
 
 // A Custom Activity is a site of its own, which goes on loading and drawing after the network is quiet.
 const CUSTOM_ACTIVITY = "html-package";
+// One that says "Loading" is waited for until it says "Ready", but never longer than this.
+const LOADING_MAX = 30000;
 const SETTLE_MIN = 4000;
 const SETTLE_MAX = 10000;
 const SETTLE_EVERY = 1000;
@@ -180,17 +182,26 @@ function makeSaveScreenshot(baseUrl, bucketName, finalUrl) {
 
 /*** Heavy Lifting ***/
 
-// Waits until two looks in a row show the same. One that never stops moving is taken as it is at the end.
+// Waits for an activity that says when it's ready (frontend/src/module/kinds/html-package/play/base/view.tsx). For any
+// other, until two looks in a row show the same. One that never stops moving is taken as it is at the end.
 async function waitUntilDrawn(page) {
   const look = () => page.screenshot({ type: "jpeg", quality: 30, encoding: "base64" });
   const start = Date.now();
-  await sleep(SETTLE_MIN);
-  let before = await look();
-  while (Date.now() - start < SETTLE_MAX) {
-    await sleep(SETTLE_EVERY);
-    const now = await look();
-    if (now === before) return;
-    before = now;
+  let before;
+  for (;;) {
+    const passed = Date.now() - start;
+    const said = await page.evaluate(() => document.querySelector("[data-readiness]")?.dataset.readiness);
+    // Its last change may still have to be drawn.
+    if (said === "ready") return sleep(500);
+    if (said !== undefined) {
+      const wanted = Number(said) * 1000 || LOADING_MAX;
+      if (passed >= Math.min(wanted, LOADING_MAX)) return;
+    } else if (passed >= SETTLE_MIN) {
+      const now = await look();
+      if (now === before || passed >= SETTLE_MAX) return;
+      before = now;
+    }
+    await sleep(said === undefined ? SETTLE_EVERY : 250);
   }
 }
 

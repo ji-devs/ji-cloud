@@ -28,6 +28,12 @@ export function allowOnlyPackages(): void {
   document.head.append(meta);
 }
 
+/** External contract: the screenshot service waits for "ready" after "loading" or a number of seconds (backend/screenshot/index.js). */
+function readinessMark(base: Base): string | undefined {
+  const readiness = base.readiness.signal();
+  return typeof readiness === "object" ? String(readiness.loading ?? "loading") : readiness?.toLowerCase();
+}
+
 export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
   const base = untrack(() => props.base);
   allowOnlyPackages();
@@ -41,7 +47,7 @@ export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
     }
   });
   return (
-    <span class={styles["stage"]} data-slot="main" data-testid="htmlPackage.stage">
+    <span class={styles["stage"]} data-slot="main" data-readiness={readinessMark(base)} data-testid="htmlPackage.stage">
       <Show when={hasStarted(base) ? base.packageId : undefined} fallback={<img class={styles["waiting"]} src={HTML_PACKAGE_JOINED} alt="" />}>
         {(id) => (
           <iframe

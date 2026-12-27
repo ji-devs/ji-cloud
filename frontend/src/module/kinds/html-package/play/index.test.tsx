@@ -74,6 +74,17 @@ it("hears the package's own window only", () => {
   expect(playPhase.get()).toEqual({ Ending: "Next" });
 });
 
+it("marks when the package can be seen, for the screenshot service", () => {
+  open("IframeData", "Playing");
+  const { contentWindow } = get("iframe", HTMLIFrameElement);
+  const marks = [["Loading", undefined], ["Loading", 20], ["Ready", undefined]].map(([message, data]) => {
+    say({ type: "jiMessage", message, data }, contentWindow);
+    flush();
+    return get("[data-testid='htmlPackage.stage']", HTMLElement).dataset["readiness"];
+  });
+  expect(marks).toEqual(["loading", "20", "ready"]);
+});
+
 it("tells the package what the JIG player says, and what it missed while it loaded", () => {
   open("IframeData", "Playing");
   const frame = get("iframe", HTMLIFrameElement).contentWindow;
