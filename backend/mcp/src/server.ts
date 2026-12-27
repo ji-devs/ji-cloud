@@ -270,7 +270,7 @@ export function createMcpServer(agentToken: string): McpServer {
         name: z.string().min(1).max(MAX_NAME).optional(),
         ...JIG_FIELDS,
         direction: z.enum(["ltr", "rtl"]).optional().describe("Which way the lesson's buttons go"),
-        backgroundMusic: z.enum([...AUDIO_BACKGROUNDS, "none"]).optional().describe("Music that plays from the cover on, behind all activities. It stops for videos, and for a Custom Activity that says it plays its own"),
+        backgroundMusic: z.enum([...AUDIO_BACKGROUNDS, "none"]).optional().describe("Music that plays from the cover on, behind all activities. It stops for videos, and for a Custom Activity that says it plays its own. An old JIG can have music that can't be chosen again: leave this out to keep it"),
       }),
       annotations: CHANGES,
     },
