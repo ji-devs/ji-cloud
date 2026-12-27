@@ -706,7 +706,7 @@ async fn files_can_come_as_text(
             .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec()))
             .collect()
     };
-    let id = service::create_from_files(&pool, &store, user(), "Maze", files(MAZE))
+    let id = service::create_from_files(&pool, &store, user(), None, "Maze", files(MAZE))
         .await
         .unwrap();
     assert!(service::request_check(&pool, id).await.unwrap());
@@ -715,7 +715,7 @@ async fn files_can_come_as_text(
         .unwrap();
     assert_eq!(package(&pool, id).await.status, Status::Approved);
     let wrong = files(&[("a.js", "x")]);
-    let refused = service::create_from_files(&pool, &store, user(), "Maze", wrong).await;
+    let refused = service::create_from_files(&pool, &store, user(), None, "Maze", wrong).await;
     assert!(matches!(refused, Err(Error::BadRequest(_))));
     Ok(())
 }
@@ -792,6 +792,14 @@ async fn a_source_is_kept_and_never_goes_live(
     let bytes = store.0.lock().unwrap().get(key).cloned().unwrap();
     assert_eq!(zip::ZipArchive::new(std::io::Cursor::new(bytes))?.len(), 2);
 
+    // An app can read a text file of it, and nothing that isn't in the list
+    let text = service::source_text(&store, &found, "PROMPT").await;
+    assert_eq!(text.unwrap(), SOURCE[0].1);
+    for path in ["package.zip", "../PROMPT", "nothing"] {
+        let refused = service::source_text(&store, &found, path).await;
+        assert!(matches!(refused, Err(Error::BadRequest(_))), "{path}");
+    }
+
     // It isn't checked by the route for activities
     let claimed = db::claim(&pool, first, PackageKind::Activity).await?;
     assert!(matches!(claimed, db::Claim::NothingToDo));
@@ -816,6 +824,8 @@ async fn a_source_is_kept_and_never_goes_live(
         .unwrap();
     let found = package(&pool, first).await;
     let refused = service::source_url(&store, &found, Duration::from_secs(1)).await;
+    assert!(matches!(refused, Err(Error::NotFound)));
+    let refused = service::source_text(&store, &found, "PROMPT").await;
     assert!(matches!(refused, Err(Error::NotFound)));
     service::set_disabled(&pool, &store, first, false)
         .await

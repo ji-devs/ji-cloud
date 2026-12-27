@@ -11,7 +11,7 @@ use crate::{
     api::endpoints::PathPart,
     domain::{
         category::CategoryId,
-        html_package::HtmlPackageId,
+        html_package::{HtmlPackageFile, HtmlPackageId, HtmlPackageResponse, HtmlPackageSource},
         image::generate::{ImageGenerationShape, ImageGenerationStyle},
         jig::{JigId, JigPlayerSettings},
         meta::{AffiliationId, AgeRangeId},
@@ -312,4 +312,34 @@ pub struct AgentHtmlPackageTextFile {
     pub path: String,
     /// What it says
     pub text: String,
+}
+
+make_path_parts!(AgentSourcePath => "/v1/agent/jig/{}/module/{}/source" => JigId, ModuleId);
+make_path_parts!(AgentSourceTextPath => "/v1/agent/jig/{}/module/{}/source/text" => JigId, ModuleId);
+make_path_parts!(AgentSourceCheckPath => "/v1/agent/jig/{}/module/{}/source/check" => JigId, ModuleId);
+make_path_parts!(AgentSourceDownloadPath => "/v1/agent/jig/{}/module/{}/source/download" => JigId, ModuleId);
+make_path_parts!(AgentSourceFilePath => "/v1/agent/jig/{}/module/{}/source/file" => JigId, ModuleId);
+
+/// The source of a Custom Activity: what it was made from.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSourceResponse {
+    /// The source, which passed its check. `None` if the activity has none.
+    pub source: Option<HtmlPackageSource>,
+    /// The files of the source. Empty if an admin switched it off.
+    pub files: Vec<HtmlPackageFile>,
+    /// Whether the person uploaded the source themself. Another person's can be in a copied JIG.
+    pub is_own: bool,
+    /// The latest upload, until it passes or is given up
+    pub upload: Option<HtmlPackageResponse>,
+}
+
+/// Which file of a source to read.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSourceFileQuery {
+    /// Where it is in the folder
+    pub path: String,
 }

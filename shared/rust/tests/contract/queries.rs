@@ -168,6 +168,12 @@ pub fn all() -> Vec<QueryGolden> {
                 page: Some(1),
             },
         ),
+        q::<agent::ReadSourceFile>(
+            "agent.ReadSourceFile",
+            &shared::domain::agent::AgentSourceFileQuery {
+                path: "src/a & b.md".to_owned(),
+            },
+        ),
         q::<html_package::AdminList>(
             "html_package.AdminList",
             &shared::domain::html_package::AdminHtmlPackageListQuery {

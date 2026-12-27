@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "agent.ReadSourceFile",
+  "query": "path=src%2Fa+%26+b.md",
+  "type": "AgentSourceFileQuery",
+  "value": {
+    "path": "src/a & b.md"
+  }
+}

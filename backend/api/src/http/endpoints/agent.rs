@@ -14,12 +14,15 @@ use shared::{
     api::{endpoints::agent as api, ApiEndpoint, PathParts},
     domain::{
         agent::{
-            AgentHtmlPackageCreateResponse, AgentImage, AgentImageSearchResponse, AgentJig,
-            AgentJigListResponse, AgentModule, AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES,
+            AgentHtmlPackageCreateRequest, AgentHtmlPackageCreateResponse,
+            AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest, AgentImage,
+            AgentImageSearchResponse, AgentJig, AgentJigListResponse, AgentModule,
+            AgentSourceResponse, AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES,
         },
         asset::DraftOrLive,
         html_package::{
-            HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageResponse, HtmlPackageStatus,
+            HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageResponse,
+            HtmlPackageSourceDownloadResponse, HtmlPackageStatus,
         },
         image::{generate::ImageGenerateRequest, ImageFileKind, ImageId, ImageMetadata},
         jig::JigId,
@@ -39,7 +42,7 @@ use crate::{
     db::{
         self,
         agent::DraftModule,
-        html_package::{Package, PackageKind},
+        html_package::{source::Activity, Package, PackageKind},
         jig::CreateJigError,
     },
     error::{Agent as Error, CreateWithMetadata, ImageGenerate, UpdateWithMetadata},
@@ -507,21 +510,50 @@ async fn create_html_package(
     req: Json<<api::CreateHtmlPackage as ApiEndpoint>::Req>,
 ) -> Result<Json<AgentHtmlPackageCreateResponse>, Error> {
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
-    let req = req.into_inner();
+    let created = start_upload(&db, &services, user, None, req.into_inner()).await?;
+    Ok(Json(created))
+}
+
+/// Get an address for a zip: of an activity, or of the source of one.
+async fn start_upload(
+    db: &PgPool,
+    services: &packages::Services,
+    user: UserId,
+    source_of: Option<Activity>,
+    req: AgentHtmlPackageCreateRequest,
+) -> Result<AgentHtmlPackageCreateResponse, Error> {
     let request = HtmlPackageCreateRequest {
         name: req.name,
         files: Vec::new(),
         zip_size: Some(req.zip_size),
     };
-    let created = package_service::create(&db, services.store(), user, false, None, request)
+    let created = package_service::create(db, services.store(), user, false, source_of, request)
         .await
         .map_err(Error::other)?;
     let upload = created.uploads.into_iter().next();
     let upload = upload.context("no address for the zip")?;
-    Ok(Json(AgentHtmlPackageCreateResponse {
+    Ok(AgentHtmlPackageCreateResponse {
         id: created.id,
         upload_url: upload.url,
-    }))
+    })
+}
+
+/// Save a folder whose files are all text: an activity, or the source of one.
+async fn save_text(
+    db: &PgPool,
+    services: &packages::Services,
+    user: UserId,
+    source_of: Option<Activity>,
+    req: AgentHtmlPackageTextRequest,
+) -> Result<HtmlPackageId, Error> {
+    let files = req
+        .files
+        .into_iter()
+        .map(|file| (file.path, file.text.into_bytes()))
+        .collect();
+    package_service::create_from_files(db, services.store(), user, source_of, &req.name, files)
+        .await
+        .map_err(Error::other)
 }
 
 /// The user's own package. Admins see only their own too.
@@ -540,15 +572,7 @@ async fn create_html_package_from_text(
     req: Json<<api::CreateHtmlPackageFromText as ApiEndpoint>::Req>,
 ) -> Result<Json<HtmlPackageResponse>, Error> {
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
-    let req = req.into_inner();
-    let files = req
-        .files
-        .into_iter()
-        .map(|file| (file.path, file.text.into_bytes()))
-        .collect();
-    let id = package_service::create_from_files(&db, services.store(), user, &req.name, files)
-        .await
-        .map_err(Error::other)?;
+    let id = save_text(&db, &services, user, None, req.into_inner()).await?;
     Ok(Json(packages::response(own_package(&db, user, id).await?)))
 }
 
@@ -573,15 +597,157 @@ async fn check_html_package(
     let id = id.into_inner();
     let package = own_package(&db, user, id).await?;
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
-    if package_service::is_zip_missing(services.store(), &package).await {
+    check_package(&db, services, gcp, &package).await?;
+    Ok(Json(packages::response(own_package(&db, user, id).await?)))
+}
+
+/// Ask for the check, once the zip has arrived.
+async fn check_package(
+    db: &Data<PgPool>,
+    services: packages::Services,
+    gcp: Option<ServiceData<GcpAccessKeyStore>>,
+    package: &Package,
+) -> Result<(), Error> {
+    if package_service::is_zip_missing(services.store(), package).await {
         return Err(Error::bad(
             "The zip isn't there yet. Upload it to its address first.",
         ));
     }
-    packages::start_check(&db, services, gcp, id, PackageKind::Activity)
+    packages::start_check(db, services, gcp, package.id, package.kind)
+        .await
+        .map_err(Error::other)
+}
+
+// ---------- the source of a Custom Activity ----------
+
+/// The Custom Activity whose source the app wants, in a JIG that is the person's own.
+async fn own_activity(
+    db: &PgPool,
+    user: UserId,
+    path: (JigId, ModuleId),
+) -> Result<Activity, Error> {
+    let mut conn = db.acquire().await?;
+    db::agent::own_draft(&mut conn, user, path.0)
+        .await?
+        .ok_or(Error::NotFound)?;
+    drop(conn);
+    packages::editable_activity(db, user, path)
+        .await
+        .map_err(Error::other)
+}
+
+async fn source_response(
+    db: &PgPool,
+    user: UserId,
+    activity: Activity,
+) -> Result<AgentSourceResponse, Error> {
+    let found = packages::source_response(db, activity)
         .await
         .map_err(Error::other)?;
-    Ok(Json(packages::response(own_package(&db, user, id).await?)))
+    let package = match &found.source {
+        Some(source) if !source.is_disabled => db::html_package::get(db, source.id).await?,
+        _ => None,
+    };
+    let is_own = package
+        .as_ref()
+        .is_some_and(|it| it.author_id == Some(user));
+    Ok(AgentSourceResponse {
+        source: found.source,
+        files: package.map_or_else(Vec::new, |it| it.files),
+        is_own,
+        upload: found.upload,
+    })
+}
+
+async fn get_source(
+    db: Data<PgPool>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<AgentSourceResponse>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    Ok(Json(source_response(&db, user, activity).await?))
+}
+
+async fn read_source_file(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+    query: Query<<api::ReadSourceFile as ApiEndpoint>::Req>,
+) -> Result<Json<AgentHtmlPackageTextFile>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    let source = packages::source_of(&db, activity)
+        .await
+        .map_err(Error::other)?;
+    let path = query.into_inner().path;
+    let text = package_service::source_text(services.store(), &source, &path)
+        .await
+        .map_err(Error::other)?;
+    Ok(Json(AgentHtmlPackageTextFile { path, text }))
+}
+
+async fn download_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<HtmlPackageSourceDownloadResponse>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    let address = packages::source_address(&db, &services, activity)
+        .await
+        .map_err(Error::other)?;
+    Ok(Json(address))
+}
+
+async fn create_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+    req: Json<<api::CreateSource as ApiEndpoint>::Req>,
+) -> Result<Json<AgentHtmlPackageCreateResponse>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    let created = start_upload(&db, &services, user, Some(activity), req.into_inner()).await?;
+    Ok(Json(created))
+}
+
+async fn create_source_from_text(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+    req: Json<<api::CreateSourceFromText as ApiEndpoint>::Req>,
+) -> Result<Json<AgentSourceResponse>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    save_text(&db, &services, user, Some(activity), req.into_inner()).await?;
+    Ok(Json(source_response(&db, user, activity).await?))
+}
+
+async fn check_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    gcp: Option<ServiceData<GcpAccessKeyStore>>,
+    TokenAgent(user): TokenAgent,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<AgentSourceResponse>, Error> {
+    let activity = own_activity(&db, user, path.into_inner()).await?;
+    let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    let link = db::html_package::source::get(&db, activity.place).await?;
+    let upload = link.upload.ok_or(Error::NotFound)?;
+    let package = db::html_package::get(&db, upload)
+        .await?
+        .ok_or(Error::NotFound)?;
+    check_package(&db, services, gcp, &package).await?;
+    Ok(Json(source_response(&db, user, activity).await?))
 }
 
 pub fn configure(cfg: &mut ServiceConfig) {
@@ -640,5 +806,31 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <api::CheckHtmlPackage as ApiEndpoint>::Path::PATH,
         api::CheckHtmlPackage::METHOD.route().to(check_html_package),
+    )
+    .route(
+        <api::GetSource as ApiEndpoint>::Path::PATH,
+        api::GetSource::METHOD.route().to(get_source),
+    )
+    .route(
+        <api::ReadSourceFile as ApiEndpoint>::Path::PATH,
+        api::ReadSourceFile::METHOD.route().to(read_source_file),
+    )
+    .route(
+        <api::DownloadSource as ApiEndpoint>::Path::PATH,
+        api::DownloadSource::METHOD.route().to(download_source),
+    )
+    .route(
+        <api::CreateSource as ApiEndpoint>::Path::PATH,
+        api::CreateSource::METHOD.route().to(create_source),
+    )
+    .route(
+        <api::CreateSourceFromText as ApiEndpoint>::Path::PATH,
+        api::CreateSourceFromText::METHOD
+            .route()
+            .to(create_source_from_text),
+    )
+    .route(
+        <api::CheckSource as ApiEndpoint>::Path::PATH,
+        api::CheckSource::METHOD.route().to(check_source),
     );
 }

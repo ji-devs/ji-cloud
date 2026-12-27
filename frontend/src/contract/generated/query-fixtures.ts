@@ -149,6 +149,13 @@ export const queryFixtures = {
     query: "q=red+apple&page=1",
     backend: "decodes",
   },
+  "agent.ReadSourceFile": {
+    value: {
+      "path": "src/a & b.md"
+    } satisfies Endpoints["agent.ReadSourceFile"]["req"],
+    query: "path=src%2Fa+%26+b.md",
+    backend: "decodes",
+  },
   "html_package.AdminList": {
     value: {
       "page": 1,
