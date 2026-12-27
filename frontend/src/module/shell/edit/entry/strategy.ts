@@ -86,6 +86,12 @@ export interface CardsPrint<RawData> {
   readonly pairs: (raw: RawData) => readonly CardPair[];
 }
 
+/** The content as a new activity of the same kind, in another mode. */
+export interface OtherMode<RawData, Mode> {
+  readonly mode: Mode;
+  readonly make: () => RawData;
+}
+
 /** How the wasm build writes some fields of a kind's raw data, by field name; for the message to the preview frame. */
 export interface RawFields {
   /** The #[serde(skip_serializing_if)] fields, by the empty value that leaves them out. */
@@ -104,6 +110,8 @@ export interface ModuleEditStrategy<RawData, Mode, Step, Base extends BaseExt<St
    * no print button (components/src/module/_common/edit/jig/post_preview/dom.rs:55-100).
    */
   readonly prints?: CardsPrint<RawData> | "design";
+  /** The content in the kind's other modes, which the post-preview page offers as new activities. Absent: none. */
+  readonly otherModes?: (raw: RawData) => readonly OtherMode<RawData, Mode>[];
   /** Absent: no such fields. */
   readonly rawFields?: RawFields;
   /** Runs for every phase change to Base: load, choose mode, undo and redo. Has no Solid owner: only Mutables and plain functions. */

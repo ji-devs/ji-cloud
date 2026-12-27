@@ -2,6 +2,7 @@
 //
 // Owns: SettingsButton, SettingsValue and the input each kind gets (components/src/module/_common/edit/settings/button/state.rs).
 // Consumers: button.tsx; the settings steps of the groups and kinds. Cases: button.test.tsx.
+import type { Component } from "solid-js";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 
 /** SettingsButtonKind::as_str_id of the plain variants; also the names of the icons. */
@@ -40,6 +41,8 @@ export interface SettingsButtonCustomKind {
   readonly kind: SettingsButtonId | undefined;
   readonly id: string;
   readonly label: string;
+  /** Drawn on the tile in currentColor, 64 × 64, in place of the image `id` of the media host. */
+  readonly Icon?: Component;
 }
 
 export type SettingsButtonKind = SettingsButtonId | SettingsButtonCustomKind;
