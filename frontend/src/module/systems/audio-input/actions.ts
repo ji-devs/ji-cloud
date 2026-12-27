@@ -16,9 +16,9 @@ export function setAudio(state: AudioInputState, audio: Audio | null): void {
   else if (previous.kind === "Playing" || previous.kind === "Stopped") state.options.onDelete?.();
 }
 
-/** The caller's audio changed: only shows it. Still none during an upload is no news. */
+/** The caller's audio changed: only shows it. Still none during a recording or an upload is no news: something else of the caller's changed. */
 export function setAudioExt(state: AudioInputState, audio: Audio | null): void {
-  if (audio === null && state.mode.get().kind === "Uploading") return;
+  if (audio === null && ["Recording", "Uploading"].includes(state.mode.get().kind)) return;
   setModeNeq(state, audio === null ? { kind: "Empty" } : { kind: "Stopped", audio });
 }
 
