@@ -10,15 +10,17 @@ use crate::{
     domain::{
         agent::{
             AgentHtmlPackageCheckPath, AgentHtmlPackageCreatePath, AgentHtmlPackageCreateRequest,
-            AgentHtmlPackageCreateResponse, AgentHtmlPackageGetPath, AgentHtmlPackageTextPath,
-            AgentHtmlPackageTextRequest, AgentImage, AgentImageGeneratePath,
-            AgentImageGenerateRequest, AgentImageSearchPath, AgentImageSearchQuery,
-            AgentImageSearchResponse, AgentJig, AgentJigListPath, AgentJigListQuery,
-            AgentJigListResponse, AgentJigPath, AgentJigUpdateRequest, AgentModuleCreatePath,
-            AgentModuleCreateRequest, AgentModuleDeleteRequest, AgentModulePath,
-            AgentModuleUpdateRequest,
+            AgentHtmlPackageCreateResponse, AgentHtmlPackageGetPath, AgentHtmlPackageTextFile,
+            AgentHtmlPackageTextPath, AgentHtmlPackageTextRequest, AgentImage,
+            AgentImageGeneratePath, AgentImageGenerateRequest, AgentImageSearchPath,
+            AgentImageSearchQuery, AgentImageSearchResponse, AgentJig, AgentJigListPath,
+            AgentJigListQuery, AgentJigListResponse, AgentJigPath, AgentJigUpdateRequest,
+            AgentModuleCreatePath, AgentModuleCreateRequest, AgentModuleDeleteRequest,
+            AgentModulePath, AgentModuleUpdateRequest, AgentSourceCheckPath,
+            AgentSourceDownloadPath, AgentSourceFilePath, AgentSourceFileQuery, AgentSourcePath,
+            AgentSourceResponse, AgentSourceTextPath,
         },
-        html_package::HtmlPackageResponse,
+        html_package::{HtmlPackageResponse, HtmlPackageSourceDownloadResponse},
         jig::JigCreateRequest,
     },
     error::{EmptyError, MetadataNotFound},
@@ -171,6 +173,66 @@ impl ApiEndpoint for CheckHtmlPackage {
     type Path = AgentHtmlPackageCheckPath;
     type Req = ();
     type Res = HtmlPackageResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Read whether a Custom Activity has a source, and what is in it.
+pub struct GetSource;
+impl ApiEndpoint for GetSource {
+    type Path = AgentSourcePath;
+    type Req = ();
+    type Res = AgentSourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Read one text file of the source.
+pub struct ReadSourceFile;
+impl ApiEndpoint for ReadSourceFile {
+    type Path = AgentSourceFilePath;
+    type Req = AgentSourceFileQuery;
+    type Res = AgentHtmlPackageTextFile;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Get an address for the zip of the source.
+pub struct DownloadSource;
+impl ApiEndpoint for DownloadSource {
+    type Path = AgentSourceDownloadPath;
+    type Req = ();
+    type Res = HtmlPackageSourceDownloadResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Get an address to upload the zip of a new source to.
+pub struct CreateSource;
+impl ApiEndpoint for CreateSource {
+    type Path = AgentSourcePath;
+    type Req = AgentHtmlPackageCreateRequest;
+    type Res = AgentHtmlPackageCreateResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Save a new source whose files are all text.
+pub struct CreateSourceFromText;
+impl ApiEndpoint for CreateSourceFromText {
+    type Path = AgentSourceTextPath;
+    type Req = AgentHtmlPackageTextRequest;
+    type Res = AgentSourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Ask for the check of the uploaded source. When it passes, it is the source.
+pub struct CheckSource;
+impl ApiEndpoint for CheckSource {
+    type Path = AgentSourceCheckPath;
+    type Req = ();
+    type Res = AgentSourceResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Post;
 }

@@ -263,7 +263,7 @@ async fn run(
 }
 
 /// The activity, if the user may have its source.
-async fn editable_activity(
+pub(super) async fn editable_activity(
     db: &PgPool,
     user: UserId,
     (jig, module): (JigId, ModuleId),
@@ -276,7 +276,7 @@ async fn editable_activity(
         .ok_or(Error::NotFound)
 }
 
-async fn source_response(
+pub(super) async fn source_response(
     db: &PgPool,
     activity: Activity,
 ) -> Result<HtmlPackageSourceResponse, Error> {
@@ -301,6 +301,24 @@ async fn source_response(
         source,
         upload: get(link.upload).await?.map(response),
     })
+}
+
+/// The source that passed its check.
+pub(super) async fn source_of(db: &PgPool, activity: Activity) -> Result<Package, Error> {
+    let link = source::get(db, activity.place).await?;
+    let id = link.source.ok_or(Error::NotFound)?;
+    db::get(db, id).await?.ok_or(Error::NotFound)
+}
+
+/// An address for the zip of the source
+pub(super) async fn source_address(
+    db: &PgPool,
+    services: &Services,
+    activity: Activity,
+) -> Result<HtmlPackageSourceDownloadResponse, Error> {
+    let package = source_of(db, activity).await?;
+    let url = service::source_url(services.store(), &package, DOWNLOAD_TIME).await?;
+    Ok(HtmlPackageSourceDownloadResponse { url })
 }
 
 async fn get_source(
@@ -366,11 +384,7 @@ async fn download_source(
 ) -> Result<Json<HtmlPackageSourceDownloadResponse>, Error> {
     let services = Services::new(&settings, s3)?;
     let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
-    let link = source::get(&db, activity.place).await?;
-    let id = link.source.ok_or(Error::NotFound)?;
-    let package = db::get(&db, id).await?.ok_or(Error::NotFound)?;
-    let url = service::source_url(services.store(), &package, DOWNLOAD_TIME).await?;
-    Ok(Json(HtmlPackageSourceDownloadResponse { url }))
+    Ok(Json(source_address(&db, &services, activity).await?))
 }
 
 async fn copy_source(

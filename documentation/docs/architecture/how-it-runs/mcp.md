@@ -93,9 +93,11 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 | `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
 | `/v1/agent/image` | Search the picture library, or have a picture made: not after 40 in a day, those from the editor included |
 | `/v1/agent/html-package` | Upload a [Custom Activity](html-packages.md) as a zip or as text, ask for its check and read the answer. The limits for people hold for apps too |
+| `/v1/agent/jig/{id}/module/{id}/source` | The [source](html-packages.md#the-source) of a Custom Activity: read whether there is one and what is in it, read a text file, download the zip, upload a new one and have it checked. An app can't remove a source |
 
 - **A change names the `version` that it started from**, a hash of the saved content. If the person changed the activity in the editor meanwhile, the answer is 409, and the app has to read it again. So an app never overwrites an activity it hasn't seen. The JIG's name, description and settings have no version: the last change counts.
 - **An app can only add a Custom Activity that passed its check**, and only the person's own.
+- **A source is reached only through a JIG that is the person's own**, also for an admin, who gets every source in the editor.
 - **A JIG that the AI Creator is building** can't be changed until that's finished.
 - **Links to the draft** (`previewUrl`) are signed. Anyone who has one can play the draft, without signing in. They have no end date, and keep working after the app is removed.
 
@@ -120,8 +122,17 @@ A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and
 | `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
 | `search_images`, `generate_image` | Pictures from the library, or new ones |
 | `start_custom_activity_upload`, `submit_custom_activity_files`, `check_custom_activity` | A Custom Activity: an address to upload a zip to, or the files as text, and then its check |
+| `get_custom_activity_source`, `start_custom_activity_source_upload`, `submit_custom_activity_source_files`, `check_custom_activity_source` | Its source: the files and an address for the zip, or one text file; and a new source, in the same two ways |
 
 An app that can run programs, such as Claude Code, uploads a zip to an address that is signed for that one file. An app that can't, such as a plain chat, sends the files as text. Both end in the same [check](html-packages.md).
+
+### Changing a Custom Activity
+
+An app can change a Custom Activity, or make another version of it, only from its [source](html-packages.md#the-source).
+
+- **It is told at once.** `get_activity` says whether there is a source, and what follows from that. The same is in the instructions that every app gets, and in the guide. Without a source, the app has to tell the person, and not rebuild the activity from what plays. Nothing can stop an app that has the files anyway, such as the one that made them; so this is an instruction, not a lock.
+- **It is asked for a source.** After an app adds an activity or gives it a new version, the answer asks for the source of that version. A copy that an app makes doesn't get the original's source by itself, because it was made from a changed one.
+- **A source is other people's text.** Its prompts are meant for an AI, so an app will tend to follow them. Each answer that has any of it says what it may be followed in (how the activity is built) and what not (anything else), and whether another person uploaded it. The [check](html-packages.md#the-source) looks for harmful instructions too. The texts are in `src/source.ts`.
 
 ### Working on it
 
@@ -152,7 +163,7 @@ The first time, it makes `mcp-server`, a Google account without any rights that 
 
 ## Where this lives in the code
 
-- [`backend/mcp/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/mcp): `src/server.ts` (the tools), `src/guide.ts` (the instructions), `src/content/` (the activity types), `src/auth.ts` and `src/main.ts`
+- [`backend/mcp/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/mcp): `src/server.ts` (the tools), `src/guide.ts` (the instructions), `src/content/` (the activity types), `src/source.ts` (what is said about a source), `src/auth.ts` and `src/main.ts`
 
 - [`backend/api/src/service/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/connected_app.rs) (letting apps in) and [`db/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/connected_app.rs)
 - [`backend/api/src/http/endpoints/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/api/src/http/endpoints/): `oauth_server.rs` (for apps), `connected_app.rs` (for the person) and `agent.rs`

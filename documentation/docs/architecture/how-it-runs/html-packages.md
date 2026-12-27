@@ -37,7 +37,7 @@ An AI app uploads its folder as one zip, because that takes one request instead 
 |---|---|
 | A small zip that unpacks to something enormous (a "zip bomb") | What counts is the bytes that come out, never the sizes that the zip gives. Unpacking stops at the byte that goes over a limit: 25 MB for a file, 60 MB together. The zip itself can be 60 MB at most: its signed address takes only the size that the app gave |
 | A zip inside a zip inside a zip | It's never opened. `.zip` isn't a type of file that a folder may have |
-| A list of millions of files | The number is read first. Over 2,000 entries (files and folders), nothing else is read. Over 500 files, it's refused |
+| A list of millions of files | The number is read first. Over 2,000 entries (files and folders), nothing else is read. Over 500 files, it's refused. The zip of a source may have 50,000 entries, because `node_modules` and `.git` are passed over without unpacking them; the rest has the same limits |
 | Names that lead out of the folder (`../`, `/`, `\`), and the same name twice | The same [rules](#the-check) for names as for an uploaded folder. The files never touch a disk: they go from memory to the storage, under the package's id |
 | Links to other files, passwords, unusual packing | Refused. Only plain and "deflate" packing is read |
 | A list that says something else than what is in front of each file | Refused: the two have to agree |
@@ -45,7 +45,7 @@ An AI app uploads its folder as one zip, because that takes one request instead 
 
 What macOS and Windows add by themselves (`__MACOSX`, `.DS_Store`, `Thumbs.db`) is left out. If everything is inside one folder, as when a person zips a folder, that folder is taken away. The files go straight to `checked/`, where the app can't change them, and the zip isn't read again. From there, a package from a zip is checked like any other.
 
-An app that can't upload files can send them as text instead (`POST /v1/agent/html-package/text`), up to 256 KB together.
+An app that can't upload files can send them as text instead (`POST /v1/agent/html-package/text`, or `/source/text` for a source), up to 256 KB together.
 
 ## The source
 
@@ -57,7 +57,7 @@ An activity can have a **source**: whatever it was made from, such as code befor
 
 | | Activity | Source |
 |---|---|---|
-| Fixed rules | What can play | What can be checked: any text, pictures, and the other types that an activity can have. No PDF and Office files, archives, programs or videos. No `.env` files, keys and passwords, and no letters that people can't see |
+| Fixed rules | What can play | What can be checked: any text, pictures, and the other types that an activity can have. No PDF and Office files, archives, programs or videos. Programs and packed files are also known by how they begin, whatever their name is. No `.env` files, keys and passwords, and no letters that people can't see |
 | Test browser | Plays it | Only puts its pictures on sheets. If there are none, it isn't asked |
 | What the AI refuses | The Safety Prompt | `source_policy.md`. Prompts for an AI are what a source is for, so the Safety Prompt would refuse many good ones. What counts is whether they would turn an AI against the person it works for |
 | Approved | `live/<id>/` | `source/<id>/`, with a `package.zip` of all of it, which `/source/download` gives an address for |
@@ -67,6 +67,8 @@ An activity can have a **source**: whatever it was made from, such as code befor
 If a source is refused, the activity isn't affected, and a source from before stays. `is_older` says that the activity was replaced after its source was uploaded.
 
 **Copies.** Who can edit the original gets its source with a copy, of the JIG (`clone_jig`) or of the activity (`/source/copy`). Anyone else gets the activity alone.
+
+**AI apps** read a source through the [MCP server](mcp.md#changing-a-custom-activity), and upload one. There, a source is what decides whether an app may change an activity.
 
 **Deleting.** A source can belong to several copies, so removing it takes away only the link. At the end of each check of a source, the API deletes the files of a few that no activity has had for a day. The row stays, for the daily limits. `source/` needs no lifecycle rule in the bucket.
 

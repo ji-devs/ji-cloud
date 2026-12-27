@@ -1,16 +1,17 @@
 // The tools. Each says what it does in words for the AI app; the longer explanations are in guide.ts.
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import type { AgentJig, AgentJigUpdateRequest, AgentModule, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
+import type { AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
 import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
 import { themeIdStr } from "../../../frontend/src/lib/themes";
-import { createApi, getMetadata } from "./api";
+import { createApi, getMetadata, type Api } from "./api";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, typeOfKind } from "./content/index";
 import { parseTheme } from "./content/kind";
 import { logError, ToolError } from "./errors";
 import { guide, GUIDE_TOPICS, INSTRUCTIONS } from "./guide";
 import { imageRef } from "./images";
 import { requestScreenshot, takeScreenshot } from "./screenshots";
+import { describeSource, NOTHING_UPLOADED, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
 
 const DEFAULT_THEME = "Jigzi";
 const MAX_NAME = 200;
@@ -39,6 +40,11 @@ const jigId = z.uuid().describe("The JIG's id");
 const activityId = z.uuid().describe("The activity's id");
 const version = z.string().describe("The activity's version, from the last answer that had it");
 const content = z.record(z.string(), z.unknown());
+
+const TEXT_FILES = {
+  name: z.string().min(1).max(100),
+  files: z.array(z.object({ path: z.string().describe('Such as "index.html" or "js/game.js"'), text: z.string() })).min(1).max(100),
+};
 
 const JIG_FIELDS = {
   description: z.string().max(MAX_DESCRIPTION).optional().describe("What the JIG is about and teaches, for teachers who look for one"),
@@ -105,11 +111,18 @@ async function describeJig(jig: AgentJig) {
 
 const STR_INCOMPLETE = "A student can't play this activity yet, and the JIG can't be published until it's complete. Something in its content is missing.";
 
-/** The answer after a change to one activity. */
-async function changed(jig: AgentJig, id: ModuleId): Promise<CallToolResult> {
+/** The answer after a change to one activity. `hasNewPackage`: it plays another Custom Activity now. */
+async function changed(jig: AgentJig, id: ModuleId, hasNewPackage = false): Promise<CallToolResult> {
   const { module, position } = find(jig, id);
   await requestScreenshot({ jigId: jig.id, id: module.id, kind: module.kind });
-  return text({ ...summary(module, position), ...(module.isComplete ? {} : { warning: STR_INCOMPLETE }), activitiesInJig: jig.modules.length, editUrl: jig.editUrl, publishUrl: jig.publishUrl });
+  return text({
+    ...summary(module, position),
+    ...(module.isComplete ? {} : { warning: STR_INCOMPLETE }),
+    ...(hasNewPackage ? { next: STR_ADD_SOURCE } : {}),
+    activitiesInJig: jig.modules.length,
+    editUrl: jig.editUrl,
+    publishUrl: jig.publishUrl,
+  });
 }
 
 const describePackage = ({ id, name, status, reasons }: HtmlPackageResponse) => ({
@@ -132,6 +145,36 @@ const NEXT_STEP: Readonly<Record<HtmlPackageResponse["status"], string>> = {
   failed: "The check broke down, which says nothing about the activity. Call this again to have it checked again.",
   disabled: "Switched off by Jigzi.",
 };
+
+const NEXT_STEP_OF_SOURCE: Readonly<Record<HtmlPackageResponse["status"], string>> = {
+  ...NEXT_STEP,
+  approved: "Done: this is the activity's source now.",
+  rejected: "Not accepted, for the reasons above. The activity still plays, and keeps the source it had. Fix them and upload the source again.",
+  failed: "The check broke down, which says nothing about the source. Call this again to have it checked again.",
+};
+
+/** Waits a while for a check to end. */
+async function waitForCheck<Value>(first: Value, isChecking: (value: Value) => boolean, read: () => Promise<Value>): Promise<Value> {
+  let value = first;
+  const until = Date.now() + CHECK_WAIT_MS;
+  while (isChecking(value) && Date.now() < until) {
+    await wait(CHECK_EVERY_MS);
+    value = await read();
+  }
+  return value;
+}
+
+const needsCheck = ({ status }: HtmlPackageResponse): boolean => status === "uploading" || status === "failed";
+
+/** What get_activity says about the source of a Custom Activity. The activity can be read without it. */
+async function readSourceNote(api: Api, jig_id: JigId, module_id: ModuleId): Promise<object | string> {
+  try {
+    return sourceNote(await api.call("agent.GetSource", { jig_id, module_id }));
+  } catch (error) {
+    if (error instanceof ToolError) return "Whether it has a source can't be read right now. Ask get_custom_activity_source before you change it.";
+    throw error;
+  }
+}
 
 export function createMcpServer(agentToken: string): McpServer {
   const api = createApi(agentToken);
@@ -237,14 +280,19 @@ export function createMcpServer(agentToken: string): McpServer {
     "get_activity",
     {
       title: "Read an activity",
-      description: "Gives an activity's content, as update_activity takes it, and its version.",
+      description: "Gives an activity's content, as update_activity takes it, and its version. For a Custom Activity, `source` says whether you can change it or make another version of it.",
       inputSchema: z.object({ jigId, activityId }),
       annotations: READS,
     },
     ({ jigId, activityId }) =>
       answer("get_activity", async () => {
         const { module, position } = find(await readJig(jigId), activityId);
-        return text({ ...summary(module, position), ...(module.body === null ? {} : { content: await activityTypeOf(module.body).read(module.body) }) });
+        const isCustom = module.kind === "HtmlPackage";
+        return text({
+          ...summary(module, position),
+          ...(module.body === null ? {} : { content: await activityTypeOf(module.body).read(module.body) }),
+          ...(isCustom ? { source: await readSourceNote(api, jigId, activityId) } : {}),
+        });
       }),
   );
 
@@ -269,7 +317,7 @@ export function createMcpServer(agentToken: string): McpServer {
         const known = new Set(before.modules.map(({ id }) => id));
         const added = after.modules.find((module) => !known.has(module.id));
         if (added === undefined) throw new Error("the new activity isn't in the JIG");
-        return changed(after, added.id);
+        return changed(after, added.id, type === "custom-activity");
       }),
   );
 
@@ -288,7 +336,7 @@ export function createMcpServer(agentToken: string): McpServer {
         if (module.version !== version) throw new ToolError("This activity was changed since you read it. Read it again with get_activity, and make your change to what is there now.");
         if (module.body === null) throw new ToolError("This activity is still empty. Remove it, and add a new one.");
         const body = await activityTypeOf(module.body).update(module.body, content);
-        return changed(await api.call("agent.UpdateModule", { jig_id: jigId, module_id: activityId }, { version, body }), activityId);
+        return changed(await api.call("agent.UpdateModule", { jig_id: jigId, module_id: activityId }, { version, body }), activityId, content["customActivityId"] !== undefined);
       }),
   );
 
@@ -402,10 +450,7 @@ export function createMcpServer(agentToken: string): McpServer {
     {
       title: "Send a Custom Activity as text",
       description: "For when you can't send a file: takes the files of a Custom Activity as text, at most 256 KB together. Pictures and sounds have to be drawn or made by the code.",
-      inputSchema: z.object({
-        name: z.string().min(1).max(100),
-        files: z.array(z.object({ path: z.string().describe('Such as "index.html" or "js/game.js"'), text: z.string() })).min(1).max(100),
-      }),
+      inputSchema: z.object(TEXT_FILES),
       annotations: ADDS,
     },
     (request) =>
@@ -427,15 +472,88 @@ export function createMcpServer(agentToken: string): McpServer {
       answer("check_custom_activity", async () => {
         const path = { html_package_id: customActivityId };
         let made = await api.call("agent.GetHtmlPackage", path);
-        if (made.status === "uploading" || made.status === "failed") {
-          made = await api.call("agent.CheckHtmlPackage", path);
-        }
-        const until = Date.now() + CHECK_WAIT_MS;
-        while (made.status === "checking" && Date.now() < until) {
-          await wait(CHECK_EVERY_MS);
-          made = await api.call("agent.GetHtmlPackage", path);
-        }
+        if (needsCheck(made)) made = await api.call("agent.CheckHtmlPackage", path);
+        made = await waitForCheck(made, ({ status }) => status === "checking", () => api.call("agent.GetHtmlPackage", path));
         return text({ ...describePackage(made), next: NEXT_STEP[made.status] });
+      }),
+  );
+
+  // ---------- the source of a Custom Activity ----------
+
+  server.registerTool(
+    "get_custom_activity_source",
+    {
+      title: "Read the source of a Custom Activity",
+      description:
+        "What a Custom Activity was made from: code, prompts, guidelines. You need it to change that activity or to make another version of it; if there is none, you can't do either. Without `path`: the list of files, and an address to download them all as a zip. With `path`: what that text file says.",
+      inputSchema: z.object({
+        jigId,
+        activityId,
+        path: z.string().max(200).optional().describe("A file from the list"),
+        from: z.int().min(0).optional().describe("Where to go on in a long file: `nextFrom` of the answer before"),
+      }),
+      annotations: READS,
+    },
+    ({ jigId, activityId, path, from = 0 }) =>
+      answer("get_custom_activity_source", async () => {
+        const place = { jig_id: jigId, module_id: activityId };
+        if (path !== undefined) return text(textPart(await api.call("agent.ReadSourceFile", place, { path }), from));
+        const found = await api.call("agent.GetSource", place);
+        const canDownload = found.source !== null && !found.source.isDisabled;
+        return text(describeSource(found, canDownload ? (await api.call("agent.DownloadSource", place)).url : undefined));
+      }),
+  );
+
+  server.registerTool(
+    "start_custom_activity_source_upload",
+    {
+      title: "Upload the source of a Custom Activity",
+      description:
+        "Gives an address to send the zip of the source to: all that you made the activity from, for whoever changes it later. Do this after the activity is in the JIG, and again after each new version of it. Students never get it. It replaces the source from before once it passes its check.",
+      inputSchema: z.object({ jigId, activityId, name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 60 MB") }),
+      annotations: CHANGES,
+    },
+    ({ jigId, activityId, name, zipSize }) =>
+      answer("start_custom_activity_source_upload", async () => {
+        const { uploadUrl } = await api.call("agent.CreateSource", { jig_id: jigId, module_id: activityId }, { name, zipSize });
+        return text({ uploadUrl, next: 'Send the zip with a PUT request that has the header "Content-Type: application/zip", then call check_custom_activity_source.' });
+      }),
+  );
+
+  server.registerTool(
+    "submit_custom_activity_source_files",
+    {
+      title: "Send the source of a Custom Activity as text",
+      description: "For when you can't send a file: takes the files of the source as text, at most 256 KB together. Otherwise like start_custom_activity_source_upload.",
+      inputSchema: z.object({ jigId, activityId, ...TEXT_FILES }),
+      annotations: CHANGES,
+    },
+    ({ jigId, activityId, name, files }) =>
+      answer("submit_custom_activity_source_files", async () => {
+        await api.call("agent.CreateSourceFromText", { jig_id: jigId, module_id: activityId }, { name, files });
+        return text({ next: "Call check_custom_activity_source." });
+      }),
+  );
+
+  server.registerTool(
+    "check_custom_activity_source",
+    {
+      title: "Have the source of a Custom Activity checked",
+      description: 'Starts the check of an uploaded source, if it isn\'t running yet, and says how it went. Call this again while the status is "checking".',
+      inputSchema: z.object({ jigId, activityId }),
+      annotations: { ...CHANGES, idempotentHint: true },
+    },
+    ({ jigId, activityId }) =>
+      answer("check_custom_activity_source", async () => {
+        const place = { jig_id: jigId, module_id: activityId };
+        let found = await api.call("agent.GetSource", place);
+        if (found.upload !== null && needsCheck(found.upload)) found = await api.call("agent.CheckSource", place);
+        found = await waitForCheck<AgentSourceResponse>(found, ({ upload }) => upload?.status === "checking", () => api.call("agent.GetSource", place));
+        const { source, upload } = found;
+        // One that passed is no upload any more
+        if (upload === null && source === null) throw new ToolError(NOTHING_UPLOADED);
+        const { name, status, reasons }: Omit<HtmlPackageResponse, "id"> = upload ?? { name: source?.name ?? "", status: source?.isDisabled === true ? "disabled" : "approved", reasons: [] };
+        return text({ name, status, ...(reasons.length === 0 ? {} : { reasons }), next: NEXT_STEP_OF_SOURCE[status] });
       }),
   );
 

@@ -53,6 +53,8 @@ pub fn all() -> Vec<TypeEntry> {
         shared::domain::agent::AgentModuleCreateRequest,
         shared::domain::agent::AgentModuleDeleteRequest,
         shared::domain::agent::AgentModuleUpdateRequest,
+        shared::domain::agent::AgentSourceFileQuery,
+        shared::domain::agent::AgentSourceResponse,
         shared::domain::ai_creator::AiCreatorJobId,
         shared::domain::ai_creator::BuildError,
         shared::domain::ai_creator::BuildRequest,

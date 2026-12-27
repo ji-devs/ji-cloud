@@ -19,6 +19,7 @@ let asked: Asked[] = [];
 let modules: AgentModule[] = [];
 let exchanges = 0;
 let packageStatuses: string[] = [];
+let sources: object[] = [];
 
 const jig = (): AgentJig => ({
   id: JIG,
@@ -38,7 +39,7 @@ const jig = (): AgentJig => ({
   previewUrl: "https://site/preview",
 });
 
-const kindOf = (body: Body): AgentModule["kind"] => ("cover" in body ? "Cover" : "poster" in body ? "Poster" : "Memory");
+const kindOf = (body: Body): AgentModule["kind"] => ("cover" in body ? "Cover" : "poster" in body ? "Poster" : "htmlPackage" in body ? "HtmlPackage" : "Memory");
 
 function saveModule(id: string, body: Body): AgentModule {
   return { id, kind: kindOf(body), body, isComplete: true, version: `v${asked.length}`, previewUrl: "https://site/preview/1" };
@@ -54,6 +55,11 @@ function answerOf({ route, token, body }: Asked): Response {
     return Response.json({ image_styles: [], animation_styles: [], age_ranges: ages, affiliations: [], resource_types: [], subjects: [], image_tags: [] });
   }
   if (token !== "Bearer agent") return new Response(null, { status: 401 });
+  if (route.endsWith("/source/file")) return Response.json({ path: "PROMPT.md", text: "x".repeat(70_000) });
+  if (route.endsWith("/source/download")) return Response.json({ url: "https://files/source.zip" });
+  if (route.startsWith("POST") && route.endsWith("/source")) return Response.json({ id: AGE, uploadUrl: "https://files/upload" });
+  // The last answer stays
+  if (/\/source(\/check)?$/.test(route)) return sources.length === 0 ? new Response(null, { status: 404 }) : Response.json(sources.length > 1 ? sources.shift() : sources[0]);
   const moduleId = /\/module\/(.+)$/.exec(route)?.[1];
   if (route.startsWith("POST") && route.endsWith("/module")) modules = [...modules, saveModule(crypto.randomUUID(), body["body"] as Body)];
   else if (moduleId !== undefined && body["version"] !== modules.find(({ id }) => id === moduleId)?.version) return Response.json({ message: "changed" }, { status: 409 });
@@ -91,6 +97,7 @@ beforeEach(() => {
   asked = [];
   modules = [];
   packageStatuses = [];
+  sources = [];
 });
 after(() => {
   // The server would keep the process alive
@@ -145,7 +152,7 @@ test("an app that starts gets the instructions and the tools, and its token is s
   const start = await result(await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
   assert.match(String(start["instructions"]), /get_guide\("overview"\)/);
   const { tools } = (await result(await post("tools/list", {}))) as { tools: { name: string; annotations?: object }[] };
-  assert.equal(tools.length, 16);
+  assert.equal(tools.length, 20);
   assert.ok(tools.every(({ annotations }) => annotations !== undefined));
   assert.ok(exchanges - before <= 1);
 });
@@ -198,6 +205,69 @@ test("the check of a Custom Activity is started, and waited for", async () => {
   const { data } = await call("check_custom_activity", { customActivityId: JIG });
   assert.equal(data["status"], "approved");
   assert.deepEqual(asked.map(({ route }) => route.split("/").at(-1)), [JIG, "check", JIG]);
+});
+
+const source = (changes: object = {}, answer: object = {}): object => ({
+  source: { id: AGE, name: "Ark", fileCount: 1, totalBytes: 3, createdAt: "2026-12-27T00:00:00Z", isOlder: false, isDisabled: false, ...changes },
+  files: [{ path: "PROMPT.md", size: 3 }],
+  isOwn: true,
+  upload: null,
+  ...answer,
+});
+const noSource = { source: null, files: [], isOwn: false, upload: null };
+const upload = (status: string, reasons: string[] = []) => ({ id: AGE, name: "Ark", status, reasons });
+
+async function addCustomActivity(): Promise<{ jigId: string; activityId: unknown }> {
+  await call("add_activity", { jigId: JIG, type: "cover", content: {} });
+  const added = await call("add_activity", { jigId: JIG, type: "custom-activity", content: { customActivityId: AGE } });
+  assert.match(String(added.data["next"]), /start_custom_activity_source_upload/);
+  return { jigId: JIG, activityId: added.data["activityId"] };
+}
+
+test("an app is told whether a Custom Activity can be changed", async () => {
+  const place = await addCustomActivity();
+  const read = async () => (await call("get_activity", place)).data["source"] as { hasSource: boolean; note: string };
+  sources = [noSource];
+  assert.deepEqual([(await read()).hasSource, /can't change/.test((await read()).note)], [false, true]);
+  assert.equal((await call("get_custom_activity_source", place)).data["hasSource"], false);
+  sources = [source({ isDisabled: true })];
+  assert.equal((await read()).hasSource, false);
+  assert.equal((await call("get_custom_activity_source", place)).data["downloadUrl"], undefined);
+  sources = [source({ isOlder: true }, { isOwn: false })];
+  const { hasSource, note } = await read();
+  assert.equal(hasSource, true);
+  assert.match(note, /may not match.*Another person/);
+  // The API doesn't answer about it: the activity can be read all the same
+  sources = [];
+  const { data, isError } = await call("get_activity", place);
+  assert.deepEqual([isError, typeof data["source"], data["type"]], [false, "string", "custom-activity"]);
+});
+
+test("a source is listed, read in parts, and given as people's words", async () => {
+  const place = await addCustomActivity();
+  sources = [source()];
+  const { data } = await call("get_custom_activity_source", place);
+  assert.equal(data["downloadUrl"], "https://files/source.zip");
+  assert.match(String(data["howToRead"]), /written by people/);
+  const first = await call("get_custom_activity_source", { ...place, path: "PROMPT.md" });
+  assert.match(String(first.data["howToRead"]), /written by people/);
+  const rest = await call("get_custom_activity_source", { ...place, path: "PROMPT.md", from: first.data["nextFrom"] });
+  assert.equal(String(first.data["text"]).length + String(rest.data["text"]).length, 70_000);
+  assert.equal(rest.data["nextFrom"], undefined);
+});
+
+test("a source is uploaded and checked, and a refused one says why", async () => {
+  const place = await addCustomActivity();
+  assert.equal((await call("start_custom_activity_source_upload", { ...place, name: "Ark", zipSize: 9 })).data["uploadUrl"], "https://files/upload");
+  asked = [];
+  sources = [{ ...noSource, upload: upload("uploading") }, { ...noSource, upload: upload("checking") }, source()];
+  assert.equal((await call("check_custom_activity_source", place)).data["status"], "approved");
+  assert.deepEqual(asked.map(({ route }) => route.split("/").at(-1)), ["source", "check", "source"]);
+  sources = [source({}, { upload: upload("rejected", ["A password."]) })];
+  const { data } = await call("check_custom_activity_source", place);
+  assert.deepEqual([data["status"], data["reasons"]], ["rejected", ["A password."]]);
+  sources = [noSource];
+  assert.match((await call("check_custom_activity_source", place)).text, /No source was uploaded/);
 });
 
 test("a tool that fails says why, and keeps our own errors to itself", async () => {
