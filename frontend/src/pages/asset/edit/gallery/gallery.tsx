@@ -12,6 +12,7 @@ import { onCapture } from "../../../../lib/listen";
 import { createMutable } from "../../../../lib/mutable";
 import { emitted, routedMemo } from "../../../../lib/routed";
 import { goToUrl, routeToString, urlLinkProps } from "../../../../lib/routes";
+import { aiCreatorAvailable } from "../../../../ui/ai-creator/ai-creator";
 import { AssetCard } from "../../../../ui/asset-card/asset-card";
 import { assetId, firstResource } from "../../../../ui/asset-card/asset-fields";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
@@ -28,7 +29,7 @@ import { PlayerPopup } from "../../../../ui/player-popup/player-popup";
 import { createClicked, deleteAsset, duplicateClicked, loadFirstPage, loadMore, searchChanged } from "./actions";
 import { AssetGallery } from "./asset-gallery";
 import { AssetGalleryCreate } from "./asset-gallery-create";
-import { createGalleryState, hasMore, VISIBLE_ASSETS, type GalleryState, type VisibleAssets } from "./state";
+import { createGalleryState, hasMore, hasNoAiCreations, VISIBLE_ASSETS, type GalleryState, type VisibleAssets } from "./state";
 import { assetTypeName } from "./strings";
 
 const STR_BACK = "Back to Jigzi Studio";
@@ -37,7 +38,10 @@ const STR_VISIBLE_ASSETS: Readonly<Record<VisibleAssets, string>> = {
   All: "Show all",
   Published: "Show published",
   Draft: "Show drafts",
+  AiCreations: "Show AI Creations",
 };
+const STR_NO_AI_CREATIONS = "No AI Creations yet. JIGs you build with the AI Creator will show up here.";
+const STR_NO_AI_CREATIONS_FOUND = "None of your AI Creations has a name like that.";
 const STR_DELETE_TITLE = "Warning";
 const STR_DELETE_CONTENT = "Are you sure you want to delete this?";
 const STR_DELETE_CONTENT_WARNING_1 = "Deleting in Jigzi is ";
@@ -47,8 +51,15 @@ const STR_DELETE_CONFIRM = "Yes, delete";
 const STR_DELETE_CANCEL = "Don't delete";
 const STR_LOAD_MORE = "See more";
 
-export function Gallery(props: { /** Read once. */ readonly assetType: AssetType }): JSX.Element {
-  const state = createGalleryState(props.assetType);
+interface GalleryProps {
+  /** Read once. */
+  readonly assetType: AssetType;
+  /** What the filter shows at first; read once. */
+  readonly visibleAssets?: VisibleAssets | undefined;
+}
+
+export function Gallery(props: GalleryProps): JSX.Element {
+  const state = createGalleryState(props.assetType, props.visibleAssets);
   analyticsEvent("Asset Gallery Load");
   loadFirstPage(state);
   const playing = routedMemo(() => {
@@ -84,8 +95,17 @@ export function Gallery(props: { /** Read once. */ readonly assetType: AssetType
             host={{ "data-slot": "search-input" }}
           />
         }
-        filters={<PublishedFilter state={state} />}
-        recentItems={<For each={state.assets.signal()}>{(asset) => <GalleryCard state={state} asset={asset} />}</For>}
+        filters={<VisibleFilter state={state} />}
+        recentItems={
+          <>
+            <For each={state.assets.signal()}>{(asset) => <GalleryCard state={state} asset={asset} />}</For>
+            <Show when={hasNoAiCreations(state)}>
+              <p data-slot="empty" role="status">
+                {state.query.signal() === "" ? STR_NO_AI_CREATIONS : STR_NO_AI_CREATIONS_FOUND}
+              </p>
+            </Show>
+          </>
+        }
         loadMore={
           <Show when={hasMore(state)}>
             <ButtonRect
@@ -135,14 +155,17 @@ function DeleteQuestion(props: { state: GalleryState; id: AssetId }): JSX.Elemen
   );
 }
 
-/** Everything, only what is published, or only drafts. */
-function PublishedFilter(props: { state: GalleryState }): JSX.Element {
+/** Everything, only what is published, only drafts, or only what the AI Creator built. */
+function VisibleFilter(props: { state: GalleryState }): JSX.Element {
+  const isAiAvailable = props.state.assetType === "jig" ? aiCreatorAvailable() : undefined;
+  const options = (): readonly VisibleAssets[] =>
+    VISIBLE_ASSETS.filter((option) => option !== "AiCreations" || isAiAvailable?.signal() === true || props.state.visibleAssets.signal() === option);
   return (
     <InputSelect
       value={STR_VISIBLE_ASSETS[props.state.visibleAssets.signal()]}
       host={{ "data-slot": "filters" }}
     >
-      <For each={VISIBLE_ASSETS}>
+      <For each={options()}>
         {(option) => (
           <InputSelectOption
             selected={props.state.visibleAssets.signal() === option}

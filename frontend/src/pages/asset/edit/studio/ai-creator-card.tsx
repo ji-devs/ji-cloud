@@ -10,7 +10,7 @@ import studio from "./studio.module.css";
 
 const STR_NEW = "NEW";
 const STR_AI_CREATOR = "AI Creator";
-const STR_GALLERY = "My AI creations";
+const STR_GALLERY = "My AI Creations";
 const STR_TAGLINE = "Describe what you need and get a ready-to-edit JIG in seconds.";
 
 export interface AiCreatorCardProps {

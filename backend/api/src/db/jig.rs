@@ -722,6 +722,7 @@ pub async fn browse(
     resource_types: Vec<Uuid>,
     order_by: Option<OrderBy>,
     user_id: Option<UserId>,
+    built_with_ai_creator: Option<bool>,
 ) -> sqlx::Result<Vec<JigResponse>> {
     let mut txn = db.begin().await?;
 
@@ -743,6 +744,7 @@ with cte as (
         and ((published_at is not null) = $10 or $10 is null)
         and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
         and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+        and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $9) = $11 or $11 is null)
     group by updated_at, created_at, jig.published_at, admin.jig_id
     order by case when $6 = 0 then created_at
         when $6 = 1 then published_at
@@ -868,6 +870,7 @@ limit $8
     page_limit as i32,
     user_id.map(|x| x.0),
         is_published,
+        built_with_ai_creator,
     )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query jig_data"))
@@ -1334,6 +1337,8 @@ pub async fn filtered_count(
     draft_or_live: Option<DraftOrLive>,
     is_published: Option<bool>,
     resource_types: Vec<Uuid>,
+    user_id: Option<UserId>,
+    built_with_ai_creator: Option<bool>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
 
@@ -1353,6 +1358,7 @@ pub async fn filtered_count(
                 and ((published_at is not null) = $6 or $6 is null)
                 and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
                 and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+                and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $7) = $8 or $8 is null)
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
         )
             select count(*) as "count!" from unnest(array((select cte.array_agg[1] from cte))) with ordinality t(id
@@ -1364,6 +1370,8 @@ pub async fn filtered_count(
         &privacy_level[..],
         &resource_types[..],
         is_published,
+        user_id.map(|it| it.0),
+        built_with_ai_creator,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig_data"))
@@ -1385,6 +1393,7 @@ pub async fn filtered_count(
               and ((published_at is not null) = $6 or $6 is null)
               and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
               and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+              and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $7) = $8 or $8 is null)
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
         )
             select count(*) as "count!" from unnest(array((select cte.array_agg from cte))) with ordinality t(id
@@ -1396,6 +1405,8 @@ pub async fn filtered_count(
         &privacy_level[..],
         &resource_types[..],
         is_published,
+        user_id.map(|it| it.0),
+        built_with_ai_creator,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig"))

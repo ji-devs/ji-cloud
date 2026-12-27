@@ -817,7 +817,7 @@ export const queryFields: { readonly [K in EndpointKey]?: readonly QueryField[] 
   "image.recent.List": [["limit",null],["used_as",null]],
   "image.user.Create": [["size",null],["background",null],["name",null]],
   "image.user.List": [["kind",null],["q",null],["after",null]],
-  "jig.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["resourceTypes",null],["orderBy",null]],
+  "jig.Browse": [["isPublished",null],["authorId",null],["page",null],["draftOrLive",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["resourceTypes",null],["orderBy",null],["builtWithAiCreator",null]],
   "jig.ListLiked": [["page",null],["pageLimit",null]],
   "jig.ListPlayed": [["page",null],["pageLimit",null]],
   "jig.Search": [["q",null],["page",null],["language",null],["ageRanges",null],["affiliations",null],["resourceTypes",null],["categories",null],["isPublished",null],["authorId",null],["authorName",null],["otherKeywords",null],["translatedKeywords",null],["privacyLevel",null],["blocked",null],["pageLimit",null],["isRated",null]],

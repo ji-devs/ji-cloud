@@ -232,6 +232,7 @@ async fn browse(
         resource_types.to_owned(),
         query.order_by,
         user_id,
+        query.built_with_ai_creator,
     );
 
     let total_count_future = db::jig::filtered_count(
@@ -242,6 +243,8 @@ async fn browse(
         query.draft_or_live,
         query.is_published,
         resource_types.to_owned(),
+        user_id,
+        query.built_with_ai_creator,
     );
 
     let (mut jigs, (total_count, count)) = try_join!(browse_future, total_count_future,)?;

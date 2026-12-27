@@ -1413,6 +1413,8 @@ function assetToString(route: AssetRoute): string {
       return "/asset/edit/studio";
     case "JigGallery":
       return "/asset/edit/jig-gallery";
+    case "AiGallery":
+      return "/asset/edit/ai-gallery";
     case "PlaylistGallery":
       return "/asset/edit/playlist-gallery";
     case "ResourceGallery":
@@ -1609,6 +1611,7 @@ function readRoute(url: URL, env: RouteEnv): Route {
     return jobId.ok ? { Asset: { AiCreator: { Job: jobId.value } } } : "NotFound";
   }
   if (is("asset", "edit", "jig-gallery")) return { Asset: "JigGallery" };
+  if (is("asset", "edit", "ai-gallery")) return { Asset: "AiGallery" };
   if (is("asset", "edit", "playlist-gallery")) return { Asset: "PlaylistGallery" };
   if (is("asset", "edit", "resource-gallery")) return { Asset: "ResourceGallery" };
   if (is("asset", "edit", "course-gallery")) return { Asset: "CourseGallery" };

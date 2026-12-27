@@ -176,6 +176,7 @@ pub async fn browse_user_jigs(
         resource_types.to_owned(),
         None,
         claim_id,
+        None,
     );
 
     let total_count_future = db::jig::filtered_count(
@@ -186,6 +187,8 @@ pub async fn browse_user_jigs(
         Some(DraftOrLive::Live),
         None,
         resource_types.to_owned(),
+        claim_id,
+        None,
     );
 
     let (jigs, (total_count, count)) = try_join!(browse_future, total_count_future,)?;

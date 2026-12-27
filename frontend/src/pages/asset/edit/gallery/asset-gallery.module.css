@@ -75,6 +75,11 @@
     justify-content: space-between;
 }
 
+/* The message in place of the cards has the whole width. */
+.recentItems:has(> [data-slot="empty"]) {
+    grid-template-columns: 1fr;
+}
+
 .loadMore {
     display: grid;
     grid-template-columns: auto;
@@ -104,6 +109,12 @@
     .recentTopLine > [data-slot="filters"] {
         width: 300px;
         --background-color: #ffffff;
+    }
+
+    .recentItems > [data-slot="empty"] {
+        margin: 0;
+        text-align: center;
+        color: var(--dark-gray-6);
     }
 
     .recentItems > a[data-slot="recent-items"] {

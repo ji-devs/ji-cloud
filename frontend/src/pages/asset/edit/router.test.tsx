@@ -9,7 +9,7 @@ import { initUser, setUser } from "../../../lib/auth";
 import { goToUrl } from "../../../lib/routes";
 import { AssetEditRouter } from "./router";
 
-const page = vi.hoisted(() => ({ limits: new Array<string>(), events: new Array<string>(), target: "local", panic: "overlay" }));
+const page = vi.hoisted(() => ({ limits: new Array<string>(), events: new Array<string>(), target: "local", panic: "overlay", ai: false }));
 vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogLimit: (message: string) => page.limits.push(message) }));
 vi.mock("../../../lib/env", async (original) => {
   const env = await original<typeof import("../../../lib/env")>();
@@ -25,6 +25,10 @@ vi.mock("../../../lib/env", async (original) => {
 // The bundle's start is not run here, and no test loads the Firebase library.
 vi.mock("../../../lib/firebase-sdk", () => ({ useFirebaseScreenshots: () => undefined }));
 vi.mock("../../../lib/analytics", () => ({ event: (name: string) => page.events.push(name) }));
+vi.mock("../../../ui/ai-creator/ai-creator", async () => {
+  const { createMutable } = await import("../../../lib/mutable");
+  return { aiCreatorAvailable: () => createMutable(page.ai), openAiCreator: () => undefined };
+});
 vi.mock("../../../ui/page-header/page-header", () => ({ PageHeader: () => null }));
 vi.mock("../../../lib/metadata", () => ({ getAgeRanges: () => Promise.resolve([]), getResourceTypes: () => Promise.resolve([]) }));
 vi.mock("../../../ui/share-asset/share-asset", () => ({ ShareAsset: () => null }));
@@ -68,6 +72,7 @@ beforeEach(async () => {
   page.events.length = 0;
   page.target = "local";
   page.panic = "overlay";
+  page.ai = false;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -164,6 +169,50 @@ it("asks for the user's drafts, and pages with See more", async () => {
   expect(document.body.textContent).not.toContain("See more");
   expect(page.events).toEqual(["Asset Gallery Load"]);
 });
+
+const AI = "/asset/edit/ai-gallery";
+const named = (n: number, displayName: string): JigResponse => ({ ...jig(n), jigData: { ...fixtures.jigResponse.jigData, displayName } });
+
+it("the AI Creations are asked for from the start; See more and a search stay with them", async () => {
+  replies[BROWSE] = [browsed([jig(0)], 2), browsed([jig(1)], 2), browsed([named(2, "Noah's Ark"), named(3, "Shabbat")], 2)];
+  await open(AI);
+  const query = new URLSearchParams(sent[0]?.split("?")[1]);
+  expect(Object.fromEntries(query)).toEqual({ builtWithAiCreator: "true", authorId: "me", page: "0", draftOrLive: "draft" });
+  expect(document.body.textContent).toContain("Show AI Creations");
+  button("See more").click();
+  await settle();
+  expect(sent[1]).toContain("builtWithAiCreator=true");
+  expect(sent[1]).toContain("page=1");
+  expect(shown()).toEqual([0, 1]);
+  await search("noah");
+  expect(sent).toHaveLength(3);
+  expect(sent[2]).toContain("builtWithAiCreator=true");
+  expect(shown()).toEqual([2]);
+  expect(document.body.textContent).not.toContain("See more");
+  await search("purim");
+  expect(find("[role=status]").textContent).toBe("None of your AI Creations has a name like that.");
+});
+
+it("says so when there are no AI Creations, but not when they did not load", async () => {
+  replies[BROWSE] = [browsed([], 0)];
+  await open(AI);
+  expect(find("[role=status]").textContent).toBe("No AI Creations yet. JIGs you build with the AI Creator will show up here.");
+  dispose?.();
+  document.body.innerHTML = "";
+  replies[BROWSE] = [[500, {}]];
+  await open(AI);
+  expect(document.querySelector('[data-slot="empty"]')).toBeNull();
+});
+
+it.each([[JIGS, true, true], [JIGS, false, false], [AI, false, true], ["/asset/edit/playlist-gallery", true, false]] as const)(
+  "%s, with the AI Creator available: %s, offers the AI Creations: %s",
+  async (url, isAvailable, isOffered) => {
+    page.ai = isAvailable;
+    await open(url);
+    const options = [...document.querySelectorAll("[data-component=InputSelectOption]")].map((option) => option.textContent.trim());
+    expect(options).toEqual(["Show all", "Show published", "Show drafts", ...(isOffered ? ["Show AI Creations"] : [])]);
+  },
+);
 
 it("builds every card again when a page is added, so missing thumbnails are asked for again", async () => {
   const covered = (n: number): JigResponse => ({

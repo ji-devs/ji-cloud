@@ -233,6 +233,7 @@ export type AiCreatorRoute = "Landing" | { Job: AiCreatorJobId } | "Debug";
 export type AssetRoute =
   | "Studio"
   | "JigGallery"
+  | "AiGallery"
   | "PlaylistGallery"
   | "ResourceGallery"
   | "CourseGallery"

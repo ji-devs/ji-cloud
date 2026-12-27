@@ -21,11 +21,12 @@ import { AssetEdit } from "./edit/asset-edit";
 import { hasUnsavedBank } from "./edit/assess-review/question-bank";
 import { editedAsset } from "./edit/state";
 import { Gallery } from "./gallery/gallery";
+import type { VisibleAssets } from "./gallery/state";
 import { Studio } from "./studio/studio";
 
 interface View {
   readonly notFound?: true;
-  readonly gallery?: { readonly assetType: AssetType };
+  readonly gallery?: { readonly assetType: AssetType; readonly visibleAssets?: VisibleAssets };
   readonly studio?: true;
   readonly aiCreator?: { readonly debug: boolean };
   readonly oldBuild?: { readonly jobId: AiCreatorJobId };
@@ -39,6 +40,8 @@ function viewOf(route: Route): View {
   switch (asset) {
     case "JigGallery":
       return { gallery: { assetType: "jig" } };
+    case "AiGallery":
+      return { gallery: { assetType: "jig", visibleAssets: "AiCreations" } };
     case "ResourceGallery":
       return { gallery: { assetType: "resource" } };
     case "PlaylistGallery":
@@ -76,7 +79,7 @@ export function AssetEditRouter(): JSX.Element {
     <main>
       <Switch>
         <Match when={emitted(view)?.gallery} keyed>
-          {(gallery) => <Gallery assetType={gallery.assetType} />}
+          {(gallery) => <Gallery assetType={gallery.assetType} visibleAssets={gallery.visibleAssets} />}
         </Match>
         <Match when={emitted(view)?.studio}>
           <Studio />

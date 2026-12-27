@@ -199,6 +199,7 @@ export const queryFixtures = {
     value: {
       "authorId": "me",
       "blocked": false,
+      "builtWithAiCreator": true,
       "draftOrLive": "live",
       "isPublished": true,
       "orderBy": "publishedAt",
@@ -207,7 +208,7 @@ export const queryFixtures = {
       "privacyLevel": "public,unlisted",
       "resourceTypes": "00000000-0000-4000-8000-000000000070,00000000-0000-4000-8000-000000000071"
     } satisfies Endpoints["jig.Browse"]["req"],
-    query: "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt",
+    query: "isPublished=true&authorId=me&page=1&draftOrLive=live&privacyLevel=public%2Cunlisted&blocked=false&pageLimit=20&resourceTypes=00000000-0000-4000-8000-000000000070%2C00000000-0000-4000-8000-000000000071&orderBy=publishedAt&builtWithAiCreator=true",
     backend: "decodes",
   },
   "jig.ListLiked": {

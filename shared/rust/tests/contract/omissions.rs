@@ -410,8 +410,8 @@ fn base_pairs() -> Vec<Pair> {
         pair_reads::<shared::domain::jig::JigBrowseQuery>(
             "jig-jig-browse-query",
             json!({}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
-            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt"}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt", "builtWithAiCreator": true}),
+            json!({"isPublished": true, "authorId": "me", "page": 2, "draftOrLive": "draft", "privacyLevel": "public", "blocked": true, "pageLimit": 2, "resourceTypes": "00000000-0000-4000-8000-000000000001", "orderBy": "createdAt", "builtWithAiCreator": true}),
         ),
         pair_reads::<shared::domain::jig::JigSearchQuery>(
             "jig-jig-search-query",

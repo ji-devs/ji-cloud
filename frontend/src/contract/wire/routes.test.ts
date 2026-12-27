@@ -57,7 +57,7 @@ const VARIANTS: Record<string, [line: number, variants: string[]]> = {
   AdminUsersRoute: [322, ["Table", "User"]],
   AdminResourceCurationRoute: [328, ["Table", "Resource"]],
   AdminSchoolsRoute: [334, ["Table", "School"]],
-  AssetRoute: [340, ["Studio", "JigGallery", "PlaylistGallery", "ResourceGallery", "CourseGallery", "Edit", "Play", "AiCreator"]],
+  AssetRoute: [340, ["Studio", "JigGallery", "AiGallery", "PlaylistGallery", "ResourceGallery", "CourseGallery", "Edit", "Play", "AiCreator"]],
   AiCreatorRoute: [356, ["Landing", "Job", "Debug"]],
   AssetEditRoute: [366, ["Jig", "Resource", "Playlist", "Course"]],
   JigEditRoute: [374, ["Landing", "Module", "Publish", "AiCreator", "QuestionBank", "AssessReview"]],
@@ -73,7 +73,7 @@ const VARIANTS: Record<string, [line: number, variants: string[]]> = {
 // Variants added to routes.rs after the golden was captured, so it has no row for them. routes.json is only written
 // by a capture from the old build; lib/routes.test.ts checks these against the source until then. The test below
 // wants exactly this list to be missing: a capture that adds the rows fails it until the entries are removed here.
-const NOT_YET_CAPTURED = ["KidsRoute::Family", "ClassroomRoute::Home", "ClassroomRoute::Classes", "ClassroomRoute::Class", "AdminRoute::CustomActivities", "JigEditRoute::AiCreator"];
+const NOT_YET_CAPTURED = ["KidsRoute::Family", "ClassroomRoute::Home", "ClassroomRoute::Classes", "ClassroomRoute::Class", "AdminRoute::CustomActivities", "AssetRoute::AiGallery", "JigEditRoute::AiCreator"];
 
 function collect(enumName: string, value: unknown, seen: Set<string>): void {
   const [name, inner] = typeof value === "string" ? [value, undefined] : (Object.entries(value as object)[0] as [string, unknown]);

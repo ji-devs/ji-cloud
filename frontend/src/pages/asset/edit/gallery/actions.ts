@@ -11,7 +11,7 @@ import { canCreateJig, canCreatePlaylist, canCreateResource } from "../../../../
 import { assetId } from "../../../../ui/asset-card/asset-fields";
 import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
 import { error } from "../../../../ui/toasts/toasts";
-import { browse, copy, remove, search, type AssetPage } from "./requests";
+import { browse, browseAiCreations, copy, remove, search, searchAiCreations, type AssetPage } from "./requests";
 import type { GalleryState } from "./state";
 
 const STR_LOAD_FAILED = "We couldn’t load your content. Please check your connection and try again.";
@@ -31,8 +31,15 @@ const STR_PLAYLIST_LIMIT = `
                     `;
 
 function isPublishedFilter(state: GalleryState): boolean | undefined {
-  const visible = state.visibleAssets.get();
-  return visible === "All" ? undefined : visible === "Published";
+  switch (state.visibleAssets.get()) {
+    case "Published":
+      return true;
+    case "Draft":
+      return false;
+    case "All":
+    case "AiCreations":
+      return undefined;
+  }
 }
 
 /** A page of the search, or without words of all assets. The first page takes the place of what is shown. */
@@ -41,6 +48,7 @@ function loadPage(state: GalleryState, page: number): void {
     const query = state.query.get();
     const isPublished = isPublishedFilter(state);
     const find = (): Promise<AssetPage | undefined> => {
+      if (state.visibleAssets.get() === "AiCreations") return query === "" ? browseAiCreations(step, client, page) : searchAiCreations(step, client, query);
       if (query === "") return browse(step, client, state.assetType, page, isPublished);
       // The search knows only what is published.
       if (isPublished === false) return Promise.resolve({ assets: [], total: 0 });
