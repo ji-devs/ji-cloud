@@ -183,6 +183,8 @@ tasks:
 
   # The same Vite build as frontend:bundles (vite.config.ts with JI_BUNDLE),
   # kept running by Vite's watcher. It rebuilds into {bundle}/js only.
+  # --bypass-lock: Vite allows one build per project at a time, but each app here
+  # has an output directory of its own, so several watchers can run side by side.
   watch-one:
     internal: true
     dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
@@ -191,7 +193,7 @@ tasks:
       JI_TARGET: local
       JI_BUNDLE: '{{.APP}}'
     cmds:
-      - npx vite build --watch --mode production --logLevel warn
+      - npx vite build --watch --mode production --logLevel warn --bypass-lock
 
   serve-media:
     internal: true
