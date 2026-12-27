@@ -1,6 +1,6 @@
 // Word Puzzles' body: its modes and steps, limits, play settings, when its words and grids are complete, and its BodyExt.
 //
-// Copies shared/rust/src/domain/module/body/word_puzzles.rs. What only the kind calls (default_instructions, AgeBand's
+// Copies shared/rust/src/domain/module/body/word_puzzles.rs. What only the kind calls (AgeBand's
 // and Direction's functions, Directions::allowed, WordItem::new, the topic, clue and countdown limits) comes with it.
 // choose_mode_fallback_element is a component of the kind's strategy object (../body.ts).
 // Used by: ../index.ts, lib/assess-review.ts and module/kinds/word-puzzles.
@@ -173,7 +173,7 @@ export const wordPuzzlesBodyExt: BodyExt<WordPuzzlesModuleData, WordPuzzlesMode,
   modes: WORD_PUZZLES_MODES,
   steps: WORD_PUZZLES_STEPS,
   chooseModeHeader: "Which word game do you want to make?",
-  chooseModeSubtitle: "Both use the same word list. You can switch later.",
+  chooseModeSubtitle: "Both use a word list. After the preview, you can use your words in the other game too.",
   asBody: wordPuzzlesBody,
   tryFromBody: (body) => {
     const value = bodyToBodyByKind(body);

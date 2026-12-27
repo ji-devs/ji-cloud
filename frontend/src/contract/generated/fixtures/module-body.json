@@ -20480,7 +20480,7 @@
           "WordSearch",
           "Crossword"
         ],
-        "chooseModeSubtitle": "Both use the same word list. You can switch later.",
+        "chooseModeSubtitle": "Both use a word list. After the preview, you can use your words in the other game too.",
         "convertableList": [],
         "hasPreload": false,
         "isLegacy": false,

@@ -1,12 +1,15 @@
-// The clue panel of a crossword: the current clue, the Across and Down lists, and the keyboard or the letter tiles.
+// The clue panel of a crossword: the current clue, and the Across and Down lists.
 //
 // Owns: wp-clue-panel in elements/src/module/word-puzzles/play/clue-panel.ts. Consumers: ./game.tsx.
 // Cases: ../base.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import { routedEffect } from "../../../../../../lib/routed";
 import { DIR_AUTO } from "../../../../../../ui/direction";
 import { hostAttrs, type HostProps } from "../../../../../../ui/host";
+import { scrollInList } from "../../../common/scroll";
 import { Icon } from "../../../components/icon";
+import { WpScroller } from "./wp-scroller";
 import styles from "./wp-clue-panel.module.css";
 
 export interface ClueListItem {
@@ -30,8 +33,8 @@ export interface WpCluePanelProps {
   readonly downLabel: string;
   readonly across: readonly ClueListItem[];
   readonly down: readonly ClueListItem[];
-  /** The keyboard or the letter tiles. */
-  readonly input: JSX.Element;
+  readonly scrollUpLabel: string;
+  readonly scrollDownLabel: string;
   readonly onClue: (index: number) => void;
   readonly onPlayClue: () => void;
   readonly host?: HostProps;
@@ -39,6 +42,17 @@ export interface WpCluePanelProps {
 
 export function WpCluePanel(props: WpCluePanelProps): JSX.Element {
   const root = hostAttrs("WpCluePanel", styles["host"], () => props.host);
+
+  let lists: HTMLElement | undefined;
+  // A word that is selected in the grid has its clue in sight.
+  routedEffect(
+    () => [...props.across, ...props.down].find(({ current }) => current)?.index,
+    () => {
+      const current = lists?.querySelector('[aria-current="true"]') ?? undefined;
+      if (current !== undefined) scrollInList(current, "nearest");
+    },
+    { defer: true },
+  );
 
   const list = (label: () => string, items: () => readonly ClueListItem[]): JSX.Element => (
     <div>
@@ -82,11 +96,12 @@ export function WpCluePanel(props: WpCluePanelProps): JSX.Element {
           </button>
         </Show>
       </div>
-      <div class={styles["lists"]}>
-        {list(() => props.acrossLabel, () => props.across)}
-        {list(() => props.downLabel, () => props.down)}
-      </div>
-      <div class={styles["input"]}>{props.input}</div>
+      <WpScroller upLabel={props.scrollUpLabel} downLabel={props.scrollDownLabel}>
+        <div ref={(element) => { lists = element; }} class={styles["lists"]}>
+          {list(() => props.acrossLabel, () => props.across)}
+          {list(() => props.downLabel, () => props.down)}
+        </div>
+      </WpScroller>
     </span>
   );
 }

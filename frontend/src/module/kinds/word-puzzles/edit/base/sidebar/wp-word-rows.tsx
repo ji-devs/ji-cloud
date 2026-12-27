@@ -1,4 +1,4 @@
-// "Your words (N)": the words in rows to edit, each with its picture, its sound and a remove button.
+// "Your words (N)": the words in rows to edit, each with its sound, its picture where the word list shows them, and a remove button.
 //
 // Owns: wp-word-rows in elements/src/module/word-puzzles/edit/sidebar.ts. Consumers: ./content.tsx.
 // Cases: ./sidebar.test.tsx.
@@ -29,10 +29,15 @@ export interface WordRow {
 export interface WpWordRowsProps {
   readonly rows: readonly WordRow[];
   readonly loading: boolean;
+  /** Whether a word has a button for its picture. */
+  readonly hasPictures: boolean;
   /** Shown while "Suggest more words" is not. */
   readonly hint: string;
   readonly suggestMore: boolean;
   readonly suggestMoreDisabled: boolean;
+  /** The panel that is open in the selected row. */
+  readonly openPanel: "picture" | "sound" | undefined;
+  readonly panel: JSX.Element;
   readonly onSuggestMore: () => void;
   readonly onSelect: (index: number) => void;
   readonly onInput: (index: number, text: string) => void;
@@ -92,20 +97,24 @@ export function WpWordRows(props: WpWordRowsProps): JSX.Element {
               if (event.key === "Enter") event.currentTarget.blur();
             }}
           />
-          <button
-            type="button"
-            form=""
-            class={[styles["iconButton"], { [styles["on"] ?? ""]: word().hasImage }]}
-            aria-label={label("Picture", word().hasImage)}
-            onClick={press(() => props.onPicture(index()))}
-          >
-            <Icon name="picture" size={16} />
-          </button>
+          <Show when={props.hasPictures}>
+            <button
+              type="button"
+              form=""
+              class={[styles["iconButton"], { [styles["on"] ?? ""]: word().hasImage }]}
+              aria-label={label("Picture", word().hasImage)}
+              aria-expanded={word().selected && props.openPanel === "picture" ? "true" : "false"}
+              onClick={press(() => props.onPicture(index()))}
+            >
+              <Icon name="picture" size={16} />
+            </button>
+          </Show>
           <button
             type="button"
             form=""
             class={[styles["iconButton"], { [styles["on"] ?? ""]: word().hasAudio }]}
             aria-label={label("Sound", word().hasAudio)}
+            aria-expanded={word().selected && props.openPanel === "sound" ? "true" : "false"}
             onClick={press(() => props.onSound(index()))}
           >
             <Icon name="mic" size={16} />
@@ -123,6 +132,7 @@ export function WpWordRows(props: WpWordRowsProps): JSX.Element {
         <Show when={hasError()}>
           <span class={styles["reason"]}>{word().error}</span>
         </Show>
+        <Show when={word().selected && props.openPanel !== undefined}>{props.panel}</Show>
       </li>
     );
   };

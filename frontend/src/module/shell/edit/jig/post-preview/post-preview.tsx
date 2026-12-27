@@ -15,7 +15,7 @@ import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../../../ui/modul
 import { dialogLimit } from "../../../../../ui/paywall-dialog/paywall-dialog";
 import { WindowLoaderBlock } from "../../../../../ui/window-loader-block/window-loader-block";
 import type { ModuleEditStrategy } from "../../entry/strategy";
-import { duplicateModule, next, printCards, printDesign, publish } from "./actions";
+import { createActivity, duplicateModule, next, printCards, printDesign, publish } from "./actions";
 import { PostPreviewAction } from "./post-preview-action";
 import styles from "./post-preview.module.css";
 import type { PostPreviewState } from "./state";
@@ -35,6 +35,9 @@ export interface PostPreviewProps<RawData, Mode, Step> {
   readonly body: BodyExt<RawData, Mode, Step>;
   /** ModuleEditStrategy.prints. */
   readonly prints: ModuleEditStrategy<RawData, Mode, Step, never>["prints"];
+  readonly otherModes?: ModuleEditStrategy<RawData, Mode, Step, never>["otherModes"] | undefined;
+  /** Draws a mode: the ChooseModeFallback of the strategy. */
+  readonly ModePicture?: ModuleEditStrategy<RawData, Mode, Step, never>["ChooseModeFallback"] | undefined;
   /** The content when the page opened. */
   readonly rawData: RawData;
 }
@@ -48,6 +51,7 @@ function checkPrint(): boolean {
 
 export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData, Mode, Step>): JSX.Element {
   const { state, body, prints, rawData } = untrack(() => ({ state: props.state, body: props.body, prints: props.prints, rawData: props.rawData }));
+  const { otherModes, ModePicture } = untrack(() => ({ otherModes: props.otherModes?.(rawData) ?? [], ModePicture: props.ModePicture }));
   const cards = typeof prints === "object" ? prints : undefined;
   const convertable = body.convertableList;
 
@@ -96,7 +100,7 @@ export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData
     <span class={styles["container"]} data-component="PostPreviewContainer">
       <span {...root}>
         <Show
-          when={convertable.length > 0}
+          when={convertable.length > 0 || otherModes.length > 0}
           fallback={
             <div class={styles["bottomSectionCentered"]}>
               {heading()}
@@ -115,6 +119,22 @@ export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData
                     <PostPreviewAction
                       kind={MODULE_KIND_STR[kind]}
                       host={{ "data-slot": `module-${at() + 1}`, ref: onCapture("click", () => duplicateModule(state, body, kind, rawData)) }}
+                    />
+                  )}
+                </For>
+                <For each={otherModes}>
+                  {({ mode, make }) => (
+                    <PostPreviewAction
+                      kind={MODULE_KIND_STR[body.kind]}
+                      mode={{
+                        label: body.modes.label(mode),
+                        picture: (
+                          <Show when={ModePicture} keyed>
+                            {(Picture) => <Picture mode={body.modes.asStrId(mode)} />}
+                          </Show>
+                        ),
+                      }}
+                      host={{ "data-slot": "other-mode", ref: onCapture("click", () => createActivity(state, body.asBody(make()))) }}
                     />
                   )}
                 </For>

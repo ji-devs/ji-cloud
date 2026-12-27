@@ -103,6 +103,9 @@
 }
 
 @layer slotted {
+  .bottomSection .actions .middlePlane > [data-slot="other-mode"] {
+    grid-column: 2;
+  }
   .actions [data-slot="action-continue"] {
     order: 1;
   }

@@ -4,6 +4,7 @@
   .host {
     font-family: var(--wp-font, Poppins, sans-serif);
     display: inline-block;
+    position: relative;
     background: white;
     border-radius: 20rem;
     padding: 20rem;
@@ -25,7 +26,18 @@
   border-radius: 6px;
 }
 
-.grid:focus-visible {
+.field {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  /* Smaller, and an iPhone zooms in on it. */
+  font-size: 16px;
+}
+
+.field:focus ~ .grid {
   box-shadow: 0 0 0 3px #2565d5;
 }
 
@@ -51,7 +63,9 @@
   font-size: calc(var(--cell) * 0.5);
   font-weight: 700;
   color: #192150;
-  padding: 0;
+  line-height: 1;
+  /* The letter stands under the number. */
+  padding: calc(var(--cell) * 0.2) 0 0;
   font-family: inherit;
 }
 
@@ -81,9 +95,9 @@
 
 .num {
   position: absolute;
-  left: 4px;
-  top: 2px;
-  font-size: max(11px, calc(var(--cell) * 0.22));
+  left: calc(var(--cell) * 0.07);
+  top: calc(var(--cell) * 0.05);
+  font-size: max(8px, calc(var(--cell) * 0.26));
   font-weight: 600;
   color: #5662a3;
   line-height: 1;
@@ -91,5 +105,5 @@
 
 .host[data-rtl] .num {
   left: auto;
-  right: 4px;
+  right: calc(var(--cell) * 0.07);
 }

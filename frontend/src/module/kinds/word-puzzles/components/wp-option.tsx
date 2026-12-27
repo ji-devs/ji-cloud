@@ -1,7 +1,7 @@
 // One option of a select that follows its value.
 //
 // Owns: the `<option ?selected=...>` of elements/src/module/word-puzzles/edit/{canvas,settings,sidebar}.ts.
-// Consumers: edit/base/main/wp-grid-size.tsx, edit/base/sidebar/wp-topic-box.tsx, edit/base/sidebar/wp-settings.tsx.
+// Consumers: edit/base/main/wp-grid-size.tsx, edit/base/sidebar/wp-topic-box.tsx.
 // Cases: wp-option.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { routedEffect } from "../../../../lib/routed";

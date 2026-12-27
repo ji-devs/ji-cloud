@@ -6,11 +6,36 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    margin-top: 6px;
+    padding: 8px 10px 10px;
+    border-radius: 8px;
+    background: white;
+    cursor: auto;
   }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .heading {
   font-size: 13px;
   font-weight: 600;
   color: #5662a3;
+}
+
+.close {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 0;
+  background: none;
+  color: #606060;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  padding: 0;
 }

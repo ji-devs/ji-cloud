@@ -1,4 +1,5 @@
-// The words to find: rows with a tick and a speaker, or tiles with pictures or speakers.
+// The words to find: rows with a tick and a speaker, or tiles with pictures or speakers. A list that is higher than its place
+// scrolls.
 //
 // Owns: elements/src/module/word-puzzles/play/word-list.ts. Consumers: ./game.tsx.
 // Cases: ../base.test.tsx.
@@ -7,6 +8,7 @@ import { For, Show } from "solid-js";
 import { DIR_AUTO } from "../../../../../../ui/direction";
 import { hostAttrs, type HostProps } from "../../../../../../ui/host";
 import { Icon } from "../../../components/icon";
+import { WpScroller } from "./wp-scroller";
 import styles from "./wp-word-list.module.css";
 
 export interface WordListItem {
@@ -29,6 +31,8 @@ export interface WpWordListProps {
   readonly items: readonly WordListItem[];
   readonly hearLabel: string;
   readonly foundLabel: string;
+  readonly scrollUpLabel: string;
+  readonly scrollDownLabel: string;
   readonly onPlay: (index: number) => void;
   readonly host?: HostProps;
 }
@@ -111,15 +115,17 @@ export function WpWordList(props: WpWordListProps): JSX.Element {
           {props.count}
         </span>
       </header>
-      <ul class={[styles["list"], { [styles["tiles"] ?? ""]: isTiles() }]} aria-label={props.heading}>
-        <For each={props.items} keyed={false}>
-          {(item, index) => (
-            <Show when={isTiles()} fallback={row(item, index)}>
-              {tile(item, index)}
-            </Show>
-          )}
-        </For>
-      </ul>
+      <WpScroller upLabel={props.scrollUpLabel} downLabel={props.scrollDownLabel}>
+        <ul class={[styles["list"], { [styles["tiles"] ?? ""]: isTiles() }]} aria-label={props.heading}>
+          <For each={props.items} keyed={false}>
+            {(item, index) => (
+              <Show when={isTiles()} fallback={row(item, index)}>
+                {tile(item, index)}
+              </Show>
+            )}
+          </For>
+        </ul>
+      </WpScroller>
     </span>
   );
 }

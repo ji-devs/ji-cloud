@@ -139,11 +139,15 @@ export const decodeRaw: ReturnType<typeof rawDecoder<WordPuzzlesContent>> = rawD
     base: readField(value, "base", readDesignBaseContent),
     editor_state: readField(value, "editor_state", readEditorState(WORD_PUZZLES_STEPS.list)),
     mode: readField(value, "mode", readMode),
-    topic: readField(value, "topic", (topic) => ({
-      text: readField(topic, "text", readString),
-      age: readField(topic, "age", readOneOf(AGE_BANDS)),
-      language: readField(topic, "language", readOneOf(LANGUAGES)),
-    })),
+    topic: readField(value, "topic", (topic) => {
+      const clueLanguage = readField(topic, "clue_language", readOption(readOneOf(LANGUAGES)));
+      return {
+        text: readField(topic, "text", readString),
+        age: readField(topic, "age", readOneOf(AGE_BANDS)),
+        language: readField(topic, "language", readOneOf(LANGUAGES)),
+        ...(clueLanguage === null ? {} : { clue_language: clueLanguage }),
+      };
+    }),
     words: readField(value, "words", readList(readWord)),
     word_search: readField(value, "word_search", readOption(readWordSearch)),
     crossword: readField(value, "crossword", readOption(readCrossword)),

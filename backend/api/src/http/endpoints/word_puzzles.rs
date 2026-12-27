@@ -141,11 +141,27 @@ fn words_prompt(topic: &str, count: usize, avoid: &[String]) -> String {
     )
 }
 
-fn clues_prompt(topic: &str, words: &[String]) -> String {
+fn clues_prompt(
+    topic: &str,
+    words: &[String],
+    language: WordLanguage,
+    clue_language: WordLanguage,
+) -> String {
+    // The system prompt names the language of the clues only
+    let other_language = if language == clue_language {
+        String::new()
+    } else {
+        format!(
+            "The words are in {} and the clues in {}: do not spell a word out in the letters of \
+             the other language. ",
+            language_name(language),
+            language_name(clue_language),
+        )
+    };
     format!(
         "Write one crossword clue for each of these words about the topic {topic}: {words}. \
          Each clue is one short sentence of at most {CLUE_PROMPT_CHARS} characters \
-         that does not contain the word or its root. \
+         that does not contain the word or its root. {other_language}\
          Reply as {{\"clues\": [{{\"word\": \"...\", \"clue\": \"...\"}}]}}, \
          with each word exactly as given.",
         topic = serde_json::to_string(topic).unwrap_or_default(),
@@ -263,9 +279,17 @@ pub async fn suggest_words<M: SuggestionModel>(
     Ok(words)
 }
 
-/// A usable clue: not empty, not too long, and not giving the word away.
-fn clean_clue(word: &str, clue: &str, language: WordLanguage) -> Option<String> {
-    let clue = clean_word(clue, language);
+/// A usable clue: not empty, not too long, in its language, and not giving the word away.
+fn clean_clue(
+    word: &str,
+    clue: &str,
+    language: WordLanguage,
+    clue_language: WordLanguage,
+) -> Option<String> {
+    let clue = clean_word(clue, clue_language);
+    if language != clue_language && !is_written_in(&clue, clue_language) {
+        return None;
+    }
     let form = grid_form(word, language).to_uppercase();
     // per word of the clue, so "No ill will" doesn't count as containing OIL, while Hebrew
     // prefixed forms (בנר for נר) still do
@@ -274,6 +298,16 @@ fn clean_clue(word: &str, clue: &str, language: WordLanguage) -> Option<String> 
             .split_whitespace()
             .any(|token| grid_form(token, language).to_uppercase().contains(&form));
     (!clue.is_empty() && clue.chars().count() <= MAX_CLUE_CHARS && !gives_away).then_some(clue)
+}
+
+/// Whether every letter is of the language's alphabet; English words may have accents.
+fn is_written_in(text: &str, language: WordLanguage) -> bool {
+    let is_hebrew = |c: char| ('\u{05d0}'..='\u{05ea}').contains(&c);
+    let mut letters = text.chars().filter(|c| c.is_alphabetic());
+    match language {
+        WordLanguage::Hebrew => letters.all(is_hebrew),
+        WordLanguage::English => !letters.any(is_hebrew),
+    }
 }
 
 /// The request checks for suggest-clues; on success, the trimmed topic.
@@ -301,7 +335,8 @@ pub async fn suggest_clues<M: SuggestionModel>(
 ) -> Result<Vec<SuggestedClue>, Error> {
     let topic = validate_clues_request(req)?;
     let language = req.language;
-    let system = system_prompt(req.age, language);
+    let clue_language = req.clue_language.unwrap_or(language);
+    let system = system_prompt(req.age, clue_language);
     let mut clues: HashMap<String, String> = HashMap::new();
 
     for attempt in 0..2 {
@@ -315,7 +350,10 @@ pub async fn suggest_clues<M: SuggestionModel>(
             break;
         }
         let answer = match model
-            .complete(&system, &clues_prompt(&topic, &missing))
+            .complete(
+                &system,
+                &clues_prompt(&topic, &missing, language, clue_language),
+            )
             .await
         {
             Ok(answer) => answer,
@@ -333,7 +371,7 @@ pub async fn suggest_clues<M: SuggestionModel>(
             let Some(word) = missing.iter().find(|w| grid_form(w, language) == form) else {
                 continue;
             };
-            if let Some(text) = clean_clue(word, &clue.clue, language) {
+            if let Some(text) = clean_clue(word, &clue.clue, language, clue_language) {
                 clues.entry(form).or_insert(text);
             }
         }
@@ -574,6 +612,7 @@ mod tests {
                 topic: "Hanukkah".into(),
                 age: AgeBand::Ages7To9,
                 language: WordLanguage::English,
+                clue_language: None,
                 words: vec!["Candle".into()],
             },
         )
@@ -610,6 +649,7 @@ mod tests {
                 topic: "Hanukkah".into(),
                 age: AgeBand::Ages7To9,
                 language: WordLanguage::English,
+                clue_language: None,
                 words: vec!["Candle".into()],
             },
         )
@@ -620,9 +660,27 @@ mod tests {
 
     #[test]
     fn give_away_is_per_word() {
-        assert!(clean_clue("Oil", "No ill will at all", WordLanguage::English).is_some());
-        assert!(clean_clue("Oil", "Olive oil burns", WordLanguage::English).is_none());
-        assert!(clean_clue("נר", "מדליקים בנר", WordLanguage::Hebrew).is_none());
+        assert!(clean_clue(
+            "Oil",
+            "No ill will at all",
+            WordLanguage::English,
+            WordLanguage::English
+        )
+        .is_some());
+        assert!(clean_clue(
+            "Oil",
+            "Olive oil burns",
+            WordLanguage::English,
+            WordLanguage::English
+        )
+        .is_none());
+        assert!(clean_clue(
+            "נר",
+            "מדליקים בנר",
+            WordLanguage::Hebrew,
+            WordLanguage::Hebrew
+        )
+        .is_none());
     }
 
     #[actix_rt::test]
@@ -662,6 +720,7 @@ mod tests {
                 topic: "Hanukkah".into(),
                 age: AgeBand::Ages7To9,
                 language: WordLanguage::English,
+                clue_language: None,
                 words,
             };
             assert_eq!(
@@ -690,6 +749,7 @@ mod tests {
                 topic: "Hanukkah".into(),
                 age: AgeBand::Ages7To9,
                 language: WordLanguage::English,
+                clue_language: None,
                 words: vec!["Candle".into(), "Gelt".into()],
             },
         )
@@ -709,6 +769,36 @@ mod tests {
             ]
         );
         assert_eq!(model.calls(), 2);
+    }
+
+    #[actix_rt::test]
+    async fn english_clues_for_hebrew_words() {
+        let model = FakeModel::new(vec![
+            Ok(r#"{"clues": [
+  {"word": "נֵר", "clue": "We light one more each night"},
+  {"word": "סביבון", "clue": "מסתובב בחנוכה"},
+  {"word": "שמן", "clue": "It burned for eight days: שמן"}
+]}"#),
+            Ok(r#"{"clues": [{"word": "סביבון", "clue": "A spinning top"}]}"#),
+        ]);
+        let clues = suggest_clues(
+            &model,
+            &SuggestCluesRequest {
+                topic: "Hanukkah".into(),
+                age: AgeBand::Ages7To9,
+                language: WordLanguage::Hebrew,
+                clue_language: Some(WordLanguage::English),
+                words: vec!["נר".into(), "סביבון".into(), "שמן".into()],
+            },
+        )
+        .await
+        .unwrap();
+        // a clue in the wrong language is asked for again
+        assert_eq!(
+            clues.iter().map(|c| c.clue.as_str()).collect::<Vec<_>>(),
+            vec!["We light one more each night", "A spinning top"]
+        );
+        assert!(model.prompts.borrow()[0].contains("words are in Hebrew and the clues in English"));
     }
 
     #[test]
@@ -758,6 +848,12 @@ mod tests {
         assert!(system.contains("only a JSON object"));
         let words = words_prompt("Hanukkah", 8, &[]);
         assert!(words.contains("common noun"));
-        assert!(clues_prompt("Hanukkah", &["Candle".into()]).contains("does not contain the word"));
+        assert!(clues_prompt(
+            "Hanukkah",
+            &["Candle".into()],
+            WordLanguage::English,
+            WordLanguage::English
+        )
+        .contains("does not contain the word"));
     }
 }

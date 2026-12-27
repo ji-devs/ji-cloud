@@ -186,9 +186,9 @@ ${TRACING_SETS.map((set) => `  - ${set}: ${labelsOf(set).join(" ")}`).join("\n")
   "word-puzzle": () => `A word search or a crossword. You give the words, and the grid is made from them. Fields: those of get_guide("design") (leave \`elements\` out: the puzzle fills the stage), and:
 - \`puzzle\`: "word-search" or "crossword".
 - \`words\`: 4 to 15 of { "word": "ark", "clue": "Noah built it", "image": "Global/….png" }. A word search takes words of 3 to 10 letters, and needs no clues. A crossword takes 2 to 12 letters, and a clue for each. One word each, all in one language, letters only.
-- \`language\`: "en" or "he", the language of the words. No others. \`topic\`: such as "Noah's Ark". \`ages\`: "4-6", "7-9" or "10-13".
+- \`language\`: "en" or "he", the language of the words. No others. For a crossword of Hebrew words, \`clueLanguage\`: "he" (the default) or "en", the language you write its clues in. \`topic\`: such as "Noah's Ark". \`ages\`: "4-6", "7-9" or "10-13".
 - \`directions\`: { "across": true, "down": true, "diagonal": false, "backwards": false }. For young children, only across and down.
-- \`wordListShows\`: "words", "pictures", "sounds" or "clues". \`timer\`: "off", "count-up", or 60 to 600 seconds. \`hints\`, \`showScore\`. For a crossword, \`crosswordInput\`: "keyboard" or "letter-tiles", and \`checkAnswers\`: "at-the-end" or "as-they-type".`,
+- \`wordListShows\`: "words", "pictures", "sounds" or "clues". \`timer\`: "off", "count-up", or 60 to 600 seconds. \`hints\`, \`showScore\`. For a crossword, \`checkAnswers\`: "at-the-end" or "as-they-type".`,
   memory: () => `${STR_CARDS(cardModes(true))}
 
 Settings: \`pairsToShow\` (how many of the pairs are dealt, or null for all) and \`timeLimit\` (seconds, or null).`,

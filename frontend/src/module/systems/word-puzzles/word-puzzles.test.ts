@@ -4,7 +4,7 @@ import type { CrosswordLayout, Directions, WordItem, WordLanguage, WordSearchLay
 import { crosswordMatches, crosswordPath, crosswordSolution, wordSearchMatches } from "../../../lib/module-body/word-puzzles";
 import { allowedDirections, newWordItem, sameLetter } from "../../../lib/module-body/word-puzzles/domain";
 import { gridLetters } from "../../../lib/module-body/word-puzzles/validation";
-import { fillerLetters, keyboardRows, letterTiles, normalizeKey } from "./alphabet";
+import { fillerLetters, normalizeKey } from "./alphabet";
 import { createBoard, entriesAt, entryAt, firstOpenCell, generateCrossword, isBoardFull, isEntryRight, isRight, wrongCells } from "./crossword";
 import { GOLDEN, goldenWords } from "./golden";
 import { autoSize, generateWordSearch, gridWords, wasEnlarged } from "./word-search";
@@ -166,17 +166,8 @@ describe("Hebrew", () => {
   });
 });
 
-it("keyboards, keys and tiles", () => {
-  expect(keyboardRows("Hebrew")[0]).toEqual(["ק", "ר", "א", "ט", "ו", "ן", "ם", "פ"]);
-  expect(keyboardRows("Hebrew").flat()).toHaveLength(27);
-  expect(new Set(keyboardRows("English").flat()).size).toBe(26);
+it("keys", () => {
   expect(normalizeKey("a", "English")).toBe("A");
   expect(normalizeKey("ש", "Hebrew")).toBe("ש");
   expect([normalizeKey("ש", "English"), normalizeKey("Shift", "English"), normalizeKey("é", "English"), normalizeKey("a", "Hebrew")]).toEqual([undefined, undefined, undefined, undefined]);
-  const letters = gridLetters("Candle", "English");
-  const tiles = letterTiles(letters, "English", 4);
-  const decoys = [...tiles];
-  for (const letter of letters) decoys.splice(decoys.indexOf(letter), 1);
-  expect([tiles.length, decoys.length, decoys.some((letter) => letters.includes(letter))]).toEqual([8, 2, false]);
-  expect(letterTiles(letters, "English", 4)).toEqual(tiles);
 });

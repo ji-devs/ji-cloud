@@ -5,7 +5,7 @@
 // Consumers: settings.tsx, and the groups and kinds that place a button themselves.
 // The text field commits when it leaves the page; a select commits on change.
 // Cases: button.test.tsx.
-import type { JSX } from "@solidjs/web";
+import { Dynamic, type JSX } from "@solidjs/web";
 import { For, Match, Show, Switch, untrack } from "solid-js";
 import { onCapture, onWindow } from "../../../../../lib/listen";
 import { routedOnCleanup, routedOnSettled } from "../../../../../lib/routed";
@@ -62,6 +62,7 @@ export function Button(props: ButtonProps): JSX.Element {
   const state = untrack(() => props.state);
   const id = settingsButtonId(state.kind);
   const label = typeof state.kind === "string" ? STR_LABEL[state.kind] : state.kind.label;
+  const Icon = typeof state.kind === "string" ? undefined : state.kind.Icon;
   const isOneImage = ONE_IMAGE.has(id);
   let root!: HTMLSpanElement;
 
@@ -94,10 +95,12 @@ export function Button(props: ButtonProps): JSX.Element {
     >
       <div class={styles["iconAndLabel"]}>
         <div class={styles["icon"]}>
-          <ImgUi path={`${ICONS}/${id}.svg`} host={{ class: [styles["image"], isOneImage ? undefined : state.active() ? styles["hidden"] : styles["offHover"]] }} />
-          <Show when={!isOneImage}>
-            <ImgUi path={`${ICONS}/${id}-hover.svg`} host={{ class: [styles["image"], state.active() ? styles["hidden"] : styles["onHover"]] }} />
-            <ImgUi path={`${ICONS}/${id}-active.svg`} host={{ class: [styles["image"], state.active() ? undefined : styles["hidden"]] }} />
+          <Show when={Icon === undefined} fallback={<svg class={styles["drawn"]} viewBox="0 0 64 64" aria-hidden="true"><Dynamic component={Icon} /></svg>}>
+            <ImgUi path={`${ICONS}/${id}.svg`} host={{ class: [styles["image"], isOneImage ? undefined : state.active() ? styles["hidden"] : styles["offHover"]] }} />
+            <Show when={!isOneImage}>
+              <ImgUi path={`${ICONS}/${id}-hover.svg`} host={{ class: [styles["image"], state.active() ? styles["hidden"] : styles["onHover"]] }} />
+              <ImgUi path={`${ICONS}/${id}-active.svg`} host={{ class: [styles["image"], state.active() ? undefined : styles["hidden"]] }} />
+            </Show>
           </Show>
           <Show when={state.value}>
             {(value) => <span class={[styles["circle"], state.active() ? styles["active"] : undefined]}>{Number(value().text())}</span>}

@@ -32,7 +32,7 @@ import { setPlayPhase, type InitFromRawArgs, type InitSource, type ModulePlayPha
 import type { RawData } from "../../body";
 import { bankPlayForContent } from "../../common/bank-play";
 import { createBoard, type Board } from "../../../../systems/word-puzzles/crossword";
-import { defaultInstructions, MAX_COUNTDOWN_SECONDS, MIN_COUNTDOWN_SECONDS } from "../../../../../lib/module-body/word-puzzles/domain";
+import { clueLanguage, MAX_COUNTDOWN_SECONDS, MIN_COUNTDOWN_SECONDS, ownInstructions, puzzleHeading } from "../../../../../lib/module-body/word-puzzles/domain";
 import { isBetter, points } from "../../common/scoring";
 import { playerStrings, type PlayerStrings } from "../../common/strings";
 import { createGame, type Game } from "./game/state";
@@ -71,8 +71,7 @@ export interface Base extends PlayBase {
   readonly stableModuleId: StableModuleId;
   readonly themeId: ThemeId;
   readonly backgrounds: Backgrounds;
-  readonly instructions: ModuleAssist;
-  /** The text of the instructions, or the default for the topic. */
+  /** The heading at the top of the stage: the game and the topic. */
   readonly banner: string;
   /** Shown after Done, before the player moves on. */
   readonly endFeedback: ModuleAssist;
@@ -81,6 +80,8 @@ export interface Base extends PlayBase {
   readonly source: InitSource;
   readonly language: WordLanguage;
   readonly strings: PlayerStrings;
+  /** Of a crossword's clues, and of what the clue panel says. */
+  readonly clueLanguage: WordLanguage;
   readonly settings: WordPuzzlesPlaySettings;
   readonly words: readonly WordItem[];
   readonly puzzle: Puzzle | undefined;
@@ -146,24 +147,21 @@ export function createBase(args: InitFromRawArgs<RawData>, random: Random = page
   const { language, text: topic } = content.topic;
   const played = content.assess_review === undefined ? savedPlay(content) : dealtPlay(content, assessReviewDealFromUrl());
   const { instructions, feedback, backgrounds } = content.base;
-  // A crossword that is played as a word search gets the line of a word search.
-  // An empty text was deleted by the teacher; one that was never written (null) gets the default.
-  const isOwnText = instructions.text !== null && played.mode === content.mode;
-  const shownInstructions = instructions.text === "" ? { ...instructions, text: null } : instructions;
+  const shownInstructions = ownInstructions(instructions, content.mode, content.topic);
   const { playPhase } = args;
   const base: Base = {
     moduleId: args.moduleId,
     stableModuleId: args.stableModuleId,
     themeId: args.themeId,
     backgrounds,
-    instructions: shownInstructions,
-    banner: isOwnText ? (instructions.text ?? "") : defaultInstructions(played.mode, topic, language),
+    banner: puzzleHeading(played.mode, topic, language),
     endFeedback: feedback,
     feedback: createMutable<ModuleAssist | ModuleAssistUi | null>(null),
     playPhase,
     source: args.source,
     language,
     strings: playerStrings(language),
+    clueLanguage: clueLanguage(content.topic),
     settings: { ...content.play_settings, timer: clampTimer(content.play_settings.timer) },
     words: played.words,
     puzzle: played.puzzle,
@@ -286,10 +284,4 @@ export function playInTurn(base: Base, sounds: readonly WordSound[]): void {
   if (first === undefined) return;
   playAudio(base, first.audio, first.id);
   base.waitingSounds = rest;
-}
-
-/** play_instructions */
-export function playInstructions(base: Base): void {
-  const { audio } = base.instructions;
-  if (audio !== null) playAudio(base, audio, undefined);
 }

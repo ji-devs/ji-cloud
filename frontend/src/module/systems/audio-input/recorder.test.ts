@@ -95,6 +95,19 @@ it("closed while the browser asks about the microphone: lets go of it again and 
   expect(vmsg.calls).toEqual(["initAudio", "close", "initWorker", "close"]);
 });
 
+it("closed right after the end of a recording: the file still comes, and then the encoder goes", async () => {
+  let encoded = (_: Blob): void => undefined;
+  vmsg.stopRecording = () => new Promise((resolve) => (encoded = resolve));
+  const recorder = createAudioRecorder();
+  await recorder.start();
+  const file = recorder.stop();
+  recorder.close();
+  expect(vmsg.calls).not.toContain("close");
+  encoded(new Blob(["mp3"], { type: "audio/mpeg" }));
+  expect((await file).size).toBe(3);
+  expect(vmsg.calls.at(-1)).toBe("close");
+});
+
 it("a recording that cannot be ended rejects", async () => {
   vmsg.stopRecording = () => Promise.reject(new Error("no worker"));
   await expect(createAudioRecorder().stop()).rejects.toThrow("no worker");

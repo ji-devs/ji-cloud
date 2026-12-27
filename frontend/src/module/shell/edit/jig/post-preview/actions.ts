@@ -4,7 +4,7 @@
 // Legacy behavior: components/src/module/_common/edit/jig/post_preview/actions.rs:18-28 (PB-Q-base-11): the redirects are for a
 // message that could not be posted, which does not happen: a page opened on its own posts to itself.
 // Consumers: post-preview.tsx. Cases: post-preview.test.tsx.
-import type { JigId, ModuleId, ModuleKind } from "../../../../../contract/index";
+import type { Body, JigId, ModuleId, ModuleKind } from "../../../../../contract/index";
 import { unwrapJi, unwrapOkJi } from "../../../../../lib/crash";
 import { postToAssetEditor, postToJigEditor } from "../../../../../lib/iframe";
 import type { BodyExt } from "../../../../../lib/module-body/body";
@@ -36,14 +36,18 @@ export function publish(state: PostPreviewState): void {
   goToJig(state.jigId);
 }
 
-/** PostPreview::duplicate_module: creates a module of another kind from this one's content and tells the JIG editor. */
+/** PostPreview::duplicate_module: this module's content in another kind. */
 export function duplicateModule<RawData, Mode, Step>(
   state: PostPreviewState,
   body: BodyExt<RawData, Mode, Step>,
   targetKind: ModuleKind,
   rawData: RawData,
 ): void {
-  const targetBody = unwrapOkJi(body.convertToBody(rawData, targetKind));
+  createActivity(state, unwrapOkJi(body.convertToBody(rawData, targetKind)));
+}
+
+/** Creates a module in the JIG and tells the JIG editor. */
+export function createActivity(state: PostPreviewState, targetBody: Body): void {
   const { jigId, loader } = state;
   loader.load(async (run, client) => {
     const created = await run(client.withAuth("module.Create", {}, { jigId, body: targetBody }));

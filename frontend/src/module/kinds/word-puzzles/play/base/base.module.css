@@ -3,6 +3,9 @@
 }
 
 .stage {
-  position: absolute;
-  inset: 0;
+  /* The cell where the background's layers would be. */
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
 }

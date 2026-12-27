@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { commitWord, removeWord } from "./actions";
-import { addMore, commitTopic, fetchMissingClues, newList, refreshClue, resolvePending, setLanguage, suggestAllClues } from "./suggest";
+import { commitWord, removeWord, setTopic, updateWord } from "./actions";
+import { addMore, commitTopic, fetchMissingClues, newList, refreshClue, resolvePending, setClueLanguage, setLanguage, suggestAllClues } from "./suggest";
 import { createTestBase, EMPTY, fakeSuggestions, reopen, settle } from "./testing";
 
 let asked: ReturnType<typeof fakeSuggestions>;
@@ -43,7 +43,7 @@ it("another topic with words waits for the answer to the prompt", async () => {
   expect(base.topic.get().text).toBe("Purim");
   const steps = saves.length;
   await asked[0]?.answer(200, { words: TEN.slice(0, 8) });
-  expect([base.topic.get().text, saves.length, saves.at(-1)?.base.instructions.text]).toEqual(["Pesach", steps + 1, "Find the Pesach words"]);
+  expect([base.topic.get().text, saves.length]).toEqual(["Pesach", steps + 1]);
 });
 
 it("a failed Replace changes nothing, and another topic meanwhile takes its place", async () => {
@@ -171,4 +171,23 @@ it("another clue for one word replaces the teacher's; new clues for all keep it"
   await settle();
   await asked[1]?.answer(200, { clues: [{ word: "Oil", clue: "It keeps lamps burning" }] });
   expect(base.words.get()[7]?.clue).toMatchObject({ text: "It keeps lamps burning", origin: "Suggested" });
+});
+
+it("English clues for Hebrew words: the suggested ones are asked for again, and a late Hebrew answer is dropped", async () => {
+  const { base, last } = open({ mode: "Crossword", language: "Hebrew" });
+  const [first, second] = base.words.get();
+  if (first === undefined || second === undefined) throw new Error("no words");
+  updateWord(base, 1, (word) => ({ ...word, clue: { ...word.clue, text: "My own", origin: "Teacher" } }));
+  refreshClue(base, 0);
+  setClueLanguage(base, "English");
+  await settle();
+  expect(last()?.topic).toMatchObject({ language: "Hebrew", clue_language: "English" });
+  expect(asked[0]?.body).not.toHaveProperty("clue_language");
+  expect(asked[1]?.body).toMatchObject({ language: "Hebrew", clue_language: "English" });
+  expect(asked[1]?.body["words"]).not.toContain(second.text);
+  await asked[0]?.answer(200, { clues: [{ word: first.text, clue: "רמז אחר" }] });
+  await asked[1]?.answer(200, { clues: [{ word: first.text, clue: "An English clue" }] });
+  expect(base.words.get().slice(0, 2).map(({ clue }) => clue.text)).toEqual(["An English clue", "My own"]);
+  setTopic(base, { text: "Purim", age: "Ages7To9", language: "Hebrew" });
+  expect(last()?.topic.clue_language).toBe("English");
 });

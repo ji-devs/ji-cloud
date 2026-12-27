@@ -17,7 +17,7 @@ const cellsOf = (play: CrosswordState, entry: number): readonly number[] => play
 
 /** Types the solution of an entry. */
 function type(game: Game, play: CrosswordState, entry: number): void {
-  selectEntry(game, play, entry);
+  selectEntry(play, entry);
   for (const cell of cellsOf(play, entry)) {
     play.cell.set(cell);
     pressKey(game, play, play.board.solution[cell] ?? "");
@@ -37,15 +37,15 @@ it("typing moves on, Backspace first empties the square and then goes back", () 
 });
 
 it("a second tap on a crossing square switches between Across and Down", () => {
-  const { game, play } = start();
+  const { play } = start();
   const crossing = play.board.solution.findIndex((_, cell) => play.board.entries.filter(({ cells }) => cells.includes(cell)).length === 2);
-  tapSquare(game, play, crossing);
+  tapSquare(play, crossing);
   const first = play.entry.get();
-  tapSquare(game, play, crossing);
+  tapSquare(play, crossing);
   expect(play.entry.get()).not.toBe(first);
-  tapSquare(game, play, crossing);
+  tapSquare(play, crossing);
   expect(play.entry.get()).toBe(first);
-  tapSquare(game, play, play.board.solution.indexOf(undefined));
+  tapSquare(play, play.board.solution.indexOf(undefined));
   expect(play.cell.get()).toBe(crossing);
 });
 
@@ -90,7 +90,7 @@ it("Finish checks first, so right words count", () => {
 it("hints fill the selected word and solve it", () => {
   const { game, play } = start({ check_answers: "AtTheEnd" });
   const cells = cellsOf(play, 2);
-  selectEntry(game, play, 2);
+  selectEntry(play, 2);
   crosswordHint(game, play);
   const shown = squares(game.base, play.board, { typed: play.typed.get(), locked: play.locked.get(), wrong: play.wrong.get(), found: game.found.get() });
   expect(shown[cells[0] ?? -1]?.mark).toBe("hinted");
@@ -100,23 +100,11 @@ it("hints fill the selected word and solve it", () => {
   expect(game.hints).toBe(cells.length);
 });
 
-it("the tiles hold the letters of the word and two more", () => {
-  const { game, play } = start();
-  selectEntry(game, play, 3);
-  const letters = cellsOf(play, 3).map((cell) => play.board.solution[cell]);
-  expect(play.tiles.get()).toHaveLength(letters.length + 2);
-  expect(play.tiles.get()).toEqual(expect.arrayContaining(letters));
-  const before = play.tiles.get();
-  type(game, play, 0);
-  selectEntry(game, play, 3);
-  expect(play.tiles.get()).toEqual(before);
-});
-
 it("arrows go over black squares and select the word of their direction", () => {
   const { game, play } = start();
   const across = play.board.entries.findIndex((entry) => entry.across);
   const [first, second] = cellsOf(play, across);
-  tapSquare(game, play, first ?? -1);
+  tapSquare(play, first ?? -1);
   pressKey(game, play, "ArrowRight");
   expect([play.cell.get(), play.entry.get()]).toEqual([second, across]);
 });

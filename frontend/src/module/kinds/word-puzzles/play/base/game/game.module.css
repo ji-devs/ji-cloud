@@ -26,52 +26,61 @@
 .timer {
   position: absolute;
   top: 44rem;
-  inset-inline-end: 53rem;
+  /* beside the JIG player's instructions button and points */
+  inset-inline-end: 170rem;
 }
 
 .main {
   position: absolute;
   top: 200rem;
-  inset-inline-start: 150rem;
+  inset-inline: 0;
   display: flex;
   align-items: flex-start;
-  gap: 64rem;
+  justify-content: center;
+  gap: 48rem;
 }
 
+/* Keeps clear of the JIG player's sidebar and points. */
 .host[data-game="crossword"] .main {
-  top: 200rem;
-  inset-inline-start: 93rem;
-  gap: 53rem;
+  inset-inline: 120rem;
 }
 
-.aside {
+.board {
+  flex: none;
+}
+
+/* As high as the space above the JIG player's bar (STAGE_HEIGHT in config.ts): longer lists scroll. */
+.side {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 40rem;
-  width: 260rem;
-  padding-top: 53rem;
+  gap: 16rem;
+  height: 728rem;
 }
 
-.host[data-game="crossword"] .aside {
+.host[data-game="crossword"] .side {
+  flex: 1;
+  min-width: 533rem;
+  max-width: 935rem;
+}
+
+/* On the top edge of the list, over its margin only. */
+.toast {
   position: absolute;
-  width: auto;
-  /* below the grid, which starts 200rem down the stage */
-  inset-inline-start: 300rem;
-  top: 680rem;
-  padding: 0;
+  top: -68rem;
+  inset-inline-end: 0;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16rem;
 }
 
 .bottomStart {
   position: absolute;
   inset-inline-start: 53rem;
-  bottom: 43rem;
-  display: flex;
-  gap: 16rem;
-}
-
-.bottomEnd {
-  position: absolute;
-  inset-inline-end: 53rem;
   bottom: 43rem;
   display: flex;
   gap: 16rem;

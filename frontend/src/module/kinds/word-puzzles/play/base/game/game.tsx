@@ -8,17 +8,16 @@ import { Match, Show, Switch, untrack } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
 import { emitted, routedEffect, routedMemo, routedOnCleanup, routedOnSettled } from "../../../../../../lib/routed";
 import { ButtonRect, type ButtonRectHandle } from "../../../../../../ui/button-rect/button-rect";
-import { WpCrosswordGrid } from "../../../components/wp-crossword-grid";
-import { WpWordSearchGrid, type GridLine } from "../../../components/wp-word-search-grid";
-import { keyboardRows } from "../../../../../systems/word-puzzles/alphabet";
+import { isTouchScreen, WpCrosswordGrid } from "../../../components/wp-crossword-grid";
+import { GRID_PADDING, WpWordSearchGrid, type GridLine } from "../../../components/wp-word-search-grid";
 import { wordColor } from "../../../common/colors";
 import { loadHebrewFont } from "../../../common/hebrew-font";
-import { isRtlLanguage, isTimerOn } from "../../../../../../lib/module-body/word-puzzles/domain";
+import { isRtlLanguage, isTimerOn, wordLanguageCode } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { GOOD_SCORE } from "../../../common/scoring";
 import { selectionCells } from "../../../common/selection";
-import { formatTime, nOfM } from "../../../common/strings";
-import { CW_CELL, CW_MINI, GRID_FOCUS_MS, HEBREW_FONT, PLAY_AGAIN_FOCUS_MS, WS_CELL, WS_MINI } from "../../../config";
-import { canPlay, finish, newGame, playAudio, playInstructions, wordById, type Base } from "../state";
+import { formatTime, nOfM, playerStrings } from "../../../common/strings";
+import { CW_MAX_CELL, CW_MINI, CW_PADDING, CW_WIDTH, GRID_FOCUS_MS, HEBREW_FONT, PLAY_AGAIN_FOCUS_MS, STAGE_HEIGHT, WS_CELL_RATIO, WS_MINI } from "../../../config";
+import { canPlay, finish, newGame, playAudio, wordById, type Base } from "../state";
 import { clockSeconds, disposeGame, endAttempt, showsFinish, startClock } from "./actions";
 import { canCheck, canHint, checkAnswers, crosswordHint, pressKey, selectEntry, tapSquare } from "./crossword";
 import styles from "./game.module.css";
@@ -27,9 +26,7 @@ import { clueItems, currentClue, foundLines, listItems, squares } from "./view-m
 import { cellCancel, cellDown, cellMove, cellUp, wordSearchHint } from "./word-search";
 import { WpBanner } from "./wp-banner";
 import { WpCluePanel } from "./wp-clue-panel";
-import { WpKeyboard } from "./wp-keyboard";
-import { WpLetterTiles } from "./wp-letter-tiles";
-import { WpRoundButton } from "./wp-round-button";
+import { WpHintButton } from "./wp-hint-button";
 import { WpScoreCard, type ScoreRow } from "./wp-score-card";
 import { WpStageButton } from "./wp-stage-button";
 import { WpTimerChip } from "./wp-timer-chip";
@@ -48,6 +45,13 @@ const cellSize = (full: number, count: number): number => Math.floor(Math.min((f
 /** Reactive: the attempt is on, and the instructions are out of the way. */
 const isOn = ({ base, phase }: Game): boolean => phase.signal().kind === "Playing" && canPlay(base, base.playPhase.signal());
 
+/** The cell height that fills the height of the stage, whatever the size of the grid. */
+const stageCell = (size: number): number => Math.floor(STAGE_HEIGHT / (size + 2 * GRID_PADDING));
+
+/** The largest square with which the crossword fits its place on the stage. */
+const crosswordCell = (rows: number, cols: number): number =>
+  Math.floor(Math.min((STAGE_HEIGHT - CW_PADDING) / Math.max(rows, 1), (CW_WIDTH - CW_PADDING) / Math.max(cols, 1), CW_MAX_CELL));
+
 interface PartProps<Play> {
   readonly game: Game;
   readonly play: Play;
@@ -65,6 +69,8 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
       if (canPlay(base, phase)) startClock(game);
     },
   );
+  const canFinish = (): boolean => isOn(game) && showsFinish(game.elapsed.signal());
+  const hasCheck = play.kind === "Crossword" && base.settings.check_answers === "AtTheEnd";
   /** A click on a letter, a clue or a button leaves the keyboard with the crossword. */
   const keepFocus = (event: MouseEvent): void => {
     if (play.kind === "Crossword" && isPlaying(game)) event.preventDefault();
@@ -81,9 +87,7 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
       onMouseDown={keepFocus}
     >
       <div class={styles["banner"]}>
-        <Show when={base.banner !== ""}>
-          <WpBanner>{base.banner}</WpBanner>
-        </Show>
+        <WpBanner>{base.banner}</WpBanner>
       </div>
       <div class={styles["timer"]}>
         <Show when={isTimerOn(base.settings.timer)}>
@@ -91,33 +95,31 @@ export function GameView(props: { readonly game: Game }): JSX.Element {
         </Show>
       </div>
       <div class={styles["main"]}>
-        <div>{play.kind === "WordSearch" ? <WordSearch game={game} play={play} /> : <Crossword game={game} play={play} />}</div>
-        <div>{play.kind === "WordSearch" ? <WordList game={game} /> : <CluePanel game={game} play={play} />}</div>
-        <div class={styles["aside"]}>
-          <Show when={game.toast.signal()} keyed>
-            {({ word, color, playsSound }) => <WpToast word={word} color={color} sub={playsSound ? base.strings.playingSound : ""} />}
-          </Show>
+        <div class={styles["board"]}>{play.kind === "WordSearch" ? <WordSearch game={game} play={play} /> : <Crossword game={game} play={play} />}</div>
+        <div class={styles["side"]}>
           <Show when={game.showsTip.signal()}>
             <WpTip>{base.strings.dragTip}</WpTip>
           </Show>
+          {play.kind === "WordSearch" ? <WordList game={game} /> : <CluePanel game={game} play={play} />}
+          <Show when={hasCheck || canFinish()}>
+            <div class={styles["actions"]}>
+              <Show when={canFinish()}>
+                <WpStageButton host={{ ref: onCapture("click", () => endAttempt(game)) }}>{base.strings.finish}</WpStageButton>
+              </Show>
+              {play.kind === "Crossword" && hasCheck ? <CheckButton game={game} play={play} /> : undefined}
+            </div>
+          </Show>
+          <div class={styles["toast"]}>
+            <Show when={game.toast.signal()} keyed>
+              {({ word, color, playsSound }) => <WpToast word={word} color={color} sub={playsSound ? base.strings.playingSound : ""} />}
+            </Show>
+          </div>
         </div>
       </div>
       <div class={styles["bottomStart"]}>
-        <WpRoundButton
-          kind="speaker"
-          label={base.strings.hearInstructions}
-          disabled={base.instructions.audio === null}
-          host={{ ref: onCapture("click", () => playInstructions(base)) }}
-        />
         <Show when={base.settings.hints}>
           <HintButton game={game} />
         </Show>
-      </div>
-      <div class={styles["bottomEnd"]}>
-        <Show when={isOn(game) && showsFinish(game.elapsed.signal())}>
-          <WpStageButton host={{ ref: onCapture("click", () => endAttempt(game)) }}>{base.strings.finish}</WpStageButton>
-        </Show>
-        {play.kind === "Crossword" && base.settings.check_answers === "AtTheEnd" ? <CheckButton game={game} play={play} /> : undefined}
       </div>
       <div class={styles["status"]} role="status" aria-live="polite">
         {game.status.signal()}
@@ -156,7 +158,8 @@ function WordSearch(props: PartProps<WordSearchState>): JSX.Element {
       size={play.layout.size}
       cells={play.layout.cells}
       rtl={isRtlLanguage(base.language)}
-      cell={cellSize(WS_CELL, play.layout.size)}
+      cell={stageCell(play.layout.size)}
+      cellWidth={stageCell(play.layout.size) * WS_CELL_RATIO}
       label={base.strings.wordSearchGrid}
       interactive={isOn(game)}
       highlights={emitted(highlights)}
@@ -185,6 +188,8 @@ function WordList(props: { readonly game: Game }): JSX.Element {
       shows={LIST_SHOWS[settings.word_list_shows]}
       hearLabel={strings.hear}
       foundLabel={strings.found}
+      scrollUpLabel={strings.scrollUp}
+      scrollDownLabel={strings.scrollDown}
       count={nOfM(strings, game.found.signal().length, base.total)}
       items={emitted(items) ?? []}
       onPlay={play}
@@ -196,10 +201,14 @@ function Crossword(props: PartProps<CrosswordState>): JSX.Element {
   const { game, play } = untrack(() => ({ game: props.game, play: props.play }));
   const { base } = game;
   const { board } = play;
-  // Play with the keyboard alone starts in the grid.
-  routedOnSettled(() => {
-    setTimeout(() => play.focusGrid(), GRID_FOCUS_MS);
-  });
+  // Typing goes to the grid from the start: the start button, which had the focus, is gone by then. A tablet opens its
+  // keyboard for a tap only.
+  routedEffect(
+    () => isOn(game),
+    (is) => {
+      if (is && !isTouchScreen()) setTimeout(() => play.focusGrid(), GRID_FOCUS_MS);
+    },
+  );
   const shown = routedMemo(() =>
     squares(base, board, {
       typed: play.typed.signal(),
@@ -216,11 +225,12 @@ function Crossword(props: PartProps<CrosswordState>): JSX.Element {
       rows={board.rows}
       cols={board.cols}
       rtl={isRtlLanguage(base.language)}
-      cell={cellSize(CW_CELL, Math.max(board.rows, board.cols, 1))}
+      cell={crosswordCell(board.rows, board.cols)}
+      deviceKeyboard
       label={base.strings.crosswordGrid}
       interactive={isOn(game)}
       squares={emitted(shown) ?? []}
-      onSquareTap={(square) => tapSquare(game, play, square)}
+      onSquareTap={(square) => tapSquare(play, square)}
       onKey={(key) => pressKey(game, play, key)}
     />
   );
@@ -229,7 +239,8 @@ function Crossword(props: PartProps<CrosswordState>): JSX.Element {
 function CluePanel(props: PartProps<CrosswordState>): JSX.Element {
   const { game, play } = untrack(() => ({ game: props.game, play: props.play }));
   const { base } = game;
-  const { strings, settings, language } = base;
+  const { clueLanguage } = base;
+  const strings = playerStrings(clueLanguage);
   const { board } = play;
   const clue = routedMemo(() => currentClue(base, board, play.entry.signal()));
   const across = routedMemo(() => clueItems(base, board, { across: true, entry: play.entry.signal(), found: game.found.signal() }));
@@ -239,9 +250,9 @@ function CluePanel(props: PartProps<CrosswordState>): JSX.Element {
     const audio = entry === undefined ? undefined : wordById(base, entry.wordId)?.clue.audio;
     if (audio !== undefined && audio !== null) playAudio(base, audio, undefined);
   };
-  const press = (key: string): void => pressKey(game, play, key);
   return (
     <WpCluePanel
+      host={{ dir: isRtlLanguage(clueLanguage) ? "rtl" : "ltr", lang: wordLanguageCode(clueLanguage) }}
       acrossLabel={strings.across}
       downLabel={strings.down}
       hearClueLabel={strings.hearClue}
@@ -252,17 +263,12 @@ function CluePanel(props: PartProps<CrosswordState>): JSX.Element {
       across={emitted(across) ?? []}
       down={emitted(down) ?? []}
       onClue={(entry) => {
-        selectEntry(game, play, entry);
+        selectEntry(play, entry);
         play.focusGrid();
       }}
       onPlayClue={playClue}
-      input={
-        settings.crossword_input === "Keyboard" ? (
-          <WpKeyboard rows={keyboardRows(language)} rtl={isRtlLanguage(language)} deleteLabel={strings.deleteLetter} onKey={press} />
-        ) : (
-          <WpLetterTiles tiles={play.tiles.signal()} deleteLabel={strings.deleteLetter} onKey={press} />
-        )
-      }
+      scrollUpLabel={strings.scrollUp}
+      scrollDownLabel={strings.scrollDown}
     />
   );
 }
@@ -279,7 +285,7 @@ function HintButton(props: { readonly game: Game }): JSX.Element {
     return isFinished || !canHint(game, play);
   });
   const useHint = (): void => (play.kind === "WordSearch" ? wordSearchHint(game, play) : crosswordHint(game, play));
-  return <WpRoundButton kind="hint" label={base.strings.hint} disabled={emitted(isDisabled) ?? false} host={{ ref: onCapture("click", useHint) }} />;
+  return <WpHintButton label={base.strings.hint} disabled={emitted(isDisabled) ?? false} host={{ ref: onCapture("click", useHint) }} />;
 }
 
 function CheckButton(props: PartProps<CrosswordState>): JSX.Element {

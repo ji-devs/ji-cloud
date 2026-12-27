@@ -10,12 +10,6 @@ const ICONS = {
   speakerFilled: () => <Speaker fill="currentColor" />,
   check: () => <path d="M5 12l5 5L20 7" />,
   bulb: () => <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />,
-  backspace: () => (
-    <>
-      <path d="M21 5H9l-6 7 6 7h12z" />
-      <path d="m12 9 6 6M18 9l-6 6" />
-    </>
-  ),
   mic: () => (
     <>
       <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -29,6 +23,8 @@ const ICONS = {
       <path d="m21 16-5-5-8 8" />
     </>
   ),
+  up: () => <path d="m6 15 6-6 6 6" />,
+  down: () => <path d="m6 9 6 6 6-6" />,
   close: () => <path d="M6 6l12 12M18 6 6 18" />,
   refresh: () => (
     <>

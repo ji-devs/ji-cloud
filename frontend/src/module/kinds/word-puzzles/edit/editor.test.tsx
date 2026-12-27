@@ -48,10 +48,17 @@ async function open(raw: RawData): Promise<() => RawData> {
 }
 const subtitle = (): string | null | undefined => document.querySelector("[data-subtitle]")?.textContent;
 
-it("the line under the title follows the game", async () => {
-  const current = await open({ content: sampleContent("WordSearch", "English") });
+const gameButton = (): HTMLElement | undefined => [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Crossword");
+
+it("a teacher's own puzzle keeps the game it was made with", async () => {
+  await open({ content: sampleContent("WordSearch", "English") });
+  expect(gameButton()).toBeUndefined();
+});
+
+it("Assess & Review: the line under the title follows the game", async () => {
+  const current = await open({ content: { ...sampleContent("WordSearch", "English"), assess_review: { questions_per_play: 8, ai_mode: null } } });
   expect(subtitle()).toContain("Word search");
-  [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Crossword")?.click();
+  gameButton()?.click();
   flush();
   expect(current().content?.mode).toBe("Crossword");
   expect(subtitle()).toContain("Crossword");

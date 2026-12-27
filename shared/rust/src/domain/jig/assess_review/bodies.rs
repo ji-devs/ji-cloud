@@ -19,8 +19,8 @@ use crate::domain::module::{
         },
         card_quiz, cover, flashcards, matching, memory,
         word_puzzles::{
-            self, default_instructions, AgeBand, Clue, Origin, WordItem, WordListShows,
-            WordPuzzlesBankSettings, MAX_TOPIC_CHARS, MAX_WORDS, MIN_WORDS,
+            self, AgeBand, Clue, Origin, WordItem, WordListShows, WordPuzzlesBankSettings,
+            MAX_TOPIC_CHARS, MAX_WORDS, MIN_WORDS,
         },
         Body, BodyExt, ThemeId,
     },
@@ -306,11 +306,6 @@ pub fn new_activity_body(
             let mut data =
                 word_puzzles::ModuleData::new_with_mode_and_theme(word_puzzles_mode, theme);
             let content = data.content.as_mut().expect("new body has content");
-            content.base.instructions.text = Some(default_instructions(
-                word_puzzles_mode,
-                &topic_text,
-                language,
-            ));
             content.topic = word_puzzles::Topic {
                 text: topic_text,
                 age: bank
@@ -320,6 +315,7 @@ pub fn new_activity_body(
                     .and_then(AgeBand::from_str_id)
                     .unwrap_or(AgeBand::Ages7To9),
                 language,
+                clue_language: None,
             };
             content.words = word_items(bank);
             content.word_search = None;

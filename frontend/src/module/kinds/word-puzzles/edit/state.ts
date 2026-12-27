@@ -11,11 +11,13 @@ import { wordPuzzlesBody, type Mode, type RawData, type Step } from "../body";
 import { initFromRaw } from "./base/init";
 import type { Base } from "./base/state";
 import * as debug from "./debug";
+import { otherGames } from "./other-game";
 import { WpChooseIllustration } from "./wp-choose-illustration";
 
 export const wordPuzzlesEditStrategy: ModuleEditStrategy<RawData, Mode, Step, Base> = {
   body: wordPuzzlesBody,
   ChooseModeFallback: WpChooseIllustration,
+  otherModes: otherGames,
   rawFields: { leftOut: { assess_review: "none" } },
   initFromRaw,
 };

@@ -50,9 +50,9 @@ it("shuffle gives a new seed to the grid of the mode only", () => {
   const { base, last } = createTestBase();
   shuffle(base);
   expect([last()?.word_search?.seed, last()?.crossword?.seed]).toEqual([HALF_SEED, 7]);
-  setMode(base, "Crossword");
-  shuffle(base);
-  expect(last()?.crossword?.seed).toBe(HALF_SEED);
+  const crossword = createTestBase({ mode: "Crossword" });
+  shuffle(crossword.base);
+  expect([crossword.last()?.word_search?.seed, crossword.last()?.crossword?.seed]).toEqual([7, HALF_SEED]);
 });
 
 it("removing a row keeps the selection on its word", () => {
@@ -79,30 +79,21 @@ it("fifteen rows at most", () => {
   expect([base.words.get().length, base.selected.get()]).toEqual([15, 14]);
 });
 
-it("the instructions follow the topic and the mode while they are the default", () => {
-  const { base, last, saves } = createTestBase();
-  setTopic(base, { ...base.topic.get(), text: "Purim" });
-  expect(last()?.base.instructions.text).toBe("Find the Purim words");
-  setMode(base, "Crossword");
-  expect(last()?.base.instructions.text).toBe("Solve the Purim crossword");
-  // Each change is one step of the history.
-  expect(saves).toHaveLength(2);
-  setTopic(base, { ...base.topic.get(), text: "" });
-  expect(last()?.base.instructions.text).toBe("Solve the crossword");
-  setTopic(base, { ...base.topic.get(), text: "Pesach" });
-  expect(last()?.base.instructions.text).toBe("Solve the Pesach crossword");
-});
-
-it("instructions that the teacher deleted stay away; ones that were never written come with the module", () => {
+it("a topic writes no instructions, and ones that only repeat the heading go with the next change", () => {
   const withText = (text: string | null) =>
     createTestBase({ change: (content) => ({ ...content, base: { ...content.base, instructions: { ...content.base.instructions, text } } }) });
-  const deleted = withText("");
-  completeOpened(deleted.base);
-  setTopic(deleted.base, { ...deleted.base.topic.get(), text: "Purim" });
-  expect(deleted.last()?.base.instructions.text).toBe("");
-  const never = withText(null);
-  completeOpened(never.base);
-  expect([never.last()?.base.instructions.text, never.history.undoable()]).toEqual(["Find the Hanukkah words", false]);
+  const fresh = withText(null);
+  completeOpened(fresh.base);
+  expect(fresh.saves).toHaveLength(0);
+  setTopic(fresh.base, { ...fresh.base.topic.get(), text: "Purim" });
+  // Each change is one step of the history.
+  expect([fresh.saves.length, fresh.last()?.base.instructions.text]).toEqual([1, null]);
+  const repeating = withText("Find the Hanukkah words");
+  completeOpened(repeating.base);
+  expect([repeating.saves.length, repeating.base.instructions.get().text]).toEqual([0, null]);
+  setTopic(repeating.base, { ...repeating.base.topic.get(), text: "Purim" });
+  expect(repeating.last()?.base.instructions.text).toBeNull();
+  expect(withText("Work in pairs").base.instructions.get().text).toBe("Work in pairs");
 });
 
 it("the canvas keeps the words of the layout until the row is left", () => {

@@ -2,7 +2,7 @@
 //
 // Owns: entry/module/word-puzzles/play/src/debug.rs. External contract: the URL
 // /module/word-puzzles/play/jig/00000000-0000-0000-0000-000000000000/<module id>, which the browser tests open.
-// Its query: mode=crossword, lang=he, shows=pictures|sound, timer=up|down, input=tiles, check=type, score=off, hints=off.
+// Its query: mode=crossword, lang=he, shows=pictures|sound, timer=up|down, check=type, score=off, hints=off.
 // Consumers: index.ts. Cases: debug.test.ts.
 import type { AssetId, Timer, WordListShows, WordPuzzlesPlaySettings } from "../../../../contract/index";
 import { unwrapJi, unwrapOkJi } from "../../../../lib/crash";
@@ -30,7 +30,6 @@ function fixture(): RawData {
     ...settings,
     word_list_shows: SHOWS[param("shows")] ?? "Words",
     timer: TIMERS[param("timer")] ?? "Off",
-    crossword_input: param("input") === "tiles" ? "LetterTiles" : settings.crossword_input,
     check_answers: param("check") === "type" ? "AsTheyType" : settings.check_answers,
     show_score: param("score") !== "off",
     hints: param("hints") !== "off",

@@ -122,6 +122,9 @@ fn feature_pairs() -> Vec<Pair> {
             "crossword_input": "Keyboard", "check_answers": "AtTheEnd"
         }
     });
+    let puzzle_topic = json!({ "text": "Chanukah", "age": "Ages7To9", "language": "Hebrew" });
+    let clues_request =
+        json!({ "topic": "Chanukah", "age": "Ages7To9", "language": "Hebrew", "words": ["נר"] });
     let service_call = json!({
         "service": "recraft", "operation": "remove_background", "summary": "Recraft: remove background", "cost_micro_usd": 10_000
     });
@@ -184,6 +187,16 @@ fn feature_pairs() -> Vec<Pair> {
                 &puzzle,
                 json!({ "assess_review": { "questions_per_play": 8, "ai_mode": "Crossword" } }),
             ),
+        ),
+        pair::<shared::domain::module::body::word_puzzles::Topic>(
+            "word-puzzles-topic",
+            puzzle_topic.clone(),
+            plus(&puzzle_topic, json!({ "clue_language": "English" })),
+        ),
+        pair::<shared::domain::word_puzzles::SuggestCluesRequest>(
+            "word-puzzles-suggest-clues-request",
+            clues_request.clone(),
+            plus(&clues_request, json!({ "clue_language": "English" })),
         ),
         pair::<shared::domain::image::ai_edit::ImageAiServiceCall>(
             "image-ai-edit-image-ai-service-call",

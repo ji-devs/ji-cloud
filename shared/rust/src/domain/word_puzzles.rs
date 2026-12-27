@@ -49,8 +49,12 @@ pub struct SuggestCluesRequest {
     pub topic: String,
     /// The students' age band
     pub age: AgeBand,
-    /// The language of the words and clues
+    /// The language of the words
     pub language: WordLanguage,
+    /// The language to write the clues in. None: that of the words
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub clue_language: Option<WordLanguage>,
     /// The words to write clues for
     pub words: Vec<String>,
 }

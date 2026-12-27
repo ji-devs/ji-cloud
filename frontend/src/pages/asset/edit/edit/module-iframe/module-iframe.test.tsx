@@ -33,7 +33,7 @@ it("asks for the draft, then opens the editor of its kind in a frame that has it
   expect(frame()).toBeNull();
   await settle();
   expect(server.sent).toEqual([DRAFT]);
-  expect(frame()?.getAttribute("allow")).toBe("autoplay; fullscreen");
+  expect(frame()?.getAttribute("allow")).toBe("autoplay; fullscreen; microphone");
   expect(new URL(frame()?.src ?? "").pathname).toBe(`/module/memory/edit/jig/${JIG}/${uuid(2)}`);
 });
 

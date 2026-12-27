@@ -13,6 +13,8 @@ import type { BaseExt, BaseInit, BaseInitFromRawArgs, InitSource, ModuleEditStra
 export interface AppBase<RawData, Mode, Step, Base extends BaseExt<Step>> extends Pick<BaseInit<Step, Base>, "base" | "main" | "sidebar" | "header" | "footer" | "overlay"> {
   readonly body: BodyExt<RawData, Mode, Step>;
   readonly prints: ModuleEditStrategy<RawData, Mode, Step, Base>["prints"];
+  readonly otherModes: ModuleEditStrategy<RawData, Mode, Step, Base>["otherModes"];
+  readonly ChooseModeFallback: ModuleEditStrategy<RawData, Mode, Step, Base>["ChooseModeFallback"];
   readonly rawFields: RawFields | undefined;
   readonly step: Mutable<Step>;
   readonly asset: Asset;
@@ -54,6 +56,8 @@ export async function createAppBase<RawData, Mode, Step, Base extends BaseExt<St
   return {
     body: strategy.body,
     prints: strategy.prints,
+    otherModes: strategy.otherModes,
+    ChooseModeFallback: strategy.ChooseModeFallback,
     rawFields: strategy.rawFields,
     step: args.step,
     asset: args.asset,
