@@ -1,5 +1,8 @@
 {
     "model": "opus",
+    "permissions": {
+        "allow": ["mcp__Jigzi_Sandbox"]
+    },
     "hooks": {
         "SessionStart": [
             {
