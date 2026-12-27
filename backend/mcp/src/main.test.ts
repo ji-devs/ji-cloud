@@ -31,6 +31,7 @@ const jig = (): AgentJig => ({
   affiliations: [],
   categories: [],
   playerSettings: { direction: "ltr", scoring: false, dragAssist: false },
+  backgroundMusic: null,
   publishedAt: null,
   isAssessReview: false,
   modules,
@@ -176,6 +177,13 @@ test("a JIG gets its details and a cover with its name", async () => {
   assert.deepEqual(writes[1]?.body, { theme: "HappyBrush" });
   assert.match(JSON.stringify(writes[2]?.body), /Noah's Ark/);
   assert.deepEqual([data["editUrl"], data["publishUrl"], data["ages"]], ["https://site/edit", "https://site/publish", ["Kindergarten"]]);
+});
+
+test("a JIG gets background music, and loses it again", async () => {
+  await call("update_jig", { jigId: JIG, backgroundMusic: "happyWhistle" });
+  await call("update_jig", { jigId: JIG, backgroundMusic: "none" });
+  assert.deepEqual(asked.filter(({ route }) => route.startsWith("PATCH")).map(({ body }) => body), [{ backgroundMusic: "happyWhistle" }, { backgroundMusic: null }]);
+  assert.equal((await call("update_jig", { jigId: JIG, backgroundMusic: "legacyJiTap" })).isError, true);
 });
 
 test("nothing is made when a part is wrong", async () => {

@@ -490,6 +490,18 @@ async fn an_app_makes_a_jig(
         (&jig["displayName"], &jig["publishedAt"]),
         (&json!("Pesach maze"), &Value::Null)
     );
+    // The music stays when another detail changes, and goes with null
+    for (change, music) in [
+        (
+            json!({ "backgroundMusic": "happyWhistle" }),
+            json!("happyWhistle"),
+        ),
+        (json!({ "description": "x" }), json!("happyWhistle")),
+        (json!({ "backgroundMusic": null }), Value::Null),
+    ] {
+        let jig = agent.ok(Method::PATCH, &format!("/jig/{id}"), change).await;
+        assert_eq!(jig["backgroundMusic"], music);
+    }
     let found = agent.ok(Method::GET, "/jig?q=MAZE", Value::Null).await;
     assert_eq!(
         (&found["total"], &found["jigs"][0]["moduleCount"]),
