@@ -5173,6 +5173,7 @@ export const omitJigJigBrowseQueryAbsent = {} satisfies JigBrowseQuery;
 export const omitJigJigBrowseQueryPresent = {
   "authorId": "me",
   "blocked": true,
+  "builtWithAiCreator": true,
   "draftOrLive": "draft",
   "isPublished": true,
   "orderBy": "createdAt",

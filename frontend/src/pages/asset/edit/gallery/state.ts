@@ -3,9 +3,9 @@ import type { Asset, AssetId, AssetType } from "../../../../contract/index";
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 
-/** The publish filter. */
-export type VisibleAssets = "All" | "Published" | "Draft";
-export const VISIBLE_ASSETS: readonly VisibleAssets[] = ["All", "Published", "Draft"];
+/** The filter. "AiCreations", the JIGs that the user built with the AI Creator, is only for JIGs. */
+export type VisibleAssets = "All" | "Published" | "Draft" | "AiCreations";
+export const VISIBLE_ASSETS: readonly VisibleAssets[] = ["All", "Published", "Draft", "AiCreations"];
 
 export interface GalleryState {
   readonly assetType: AssetType;
@@ -24,7 +24,7 @@ export interface GalleryState {
   readonly playAsset: Mutable<AssetId | null>;
 }
 
-export function createGalleryState(assetType: AssetType): GalleryState {
+export function createGalleryState(assetType: AssetType, visibleAssets: VisibleAssets = "All"): GalleryState {
   return {
     assetType,
     loader: createAsyncLoader(),
@@ -32,7 +32,7 @@ export function createGalleryState(assetType: AssetType): GalleryState {
     query: createMutable(""),
     totalAssetCount: createMutable<number | null>(null),
     nextPage: createMutable(0),
-    visibleAssets: createMutable<VisibleAssets>("All"),
+    visibleAssets: createMutable<VisibleAssets>(visibleAssets),
     confirmDelete: createMutable<AssetId | null>(null),
     playAsset: createMutable<AssetId | null>(null),
   };
@@ -42,4 +42,9 @@ export function createGalleryState(assetType: AssetType): GalleryState {
 export function hasMore(state: Pick<GalleryState, "assets" | "totalAssetCount">): boolean {
   const total = state.totalAssetCount.signal();
   return total !== null && state.assets.signal().length < total;
+}
+
+/** Whether to say that the AI Creator has built nothing that fits. */
+export function hasNoAiCreations(state: GalleryState): boolean {
+  return state.visibleAssets.signal() === "AiCreations" && state.totalAssetCount.signal() !== null && state.assets.signal().length === 0 && !state.loader.isLoading();
 }

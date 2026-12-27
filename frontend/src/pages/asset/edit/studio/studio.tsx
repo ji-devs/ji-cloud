@@ -102,7 +102,7 @@ export function Studio(): JSX.Element {
           <StudioCard card={CARDS.playlist} />
           <StudioCard card={CARDS.resource} />
           <Show when={isAiAvailable.signal()}>
-            <AiCreatorCard onOpen={openAiCreator} onGallery={() => goTo({ Asset: "JigGallery" })} />
+            <AiCreatorCard onOpen={openAiCreator} onGallery={() => goTo({ Asset: "AiGallery" })} />
           </Show>
         </div>
         <h3 class={styles["subtitle"]}>

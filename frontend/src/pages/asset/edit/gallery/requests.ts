@@ -13,6 +13,9 @@ export interface AssetPage {
   readonly total: number;
 }
 
+/** The most JIGs that the API gives at once (backend/api/src/http/endpoints/jig.rs). */
+const MAX_PAGE_LIMIT = 100;
+
 const STR_CLONE_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs.";
 
 function publishedFilter(isPublished: boolean | undefined): { isPublished?: boolean } {
@@ -50,6 +53,30 @@ export async function browse(
       return answer.ok ? { assets: answer.value.courses.map((course) => ({ course })), total: answer.value.totalCourseCount } : undefined;
     }
   }
+}
+
+/** The JIGs that the user built with the AI Creator. */
+export async function browseAiCreations(step: Run, client: Client, page: number, pageLimit?: number): Promise<AssetPage | undefined> {
+  const query = { builtWithAiCreator: true, authorId: "me", page, draftOrLive: "draft", ...(pageLimit === undefined ? {} : { pageLimit }) } as const;
+  const answer = await step(client.withAuth("jig.Browse", {}, query));
+  return answer.ok ? { assets: answer.value.jigs.map((jig) => ({ jig })), total: answer.value.totalJigCount } : undefined;
+}
+
+/**
+ * Those with the words in their name, all on one page. The search of the API does not know which JIGs these are, and
+ * finds no drafts.
+ */
+export async function searchAiCreations(step: Run, client: Client, words: string): Promise<AssetPage | undefined> {
+  const all: Asset[] = [];
+  for (let page = 0; ; page += 1) {
+    const found = await browseAiCreations(step, client, page, MAX_PAGE_LIMIT);
+    if (found === undefined) return undefined;
+    all.push(...found.assets);
+    if (found.assets.length < MAX_PAGE_LIMIT) break;
+  }
+  const wanted = words.trim().toLowerCase();
+  const assets = all.filter((asset) => "jig" in asset && asset.jig.jigData.displayName.toLowerCase().includes(wanted));
+  return { assets, total: assets.length };
 }
 
 /** search_jigs, search_resources, search_playlists, search_courses. */

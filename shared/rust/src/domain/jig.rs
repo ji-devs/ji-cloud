@@ -739,6 +739,13 @@ pub struct JigBrowseQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub order_by: Option<OrderBy>,
+
+    /// Optionally filter by whether the user who asks has built the jig with the AI Creator. Says
+    /// nothing about what others have built.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub built_with_ai_creator: Option<bool>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::jig::Browse).

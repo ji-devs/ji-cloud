@@ -70,11 +70,11 @@ it("a plan that allows no more shows the limit instead", () => {
 it("the card of the AI Creator shows once it is available: anywhere on it opens it, its link the gallery", () => {
   signIn("Pro", {});
   mount(() => <Studio />);
-  expect(document.body.textContent).not.toContain("My AI creations");
+  expect(document.body.textContent).not.toContain("My AI Creations");
   page.ai[0]?.set(true);
   flush();
-  click(byText("My AI creations"));
-  expect([page.opened, page.urls]).toEqual([[], [JSON.stringify({ Asset: "JigGallery" })]]);
+  click(byText("My AI Creations"));
+  expect([page.opened, page.urls]).toEqual([[], [JSON.stringify({ Asset: "AiGallery" })]]);
   click(byText("AI Creator"));
   click(byText("Describe what you need and get a ready-to-edit JIG in seconds."));
   expect(page.opened).toEqual(["ai", "ai"]);

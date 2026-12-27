@@ -220,6 +220,7 @@ pub fn all() -> Vec<QueryGolden> {
                 page_limit: Some(20),
                 resource_types: vec![ResourceTypeId(id(0x70)), ResourceTypeId(id(0x71))],
                 order_by: Some(OrderBy::PublishedAt),
+                built_with_ai_creator: Some(true),
             },
         ),
         q::<jig::ListLiked>(
