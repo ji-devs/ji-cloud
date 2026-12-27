@@ -72,3 +72,19 @@ it("a sound that is uploaded late goes to its own word, also when one above it w
   await settle();
   expect(last()?.words.filter(({ audio }) => audio !== null).map(({ id }) => id)).toEqual([word?.id]);
 });
+
+it("a word's recording is kept when one goes to the next word without pressing Stop", async () => {
+  const uploads: ((id: string) => void)[] = [];
+  vi.mocked(uploadAudio).mockImplementation(() => new Promise((resolve) => uploads.push((id) => resolve({ ok: true, value: id }))));
+  const { base, last } = createTestBase();
+  mount(() => <Content base={base} />);
+  await press('[aria-label="Sound for word 1"]');
+  await press(ACTION);
+  await press('[aria-label="Sound for word 2"]');
+  await press(ACTION);
+  expect(action()).toBe("Stop");
+  uploads[0]?.("11111111-2222-4333-8444-555555555555");
+  await settle();
+  expect(last()?.words.slice(0, 2).map(({ audio }) => audio?.id.slice(0, 2))).toEqual(["11", undefined]);
+  expect(action()).toBe("Stop");
+});

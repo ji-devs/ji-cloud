@@ -14,6 +14,7 @@ import { confirm } from "../../../../../../ui/confirm/confirm";
 import { AssessReviewBankPanel } from "../../../../../shell/edit/components/assess-review-bank-panel";
 import { logInfo } from "../../../../../shell/edit/log";
 import { AudioInput } from "../../../../../systems/audio-input/audio-input";
+import { leaveInput } from "../../../../../systems/audio-input/actions";
 import { createAudioInput } from "../../../../../systems/audio-input/state";
 import { ImageSearch } from "../../../../../systems/image-search/image-search";
 import { createImageSearch } from "../../../../../systems/image-search/state";
@@ -367,8 +368,8 @@ function SoundPanel(props: WordPanelProps<"WordSound" | "ClueSound">): JSX.Eleme
     onAdd: setAudio,
     onDelete: () => setAudio(null),
   });
-  // Lets go of the microphone, also when the panel closes during a recording.
-  routedOnCleanup(() => input.recorder.close());
+  // The next word's panel closes this one, also during a recording. When the whole editor goes, there is no word to keep it for.
+  routedOnCleanup(() => (isOpen(base) ? leaveInput(input) : input.recorder.close()));
   return (
     <WpPanelSection heading={isWord ? `${word.text} ${str.STR_SOUND_SUFFIX}` : `${str.STR_CLUE_SOUND} ${word.text}`} onClose={() => base.panel.set(undefined)}>
       <AudioInput state={input} />
