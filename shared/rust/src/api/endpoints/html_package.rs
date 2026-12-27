@@ -4,10 +4,11 @@ use super::ApiEndpoint;
 use crate::{
     api::Method,
     domain::html_package::{
-        AdminHtmlPackageListPath, AdminHtmlPackageListQuery, AdminHtmlPackageListResponse,
-        AdminHtmlPackagePromptPath, AdminHtmlPackageRecheckPath, AdminHtmlPackageUpdatePath,
-        AdminHtmlPackageUpdateRequest, HtmlPackageCheckPath, HtmlPackageCreatePath,
-        HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageGetPath,
+        AdminHtmlPackageLimitsPath, AdminHtmlPackageListPath, AdminHtmlPackageListQuery,
+        AdminHtmlPackageListResponse, AdminHtmlPackagePromptPath, AdminHtmlPackageRecheckPath,
+        AdminHtmlPackageUpdatePath, AdminHtmlPackageUpdateRequest, HtmlPackageCheckPath,
+        HtmlPackageCreatePath, HtmlPackageCreateRequest, HtmlPackageCreateResponse,
+        HtmlPackageGetPath, HtmlPackageLimits, HtmlPackageLimitsResponse,
         HtmlPackagePromptResponse, HtmlPackagePromptUpdateRequest, HtmlPackageResponse,
         HtmlPackageSourceCheckPath, HtmlPackageSourceCopyPath, HtmlPackageSourceCopyRequest,
         HtmlPackageSourceDeleteRequest, HtmlPackageSourceDownloadPath,
@@ -24,8 +25,8 @@ use crate::{
 /// # Errors
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the folder breaks a rule that its list of
 ///   files shows, with a message for the person.
-/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after 30 uploads by the user in a
-///   day. Admins have no limit.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) when a limit that admins set for a
+///   day is reached; the message says which. Admins have no limit.
 /// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) if packages are not configured.
 pub struct Create;
 impl ApiEndpoint for Create {
@@ -215,6 +216,35 @@ impl ApiEndpoint for UpdatePrompt {
     type Path = AdminHtmlPackagePromptPath;
     type Req = HtmlPackagePromptUpdateRequest;
     type Res = HtmlPackagePromptResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Put;
+}
+
+/// Get the limits for a day.
+///
+/// # Authorization
+/// Admins only.
+pub struct GetLimits;
+impl ApiEndpoint for GetLimits {
+    type Path = AdminHtmlPackageLimitsPath;
+    type Req = ();
+    type Res = HtmlPackageLimitsResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Change the limits for a day, for every upload from now on.
+///
+/// # Authorization
+/// Admins only.
+///
+/// # Errors
+/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if one is too high.
+pub struct UpdateLimits;
+impl ApiEndpoint for UpdateLimits {
+    type Path = AdminHtmlPackageLimitsPath;
+    type Req = HtmlPackageLimits;
+    type Res = HtmlPackageLimitsResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Put;
 }

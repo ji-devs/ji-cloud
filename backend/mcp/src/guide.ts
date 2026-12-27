@@ -199,7 +199,7 @@ Settings: \`show\` ("one-card" to turn over, or "both-cards"), \`swap\` (starts 
   "quiz-game": () => `${STR_CARDS(cardModes(true))}\n\n${rounds}`,
   "custom-activity": () => `A small site that you make: HTML, CSS and JavaScript in one folder.
 
-1. Build it on your own computer and try it there, in a frame of 16:9, until it's nearly final. Changing it there is quick; every upload is checked, which takes a few minutes and is limited (30 a day).
+1. Build it on your own computer and try it there, in a frame of 16:9, until it's nearly final. Changing it there is quick; every upload is checked, which takes a few minutes and can be limited for a day.
 2. Zip the folder, with index.html at the top of the zip. Call \`start_custom_activity_upload\` with the size of the zip in bytes, and send the file with one PUT request to the address it gives, such as: curl --fail -X PUT -H "Content-Type: application/zip" --data-binary @activity.zip "<uploadUrl>"
    If you can't send files, \`submit_custom_activity_files\` takes the files as text, at most 256 KB together.
 3. Call \`check_custom_activity\` with the id until it says approved or rejected. Fix what a rejection names, and upload again.

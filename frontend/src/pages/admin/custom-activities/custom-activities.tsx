@@ -1,10 +1,11 @@
-// The admin page "Custom Activities": the Safety Prompt, which tells the AI how to judge an uploaded folder, and the
-// folders with what the check said.
+// The admin page "Custom Activities": the Safety Prompt, which tells the AI how to judge an uploaded folder, the
+// limits of a day, and the folders with what the check said.
 //
 // Consumers: pages/admin/router. Cases: custom-activities.test.tsx.
 import type { JSX } from "@solidjs/web";
 import page from "../search-settings/search-settings.module.css";
 import styles from "./custom-activities.module.css";
+import { DailyLimits } from "./daily-limits";
 import { Packages } from "./packages";
 import { SafetyPrompt } from "./safety-prompt";
 
@@ -18,6 +19,7 @@ export function CustomActivitiesPage(): JSX.Element {
         <h1 class={page["title"]}>{STR_TITLE}</h1>
         <p class={page["text"]}>{STR_INTRO}</p>
         <SafetyPrompt />
+        <DailyLimits />
         <Packages />
       </div>
     </div>

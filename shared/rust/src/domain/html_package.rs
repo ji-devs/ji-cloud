@@ -33,6 +33,10 @@ pub const MAX_PATH_BYTES: usize = 200;
 pub const MAX_NAME_CHARS: usize = 100;
 /// Longest Safety Prompt, in characters
 pub const MAX_PROMPT_CHARS: usize = 20_000;
+/// Most uploads a day that admins can set as the limit; for more there is "no limit"
+pub const MAX_UPLOAD_LIMIT: u32 = 100_000;
+/// Most dollars a day that admins can set as a limit
+pub const MAX_DOLLAR_LIMIT: u32 = 10_000;
 
 /// What the check does with a file.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -373,6 +377,32 @@ pub struct HtmlPackagePromptResponse {
 pub struct HtmlPackagePromptUpdateRequest {
     /// The new text
     pub text: String,
+}
+
+make_path_parts!(AdminHtmlPackageLimitsPath => "/v1/admin/html-package-limits");
+
+/// How much people can upload in a day. Admins have no limits.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageLimits {
+    /// Uploads by one user, of activities and of sources each; `None` for no limit
+    pub max_uploads: Option<u32>,
+    /// What the checks of one user's uploads may cost, in dollars
+    pub max_user_dollars: u32,
+    /// What the checks of everybody's uploads may cost, in dollars
+    pub max_total_dollars: u32,
+}
+
+/// The limits, and what was used of them.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageLimitsResponse {
+    /// The limits
+    pub limits: HtmlPackageLimits,
+    /// What the checks of everybody's uploads of the last day cost, in millionths of a dollar
+    pub recent_cost_micro_usd: i64,
 }
 
 #[cfg(test)]

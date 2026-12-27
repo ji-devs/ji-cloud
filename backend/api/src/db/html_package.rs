@@ -6,8 +6,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shared::domain::{
     html_package::{
-        AdminHtmlPackage, HtmlPackageFile, HtmlPackageId, HtmlPackagePromptVersion,
-        HtmlPackageStatus,
+        AdminHtmlPackage, HtmlPackageFile, HtmlPackageId, HtmlPackageLimits,
+        HtmlPackageLimitsResponse, HtmlPackagePromptVersion, HtmlPackageStatus,
     },
     user::UserId,
 };
@@ -17,6 +17,8 @@ use sqlx::{types::Json, PgConnection, PgPool};
 const LEASE_SECONDS: f64 = 330.0;
 /// A package that waits longer than this for its check isn't going to get one
 const STALE_SECONDS: f64 = 1800.0;
+/// What a check counts for until it ends, in millionths of a dollar. Most cost a few cents.
+const CHECK_ESTIMATE: i64 = 100_000;
 /// Packages on one admin page
 const PAGE_SIZE: i64 = 25;
 /// Saved prompts that the admin page lists
@@ -123,23 +125,83 @@ pub struct Usage {
     pub total_cost: i64,
 }
 
-/// What was uploaded and spent in the last day.
+/// What was uploaded and spent in the last day. A check that is waiting or running counts as
+/// [`CHECK_ESTIMATE`], because its cost is only known once it ends. The cost of a package counts
+/// from its last change: it can be checked long after it was uploaded.
 pub async fn usage_today(db: &PgPool, author: UserId, kind: PackageKind) -> sqlx::Result<Usage> {
     sqlx::query_as!(
         Usage,
         //language=SQL
         r#"
-select count(*) filter (where author_id = $1 and kind = $2) as "uploads!",
-       coalesce(sum(cost_micro_usd) filter (where author_id = $1), 0)::bigint as "cost!",
-       coalesce(sum(cost_micro_usd), 0)::bigint as "total_cost!"
-from html_package
-where created_at > now() - interval '1 day'
+select count(*) filter (where author_id = $1 and kind = $2 and created_at > now() - interval '1 day') as "uploads!",
+       coalesce(sum(cost) filter (where author_id = $1), 0)::bigint as "cost!",
+       coalesce(sum(cost), 0)::bigint as "total_cost!"
+from (
+    select author_id, kind, created_at,
+           cost_micro_usd + case when status = $3 then $4::bigint else 0 end as cost
+    from html_package
+    where updated_at > now() - interval '1 day'
+) today
 "#,
         author.0,
         kind as i16,
+        HtmlPackageStatus::Checking as i16,
+        CHECK_ESTIMATE,
     )
     .fetch_one(db)
     .await
+}
+
+/// What admins set as the limits of a day.
+pub async fn limits(db: &PgPool) -> sqlx::Result<HtmlPackageLimits> {
+    let row = sqlx::query!(
+        //language=SQL
+        r#"select max_uploads, max_user_dollars, max_total_dollars from html_package_limits where singleton"#
+    )
+    .fetch_one(db)
+    .await?;
+    // The table has no numbers below 0
+    Ok(HtmlPackageLimits {
+        max_uploads: row.max_uploads.map(i32::unsigned_abs),
+        max_user_dollars: row.max_user_dollars.unsigned_abs(),
+        max_total_dollars: row.max_total_dollars.unsigned_abs(),
+    })
+}
+
+/// The limits, with what was spent in the last day.
+pub async fn limits_and_use(db: &PgPool) -> sqlx::Result<HtmlPackageLimitsResponse> {
+    let recent_cost_micro_usd = sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select coalesce(sum(cost_micro_usd), 0)::bigint as "cost!"
+from html_package
+where updated_at > now() - interval '1 day'
+"#
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(HtmlPackageLimitsResponse {
+        limits: limits(db).await?,
+        recent_cost_micro_usd,
+    })
+}
+
+/// Set the limits of a day, for every upload from now on.
+pub async fn save_limits(db: &PgPool, limits: &HtmlPackageLimits) -> sqlx::Result<()> {
+    sqlx::query!(
+        //language=SQL
+        r#"
+update html_package_limits
+set max_uploads = $1, max_user_dollars = $2, max_total_dollars = $3, updated_at = now()
+where singleton
+"#,
+        limits.max_uploads.map(u32::cast_signed),
+        limits.max_user_dollars.cast_signed(),
+        limits.max_total_dollars.cast_signed(),
+    )
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
 /// The package. One whose check never came is failed first, so that it can be tried again.

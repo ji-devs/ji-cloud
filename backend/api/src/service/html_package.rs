@@ -29,8 +29,8 @@ use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
-        HtmlPackageStatus, HtmlPackageUpload, MAX_FILES, MAX_NAME_CHARS, MAX_PACKAGE_BYTES,
-        MAX_TEXT_BYTES, ZIP_FILE,
+        HtmlPackageLimits, HtmlPackageStatus, HtmlPackageUpload, MAX_FILES, MAX_NAME_CHARS,
+        MAX_PACKAGE_BYTES, MAX_TEXT_BYTES, ZIP_FILE,
     },
     user::UserId,
 };
@@ -42,10 +42,13 @@ use self::{
     rules::Contents,
 };
 use crate::{
-    db::html_package::{
-        self as db,
-        source::{self, Activity},
-        Claim, Package, PackageKind, Report,
+    db::{
+        html_package::{
+            self as db,
+            source::{self, Activity},
+            Claim, Package, PackageKind, Report,
+        },
+        tracing_alphabet::is_admin,
     },
     error::HtmlPackage as Error,
     service::{
@@ -54,13 +57,7 @@ use crate::{
     },
 };
 
-/// Uploads by one user in a day, of activities and of sources each
-const MAX_UPLOADS_PER_DAY: i64 = 30;
-/// What the checks of one user's uploads of a day may cost, in millionths of a dollar. A check
-/// normally costs a few cents.
-const MAX_COST_PER_DAY: i64 = 5_000_000;
-/// The same for everybody together, so that no one with many accounts can run up a bill
-const MAX_TOTAL_COST_PER_DAY: i64 = 50_000_000;
+const MICROS_PER_DOLLAR: i64 = 1_000_000;
 /// How long the upload addresses work
 const UPLOAD_TIME: Duration = Duration::from_hours(1);
 /// How long the test browser may fetch files
@@ -96,14 +93,33 @@ fn clean_name(name: &str) -> String {
     name.trim().to_owned()
 }
 
+/// Whether one more upload keeps to the limits of the day, which admins set.
 async fn check_usage(db: &PgPool, user: UserId, kind: PackageKind) -> Result<(), Error> {
+    let limits = db::limits(db).await?;
     let today = db::usage_today(db, user, kind).await?;
-    if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
-        return Err(Error::TooManyRequests);
+    if limits
+        .max_uploads
+        .is_some_and(|max| today.uploads >= i64::from(max))
+    {
+        return Err(Error::TooManyRequests(
+            "Too many uploads today, try again tomorrow",
+        ));
     }
-    if today.total_cost >= MAX_TOTAL_COST_PER_DAY {
+    check_budget(&limits, &today)
+}
+
+/// Whether there is money left today for another check.
+fn check_budget(limits: &HtmlPackageLimits, today: &db::Usage) -> Result<(), Error> {
+    if today.cost >= i64::from(limits.max_user_dollars) * MICROS_PER_DOLLAR {
+        return Err(Error::TooManyRequests(
+            "The safety checks of your uploads reached today's budget, try again tomorrow",
+        ));
+    }
+    if today.total_cost >= i64::from(limits.max_total_dollars) * MICROS_PER_DOLLAR {
         log::error!("Custom Activities reached the most that checks may cost in a day");
-        return Err(Error::TooManyRequests);
+        return Err(Error::TooManyRequests(
+            "The safety checks of everybody's uploads reached today's budget, try again tomorrow",
+        ));
     }
     Ok(())
 }
@@ -240,19 +256,27 @@ pub async fn create<S: FileStore>(
 
 /// Ask for a check of a package that has none yet, or whose check couldn't be finished. `true` if
 /// a check has to be started.
+///
+/// The budget is looked at here too: until now the uploads cost nothing, however many there are.
 pub async fn request_check(db: &PgPool, id: HtmlPackageId) -> Result<bool, Error> {
-    let checking = HtmlPackageStatus::Checking;
-    if db::change_status(db, id, &[HtmlPackageStatus::Uploading], checking).await? {
-        return Ok(true);
-    }
     let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
-    if package.status == HtmlPackageStatus::Failed && package.checks >= MAX_CHECKS {
-        return Err(Error::Conflict(
-            "The check of this folder keeps breaking off. Try a simpler or smaller version of the activity."
-                .to_owned(),
-        ));
+    let from = match package.status {
+        HtmlPackageStatus::Failed if package.checks >= MAX_CHECKS => {
+            return Err(Error::Conflict(
+                "The check of this folder keeps breaking off. Try a simpler or smaller version of the activity."
+                    .to_owned(),
+            ));
+        }
+        status @ (HtmlPackageStatus::Uploading | HtmlPackageStatus::Failed) => status,
+        _ => return Ok(false),
+    };
+    if let Some(author) = package.author_id {
+        if !is_admin(db, author).await? {
+            let today = db::usage_today(db, author, package.kind).await?;
+            check_budget(&db::limits(db).await?, &today)?;
+        }
     }
-    Ok(db::change_status(db, id, &[HtmlPackageStatus::Failed], checking).await?)
+    Ok(db::change_status(db, id, &[from], HtmlPackageStatus::Checking).await?)
 }
 
 /// Ask for another check of a rejected package.
