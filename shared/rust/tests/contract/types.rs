@@ -227,6 +227,8 @@ pub fn all() -> Vec<TypeEntry> {
         shared::domain::html_package::HtmlPackageCreateResponse,
         shared::domain::html_package::HtmlPackageFile,
         shared::domain::html_package::HtmlPackageId,
+        shared::domain::html_package::HtmlPackageLimits,
+        shared::domain::html_package::HtmlPackageLimitsResponse,
         shared::domain::html_package::HtmlPackagePromptResponse,
         shared::domain::html_package::HtmlPackagePromptUpdateRequest,
         shared::domain::html_package::HtmlPackagePromptVersion,

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect coalesce(sum(cost_micro_usd), 0)::bigint as \"cost!\"\nfrom html_package\nwhere updated_at > now() - interval '1 day'\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cost!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "01f6831236f6d3e95e6504eabe3e5e1cb3612f2ed35966ee1e4f2bfbb68dcf75"
+}

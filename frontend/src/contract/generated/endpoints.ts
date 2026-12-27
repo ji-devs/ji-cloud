@@ -141,6 +141,8 @@ import type {
   HtmlPackageCreateRequest,
   HtmlPackageCreateResponse,
   HtmlPackageId,
+  HtmlPackageLimits,
+  HtmlPackageLimitsResponse,
   HtmlPackagePromptResponse,
   HtmlPackagePromptUpdateRequest,
   HtmlPackageResponse,
@@ -2111,6 +2113,17 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "html_package.GetLimits": {
+    method: "GET";
+    path: "/v1/admin/html-package-limits";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageLimitsResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "html_package.GetPrompt": {
     method: "GET";
     path: "/v1/admin/html-package-prompt";
@@ -2130,6 +2143,17 @@ export type Endpoints = {
     req: null;
     reqIn: "none";
     res: HtmlPackageSourceResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.UpdateLimits": {
+    method: "PUT";
+    path: "/v1/admin/html-package-limits";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: HtmlPackageLimits;
+    reqIn: "json";
+    res: HtmlPackageLimitsResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -4552,8 +4576,10 @@ export const endpoints = {
   "html_package.DeleteSource": { method: "DELETE", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.DownloadSource": { method: "GET", path: "/v1/jig/{jig_id}/module/{module_id}/source/download", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.Get": { method: "GET", path: "/v1/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.GetLimits": { method: "GET", path: "/v1/admin/html-package-limits", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.GetPrompt": { method: "GET", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.GetSource": { method: "GET", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.UpdateLimits": { method: "PUT", path: "/v1/admin/html-package-limits", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.UpdatePrompt": { method: "PUT", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4761,7 +4787,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 363 endpoint keys, sorted. */
+/** All 365 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4919,8 +4945,10 @@ export const endpointKeys = [
   "html_package.DeleteSource",
   "html_package.DownloadSource",
   "html_package.Get",
+  "html_package.GetLimits",
   "html_package.GetPrompt",
   "html_package.GetSource",
+  "html_package.UpdateLimits",
   "html_package.UpdatePrompt",
   "image.Browse",
   "image.Create",

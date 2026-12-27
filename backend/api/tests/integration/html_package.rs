@@ -510,25 +510,81 @@ async fn bad_lists_and_too_many_uploads_are_refused(
     };
     let bad = service::create(&pool, &store, user(), true, None, request("a.html")).await;
     assert!(matches!(bad, Err(Error::BadRequest(message)) if message.contains("index.html")));
-    for _ in 0..30 {
-        let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
-        assert!(made.is_ok());
-    }
-    let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
-    assert!(matches!(made, Err(Error::TooManyRequests)));
-    let made = service::create(&pool, &store, user(), true, None, request("index.html")).await;
-    assert!(made.is_ok());
+    let upload =
+        |is_admin| service::create(&pool, &store, user(), is_admin, None, request("index.html"));
 
-    // One expensive upload counts too
-    sqlx::query("delete from html_package")
+    // The number has no limit until an admin sets one
+    let mut limits = db::limits(&pool).await?;
+    assert_eq!(limits.max_uploads, None);
+    for _ in 0..31 {
+        assert!(upload(false).await.is_ok());
+    }
+    limits.max_uploads = Some(32);
+    db::save_limits(&pool, &limits).await?;
+    let made = upload(false).await.unwrap();
+    let refused = upload(false).await;
+    assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("Too many")));
+    assert!(upload(true).await.is_ok());
+
+    // What the checks cost has one too, for a person and for everybody
+    limits.max_uploads = None;
+    db::save_limits(&pool, &limits).await?;
+    db::add_cost(&pool, made.id, 5_000_000).await?;
+    let refused = upload(false).await;
+    assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("your uploads")));
+    limits.max_user_dollars = 6;
+    db::save_limits(&pool, &limits).await?;
+    assert!(upload(false).await.is_ok());
+    limits.max_total_dollars = 5;
+    db::save_limits(&pool, &limits).await?;
+    let refused = upload(false).await;
+    assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("everybody")));
+    Ok(())
+}
+
+/// Uploads cost nothing until their check ends, so the budget has to hold for many at once.
+#[sqlx::test]
+async fn checks_that_wait_count_for_the_budget(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let mut limits = db::limits(&pool).await?;
+    limits.max_user_dollars = 1;
+    db::save_limits(&pool, &limits).await?;
+    let request = HtmlPackageCreateRequest {
+        name: "x".to_owned(),
+        files: vec![HtmlPackageFile {
+            path: "index.html".to_owned(),
+            size: 1,
+        }],
+        zip_size: None,
+    };
+    let mut ids = Vec::new();
+    for _ in 0..12 {
+        let made = service::create(&pool, &store, user(), false, None, request.clone()).await;
+        ids.push(made.unwrap().id);
+    }
+    // Uploaded before today, and checked only now
+    sqlx::query("update html_package set created_at = now() - interval '3 days'")
         .execute(&pool)
         .await?;
-    let made = service::create(&pool, &store, user(), false, None, request("index.html"))
-        .await
-        .unwrap();
-    db::add_cost(&pool, made.id, 5_000_000).await?;
-    let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
-    assert!(matches!(made, Err(Error::TooManyRequests)));
+    sqlx::query("delete from user_scope").execute(&pool).await?;
+    for id in &ids[..10] {
+        assert!(service::request_check(&pool, *id).await.unwrap());
+    }
+    let refused = service::request_check(&pool, ids[10]).await;
+    assert!(matches!(refused, Err(Error::TooManyRequests(_))));
+    assert_eq!(package(&pool, ids[10]).await.status, Status::Uploading);
+
+    // An admin has no budget
+    sqlx::query("insert into user_scope (user_id, scope) values ($1, 1)")
+        .bind(user().0)
+        .execute(&pool)
+        .await?;
+    assert!(service::request_check(&pool, ids[10]).await.unwrap());
     Ok(())
 }
 
@@ -591,6 +647,19 @@ async fn routes(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow
     let body: Value = put("Only cats.").await?.json().await?;
     assert_eq!(body["text"], "Only cats.");
     assert_eq!(body["versions"].as_array().unwrap().len(), 1);
+
+    let limits = url("admin/html-package-limits");
+    let resp = client.get(&limits).send().await?;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    let body: Value = client.get(&limits).login().send().await?.json().await?;
+    let standard = json!({ "maxUploads": null, "maxUserDollars": 5, "maxTotalDollars": 50 });
+    assert_eq!(body["limits"], standard);
+    let put = |body: Value| client.put(&limits).login().json(&body).send();
+    let changed = json!({ "maxUploads": 40, "maxUserDollars": 0, "maxTotalDollars": 10_000 });
+    let body: Value = put(changed.clone()).await?.json().await?;
+    assert_eq!(body["limits"], changed);
+    let too_high = json!({ "maxUploads": null, "maxUserDollars": 5, "maxTotalDollars": 10_001 });
+    assert_eq!(put(too_high).await?.status(), StatusCode::BAD_REQUEST);
 
     handle.stop(true).await;
     Ok(())

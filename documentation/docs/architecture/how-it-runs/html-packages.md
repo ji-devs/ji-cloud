@@ -72,7 +72,7 @@ If a source is refused, the activity isn't affected, and a source from before st
 
 **Deleting.** A source can belong to several copies, so removing it takes away only the link. At the end of each check of a source, the API deletes the files of a few that no activity has had for a day. The row stays, for the daily limits. `source/` needs no lifecycle rule in the bucket.
 
-A source counts for its own 30 uploads a day, and shares the limits of dollars.
+If the number of uploads has a limit, sources are counted apart from activities. They share the limits of dollars.
 
 ## Pictures from Jigzi
 
@@ -132,7 +132,7 @@ The test browser runs strangers' code. Its service account has no permissions at
 
 Files that didn't get a clear yes are removed from `live/`, also when an earlier try broke off while it copied them. Copies get clean headers, because an uploader can add ones that change what a reader receives.
 
-**Costs.** A check normally costs a few cents. The limits are at the top of `html_package.rs`: uploads and dollars per user per day (admins have none), dollars per day for everybody together, and six checks for one package. When the total is reached, new uploads are refused until later, and the API logs an error.
+**Costs.** A check normally costs a few cents. Admins set the limits of a day at **Admin → Custom Activities** (table `html_package_limits`): uploads per user, which has no limit unless they set one, dollars per user, and dollars for everybody together. Admins themselves have none, except through an AI app. One package can have six checks (`html_package.rs`). A check that waits or runs counts as $0.10 until its cost is known. When a budget is used up, new uploads and new checks are refused until later; for the total, the API also logs an error.
 
 ### The Safety Prompt
 

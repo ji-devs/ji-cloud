@@ -38,6 +38,11 @@
   white-space: pre-wrap;
 }
 
+.limit {
+  width: 100%;
+  max-width: 360px;
+}
+
 .packages {
   justify-items: stretch;
 }
