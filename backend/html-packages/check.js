@@ -325,8 +325,8 @@ async function play(page, origin, blocked, errors) {
   return { screenshots, messages };
 }
 
-/** Open a package. `files` maps each path to its bytes. */
-async function openPackage(files) {
+/** Open a package. `files` maps each path to its bytes. Without `play`, only its pictures are looked at. */
+async function openPackage(files, { play: isPlayed = true } = {}) {
   const id = randomUUID();
   const blocked = lines();
   const errors = lines();
@@ -363,7 +363,7 @@ async function openPackage(files) {
     }, TIME_LIMIT);
     const pictures = await drawSheets(open, origin, id, files);
     const played =
-      pictures.unseen.length > 0
+      !isPlayed || pictures.unseen.length > 0
         ? { screenshots: [], messages: [] }
         : await play(await open.newPage(), origin, blocked, errors);
     return { ...played, ...pictures, blocked: blocked.list(), errors: errors.list() };

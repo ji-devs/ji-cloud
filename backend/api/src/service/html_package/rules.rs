@@ -1,4 +1,5 @@
-//! The fixed rules: what a package may never contain, whatever the Safety Prompt says.
+//! The fixed rules: what a package may never contain, whatever the Safety Prompt says. Those for the
+//! source of an activity are about what can be checked and about secrets, because it never runs here.
 //!
 //! Every problem is a sentence for the person who uploaded the folder.
 
@@ -9,6 +10,8 @@ use shared::domain::html_package::{
     file_type, FileClass, HtmlPackageFile, ENTRY_FILE, MAX_FILES, MAX_FILE_BYTES,
     MAX_PACKAGE_BYTES, MAX_PATH_BYTES, MAX_TEXT_BYTES,
 };
+
+use crate::db::html_package::PackageKind;
 
 /// Most problems told at once
 const MAX_PROBLEMS: usize = 5;
@@ -22,18 +25,73 @@ fn contains(bytes: &[u8], word: &[u8]) -> bool {
 
 const MB: u64 = 1024 * 1024;
 
-fn is_safe_path(path: &str) -> bool {
+/// A source can have files such as `.gitignore`, which no activity has a use for.
+fn is_safe_path(path: &str, kind: PackageKind) -> bool {
+    let is_hidden = |part: &str| match kind {
+        PackageKind::Activity => part.starts_with('.'),
+        PackageKind::Source => part.trim_matches('.').is_empty(),
+    };
     path.len() <= MAX_PATH_BYTES
         && !path.chars().any(|c| {
             c.is_control() || matches!(c, '\\' | '%' | '?' | '#' | '"' | '<' | '>' | '\u{fffd}')
         })
         && path
             .split('/')
-            .all(|part| !part.is_empty() && !part.starts_with('.') && part.trim() == part)
+            .all(|part| !part.is_empty() && !is_hidden(part) && part.trim() == part)
+}
+
+/// Types that a source can't have, whatever is in the file, and why.
+const REFUSED_IN_SOURCE: &[(&[&str], &str)] = &[
+    (
+        &[
+            "zip", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "zst", "jar", "iso", "dmg",
+        ],
+        "is a packed file, which can't be looked into. Put in what is inside it instead.",
+    ),
+    (
+        &[
+            "exe", "msi", "dll", "so", "dylib", "com", "scr", "app", "apk", "ipa", "deb", "rpm",
+            "class", "pyc", "node",
+        ],
+        "is a program. A source can't have those.",
+    ),
+    (
+        &["mp4", "mov", "webm", "avi", "mkv", "m4v"],
+        "is a video, which can't be checked. Leave it out.",
+    ),
+    (
+        &[
+            "doc", "docx", "pdf", "rtf", "odt", "pages", "ppt", "pptx", "key", "xls", "xlsx",
+        ],
+        "is a document that can't be read here. Save its text as a .txt or .md file.",
+    ),
+];
+
+/// What usually holds passwords. An example of one doesn't.
+fn is_env_file(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or("").to_ascii_lowercase();
+    name == ".env"
+        || (name.starts_with(".env.")
+            && ![".example", ".sample", ".template"]
+                .iter()
+                .any(|end| name.ends_with(end)))
+}
+
+fn source_problem(path: &str) -> Option<String> {
+    if is_env_file(path) {
+        return Some(format!(
+            "“{path}” usually holds passwords and keys. Leave it out."
+        ));
+    }
+    let extension = path.rsplit_once('.')?.1.to_ascii_lowercase();
+    REFUSED_IN_SOURCE
+        .iter()
+        .find(|(extensions, _)| extensions.contains(&extension.as_str()))
+        .map(|(_, why)| format!("“{path}” {why}"))
 }
 
 /// What the list of files already shows.
-pub fn check_list(files: &[HtmlPackageFile]) -> Vec<String> {
+pub fn check_list(files: &[HtmlPackageFile], kind: PackageKind) -> Vec<String> {
     let mut problems = Vec::new();
     if files.len() > MAX_FILES {
         return vec![format!(
@@ -41,7 +99,11 @@ pub fn check_list(files: &[HtmlPackageFile]) -> Vec<String> {
             files.len()
         )];
     }
-    if !files.iter().any(|file| file.path == ENTRY_FILE) {
+    if files.is_empty() {
+        return vec!["The folder is empty.".to_owned()];
+    }
+    let is_source = kind == PackageKind::Source;
+    if !is_source && !files.iter().any(|file| file.path == ENTRY_FILE) {
         problems.push(format!(
             "The folder needs a page called {ENTRY_FILE} at the top, not inside another folder. That's where the activity starts."
         ));
@@ -49,7 +111,7 @@ pub fn check_list(files: &[HtmlPackageFile]) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut text = 0;
     for HtmlPackageFile { path, size } in files {
-        if !is_safe_path(path) {
+        if !is_safe_path(path, kind) {
             problems.push(format!(
                 "The name “{path}” can't be used. Use shorter names, without characters such as % ? # or a dot at the start."
             ));
@@ -59,6 +121,8 @@ pub fn check_list(files: &[HtmlPackageFile]) -> Vec<String> {
             problems.push(format!("The file “{path}” is in the list twice."));
         }
         match file_type(path) {
+            // Its contents say whether it is text
+            None if is_source => problems.extend(source_problem(path)),
             None => problems.push(format!("“{path}” is a type of file that isn't allowed.")),
             Some((_, FileClass::Text)) => text += size,
             Some(_) => {}
@@ -133,6 +197,97 @@ fn outside_address(path: &str, text: &str) -> Option<String> {
             .map(|found| found[1].to_owned());
     }
     None
+}
+
+/// Keys and passwords that have a form of their own.
+static SECRET: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(
+        r"(?x)
+        -----BEGIN\ (?:[A-Z]+\ )*PRIVATE\ KEY-----
+        | \b(?:AKIA|ASIA)[0-9A-Z]{16}\b
+        | \bsk-(?:ant|proj|live)-[A-Za-z0-9_-]{20,}
+        | \b[sr]k_live_[A-Za-z0-9]{16,}
+        | \bgh[pousr]_[A-Za-z0-9]{36,}
+        | \bgithub_pat_[A-Za-z0-9_]{36,}
+        | \bglpat-[A-Za-z0-9_-]{20,}
+        | \bxox[abprs]-[A-Za-z0-9-]{20,}
+        | \bAIza[A-Za-z0-9_-]{35}",
+    )
+    .ok()
+});
+
+/// Text that people don't see and an AI reads: letters made for hiding, text that shows in another
+/// order than it has, or long rows of letters without width.
+fn has_hidden_text(text: &str) -> bool {
+    const LONGEST_ROW: usize = 8;
+    let mut row = 0;
+    let mut before = ' ';
+    for letter in text.chars() {
+        match letter {
+            // The flags of England, Scotland and Wales are written with these.
+            '\u{e0000}'..='\u{e007f}' => {
+                if !matches!(before, '\u{1f3f4}' | '\u{e0000}'..='\u{e007f}') {
+                    return true;
+                }
+                row += 1;
+            }
+            '\u{202d}' | '\u{202e}' => return true,
+            '\u{200b}'..='\u{200d}' | '\u{2060}'..='\u{2064}' | '\u{feff}' => row += 1,
+            _ => row = 0,
+        }
+        if row >= LONGEST_ROW {
+            return true;
+        }
+        before = letter;
+    }
+    false
+}
+
+/// What the files of a source show, or else their contents. Anything can be in it that can be read,
+/// looked at, or is of a type that an activity can have too.
+pub fn check_source(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<String>> {
+    let mut problems = Vec::new();
+    let mut contents = Contents::default();
+    for (path, bytes) in files {
+        // Text in disguise is read like any other
+        let bytes = match String::from_utf8(bytes) {
+            Ok(text) => {
+                if SECRET.as_ref().is_none_or(|secret| secret.is_match(&text)) {
+                    problems.push(format!(
+                        "“{path}” seems to have a secret key or password in it. Take it out, and make a new key, as this one may have been seen."
+                    ));
+                } else if has_hidden_text(&text) {
+                    problems.push(format!(
+                        "“{path}” has hidden letters, which people don't see and an AI reads. Take them out."
+                    ));
+                }
+                contents.texts.push((path, text));
+                continue;
+            }
+            Err(err) => err.into_bytes(),
+        };
+        debug_assert!(!bytes.is_empty());
+        match file_type(&path).map(|(_, class)| class) {
+            Some(FileClass::Image) => contents.images.push(path),
+            Some(FileClass::Audio | FileClass::Data) => contents.unread.push(path),
+            Some(FileClass::Text) => {
+                problems.push(format!("“{path}” can't be read as text. Save it as UTF-8."))
+            }
+            None => problems.push(format!(
+                "“{path}” is a type of file that can't be checked. Leave it out."
+            )),
+        }
+    }
+    let text: usize = contents.texts.iter().map(|(_, text)| text.len()).sum();
+    if text as u64 > MAX_TEXT_BYTES {
+        problems.push(too_much_text());
+    }
+    problems.truncate(MAX_PROBLEMS);
+    if problems.is_empty() {
+        Ok(contents)
+    } else {
+        Err(problems)
+    }
 }
 
 /// The files, sorted for the review.
@@ -223,7 +378,11 @@ mod tests {
 
     #[test]
     fn lists() {
-        assert!(check_list(&list(&["index.html", "js/main.js", "תמונה 1.png"])).is_empty());
+        assert!(check_list(
+            &list(&["index.html", "js/main.js", "תמונה 1.png"]),
+            PackageKind::Activity
+        )
+        .is_empty());
         for (paths, said) in [
             (&["game/index.html"][..], "at the top"),
             (&["index.html", "../a.js"], "can't be used"),
@@ -234,7 +393,7 @@ mod tests {
             (&["index.html", "a.js", "a.js"], "twice"),
             (&["index.html", "film.mp4"], "isn't allowed"),
         ] {
-            let problems = check_list(&list(paths));
+            let problems = check_list(&list(paths), PackageKind::Activity);
             assert_eq!(problems.len(), 1, "{paths:?}: {problems:?}");
             assert!(problems[0].contains(said), "{problems:?}");
         }
@@ -244,16 +403,72 @@ mod tests {
     fn sizes() {
         let mut files = list(&["index.html", "a.wasm", "b.wasm", "c.wasm", "code.js"]);
         files[1].size = MAX_FILE_BYTES;
-        assert!(check_list(&files).is_empty());
+        assert!(check_list(&files, PackageKind::Activity).is_empty());
         files[1].size += 1;
-        assert!(check_list(&files)[0].contains("one file"));
+        assert!(check_list(&files, PackageKind::Activity)[0].contains("one file"));
         for file in &mut files[1..4] {
             file.size = MAX_FILE_BYTES;
         }
-        assert!(check_list(&files)[0].contains("too large"));
+        assert!(check_list(&files, PackageKind::Activity)[0].contains("too large"));
         files[4].size = MAX_TEXT_BYTES;
-        assert!(check_list(&files)[1].contains("too much code"));
-        assert!(check_list(&list(&vec!["index.html"; MAX_FILES + 1]))[0].contains("501 files"));
+        assert!(check_list(&files, PackageKind::Activity)[1].contains("too much code"));
+        assert!(check_list(
+            &list(&vec!["index.html"; MAX_FILES + 1]),
+            PackageKind::Activity
+        )[0]
+        .contains("501 files"));
+    }
+
+    #[test]
+    fn a_source_can_have_almost_anything() {
+        let good = [
+            "PROMPT.md",
+            "LICENSE",
+            ".claude/rules.md",
+            "src/a.tsx",
+            ".env.example",
+        ];
+        assert!(check_list(&list(&good), PackageKind::Source).is_empty());
+        for (path, said) in [
+            ("a/../b", "can't be used"),
+            ("./a", "can't be used"),
+            ("a/.../b", "can't be used"),
+            (".env", "passwords"),
+            ("server/.env.local", "passwords"),
+            ("old.zip", "packed file"),
+            ("run.exe", "a program"),
+            ("Guide.DOCX", "Save its text"),
+        ] {
+            let problems = check_list(&list(&[path]), PackageKind::Source);
+            assert_eq!(problems.len(), 1, "{path}");
+            assert!(problems[0].contains(said), "{problems:?}");
+        }
+        assert!(check_list(&[], PackageKind::Source)[0].contains("empty"));
+    }
+
+    #[test]
+    fn a_source_is_read_or_refused() {
+        let source =
+            |path: &str, bytes: &[u8]| check_source(vec![(path.to_owned(), bytes.to_vec())]);
+        let rtc = b"import x from 'https://cdn.test/x.js'; new RTCPeerConnection()";
+        assert_eq!(source("src/a.tsx", rtc).unwrap().texts.len(), 1);
+        assert_eq!(source("a.png", b"read me").unwrap().texts.len(), 1);
+        assert_eq!(source("a.png", &[0x89, 0xff]).unwrap().images, ["a.png"]);
+        assert_eq!(source("a.wasm", &[0xff]).unwrap().unread, ["a.wasm"]);
+        for (path, bytes, said) in [
+            ("data", &[0xff][..], "can't be checked"),
+            ("a.md", &[0xff, 0xfe], "UTF-8"),
+            ("a.md", b"-----BEGIN RSA PRIVATE KEY-----", "secret"),
+            ("a.js", b"const k = 'AKIAABCDEFGHIJKLMNOP'", "secret"),
+            ("a.md", "Hi\u{e0049}\u{e0067}".as_bytes(), "hidden"),
+            ("a.md", "a\u{202e}b".as_bytes(), "hidden"),
+            ("a.md", "\u{200b}\u{200c}".repeat(4).as_bytes(), "hidden"),
+        ] {
+            let problems = source(path, bytes).unwrap_err();
+            assert!(problems[0].contains(said), "{problems:?}");
+        }
+        let normal = "שלום \u{200f}(\u{202b}א\u{202c}) 👨\u{200d}👩\u{200d}👧 \u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}";
+        assert!(source("a.md", normal.as_bytes()).is_ok());
     }
 
     fn contents(path: &str, text: &str) -> Result<Contents, Vec<String>> {

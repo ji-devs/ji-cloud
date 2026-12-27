@@ -3,7 +3,11 @@
 
 use http::StatusCode;
 use ji_cloud_api::{
-    db::html_package::{self as db, Package},
+    db::html_package::{
+        self as db,
+        source::{self, Activity, Place},
+        Package, PackageKind,
+    },
     error::HtmlPackage as Error,
     service::{
         claude_tools::{ChatError, ChatModel, ChatRequest, ChatResponse},
@@ -21,6 +25,8 @@ use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageFile, HtmlPackageId, HtmlPackageStatus as Status,
     },
+    jig::JigId,
+    module::StableModuleId,
     user::UserId,
 };
 use sqlx::{
@@ -113,8 +119,10 @@ impl FileStore for MemoryStore {
 struct FakeBrowser(Option<BrowserReport>);
 
 impl TestBrowser for FakeBrowser {
-    async fn open(&self, files: &[BrowserFile]) -> anyhow::Result<BrowserReport> {
+    async fn open(&self, files: &[BrowserFile], play: bool) -> anyhow::Result<BrowserReport> {
         assert!(files.iter().all(|file| file.url.contains("//checked/")));
+        // A source is never opened as a page
+        assert!(play || files.iter().all(|file| !file.path.ends_with(".html")));
         self.0.clone().ok_or_else(|| anyhow::anyhow!("no browser"))
     }
 }
@@ -181,6 +189,16 @@ fn approves() -> Reviewers<FakeChat> {
 
 /// Make a package, put its files where the browser would, and ask for its check.
 async fn upload(pool: &PgPool, store: &MemoryStore, files: &[(&str, &str)]) -> HtmlPackageId {
+    upload_for(pool, store, None, files).await
+}
+
+/// The same for the source of an activity.
+async fn upload_for(
+    pool: &PgPool,
+    store: &MemoryStore,
+    source_of: Option<Activity>,
+    files: &[(&str, &str)],
+) -> HtmlPackageId {
     let request = HtmlPackageCreateRequest {
         name: "Maze".to_owned(),
         files: files
@@ -190,8 +208,9 @@ async fn upload(pool: &PgPool, store: &MemoryStore, files: &[(&str, &str)]) -> H
                 size: text.len() as u64,
             })
             .collect(),
+        zip_size: None,
     };
-    let created = service::create(pool, store, user(), false, request)
+    let created = service::create(pool, store, user(), false, source_of, request)
         .await
         .unwrap();
     for (upload, (path, text)) in created.uploads.iter().zip(files) {
@@ -220,7 +239,8 @@ async fn run(
         browser,
         reviewers,
     };
-    checker.run(id).await
+    let kind = package(pool, id).await.kind;
+    checker.run(id, kind).await
 }
 
 async fn package(pool: &PgPool, id: HtmlPackageId) -> Package {
@@ -396,7 +416,7 @@ async fn no_clear_answer_is_never_a_yes(
 
     // One check at a time
     assert!(matches!(
-        db::claim(&pool, id).await?,
+        db::claim(&pool, id, PackageKind::Activity).await?,
         db::Claim::Taken { .. }
     ));
     let busy = run(&pool, &store, &working_browser(), &unclear, id).await;
@@ -485,27 +505,28 @@ async fn bad_lists_and_too_many_uploads_are_refused(
             path: path.to_owned(),
             size: 1,
         }],
+        zip_size: None,
     };
-    let bad = service::create(&pool, &store, user(), true, request("a.html")).await;
+    let bad = service::create(&pool, &store, user(), true, None, request("a.html")).await;
     assert!(matches!(bad, Err(Error::BadRequest(message)) if message.contains("index.html")));
     for _ in 0..30 {
-        let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+        let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
         assert!(made.is_ok());
     }
-    let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+    let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
     assert!(matches!(made, Err(Error::TooManyRequests)));
-    let made = service::create(&pool, &store, user(), true, request("index.html")).await;
+    let made = service::create(&pool, &store, user(), true, None, request("index.html")).await;
     assert!(made.is_ok());
 
     // One expensive upload counts too
     sqlx::query("delete from html_package")
         .execute(&pool)
         .await?;
-    let made = service::create(&pool, &store, user(), false, request("index.html"))
+    let made = service::create(&pool, &store, user(), false, None, request("index.html"))
         .await
         .unwrap();
     db::add_cost(&pool, made.id, 5_000_000).await?;
-    let made = service::create(&pool, &store, user(), false, request("index.html")).await;
+    let made = service::create(&pool, &store, user(), false, None, request("index.html")).await;
     assert!(matches!(made, Err(Error::TooManyRequests)));
     Ok(())
 }
@@ -585,12 +606,22 @@ fn zip(files: &[(&str, &str)]) -> Vec<u8> {
     zip.finish().unwrap().into_inner()
 }
 
+fn zip_request(size: u64) -> HtmlPackageCreateRequest {
+    HtmlPackageCreateRequest {
+        name: " Maze ".to_owned(),
+        files: Vec::new(),
+        zip_size: Some(size),
+    }
+}
+
 /// Make a package whose folder comes as a zip, and ask for its check.
 async fn upload_zip(pool: &PgPool, store: &MemoryStore, files: &[(&str, &str)]) -> HtmlPackageId {
     let bytes = zip(files);
-    let (id, url) = service::create_zip(pool, store, user(), " Maze ", bytes.len() as u64)
+    let request = zip_request(bytes.len() as u64);
+    let created = service::create(pool, store, user(), false, None, request)
         .await
         .unwrap();
+    let (id, url) = (created.id, &created.uploads[0].url);
     assert!(service::is_zip_missing(store, &package(pool, id).await).await);
     let key = url.strip_prefix("memory://").unwrap();
     let (key, size) = key.split_once("?size=").unwrap();
@@ -655,7 +686,7 @@ async fn a_bad_zip_is_rejected_without_the_ai(
     assert!(service::request_recheck(&pool, &store, id).await.is_err());
 
     for size in [0, 60 * 1024 * 1024 + 1] {
-        let refused = service::create_zip(&pool, &store, user(), "Maze", size).await;
+        let refused = service::create(&pool, &store, user(), false, None, zip_request(size)).await;
         assert!(matches!(refused, Err(Error::BadRequest(_))));
     }
     Ok(())
@@ -686,5 +717,288 @@ async fn files_can_come_as_text(
     let wrong = files(&[("a.js", "x")]);
     let refused = service::create_from_files(&pool, &store, user(), "Maze", wrong).await;
     assert!(matches!(refused, Err(Error::BadRequest(_))));
+    Ok(())
+}
+
+const JIG: &str = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
+const OTHER_JIG: &str = "3a71522a-cd77-11eb-8dc1-af3e35f7c743";
+
+/// Put a Custom Activity in the draft and the live version of a JIG; gives the draft's activity
+/// and its module id.
+async fn add_activity(pool: &PgPool, jig: &str) -> (Activity, uuid::Uuid) {
+    let stable = uuid::Uuid::new_v4();
+    let (module,): (uuid::Uuid,) = sqlx::query_as(
+        r#"
+with new as (
+    insert into jig_data_module (stable_id, jig_data_id, index, kind, is_complete, contents)
+    select $1, data, 50, $3, true, '{"content": null}'
+    from jig, unnest(array [live_id, draft_id]) data where jig.id = $2
+    returning id, jig_data_id
+)
+select new.id from new join jig on jig.draft_id = jig_data_id
+"#,
+    )
+    .bind(stable)
+    .bind(jig.parse::<uuid::Uuid>().unwrap())
+    .bind(shared::domain::module::ModuleKind::HtmlPackage as i16)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let place = Place {
+        jig: JigId(jig.parse().unwrap()),
+        activity: StableModuleId(stable),
+    };
+    let package = None;
+    (Activity { place, package }, module)
+}
+
+const SOURCE: &[(&str, &str)] = &[
+    ("PROMPT", "Always ask before you change the maze"),
+    ("src/a.tsx", "import 'https://cdn.test/x.js'"),
+];
+
+#[sqlx::test]
+async fn a_source_is_kept_and_never_goes_live(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::MetaKinds, Fixture::User, Fixture::Jig];
+    let (_app, pool) = initialize_server_and_get_db(&fixtures, &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let (activity, _) = add_activity(&pool, JIG).await;
+    let place = activity.place;
+
+    let first = upload_for(&pool, &store, Some(activity), SOURCE).await;
+    assert_eq!(source::get(&pool, place).await?.upload, Some(first));
+    // An older version of this API put it there
+    store.put_text(format!("live/{}/PROMPT", first.0), "x");
+    let models = approves();
+    // There is nothing to look at, so no browser is needed.
+    run(&pool, &store, &FakeBrowser(None), &models, first)
+        .await
+        .unwrap();
+    let link = source::get(&pool, place).await?;
+    assert_eq!((link.source, link.upload), (Some(first), None));
+    assert_eq!(store.folders(), ["checked", "source", "uploads"]);
+    let asked = models.judge.last();
+    assert!(asked.contains("Always ask before") && asked.contains("the sources of activities"));
+
+    // The zip that is downloaded has it all
+    let found = package(&pool, first).await;
+    let url = service::source_url(&store, &found, Duration::from_secs(1))
+        .await
+        .unwrap();
+    let key = url.strip_prefix("memory://").unwrap();
+    let bytes = store.0.lock().unwrap().get(key).cloned().unwrap();
+    assert_eq!(zip::ZipArchive::new(std::io::Cursor::new(bytes))?.len(), 2);
+
+    // It isn't checked by the route for activities
+    let claimed = db::claim(&pool, first, PackageKind::Activity).await?;
+    assert!(matches!(claimed, db::Claim::NothingToDo));
+
+    // One that is refused leaves the one before it
+    let second = upload_for(&pool, &store, Some(activity), SOURCE).await;
+    let no = reviewers(json!({ "approve": false, "reasons": ["Bad."] }));
+    run(&pool, &store, &working_browser(), &no, second)
+        .await
+        .unwrap();
+    let link = source::get(&pool, place).await?;
+    assert_eq!((link.source, link.upload), (Some(first), Some(second)));
+    assert!(store.text(&format!("source/{}/PROMPT", second.0)).is_none());
+
+    // An admin switches it off, on, and has it checked again
+    service::set_disabled(&pool, &store, first, true)
+        .await
+        .unwrap();
+    let found = package(&pool, first).await;
+    let refused = service::source_url(&store, &found, Duration::from_secs(1)).await;
+    assert!(matches!(refused, Err(Error::NotFound)));
+    service::set_disabled(&pool, &store, first, false)
+        .await
+        .unwrap();
+    service::request_recheck(&pool, &store, second)
+        .await
+        .unwrap();
+    run(&pool, &store, &working_browser(), &approves(), second)
+        .await
+        .unwrap();
+    assert_eq!(source::get(&pool, place).await?.source, Some(second));
+
+    // The replaced one goes after a day, and only that
+    let count = |id: HtmlPackageId| store.text(&format!("source/{}/PROMPT", id.0)).is_some();
+    service::delete_unused_sources(&pool, &store).await?;
+    assert!(count(first));
+    sqlx::query("alter table html_package disable trigger user")
+        .execute(&pool)
+        .await?;
+    sqlx::query("update html_package set updated_at = now() - interval '2 days'")
+        .execute(&pool)
+        .await?;
+    service::delete_unused_sources(&pool, &store).await?;
+    assert!(!count(first) && count(second));
+    assert!(!store.folders().contains(&"live".to_owned()));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn a_source_with_secrets_or_broken_pictures_is_refused(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::MetaKinds, Fixture::User, Fixture::Jig];
+    let (_app, pool) = initialize_server_and_get_db(&fixtures, &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let (activity, _) = add_activity(&pool, JIG).await;
+    let models = approves();
+    let secret = [("notes.md", "-----BEGIN PRIVATE KEY-----")];
+    let id = upload_for(&pool, &store, Some(activity), &secret).await;
+    run(&pool, &store, &working_browser(), &models, id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Rejected);
+    assert_eq!(models.judge.count(), 0);
+
+    let drawing = [("index.html", "<p>"), ("cat.svg", "<svg")];
+    let id = upload_for(&pool, &store, Some(activity), &drawing).await;
+    let browser = FakeBrowser(Some(BrowserReport {
+        broken_images: vec!["cat.svg".to_owned()],
+        ..BrowserReport::default()
+    }));
+    run(&pool, &store, &browser, &models, id).await.unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("cat.svg"));
+    Ok(())
+}
+
+#[sqlx::test]
+async fn only_who_can_edit_the_jig_gets_its_source(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [Fixture::MetaKinds, Fixture::User, Fixture::Jig];
+    let (app, pool) = initialize_server_and_get_db(&fixtures, &[], pool_opts, conn_opts).await;
+    let handle = app.handle();
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let store = MemoryStore::default();
+    let (activity, module) = add_activity(&pool, JIG).await;
+    let (_, other_module) = add_activity(&pool, OTHER_JIG).await;
+    let id = upload_for(&pool, &store, Some(activity), SOURCE).await;
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    let url = |jig: &str, module: uuid::Uuid| {
+        format!("http://0.0.0.0:{port}/v1/jig/{jig}/module/{module}/source")
+    };
+    let get = |url: String| client.get(url).login().send();
+
+    let resp = client.get(url(JIG, module)).send().await?;
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    let body: Value = get(url(JIG, module)).await?.json().await?;
+    assert_eq!(body["source"]["fileCount"], 2, "{body}");
+    assert_eq!(body["source"]["isOlder"], false);
+    assert_eq!(body["upload"], Value::Null);
+    // Not through another JIG, and not by its own id
+    let wrong = get(url(OTHER_JIG, module)).await?;
+    assert_eq!(wrong.status(), StatusCode::NOT_FOUND);
+    let package = format!("http://0.0.0.0:{port}/v1/html-package/{}", id.0);
+    assert_eq!(get(package).await?.status(), StatusCode::NOT_FOUND);
+
+    // A copy that its editor makes has it too
+    let resp = client
+        .post(format!("{}/copy", url(OTHER_JIG, other_module)))
+        .login()
+        .json(&json!({ "fromModuleId": module }))
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+    let body: Value = get(url(OTHER_JIG, other_module)).await?.json().await?;
+    assert_eq!(body["source"]["id"], json!(id));
+
+    // Once somebody else is the author, only an admin can edit the JIG.
+    let others = "update jig set author_id = '7b96a41c-e406-11eb-8176-efd86dd7f444' where id = $1";
+    let jig: uuid::Uuid = JIG.parse()?;
+    sqlx::query(others).bind(jig).execute(&pool).await?;
+    let scope = |scope: i16| {
+        sqlx::query("update user_scope set scope = $1 where user_id = $2")
+            .bind(scope)
+            .bind(user().0)
+            .execute(&pool)
+    };
+    assert_eq!(get(url(JIG, module)).await?.status(), StatusCode::OK);
+    scope(8).await?;
+    let refused = get(url(JIG, module)).await?;
+    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+    // Neither when the author is gone
+    let nobody = "update jig set author_id = null where id = $1";
+    sqlx::query(nobody).bind(jig).execute(&pool).await?;
+    let refused = get(url(JIG, module)).await?;
+    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+    // Its own author can, and can take the source away
+    let mine = url(OTHER_JIG, other_module);
+    assert_eq!(get(mine.clone()).await?.status(), StatusCode::OK);
+    let resp = client
+        .delete(&mine)
+        .login()
+        .json(&json!({ "onlyUpload": false }))
+        .send()
+        .await?;
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+    let body: Value = get(mine).await?.json().await?;
+    assert_eq!(body["source"], Value::Null);
+
+    handle.stop(true).await;
+    Ok(())
+}
+
+#[sqlx::test]
+async fn a_cloned_jig_has_the_sources_only_for_its_editor(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let fixtures = [
+        Fixture::MetaKinds,
+        Fixture::User,
+        Fixture::Jig,
+        Fixture::ProPlan,
+    ];
+    let (app, pool) = initialize_server_and_get_db(&fixtures, &[], pool_opts, conn_opts).await;
+    let handle = app.handle();
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let store = MemoryStore::default();
+    let (activity, _) = add_activity(&pool, JIG).await;
+    let id = upload_for(&pool, &store, Some(activity), SOURCE).await;
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    let clone = || {
+        reqwest::Client::new()
+            .post(format!("http://0.0.0.0:{port}/v1/jig/{JIG}/clone"))
+            .login()
+            .send()
+    };
+    let count = || {
+        sqlx::query_scalar::<_, i64>(
+            "select count(*) from html_package_source where source_id = $1",
+        )
+        .bind(id.0)
+        .fetch_one(&pool)
+    };
+    clone().await?.error_for_status()?;
+    assert_eq!(count().await?, 2);
+
+    sqlx::query("update user_scope set scope = 8")
+        .execute(&pool)
+        .await?;
+    sqlx::query("update jig set author_id = '7b96a41c-e406-11eb-8176-efd86dd7f444'")
+        .execute(&pool)
+        .await?;
+    clone().await?.error_for_status()?;
+    assert_eq!(count().await?, 2);
+
+    handle.stop(true).await;
     Ok(())
 }

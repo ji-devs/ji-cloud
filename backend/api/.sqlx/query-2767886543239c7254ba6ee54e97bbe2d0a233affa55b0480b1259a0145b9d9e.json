@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into html_package_source (jig_id, stable_module_id, upload_id, upload_package_id)\nvalues ($1, $2, $3, $4)\non conflict (jig_id, stable_module_id) do update\nset upload_id = excluded.upload_id, upload_package_id = excluded.upload_package_id\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2767886543239c7254ba6ee54e97bbe2d0a233affa55b0480b1259a0145b9d9e"
+}

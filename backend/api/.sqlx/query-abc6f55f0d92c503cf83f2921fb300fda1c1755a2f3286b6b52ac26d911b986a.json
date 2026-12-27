@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select exists(select 1 from html_package where id = $1 and status = $2) as \"exists!\"",
+  "query": "select exists(select 1 from html_package where id = $1 and status = $2 and kind = $3) as \"exists!\"",
   "describe": {
     "columns": [
       {
@@ -13,6 +13,7 @@
     "parameters": {
       "Left": [
         "Uuid",
+        "Int2",
         "Int2"
       ]
     },
@@ -20,5 +21,5 @@
       null
     ]
   },
-  "hash": "b838efdb351c82c1b7a74b5f6effa0de03194d4080d32371820e0aa8ebb24c3d"
+  "hash": "abc6f55f0d92c503cf83f2921fb300fda1c1755a2f3286b6b52ac26d911b986a"
 }

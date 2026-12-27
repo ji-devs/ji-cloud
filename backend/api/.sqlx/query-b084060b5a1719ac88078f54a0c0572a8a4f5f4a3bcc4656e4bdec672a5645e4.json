@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package_source\nset source_id = upload_id, package_id = upload_package_id, upload_id = null, upload_package_id = null\nwhere upload_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b084060b5a1719ac88078f54a0c0572a8a4f5f4a3bcc4656e4bdec672a5645e4"
+}

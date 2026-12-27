@@ -25,5 +25,5 @@ exports.checkPackage = async (req, res) => {
       return [path, Buffer.from(await response.arrayBuffer())];
     }),
   );
-  res.json(await openPackage(new Map(files)));
+  res.json(await openPackage(new Map(files), { play: req.body.play !== false }));
 };

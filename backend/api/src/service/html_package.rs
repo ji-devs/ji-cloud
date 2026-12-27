@@ -8,6 +8,8 @@
 //!   puts the files in `checked/`.
 //! - A check is one request, sent by a Cloud Tasks queue that repeats it if it fails. It holds a
 //!   lease on the package's row. A package without a clear yes is never approved.
+//! - The source of an activity goes the same way with a check of its own, and ends in `source/`,
+//!   which nothing gives out but this API, to who can edit the JIG.
 //! - The fixed [`rules`] come first; then a [`browser`] opens the package and an AI [`review`]s it.
 
 pub mod browser;
@@ -25,18 +27,23 @@ use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
-        HtmlPackageStatus, HtmlPackageUpload, ENTRY_FILE, MAX_NAME_CHARS, MAX_PACKAGE_BYTES,
+        HtmlPackageStatus, HtmlPackageUpload, MAX_NAME_CHARS, MAX_PACKAGE_BYTES, ZIP_FILE,
     },
     user::UserId,
 };
 use sqlx::PgPool;
 
 use self::{
-    browser::{BrowserFile, TestBrowser},
-    review::{Evidence, Reviewers, DEFAULT_PROMPT},
+    browser::{BrowserFile, BrowserReport, TestBrowser},
+    review::{Evidence, Reviewers, Subject, DEFAULT_PROMPT},
+    rules::Contents,
 };
 use crate::{
-    db::html_package::{self as db, Claim, Package, Report},
+    db::html_package::{
+        self as db,
+        source::{self, Activity},
+        Claim, Package, PackageKind, Report,
+    },
     error::HtmlPackage as Error,
     service::{
         claude_tools::{AskError, ChatModel},
@@ -44,7 +51,7 @@ use crate::{
     },
 };
 
-/// Uploads by one user in a day
+/// Uploads by one user in a day, of activities and of sources each
 const MAX_UPLOADS_PER_DAY: i64 = 30;
 /// What the checks of one user's uploads of a day may cost, in millionths of a dollar. A check
 /// normally costs a few cents.
@@ -67,11 +74,11 @@ const PARALLEL: usize = 16;
 
 /// The parts of a package's life, each a folder in the bucket
 const UPLOADS: &str = "uploads";
-/// The zip of an AI app, in `uploads/`. No file in a folder can have this name.
-const ZIP: &str = "package.zip";
 const CHECKED: &str = "checked";
 const LIVE: &str = "live";
 const DISABLED: &str = "disabled";
+/// The files of a source that passed, and their zip
+const SOURCE: &str = "source";
 
 fn key(folder: &str, id: HtmlPackageId, path: &str) -> String {
     format!("{folder}/{}/{path}", id.0)
@@ -86,8 +93,8 @@ fn clean_name(name: &str) -> String {
     name.trim().to_owned()
 }
 
-async fn check_usage(db: &PgPool, user: UserId) -> Result<(), Error> {
-    let today = db::usage_today(db, user).await?;
+async fn check_usage(db: &PgPool, user: UserId, kind: PackageKind) -> Result<(), Error> {
+    let today = db::usage_today(db, user, kind).await?;
     if today.uploads >= MAX_UPLOADS_PER_DAY || today.cost >= MAX_COST_PER_DAY {
         return Err(Error::TooManyRequests);
     }
@@ -98,37 +105,9 @@ async fn check_usage(db: &PgPool, user: UserId) -> Result<(), Error> {
     Ok(())
 }
 
-/// Start the upload of a zip, for an AI app: save the package and give an address for the zip.
-/// Its list of files stays empty until the check has unpacked it.
-pub async fn create_zip<S: FileStore>(
-    db: &PgPool,
-    store: &S,
-    user: UserId,
-    name: &str,
-    size: u64,
-) -> Result<(HtmlPackageId, String), Error> {
-    if size == 0 || size > MAX_PACKAGE_BYTES {
-        return Err(Error::BadRequest(format!(
-            "The zip can be at most {} MB.",
-            MAX_PACKAGE_BYTES >> 20
-        )));
-    }
-    check_usage(db, user).await?;
-    let id = db::create(db, user, &clean_name(name), &[]).await?;
-    let url = store
-        .presign_put(
-            Bucket::HtmlPackages,
-            &key(UPLOADS, id, ZIP),
-            size,
-            UPLOAD_TIME,
-        )
-        .await?;
-    Ok((id, url))
-}
-
 /// Whether the package still waits for its zip.
 pub async fn is_zip_missing<S: FileStore>(store: &S, package: &Package) -> bool {
-    let zip = key(UPLOADS, package.id, ZIP);
+    let zip = key(UPLOADS, package.id, ZIP_FILE);
     package.status == HtmlPackageStatus::Uploading
         && package.files.is_empty()
         && store.size(Bucket::HtmlPackages, &zip).await.is_err()
@@ -143,12 +122,12 @@ pub async fn create_from_files<S: FileStore>(
     files: Vec<(String, Vec<u8>)>,
 ) -> Result<HtmlPackageId, Error> {
     let list = zip::list(&files);
-    let problems = rules::check_list(&list);
+    let problems = rules::check_list(&list, PackageKind::Activity);
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
-    check_usage(db, user).await?;
-    let id = db::create(db, user, &clean_name(name), &list).await?;
+    check_usage(db, user, PackageKind::Activity).await?;
+    let id = save(db, user, name, &list, None).await?;
     put_files(store, id, UPLOADS, files).await?;
     Ok(id)
 }
@@ -176,24 +155,68 @@ async fn put_files<S: FileStore>(
         .await
 }
 
-/// Start an upload: save the package and give an address for each file.
+/// Save a package; for a source, together with the activity that it is for.
+async fn save(
+    db: &PgPool,
+    user: UserId,
+    name: &str,
+    files: &[HtmlPackageFile],
+    source_of: Option<Activity>,
+) -> sqlx::Result<HtmlPackageId> {
+    let kind = kind_of(source_of);
+    let mut txn = db.begin().await?;
+    let id = db::create(&mut txn, kind, user, &clean_name(name), files).await?;
+    if let Some(activity) = source_of {
+        source::set_upload(&mut txn, activity, id).await?;
+    }
+    txn.commit().await?;
+    Ok(id)
+}
+
+fn kind_of(source_of: Option<Activity>) -> PackageKind {
+    if source_of.is_some() {
+        PackageKind::Source
+    } else {
+        PackageKind::Activity
+    }
+}
+
+/// Start an upload: save the package and give an address for each file, or one for its zip. The
+/// list of files of a zip stays empty until the check has unpacked it. `source_of`: it is the
+/// source of this activity.
 pub async fn create<S: FileStore>(
     db: &PgPool,
     store: &S,
     user: UserId,
     is_admin: bool,
+    source_of: Option<Activity>,
     request: HtmlPackageCreateRequest,
 ) -> Result<HtmlPackageCreateResponse, Error> {
-    let HtmlPackageCreateRequest { name, files } = request;
-    let problems = rules::check_list(&files);
+    let HtmlPackageCreateRequest {
+        name,
+        files,
+        zip_size,
+    } = request;
+    let problems = match zip_size {
+        Some(1..=MAX_PACKAGE_BYTES) if files.is_empty() => Vec::new(),
+        Some(_) => vec![format!(
+            "The zip can be at most {} MB.",
+            MAX_PACKAGE_BYTES >> 20
+        )],
+        None => rules::check_list(&files, kind_of(source_of)),
+    };
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
     if !is_admin {
-        check_usage(db, user).await?;
+        check_usage(db, user, kind_of(source_of)).await?;
     }
-    let id = db::create(db, user, &clean_name(&name), &files).await?;
-    let uploads = stream::iter(files)
+    let id = save(db, user, &name, &files, source_of).await?;
+    let zip = zip_size.map(|size| HtmlPackageFile {
+        path: ZIP_FILE.to_owned(),
+        size,
+    });
+    let uploads = stream::iter(files.into_iter().chain(zip))
         .map(|file| async move {
             let key = key(UPLOADS, id, &file.path);
             let url = store
@@ -233,8 +256,16 @@ pub async fn request_recheck<S: FileStore>(
     store: &S,
     id: HtmlPackageId,
 ) -> Result<(), Error> {
-    let entry = key(CHECKED, id, ENTRY_FILE);
-    if store.size(Bucket::HtmlPackages, &entry).await.is_err() {
+    let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
+    // They were put there together, and the storage removes them together.
+    let is_there = match package.files.first() {
+        Some(file) => {
+            let first = key(CHECKED, id, &file.path);
+            store.size(Bucket::HtmlPackages, &first).await.is_ok()
+        }
+        None => false,
+    };
+    if !is_there {
         return Err(Error::Conflict(
             "The files of this package are gone. It has to be uploaded again.".to_owned(),
         ));
@@ -316,9 +347,49 @@ pub async fn set_disabled<S: FileStore>(
             "This package never passed its check".to_owned(),
         ));
     }
-    copy_files(store, &package, from, to).await?;
-    delete_files(store, &package, from).await?;
+    // Nothing but this API gives out a source, and it looks at the status.
+    if package.kind == PackageKind::Activity {
+        copy_files(store, &package, from, to).await?;
+        delete_files(store, &package, from).await?;
+    }
     db::change_status(db, id, &passed, status).await?;
+    Ok(())
+}
+
+async fn delete_source<S: FileStore>(store: &S, package: &Package) -> anyhow::Result<()> {
+    delete_files(store, package, SOURCE).await?;
+    let zip = key(SOURCE, package.id, ZIP_FILE);
+    store.delete(Bucket::HtmlPackages, &zip).await
+}
+
+/// An address that gives the zip of a source for a while.
+pub async fn source_url<S: FileStore>(
+    store: &S,
+    package: &Package,
+    time: Duration,
+) -> Result<String, Error> {
+    if package.kind != PackageKind::Source || package.status != HtmlPackageStatus::Approved {
+        return Err(Error::NotFound);
+    }
+    let name =
+        percent_encoding::utf8_percent_encode(&package.name, percent_encoding::NON_ALPHANUMERIC);
+    let disposition =
+        format!("attachment; filename=\"source.zip\"; filename*=UTF-8''{name}-source.zip");
+    let zip = key(SOURCE, package.id, ZIP_FILE);
+    Ok(store
+        .presign_get(Bucket::HtmlPackages, &zip, time, Some(disposition))
+        .await?)
+}
+
+/// Delete the files of some sources that no activity has any more. Their rows stay, because they
+/// count for the limits of a day.
+pub async fn delete_unused_sources<S: FileStore>(db: &PgPool, store: &S) -> anyhow::Result<()> {
+    for id in source::unused(db).await? {
+        if let Some(package) = db::get(db, id).await? {
+            delete_source(store, &package).await?;
+            db::set_files(db, id, &[]).await?;
+        }
+    }
     Ok(())
 }
 
@@ -336,8 +407,8 @@ pub struct Checker<'a, S, B, M> {
 
 impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
     /// Check a package that is waiting for it. An error means: try again.
-    pub async fn run(&self, id: HtmlPackageId) -> Result<(), Error> {
-        let (lease, tries) = match db::claim(self.db, id).await? {
+    pub async fn run(&self, id: HtmlPackageId, kind: PackageKind) -> Result<(), Error> {
+        let (lease, tries) = match db::claim(self.db, id, kind).await? {
             Claim::Taken { lease, tries } => (lease, tries),
             Claim::Busy => return Err(Error::Busy),
             Claim::NothingToDo => return Ok(()),
@@ -351,10 +422,15 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         if let Err(err) = db::add_cost(self.db, id, cost.into_inner()).await {
             log::error!("the cost of checking package {} is lost: {err:?}", id.0);
         }
-        if !matches!(&result, Ok(outcome) if outcome.approved) {
-            // This check, or one before it, may have broken off while it put the files there.
+        let is_approved = matches!(&result, Ok(outcome) if outcome.approved);
+        if !is_approved || kind == PackageKind::Source {
+            // This check, or one before it, may have broken off while it put the files there. A
+            // source is never there, unless an older version of this API checked it.
             let package = db::get(self.db, id).await?.ok_or(Error::NotFound)?;
             delete_files(self.store, &package, LIVE).await?;
+            if !is_approved && kind == PackageKind::Source {
+                delete_source(self.store, &package).await?;
+            }
         }
         match result {
             Ok(outcome) => {
@@ -391,9 +467,16 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
 
     async fn check(&self, id: HtmlPackageId, cost: &AtomicI64) -> anyhow::Result<Outcome> {
         let mut package = db::get(self.db, id).await?.context("the package is gone")?;
+        let is_source = package.kind == PackageKind::Source;
         let (prompt_id, prompt) = match db::current_prompt(self.db).await? {
-            Some((id, text)) => (Some(id), text),
-            None => (None, DEFAULT_PROMPT.to_owned()),
+            // It isn't used for a source.
+            Some((id, text)) if !is_source => (Some(id), text),
+            _ => (None, DEFAULT_PROMPT.to_owned()),
+        };
+        let subject = if is_source {
+            Subject::Source
+        } else {
+            Subject::Activity { prompt: &prompt }
         };
         let reject = |reasons| Outcome {
             approved: false,
@@ -405,23 +488,34 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         };
 
         if package.files.is_empty() {
-            match self.unpack(id).await? {
+            match self.unpack(id, package.kind).await? {
                 Ok(files) => package.files = files,
                 Err(problems) => return Ok(reject(problems)),
             }
         } else {
             copy_files(self.store, &package, UPLOADS, CHECKED).await?;
         }
-        let contents = match rules::check_contents(self.read_files(&package).await?) {
+        let files = self.read_files(&package).await?;
+        let checked = if is_source {
+            rules::check_source(files)
+        } else {
+            rules::check_contents(files)
+        };
+        let contents = match checked {
             Ok(contents) => contents,
             Err(problems) => return Ok(reject(problems)),
         };
 
         let look = async {
-            let files = self.browser_files(&package).await?;
-            let seen = self.browser.open(&files).await?;
+            let seen = if is_source {
+                self.look_at_pictures(&package, &contents).await?
+            } else {
+                let paths = package.files.iter().map(|file| &file.path);
+                let files = self.browser_files(id, paths).await?;
+                self.browser.open(&files, true).await?
+            };
             let pictures = if seen.blocked.is_empty() && seen.unseen.is_empty() {
-                review::read_pictures(&self.reviewers.reader, &prompt, &seen.sheets, cost)
+                review::read_pictures(&self.reviewers.reader, subject, &seen.sheets, cost)
                     .await
                     .map_err(ask_failed)?
             } else {
@@ -430,7 +524,7 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             anyhow::Ok((seen, pictures))
         };
         let read = async {
-            review::read_code(&self.reviewers.reader, &prompt, &contents, cost)
+            review::read_code(&self.reviewers.reader, subject, &contents, cost)
                 .await
                 .map_err(ask_failed)
         };
@@ -450,6 +544,12 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             });
             return Ok(reject(reasons.collect()));
         }
+        if is_source && !seen.broken_images.is_empty() {
+            let reasons = seen.broken_images.iter().take(5).map(|path| {
+                format!("The picture “{path}” can't be opened. Leave it out, or save it again.")
+            });
+            return Ok(reject(reasons.collect()));
+        }
 
         let evidence = Evidence {
             files: &package.files,
@@ -458,10 +558,12 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             pictures: &pictures,
             browser: &seen,
         };
-        let (approved, report) = review::decide(&self.reviewers.judge, &prompt, &evidence, cost)
+        let (approved, report) = review::decide(&self.reviewers.judge, subject, &evidence, cost)
             .await
             .map_err(ask_failed)?;
-        if approved {
+        if approved && is_source {
+            self.keep_source(&package).await?;
+        } else if approved {
             copy_files(self.store, &package, CHECKED, LIVE).await?;
         }
         log::info!(
@@ -476,19 +578,54 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         })
     }
 
+    /// The pictures of a source, on sheets. Nothing in it is opened as a page.
+    async fn look_at_pictures(
+        &self,
+        package: &Package,
+        contents: &Contents,
+    ) -> anyhow::Result<BrowserReport> {
+        // Drawings (SVG) are text, and show something too.
+        let drawings = contents.texts.iter().map(|(path, _)| path);
+        let drawings = drawings.filter(|path| path.to_ascii_lowercase().ends_with(".svg"));
+        let pictures: Vec<&String> = contents.images.iter().chain(drawings).collect();
+        if pictures.is_empty() {
+            return Ok(BrowserReport::default());
+        }
+        let files = self.browser_files(package.id, pictures).await?;
+        let seen = self.browser.open(&files, false).await?;
+        Ok(BrowserReport {
+            sheets: seen.sheets,
+            broken_images: seen.broken_images,
+            unseen: seen.unseen,
+            ..BrowserReport::default()
+        })
+    }
+
+    /// Put the files of a source, and a zip of them, where they can be downloaded.
+    async fn keep_source(&self, package: &Package) -> anyhow::Result<()> {
+        copy_files(self.store, package, CHECKED, SOURCE).await?;
+        let files = self.read_files(package).await?;
+        let zip = tokio::task::spawn_blocking(move || zip::pack(&files)).await??;
+        let key = key(SOURCE, package.id, ZIP_FILE);
+        self.store
+            .put(Bucket::HtmlPackages, &key, zip, "application/zip")
+            .await
+    }
+
     /// Take the package's files out of its zip: the files, or why that can't be done.
     async fn unpack(
         &self,
         id: HtmlPackageId,
+        kind: PackageKind,
     ) -> anyhow::Result<Result<Vec<HtmlPackageFile>, Vec<String>>> {
-        let zip = key(UPLOADS, id, ZIP);
+        let zip = key(UPLOADS, id, ZIP_FILE);
         let size = self.store.size(Bucket::HtmlPackages, &zip).await?;
         anyhow::ensure!(
             size <= MAX_PACKAGE_BYTES,
             "the zip is larger than was allowed"
         );
         let bytes = self.store.get(Bucket::HtmlPackages, &zip).await?;
-        let files = match tokio::task::spawn_blocking(move || zip::unpack(&bytes)).await? {
+        let files = match tokio::task::spawn_blocking(move || zip::unpack(&bytes, kind)).await? {
             Ok(files) => files,
             Err(problems) => return Ok(Err(problems)),
         };
@@ -511,18 +648,19 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             .await
     }
 
-    async fn browser_files(&self, package: &Package) -> anyhow::Result<Vec<BrowserFile>> {
-        stream::iter(&package.files)
-            .map(|file| async move {
-                let key = key(CHECKED, package.id, &file.path);
+    async fn browser_files(
+        &self,
+        id: HtmlPackageId,
+        paths: impl IntoIterator<Item = &String>,
+    ) -> anyhow::Result<Vec<BrowserFile>> {
+        stream::iter(paths.into_iter().cloned())
+            .map(|path| async move {
+                let key = key(CHECKED, id, &path);
                 let url = self
                     .store
                     .presign_get(Bucket::HtmlPackages, &key, BROWSER_TIME, None)
                     .await?;
-                anyhow::Ok(BrowserFile {
-                    path: file.path.clone(),
-                    url,
-                })
+                anyhow::Ok(BrowserFile { path, url })
             })
             .buffered(PARALLEL)
             .try_collect()

@@ -10,23 +10,31 @@
 //!
 //! Every problem is a sentence for the person who made the zip.
 
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Write};
 
-use shared::domain::html_package::{HtmlPackageFile, MAX_FILES, MAX_FILE_BYTES, MAX_PACKAGE_BYTES};
+use shared::domain::html_package::{
+    HtmlPackageFile, ENTRY_FILE, MAX_FILES, MAX_FILE_BYTES, MAX_PACKAGE_BYTES,
+};
 use zip::{
     read::{Config, ZipReadOptions},
     unstable::read::ZipIterable,
-    CompressionMethod,
+    write::SimpleFileOptions,
+    CompressionMethod, ZipWriter,
 };
 
 use super::rules;
+use crate::db::html_package::PackageKind;
 
 /// Folders are in the list too, and so is what macOS adds
 const MAX_ENTRIES: usize = 4 * MAX_FILES;
 
-/// Files that computers add by themselves
-fn is_clutter(path: &str) -> bool {
+/// Folders of a project that a tool fills by itself, and that would only be in the way in a source
+const TOOL_FOLDERS: &[&str] = &["node_modules", ".git"];
+
+/// Files that computers and tools add by themselves
+fn is_clutter(path: &str, kind: PackageKind) -> bool {
     path.starts_with("__MACOSX/")
+        || (kind == PackageKind::Source && path.split('/').any(|part| TOOL_FOLDERS.contains(&part)))
         || matches!(
             path.rsplit('/').next(),
             Some(".DS_Store" | "Thumbs.db" | "desktop.ini")
@@ -38,7 +46,7 @@ fn problem<T>(text: impl Into<String>) -> Result<T, Vec<String>> {
 }
 
 /// The files in the zip, or what is wrong with it.
-pub fn unpack(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
+pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
     let broken = |err| {
         log::info!("a zip can't be read: {err}");
         vec!["The zip can't be read. Make it again as a normal zip file.".to_owned()]
@@ -69,7 +77,7 @@ pub fn unpack(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
         let Ok(path) = std::str::from_utf8(entry.name_raw()).map(str::to_owned) else {
             return problem("A file's name in the zip can't be read. Use plain letters.");
         };
-        if entry.is_dir() || is_clutter(&path) {
+        if entry.is_dir() || is_clutter(&path, kind) {
             continue;
         }
         if entry.is_symlink() {
@@ -113,12 +121,42 @@ pub fn unpack(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
         files.push((path, bytes));
     }
 
-    let problems = rules::check_list(&list(&files));
+    if kind == PackageKind::Activity {
+        leave_outer_folder(&mut files);
+    }
+    let problems = rules::check_list(&list(&files), kind);
     if problems.is_empty() {
         Ok(files)
     } else {
         Err(problems)
     }
+}
+
+/// Zipping a folder often puts the folder itself in the zip, with everything inside. Then the
+/// activity is what is in it.
+fn leave_outer_folder(files: &mut [(String, Vec<u8>)]) {
+    let Some((outer, _)) = files.first().and_then(|(path, _)| path.split_once('/')) else {
+        return;
+    };
+    let outer = format!("{outer}/");
+    let entry = format!("{outer}{ENTRY_FILE}");
+    if files.iter().all(|(path, _)| path.starts_with(&outer))
+        && files.iter().any(|(path, _)| *path == entry)
+    {
+        for (path, _) in files {
+            path.drain(..outer.len());
+        }
+    }
+}
+
+/// Make a zip of the files.
+pub fn pack(files: &[(String, Vec<u8>)]) -> anyhow::Result<Vec<u8>> {
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for (path, bytes) in files {
+        zip.start_file(path, SimpleFileOptions::default())?;
+        zip.write_all(bytes)?;
+    }
+    Ok(zip.finish()?.into_inner())
 }
 
 /// Paths and sizes, as the database keeps them.
@@ -134,10 +172,6 @@ pub fn list(files: &[(String, Vec<u8>)]) -> Vec<HtmlPackageFile> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
-
-    use zip::{write::SimpleFileOptions, ZipWriter};
-
     use super::*;
 
     fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
@@ -150,7 +184,7 @@ mod tests {
     }
 
     fn problem_of(zip: &[u8]) -> String {
-        unpack(zip).unwrap_err().join("\n")
+        unpack(zip, PackageKind::Activity).unwrap_err().join("\n")
     }
 
     #[test]
@@ -161,7 +195,7 @@ mod tests {
             ("img/.DS_Store", b"x"),
             ("img/a.png", &[1, 2, 3]),
         ]);
-        let files = unpack(&packed).unwrap();
+        let files = unpack(&packed, PackageKind::Activity).unwrap();
         assert_eq!(
             files,
             [
@@ -169,6 +203,39 @@ mod tests {
                 ("img/a.png".to_owned(), vec![1, 2, 3])
             ]
         );
+    }
+
+    #[test]
+    fn the_folder_around_everything_is_left() {
+        let names = |files: &[(&str, &[u8])]| -> Vec<String> {
+            let files = unpack(&zip(files), PackageKind::Activity).unwrap();
+            files.into_iter().map(|(path, _)| path).collect()
+        };
+        assert_eq!(
+            names(&[("maze/index.html", b"x"), ("maze/js/a.js", b"x")]),
+            ["index.html", "js/a.js"]
+        );
+        assert_eq!(
+            names(&[("index.html", b"x"), ("maze/index.html", b"x")]),
+            ["index.html", "maze/index.html"]
+        );
+        let two = zip(&[("a/index.html", b"x"), ("b/index.html", b"x")]);
+        assert!(problem_of(&two).contains("at the top"));
+    }
+
+    #[test]
+    fn a_source_is_taken_as_it_is() {
+        let packed = zip(&[
+            ("maze/PROMPT.md", b"Make a maze"),
+            ("maze/.gitignore", b"node_modules"),
+            ("maze/node_modules/x/index.js", b"x"),
+            ("maze/.git/config", b"x"),
+        ]);
+        let files = unpack(&packed, PackageKind::Source).unwrap();
+        let names: Vec<_> = files.iter().map(|(path, _)| path.as_str()).collect();
+        assert_eq!(names, ["maze/PROMPT.md", "maze/.gitignore"]);
+        let again = unpack(&pack(&files).unwrap(), PackageKind::Source).unwrap();
+        assert_eq!(again, files);
     }
 
     #[test]
@@ -232,7 +299,7 @@ mod tests {
             }
         }
         assert_eq!(changed, 2, "in the list and in front of the file");
-        assert!(unpack(&packed).is_err());
+        assert!(unpack(&packed, PackageKind::Activity).is_err());
     }
 
     #[test]
@@ -266,13 +333,13 @@ mod tests {
         }
         let packed = zip(&[("index.html", b"hello hello hello")]);
         for end in 0..packed.len() {
-            assert!(unpack(&packed[..end]).is_err());
+            assert!(unpack(&packed[..end], PackageKind::Activity).is_err());
         }
         // Whatever is broken in it, it gives an answer.
         for at in 0..packed.len() {
             let mut broken = packed.clone();
             broken[at] ^= 0xff;
-            let _ = unpack(&broken);
+            let _ = unpack(&broken, PackageKind::Activity);
         }
     }
 }

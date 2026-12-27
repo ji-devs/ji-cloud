@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id from html_package p\nwhere kind = $1 and status in (2, 5) and files <> '[]' and updated_at < now() - interval '1 day'\n  and not exists (select 1 from html_package_source s where p.id in (s.source_id, s.upload_id))\nlimit 5\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "209af821106a49ab70d7784841a11953573d93967d557061f3c475f99ea3c3a7"
+}
