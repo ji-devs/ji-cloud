@@ -336,6 +336,7 @@ import type {
   UserImageListQuery,
   UserImageListResponse,
   UserImageResponse,
+  UserImageUsesResponse,
   UserLookupQuery,
   UserPdfListResponse,
   UserPdfResponse,
@@ -2283,7 +2284,7 @@ export type Endpoints = {
     reqIn: "query";
     res: CreateResponse;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:25" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:29" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "image.user.Delete": {
     method: "DELETE";
@@ -2327,7 +2328,18 @@ export type Endpoints = {
     reqIn: "none";
     res: null;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:46" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "image.user.Uses": {
+    method: "GET";
+    path: "/v1/user/me/image/{image_id}/uses";
+    pathParts: readonly [{ name: "image_id", format: "uuid" }];
+    pathParams: { image_id: ImageId };
+    req: null;
+    reqIn: "none";
+    res: UserImageUsesResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.Browse": {
     method: "GET";
@@ -4379,11 +4391,12 @@ export const endpoints = {
   "image.tag.Delete": { method: "DELETE", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.tag.List": { method: "GET", path: "/v1/image/tag/all", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.tag.Update": { method: "PATCH", path: "/v1/image/tag/{i_16}", pathParts: [{ name: "i_16", format: "decimal" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "image.user.Create": { method: "POST", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:26" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:30" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Create": { method: "POST", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:25" }, reqInQuery: { source: "backend/api/src/http/endpoints/image/user.rs:29" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.user.Delete": { method: "DELETE", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.user.Get": { method: "GET", path: "/v1/user/me/image/{image_id}", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.user.List": { method: "GET", path: "/v1/user/me/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "image.user.Upload": { method: "PUT", path: "/v1/user/me/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:50" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Upload": { method: "PUT", path: "/v1/user/me/image/{image_id}/raw", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/image/user.rs:46" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "image.user.Uses": { method: "GET", path: "/v1/user/me/image/{image_id}/uses", pathParts: [{ name: "image_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.Browse": { method: "GET", path: "/v1/jig/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.Clone": { method: "POST", path: "/v1/jig/{jig_id}/clone", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.Count": { method: "GET", path: "/v1/jig/count", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4556,7 +4569,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 347 endpoint keys, sorted. */
+/** All 348 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4735,6 +4748,7 @@ export const endpointKeys = [
   "image.user.Get",
   "image.user.List",
   "image.user.Upload",
+  "image.user.Uses",
   "jig.Browse",
   "jig.Clone",
   "jig.Count",

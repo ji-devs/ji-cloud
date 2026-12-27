@@ -159,9 +159,11 @@ export const queryFixtures = {
   },
   "image.user.List": {
     value: {
-      "kind": "UserProfile"
+      "after": "00000000-0000-0000-0000-000000000000",
+      "kind": "UserProfile",
+      "q": "red apple"
     } satisfies Endpoints["image.user.List"]["req"],
-    query: "kind=UserProfile",
+    query: "kind=UserProfile&q=red+apple&after=00000000-0000-0000-0000-000000000000",
     backend: "decodes",
   },
   "image.ai_edit.ListSessions": {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { success } from "../../../../ui/toasts/toasts";
 import { release, setSelected } from "../actions";
-import { createImageSearch, dropImageSearch, generatedMode, type ImageSearchOptions, type ImageSearchState } from "../state";
+import { createImageSearch, dropImageSearch, ownMode, type ImageSearchOptions, type ImageSearchState } from "../state";
 import { generate, goBack, openGenerate, showStep, usePicked } from "./actions";
 import type { ImageGenerateState } from "./state";
 
@@ -201,10 +201,10 @@ it.each([
   expect(vi.mocked(success).mock.calls).toEqual([[text]]);
 });
 
-it("puts a used picture first in the generated list that is shown", async () => {
+it("puts a used picture first in the list of the user's own pictures that is shown", async () => {
   const { search, state } = await withPictures();
   const older = { id: uuid(5), lib: "User", kind: "png", isPremium: false } as const;
-  search.searchMode.set(generatedMode([older]));
+  search.searchMode.set(ownMode([older]));
   usePicked(state, search);
   await settle();
   await call(0).answer(201, { id: uuid(8) });

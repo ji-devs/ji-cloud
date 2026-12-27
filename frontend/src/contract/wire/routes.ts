@@ -156,6 +156,7 @@ export type UserRoute =
   | "NoAuth"
   | "Settings"
   | "Likes"
+  | "Pictures"
   | { RegisterOauth: OauthData }
   | { LoginOauth: OauthData }
   | { Login: LoginQuery }

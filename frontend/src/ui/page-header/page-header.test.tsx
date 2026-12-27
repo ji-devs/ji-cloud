@@ -141,7 +141,7 @@ it.each([
   [["Resources"], false],
 ] as const)("with the scopes %j the menu has ClassMate between My classes and My likes: %s", (scopes, isOpen) => {
   open({ scopes: [...scopes] });
-  expect(links("user-links").map(text)).toEqual(["My JIGs", "My playlists", "My resources", "My classes", "ClassMate", "My likes"]);
+  expect(links("user-links").map(text)).toEqual(["My JIGs", "My playlists", "My resources", "My classes", "ClassMate", "My likes", "My pictures"]);
   const link = links("user-links")[4];
   expect([link?.getAttribute("href"), link?.target]).toEqual([isOpen ? "/classroom" : null, "_top"]);
   expect(link?.querySelector<HTMLElement>('[data-component="FaIcon"]')?.dataset["icon"]).toBe("fa-light fa-chalkboard-user");

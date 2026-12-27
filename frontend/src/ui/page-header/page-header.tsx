@@ -40,6 +40,7 @@ const STR_MY_RESOURCES = "My resources";
 const STR_CLASSES = "My classes";
 const STR_CLASSMATE = "ClassMate";
 const STR_LIKES = "My likes";
+const STR_PICTURES = "My pictures";
 const STR_MAIN_NAVIGATION = "Main navigation";
 const STR_CODES_PAYWALL = `
                         Looking to use our scoring and tracking functionality?
@@ -282,6 +283,7 @@ function LoggedIn(props: { user: UserProfile; isAdmin: boolean }): JSX.Element {
             refused={hasClassmate() ? undefined : () => dialogComingSoon(STR_CLASSMATE_SOON)}
           />
           <MenuLink slot="user-links" route={{ User: "Likes" }} icon={<ImgUi path="core/page-header/nav-icon-likes.svg" />} text={STR_LIKES} />
+          <MenuLink slot="user-links" route={{ User: "Pictures" }} icon={<FaIcon icon="fa-light fa-image" />} text={STR_PICTURES} />
         </>
       }
       settingLinks={

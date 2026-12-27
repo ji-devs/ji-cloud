@@ -10,6 +10,10 @@ import { readUpload, type UploadFailure } from "./media-upload";
 
 /** upload.rs:18. */
 export const STR_IMAGE_TOO_LARGE = "Image is too large, limit is 30MB";
+export const STR_NOT_AN_IMAGE = "This file isn’t an image. Please choose a JPG, PNG or GIF file.";
+
+/** A file whose type the browser does not know may still be an image: the server finds out. */
+export const isMaybeImage = (file: File): boolean => file.type === "" || file.type.startsWith("image/");
 
 type UploadClient = Pick<Client, "uploadFileWithAuthAbortable">;
 
@@ -30,9 +34,9 @@ export async function uploadImage(id: ImageId, lib: MediaLibrary, file: File, si
   return result.ok ? { ok: true, value: null } : result;
 }
 
-/** upload_user_image: creates a user image from the file, in one request; the size it is stored in goes in the query string. */
+/** upload_user_image: creates a user image from the file, in one request; the size it is stored in and the name of the file go in the query string. */
 export async function uploadUserImage(size: ImageSize | "Background", file: File, signal: AbortSignal | null, client: UploadClient = api): Promise<Result<ImageId, UploadFailure>> {
-  const answer = await client.uploadFileWithAuthAbortable("image.user.Create", {}, file, size === "Background" ? { size: "Sticker", background: true } : { size }, signal);
+  const answer = await client.uploadFileWithAuthAbortable("image.user.Create", {}, file, { ...(size === "Background" ? { size: "Sticker", background: true } : { size }), name: file.name }, signal);
   const result = await readUpload(answer, STR_IMAGE_TOO_LARGE);
   return result.ok ? { ok: true, value: result.value.id } : result;
 }

@@ -612,7 +612,8 @@ async fn create_user_profile_image(
     user_id: &UserId,
 ) -> anyhow::Result<ImageId> {
     // create entry in user library library -> ID
-    let profile_image_id = db::image::user::create(&*pool, user_id, ImageSize::UserProfile).await?;
+    let profile_image_id =
+        db::image::user::create(&*pool, user_id, ImageSize::UserProfile, "").await?;
 
     let client: reqwest::Client = reqwest::ClientBuilder::new()
         .connect_timeout(std::time::Duration::from_secs(5))

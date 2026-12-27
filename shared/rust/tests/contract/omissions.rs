@@ -193,7 +193,7 @@ fn feature_pairs() -> Vec<Pair> {
         pair::<shared::domain::image::user::UserImageCreateRequest>(
             "image-user-create-request",
             json!({ "size": "Sticker" }),
-            json!({ "size": "Sticker", "background": true }),
+            json!({ "size": "Sticker", "background": true, "name": "text" }),
         ),
         pair::<shared::domain::image::ai_edit::ImageAiMessageRequest>(
             "image-ai-edit-image-ai-message-request",
@@ -345,7 +345,7 @@ fn base_pairs() -> Vec<Pair> {
         pair::<shared::domain::image::user::UserImageListQuery>(
             "user-user-image-list-query",
             json!({}),
-            json!({"kind": "Canvas"}),
+            json!({"kind": "Canvas", "q": "text", "after": "00000000-0000-4000-8000-000000000001"}),
         ),
         pair::<shared::domain::image::ImageUpdateRequest>(
             "image-image-update-request",

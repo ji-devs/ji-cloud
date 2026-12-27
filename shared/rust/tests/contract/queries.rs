@@ -179,6 +179,8 @@ pub fn all() -> Vec<QueryGolden> {
             "image.user.List",
             &shared::domain::image::user::UserImageListQuery {
                 kind: Some(ImageSize::UserProfile),
+                q: Some("red apple".to_owned()),
+                after: Some(shared::domain::image::ImageId(uuid::Uuid::nil())),
             },
         ),
         q::<image::ai_edit::ListSessions>(

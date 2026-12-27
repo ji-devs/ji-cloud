@@ -15,9 +15,9 @@ describe("image uploads", () => {
     const { upload, client: api } = client({ result: { ok: true, value: { id: "i" } }, status: 201 });
     const { signal } = new AbortController();
     expect(await uploadUserImage("Sticker", FILE, signal, api)).toEqual({ ok: true, value: "i" });
-    expect(upload.mock.calls).toEqual([["image.user.Create", {}, FILE, { size: "Sticker" }, signal]]);
+    expect(upload.mock.calls).toEqual([["image.user.Create", {}, FILE, { size: "Sticker", name: "a.png" }, signal]]);
     await uploadUserImage("Background", FILE, null, api);
-    expect(upload.mock.lastCall).toEqual(["image.user.Create", {}, FILE, { size: "Sticker", background: true }, null]);
+    expect(upload.mock.lastCall).toEqual(["image.user.Create", {}, FILE, { size: "Sticker", background: true, name: "a.png" }, null]);
   });
 
   it("the file of an existing image goes to its library", async () => {

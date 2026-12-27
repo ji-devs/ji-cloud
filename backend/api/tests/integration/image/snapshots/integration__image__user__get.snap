@@ -5,6 +5,8 @@ expression: body
 {
   "metadata": {
     "id": "[id]",
-    "size": "Sticker"
+    "size": "Sticker",
+    "kind": "png",
+    "name": ""
   }
 }

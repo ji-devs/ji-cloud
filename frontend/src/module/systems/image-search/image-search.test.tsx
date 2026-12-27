@@ -4,12 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { uploadUserImage } from "../../../lib/image-upload";
 import { canUseImage } from "../../../lib/paywall";
 import { dialogImageTheme } from "../../../ui/paywall-dialog/paywall-dialog";
-import { search } from "./actions";
+import { loadNextPage, search } from "./actions";
 import { ImageSearch } from "./image-search";
 import { createImageSearch, stickerMode, webMode, type ImageSearchCallbacks, type ImageSearchOptions, type ImageSearchState } from "./state";
 import { IMAGE_SEARCH_DATA_TRANSFER } from "./types";
 
-vi.mock("../../../lib/image-upload");
+vi.mock("../../../lib/image-upload", async (original) => ({ ...(await original<object>()), uploadUserImage: vi.fn() }));
 vi.mock("../../../lib/paywall", () => ({ canUseImage: vi.fn((premium: boolean) => !premium) }));
 vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogImageTheme: vi.fn() }));
 
@@ -198,28 +198,38 @@ it("the checkbox searches stickers only, and stays checked with the new filters"
   expect(checkbox instanceof HTMLInputElement && checkbox.checked).toBe(true);
 });
 
-it("the generated source lists the user's own pictures, without filters, plans or pages", async () => {
-  const LIST = "/v1/user/me/image-generation";
+it("the user's own pictures, without filters or plans, and with the next ones at the end", async () => {
+  const LIST = "/v1/user/me/image";
   const onSelect = vi.fn();
-  answers[LIST] = { images: [] };
-  await open({}, { onSelect });
+  const picture = (at: number, kind = "png") => ({ metadata: { id: uuid(at), size: "Sticker", kind, name: "" } });
+  answers[LIST] = { images: [], has_more: false };
+  const state = await open({}, { onSelect });
   await settle();
   expect(all('[data-component="ImgUi"][data-path*="algolia"]')).toHaveLength(1);
-  one('input[value="generated"]').click();
+  one('input[value="own"]').click();
   await settle();
   expect(requests.at(-1)).toBe(`GET ${LIST}?q=`);
-  expect(one('input[type="search"]').getAttribute("placeholder")).toBe("Search Generated");
+  expect(one('input[type="search"]').getAttribute("placeholder")).toBe("Search my pictures");
   expect(all('[data-component="ImageSearchFilters"], [data-component="ImgUi"][data-path*="algolia"]')).toHaveLength(0);
-  expect(document.body.textContent).toContain("Images you make with AI and use show up here.");
-  answers[LIST] = { images: [uuid(21), uuid(22)] };
+  expect(document.body.textContent).toContain("Pictures you upload, or make with AI and use, show up here.");
+  answers[LIST] = { images: [picture(21), picture(22, "gif")], has_more: true };
   one('input[value="web"]').click();
   await settle();
-  one('input[value="generated"]').click();
+  one('input[value="own"]').click();
   await settle();
   expect(ids("images")).toEqual([uuid(21), uuid(22)]);
   expect(document.body.textContent).not.toContain("show up here");
+  answers[LIST] = { images: [picture(23)], has_more: false };
+  loadNextPage(state);
+  await settle();
+  expect(requests.at(-1)).toBe(`GET ${LIST}?q=&after=${uuid(22)}`);
+  expect(ids("images")).toEqual([uuid(21), uuid(22), uuid(23)]);
+  const asked = requests.length;
+  loadNextPage(state);
+  await settle();
+  expect(requests).toHaveLength(asked);
   one(`[data-slot="images"][data-image-id="${uuid(22)}"]`).click();
-  expect(onSelect.mock.calls).toEqual([[{ id: uuid(22), lib: "User", kind: "png" }]]);
+  expect(onSelect.mock.calls).toEqual([[{ id: uuid(22), lib: "User", kind: "gif" }]]);
 });
 
 it("the search that starts while the recent list loads does not drop it", async () => {

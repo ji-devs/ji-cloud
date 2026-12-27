@@ -17,6 +17,7 @@ import { SendEmailConfirmationPage } from "./email/confirmation/confirmation";
 import { validEmail } from "./email-handler";
 import { VerifyEmailPage } from "./email/verify/verify";
 import { LikesPage } from "./likes/likes";
+import { PicturesPage } from "./pictures/pictures";
 import { LoginPage } from "./login/login";
 import { NoPage } from "./no-page";
 import { OauthPage } from "./oauth/oauth";
@@ -64,6 +65,8 @@ function pageOf(route: UserRoute | undefined): JSX.Element {
       return <SettingsPage />;
     case "Likes":
       return <LikesPage />;
+    case "Pictures":
+      return <PicturesPage />;
     case "SchoolEnd":
       return <SchoolEndPage />;
   }

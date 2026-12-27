@@ -127,11 +127,11 @@ it("offers a background its own styles and no shape", async () => {
   expect(buttonOf("Generate 4 backgrounds").disabled).toBe(true);
 });
 
-it("an overlay has neither the card nor the generated list", async () => {
+it("an overlay has neither the card nor the own pictures", async () => {
   const container = document.body.appendChild(document.createElement("div"));
   dispose = render(() => <ImageSearch state={createImageSearch({ kind: "Overlay" }, {})} />, container);
   await settle();
-  expect(all(`${CARD}, input[value="generated"]`)).toHaveLength(0);
+  expect(all(`${CARD}, input[value="own"]`)).toHaveLength(0);
   expect(all('[data-component="ImageSelect"]')).toHaveLength(1);
 });
 

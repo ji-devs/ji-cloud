@@ -7,7 +7,7 @@ import { fetchInitData, loadNextPage, onWebImageClick, release, search, setSelec
 import { createImageSearch, dropImageSearch, RECENT_COUNT, type ImageSearchOptions, type ImageSearchState } from "./state";
 import { ImageTag } from "./tag";
 
-vi.mock("../../../lib/image-upload");
+vi.mock("../../../lib/image-upload", async (original) => ({ ...(await original<object>()), uploadUserImage: vi.fn() }));
 vi.mock("../../../ui/toasts/toasts", () => ({ error: vi.fn() }));
 
 function deferred<T>() {

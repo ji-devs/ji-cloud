@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect count(*) as \"count!\" from user_image_library\nwhere user_id = $1 and created_at > now() - interval '1 day'\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "691c86e7ebf1251000fb5232bec7768569f75648329b5574700a977e97546f76"
+}
