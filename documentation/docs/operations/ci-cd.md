@@ -13,7 +13,7 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 | `backend-mcp.yml` | the [MCP server](../architecture/how-it-runs/mcp.md), to Cloud Run, and asks it whether it works | `task deploy:{release\|sandbox}-mcp`, `task mcp:smoke` |
 | `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `task deploy:{release\|sandbox}-fastly-purge` |
 | `backend-screenshot.yml` | the screenshot Cloud Functions | `task deploy:{release\|sandbox}-screenshot` |
-| `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only, after `setup.sh` has run) | `task deploy:{release\|sandbox}-html-packages` |
+| `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only, after `setup.sh` has run). Not [Fastly's rules](../architecture/how-it-runs/html-packages.md#changing-the-rules), which a person brings to Fastly | `task deploy:{release\|sandbox}-html-packages` |
 | `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `task docs:build` and `cargo doc`, then `actions/deploy-pages` |
 
 The frontend, API, pages and MCP workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.

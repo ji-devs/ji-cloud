@@ -33,6 +33,9 @@ from them, for example:
   branch was already merged, do the same from the latest `origin/sandbox`.
 - If `sandbox` has moved on, merge `origin/sandbox` into the branch. Don't
   rebase or force-push a branch that's already on GitHub.
+- If the diff touches `policy.js`, `file-types.json` or `cdn/` in
+  `backend/html-packages`, merging isn't enough: Fastly keeps the old rules until
+  a person runs a script. Tell them now, and say it in the pull request.
 
 ## 2. Check it
 
@@ -97,6 +100,9 @@ already has one. Write the description in plain language:
   wait for that run instead.
 - If one fails, read the log, say what's affected, and fix it with a new pull
   request.
+- If Fastly's rules changed (step 1), give the person the steps under "Changing
+  the rules" in `documentation/docs/architecture/how-it-runs/html-packages.md`.
+  It isn't live until their run ends with `Done`.
 - Go back to an up-to-date `sandbox` and delete the merged branch, as
   `CLAUDE.md` describes.
 

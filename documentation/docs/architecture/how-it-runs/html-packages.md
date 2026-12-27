@@ -113,7 +113,36 @@ On sandbox, Fastly gives out the files straight from the private bucket, without
 
 So a package that's switched off stops within about a minute, but its other files can still be opened by somebody who knows their exact address, until Fastly forgets them. To clear them at once, purge its id as a surrogate key in the Fastly console.
 
-The rules are made from `policy.js`, but nothing deploys them by itself. **After a change to `policy.js`, `file-types.json` or `vcl.js`, run [the setup](#setting-it-up) of Fastly again**, and don't edit them in the Fastly console.
+### Changing the rules
+
+The rules are made from `policy.js`, `file-types.json` and `cdn/vcl.js`, but **merging a change to these doesn't bring it to Fastly. After the merge, a person has to run the setup again.** Until then, activities play under the old rules while the check already tests them under the new ones: a hole that was closed is still open, and a new type of file isn't given out. A change to what `serve.js` gives out or refuses has to be made in `vcl.js` too.
+
+It takes an owner of the Google Cloud project:
+
+1. In Fastly, make an API token with the scope `global` and a short life. Its user has to be allowed to change services.
+2. Open [Cloud Shell](https://shell.cloud.google.com/?project=ji-cloud-developer-sandbox) and get the merged code:
+
+    ```bash
+    git clone --depth 1 --branch sandbox https://github.com/ji-devs/ji-cloud.git ~/ji-cloud-cdn
+    ```
+
+3. Paste the token after this command, which shows nothing, and press Enter:
+
+    ```bash
+    read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
+    ```
+
+4. Run the setup. It should end with `Done`:
+
+    ```bash
+    node ~/ji-cloud-cdn/backend/html-packages/cdn/setup.js sandbox
+    ```
+
+5. Delete the token in Fastly, and the folder: `rm -rf ~/ji-cloud-cdn`. Keep the service at Fastly, and the account `html-package-cdn` with its key at Google.
+
+Don't edit the rules in the Fastly console: the next setup replaces them. Claude is reminded of all this by a hook (`.claude/hooks/fastly-rules-reminder.mjs`) and by its `deploy-to-sandbox` skill.
+
+### The function
 
 The function `html-package` still works, with the same rules. It's the fallback (change `htmlPackagesUrl` in `frontend/src/lib/env.ts`), and what the live site would use until it has a service of its own.
 
@@ -180,12 +209,7 @@ bash backend/html-packages/setup.sh sandbox
 
 After that, `backend-html-packages.yml` deploys the functions. The API also needs `ANTHROPIC_API_KEY`; without it, or where the feature is off, its routes return 501.
 
-Fastly has a setup of its own, for somebody who is an owner of the Google Cloud project and has a token of Fastly that may make services. It's safe to repeat. At the end it tries the real address with a package of its own, and compares its speed with the function's.
-
-```bash
-read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
-node backend/html-packages/cdn/setup.js sandbox
-```
+Fastly has a setup of its own, `cdn/setup.js`: the steps are under [Changing the rules](#changing-the-rules). It's safe to repeat. At the end it tries the real address with a package of its own, and compares its speed with the function's.
 
 To test the functions: `npm test` in `backend/html-packages`. The rules of Fastly are tested too if [falco](https://github.com/ysugimoto/falco), which imitates it, is installed. Locally, the player takes packages from sandbox's Fastly, or from `LOCAL_HTML_PACKAGES_URL`.
 

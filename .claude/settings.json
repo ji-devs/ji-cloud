@@ -12,6 +12,18 @@
                     }
                 ]
             }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/fastly-rules-reminder.mjs",
+                        "timeout": 10
+                    }
+                ]
+            }
         ]
     }
 }
