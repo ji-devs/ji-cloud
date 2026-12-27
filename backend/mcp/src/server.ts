@@ -494,7 +494,7 @@ export function createMcpServer(agentToken: string): McpServer {
     {
       title: "Upload a Custom Activity",
       description: 'Gives an address to send the zip of a Custom Activity to, with one PUT request within an hour. Read get_guide("custom-activity") first, and upload only once it works on your own computer.',
-      inputSchema: z.object({ name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 60 MB") }),
+      inputSchema: z.object({ name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 50 MB") }),
       annotations: ADDS,
     },
     ({ name, zipSize }) =>
@@ -573,7 +573,7 @@ export function createMcpServer(agentToken: string): McpServer {
       title: "Upload the source of a Custom Activity",
       description:
         "Gives an address to send the zip of the source to: all that you made the activity from, for whoever changes it later. Do this after the activity is in the JIG, and again after each new version of it. Students never get it. It replaces the source from before once it passes its check.",
-      inputSchema: z.object({ jigId, activityId, name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 60 MB") }),
+      inputSchema: z.object({ jigId, activityId, name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 50 MB") }),
       annotations: CHANGES,
     },
     ({ jigId, activityId, name, zipSize }) =>

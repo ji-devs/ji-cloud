@@ -306,6 +306,8 @@ mod tests {
             ("a.wasm", most),
             ("b.wasm", most),
             ("c.wasm", most),
+            ("d.wasm", most),
+            ("e.wasm", most),
         ]);
         assert!(problem_of(&packed).contains("together"));
 

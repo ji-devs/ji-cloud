@@ -13,7 +13,7 @@ let isScreenshot = false;
 vi.mock("../../../../lib/screenshot", () => ({ isScreenshotUrl: () => isScreenshot }));
 
 const ID = "00000000-0000-4000-8000-00000000006a";
-const PACKAGES = "https://europe-west1-ji-cloud-developer-sandbox.cloudfunctions.net/html-package/";
+const PACKAGES = "https://jigzi-activities-sandbox.freetls.fastly.net/";
 
 afterEach(() => {
   unmountAll();

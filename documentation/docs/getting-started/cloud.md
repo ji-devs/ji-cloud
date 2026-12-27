@@ -18,6 +18,7 @@ legacy.jigzi.org
 *.algolianet.com
 insights.algolia.io
 europe-west1-ji-cloud-developer-sandbox.cloudfunctions.net
+jigzi-activities-sandbox.freetls.fastly.net
 pixabay.com
 cdn.pixabay.com
 external.api.recraft.ai

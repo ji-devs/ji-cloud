@@ -21,7 +21,7 @@ const NEEDS: readonly { readonly icon: string; readonly STR_TEXT: string }[] = [
   { icon: "fa-regular fa-house", STR_TEXT: "A page called index.html, at the top. The activity starts there." },
   { icon: "fa-regular fa-cubes", STR_TEXT: "Everything it uses: code, pictures, sounds, fonts and 3D models." },
   { icon: "fa-regular fa-wifi-slash", STR_TEXT: "Nothing from the internet. Links and online services don’t work." },
-  { icon: "fa-regular fa-weight-hanging", STR_TEXT: "Up to 500 files and 60 MB. No videos." },
+  { icon: "fa-regular fa-weight-hanging", STR_TEXT: "Up to 500 files and 50 MB, with 10 MB at most in one file. No videos." },
 ];
 const STR_AI = "Making it with AI?";
 const STR_AI_HELP = "Give your AI these rules first, and what it makes will fit.";

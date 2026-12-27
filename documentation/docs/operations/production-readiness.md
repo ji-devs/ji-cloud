@@ -167,9 +167,10 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
     It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
 
-- [ ] **Deploy the functions with the API** (step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
+- [ ] **Deploy the functions with the API** (step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
+- [ ] **Fastly.** Sandbox plays them from Fastly, and the live site would still use the slower function: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
 - [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
-- [ ] **Switch it on** in the code and the workflows: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
+- [ ] **Switch it on** in the code and the workflows: step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
 - [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
 
 ### MCP server
@@ -210,7 +211,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
 
 These were compared too, and need nothing new for this release:
 
-- **Fastly:** no new hosts or settings. Custom Activities play from Google's own address.
+- **Fastly:** no new hosts or settings, until Custom Activities go live ([above](#custom-activities)).
 - **The buckets' CORS rules:** only an old test address was removed.
 - **Media:** sandbox and production share one bucket, so the pictures are already there.
 - **GitHub secrets:** the workflows use no new ones.

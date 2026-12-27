@@ -2,26 +2,9 @@
 
 const { pipeline } = require('node:stream/promises');
 const { createGzip } = require('node:zlib');
-const { contentType, policyHeaders } = require('./policy');
+const { COMPRESSES, NOT_AVAILABLE, contentType, policyHeaders } = require('./policy');
 
 const PACKAGE_PATH = /^(?:\/html-package)?\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/(.+)$/;
-
-/** What stands in for a package that was switched off or removed. */
-const NOT_AVAILABLE = `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>Not available</title>
-<style>
-  body { margin: 0; height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; }
-  p { margin: 0; font: 600 20px/1.5 Poppins, system-ui, sans-serif; color: #4a4a4a; text-align: center; }
-</style>
-<p>This activity isn’t available right now.</p>
-</html>
-`;
-
-/** Files that get much smaller */
-const COMPRESSES = /^(?:text\/|application\/(?:json|manifest|wasm)|model\/|image\/svg)/;
 
 /** The part of a file that a `Range` header asks for; null for all of it, undefined for none. */
 function parseRange(header, size) {

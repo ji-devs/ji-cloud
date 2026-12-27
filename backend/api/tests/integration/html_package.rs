@@ -686,7 +686,7 @@ async fn a_bad_zip_is_rejected_without_the_ai(
     assert_eq!(store.folders(), ["uploads"]);
     assert!(service::request_recheck(&pool, &store, id).await.is_err());
 
-    for size in [0, 60 * 1024 * 1024 + 1] {
+    for size in [0, 50 * 1024 * 1024 + 1] {
         let refused = service::create(&pool, &store, user(), false, None, zip_request(size)).await;
         assert!(matches!(refused, Err(Error::BadRequest(_))));
     }

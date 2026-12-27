@@ -425,16 +425,25 @@ mod tests {
 
     #[test]
     fn sizes() {
-        let mut files = list(&["index.html", "a.wasm", "b.wasm", "c.wasm", "code.js"]);
+        let mut files = list(&[
+            "index.html",
+            "a.wasm",
+            "b.wasm",
+            "c.wasm",
+            "d.wasm",
+            "e.wasm",
+            "f.wasm",
+            "code.js",
+        ]);
         files[1].size = MAX_FILE_BYTES;
         assert!(check_list(&files, PackageKind::Activity).is_empty());
         files[1].size += 1;
         assert!(check_list(&files, PackageKind::Activity)[0].contains("one file"));
-        for file in &mut files[1..4] {
+        for file in &mut files[1..7] {
             file.size = MAX_FILE_BYTES;
         }
         assert!(check_list(&files, PackageKind::Activity)[0].contains("too large"));
-        files[4].size = MAX_TEXT_BYTES;
+        files[7].size = MAX_TEXT_BYTES;
         assert!(check_list(&files, PackageKind::Activity)[1].contains("too much code"));
         assert!(check_list(
             &list(&vec!["index.html"; MAX_FILES + 1]),
