@@ -89,7 +89,7 @@ This is mainly for [AI apps](mcp.md#making-a-custom-activity), which can search 
 
 ## What the browser blocks
 
-`backend/html-packages/policy.js` holds the headers. The package server and the test browser both use it, so a package is tested under the rules it plays under. The one difference is `Connection-Allowlist`: the test leaves it out, because it silently stops things that other browsers let through, and the test has to see those.
+`backend/html-packages/policy.js` holds the headers. The package server, [Fastly](#how-files-reach-the-browser) and the test browser all use it, so a package is tested under the rules it plays under. The one difference is `Connection-Allowlist`: the test leaves it out, because it silently stops things that other browsers let through, and the test has to see those.
 
 | Control | Where | What it does |
 |---|---|---|
@@ -99,9 +99,23 @@ This is mainly for [AI apps](mcp.md#making-a-custom-activity), which can search 
 | `<meta>` policy with `frame-src` | The page with the iframe | Stops a package from navigating itself to another site. Its own headers can't do that |
 | `allow="autoplay; fullscreen"` | The iframe | Camera, microphone, location and the like stay off |
 
-The package server is on Google's own address, not under `jigzi.org`, because the login cookie is sent to every `jigzi.org` subdomain.
+Packages play from an address of Fastly or Google, not under `jigzi.org`, because the login cookie is sent to every `jigzi.org` subdomain.
 
 **What's left.** Safari and Firefox don't know `Connection-Allowlist`, so there only the check stands between a package and two ways out: WebRTC, and early connections (`<link rel="preconnect">` and `dns-prefetch`), which send no more than a name, but a name can carry something. The fixed rules refuse any file that contains the name `RTCPeerConnection`. The test browser also refuses a package that uses WebRTC under a disguised name or adds such a link while it runs. What does so only later in the game is for the AI to notice in the code. To limit the harm, a package is told nothing about the student or teacher.
+
+## How files reach the browser
+
+On sandbox, Fastly gives out the files straight from the private bucket, without a function in between. Its rules (`backend/html-packages/cdn/vcl.js`) do what the package server does:
+
+- It gives out only `live/<id>/`. Its key for the bucket can't read anything else, and nobody can read the key back from Fastly.
+- It adds the headers of `policy.js`, and refuses a file that is opened by itself instead of in a JIG.
+- It keeps pages for a minute and everything else for 30 days. Browsers keep everything but pages for a day.
+
+So a package that's switched off stops within about a minute, but its other files can still be opened by somebody who knows their exact address, until Fastly forgets them. To clear them at once, purge its id as a surrogate key in the Fastly console.
+
+The rules are made from `policy.js`, but nothing deploys them by itself. **After a change to `policy.js`, `file-types.json` or `vcl.js`, run [the setup](#setting-it-up) of Fastly again**, and don't edit them in the Fastly console.
+
+The function `html-package` still works, with the same rules. It's the fallback (change `htmlPackagesUrl` in `frontend/src/lib/env.ts`), and what the live site would use until it has a service of its own.
 
 ## The check
 
@@ -166,7 +180,14 @@ bash backend/html-packages/setup.sh sandbox
 
 After that, `backend-html-packages.yml` deploys the functions. The API also needs `ANTHROPIC_API_KEY`; without it, or where the feature is off, its routes return 501.
 
-To test the functions: `npm test` in `backend/html-packages`. Locally, the player takes packages from the sandbox server, or from `LOCAL_HTML_PACKAGES_URL`.
+Fastly has a setup of its own, for somebody who is an owner of the Google Cloud project and has a token of Fastly that may make services. It's safe to repeat. At the end it tries the real address with a package of its own, and compares its speed with the function's.
+
+```bash
+read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
+node backend/html-packages/cdn/setup.js sandbox
+```
+
+To test the functions: `npm test` in `backend/html-packages`. The rules of Fastly are tested too if [falco](https://github.com/ysugimoto/falco), which imitates it, is installed. Locally, the player takes packages from sandbox's Fastly, or from `LOCAL_HTML_PACKAGES_URL`.
 
 ### Going live
 
@@ -174,18 +195,18 @@ The checkboxes for these steps are in [Production readiness](../../operations/pr
 
 1. Try it in Safari, Firefox and on iPads. Only Chromium has been tested.
 2. Run `setup.sh release`.
-3. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of `NOT_RELEASED` in the frontend. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
+3. For Fastly, add the live site to `cdn/services.json` and `htmlPackagesUrl`, preferably with a domain of its own instead of Fastly's free one (never under `jigzi.org`), and let the API purge a package when it's switched off or its files are removed from `live/`. Don't go live without that: Fastly could keep a refused file for 30 days. Then run `cdn/setup.js`.
+4. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of `NOT_RELEASED` in the frontend. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
 
 ## Later
 
-- **A CDN.** Approved packages never change, so Fastly can cache them for good. Point `html_packages_url` (`shared/rust/src/config.rs`) and `htmlPackagesUrl` (`frontend/src/lib/env.ts`) at a domain that is **not** under `jigzi.org`, set `PACKAGES_URL` of the package server to the same, and purge a package when it's switched off.
 - **Students.** Their packages should belong to them and be deleted with them, as their [pictures and recordings](../../backend/uploads.md#pictures-and-recordings-from-students) are. Decide first what to do about a student's name, photo or voice in a package, since anyone with its address can open it.
 
 ## Where this lives in the code
 
 - [`backend/api/src/service/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/html_package.rs) and its folder (the check)
 - [`backend/api/src/http/endpoints/html_package.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/html_package.rs) (the routes)
-- [`backend/html-packages/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/html-packages) (the package server, the test browser and the setup)
+- [`backend/html-packages/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/html-packages) (the package server, the rules of Fastly, the test browser and the setup)
 - [`frontend/src/module/kinds/html-package/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/kinds/html-package/) (the editor and the player)
 - [`frontend/src/pages/admin/custom-activities/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/admin/custom-activities/) (the admin page)
 
