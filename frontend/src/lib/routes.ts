@@ -113,6 +113,8 @@ const MODULE_KIND_SLUGS: Record<RouteModuleKind, string> = {
   WordPuzzles: "word-puzzles",
   Embed: "embed",
   HtmlPackage: "html-package",
+  AlefBetWheel: "alef-bet-wheel",
+  ShoreshWheel: "shoresh-wheel",
 };
 
 type AssetIdKind = "JigId" | "PlaylistId" | "ResourceId" | "CourseId";

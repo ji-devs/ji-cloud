@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answer } from "./api.ts";
 import { CATALOG, editorPath, playerPath } from "./catalog.ts";
 import { listHtml } from "./page.ts";
-import { bundleOf, file, LEGACY_PATH } from "./server.ts";
+import { bundleOf, file, LEGACY_PATH, MEDIA_PATH, overlayFile } from "./server.ts";
 
 const entry = CATALOG[0]!;
 const moduleOf = (id: string): unknown => (answer("GET", `/v1/jig/module/draft/${id}`, undefined)?.json as { module: { body: unknown } }).module.body;
@@ -29,6 +29,13 @@ describe("the developer page's server", () => {
   it("knows no other module and no other route", () => {
     expect(answer("GET", "/v1/jig/module/draft/00000000-0000-4000-8000-000000000000", undefined)?.status).toBe(404);
     expect(answer("DELETE", `/v1/jig/${entry.jigId}`, undefined)).toBeUndefined();
+  });
+
+  it("serves your own files over those of the media host, and nothing outside their directory", () => {
+    const samples = new URL("./samples/", import.meta.url).pathname;
+    expect(overlayFile(samples, `${MEDIA_PATH}/audio.mp3`)?.contentType).toBe("audio/mpeg");
+    expect(overlayFile(samples, `${MEDIA_PATH}/missing.mp3`)).toBeUndefined();
+    expect(overlayFile(`${samples}inner`, `${MEDIA_PATH}/%2e%2e/audio.mp3`)).toBeUndefined();
   });
 
   it("stands in for the host of the old slides", () => {

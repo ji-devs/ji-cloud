@@ -133,6 +133,54 @@ pub const RENAMES: &[(&str, &str)] = &[
         "FlashcardsPlayerSettings",
     ),
     (
+        "domain::module::body::alef_bet_wheel::Content",
+        "AlefBetWheelContent",
+    ),
+    (
+        "domain::module::body::alef_bet_wheel::EditorState",
+        "AlefBetWheelEditorState",
+    ),
+    (
+        "domain::module::body::alef_bet_wheel::Mode",
+        "AlefBetWheelMode",
+    ),
+    (
+        "domain::module::body::alef_bet_wheel::ModuleData",
+        "AlefBetWheelModuleData",
+    ),
+    (
+        "domain::module::body::alef_bet_wheel::PlaySettings",
+        "AlefBetWheelPlaySettings",
+    ),
+    (
+        "domain::module::body::alef_bet_wheel::Step",
+        "AlefBetWheelStep",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::Content",
+        "ShoreshWheelContent",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::EditorState",
+        "ShoreshWheelEditorState",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::Mode",
+        "ShoreshWheelMode",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::ModuleData",
+        "ShoreshWheelModuleData",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::PlaySettings",
+        "ShoreshWheelPlaySettings",
+    ),
+    (
+        "domain::module::body::shoresh_wheel::Step",
+        "ShoreshWheelStep",
+    ),
+    (
         "domain::module::body::html_package::Content",
         "HtmlPackageContent",
     ),

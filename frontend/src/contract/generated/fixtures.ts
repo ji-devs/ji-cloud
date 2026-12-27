@@ -15,6 +15,7 @@ import type {
   AgentModuleCreateRequest,
   AgentModuleUpdateRequest,
   AgentOwnImagesQuery,
+  AlefBetWheelModuleData,
   ApiError,
   AppliedCoupon,
   AssessReviewBrief,
@@ -159,6 +160,7 @@ import type {
   SearchSettingsResponse,
   Selection,
   ServiceError,
+  ShoreshWheelModuleData,
   Slide,
   Soundboard,
   SoundboardItem,
@@ -625,6 +627,120 @@ export const billingErrorStripeWasm = {
 export const billingErrorSubscriptionExists = "SubscriptionExists" satisfies BillingError;
 
 export const billingErrorSubscriptionNotPaused = "SubscriptionNotPaused" satisfies BillingError;
+
+export const bodyAlefBetWheel = {
+  "alefBetWheel": {
+    "content": {
+      "base": {
+        "backgrounds": {
+          "layer_1": null,
+          "layer_2": null
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Build each word"
+        },
+        "stickers": [
+          {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          }
+        ],
+        "theme": "Chalkboard"
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "letters": [
+        "Dalet",
+        "Gimel"
+      ],
+      "mode": "WordBuilder",
+      "play_settings": {
+        "allow_skip": true,
+        "balloon_speed": "Slow",
+        "blend_slider": true,
+        "play_sounds": true,
+        "play_words": true,
+        "rounds": 5,
+        "show_english": true,
+        "time_limit": 30,
+        "tricky": true,
+        "tries": 3
+      },
+      "sounds": [
+        {
+          "letter": "Dalet",
+          "vowel": "Kamatz"
+        }
+      ],
+      "vowels": [
+        "Kamatz"
+      ],
+      "words": [
+        {
+          "audio": null,
+          "id": "00000000-0000-4000-8000-000000000091",
+          "image": null,
+          "meaning": "fish",
+          "parts": [
+            {
+              "sound": {
+                "letter": "Dalet",
+                "vowel": "Kamatz"
+              },
+              "text": "דָּ"
+            },
+            {
+              "sound": {
+                "letter": "Gimel",
+                "vowel": null
+              },
+              "text": "ג"
+            }
+          ],
+          "text": "דָּג"
+        }
+      ]
+    }
+  }
+} satisfies Body;
 
 export const bodyCardQuiz = {
   "cardQuiz": {
@@ -1689,6 +1805,86 @@ export const bodyResourceCover = {
           "One"
         ]
       }
+    }
+  }
+} satisfies Body;
+
+export const bodyShoreshWheel = {
+  "shoreshWheel": {
+    "content": {
+      "base": {
+        "backgrounds": {
+          "layer_1": null,
+          "layer_2": null
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Make each verb"
+        },
+        "stickers": [
+          {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          }
+        ],
+        "theme": "Chalkboard"
+      },
+      "binyanim": [
+        "Paal",
+        "Hifil"
+      ],
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "mode": "MakeTheVerb",
+      "play_settings": {
+        "rounds": 5,
+        "show_english": true,
+        "tries": null
+      },
+      "roots": [
+        "כתב"
+      ],
+      "tenses": [
+        "Past",
+        "ActionNoun"
+      ]
     }
   }
 } satisfies Body;
@@ -3075,6 +3271,19 @@ export const jigPlaySession = {
         "hints_used_on_best": 1,
         "stable_module_id": "00000000-0000-4000-8000-00000000005e",
         "words_total": 2
+      }
+    },
+    {
+      "Wheel": {
+        "items": [
+          {
+            "label": "בָּ · ba",
+            "max_points": 2,
+            "mistakes": 1,
+            "points": 1
+          }
+        ],
+        "stable_module_id": "00000000-0000-4000-8000-000000000060"
       }
     }
   ],
@@ -6868,6 +7077,118 @@ export const sessionLogin = {
   }
 } satisfies CreateSessionResponse;
 
+export const storedAlefBetWheel = {
+  "content": {
+    "base": {
+      "backgrounds": {
+        "layer_1": null,
+        "layer_2": null
+      },
+      "feedback": {
+        "audio": null,
+        "text": null
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Build each word"
+      },
+      "stickers": [
+        {
+          "Text": {
+            "hidden": null,
+            "hover_animation": null,
+            "transform": {
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+          }
+        }
+      ],
+      "theme": "Chalkboard"
+    },
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "letters": [
+      "Dalet",
+      "Gimel"
+    ],
+    "mode": "WordBuilder",
+    "play_settings": {
+      "allow_skip": true,
+      "balloon_speed": "Slow",
+      "blend_slider": true,
+      "play_sounds": true,
+      "play_words": true,
+      "rounds": 5,
+      "show_english": true,
+      "time_limit": 30,
+      "tricky": true,
+      "tries": 3
+    },
+    "sounds": [
+      {
+        "letter": "Dalet",
+        "vowel": "Kamatz"
+      }
+    ],
+    "vowels": [
+      "Kamatz"
+    ],
+    "words": [
+      {
+        "audio": null,
+        "id": "00000000-0000-4000-8000-000000000091",
+        "image": null,
+        "meaning": "fish",
+        "parts": [
+          {
+            "sound": {
+              "letter": "Dalet",
+              "vowel": "Kamatz"
+            },
+            "text": "דָּ"
+          },
+          {
+            "sound": {
+              "letter": "Gimel",
+              "vowel": null
+            },
+            "text": "ג"
+          }
+        ],
+        "text": "דָּג"
+      }
+    ]
+  }
+} satisfies AlefBetWheelModuleData;
+
 export const storedCardQuiz = {
   "content": {
     "base": {
@@ -7910,6 +8231,84 @@ export const storedResourceCover = {
     }
   }
 } satisfies ResourceCoverModuleData;
+
+export const storedShoreshWheel = {
+  "content": {
+    "base": {
+      "backgrounds": {
+        "layer_1": null,
+        "layer_2": null
+      },
+      "feedback": {
+        "audio": null,
+        "text": null
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Make each verb"
+      },
+      "stickers": [
+        {
+          "Text": {
+            "hidden": null,
+            "hover_animation": null,
+            "transform": {
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+          }
+        }
+      ],
+      "theme": "Chalkboard"
+    },
+    "binyanim": [
+      "Paal",
+      "Hifil"
+    ],
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "mode": "MakeTheVerb",
+    "play_settings": {
+      "rounds": 5,
+      "show_english": true,
+      "tries": null
+    },
+    "roots": [
+      "כתב"
+    ],
+    "tenses": [
+      "Past",
+      "ActionNoun"
+    ]
+  }
+} satisfies ShoreshWheelModuleData;
 
 export const storedTappingBoard = {
   "content": {

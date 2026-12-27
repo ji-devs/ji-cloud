@@ -1,0 +1,47 @@
+.letter,
+.sound,
+.english {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 700;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.letter,
+.sound {
+  font-family: var(--wheel-hebrew);
+}
+
+.letter {
+  font-size: 60px;
+  fill: white;
+  stroke: var(--wheel-navy);
+  stroke-width: 7px;
+  filter: url("#wheel-drop");
+}
+
+/* It lies on the dark badge under the pointer. */
+.letter[data-selected="true"] {
+  stroke: none;
+}
+
+/* Shadows are slow to draw again for each frame of a turn. */
+[data-moving="true"] .letter {
+  filter: none;
+}
+
+.sound {
+  font-size: 136px;
+  fill: var(--wheel-navy);
+  stroke: white;
+  stroke-width: 10px;
+}
+
+.english {
+  font-family: Poppins, sans-serif;
+  font-size: 44px;
+  fill: var(--wheel-pink);
+  stroke: white;
+  stroke-width: 8px;
+}

@@ -136,15 +136,24 @@ These features are on sandbox, and stay off on jigzi.org after the merge. To swi
 |---|---|---|
 | Tracing | `tracing_enabled` in `config.rs`, and `NOT_RELEASED` | a decision; the repo names nothing else |
 | Word Puzzles | `word_puzzles_enabled` in `config.rs`, `NOT_RELEASED`, and `offeredActivities` in `frontend/src/pages/asset/edit/ai-creator/brief.ts` | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
+| Alef-Bet Wheel and Shoresh Wheel | `NOT_RELEASED` | the steps [below](#the-wheels) |
 | AI Creator (its buttons) | `ai_creator_enabled` in `config.rs`, and `aiCreatorAvailable` in `frontend/src/ui/ai-creator/ai-creator.ts` | a decision; `ANTHROPIC_API_KEY` |
 | Custom Activities | [Going live](../architecture/how-it-runs/html-packages.md#going-live) | the steps [below](#custom-activities) |
 
 - [ ] Tracing
 - [ ] Word Puzzles
+- [ ] Alef-Bet Wheel and Shoresh Wheel
 - [ ] AI Creator
 - [ ] Custom Activities
 
 Two other things are off, and can stay so: the [translation of activity text](../backend/search-inside-jigs.md#translating-activity-text-off-by-default), which an admin can switch on, and the workflow of this book, which publishes only from `sandbox`.
+
+### The wheels
+
+- [ ] **Upload the recordings and pictures** to the media bucket, under `audio/module/alef-bet-wheel/` and `module/`. Without the recordings the wheels are silent. The same upload serves sandbox.
+- [ ] **A Hebrew expert checks the verbs** of the Shoresh Wheel (`frontend/src/module/kinds/shoresh-wheel/verbs`).
+- [ ] **JI staff check the starter words** of the Alef-Bet Wheel (`frontend/src/module/kinds/alef-bet-wheel/common`).
+- [ ] **Try them on a real tablet and phone.** Only Chromium on a computer has been tested.
 
 ### Custom Activities
 

@@ -25,7 +25,8 @@ use shared::domain::jig::codes::{
     JigCode, JigCodeResponse, JigPlaySession, JigPlaySessionCardQuiz, JigPlaySessionCardQuizRound,
     JigPlaySessionDragDrop, JigPlaySessionDragDropItem, JigPlaySessionMatching,
     JigPlaySessionMatchingCard, JigPlaySessionModule, JigPlaySessionTracing,
-    JigPlaySessionTracingItem, JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
+    JigPlaySessionTracingItem, JigPlaySessionWheel, JigPlaySessionWheelItem,
+    JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
 };
 use shared::domain::jig::{
     AudioEffects, AudioFeedbackPositive, JigAdminData, JigData, JigId, JigPlayerSettings,
@@ -37,10 +38,10 @@ use shared::domain::module::body::_groups::design::{
     EmbedHost, Sticker, Text, Trace, TraceKind, TraceShape, YoutubeEmbed, YoutubeUrl,
 };
 use shared::domain::module::body::{
-    self, card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package, legacy,
-    matching, memory, poster, resource_cover, tapping_board, tracing, video, word_puzzles, Audio,
-    Background, Body, BodyExt, HoverAnimation, Image, ModeExt, ModuleAssist, ShowHideAnimation,
-    StepExt, StickerHidden, ThemeId, Transform,
+    self, alef_bet_wheel, card_quiz, cover, drag_drop, embed, find_answer, flashcards,
+    html_package, legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board,
+    tracing, video, word_puzzles, Audio, Background, Body, BodyExt, HoverAnimation, Image, ModeExt,
+    ModuleAssist, ShowHideAnimation, StepExt, StickerHidden, ThemeId, Transform,
 };
 use shared::domain::module::{LiteModule, ModuleBody, ModuleId, ModuleKind, StableModuleId};
 use shared::domain::session::{CreateSessionResponse, NewSessionResponse, OAuthUserProfile};
@@ -221,6 +222,61 @@ fn html_package_body() -> html_package::ModuleData {
         name: "Maze".into(),
     });
     content.upload = Some(serde_json::from_value(json!(id(0x6b))).expect("id"));
+    data
+}
+
+fn alef_bet_wheel_body() -> alef_bet_wheel::ModuleData {
+    use alef_bet_wheel::{
+        BalloonSpeed, Mode, PlaySettings, WheelLetter, WheelSound, WheelVowel, WheelWord,
+        WheelWordPart,
+    };
+    let mut data: alef_bet_wheel::ModuleData = seeded(Mode::WordBuilder);
+    let c = data.content.as_mut().expect("content");
+    let first = WheelSound {
+        letter: WheelLetter::Dalet,
+        vowel: Some(WheelVowel::Kamatz),
+    };
+    let last = WheelSound {
+        letter: WheelLetter::Gimel,
+        vowel: None,
+    };
+    c.base.instructions = assist("Build each word");
+    c.letters = vec![WheelLetter::Dalet, WheelLetter::Gimel];
+    c.vowels = vec![WheelVowel::Kamatz];
+    c.sounds = vec![first];
+    c.words = vec![WheelWord {
+        id: id(0x91),
+        text: "\u{5d3}\u{5bc}\u{5b8}\u{5d2}".to_owned(),
+        meaning: "fish".to_owned(),
+        parts: vec![
+            WheelWordPart {
+                text: "\u{5d3}\u{5bc}\u{5b8}".to_owned(),
+                sound: Some(first),
+            },
+            WheelWordPart {
+                text: "\u{5d2}".to_owned(),
+                sound: Some(last),
+            },
+        ],
+        image: None,
+        audio: None,
+    }];
+    c.play_settings = PlaySettings {
+        tries: Some(3),
+        balloon_speed: BalloonSpeed::Slow,
+        ..Default::default()
+    };
+    data
+}
+
+fn shoresh_wheel_body() -> shoresh_wheel::ModuleData {
+    use shoresh_wheel::{Binyan, Mode, Tense};
+    let mut data: shoresh_wheel::ModuleData = seeded(Mode::MakeTheVerb);
+    let c = data.content.as_mut().expect("content");
+    c.base.instructions = assist("Make each verb");
+    c.roots = vec!["\u{5db}\u{5ea}\u{5d1}".to_owned()];
+    c.binyanim = vec![Binyan::Paal, Binyan::Hifil];
+    c.tenses = vec![Tense::Past, Tense::ActionNoun];
     data
 }
 
@@ -431,6 +487,16 @@ fn bodies() -> Vec<(&'static str, Body, &'static str)> {
             Body::HtmlPackage(html_package_body()),
             "htmlPackage",
         ),
+        (
+            "body-alef-bet-wheel",
+            Body::AlefBetWheel(alef_bet_wheel_body()),
+            "alefBetWheel",
+        ),
+        (
+            "body-shoresh-wheel",
+            Body::ShoreshWheel(shoresh_wheel_body()),
+            "shoreshWheel",
+        ),
         ("body-legacy", Body::Legacy(legacy), "legacy"),
     ]
 }
@@ -461,7 +527,7 @@ fn module_fixtures() -> Vec<Fixture> {
         out.push(stored_fixture(&stored_name, &body));
         out.push(f);
     }
-    assert_eq!(kinds.len(), 16, "every Body variant");
+    assert_eq!(kinds.len(), 18, "every Body variant");
     out
 }
 
@@ -483,6 +549,8 @@ fn stored_fixture(name: &str, body: &Body) -> Fixture {
         Body::Tracing(d) => wire(name, d),
         Body::WordPuzzles(d) => wire(name, d),
         Body::HtmlPackage(d) => wire(name, d),
+        Body::AlefBetWheel(d) => wire(name, d),
+        Body::ShoreshWheel(d) => wire(name, d),
         other => panic!("unexpected body {other:?}"),
     }
 }
@@ -1050,6 +1118,15 @@ fn play_session() -> JigPlaySession {
                         hinted: false,
                     },
                 ],
+            }),
+            JigPlaySessionModule::Wheel(JigPlaySessionWheel {
+                stable_module_id: StableModuleId(id(0x60)),
+                items: vec![JigPlaySessionWheelItem {
+                    label: "\u{5d1}\u{5bc}\u{5b8} · ba".to_owned(),
+                    points: 1,
+                    max_points: 2,
+                    mistakes: 1,
+                }],
             }),
         ],
         visited,

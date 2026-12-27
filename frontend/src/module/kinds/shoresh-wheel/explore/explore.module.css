@@ -1,0 +1,132 @@
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  padding: calc(14 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(20 * var(--u));
+  background: rgb(255 255 255 / 92%);
+}
+
+.rootLine {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+
+.label {
+  color: var(--wheel-navy);
+  font-size: calc(16 * var(--u));
+  font-weight: 700;
+}
+
+.root {
+  flex: 1;
+  min-width: 0;
+  height: calc(44 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: calc(2 * var(--u)) solid #cfc2ee;
+  border-radius: calc(12 * var(--u));
+  background: white;
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(19 * var(--u));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.root:focus-visible,
+.binyan:focus-visible {
+  outline: calc(4 * var(--u)) solid var(--wheel-focus);
+  outline-offset: calc(1 * var(--u));
+}
+
+.hint {
+  margin: 0;
+  color: var(--wheel-gray);
+  font-size: calc(13 * var(--u));
+  font-weight: 600;
+}
+
+.binyanim {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(7 * var(--u));
+}
+
+.binyan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(50 * var(--u));
+  padding: calc(4 * var(--u)) calc(2 * var(--u));
+  border: calc(2 * var(--u)) solid #e2d7fa;
+  border-radius: calc(12 * var(--u));
+  background: white;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.binyan[aria-pressed="true"] {
+  border-color: var(--wheel-purple);
+  background: #eee6ff;
+}
+
+.binyan:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.binyanHebrew {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(19 * var(--u));
+  font-weight: 700;
+}
+
+.binyanEnglish {
+  font-family: Poppins, sans-serif;
+  font-weight: 400;
+  color: var(--wheel-gray);
+  font-size: calc(12 * var(--u));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  border: calc(5 * var(--u)) solid var(--wheel-purple);
+  border-radius: calc(30 * var(--u));
+  background: white;
+  box-shadow: 0 calc(8 * var(--u)) 0 var(--wheel-purple);
+}
+
+.about {
+  margin: 0;
+  color: var(--wheel-gray);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(15 * var(--u));
+  font-weight: 600;
+}
+
+/* Room for the two long words of an "I" in the present, so that the card does not jump while the wheel turns. */
+.verb {
+  display: flex;
+  align-items: center;
+  min-height: calc(124 * var(--u));
+}
+
+.english {
+  margin: 0;
+  font-size: calc(22 * var(--u));
+  font-weight: 700;
+}
+
+/* As high without a note, for the same reason. */
+.note {
+  min-height: calc(40 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--wheel-gray);
+  font-size: calc(14 * var(--u));
+  line-height: 1.4;
+}

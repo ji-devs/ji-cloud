@@ -6,10 +6,12 @@
 //   /v1/...                            the API, from the catalog (api.ts)
 //   /static/...                        the two files the build writes beside the bundles
 //   /sample-uploads, /sample-legacy    stand-ins for the uploads host and the host of the old slides
+//   /sample-media                      the media host with files of your own over it, only with JI_MEDIA_OVERLAY
 //
 // Consumer: vite.config.ts beside this file, which only `task modules:dev` loads. Cases: server.test.ts.
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import nodePath from "node:path";
 import type { Plugin } from "vite";
 import { answer } from "./api.ts";
 import { CATALOG } from "./catalog.ts";
@@ -18,6 +20,7 @@ import { listHtml, moduleHtml } from "./page.ts";
 
 export const UPLOADS_PATH = "/sample-uploads";
 export const LEGACY_PATH = "/sample-legacy";
+export const MEDIA_PATH = "/sample-media";
 
 interface FileAnswer {
   readonly status: number;
@@ -56,6 +59,15 @@ export function file(pathname: string): FileAnswer | undefined {
   return undefined;
 }
 
+const OVERLAY_TYPES: Readonly<Record<string, string>> = { ".mp3": "audio/mpeg", ".png": "image/png", ".svg": "image/svg+xml" };
+
+/** A file of `directory`, which is laid out as the media host is; undefined: the media host has to answer. */
+export function overlayFile(directory: string, pathname: string): FileAnswer | undefined {
+  const path = nodePath.join(directory, nodePath.normalize(decodeURIComponent(pathname.slice(MEDIA_PATH.length))));
+  const contentType = OVERLAY_TYPES[nodePath.extname(path)];
+  return contentType !== undefined && fs.existsSync(path) ? { status: 200, contentType, body: fs.readFileSync(path) } : undefined;
+}
+
 /** The bundle of a module's address, or of the JIG player of one. */
 export function bundleOf(pathname: string): string | undefined {
   if (pathname.startsWith("/asset/play/jig/")) return "asset/play";
@@ -77,8 +89,9 @@ function send(response: ServerResponse, { status, contentType, body }: FileAnswe
 /**
  * `mediaOrigin`: the host of the interface's own pictures, sounds and fonts. The pages may send requests to it and to
  * this server only, so a save does not ask the screenshot service for a picture of a module that does not exist.
+ * `overlay`: a directory of files to use before those of the media host, such as sounds that are not uploaded yet.
  */
-export function modulePages(mediaOrigin: string): Plugin {
+export function modulePages(mediaOrigin: string, overlay?: string): Plugin {
   return {
     name: "ji-module-pages",
     apply: "serve",
@@ -99,6 +112,12 @@ export function modulePages(mediaOrigin: string): Plugin {
           if (bundle !== undefined) {
             response.setHeader("content-security-policy", `connect-src 'self' ws: ${mediaOrigin}`);
             send(response, { status: 200, contentType: "text/html; charset=utf-8", body: await server.transformIndexHtml(url.pathname, moduleHtml(bundle)) });
+            return;
+          }
+          if (overlay !== undefined && pathname.startsWith(`${MEDIA_PATH}/`)) {
+            const own = overlayFile(overlay, pathname);
+            if (own !== undefined) return send(response, own);
+            response.writeHead(302, { location: `${mediaOrigin}${pathname.slice(MEDIA_PATH.length)}` }).end();
             return;
           }
           const found = file(pathname);

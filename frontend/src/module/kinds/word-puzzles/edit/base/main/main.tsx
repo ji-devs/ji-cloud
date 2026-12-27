@@ -13,7 +13,7 @@ import { isRtlLanguage } from "../../../../../../lib/module-body/word-puzzles/do
 import { autoSize, gridWords, wasEnlarged } from "../../../../../systems/word-puzzles/word-search";
 import { WpCrosswordGrid } from "../../../components/wp-crossword-grid";
 import { WpWordSearchGrid } from "../../../components/wp-word-search-grid";
-import { loadHebrewFont } from "../../../common/hebrew-font";
+import { loadHebrewFont } from "../../../../../../lib/hebrew-font";
 import { EDIT_CW_CELL, EDIT_WS_CELL, HEBREW_FONT } from "../../../config";
 import {
   STR_AR_CAPTION,

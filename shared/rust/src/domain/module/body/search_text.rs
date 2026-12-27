@@ -211,6 +211,21 @@ impl Body {
                     design_base_texts(&content.base, &mut raw);
                 }
             }
+            Self::AlefBetWheel(data) => {
+                if let Some(content) = &data.content {
+                    design_base_texts(&content.base, &mut raw);
+                    for word in &content.words {
+                        raw.push(word.text.clone());
+                        raw.push(word.meaning.clone());
+                    }
+                }
+            }
+            Self::ShoreshWheel(data) => {
+                if let Some(content) = &data.content {
+                    design_base_texts(&content.base, &mut raw);
+                    raw.extend(content.roots.iter().cloned());
+                }
+            }
             Self::WordPuzzles(data) => {
                 if let Some(content) = &data.content {
                     design_base_texts(&content.base, &mut raw);
@@ -635,6 +650,8 @@ mod tests {
             crate::domain::module::ModuleKind::Tracing,
             crate::domain::module::ModuleKind::WordPuzzles,
             crate::domain::module::ModuleKind::HtmlPackage,
+            crate::domain::module::ModuleKind::AlefBetWheel,
+            crate::domain::module::ModuleKind::ShoreshWheel,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

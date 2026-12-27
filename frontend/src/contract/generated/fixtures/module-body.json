@@ -460,6 +460,3071 @@
     }
   ],
   "kinds": {
+    "AlefBetWheel": {
+      "complete": [
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": null
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": true
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "Explore",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBuilder",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBuilder",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": " "
+                      }
+                    ],
+                    "text": " "
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBuilder",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [],
+                    "text": "a"
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "PictureBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "meaning": "",
+                    "parts": [
+                      {
+                        "sound": null,
+                        "text": "a"
+                      }
+                    ],
+                    "text": "a"
+                  }
+                ]
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "Explore",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "BuildTheSound",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "SayItFast",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBuilder",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "LetterBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 3,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 3,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "PictureBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 60,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        }
+      ],
+      "convert": [
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": null
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "Explore",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        }
+      ],
+      "new": [
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "Explore",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "Explore"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "BuildTheSound",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "BuildTheSound"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "SayItFast",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "SayItFast"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBuilder",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "WordBuilder"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "LetterBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 3,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "LetterBalloons"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "WordBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 3,
+                  "show_english": true,
+                  "time_limit": 30,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "WordBalloons"
+        },
+        {
+          "body": {
+            "alefBetWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "letters": [],
+                "mode": "PictureBalloons",
+                "play_settings": {
+                  "allow_skip": true,
+                  "balloon_speed": "Medium",
+                  "blend_slider": true,
+                  "play_sounds": true,
+                  "play_words": true,
+                  "rounds": 5,
+                  "show_english": true,
+                  "time_limit": 60,
+                  "tricky": true,
+                  "tries": null
+                },
+                "sounds": [],
+                "vowels": [],
+                "words": []
+              }
+            }
+          },
+          "mode": "PictureBalloons"
+        }
+      ],
+      "tables": {
+        "chooseModeHeader": "How will students use the Alef-Bet Wheel?",
+        "chooseModeList": [
+          "Explore",
+          "BuildTheSound",
+          "SayItFast",
+          "WordBuilder",
+          "LetterBalloons",
+          "WordBalloons",
+          "PictureBalloons"
+        ],
+        "chooseModeSubtitle": "Each one is an activity of its own. Add as many as you like to your JIG.",
+        "convertableList": [],
+        "hasPreload": false,
+        "isLegacy": false,
+        "modeDefault": "Explore",
+        "modes": [
+          {
+            "asStrId": "explore",
+            "label": "Spin & explore",
+            "mode": "Explore"
+          },
+          {
+            "asStrId": "build-the-sound",
+            "label": "Build the sound",
+            "mode": "BuildTheSound"
+          },
+          {
+            "asStrId": "say-it-fast",
+            "label": "Say it fast",
+            "mode": "SayItFast"
+          },
+          {
+            "asStrId": "word-builder",
+            "label": "Word builder",
+            "mode": "WordBuilder"
+          },
+          {
+            "asStrId": "letter-balloons",
+            "label": "Letter balloons",
+            "mode": "LetterBalloons"
+          },
+          {
+            "asStrId": "word-balloons",
+            "label": "Word balloons",
+            "mode": "WordBalloons"
+          },
+          {
+            "asStrId": "picture-balloons",
+            "label": "Picture balloons",
+            "mode": "PictureBalloons"
+          }
+        ],
+        "stepDefault": "One",
+        "stepPreview": "Three",
+        "steps": [
+          {
+            "asNumber": 1,
+            "isPreview": false,
+            "label": "Content",
+            "next": "Two",
+            "step": "One"
+          },
+          {
+            "asNumber": 2,
+            "isPreview": false,
+            "label": "Settings",
+            "next": "Three",
+            "step": "Two"
+          },
+          {
+            "asNumber": 3,
+            "isPreview": true,
+            "label": "Preview",
+            "next": null,
+            "step": "Three"
+          }
+        ],
+        "tryFromError": "cannot convert body to alef-bet wheel!"
+      }
+    },
     "CardQuiz": {
       "complete": [
         {
@@ -961,6 +4026,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -1019,6 +4088,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -1100,6 +4173,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -1317,6 +4394,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -1891,6 +4972,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -1937,6 +5022,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -2020,6 +5109,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -2066,6 +5159,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -2761,6 +5858,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -2807,6 +5908,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -2893,6 +5998,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -2939,6 +6048,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -4074,6 +7187,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -4120,6 +7237,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -4200,6 +7321,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -4246,6 +7371,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -5732,6 +8861,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -5778,6 +8911,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -5911,6 +9048,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -5957,6 +9098,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -7158,6 +10303,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -7216,6 +10365,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -7296,6 +10449,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -7514,6 +10671,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -8014,6 +11175,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -8060,6 +11225,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -8099,6 +11268,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -8145,6 +11318,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -8257,6 +11434,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -8303,6 +11484,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -8331,6 +11516,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -8377,6 +11566,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -8915,6 +12108,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -8973,6 +12170,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -9054,6 +12255,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -9271,6 +12476,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -10171,6 +13380,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -10229,6 +13442,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -10308,6 +13525,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "ok": true,
               "value": {
@@ -10527,6 +13748,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -11481,6 +14706,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -11527,6 +14756,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -11611,6 +14844,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -11657,6 +14894,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -12417,6 +15658,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -12463,6 +15708,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -12490,6 +15739,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -12536,6 +15789,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -12654,6 +15911,1005 @@
           }
         ],
         "tryFromError": "cannot convert body to resource cover!"
+      }
+    },
+    "ShoreshWheel": {
+      "complete": [
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": null
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": true
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [
+                  "כתב"
+                ],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [
+                  "כת"
+                ],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [
+                  "abc"
+                ],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "BuildTheShoresh",
+                "play_settings": {
+                  "rounds": 3,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "MakeTheVerb",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        }
+      ],
+      "convert": [
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": null
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Blank"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        }
+      ],
+      "new": [
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "ExploreVerbs",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "mode": "ExploreVerbs"
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "BuildTheShoresh",
+                "play_settings": {
+                  "rounds": 3,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "mode": "BuildTheShoresh"
+        },
+        {
+          "body": {
+            "shoreshWheel": {
+              "content": {
+                "base": {
+                  "backgrounds": {
+                    "layer_1": null,
+                    "layer_2": null
+                  },
+                  "feedback": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "instructions": {
+                    "audio": null,
+                    "text": null
+                  },
+                  "stickers": [
+                    {
+                      "Text": {
+                        "hidden": null,
+                        "hover_animation": null,
+                        "transform": {
+                          "origin": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ],
+                          "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                          ],
+                          "scale": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          "translation": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                      }
+                    }
+                  ],
+                  "theme": "Chanukah"
+                },
+                "binyanim": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "mode": "MakeTheVerb",
+                "play_settings": {
+                  "rounds": 5,
+                  "show_english": true,
+                  "tries": null
+                },
+                "roots": [],
+                "tenses": []
+              }
+            }
+          },
+          "mode": "MakeTheVerb"
+        }
+      ],
+      "tables": {
+        "chooseModeHeader": "How will students use the Shoresh Wheel?",
+        "chooseModeList": [
+          "ExploreVerbs",
+          "BuildTheShoresh",
+          "MakeTheVerb"
+        ],
+        "chooseModeSubtitle": "Each one is an activity of its own. Add as many as you like to your JIG.",
+        "convertableList": [],
+        "hasPreload": false,
+        "isLegacy": false,
+        "modeDefault": "ExploreVerbs",
+        "modes": [
+          {
+            "asStrId": "explore-verbs",
+            "label": "Spin & explore verbs",
+            "mode": "ExploreVerbs"
+          },
+          {
+            "asStrId": "build-the-shoresh",
+            "label": "Build the shoresh",
+            "mode": "BuildTheShoresh"
+          },
+          {
+            "asStrId": "make-the-verb",
+            "label": "Make the verb",
+            "mode": "MakeTheVerb"
+          }
+        ],
+        "stepDefault": "One",
+        "stepPreview": "Three",
+        "steps": [
+          {
+            "asNumber": 1,
+            "isPreview": false,
+            "label": "Content",
+            "next": "Two",
+            "step": "One"
+          },
+          {
+            "asNumber": 2,
+            "isPreview": false,
+            "label": "Settings",
+            "next": "Three",
+            "step": "Two"
+          },
+          {
+            "asNumber": 3,
+            "isPreview": true,
+            "label": "Preview",
+            "next": null,
+            "step": "Three"
+          }
+        ],
+        "tryFromError": "cannot convert body to shoresh wheel!"
       }
     },
     "TappingBoard": {
@@ -13346,6 +17602,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -13392,6 +17652,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -13477,6 +17741,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -13523,6 +17791,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -15989,6 +20261,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -16035,6 +20311,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -16145,6 +20425,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -16191,6 +20475,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -16760,6 +21048,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -16806,6 +21098,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -16886,6 +21182,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -16932,6 +21232,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -19904,6 +24208,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -19950,6 +24258,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -20237,6 +24549,10 @@
             }
           },
           "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
             "CardQuiz": {
               "error": "cannot convert to quiz game!",
               "ok": false
@@ -20283,6 +24599,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
               "ok": false
             },
             "TappingBoard": {
@@ -20534,6 +24854,11 @@
     }
   },
   "moduleKind": {
+    "AlefBetWheel": {
+      "asStr": "alef-bet-wheel",
+      "autogenerated": false,
+      "hasScoring": true
+    },
     "CardQuiz": {
       "asStr": "card-quiz",
       "autogenerated": true,
@@ -20594,6 +24919,11 @@
       "autogenerated": false,
       "hasScoring": false
     },
+    "ShoreshWheel": {
+      "asStr": "shoresh-wheel",
+      "autogenerated": false,
+      "hasScoring": true
+    },
     "TappingBoard": {
       "asStr": "tapping-board",
       "autogenerated": false,
@@ -20616,6 +24946,11 @@
     }
   },
   "newBody": {
+    "AlefBetWheel": {
+      "alefBetWheel": {
+        "content": null
+      }
+    },
     "CardQuiz": {
       "cardQuiz": {
         "content": null
@@ -20729,6 +25064,11 @@
         }
       }
     },
+    "ShoreshWheel": {
+      "shoreshWheel": {
+        "content": null
+      }
+    },
     "TappingBoard": {
       "tappingBoard": {
         "content": null
@@ -20751,6 +25091,18 @@
     }
   },
   "playerSettingsDefault": {
+    "AlefBetWheel": {
+      "allow_skip": true,
+      "balloon_speed": "Medium",
+      "blend_slider": true,
+      "play_sounds": true,
+      "play_words": true,
+      "rounds": 5,
+      "show_english": true,
+      "time_limit": 30,
+      "tricky": true,
+      "tries": null
+    },
     "CardQuiz": {
       "n_choices": 3,
       "n_rounds": 3,
@@ -20786,6 +25138,11 @@
     },
     "Poster": {
       "next": "ClickNext"
+    },
+    "ShoreshWheel": {
+      "rounds": 5,
+      "show_english": true,
+      "tries": null
     },
     "TappingBoard": {
       "hint": "None",

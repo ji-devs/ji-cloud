@@ -56,9 +56,10 @@ use shared::domain::module::body::word_puzzles::{
     SUGGESTION_LENGTH_LIMITS,
 };
 use shared::domain::module::body::{
-    card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package, legacy, matching,
-    memory, poster, resource_cover, tapping_board, tracing, video, word_puzzles, Body, BodyExt,
-    HoverAnimation, Image, ModeExt, ShowHideAnimation, StepExt, ThemeId, Transform,
+    alef_bet_wheel, card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package,
+    legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board, tracing, video,
+    word_puzzles, Body, BodyExt, HoverAnimation, Image, ModeExt, ShowHideAnimation, StepExt,
+    ThemeId, Transform,
 };
 use shared::domain::module::{ModuleKind, StableModuleId};
 use shared::media::MediaLibrary;
@@ -69,7 +70,7 @@ use super::golden::{pretty, JSON_NOTE};
 const THEME: ThemeId = ThemeId::Chanukah;
 
 /// Every ModuleKind; the TypeScript test compares it with a table typed over the generated union.
-const KINDS: [ModuleKind; 16] = [
+const KINDS: [ModuleKind; 18] = [
     ModuleKind::Cover,
     ModuleKind::Flashcards,
     ModuleKind::Matching,
@@ -86,6 +87,8 @@ const KINDS: [ModuleKind; 16] = [
     ModuleKind::FindAnswer,
     ModuleKind::Embed,
     ModuleKind::HtmlPackage,
+    ModuleKind::AlefBetWheel,
+    ModuleKind::ShoreshWheel,
 ];
 
 /// The files, as (path in the generated directory, contents).
@@ -196,6 +199,14 @@ fn kinds() -> Value {
         (ModuleKind::Tracing, kind_rows(&tracing_samples())),
         (ModuleKind::WordPuzzles, kind_rows(&word_puzzles_samples())),
         (ModuleKind::HtmlPackage, kind_rows(&html_package_samples())),
+        (
+            ModuleKind::AlefBetWheel,
+            kind_rows(&alef_bet_wheel_samples()),
+        ),
+        (
+            ModuleKind::ShoreshWheel,
+            kind_rows(&shoresh_wheel_samples()),
+        ),
     ])
 }
 
@@ -283,6 +294,58 @@ fn html_package_samples() -> Vec<html_package::ModuleData> {
         name: "Maze".to_owned(),
     });
     vec![html_package::ModuleData::default(), new, ready]
+}
+
+fn alef_bet_wheel_samples() -> Vec<alef_bet_wheel::ModuleData> {
+    use alef_bet_wheel::{Content, Mode, WheelWord, WheelWordPart, MAX_ITEMS};
+    let word = |text: &str, image| WheelWord {
+        id: Uuid::from_u128(1),
+        text: text.to_owned(),
+        meaning: String::new(),
+        parts: vec![WheelWordPart {
+            text: text.to_owned(),
+            sound: None,
+        }],
+        image,
+        audio: None,
+    };
+    let with = |mode, words| alef_bet_wheel::ModuleData {
+        content: Some(Content {
+            mode,
+            words,
+            ..Default::default()
+        }),
+    };
+    let no_parts = WheelWord {
+        parts: vec![],
+        ..word("a", None)
+    };
+    vec![
+        alef_bet_wheel::ModuleData::default(),
+        with(Mode::Explore, vec![]),
+        with(Mode::WordBuilder, vec![word("a", None)]),
+        with(Mode::WordBuilder, vec![word(" ", None)]),
+        with(Mode::WordBuilder, vec![no_parts]),
+        with(Mode::PictureBalloons, vec![word("a", None)]),
+        with(Mode::WordBalloons, vec![word("a", None); MAX_ITEMS]),
+        with(Mode::WordBalloons, vec![word("a", None); MAX_ITEMS + 1]),
+    ]
+}
+
+fn shoresh_wheel_samples() -> Vec<shoresh_wheel::ModuleData> {
+    let with = |roots: &[&str]| shoresh_wheel::ModuleData {
+        content: Some(shoresh_wheel::Content {
+            roots: roots.iter().map(|root| (*root).to_owned()).collect(),
+            ..Default::default()
+        }),
+    };
+    vec![
+        shoresh_wheel::ModuleData::default(),
+        with(&[]),
+        with(&["\u{5db}\u{5ea}\u{5d1}"]),
+        with(&["\u{5db}\u{5ea}"]),
+        with(&["abc"]),
+    ]
 }
 
 fn word_puzzles_samples() -> Vec<word_puzzles::ModuleData> {
@@ -555,6 +618,8 @@ fn module_body() -> Value {
             "Cover": cover::PlaySettings::default(),
             "Tracing": tracing::PlaySettings::default(),
             "WordPuzzles": word_puzzles::PlaySettings::default(),
+            "AlefBetWheel": alef_bet_wheel::PlaySettings::default(),
+            "ShoreshWheel": shoresh_wheel::PlaySettings::default(),
         },
         "dragDropContentDefault": drag_drop::Content::default(),
         "dragDropInteractiveDefault": drag_drop::Interactive::default(),

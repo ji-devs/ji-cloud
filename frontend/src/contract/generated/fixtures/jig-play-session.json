@@ -88,6 +88,19 @@
           "stable_module_id": "00000000-0000-4000-8000-00000000005e",
           "words_total": 2
         }
+      },
+      {
+        "Wheel": {
+          "items": [
+            {
+              "label": "בָּ · ba",
+              "max_points": 2,
+              "mistakes": 1,
+              "points": 1
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-000000000060"
+        }
       }
     ],
     "seed": 3735928559,

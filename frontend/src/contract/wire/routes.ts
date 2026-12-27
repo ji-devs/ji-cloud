@@ -72,7 +72,9 @@ export type RouteModuleKind =
   | "FindAnswer"
   | "WordPuzzles"
   | "Embed"
-  | "HtmlPackage";
+  | "HtmlPackage"
+  | "AlefBetWheel"
+  | "ShoreshWheel";
 /** shared::domain::image::ImageSize, by variant name. */
 export type RouteImageSize = "Canvas" | "Sticker" | "UserProfile";
 

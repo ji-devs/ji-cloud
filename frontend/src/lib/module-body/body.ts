@@ -135,6 +135,8 @@ const CONVERT_ERRORS: Readonly<Record<ModuleKind, string>> = {
   Video: "cannot convert to video!",
   Embed: "cannot convert to embed!",
   HtmlPackage: "cannot convert to custom activity!",
+  AlefBetWheel: "cannot convert to Alef-Bet Wheel!",
+  ShoreshWheel: "cannot convert to Shoresh Wheel!",
   Legacy: "cannot convert to legacy!",
 };
 
