@@ -21,9 +21,9 @@ use shared::{
     domain::{
         html_package::{
             AdminHtmlPackageListResponse, HtmlPackageCreateResponse, HtmlPackageId,
-            HtmlPackagePromptResponse, HtmlPackageResponse, HtmlPackageSource,
-            HtmlPackageSourceDownloadResponse, HtmlPackageSourceResponse, HtmlPackageStatus,
-            MAX_PROMPT_CHARS,
+            HtmlPackageLimitsResponse, HtmlPackagePromptResponse, HtmlPackageResponse,
+            HtmlPackageSource, HtmlPackageSourceDownloadResponse, HtmlPackageSourceResponse,
+            HtmlPackageStatus, MAX_DOLLAR_LIMIT, MAX_PROMPT_CHARS, MAX_UPLOAD_LIMIT,
         },
         jig::JigId,
         module::ModuleId,
@@ -496,6 +496,32 @@ async fn update_prompt(
     Ok(Json(prompt_response(&db).await?))
 }
 
+async fn get_limits(
+    db: Data<PgPool>,
+    _auth: TokenUserWithScope<ScopeAdmin>,
+) -> Result<Json<HtmlPackageLimitsResponse>, Error> {
+    Ok(Json(db::limits_and_use(&db).await?))
+}
+
+async fn update_limits(
+    db: Data<PgPool>,
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    limits: Json<<api::UpdateLimits as ApiEndpoint>::Req>,
+) -> Result<Json<HtmlPackageLimitsResponse>, Error> {
+    if limits.max_uploads.is_some_and(|max| max > MAX_UPLOAD_LIMIT) {
+        return Err(Error::BadRequest(format!(
+            "The limit can be at most {MAX_UPLOAD_LIMIT} uploads"
+        )));
+    }
+    if limits.max_user_dollars.max(limits.max_total_dollars) > MAX_DOLLAR_LIMIT {
+        return Err(Error::BadRequest(format!(
+            "A budget can be at most ${MAX_DOLLAR_LIMIT}"
+        )));
+    }
+    db::save_limits(&db, &limits).await?;
+    Ok(Json(db::limits_and_use(&db).await?))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
         <api::Create as ApiEndpoint>::Path::PATH,
@@ -557,5 +583,13 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <api::UpdatePrompt as ApiEndpoint>::Path::PATH,
         api::UpdatePrompt::METHOD.route().to(update_prompt),
+    )
+    .route(
+        <api::GetLimits as ApiEndpoint>::Path::PATH,
+        api::GetLimits::METHOD.route().to(get_limits),
+    )
+    .route(
+        <api::UpdateLimits as ApiEndpoint>::Path::PATH,
+        api::UpdateLimits::METHOD.route().to(update_limits),
     );
 }

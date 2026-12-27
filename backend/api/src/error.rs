@@ -1087,8 +1087,8 @@ pub enum HtmlPackage {
     NotFound,
     /// The package isn't in a state that allows this; the message says why
     Conflict(String),
-    /// Too many uploads by this user in the last day
-    TooManyRequests,
+    /// A limit of the last day is reached; the message says which
+    TooManyRequests(&'static str),
     /// Packages, the storage or the AI aren't configured: 501
     DisabledService,
     /// Another check of the package is running: 503, so that the queue tries again
@@ -1108,10 +1108,9 @@ impl Into<actix_web::Error> for HtmlPackage {
             Self::BadRequest(message) => (http::StatusCode::BAD_REQUEST, message),
             Self::NotFound => (http::StatusCode::NOT_FOUND, "Not found".to_owned()),
             Self::Conflict(message) => (http::StatusCode::CONFLICT, message),
-            Self::TooManyRequests => (
-                http::StatusCode::TOO_MANY_REQUESTS,
-                "Too many uploads today, try again tomorrow".to_owned(),
-            ),
+            Self::TooManyRequests(message) => {
+                (http::StatusCode::TOO_MANY_REQUESTS, message.to_owned())
+            }
             Self::DisabledService => (
                 http::StatusCode::NOT_IMPLEMENTED,
                 "Custom Activities are disabled".to_owned(),

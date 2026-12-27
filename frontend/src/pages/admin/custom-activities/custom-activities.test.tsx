@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AdminHtmlPackage, HtmlPackagePromptResponse } from "../../../contract/index";
+import type { AdminHtmlPackage, HtmlPackageLimitsResponse, HtmlPackagePromptResponse } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, choose, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
 import { CustomActivitiesPage } from "./custom-activities";
@@ -7,6 +7,8 @@ import { CustomActivitiesPage } from "./custom-activities";
 const ID = "00000000-0000-4000-8000-0000000000a1";
 const PROMPT = "/v1/admin/html-package-prompt";
 const LIST = "/v1/admin/html-package";
+const LIMITS = "/v1/admin/html-package-limits";
+const UNLIMITED: HtmlPackageLimitsResponse = { limits: { maxUploads: null, maxUserDollars: 5, maxTotalDollars: 50 }, recentCostMicroUsd: 1_230_000 };
 const CREATED = "2026-12-01T12:00:00Z";
 const VERSIONS: HtmlPackagePromptResponse = {
   text: "New rules",
@@ -27,6 +29,7 @@ beforeEach(() => {
   server = startServer();
   server.answers[`GET ${PROMPT}`] = VERSIONS;
   server.answers[`GET ${LIST}`] = { packages: [MAZE], pages: 1 };
+  server.answers[`GET ${LIMITS}`] = UNLIMITED;
 });
 afterEach(() => {
   cleanUp();
@@ -80,6 +83,42 @@ it("keeps the text after a failed save", async () => {
   expect(box().value).toBe("Newer rules");
 });
 
+const limits = (): HTMLElement => get('[data-testid="customActivities.limits"]', HTMLElement);
+const limitFields = (): HTMLInputElement[] => [...limits().querySelectorAll("input")];
+async function typeLimit(index: number, text: string): Promise<void> {
+  const field = limitFields()[index];
+  if (field === undefined) throw new Error("no such field");
+  field.value = text;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+}
+
+it("sets a limit on uploads, and takes it away with an empty field", async () => {
+  await open();
+  expect(limitFields().map(({ value }) => value)).toEqual(["", "5", "50"]);
+  expect(limitFields()[0]?.placeholder).toBe("No limit");
+  expect(limits().textContent).toContain("Spent in the last 24 hours: about $1.23");
+  expect(buttonOf("Save", limits()).hasAttribute("disabled")).toBe(true);
+  await typeLimit(0, "1,000");
+  server.answers[`PUT ${LIMITS}`] = { ...UNLIMITED, limits: { ...UNLIMITED.limits, maxUploads: 1000 } };
+  await press(buttonOf("Save", limits()));
+  expect(toastTexts().at(-1)).toBe("Daily limits saved");
+  await typeLimit(0, "");
+  server.answers[`PUT ${LIMITS}`] = UNLIMITED;
+  await press(buttonOf("Save", limits()));
+  expect(server.sent).toEqual([
+    `PUT ${LIMITS} {"maxUploads":1000,"maxUserDollars":5,"maxTotalDollars":50}`,
+    `PUT ${LIMITS} {"maxUploads":null,"maxUserDollars":5,"maxTotalDollars":50}`,
+  ]);
+});
+
+it.each([[0, "many"], [0, "100001"], [1, ""], [2, "-1"], [2, "2.5"]])("saves no limit that can't be: field %i, %s", async (index, text) => {
+  await open();
+  await typeLimit(index, text);
+  expect(limits().textContent).toContain("Use whole numbers");
+  expect(buttonOf("Save", limits()).hasAttribute("disabled")).toBe(true);
+});
+
 it("says which one is a source", async () => {
   server.answers[`GET ${LIST}`] = { packages: [{ ...MAZE, isSource: true }], pages: 1 };
   await open();
@@ -113,6 +152,7 @@ it("shows the folders of one status, and checks a rejected one again", async () 
 it("says why nothing loaded", async () => {
   server.answers[`GET ${LIST}`] = new Answer(500, {});
   server.answers[`GET ${PROMPT}`] = new Answer(500, {});
+  server.answers[`GET ${LIMITS}`] = new Answer(500, {});
   await open();
-  expect(alerts()).toHaveLength(2);
+  expect(alerts()).toHaveLength(3);
 });
