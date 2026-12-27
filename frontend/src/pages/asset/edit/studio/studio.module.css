@@ -57,7 +57,8 @@
 .galleryCard {
   height: 448px;
   display: grid;
-  grid-template-rows: 1fr auto auto auto;
+  /* The icon's row is as high as .icon, so the buttons of all cards line up however long their texts are. */
+  grid-template-rows: 180px auto auto 1fr;
   justify-items: center;
   row-gap: 16px;
   background-color: #ffffff;

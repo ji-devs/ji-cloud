@@ -3,9 +3,10 @@
 // Consumer: studio.tsx. Cases: studio.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Sparkle } from "../../../../ui/ai-creator/sparkle";
+import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { hostAttrs } from "../../../../ui/host";
-import vars from "../edit/assess-review/ai-creator.module.css";
 import styles from "./ai-creator-card.module.css";
+import studio from "./studio.module.css";
 
 const STR_NEW = "NEW";
 const STR_AI_CREATOR = "AI Creator";
@@ -18,28 +19,31 @@ export interface AiCreatorCardProps {
 }
 
 export function AiCreatorCard(props: AiCreatorCardProps): JSX.Element {
-  const root = hostAttrs("AiCreatorStudioCard", styles["host"], () => ({ class: vars["vars"], "data-testid": "aiBoundary.studioCard" }));
+  const root = hostAttrs("AiCreatorStudioCard", styles["host"], () => ({ class: studio["galleryLink"], "data-testid": "aiBoundary.studioCard" }));
   return (
     <span {...root}>
       <span class={styles["tab"]}>{STR_NEW}</span>
-      <div class={styles["card"]} onClick={() => props.onOpen()}>
+      <div class={[studio["galleryCard"], styles["card"]]} onClick={() => props.onOpen()}>
         <div class={styles["tile"]}>
           <Sparkle />
         </div>
-        <button type="button" class={styles["pill"]}>
+        <ButtonRect color="red" kind="filled" size="regular">
           {STR_AI_CREATOR}
-        </button>
-        <button
-          type="button"
-          class={styles["link"]}
-          onClick={(event) => {
-            event.stopPropagation();
-            props.onGallery();
+        </ButtonRect>
+        <ButtonRect
+          color="blue"
+          kind="text"
+          size="regular"
+          host={{
+            onClick: (event) => {
+              event.stopPropagation();
+              props.onGallery();
+            },
           }}
         >
           {STR_GALLERY}
-        </button>
-        <p class={styles["tagline"]}>{STR_TAGLINE}</p>
+        </ButtonRect>
+        <p class={studio["instruction"]}>{STR_TAGLINE}</p>
       </div>
     </span>
   );
