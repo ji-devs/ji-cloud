@@ -77,10 +77,11 @@ for account in html-package html-package-check; do
     --member="serviceAccount:$ci_account" --role=roles/iam.serviceAccountUser
 done
 # The test browser's account gets nothing at all, because strangers' code runs there.
+# `--condition=None`: once `cdn/setup.js` has given a right with a condition, Google wants to know.
 retry gcloud storage buckets add-iam-policy-binding "gs://$bucket" \
-  --member="serviceAccount:html-package@$accounts" --role=roles/storage.objectViewer
+  --member="serviceAccount:html-package@$accounts" --role=roles/storage.objectViewer --condition=None
 retry gcloud storage buckets add-iam-policy-binding "gs://$bucket" \
-  --member="serviceAccount:$storage_account" --role=roles/storage.objectAdmin
+  --member="serviceAccount:$storage_account" --role=roles/storage.objectAdmin --condition=None
 
 step 'The queue of checks'
 if gcloud tasks queues describe "$queue" --location="$queue_region" > /dev/null 2>&1; then

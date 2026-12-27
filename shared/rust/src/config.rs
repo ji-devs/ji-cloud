@@ -231,8 +231,8 @@ impl RemoteTarget {
         }
     }
 
-    /// Where the packages of Custom Activities play from: not a jigzi.org address, so that nothing
-    /// in one can reach Jigzi's cookies
+    /// The function that gives out the packages of Custom Activities, next to which the API finds
+    /// the test browser. On sandbox they play from Fastly instead: `htmlPackagesUrl` in the frontend.
     pub fn html_packages_url(&self) -> String {
         match self {
             Self::Local => env_var("LOCAL_HTML_PACKAGES_URL")

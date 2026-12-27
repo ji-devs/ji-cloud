@@ -1,9 +1,27 @@
-// What a browser is told with every file of a package. The package server and the test browser
-// both use this, so a package is tested under the rules that it plays under.
+// What a browser is told with every file of a package. The package server, Fastly (`cdn/vcl.js`) and
+// the test browser all use this, so a package is tested under the rules that it plays under. After
+// a change, run `cdn/setup.js` again: nothing else brings it to Fastly.
 
 // The same list as `FILE_TYPES` in `shared/rust/src/domain/html_package.rs`, where a test compares
 // them.
 const FILE_TYPES = require('./file-types.json');
+
+/** What stands in for a package that was switched off or removed. */
+const NOT_AVAILABLE = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Not available</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; }
+  p { margin: 0; font: 600 20px/1.5 Poppins, system-ui, sans-serif; color: #4a4a4a; text-align: center; }
+</style>
+<p>This activity isn’t available right now.</p>
+</html>
+`;
+
+/** Files that get much smaller */
+const COMPRESSES = /^(?:text\/|application\/(?:json|manifest|wasm)|model\/|image\/svg)/;
 
 /** The content type of a file, or undefined for a type that isn't allowed. */
 function contentType(path) {
@@ -47,4 +65,4 @@ function policyHeaders(base, reportTo) {
   };
 }
 
-module.exports = { FILE_TYPES, contentType, policyHeaders };
+module.exports = { COMPRESSES, FILE_TYPES, NOT_AVAILABLE, contentType, policyHeaders };
