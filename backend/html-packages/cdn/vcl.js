@@ -91,7 +91,7 @@ sub vcl_recv {
   unset req.http.Content-MD5;
 
   # Over 20 MB, Fastly may take a file only in parts, and parts can't be compressed. WebAssembly and
-  # 3D models gain a lot from that, so they come in parts only on the second try (see vcl_error).
+  # 3D models gain a lot from that, so they come in parts only on the second try (see vcl_fetch).
   if (table.lookup(content_types, std.tolower(req.url.ext), "") !~ "${COMPRESSES_VCL}"
       || (req.restarts > 0 && std.tolower(req.url.ext) ~ "^(?:wasm|glb)$")) {
     set req.enable_segmented_caching = true;
@@ -139,6 +139,12 @@ sub vcl_fetch {
     error 503 "Storage";
   }
 
+  # Too big to come in one piece. Compressing it hides that from Fastly, which would break off halfway.
+  if (req.restarts == 0 && beresp.status == 200 && std.tolower(req.url.ext) ~ "^(?:wasm|glb)$"
+      && std.atoi(beresp.http.Content-Length) > 20000000) {
+    restart;
+  }
+
   set var.type = table.lookup(content_types, std.tolower(req.url.ext), "");
   set beresp.http.Content-Type = var.type;
   # To clear a whole package at once
@@ -166,7 +172,7 @@ sub vcl_fetch {
 
 sub vcl_error {
 #FASTLY ERROR
-  # Also what Fastly says about a file that is too big for it in one piece
+  # Once more, in case it was a hiccup
   if (obj.status >= 500 && req.restarts == 0) {
     restart;
   }

@@ -25,6 +25,8 @@ const ADDRESS = 'https://activities.test';
 const FILES = {
   [`/packages/live/${ID}/index.html`]: '<p>hello',
   [`/packages/live/${ID}/a%20b/song.mp3`]: '0123456789',
+  [`/packages/live/${ID}/big.wasm`]: 'x'.repeat(21_000_000),
+  [`/packages/live/${ID}/small.wasm`]: 'x',
   [`/packages/live/${ID}/packed.js`]: 'other bytes than were checked',
 };
 
@@ -46,6 +48,7 @@ describe('the rules of Fastly', { skip: !hasFalco && 'falco is not installed' },
       res.writeHead(200, {
         'Content-Type': 'text/x-wrong',
         'Cache-Control': 'private, max-age=0',
+        'Content-Length': FILES[req.url].length,
         'x-goog-hash': 'x',
         'x-goog-stored-content-encoding': req.url.endsWith('packed.js') ? 'gzip' : 'identity',
       });
@@ -113,6 +116,14 @@ ${makeVcl({ bucket: 'packages', address: ADDRESS })}`,
     assert.equal(await response.text(), '0123456789');
     assert.equal(response.headers.get('Content-Type'), 'audio/mpeg');
     assert.equal(response.headers.get('Cache-Control'), 'public, max-age=86400');
+  });
+
+  test('a file that is too big for one piece is asked for again, in parts', async () => {
+    for (const [name, times] of [['big', 2], ['small', 1]]) {
+      asked.length = 0;
+      assert.equal((await get(`/${ID}/${name}.wasm`)).status, 200);
+      assert.equal(asked.length, times, name);
+    }
   });
 
   test('only approved files are given out, and only inside a JIG', async () => {

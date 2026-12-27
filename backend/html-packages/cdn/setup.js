@@ -179,52 +179,80 @@ async function tryIt({ project, bucket, name }) {
       await sleep(10_000);
     }
 
-    const page = await get(`/${id}/index.html`);
-    assert.equal(await page.text(), files['live/index.html']);
-    for (const [header, value] of Object.entries(policyHeaders(`${address}/${id}/`))) {
-      assert.equal(page.headers.get(header), value, header);
+    const problems = [];
+    const check = async (what, run) => {
+      try {
+        const note = await run();
+        console.log(`ok: ${what}${note ? ` (${note})` : ''}`);
+      } catch (error) {
+        problems.push(what);
+        console.error(`FAILED: ${what}: ${error.message}`);
+      }
+    };
+
+    await check('a page has its security headers', async () => {
+      const page = await get(`/${id}/index.html`);
+      assert.equal(await page.text(), files['live/index.html']);
+      for (const [header, value] of Object.entries(policyHeaders(`${address}/${id}/`))) {
+        assert.equal(page.headers.get(header), value, header);
+      }
+      assert.equal(page.headers.get('Cache-Control'), 'no-store');
+    });
+    await check('code is compressed', async () => {
+      // Before anything else has fetched it
+      assert.equal((await get(`/${id}/app.js`, {}, 'HEAD')).status, 200);
+      const script = await get(`/${id}/app.js`);
+      assert.equal(await script.text(), files['live/app.js']);
+      assert.equal(script.headers.get('Content-Encoding'), 'gzip');
+    });
+    await check('a part of a sound', async () => {
+      const part = await get(`/${id}/a%20b/song.mp3`, { Range: 'bytes=2-4' });
+      assert.equal(part.status, 206);
+      assert.equal(await part.text(), '234');
+    });
+    for (const file of ['big.mp3', 'big.wasm']) {
+      for (const time of ['first', 'second']) {
+        await check(`a file of 25 MB, ${file}, the ${time} time`, async () => {
+          const response = await get(`/${id}/${file}`);
+          const chunks = [];
+          let size = 0;
+          try {
+            for await (const chunk of response.body) {
+              chunks.push(chunk);
+              size += chunk.length;
+            }
+          } catch (error) {
+            const told = ['Content-Length', 'Content-Encoding', 'X-Cache'].map((name) => `${name} ${response.headers.get(name)}`);
+            throw new Error(`${error.message} after ${size} bytes; status ${response.status}, ${told.join(', ')}`);
+          }
+          assert.equal(response.status, 200);
+          assert.ok(big.equals(Buffer.concat(chunks)), `${size} bytes, not the same as the file`);
+        });
+      }
     }
-    assert.equal(page.headers.get('Cache-Control'), 'no-store');
-    console.log('ok: a page has its security headers');
-
-    // Before anything else has fetched it
-    assert.equal((await get(`/${id}/app.js`, {}, 'HEAD')).status, 200);
-    const script = await get(`/${id}/app.js`);
-    assert.equal(await script.text(), files['live/app.js']);
-    assert.equal(script.headers.get('Content-Encoding'), 'gzip');
-    console.log('ok: code is compressed');
-
-    const part = await get(`/${id}/a%20b/song.mp3`, { Range: 'bytes=2-4' });
-    assert.equal(part.status, 206);
-    assert.equal(await part.text(), '234');
-    console.log('ok: a part of a sound');
-
-    for (const file of ['big.wasm', 'big.mp3']) {
-      const response = await get(`/${id}/${file}`);
-      assert.equal(response.status, 200, file);
-      assert.ok(big.equals(Buffer.from(await response.arrayBuffer())), file);
-    }
-    console.log('ok: files of 25 MB');
-
-    const checked = await fetch(`${address}/checked/${id}/index.html`);
-    for (const [response, status] of [
-      [checked, 404],
-      [await get(`/${id}/%2e%2e%2f%2e%2e%2fchecked%2f${id}%2findex.html`), 404],
-      [await get(`/${randomUUID()}/index.html`), 404],
-      [await get(`/${id}/index.html`, { 'Service-Worker': 'script' }), 403],
-      [await get(`/${id}/index.html`, {}, 'POST'), 405],
+    for (const [what, path, status, headers, method] of [
+      ['a file that is not approved', `/checked/${id}/index.html`, 404],
+      ['a way out of the folder', `/${id}/%2e%2e%2f%2e%2e%2fchecked%2f${id}%2findex.html`, 404],
+      ['a package that does not exist', `/${randomUUID()}/index.html`, 404],
+      ['a service worker', `/${id}/index.html`, 403, { 'Service-Worker': 'script' }],
+      ['an upload', `/${id}/index.html`, 405, {}, 'POST'],
     ]) {
-      assert.equal(response.status, status, response.url);
-      assert.equal(response.headers.get('Cache-Control'), 'no-store', response.url);
+      await check(`refuses ${what}`, async () => {
+        const response = await get(path, headers, method);
+        assert.equal(response.status, status);
+        assert.equal(response.headers.get('Cache-Control'), 'no-store');
+      });
     }
-    // `fetch` can't send this header
-    const direct = execFileSync(
-      'curl',
-      ['-s', '-o', '/dev/null', '-w', '%{http_code} %{http_version}', '-H', 'Sec-Fetch-Dest: document', `${address}/${id}/index.html`],
-      { encoding: 'utf8' },
-    );
-    assert.equal(direct.split(' ')[0], '403', 'a page opened by itself');
-    console.log(`ok: nothing else is given out (HTTP version ${direct.split(' ')[1]})`);
+    await check('refuses a page that is opened by itself', () => {
+      // `fetch` can't send this header
+      const format = '%{http_code} %{http_version}';
+      const args = ['-s', '-o', '/dev/null', '-w', format, '-H', 'Sec-Fetch-Dest: document'];
+      const answer = execFileSync('curl', [...args, `${address}/${id}/index.html`], { encoding: 'utf8' });
+      const [status, version] = answer.split(' ');
+      assert.equal(status, '403');
+      return `HTTP version ${version}`;
+    });
+    if (problems.length > 0) throw new Error(`${problems.length} checks failed`);
 
     const old = `https://europe-west1-${project}.cloudfunctions.net/html-package/${id}/app.js`;
     console.log(`A small file takes ${await timeOf(old)} from the function, ${await timeOf(`${address}/${id}/app.js`)} from Fastly`);
