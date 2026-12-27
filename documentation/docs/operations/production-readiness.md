@@ -175,7 +175,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### MCP server
 
-The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release. The setup script runs twice, before and after the merge. On sandbox it was run on 26 December 2026 and worked.
+The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release. The setup script runs twice, before and after the merge. On sandbox all of this is done, and `https://mcp.sandbox.jigzi.org/mcp` works.
 
 It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing installed: open [Cloud Shell](https://shell.cloud.google.com/?project=ji-cloud) in a browser, and check that the right Google account is signed in.
 
