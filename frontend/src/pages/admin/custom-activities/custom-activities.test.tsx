@@ -97,7 +97,7 @@ it("sets a limit on uploads, and takes it away with an empty field", async () =>
   await open();
   expect(limitFields().map(({ value }) => value)).toEqual(["", "5", "50"]);
   expect(limitFields()[0]?.placeholder).toBe("No limit");
-  expect(limits().textContent).toContain("Spent in the last 24 hours: $1.23");
+  expect(limits().textContent).toContain("Spent in the last 24 hours: about $1.23");
   expect(buttonOf("Save", limits()).hasAttribute("disabled")).toBe(true);
   await typeLimit(0, "1,000");
   server.answers[`PUT ${LIMITS}`] = { ...UNLIMITED, limits: { ...UNLIMITED.limits, maxUploads: 1000 } };

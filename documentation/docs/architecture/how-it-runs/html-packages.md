@@ -132,7 +132,7 @@ The test browser runs strangers' code. Its service account has no permissions at
 
 Files that didn't get a clear yes are removed from `live/`, also when an earlier try broke off while it copied them. Copies get clean headers, because an uploader can add ones that change what a reader receives.
 
-**Costs.** A check normally costs a few cents. Admins set the limits of a day at **Admin → Custom Activities** (table `html_package_limits`): uploads per user, which has no limit unless they set one, dollars per user, and dollars for everybody together. Admins themselves have none, except through an AI app. One package can have six checks (`html_package.rs`). When the total is reached, new uploads are refused until later, and the API logs an error.
+**Costs.** A check normally costs a few cents. Admins set the limits of a day at **Admin → Custom Activities** (table `html_package_limits`): uploads per user, which has no limit unless they set one, dollars per user, and dollars for everybody together. Admins themselves have none, except through an AI app. One package can have six checks (`html_package.rs`). A check that waits or runs counts as $0.10 until its cost is known. When a budget is used up, new uploads and new checks are refused until later; for the total, the API also logs an error.
 
 ### The Safety Prompt
 

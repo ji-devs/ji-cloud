@@ -9,3 +9,6 @@ create table html_package_limits (
 );
 
 insert into html_package_limits default values;
+
+-- What the checks of the last day cost is asked at every upload and check.
+create index on html_package(updated_at);

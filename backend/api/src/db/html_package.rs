@@ -127,7 +127,8 @@ pub struct Usage {
 
 /// What was uploaded and spent in the last day. A check that is waiting or running counts as
 /// [`CHECK_ESTIMATE`], because its cost is only known once it ends. The cost of a package counts
-/// from its last change: it can be checked long after it was uploaded.
+/// from its last change: it can be checked long after it was uploaded. So an old cost can count
+/// again when its package changes, but none is ever missed.
 pub async fn usage_today(db: &PgPool, author: UserId, kind: PackageKind) -> sqlx::Result<Usage> {
     sqlx::query_as!(
         Usage,
