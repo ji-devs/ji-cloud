@@ -60,6 +60,7 @@ import type {
   CourseUpdateAdminDataRequest,
   CourseUpdateDraftDataRequest,
   CoverModuleData,
+  CoverPlaySettings,
   CreateProfileRequest,
   CreateResponse,
   CreateSchoolAccountRequest,
@@ -131,6 +132,7 @@ import type {
   PlaylistUpdateAdminDataRequest,
   PlaylistUpdateDraftDataRequest,
   PosterModuleData,
+  PosterPlaySettings,
   ProposedBank,
   PublicUser,
   PublicUserUserBrowseQuery,
@@ -162,6 +164,7 @@ import type {
   SoundboardItem,
   SourceFileQuery,
   SourceResponse,
+  Sprite,
   StudentGivenResponse,
   StudentJigListResponse,
   StudentJigPlay,
@@ -4605,6 +4608,15 @@ export const omitCourseCourseUpdateDraftDataRequestPresent = {
   ]
 } satisfies CourseUpdateDraftDataRequest;
 
+export const omitCoverPlaySettingsAbsent = {
+  "next": "Auto"
+} satisfies CoverPlaySettings;
+
+export const omitCoverPlaySettingsPresent = {
+  "after_link": "Return",
+  "next": "Auto"
+} satisfies CoverPlaySettings;
+
 export const omitCurationJigCurationUpdateRequestAbsent = {} satisfies JigCurationUpdateRequest;
 
 export const omitCurationJigCurationUpdateRequestPresent = {
@@ -4631,6 +4643,85 @@ export const omitCurationResourceCurationUpdateRequestPresent = {
   "displayName": true,
   "language": true
 } satisfies ResourceCurationUpdateRequest;
+
+export const omitDesignSpriteAbsent = {
+  "effects": [],
+  "flip_horizontal": false,
+  "flip_vertical": false,
+  "hidden": null,
+  "hover_animation": null,
+  "image": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "kind": "png",
+    "lib": "User"
+  },
+  "transform": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+} satisfies Sprite;
+
+export const omitDesignSpritePresent = {
+  "audio": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "lib": "User"
+  },
+  "effects": [],
+  "flip_horizontal": false,
+  "flip_vertical": false,
+  "hidden": null,
+  "hover_animation": null,
+  "image": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "kind": "png",
+    "lib": "User"
+  },
+  "link": {
+    "Module": "00000000-0000-4000-8000-000000000002"
+  },
+  "transform": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+} satisfies Sprite;
 
 export const omitDesignStickerAbsent = {
   "filename": "text",
@@ -4689,6 +4780,69 @@ export const omitDesignStickerPresent = {
     1.5
   ]
 } satisfies LegacyDesignSticker;
+
+export const omitDesignTextAbsent = {
+  "hidden": null,
+  "hover_animation": null,
+  "transform": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "value": "x"
+} satisfies Text;
+
+export const omitDesignTextPresent = {
+  "audio": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "lib": "User"
+  },
+  "hidden": null,
+  "hover_animation": null,
+  "link": "Finish",
+  "transform": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "value": "x"
+} satisfies Text;
 
 export const omitDragDropContentAbsent = {
   "backgrounds": {
@@ -5621,6 +5775,15 @@ export const omitPlaylistPlaylistUpdateDraftDataRequestPresent = {
   "otherKeywords": "text",
   "privacyLevel": "public"
 } satisfies PlaylistUpdateDraftDataRequest;
+
+export const omitPosterPlaySettingsAbsent = {
+  "next": "ClickNext"
+} satisfies PosterPlaySettings;
+
+export const omitPosterPlaySettingsPresent = {
+  "after_link": "CarryOn",
+  "next": "ClickNext"
+} satisfies PosterPlaySettings;
 
 export const omitPublicUserBrowsePublicUserFollowersQueryAbsent = {} satisfies BrowsePublicUserFollowersQuery;
 

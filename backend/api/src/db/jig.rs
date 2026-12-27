@@ -31,6 +31,7 @@ pub(crate) mod additional_resource;
 pub(crate) mod assess_review;
 pub(crate) mod codes;
 pub(crate) mod curation;
+mod links;
 pub(crate) mod module;
 pub(crate) mod report;
 
@@ -1648,8 +1649,18 @@ select $1, bank from jig_question_bank where jig_data_id = $2
     .fetch_all(&mut *txn)
     .await?;
 
+    // All ids before the first insert: a menu can link to a module that comes after it.
+    let stable_ids: HashMap<Uuid, Uuid> = modules
+        .iter()
+        .map(|module| {
+            let new_id = get_stable_module_id(StableModuleId(module.stable_id));
+            (module.stable_id, new_id.0)
+        })
+        .collect();
+
     for module in modules {
-        let new_stable_id = get_stable_module_id(StableModuleId(module.stable_id));
+        let mut contents = module.contents;
+        links::follow_modules(&mut contents, &stable_ids);
         sqlx::query!(
             //language=SQL
             r#"
@@ -1658,12 +1669,12 @@ select $1, bank from jig_question_bank where jig_data_id = $2
                 values
                 ($1, $2, $3, $4, $5, $6)
             "#,
-            new_stable_id.0,
+            stable_ids[&module.stable_id],
             module.index,
             new_id,
             module.kind,
             module.is_complete,
-            module.contents,
+            contents,
         )
         .execute(&mut *txn)
         .await?;

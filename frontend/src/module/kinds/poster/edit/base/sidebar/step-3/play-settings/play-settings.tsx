@@ -8,6 +8,7 @@
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { createMutable } from "../../../../../../../../lib/mutable";
+import { withAfterLink } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/after-link";
 import { setNext } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/actions";
 import type { PlaySettingsState } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/state";
 import { createSettingsButton, customKind } from "../../../../../../../shell/edit/settings/button/state";
@@ -44,5 +45,5 @@ export function PlaySettings(props: { readonly state: PlaySettingsState<Base> })
       ]),
     ],
   };
-  return <Settings state={settings} />;
+  return <Settings state={withAfterLink(state.base, settings)} />;
 }

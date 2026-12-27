@@ -14,7 +14,7 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="resource"></a>Resource | A file or link (PDF, image, audio, URL) with a resource-cover module | `resource_data_resource` |
 | <a id="additional-resource"></a>Additional resource | Files or links attached to a JIG | `jig_data_additional_resource` |
 | <a id="draft-live"></a>Draft / live | Every asset has two copies; editors change the draft, publishing replaces the live copy | `draft_id`, `live_id` |
-| <a id="stable-id"></a>Stable id | A module's identity that survives publishing and cloning | `jig_data_module.stable_id` |
+| <a id="stable-id"></a>Stable id | A module's identity that survives publishing. A duplicated JIG gets new ones, and its [links](#link) follow them | `jig_data_module.stable_id` |
 | <a id="privacy-level"></a>Privacy level | Public (indexed for search) or Unlisted (reachable by id; the UI calls it Private). A true Private level is not implemented | `*_data.privacy_level` |
 | <a id="curation"></a>Curation | Admin review of an asset: per-field checks, a status and comments | `*_curation_data`, admin app |
 | <a id="premium"></a>Premium | Content, images or themes that only paid plans can use | `*_admin_data.is_premium`, `image_metadata.is_premium` |
@@ -32,6 +32,7 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="remote-target"></a>Remote target | Which environment a build talks to: Local, Sandbox or Release | `shared/rust/src/config.rs` |
 | <a id="components"></a>Components | The Solid components that pages and modules are built from | `frontend/src/ui` |
 | <a id="sticker-trace"></a>Sticker / trace | Things on a design module's canvas: stickers are images, text and embeds; traces are drawn shapes that mark hot spots | `frontend/src/module/systems/stickers`, `…/systems/traces` |
+| <a id="link"></a>Link, menu | An image or text on a Cover or Poster that opens another activity of the JIG, or ends it. A page with links works as a menu: its setting says whether the student returns to it afterwards. An image or text can also have a sound, heard on a click before its link opens | `StickerLink`, `AfterLink`; `…/systems/stickers/link`, `menus` in `pages/asset/play/jig/state.ts` |
 | <a id="theme"></a>Theme | A look (fonts, colours, backgrounds) set on the JIG and inherited by its modules | `frontend/config/themes.json` |
 | <a id="legacy-jig"></a>Legacy JIG | A game imported from the older player; play-only | `frontend/src/module/legacy`, `legacy.jigzi.org` |
 

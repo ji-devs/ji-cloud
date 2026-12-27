@@ -6,7 +6,7 @@
 // Used by: the design kinds' files here, groups/design, systems/{stickers,text,traces,transform,backgrounds}.
 // External contract: Text.value is the saved JSON of the text editor (systems/text parses it).
 // Checked by: module-body.test.ts against contract/generated/fixtures/module-body.json; constructors by unit tests there.
-import type { Backgrounds, DesignBaseContent, GroupsDesignSticker, Text, ThemeId, Transform, YoutubeEmbed, YoutubeUrl } from "../../contract/index";
+import type { Backgrounds, DesignBaseContent, GroupsDesignSticker, StickerLink, Text, ThemeId, Transform, YoutubeEmbed, YoutubeUrl } from "../../contract/index";
 import { DEFAULT_THEME_ID, defaultModuleAssist, identityTransform } from "./body";
 
 /** DEFAULT_TEXT_VALUE (design.rs:8): "Shalom" in Latin and Hebrew. Escaped, because the Rust text uses the ready-made
@@ -42,6 +42,12 @@ export function stickerTransform(sticker: GroupsDesignSticker): Transform {
 /** BaseContent::has_embed: a Video or Embed activity is about one. */
 export function hasEmbed(stickers: readonly GroupsDesignSticker[]): boolean {
   return stickers.some((sticker) => "Embed" in sticker);
+}
+
+/** Where a click on a saved sticker takes the student. */
+export function stickerLink(sticker: GroupsDesignSticker): StickerLink | undefined {
+  if ("Sprite" in sticker) return sticker.Sprite.link;
+  return "Text" in sticker ? sticker.Text.link : undefined;
 }
 
 /** YoutubeEmbed::new */

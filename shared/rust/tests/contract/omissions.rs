@@ -129,7 +129,44 @@ fn feature_pairs() -> Vec<Pair> {
         "service": "recraft", "operation": "remove_background", "summary": "Recraft: remove background", "cost_micro_usd": 10_000
     });
     let message = json!({ "text": "Make the hat blue" });
+    let transform = json!({
+        "translation": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]
+    });
+    let text =
+        json!({ "value": "x", "transform": transform, "hover_animation": null, "hidden": null });
+    let sprite = json!({
+        "image": { "id": ID1, "lib": "User", "kind": "png" }, "transform": transform, "effects": [],
+        "flip_horizontal": false, "flip_vertical": false, "hover_animation": null, "hidden": null
+    });
+    let cover_settings = json!({ "next": "Auto" });
+    let poster_settings = json!({ "next": "ClickNext" });
     vec![
+        pair::<shared::domain::module::body::_groups::design::Text>(
+            "design-text",
+            text.clone(),
+            plus(
+                &text,
+                json!({ "link": "Finish", "audio": { "id": ID1, "lib": "User" } }),
+            ),
+        ),
+        pair::<shared::domain::module::body::_groups::design::Sprite>(
+            "design-sprite",
+            sprite.clone(),
+            plus(
+                &sprite,
+                json!({ "link": { "Module": ID2 }, "audio": { "id": ID1, "lib": "User" } }),
+            ),
+        ),
+        pair::<shared::domain::module::body::cover::PlaySettings>(
+            "cover-play-settings",
+            cover_settings.clone(),
+            plus(&cover_settings, json!({ "after_link": "Return" })),
+        ),
+        pair::<shared::domain::module::body::poster::PlaySettings>(
+            "poster-play-settings",
+            poster_settings.clone(),
+            plus(&poster_settings, json!({ "after_link": "CarryOn" })),
+        ),
         pair::<shared::domain::admin::UpdateSearchSettingsRequest>(
             "admin-update-search-settings-request",
             json!({}),

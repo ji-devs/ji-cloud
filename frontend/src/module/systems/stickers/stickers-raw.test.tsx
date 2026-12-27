@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Transform } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
+import { textFromStr } from "../../../lib/module-body/design";
 import { createMutable } from "../../../lib/mutable";
 import { EMPTY_RESIZE_INFO, setResizeInfo, type Pair } from "../../../lib/stage";
 import { click, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
@@ -136,4 +137,32 @@ it("reaches no React and no editor code", () => {
   expect(seen).toContain("/src/module/systems/stickers/text/text-raw.tsx");
   expect([...packages].filter((name) => /react|slate/.test(name))).toEqual([]);
   expect([...seen].filter((path) => /stickers\/(stickers|text\/text)\.tsx$/.test(path))).toEqual([]);
+});
+
+it("a sticker with a link or a sound is a button that tells what it does, by mouse and keyboard", async () => {
+  const clicked = vi.fn();
+  const link = { Module: "00000000-0000-4000-8000-0000000000b1" };
+  const audio = { id: "00000000-0000-4000-8000-0000000000a1", lib: "User" } as const;
+  const linked = sprite({ link, audio });
+  const heard = sprite({ audio });
+  const end = { ...textFromStr("The end"), link: "Finish" } as const;
+  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Sprite: linked }, { Sprite: heard }, { Text: end }, text("plain")]} onStickerClick={clicked} />);
+  await loaded();
+  const stickers = [...document.querySelectorAll<HTMLElement>('[data-testid="board.sticker"]')];
+  expect(stickers.map((one) => [one.getAttribute("role"), one.getAttribute("aria-label"), one.style.cursor])).toEqual([
+    ["button", "Open activity", "pointer"],
+    ["button", "Play sound", "pointer"],
+    ["button", null, "pointer"],
+    [null, null, ""],
+  ]);
+  stickers[0]?.click();
+  stickers[1]?.click();
+  stickers[2]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  stickers[3]?.click();
+  expect(clicked.mock.calls).toEqual([[linked], [heard], [end]]);
+});
+
+it("a link does nothing where nobody follows it", () => {
+  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Text: { ...textFromStr("x"), link: "Finish" } }]} />);
+  expect(test("board.sticker").getAttribute("role")).toBeNull();
 });

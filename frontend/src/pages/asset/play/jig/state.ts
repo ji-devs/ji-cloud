@@ -42,6 +42,12 @@ export interface PlayModuleAssist {
   readonly type: ModuleAssistType;
 }
 
+/** A page whose link opened a module that leads back to it. Both are indexes in the JIG. */
+export interface OpenMenu {
+  readonly menu: number;
+  readonly opened: number;
+}
+
 export interface JigPlayerState {
   readonly env: JigPlayerEnv;
   readonly jigId: JigId;
@@ -58,6 +64,8 @@ export interface JigPlayerState {
   playTracked: boolean;
   userPlayTracked: boolean;
   readonly startModuleId: ModuleId | null;
+  /** The menus that lead back to themselves, the last one opened at the end. */
+  readonly menus: Mutable<readonly OpenMenu[]>;
   /** Who handles back and forward: the player or, when it has steps of its own, the module. */
   readonly navigationHandler: Mutable<PlayerNavigationHandler | null>;
   readonly timer: Mutable<Timer | null>;
@@ -139,6 +147,7 @@ export function createJigPlayerState(jigId: JigId, moduleId: ModuleId | null, op
     playTracked: false,
     userPlayTracked: false,
     startModuleId: moduleId,
+    menus: createMutable<readonly OpenMenu[]>([]),
     navigationHandler: createMutable<PlayerNavigationHandler | null>(null),
     timer: createMutable<Timer | null>(null),
     points: createMutable(0),

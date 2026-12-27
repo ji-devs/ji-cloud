@@ -2,8 +2,9 @@
 //
 // Owns: entry/module/cover/edit/src/base/state.rs.
 // Consumers: ../state.ts, sidebar. Cases: state.test.ts.
-import type { Audio, CoverNext, ModuleAssist, ThemeId } from "../../../../../contract/index";
+import type { AfterLink, Audio, CoverNext, ModuleAssist, ThemeId } from "../../../../../contract/index";
 import { unwrapJi } from "../../../../../lib/crash";
+import { stickerLink } from "../../../../../lib/module-body/design";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
@@ -11,6 +12,7 @@ import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/
 import type { HistoryState } from "../../../../shell/edit/history/state";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
 import { addText, leaveCurrentText, setCurrentTextValue } from "../../../../systems/stickers/actions";
+import { createStickerLinks, type StickerLinks } from "../../../../systems/stickers/link/state";
 import { createPlainStickers, createSticker, replaceAll, stickerToRaw, type Sticker, type Stickers } from "../../../../systems/stickers/state";
 import { createTextEditor, type TextEditor } from "../../../../systems/text/state";
 import { coverBody, type RawData, type Step } from "../../body";
@@ -25,7 +27,9 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly backgrounds: Backgrounds;
   readonly stickers: Stickers<Sticker>;
   readonly textEditor: TextEditor;
-  readonly playSettings: { readonly next: Mutable<CoverNext> };
+  readonly playSettings: { readonly next: Mutable<CoverNext>; readonly afterLink: Mutable<AfterLink> };
+  /** The links of a page that works as a menu; null outside a JIG. */
+  readonly links: StickerLinks | null;
 }
 
 /** Base::new. */
@@ -54,6 +58,10 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
   });
   replaceAll(stickers, content.base.stickers.map((sticker) => createSticker(stickers, sticker)));
 
+  const links = createStickerLinks(assetId, moduleId, args.asset);
+  // The JIG may have changed since the editor loaded it, and undo comes through here too.
+  if (content.base.stickers.some((sticker) => stickerLink(sticker) !== undefined)) links?.refresh();
+
   const continueNextFn = createContinueNext();
   return {
     history,
@@ -65,7 +73,8 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     backgrounds,
     stickers,
     textEditor,
-    playSettings: { next: createMutable(content.play_settings.next) },
+    playSettings: { next: createMutable(content.play_settings.next), afterLink: createMutable(content.play_settings.after_link ?? "Return") },
+    links,
 
     allowedStepChange: () => true,
     canContinueNext: () => true,

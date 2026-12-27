@@ -12,6 +12,7 @@ import { denormalizeMatrixString } from "../../../../lib/math/transform";
 import { createMutable } from "../../../../lib/mutable";
 import { routedOnCleanup } from "../../../../lib/routed";
 import { resizeInfo, type Pair } from "../../../../lib/stage";
+import { clickAttrs, clickStyle } from "../link/click-attrs";
 import { effectiveTransform, stickerLevel, type BaseRawRenderOptions } from "../render-options";
 import { StickerAnimation } from "../sticker-animation";
 import { StickerHidden } from "../sticker-hidden";
@@ -47,6 +48,7 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
   return (
     <span
       {...opts?.mixin}
+      {...clickAttrs(sprite, opts, false)}
       data-testid="board.sticker"
       data-sticker="sprite"
       style={{
@@ -59,6 +61,7 @@ export function StickerSpriteRaw(props: StickerSpriteRawProps): JSX.Element {
         display: "block",
         position: "absolute",
         "z-index": stickerLevel(opts),
+        ...clickStyle(sprite, opts),
         ...opts?.mixin?.style,
       }}
     >

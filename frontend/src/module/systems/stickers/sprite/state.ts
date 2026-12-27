@@ -2,7 +2,7 @@
 //
 // Owns: components/src/stickers/sprite/state.rs. Consumers: stickers/state.ts, ./sprite.tsx, ./sprite-raw.tsx.
 // Cases: sprite.test.tsx.
-import { rustNumberDisplay, type HoverAnimation, type Image, type Sprite, type SpriteEffect, type StickerHidden, type Transform } from "../../../../contract/index";
+import { rustNumberDisplay, type Audio, type HoverAnimation, type Image, type Sprite, type SpriteEffect, type StickerHidden, type StickerLink, type Transform } from "../../../../contract/index";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { Pair } from "../../../../lib/stage";
 import { createTransformState, type TransformState } from "../../transform/state";
@@ -17,6 +17,10 @@ export interface SpriteSticker {
   readonly flipVertical: Mutable<boolean>;
   readonly hoverAnimation: Mutable<HoverAnimation | null>;
   readonly hidden: Mutable<StickerHidden | null>;
+  /** Where a click takes the student. */
+  readonly link: Mutable<StickerLink | undefined>;
+  /** Heard on a click. */
+  readonly audio: Mutable<Audio | undefined>;
 }
 
 export function createSpriteSticker(raw: Sprite, onTransformFinished?: (transform: Transform) => void): SpriteSticker {
@@ -29,10 +33,14 @@ export function createSpriteSticker(raw: Sprite, onTransformFinished?: (transfor
     flipVertical: createMutable(raw.flip_vertical),
     hoverAnimation: createMutable(raw.hover_animation),
     hidden: createMutable(raw.hidden),
+    link: createMutable(raw.link),
+    audio: createMutable(raw.audio),
   };
 }
 
 export function spriteStickerToRaw(sprite: SpriteSticker): Sprite {
+  const link = sprite.link.get();
+  const audio = sprite.audio.get();
   return {
     image: sprite.image.get(),
     transform: sprite.transform.transform.get(),
@@ -41,6 +49,8 @@ export function spriteStickerToRaw(sprite: SpriteSticker): Sprite {
     flip_vertical: sprite.flipVertical.get(),
     hover_animation: sprite.hoverAnimation.get(),
     hidden: sprite.hidden.get(),
+    ...(link === undefined ? {} : { link }),
+    ...(audio === undefined ? {} : { audio }),
   };
 }
 

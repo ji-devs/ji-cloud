@@ -111,6 +111,16 @@ test("values built in code: a Uuid is written lowercase and hyphenated, as Rust 
   assert.equal(bytes(envelope("IframeAction", moduleToJigPlayerMessage).encode(built)), JSON.stringify(golden.value));
 });
 
+test("FollowLink arrives as it was sent, to an activity and to the end, and with nowhere to go it does not", () => {
+  const message = envelope("IframeAction", moduleToJigPlayerMessage);
+  const { version } = iframeReceivers["jig-player"];
+  for (const to of [{ Module: "00000000-0000-4000-8000-00000000000d" }, "Finish"] as const) {
+    const sent = { data: { FollowLink: { to, returns: true } } };
+    assert.deepStrictEqual(message.decode(structuredClone(message.encode(sent)), version), sent);
+  }
+  assert.throws(() => message.decode({ data: { FollowLink: { to: "Away", returns: true } } }, version));
+});
+
 // The reads the message goldens cannot show: a skipped Option given as undefined or null, and keys left out. The inputs
 // are probes of receivers.json (serde-wasm-bindgen.test.ts checks which are accepted); here, what they decode to.
 type Probe = { receiver: string; name: string; input: WireJson; accepted: boolean };

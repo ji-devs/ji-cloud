@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { CoverContent } from "../../../../../../../../contract/index";
+import type { CoverContent, StickerLink } from "../../../../../../../../contract/index";
+import { defaultDesignBaseContent, textFromStr } from "../../../../../../../../lib/module-body/design";
 import { click, mount, unmountAll } from "../../../../../../../../ui/overlay/testing";
 import { OverlayContainer } from "../../../../../../../../ui/overlay-container/overlay-container";
 import { createPlaySettings } from "../../../../../../../groups/design/edit/kind/base/sidebar/step-3/play-settings/state";
@@ -18,8 +19,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(audio: CoverContent["audio"], next: CoverContent["play_settings"]["next"]) {
-  const test = createTestBase({ audio, play_settings: { next } }, "Three");
+function open(audio: CoverContent["audio"], next: CoverContent["play_settings"]["next"], link?: StickerLink) {
+  const stickers = link === undefined ? [] : [{ Text: { ...textFromStr("Go"), link } }];
+  const test = createTestBase({ audio, play_settings: { next }, base: { ...defaultDesignBaseContent(), stickers } }, "Three");
   mount(() => <><PlaySettings state={createPlaySettings(test.base)} /><OverlayContainer /></>);
   flush();
   const buttons = () => [...document.querySelectorAll<HTMLElement>('[data-component="ModuleSettingsButton"]')];
@@ -65,4 +67,20 @@ it("shows and plays a cover without audio as one that waits for a click, and kee
   base.audio.set(AUDIO);
   flush();
   expect([active(), saved()]).toEqual([["after audio"], []]);
+});
+
+it("asks what comes after a linked activity only on a page with links, and saves the answer", () => {
+  open(null, "ClickNext");
+  expect(document.body.textContent).not.toContain("opened from here");
+  unmountAll();
+  const menu = open(null, "ClickNext", "Finish");
+  expect(document.body.textContent).toContain("opened from here");
+  expect(menu.active()).toEqual(["clicking next", "return to this page"]);
+  menu.choose("carry on in order");
+  expect(menu.active()).toEqual(["clicking next", "carry on in order"]);
+  expect(menu.saves.at(-1)?.play_settings).toEqual({ next: "ClickNext", after_link: "CarryOn" });
+});
+
+it("a page with links shows that it waits for a click, when its author never chose", () => {
+  expect(open(AUDIO, "Auto", "Finish").active()).toEqual(["clicking next", "return to this page"]);
 });

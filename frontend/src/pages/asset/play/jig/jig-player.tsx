@@ -16,6 +16,7 @@ import {
   disposePlayer,
   dropAssistAudio,
   loadData,
+  menuOfOpenModule,
   navigateBackOrHandle,
   navigateForwardOrHandle,
   navigateFromKeyboardEvent,
@@ -87,7 +88,7 @@ export function JigPlayer(props: JigPlayerProps): JSX.Element {
   });
   const showsBack = routedMemo(() => {
     state.assessReviewVersion.signal();
-    return state.jig.signal() !== null && playsBetween(state, 0, state.activeModule.signal() ?? 0);
+    return state.jig.signal() !== null && (menuOfOpenModule(state) !== undefined || playsBetween(state, 0, state.activeModule.signal() ?? 0));
   });
 
   return (

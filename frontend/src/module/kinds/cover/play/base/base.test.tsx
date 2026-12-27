@@ -1,7 +1,8 @@
 import { flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { Audio, CoverNext } from "../../../../../contract/index";
+import type { Audio, CoverNext, CoverPlaySettings, StickerLink } from "../../../../../contract/index";
 import { audioMixer, audioPathLib } from "../../../../../lib/audio";
+import * as iframe from "../../../../../lib/iframe";
 import { defaultDesignBaseContent, textFromStr } from "../../../../../lib/module-body/design";
 import { createMutable } from "../../../../../lib/mutable";
 import { mount, unmountAll } from "../../../../../ui/overlay/testing";
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open(audio: Audio | null, next: CoverNext) {
+function open(audio: Audio | null, next: CoverNext, link?: StickerLink, settings: Partial<CoverPlaySettings> = {}) {
   const handle = { id: 1, pause: vi.fn(), play: vi.fn(), drop: vi.fn() };
   const play = vi.spyOn(audioMixer, "playOnEnded").mockReturnValue(handle as never);
   const playPhase = createMutable<ModulePlayPhase>("Init");
@@ -35,7 +36,7 @@ function open(audio: Audio | null, next: CoverNext) {
     moduleId: ID,
     stableModuleId: ID,
     asset: {} as never,
-    raw: { content: { base: { ...defaultDesignBaseContent("Chalkboard"), stickers: [{ Text: textFromStr("Hello") }] }, audio, play_settings: { next } } },
+    raw: { content: { base: { ...defaultDesignBaseContent("Chalkboard"), stickers: [{ Text: { ...textFromStr("Hello"), ...(link === undefined ? {} : { link }) } }] }, audio, play_settings: { next, ...settings } } },
     source: "Load",
     themeId: "Chalkboard",
     playPhase,
@@ -81,4 +82,26 @@ it("plays nothing and stays without audio", () => {
   goTo("Playing");
   expect(play).not.toHaveBeenCalled();
   expect(playPhase.get()).toBe("Playing");
+});
+
+it.each<[CoverNext, ModulePlayPhase]>([
+  ["Auto", "Playing"],
+  ["AfterAudio", { Ending: "Next" }],
+])("a cover with a link and %s is in %o after its audio: a menu waits, unless its author chose otherwise", (next, phase) => {
+  const { playPhase, goTo, end } = open(AUDIO, next, "Finish");
+  goTo("Playing");
+  end();
+  expect(playPhase.get()).toEqual(phase);
+});
+
+it.each<[Partial<CoverPlaySettings>, boolean]>([
+  [{}, true],
+  [{ after_link: "Return" }, true],
+  [{ after_link: "CarryOn" }, false],
+])("tells the JIG player about a click on a link; with %o it returns: %s", (settings, returns) => {
+  const post = vi.spyOn(iframe, "postToJigPlayer").mockReturnValue({ ok: true, value: undefined });
+  const to = { Module: ID };
+  open(null, "Auto", to, settings);
+  document.querySelector<HTMLElement>('[data-testid="board.sticker"]')?.click();
+  expect(post.mock.calls).toEqual([[{ FollowLink: { to, returns } }]]);
 });

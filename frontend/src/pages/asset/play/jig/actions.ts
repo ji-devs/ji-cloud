@@ -16,6 +16,7 @@ import {
   type ModuleId,
   type ModuleToJigPlayerMessage,
   type StableModuleId,
+  type StickerLink,
   type WasmModuleAssist,
 } from "../../../../contract/index";
 import { audioPathBackground, audioPathLib } from "../../../../lib/audio/index";
@@ -218,7 +219,45 @@ export function navigateForwardOrHandle(state: JigPlayerState): void {
   else navigateForward(state);
 }
 
+/** Reactive: the menu that the open module leads back to; undefined when it was not opened from one. */
+export function menuOfOpenModule(state: JigPlayerState): number | undefined {
+  const last = state.menus.signal().at(-1);
+  return last?.opened === state.activeModule.signal() ? last?.menu : undefined;
+}
+
+/** Back to the menu that opened the module; false when none did. */
+function returnToMenu(state: JigPlayerState): boolean {
+  const last = state.menus.get().at(-1);
+  if (last === undefined || last.opened !== state.activeModule.get()) return false;
+  state.menus.update((menus) => menus.slice(0, -1));
+  navigateToIndex(state, last.menu);
+  return true;
+}
+
+/** A click on a link of the open module. */
+function followLink(state: JigPlayerState, to: StickerLink, returns: boolean): void {
+  const jig = state.jig.get();
+  const from = state.activeModule.get();
+  if (jig === null || from === null || state.done.get()) return;
+  if (to === "Finish") {
+    finish(state);
+    return;
+  }
+  const found = jig.jigData.modules.findIndex(({ stable_id }) => stable_id === to.Module);
+  if (found === -1) return;
+  const opened = playedIndex(state, jig, found);
+  if (opened === from) return;
+  state.navigationHandler.set(null);
+  const menus = state.menus.get();
+  // A link back to a menu that is still open returns to it. It must not lead here again when the menu is left.
+  const open = menus.findIndex(({ menu }) => menu === opened);
+  if (open !== -1) state.menus.set(menus.slice(0, open));
+  else if (returns) state.menus.set([...menus, { menu: from, opened }]);
+  navigateToIndex(state, opened);
+}
+
 function navigateForward(state: JigPlayerState): void {
+  if (returnToMenu(state)) return;
   const active = state.activeModule.get();
   const jig = state.jig.get();
   if (active === null || jig === null) return;
@@ -252,6 +291,7 @@ function sendStepToModule(state: JigPlayerState, message: "Next" | "Previous"): 
 }
 
 function navigateBack(state: JigPlayerState): void {
+  if (returnToMenu(state)) return;
   for (let previous = (state.activeModule.get() ?? 0) - 1; previous >= 0; previous--) {
     if (skipsIndex(state, previous)) continue;
     navigateToIndex(state, previous);
@@ -281,6 +321,7 @@ export function jumpToIndex(state: JigPlayerState, index: number): void {
   const jig = state.jig.get();
   if (jig === null || jig.jigData.modules[index] === undefined) return;
   state.navigationHandler.set(null);
+  state.menus.set([]);
   navigateToIndex(state, playedIndex(state, jig, index));
 }
 
@@ -299,6 +340,7 @@ export function replayJig(state: JigPlayerState): void {
   state.visits.reset();
   state.declaredPoints.set(new Map());
   state.memory.clear();
+  state.menus.set([]);
   dealAssessReview(state);
   state.navigationHandler.set(null);
   const jig = state.jig.get();
@@ -468,6 +510,8 @@ export function onModuleMessage(state: JigPlayerState, message: ModuleToJigPlaye
     jumpToIndex(state, message.JumpToIndex);
   } else if ("JumpToId" in message) {
     navigateToModule(state, message.JumpToId);
+  } else if ("FollowLink" in message) {
+    followLink(state, message.FollowLink.to, message.FollowLink.returns);
   } else if ("ModuleAssist" in message) {
     const wasOpen = state.moduleAssistVisible.get();
     setModuleAssist(state, message.ModuleAssist);
