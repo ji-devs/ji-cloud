@@ -9,7 +9,10 @@ use std::{collections::BTreeSet, sync::LazyLock};
 
 use regex::bytes::Regex;
 use shared::{
-    domain::{html_package::HtmlPackageFile, image::ImageFileKind},
+    domain::{
+        html_package::{HtmlPackageFile, MAX_FILES},
+        image::ImageFileKind,
+    },
     media::{media_key, FileKind, MediaLibrary, PngImageFile},
 };
 use uuid::Uuid;
@@ -106,11 +109,16 @@ pub fn not_found(pictures: &[Picture]) -> Vec<String> {
         .take(MAX_NAMED)
         .map(|picture| {
             format!(
-                "The picture “{}” isn't in Jigzi's library, or isn't yours. Use the name of a picture exactly as Jigzi gave it.",
+                "The picture “{}” isn't in Jigzi's library, or isn't yours. Use its name exactly as Jigzi gave it, or put the file itself in the folder.",
                 picture.name()
             )
         })
         .collect()
+}
+
+/// Why so many can't be put in.
+pub fn too_many(pictures: usize) -> String {
+    format!("The code names {pictures} pictures from Jigzi. With them, the folder has more than {MAX_FILES} files, which is the most.")
 }
 
 /// The list of files with these pictures, or why it is too much.

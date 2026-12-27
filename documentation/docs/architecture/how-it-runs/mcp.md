@@ -65,7 +65,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 |---|---|
 | `/v1/agent/jig` | List, make and read JIGs, and change their details. A free plan's limit on JIGs holds here too |
 | `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
-| `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more |
+| `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more (files sent at the same moment can go a little over that) |
 | `/v1/agent/html-package` | Upload a [Custom Activity](html-packages.md) as a zip or as text, ask for its check and read the answer. The limits for people hold for apps too |
 | `/v1/agent/jig/{id}/module/{id}/source` | The [source](html-packages.md#the-source) of a Custom Activity: read whether there is one and what is in it, read a text file, download the zip, upload a new one and have it checked. An app can't remove a source |
 
@@ -83,7 +83,7 @@ A picture is named `Global/<id>.png` (Jigzi's library), `User/<id>.png` (the per
 **Uploading one** gives the same result as [My pictures](../../backend/uploads.md#my-pictures) or the Upload button in the editor, with the same sizes and limits:
 
 1. `start_image_upload` asks the API for an address (`POST /v1/agent/image/upload`).
-2. The address holds a ticket: which connected app it's for, the picture's name, and whether it's a background. It's encrypted and works for an hour. So a program such as `curl` can use it without ever seeing a token, and it can do nothing but add pictures. It ends early if the person removes the app.
+2. The address holds a ticket: which connected app it's for, the picture's name, and whether it's a background. It's encrypted and works for an hour. So a program such as `curl` can use it without ever seeing a token, and it can do nothing but add pictures. It ends early if the person removes the app. Until then, it takes more than one file, and since it's part of the address, Google's request logs have it.
 3. The app sends the file there with one `PUT` request. The API reads it, makes the sizes and answers with the picture's name.
 
 This goes to the API and not straight to storage, like uploads from the editor, because the API makes the sizes.

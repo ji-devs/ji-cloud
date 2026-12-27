@@ -616,7 +616,7 @@ async fn an_app_lists_and_uploads_the_persons_pictures(
         let path = format!("/v1/agent/image/upload?ticket={ticket}");
         answer(api.request(Method::PUT, &path).body("x"))
     };
-    // The ticket is no token, and a token is no ticket
+    // The ticket is no token
     let as_token = api
         .request(Method::GET, "/v1/agent/jig")
         .bearer_auth(ticket);
@@ -629,15 +629,16 @@ async fn an_app_lists_and_uploads_the_persons_pictures(
     .await?;
     let (status, said) = agent.refused(Method::POST, "/image/upload", ask).await;
     assert_eq!(status, 429, "{said}");
+    assert_eq!(put(ticket).await.0, StatusCode::TOO_MANY_REQUESTS);
+    for wrong in [&agent.token, "x"] {
+        assert_eq!(put(wrong).await.0, StatusCode::UNAUTHORIZED);
+    }
 
     // The person removes the app: the address stops too
     sqlx::query("delete from connected_app")
         .execute(&api.db)
         .await?;
-    for wrong in [ticket, "x"] {
-        let status = put(wrong).await.0;
-        assert_ne!(status, StatusCode::OK);
-    }
+    assert_eq!(put(ticket).await.0, StatusCode::UNAUTHORIZED);
     Ok(())
 }
 

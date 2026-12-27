@@ -215,6 +215,7 @@ You can draw pictures in code or put files in the folder. You can also use any p
 - While you build, download the picture to that path from its \`url\`: curl --fail --create-dirs -o jigzi/Global/3f2b….png "<url>". Then it works on your computer just as it will in the JIG.
 - You can leave the jigzi folder out of the zip, or out of submit_custom_activity_files. The check finds the pictures by their names and puts them in.
 - For that, write every name out in the code: Global/….png with the whole id. A name that the code puts together from parts isn't found.
+- When you work from a source, send the jigzi folder that came with it. A picture of another person, or one that was deleted since, can't be put in for you.
 - They count for the 500 files and 60 MB. Pictures whose \`image\` starts with Web/ can't be used here. Never load a picture from its \`url\` in the code: nothing outside the folder loads.
 
 ## Its source

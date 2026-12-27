@@ -413,15 +413,16 @@ fn agent_image(
     settings: &RuntimeSettings,
     id: ImageId,
     lib: MediaLibrary,
+    kind: ImageFileKind,
     name: String,
 ) -> AgentImage {
-    let thumbnail = media_key(lib, id.0, FileKind::ImagePng(PngImageFile::Thumbnail));
+    let file = match kind {
+        ImageFileKind::Png => FileKind::ImagePng(PngImageFile::Thumbnail),
+        ImageFileKind::Gif => FileKind::AnimationGif,
+    };
+    let thumbnail = media_key(lib, id.0, file);
     AgentImage {
-        image: Image {
-            id,
-            lib,
-            kind: ImageFileKind::default(),
-        },
+        image: Image { id, lib, kind },
         name,
         thumbnail_url: format!("{}/{thumbnail}", settings.remote_target().uploads_url()),
     }
@@ -465,9 +466,13 @@ async fn search_images(
     let images = found
         .into_iter()
         .map(|found| {
-            let mut image = agent_image(&settings, found.id, MediaLibrary::Global, found.name);
-            image.image.kind = found.kind;
-            image
+            agent_image(
+                &settings,
+                found.id,
+                MediaLibrary::Global,
+                found.kind,
+                found.name,
+            )
         })
         .collect();
     Ok(Json(AgentImageSearchResponse { images, pages }))
@@ -498,9 +503,8 @@ async fn list_own_images(
 }
 
 fn own_image(settings: &RuntimeSettings, found: UserImage) -> AgentImage {
-    let mut image = agent_image(settings, found.id, MediaLibrary::User, found.name);
-    image.image.kind = found.kind;
-    image
+    let UserImage { id, kind, name, .. } = found;
+    agent_image(settings, id, MediaLibrary::User, kind, name)
 }
 
 async fn check_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
@@ -535,7 +539,7 @@ async fn start_image_upload(
 async fn upload_image(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
-    s3: ServiceData<s3::Client>,
+    s3: Option<ServiceData<s3::Client>>,
     query: Query<<api::UploadImage as ApiEndpoint>::Req>,
     payload: Payload,
 ) -> Result<Json<AgentImage>, Error> {
@@ -547,10 +551,13 @@ async fn upload_image(
                 "This address doesn't work any more. Ask for a new one.".to_owned(),
             ))
         })?;
-    check_uploads(&db, user).await?;
     let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
         .await
         .map_err(Error::other)?;
+    // Only now, because the ticket may be used for many files at once
+    check_uploads(&db, user).await?;
+    let s3 =
+        s3.ok_or_else(|| Error::other(ImageGenerate::DisabledService(ServiceKindError::S3)))?;
     let size = if asked.background {
         ImageSize::Canvas
     } else {
@@ -598,7 +605,13 @@ async fn generate_image(
         .await
         .map_err(|_| Error::other(ImageGenerate::BadGateway))?
         .map_err(Error::other)?;
-    Ok(Json(agent_image(&settings, id, MediaLibrary::User, name)))
+    Ok(Json(agent_image(
+        &settings,
+        id,
+        MediaLibrary::User,
+        ImageFileKind::Png,
+        name,
+    )))
 }
 
 // ---------- Custom Activities ----------

@@ -653,8 +653,8 @@ pub fn all() -> Vec<Entry> {
         ep!(
             agent::UploadImage,
             [],
-            Flag::RawBody("backend/api/src/http/endpoints/agent.rs:535"),
-            Flag::ReqInQuery("backend/api/src/http/endpoints/agent.rs:539"),
+            Flag::RawBody("backend/api/src/http/endpoints/agent.rs:539"),
+            Flag::ReqInQuery("backend/api/src/http/endpoints/agent.rs:543"),
         ),
         ep!(connected_app::Approve, []),
         ep!(connected_app::Delete, [0]),

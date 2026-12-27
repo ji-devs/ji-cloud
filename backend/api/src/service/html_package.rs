@@ -29,8 +29,8 @@ use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
-        HtmlPackageStatus, HtmlPackageUpload, MAX_NAME_CHARS, MAX_PACKAGE_BYTES, MAX_TEXT_BYTES,
-        ZIP_FILE,
+        HtmlPackageStatus, HtmlPackageUpload, MAX_FILES, MAX_NAME_CHARS, MAX_PACKAGE_BYTES,
+        MAX_TEXT_BYTES, ZIP_FILE,
     },
     user::UserId,
 };
@@ -679,6 +679,10 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         let named = library::missing(files);
         if named.is_empty() {
             return Ok(Ok(()));
+        }
+        // Before each is looked up: a text can name tens of thousands
+        if package.files.len() + named.len() > MAX_FILES {
+            return Ok(Err(vec![library::too_many(named.len())]));
         }
         let known = crate::db::image::usable(self.db, package.author_id, &named).await?;
         let unknown: Vec<_> = named

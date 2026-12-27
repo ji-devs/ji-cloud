@@ -463,7 +463,7 @@ export function createMcpServer(agentToken: string): McpServer {
         const { uploadUrl } = await api.call("agent.StartImageUpload", {}, request);
         return text({
           uploadUrl,
-          next: `Send the picture (PNG, JPEG, GIF or WebP, at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @picture.png "<uploadUrl>". The answer has "image", with its id, lib and kind: in activities it is called "<lib>/<id>.<kind>", such as User/….png.`,
+          next: `Send the picture (PNG, JPG or GIF, at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @picture.png "<uploadUrl>". The answer has "image", with its id, lib and kind: in activities it is called "<lib>/<id>.<kind>", such as User/….png.`,
         });
       }),
   );

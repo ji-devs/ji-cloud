@@ -516,6 +516,7 @@ mod tests {
             .access;
         assert_eq!(app_of(&KEY, ACCESS_FOOTER, &access), Some(app));
         assert_eq!(app_of(&KEY, AGENT_FOOTER, &access), None);
+        assert!(validate_token(&access, Some(UPLOAD_FOOTER), &KEY).is_err());
         assert!(client_of(&KEY, &access).is_none());
         assert!(validate_token(&access, Some("authorized"), &KEY).is_err());
     }
