@@ -6,6 +6,7 @@
 //!   (`backend/html-packages`) gives out nothing but `live/`.
 //! - An AI app uploads its folder as one zip (or as texts). The check unpacks it ([`zip`]), and
 //!   puts the files in `checked/`.
+//! - Pictures of Jigzi's library that a package names are put in by the check ([`library`]).
 //! - A check is one request, sent by a Cloud Tasks queue that repeats it if it fails. It holds a
 //!   lease on the package's row. A package without a clear yes is never approved.
 //! - The source of an activity goes the same way with a check of its own, and ends in `source/`,
@@ -13,6 +14,7 @@
 //! - The fixed [`rules`] come first; then a [`browser`] opens the package and an AI [`review`]s it.
 
 pub mod browser;
+pub mod library;
 pub mod review;
 pub mod rules;
 pub mod zip;
@@ -525,10 +527,13 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         } else {
             copy_files(self.store, &package, UPLOADS, CHECKED).await?;
         }
-        let files = self.read_files(&package).await?;
+        let mut files = self.read_files(&package).await?;
         let checked = if is_source {
             rules::check_source(files)
         } else {
+            if let Err(problems) = self.add_pictures(&mut package, &mut files).await? {
+                return Ok(reject(problems));
+            }
             rules::check_contents(files)
         };
         let contents = match checked {
@@ -663,6 +668,53 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         put_files(self.store, id, CHECKED, files).await?;
         db::set_files(self.db, id, &list).await?;
         Ok(Ok(list))
+    }
+
+    /// Put the pictures of Jigzi's library that the package names next to its own files.
+    async fn add_pictures(
+        &self,
+        package: &mut Package,
+        files: &mut Vec<(String, Vec<u8>)>,
+    ) -> anyhow::Result<Result<(), Vec<String>>> {
+        let named = library::missing(files);
+        if named.is_empty() {
+            return Ok(Ok(()));
+        }
+        let known = crate::db::image::usable(self.db, package.author_id, &named).await?;
+        let unknown: Vec<_> = named
+            .into_iter()
+            .filter(|picture| !known.contains(picture))
+            .collect();
+        if !unknown.is_empty() {
+            return Ok(Err(library::not_found(&unknown)));
+        }
+        let sizes: Vec<_> = stream::iter(known)
+            .map(|picture| async move {
+                let size = self.store.size(Bucket::Media, &picture.key()).await?;
+                anyhow::Ok((picture, size))
+            })
+            .buffered(PARALLEL)
+            .try_collect()
+            .await?;
+        let list = match library::with_pictures(&package.files, &sizes) {
+            Ok(list) => list,
+            Err(problems) => return Ok(Err(problems)),
+        };
+        let pictures: Vec<_> = stream::iter(sizes)
+            .map(|(picture, size)| async move {
+                let bytes = self.store.get(Bucket::Media, &picture.key()).await?;
+                anyhow::ensure!(bytes.len() as u64 == size, "a picture has another size");
+                Ok((picture.path(), bytes))
+            })
+            .buffered(PARALLEL)
+            .try_collect()
+            .await?;
+        put_files(self.store, package.id, CHECKED, pictures.clone()).await?;
+        // After the files, so that a check that breaks off and starts again finds them all
+        db::set_files(self.db, package.id, &list).await?;
+        package.files = list;
+        files.extend(pictures);
+        Ok(Ok(()))
     }
 
     async fn read_files(&self, package: &Package) -> anyhow::Result<Vec<(String, Vec<u8>)>> {

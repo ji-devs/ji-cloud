@@ -203,7 +203,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
     ```
 
 - [ ] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
-- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../architecture/how-it-runs/mcp.md#connect-claude) and make a JIG, with a Custom Activity if those are on.
+- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on.
 - [ ] **7. Tidy up**: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do

@@ -4,52 +4,22 @@ Lets AI apps such as Claude make JIGs in a person's own account. The app talks t
 { .lead }
 
 !!! tip "Just want to use it?"
-    Go to [Connect Claude](#connect-claude).
+    Go to [Connect Claude to Jigzi](../../claude/index.md).
 
 Related: [Custom Activities](html-packages.md) · [Authentication](auth.md) · [Draft and live](draft-and-live.md)
 
-## Connect Claude
+## The big picture
 
-The address of the server, which Claude calls the *remote MCP server URL*:
+[![An AI app calls the MCP server, which calls the API. The person looks at the draft on jigzi.org and publishes it](../../assets/diagrams/mcp-overview.drawio.svg)](../../assets/diagrams/mcp-overview.drawio.svg)
 
-| Site | Address |
-|---|---|
-| Sandbox | `https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp`, and `https://mcp.sandbox.jigzi.org/mcp` once its [domain](#its-own-account-and-domain) is set up |
-| Production (jigzi.org) | `https://mcp.jigzi.org/mcp`, after the [release](../../operations/production-readiness.md#mcp-server) |
+*Editable: open the .drawio.svg file in draw.io.*
 
-### Claude Desktop, claude.ai and the phone app
+1. The person asks the AI app for a JIG. The app reads the instructions (`get_guide`) and picks tools.
+2. For each tool, the MCP server swaps the app's token for a short one of our own, turns the simple form that the AI wrote into the content that Jigzi stores, and calls the API.
+3. The API checks everything again, and saves it in the draft.
+4. The app gets links back, and gives them to the person: to play the draft, to edit it and to publish it.
 
-A connector belongs to your Claude account, so adding it in one of them adds it to all.
-
-1. Open **Customize → Connectors** in Claude Desktop, or [claude.ai/customize/connectors](https://claude.ai/customize/connectors) in a browser.
-2. Choose **+ Add**, then **Add custom connector**.
-3. Paste the address from the table, with `/mcp` at the end, and choose **Continue**.
-4. Name it, for example "Jigzi sandbox". Leave the sign-in method on **OAuth**, with **Automatic registration (DCR)**, and choose **Add**.
-5. A Jigzi page opens in your browser. Sign in with your Jigzi account if it asks, check that it says **claude.ai**, and allow it. On sandbox, the browser may first ask for the site's own login: the name is `jigzi`, and the password stays empty.
-6. In a chat, open **+ → Connectors** and switch Jigzi on.
-
-Then ask for a JIG, for example: *"Make a JIG about Noah's Ark for kindergarten: a poster with the story, a memory game with the animals, and a small game of your own in which the children bring the animals into the ark."* Claude answers with a link to look at the draft, one to edit it, and one to publish it.
-
-- **Team and Enterprise plans:** an owner adds the connector first, under **Organization settings → Connectors → Add → Custom → Web**. Everybody then finds it under Customize → Connectors, and chooses **Connect**.
-- **The free plan** allows one custom connector.
-- **To end the access**, remove the app in Jigzi, under Settings → Connected apps. Removing the connector in Claude only makes Claude forget it.
-- **Not in `claude_desktop_config.json`:** that file is for servers that run on your own computer.
-
-### Claude Code
-
-```sh
-claude mcp add --transport http jigzi https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp
-```
-
-Then start `claude`, type `/mcp`, choose jigzi and sign in. Claude Code can build and try a Custom Activity on your own computer before it uploads it, which suits bigger ones.
-
-### When it doesn't work
-
-| What you see | What to do |
-|---|---|
-| Claude can't reach the server | Check that the address ends in `/mcp`. `task mcp:smoke TARGET=sandbox` asks the server whether it works |
-| It worked, and now asks to sign in again | The app wasn't used for 90 days, was removed in Jigzi, or the password was reset. Connect again |
-| "This activity was changed since you read it" | You changed it in the editor meanwhile. Claude reads it again by itself |
+Files don't go through the MCP server. The app sends a picture or a zip straight to a signed address that a tool gives it.
 
 ## The rules
 
@@ -61,6 +31,10 @@ Then start `claude`, type `/mcp`, choose jigzi and sign in. Claude Code can buil
 ## Letting an app in
 
 This is OAuth 2.1 with PKCE, as the MCP standard asks. Our API is the authorization server (`backend/api/src/service/connected_app.rs`).
+
+[![The steps from finding the place to sign in to the first request, and how removing the app ends the access](../../assets/diagrams/mcp-sign-in.drawio.svg)](../../assets/diagrams/mcp-sign-in.drawio.svg)
+
+*Editable: open the .drawio.svg file in draw.io.*
 
 | Step | What happens |
 |---|---|
@@ -91,7 +65,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 |---|---|
 | `/v1/agent/jig` | List, make and read JIGs, and change their details. A free plan's limit on JIGs holds here too |
 | `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
-| `/v1/agent/image` | Search the picture library, or have a picture made: not after 40 in a day, those from the editor included |
+| `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more |
 | `/v1/agent/html-package` | Upload a [Custom Activity](html-packages.md) as a zip or as text, ask for its check and read the answer. The limits for people hold for apps too |
 | `/v1/agent/jig/{id}/module/{id}/source` | The [source](html-packages.md#the-source) of a Custom Activity: read whether there is one and what is in it, read a text file, download the zip, upload a new one and have it checked. An app can't remove a source |
 
@@ -100,8 +74,31 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 - **A source is reached only through a JIG that is the person's own**, also for an admin, who gets every source in the editor.
 - **A JIG that the AI Creator is building** can't be changed until that's finished.
 - **Links to the draft** (`previewUrl`) are signed. Anyone who has one can play the draft, without signing in. They have no end date, and keep working after the app is removed.
+- **At most 40 pictures made a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day.
 
-- **At most 40 pictures a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day.
+## Pictures
+
+A picture is named `Global/<id>.png` (Jigzi's library), `User/<id>.png` (the person's own) or `Web/<id>.png` (from the web search in the editor). The AI uses that name in every activity.
+
+**Uploading one** gives the same result as [My pictures](../../backend/uploads.md#my-pictures) or the Upload button in the editor, with the same sizes and limits:
+
+1. `start_image_upload` asks the API for an address (`POST /v1/agent/image/upload`).
+2. The address holds a ticket: which connected app it's for, the picture's name, and whether it's a background. It's encrypted and works for an hour. So a program such as `curl` can use it without ever seeing a token, and it can do nothing but add pictures. It ends early if the person removes the app.
+3. The app sends the file there with one `PUT` request. The API reads it, makes the sizes and answers with the picture's name.
+
+This goes to the API and not straight to storage, like uploads from the editor, because the API makes the sizes.
+
+**When an app can't send files**, as in most plain chats, the AI sees a picture that somebody drops in the chat but can't pass the file on. The AI then gives the person the link to **My pictures** in Jigzi, where they drop it in, and finds it with `list_my_images`.
+
+## Making a Custom Activity
+
+[![Getting pictures, building on the app's own computer, uploading once, the check that puts the library's pictures in, and adding it to the JIG](../../assets/diagrams/mcp-custom-activity.drawio.svg)](../../assets/diagrams/mcp-custom-activity.drawio.svg)
+
+*Editable: open the .drawio.svg file in draw.io.*
+
+The app builds and tries the activity on its own computer, and uploads it when it's nearly final. A picture from Jigzi has the path `jigzi/<name>` in the folder, such as `jigzi/Global/<id>.png`. The app downloads it to that path to try the activity, and doesn't have to upload it: [the check puts it in](html-packages.md#pictures-from-jigzi). So the same code works on the app's computer and in the JIG, though a package loads nothing from outside its folder.
+
+An app that can run programs, such as Claude Code, uploads a zip to an address that is signed for that one file. An app that can't, such as a plain chat, sends the files as text. Both end in the same [check](html-packages.md).
 
 ## The server
 
@@ -120,11 +117,10 @@ A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and
 | `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, and their details |
 | `get_activity`, `add_activity`, `update_activity`, `move_activity`, `remove_activity` | One activity at a time |
 | `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
-| `search_images`, `generate_image` | Pictures from the library, or new ones |
+| `search_images`, `list_my_images`, `view_images` | Find a picture in the library or among the person's own, and look at it |
+| `generate_image`, `start_image_upload` | Have a picture made, or upload one |
 | `start_custom_activity_upload`, `submit_custom_activity_files`, `check_custom_activity` | A Custom Activity: an address to upload a zip to, or the files as text, and then its check |
 | `get_custom_activity_source`, `start_custom_activity_source_upload`, `submit_custom_activity_source_files`, `check_custom_activity_source` | Its source: the files and an address for the zip, or one text file; and a new source, in the same two ways |
-
-An app that can run programs, such as Claude Code, uploads a zip to an address that is signed for that one file. An app that can't, such as a plain chat, sends the files as text. Both end in the same [check](html-packages.md).
 
 ### Changing a Custom Activity
 
@@ -164,9 +160,8 @@ The first time, it makes `mcp-server`, a Google account without any rights that 
 ## Where this lives in the code
 
 - [`backend/mcp/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/mcp): `src/server.ts` (the tools), `src/guide.ts` (the instructions), `src/content/` (the activity types), `src/source.ts` (what is said about a source), `src/auth.ts` and `src/main.ts`
-
 - [`backend/api/src/service/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/connected_app.rs) (letting apps in) and [`db/connected_app.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/connected_app.rs)
 - [`backend/api/src/http/endpoints/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/api/src/http/endpoints/): `oauth_server.rs` (for apps), `connected_app.rs` (for the person) and `agent.rs`
 - [`frontend/src/pages/user/connect-app/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/user/connect-app/) (the page that asks) and `settings/connected-apps.tsx`
 
-*Checked against the code on 2026-12-26.*
+*Checked against the code on 2026-12-27.*

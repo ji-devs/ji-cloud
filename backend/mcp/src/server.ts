@@ -1,7 +1,7 @@
 // The tools. Each says what it does in words for the AI app; the longer explanations are in guide.ts.
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import type { AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
+import type { AgentImage, AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
 import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
 import { themeIdStr } from "../../../frontend/src/lib/themes";
 import { createApi, getMetadata, type Api } from "./api";
@@ -9,7 +9,7 @@ import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, typeOfKind } from 
 import { parseTheme } from "./content/kind";
 import { logError, ToolError } from "./errors";
 import { guide, GUIDE_TOPICS, INSTRUCTIONS } from "./guide";
-import { imageRef } from "./images";
+import { imageRef, imageUrl, parseImageRef, thumbnail } from "./images";
 import { requestScreenshot, takeScreenshot } from "./screenshots";
 import { describeSource, SOURCE_GONE, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
 
@@ -20,6 +20,8 @@ const RTL_LANGUAGES = ["he", "ar", "yi"];
 const STR_BROKEN = "Something went wrong at Jigzi. Try again, or do it another way.";
 
 const text = (value: unknown): CallToolResult => ({ content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 1) }] });
+
+const describeImage = ({ image, name, thumbnailUrl }: AgentImage) => ({ image: imageRef(image), name, url: imageUrl(image), thumbnailUrl });
 
 /** What the app can mend, it's told. Anything else is our fault, and goes to the log. */
 async function answer(name: string, make: () => Promise<CallToolResult>): Promise<CallToolResult> {
@@ -395,14 +397,74 @@ export function createMcpServer(agentToken: string): McpServer {
     "search_images",
     {
       title: "Search pictures",
-      description: "Searches Jigzi's picture library, in English or Hebrew. One or two words work best. Use the `image` of a result in an activity.",
+      description: "Searches Jigzi's picture library, in English or Hebrew. One or two words work best. Use the `image` of a result in an activity. `url` is the whole picture, and view_images shows you what is in it.",
       inputSchema: z.object({ search: z.string().min(1).max(200), page: z.int().min(0).optional().describe("The first is 0") }),
       annotations: READS,
     },
     ({ search, page }) =>
       answer("search_images", async () => {
         const { images, pages } = await api.call("agent.SearchImages", {}, { q: search, ...(page === undefined ? {} : { page }) });
-        return text({ pages, images: images.map(({ image, name, thumbnailUrl }) => ({ image: imageRef(image), name, thumbnailUrl })) });
+        return text({ pages, images: images.map(describeImage) });
+      }),
+  );
+
+  server.registerTool(
+    "list_my_images",
+    {
+      title: "List the person's own pictures",
+      description: "Lists the pictures that the person or an AI app uploaded, or had an AI make, with the newest first. The name is that of the file, or what the AI was asked to draw: look at a picture with view_images. `pageUrl` is the page where the person can add more: give it to them when they have a picture that you can't upload.",
+      inputSchema: z.object({
+        search: z.string().max(200).optional().describe("A part of the name"),
+        after: z.string().optional().describe("The last `image` of the answer before, for those that come after it"),
+      }),
+      annotations: READS,
+    },
+    ({ search, after }) =>
+      answer("list_my_images", async () => {
+        const { images, hasMore, pageUrl } = await api.call("agent.ListOwnImages", {}, { ...(search === undefined ? {} : { q: search }), ...(after === undefined ? {} : { after: parseImageRef(after).id }) });
+        return text({ hasMore, pageUrl, images: images.map(describeImage) });
+      }),
+  );
+
+  server.registerTool(
+    "view_images",
+    {
+      title: "Look at pictures",
+      description: "Shows you up to 8 pictures of the library or of the person's own, small.",
+      inputSchema: z.object({ images: z.array(z.string()).min(1).max(8).describe("Each the `image` of a result, such as Global/….png") }),
+      annotations: READS,
+    },
+    ({ images }) =>
+      answer("view_images", async () => {
+        const seen = await Promise.all(images.map(async (ref) => ({ ref, shown: await thumbnail(parseImageRef(ref)) })));
+        return {
+          content: seen.flatMap(({ ref, shown }) => [
+            { type: "text" as const, text: shown === undefined ? `${ref} can't be shown.` : ref },
+            ...(shown === undefined ? [] : [{ type: "image" as const, ...shown }]),
+          ]),
+        };
+      }),
+  );
+
+  server.registerTool(
+    "start_image_upload",
+    {
+      title: "Upload a picture",
+      description:
+        "Gives an address to send a picture to, which keeps it in the person's own pictures, for any activity. For a file that you have and can send with a request. If you can't, list_my_images has the `pageUrl` of the page where the person can add it, and you find it there afterwards.",
+      inputSchema: z.object({
+        name: z.string().max(200).describe("What is in the picture, or the name of the file, to find it by"),
+        background: z.boolean().default(false).describe("Whether it is to fill the whole stage. It is kept larger, and stretched to 16:9 if it has another shape"),
+      }),
+      annotations: ADDS,
+    },
+    (request) =>
+      answer("start_image_upload", async () => {
+        const { uploadUrl } = await api.call("agent.StartImageUpload", {}, request);
+        return text({
+          uploadUrl,
+          next: `Send the picture (PNG, JPEG, GIF or WebP, at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @picture.png "<uploadUrl>". The answer has "image", with its id, lib and kind: in activities it is called "<lib>/<id>.<kind>", such as User/….png.`,
+        });
       }),
   );
 
@@ -421,8 +483,7 @@ export function createMcpServer(agentToken: string): McpServer {
     },
     (request) =>
       answer("generate_image", async () => {
-        const { image, name, thumbnailUrl } = await api.call("agent.GenerateImage", {}, request);
-        return text({ image: imageRef(image), name, thumbnailUrl });
+        return text(describeImage(await api.call("agent.GenerateImage", {}, request)));
       }),
   );
 
@@ -451,7 +512,7 @@ export function createMcpServer(agentToken: string): McpServer {
     "submit_custom_activity_files",
     {
       title: "Send a Custom Activity as text",
-      description: "For when you can't send a file: takes the files of a Custom Activity as text, at most 256 KB together. Pictures and sounds have to be drawn or made by the code.",
+      description: "For when you can't send a file: takes the files of a Custom Activity as text, at most 256 KB together. Pictures can come from Jigzi's library; other pictures and sounds have to be drawn or made by the code.",
       inputSchema: z.object(TEXT_FILES),
       annotations: ADDS,
     },

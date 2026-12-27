@@ -5,6 +5,9 @@ How [Jigzi](https://jigzi.org), Jewish Interactive's platform for creating and p
 
 <div class="start-links" markdown="1">
 
+[Connect Claude to Jigzi](claude/index.md)
+Make JIGs by asking Claude, through our MCP server.
+
 [Set up the frontend](getting-started/frontend.md)
 Tools, `.env` and npm packages.
 

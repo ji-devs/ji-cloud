@@ -12,7 +12,10 @@ use crate::{
     domain::{
         category::CategoryId,
         html_package::{HtmlPackageFile, HtmlPackageId, HtmlPackageResponse, HtmlPackageSource},
-        image::generate::{ImageGenerationShape, ImageGenerationStyle},
+        image::{
+            generate::{ImageGenerationShape, ImageGenerationStyle},
+            ImageId,
+        },
         jig::{JigId, JigPlayerSettings},
         meta::{AffiliationId, AgeRangeId},
         module::{
@@ -29,6 +32,8 @@ pub const AGENT_MAX_MODULES: usize = 50;
 /// Pictures made for a user in a day, after which AI apps can have no more made. Those that the
 /// person made in the editor count too.
 pub const AGENT_IMAGES_PER_DAY: i64 = 40;
+/// New pictures of a user in a day, wherever they came from, after which AI apps can upload no more
+pub const AGENT_UPLOADS_PER_DAY: i64 = 200;
 
 make_path_parts!(AgentJigListPath => "/v1/agent/jig");
 make_path_parts!(AgentJigPath => "/v1/agent/jig/{}" => JigId);
@@ -210,6 +215,8 @@ pub struct AgentModuleDeleteRequest {
 }
 
 make_path_parts!(AgentImageSearchPath => "/v1/agent/image");
+make_path_parts!(AgentOwnImagesPath => "/v1/agent/image/own");
+make_path_parts!(AgentImageUploadPath => "/v1/agent/image/upload");
 make_path_parts!(AgentImageGeneratePath => "/v1/agent/image/generate");
 
 /// What to look for in the picture library.
@@ -223,6 +230,64 @@ pub struct AgentImageSearchQuery {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
+}
+
+/// Which of the user's own pictures to list.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentOwnImagesQuery {
+    /// Words of the file's name, or of what an AI was asked to draw
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub q: Option<String>,
+    /// The id of the last picture of the answer before, to go on after it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub after: Option<ImageId>,
+}
+
+/// Some of the user's own pictures, newest first.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentOwnImagesResponse {
+    /// The pictures
+    pub images: Vec<AgentImage>,
+    /// Whether there are more after the last one
+    pub has_more: bool,
+    /// The page where the person adds pictures, and sees where each is used
+    pub page_url: String,
+}
+
+/// Request to upload a picture to the user's own.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentImageUploadRequest {
+    /// Whether it is to fill the whole stage. It is stretched to the stage's shape.
+    pub background: bool,
+    /// What to call it, such as the file's name
+    pub name: String,
+}
+
+/// What the address that takes a picture has in it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentImageUploadQuery {
+    /// Which app it is for, and what it may upload. Encrypted
+    pub ticket: String,
+}
+
+/// Where to put the picture.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentImageUploadResponse {
+    /// An address that takes files with a `PUT` request each, for an hour, and answers with the new
+    /// [`AgentImage`]. It needs no token.
+    pub upload_url: String,
 }
 
 /// A picture that can be used in an activity.

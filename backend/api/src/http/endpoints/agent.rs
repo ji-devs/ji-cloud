@@ -7,8 +7,12 @@
 use anyhow::Context;
 use std::time::Duration;
 
-use actix_web::web::{Data, Json, Path, Query, ServiceConfig};
+use actix_web::{
+    web::{Data, Json, Path, Payload, Query, ServiceConfig},
+    HttpRequest,
+};
 use futures::TryStreamExt;
+use http::StatusCode;
 use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::agent as api, ApiEndpoint, PathParts},
@@ -16,15 +20,20 @@ use shared::{
         agent::{
             AgentHtmlPackageCreateRequest, AgentHtmlPackageCreateResponse,
             AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest, AgentImage,
-            AgentImageSearchResponse, AgentJig, AgentJigListResponse, AgentModule,
-            AgentSourceResponse, AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES,
+            AgentImageSearchResponse, AgentImageUploadResponse, AgentJig, AgentJigListResponse,
+            AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse, AgentSourceResponse,
+            AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
         },
         asset::DraftOrLive,
         html_package::{
             HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageResponse,
             HtmlPackageSourceDownloadResponse, HtmlPackageStatus,
         },
-        image::{generate::ImageGenerateRequest, ImageFileKind, ImageId, ImageMetadata},
+        image::{
+            generate::ImageGenerateRequest,
+            user::{UserImage, UserImageListQuery},
+            ImageFileKind, ImageId, ImageMetadata, ImageSize,
+        },
         jig::JigId,
         module::{
             body::{Body, Image},
@@ -37,7 +46,7 @@ use shared::{
 };
 use sqlx::PgPool;
 
-use super::html_package as packages;
+use super::{html_package as packages, read_limited_payload};
 use crate::{
     db::{
         self,
@@ -45,11 +54,11 @@ use crate::{
         html_package::{source::Activity, Package, PackageKind},
         jig::CreateJigError,
     },
-    error::{Agent as Error, CreateWithMetadata, ImageGenerate, UpdateWithMetadata},
-    extractor::TokenAgent,
+    error::{Agent as Error, BasicError, CreateWithMetadata, ImageGenerate, UpdateWithMetadata},
+    extractor::{token_from_header, TokenAgent},
     service::{
-        ai_creator::AI_CREATOR_FAST_MODEL, claude_tools::ClaudeTools,
-        html_package as package_service, image_dispatch::ImageDispatch, image_generate, s3,
+        ai_creator::AI_CREATOR_FAST_MODEL, claude_tools::ClaudeTools, connected_app,
+        html_package as package_service, image_dispatch::ImageDispatch, image_generate, s3, upload,
         GcpAccessKeyStore, ServiceData,
     },
     share_url::{generate_jig_share_url, JigShareUrlOptions},
@@ -464,6 +473,98 @@ async fn search_images(
     Ok(Json(AgentImageSearchResponse { images, pages }))
 }
 
+async fn list_own_images(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    TokenAgent(user): TokenAgent,
+    query: Query<<api::ListOwnImages as ApiEndpoint>::Req>,
+) -> Result<Json<AgentOwnImagesResponse>, Error> {
+    let AgentOwnImagesQuery { q, after } = query.into_inner();
+    let query = UserImageListQuery {
+        kind: None,
+        q,
+        after,
+    };
+    let (found, has_more) = db::image::user::list(&db, user, &query, IMAGES_PER_PAGE).await?;
+    let images = found
+        .into_iter()
+        .map(|found| own_image(&settings, found))
+        .collect();
+    Ok(Json(AgentOwnImagesResponse {
+        images,
+        has_more,
+        page_url: format!("{}/user/pictures", settings.remote_target().pages_url()),
+    }))
+}
+
+fn own_image(settings: &RuntimeSettings, found: UserImage) -> AgentImage {
+    let mut image = agent_image(settings, found.id, MediaLibrary::User, found.name);
+    image.image.kind = found.kind;
+    image
+}
+
+async fn check_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
+    if db::image::user::count_today(db, user).await? < AGENT_UPLOADS_PER_DAY {
+        return Ok(());
+    }
+    Err(Error::other(BasicError::with_message(
+        StatusCode::TOO_MANY_REQUESTS,
+        "That's all the pictures that can be uploaded today. Try again tomorrow.".to_owned(),
+    )))
+}
+
+async fn start_image_upload(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    TokenAgent(user): TokenAgent,
+    request: HttpRequest,
+    req: Json<<api::StartImageUpload as ApiEndpoint>::Req>,
+) -> Result<Json<AgentImageUploadResponse>, Error> {
+    check_uploads(&db, user).await?;
+    let agent = token_from_header(request.headers()).unwrap_or_default();
+    let ticket = connected_app::upload_ticket(&settings.token_secret, &agent, req.into_inner())?
+        .ok_or(Error::NotFound)?;
+    let api_url = settings.remote_target().api_url();
+    let path = <api::UploadImage as ApiEndpoint>::Path::PATH;
+    Ok(Json(AgentImageUploadResponse {
+        upload_url: format!("{api_url}{path}?ticket={ticket}"),
+    }))
+}
+
+/// Takes the file. The ticket in the address stands in for the app's token.
+async fn upload_image(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: ServiceData<s3::Client>,
+    query: Query<<api::UploadImage as ApiEndpoint>::Req>,
+    payload: Payload,
+) -> Result<Json<AgentImage>, Error> {
+    let (user, asked) = connected_app::upload_user(&db, &settings.token_secret, &query.ticket)
+        .await?
+        .ok_or_else(|| {
+            Error::other(BasicError::with_message(
+                StatusCode::UNAUTHORIZED,
+                "This address doesn't work any more. Ask for a new one.".to_owned(),
+            ))
+        })?;
+    check_uploads(&db, user).await?;
+    let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
+        .await
+        .map_err(Error::other)?;
+    let size = if asked.background {
+        ImageSize::Canvas
+    } else {
+        ImageSize::Sticker
+    };
+    let id = upload::add_user_image(&db, &s3, user, size, &asked.name, file)
+        .await
+        .map_err(Error::other)?;
+    let image = db::image::user::get(&db, user, id)
+        .await?
+        .ok_or(Error::NotFound)?;
+    Ok(Json(own_image(&settings, image)))
+}
+
 async fn generate_image(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
@@ -782,6 +883,18 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <api::SearchImages as ApiEndpoint>::Path::PATH,
         api::SearchImages::METHOD.route().to(search_images),
+    )
+    .route(
+        <api::ListOwnImages as ApiEndpoint>::Path::PATH,
+        api::ListOwnImages::METHOD.route().to(list_own_images),
+    )
+    .route(
+        <api::StartImageUpload as ApiEndpoint>::Path::PATH,
+        api::StartImageUpload::METHOD.route().to(start_image_upload),
+    )
+    .route(
+        <api::UploadImage as ApiEndpoint>::Path::PATH,
+        api::UploadImage::METHOD.route().to(upload_image),
     )
     .route(
         <api::GenerateImage as ApiEndpoint>::Path::PATH,

@@ -13,10 +13,12 @@ use crate::{
             AgentHtmlPackageCreateResponse, AgentHtmlPackageGetPath, AgentHtmlPackageTextFile,
             AgentHtmlPackageTextPath, AgentHtmlPackageTextRequest, AgentImage,
             AgentImageGeneratePath, AgentImageGenerateRequest, AgentImageSearchPath,
-            AgentImageSearchQuery, AgentImageSearchResponse, AgentJig, AgentJigListPath,
-            AgentJigListQuery, AgentJigListResponse, AgentJigPath, AgentJigUpdateRequest,
-            AgentModuleCreatePath, AgentModuleCreateRequest, AgentModuleDeleteRequest,
-            AgentModulePath, AgentModuleUpdateRequest, AgentSourceCheckPath,
+            AgentImageSearchQuery, AgentImageSearchResponse, AgentImageUploadPath,
+            AgentImageUploadQuery, AgentImageUploadRequest, AgentImageUploadResponse, AgentJig,
+            AgentJigListPath, AgentJigListQuery, AgentJigListResponse, AgentJigPath,
+            AgentJigUpdateRequest, AgentModuleCreatePath, AgentModuleCreateRequest,
+            AgentModuleDeleteRequest, AgentModulePath, AgentModuleUpdateRequest,
+            AgentOwnImagesPath, AgentOwnImagesQuery, AgentOwnImagesResponse, AgentSourceCheckPath,
             AgentSourceDownloadPath, AgentSourceFilePath, AgentSourceFileQuery, AgentSourcePath,
             AgentSourceResponse, AgentSourceTextPath,
         },
@@ -120,6 +122,45 @@ impl ApiEndpoint for SearchImages {
     type Res = AgentImageSearchResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Get;
+}
+
+/// The user's own pictures, newest first: uploaded ones, and those that an AI made.
+pub struct ListOwnImages;
+impl ApiEndpoint for ListOwnImages {
+    type Path = AgentOwnImagesPath;
+    type Req = AgentOwnImagesQuery;
+    type Res = AgentOwnImagesResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Get an address to upload a picture to.
+///
+/// # Errors
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
+///   [`AGENT_UPLOADS_PER_DAY`](crate::domain::agent::AGENT_UPLOADS_PER_DAY) new pictures.
+pub struct StartImageUpload;
+impl ApiEndpoint for StartImageUpload {
+    type Path = AgentImageUploadPath;
+    type Req = AgentImageUploadRequest;
+    type Res = AgentImageUploadResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Upload a picture: the file is the body, and the ticket stands in for a token. The address with the
+/// ticket comes from [`StartImageUpload`].
+///
+/// # Errors
+/// * [`Unauthorized`](http::StatusCode::UNAUTHORIZED) once the ticket or the app's access has ended.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS), like [`StartImageUpload`].
+pub struct UploadImage;
+impl ApiEndpoint for UploadImage {
+    type Path = AgentImageUploadPath;
+    type Req = AgentImageUploadQuery;
+    type Res = AgentImage;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Put;
 }
 
 /// Have a picture made, and keep it in the user's own library.

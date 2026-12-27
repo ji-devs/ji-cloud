@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id as \"id!\", false as \"is_own!\", kind as \"kind!: ImageFileKind\"\nfrom image_metadata\n         join image_upload on image_id = id\nwhere id = any ($1) and publish_at < now() and processing_result is true\nunion all\nselect id, true, kind\nfrom user_image_library\n         join user_image_upload on image_id = id\nwhere id = any ($1) and user_id = $2 and processing_result is true\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "is_own!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!: ImageFileKind",
+        "type_info": "Int2",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8943f57f0b554672bc56fbdd8c69aa0bd7550d2b4bd9c543cdd4f23a70d8e7fe"
+}

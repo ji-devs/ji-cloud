@@ -149,6 +149,14 @@ export const queryFixtures = {
     query: "q=red+apple&page=1",
     backend: "decodes",
   },
+  "agent.ListOwnImages": {
+    value: {
+      "after": "00000000-0000-0000-0000-000000000000",
+      "q": "red apple"
+    } satisfies Endpoints["agent.ListOwnImages"]["req"],
+    query: "q=red+apple&after=00000000-0000-0000-0000-000000000000",
+    backend: "decodes",
+  },
   "agent.ReadSourceFile": {
     value: {
       "path": "src/a & b.md"

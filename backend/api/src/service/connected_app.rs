@@ -20,6 +20,7 @@ use sha2::{Digest, Sha256};
 use shared::{
     config::RemoteTarget,
     domain::{
+        agent::AgentImageUploadRequest,
         connected_app::{ConnectedAppId, ConnectedAppRequest},
         user::UserId,
     },
@@ -38,9 +39,11 @@ pub const SCOPE: &str = "jigs";
 const CLIENT_FOOTER: &str = "connected-app-client";
 const ACCESS_FOOTER: &str = "connected-app-access";
 const AGENT_FOOTER: &str = "connected-app-agent";
+const UPLOAD_FOOTER: &str = "connected-app-upload";
 const CLIENT_DAYS: i64 = 3650;
 pub const ACCESS_SECONDS: i64 = 60 * 60;
 pub const AGENT_SECONDS: i64 = 15 * 60;
+const UPLOAD_SECONDS: i64 = 60 * 60;
 
 const MAX_NAME_CHARS: usize = 60;
 const MAX_REDIRECT_URIS: usize = 10;
@@ -352,6 +355,45 @@ pub async fn agent_user(
         Some(app) => db::user_of(pool, app).await,
         None => Ok(None),
     }
+}
+
+/// What an app may upload with a ticket.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+struct Upload {
+    app: ConnectedAppId,
+    image: AgentImageUploadRequest,
+}
+
+/// A ticket to upload pictures with, for the app that this agent token belongs to. It is part of an
+/// address, so that an app can give that to a program such as curl, which never sees a token.
+pub fn upload_ticket(
+    key: &[u8; 32],
+    agent: &str,
+    image: AgentImageUploadRequest,
+) -> anyhow::Result<Option<String>> {
+    let Some(app) = app_of(key, AGENT_FOOTER, agent) else {
+        return Ok(None);
+    };
+    let upload = serde_json::to_value(Upload { app, image })?;
+    let valid = Duration::seconds(UPLOAD_SECONDS);
+    token(key, UPLOAD_FOOTER, valid, "upload", upload).map(Some)
+}
+
+/// Whose picture comes with this ticket, and what was asked for; `None` once the ticket or
+/// the app's access has ended.
+pub async fn upload_user(
+    pool: &PgPool,
+    key: &[u8; 32],
+    ticket: &str,
+) -> sqlx::Result<Option<(UserId, AgentImageUploadRequest)>> {
+    let upload = validate_token(ticket, Some(UPLOAD_FOOTER), key)
+        .ok()
+        .and_then(|mut claims| Some(claims.get_mut("upload")?.take()))
+        .and_then(|upload| serde_json::from_value::<Upload>(upload).ok());
+    let Some(Upload { app, image }) = upload else {
+        return Ok(None);
+    };
+    Ok(db::user_of(pool, app).await?.map(|user| (user, image)))
 }
 
 #[cfg(test)]

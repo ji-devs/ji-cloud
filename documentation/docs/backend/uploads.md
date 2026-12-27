@@ -6,7 +6,7 @@ Users upload images, audio, animations and PDFs to the API, which processes them
 ## How an upload works
 
 1. **The file is sent to the API.**
-    - **User uploads** are a single request: the file is the body of `POST /v1/user/me/image` (or `/audio`, or `/pdf`), and the API creates the record and processes the file in that request.
+    - **User uploads** are a single request: the file is the body of `POST /v1/user/me/image` (or `/audio`, or `/pdf`), and the API creates the record and processes the file in that request. An [AI app](../architecture/how-it-runs/mcp.md#pictures) sends a picture the same way, to an address with a ticket instead of a login.
     - **The admin image library** first creates the record (`POST /v1/image`), then `PUT`s the file to `/v1/image/{id}/raw`.
 2. **The API checks the size and processes it.** The limits are 30 MB for images and audio, 40 MB for animations, and 10 MB for PDFs. Images become PNG `original`, `resized` and `thumbnail` versions; GIF animations are stored as they are.
 3. **The files go to the bucket** through the S3-compatible API, under `media/<library>/<id>/<file>`, and the record is marked as processed.
@@ -14,12 +14,12 @@ Users upload images, audio, animations and PDFs to the API, which processes them
 
 ## My pictures
 
-A picture that a teacher uploads belongs to the teacher, not to the activity it was uploaded in. **My pictures** (`/user/pictures`) lists them all, with those they made with AI and used. Teachers can add pictures there, search them by name, see where each is used, and delete those that aren't used anywhere. The image picker of the editors has the same list as a source. Profile pictures aren't in it.
+A picture that a teacher uploads belongs to the teacher, not to the activity it was uploaded in. **My pictures** (`/user/pictures`) lists them all, with those they made with AI and used. Teachers can add pictures there, search them by name, see where each is used, and delete those that aren't used anywhere. The image picker of the editors has the same list as a source, and [Claude](../claude/index.md) can use and add to it. Profile pictures aren't in it.
 
 - **Where a picture is used** is read from what is saved, not counted along the way, so it can't drift. `backend/api/src/db/image/user/uses.rs` looks at activities, covers, attached files, course units, circles, profiles and schools, in drafts and in published versions. An index on `own_pictures_in(contents)` makes that quick.
 - **Copies by other people count too.** A copied JIG keeps using the same picture. The owner sees how many there are, but not whose, and can't delete the picture while they exist.
 - **Deleting** (`DELETE /v1/user/me/image/{id}`) checks all of this again, and answers 409 if the picture is used. Otherwise the record and its files are gone for good.
-- **Custom Activities** aren't places of use: a package has its own copy of its files.
+- **Custom Activities** aren't places of use: a package has its own copy of its files, also of [pictures from Jigzi](../architecture/how-it-runs/html-packages.md#pictures-from-jigzi).
 
 !!! warning "A new place that can hold a teacher's picture"
     Add it to `uses.rs`, or teachers can delete a picture that it uses. The test `every_place_that_can_hold_a_picture_is_known` fails when a new column might be one.

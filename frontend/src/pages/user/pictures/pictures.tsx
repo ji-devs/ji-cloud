@@ -20,7 +20,7 @@ import styles from "./pictures.module.css";
 import { createPicturesState, type PicturesState } from "./state";
 
 const STR_TITLE = "My pictures";
-const STR_NOTE = "Use them in any activity: choose “My pictures” where you pick an image.";
+const STR_NOTE = "Use them in any activity: choose “My pictures” where you pick an image. Claude can use them too, when it makes a JIG for you.";
 const STR_ADD = "Drop pictures here, or choose them";
 const STR_ADD_DETAILS = "JPG, PNG or GIF, up to 30 MB each";
 const STR_ADDING = (done: number, total: number): string => (total === 1 ? "Adding your picture…" : `Adding picture ${done + 1} of ${total}…`);

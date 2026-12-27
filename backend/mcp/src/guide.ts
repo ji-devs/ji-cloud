@@ -91,12 +91,12 @@ A text: { "text": "Noah's Ark", "x": 960, "y": 180, "style": "title" }
 - Emoji work, in texts and on cards. A large one can stand in for a picture that you can't find.
 
 A picture: { "image": "Global/….png", "x": 500, "y": 600, "width": 600 }
-- \`image\` is that of a result of search_images or generate_image. The picture keeps its shape: give \`width\` or \`height\`, or both for a box to fit in.
+- \`image\` is that of a result of search_images, list_my_images or generate_image, or of a picture that you uploaded. The picture keeps its shape: give \`width\` or \`height\`, or both for a box to fit in.
 - \`flip\` mirrors it. \`removeWhite\` makes a white background see-through.
 
 To change an element that's there: { "from": 2, "x": 700 }. To take it out, leave it out of the list. \`hasOtherFormatting\` says that parts of a text look different from what you read, which is the look of its first part. They stay different; to make all of it alike, put a new text in its place.
 
-Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits.
+Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits, or upload one that you or the person have, with start_image_upload. If you can't send files, give the person the \`pageUrl\` of list_my_images to add it there. view_images shows you what is in a picture.
 
 Nothing tells you when elements overlap or run off the stage: \`isComplete\` only means that no needed part is missing. So look.`;
 
@@ -207,9 +207,19 @@ Settings: \`show\` ("one-card" to turn over, or "both-cards"), \`swap\` (starts 
 5. Give it its source: see below.
 6. Try it in the JIG with the preview link, above all if it talks to the player. A Custom Activity has no \`elements\` or \`theme\` to draw with: everything is in your folder.
 
+## Pictures from Jigzi
+
+You can draw pictures in code or put files in the folder. You can also use any picture of Jigzi's library (search_images), of the person's own (list_my_images), one that you upload (start_image_upload) or one that Jigzi makes (generate_image):
+
+- Its path in your folder is \`jigzi/\` and then its \`image\`, so Global/3f2b….png is <img src="jigzi/Global/3f2b….png">. In a CSS file in a folder of its own that is ../jigzi/Global/….
+- While you build, download the picture to that path from its \`url\`: curl --fail --create-dirs -o jigzi/Global/3f2b….png "<url>". Then it works on your computer just as it will in the JIG.
+- You can leave the jigzi folder out of the zip, or out of submit_custom_activity_files. The check finds the pictures by their names and puts them in.
+- For that, write every name out in the code: Global/….png with the whole id. A name that the code puts together from parts isn't found.
+- They count for the 500 files and 60 MB. Pictures whose \`image\` starts with Web/ can't be used here. Never load a picture from its \`url\` in the code: nothing outside the folder loads.
+
 ## Its source
 
-The source is what the activity was made from, in a second folder that students never get: code before it was built, the prompts you worked from, guidelines for whoever changes it later, pictures to work with. Without it, the activity can't be changed later, not by you in another chat either. So always give it one, once the activity is in the JIG, and again after every new version:
+The source is what the activity was made from, in a second folder that students never get: code before it was built, the prompts you worked from, guidelines for whoever changes it later, pictures to work with (keep the jigzi folder in). Without it, the activity can't be changed later, not by you in another chat either. So always give it one, once the activity is in the JIG, and again after every new version:
 
 1. Put in all that is needed to go on, and a short README.md that says what is what and how to build it. If you wrote the activity by hand and built nothing, its own files are the source; add what the person asked for. Leave out node_modules and .git, and never put in passwords, keys or anything private.
 2. Zip it and call \`start_custom_activity_source_upload\`, and send the zip as above. Or \`submit_custom_activity_source_files\` takes it as text.

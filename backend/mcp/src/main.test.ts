@@ -54,6 +54,8 @@ function answerOf({ route, token, body }: Asked): Response {
     const ages = [{ id: AGE, display_name: "Kindergarten", short_display_name: null, created_at: "", updated_at: null }];
     return Response.json({ image_styles: [], animation_styles: [], age_ranges: ages, affiliations: [], resource_types: [], subjects: [], image_tags: [] });
   }
+  if (route === "GET /v1/agent/image/own") return Response.json({ hasMore: true, pageUrl: "https://pages/user/pictures", images: [{ image: { id: PICTURE.slice(7, -4), lib: "User", kind: "png" }, name: "dog.png", thumbnailUrl: "" }] });
+  if (route === "POST /v1/agent/image/upload") return Response.json({ uploadUrl: "https://api/upload?ticket=t" });
   if (token !== "Bearer agent") return new Response(null, { status: 401 });
   if (route.endsWith("/source/file")) return Response.json({ path: "PROMPT.md", text: "x".repeat(70_000) });
   if (route.endsWith("/source/download")) return Response.json({ url: "https://files/source.zip" });
@@ -142,7 +144,7 @@ test("without a sign-in, an app is told where to sign in", async () => {
       authorization_servers: [API_URL],
       bearer_methods_supported: ["header"],
       resource_name: "Jigzi",
-      resource_documentation: "https://ji-devs.github.io/ji-cloud/book/architecture/how-it-runs/mcp/",
+      resource_documentation: "https://ji-devs.github.io/ji-cloud/book/claude/",
     });
   }
 });
@@ -152,7 +154,7 @@ test("an app that starts gets the instructions and the tools, and its token is s
   const start = await result(await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
   assert.match(String(start["instructions"]), /get_guide\("overview"\)/);
   const { tools } = (await result(await post("tools/list", {}))) as { tools: { name: string; annotations?: object }[] };
-  assert.equal(tools.length, 20);
+  assert.equal(tools.length, 23);
   assert.ok(tools.every(({ annotations }) => annotations !== undefined));
   assert.ok(exchanges - before <= 1);
 });
@@ -293,4 +295,20 @@ test("a tool that fails says why, and keeps our own errors to itself", async () 
   modules = [null as unknown as AgentModule];
   const broken = await call("get_jig", { jigId: JIG });
   assert.deepEqual([broken.isError, broken.text], [true, "Something went wrong at Jigzi. Try again, or do it another way."]);
+});
+
+test("pictures: the person's own, a look at some, and an address to upload one to", async () => {
+  const own = await call("list_my_images", { search: "dog", after: PICTURE });
+  assert.deepEqual([own.data["hasMore"], own.data["pageUrl"]], [true, "https://pages/user/pictures"]);
+  const [found] = own.data["images"] as { image: string; url: string }[];
+  assert.equal(found?.image, PICTURE.replace("Global", "User"));
+  assert.match(found.url, /\/media\/user\/f2e63cf2-.*\/resized\.png$/);
+
+  const { content } = (await result(await post("tools/call", { name: "view_images", arguments: { images: [PICTURE] } }))) as { content: { type: string; mimeType?: string }[] };
+  assert.deepEqual(content.map(({ type, mimeType }) => [type, mimeType]), [["text", undefined], ["image", "image/png"]]);
+  assert.equal((await call("view_images", { images: ["https://site/a.png"] })).isError, true);
+
+  const upload = await call("start_image_upload", { name: "dog.png" });
+  assert.equal(upload.data["uploadUrl"], "https://api/upload?ticket=t");
+  assert.deepEqual(asked.at(-1)?.body, { name: "dog.png", background: false });
 });

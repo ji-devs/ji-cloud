@@ -90,6 +90,11 @@ fn source_problem(path: &str) -> Option<String> {
         .map(|(_, why)| format!("“{path}” {why}"))
 }
 
+/// Whether it is a file of code or text.
+pub fn is_text(path: &str) -> bool {
+    matches!(file_type(path), Some((_, FileClass::Text)))
+}
+
 /// What the list of files already shows.
 pub fn check_list(files: &[HtmlPackageFile], kind: PackageKind) -> Vec<String> {
     let mut problems = Vec::new();

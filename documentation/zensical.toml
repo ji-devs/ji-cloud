@@ -9,6 +9,7 @@ edit_uri = "edit/sandbox/documentation/docs/"
 extra_css = ["assets/book.css"]
 nav = [
   { "Welcome" = "index.md" },
+  { "Jigzi in Claude (MCP)" = "claude/index.md" },
   { "Getting started" = [
     { "Frontend setup" = "getting-started/frontend.md" },
     { "Running apps" = "getting-started/dev-commands.md" },
