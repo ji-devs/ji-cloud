@@ -29,6 +29,7 @@ export function jigPlaySessionModuleStableId(module: JigPlaySessionModule): Stab
   if ("DragDrop" in module) return module.DragDrop.stable_module_id;
   if ("FindAnswer" in module) return module.FindAnswer.stable_module_id;
   if ("Tracing" in module) return module.Tracing.stable_module_id;
+  if ("Wheel" in module) return module.Wheel.stable_module_id;
   return module.WordPuzzles.stable_module_id;
 }
 
@@ -56,6 +57,10 @@ export function modulePoints(module: JigPlaySessionModule): PointsEarned {
   if ("Tracing" in module) {
     const { items } = module.Tracing;
     return { available: items.length, earned: items.reduce((sum, item) => sum + scorePoints(item.best_score), 0) };
+  }
+  if ("Wheel" in module) {
+    const { items } = module.Wheel;
+    return { available: items.length, earned: items.reduce((sum, item) => sum + (item.max_points === 0 ? 0 : Math.min(1, item.points / item.max_points)), 0) };
   }
   return { available: 1, earned: scorePoints(module.WordPuzzles.best_score) };
 }

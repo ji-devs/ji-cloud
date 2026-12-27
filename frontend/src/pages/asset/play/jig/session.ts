@@ -4,7 +4,7 @@
 // undefined for an absent option) and how reports are collected. Consumers: jig/actions, jig/assess-review.
 // Cases: session.test.ts.
 import type { JigPlaySession, JigPlaySessionModule, WasmForm } from "../../../../contract/index";
-import { jigPlaySessionModuleStableId } from "../../../../lib/jig-codes";
+import { jigPlaySessionModuleStableId, modulePoints } from "../../../../lib/jig-codes";
 
 /** A module's report as the API takes it. */
 export function reportFromFrame(report: WasmForm<JigPlaySessionModule>): JigPlaySessionModule {
@@ -22,6 +22,7 @@ export function reportFromFrame(report: WasmForm<JigPlaySessionModule>): JigPlay
     const { stable_module_id, items } = report.Tracing;
     return { Tracing: { stable_module_id, items: items.map((item) => ({ ...item, best_score: item.best_score ?? null })) } };
   }
+  if ("Wheel" in report) return { Wheel: { ...report.Wheel, items: [...report.Wheel.items] } };
   return { WordPuzzles: { ...report.WordPuzzles, best_score: report.WordPuzzles.best_score ?? null } };
 }
 
@@ -52,14 +53,22 @@ export function joinTracing(report: JigPlaySessionModule, earlier: JigPlaySessio
   return { Tracing: { ...report.Tracing, items: report.Tracing.items.map((item) => joinItem(item, items.find(({ item_id }) => item_id === item.item_id))) } };
 }
 
+/** How much of what there was to earn was earned, 0 to 1. */
+function part(report: JigPlaySessionModule): number {
+  const { earned, available } = modulePoints(report);
+  return available === 0 ? 0 : earned / available;
+}
+
 /**
- * Tracing reports after every try, so its latest report replaces the earlier ones; any other report is added.
+ * Tracing reports after every try, so its latest report replaces the earlier ones. A wheel reports every finished attempt,
+ * and only the best one stays. Any other report is added.
  * Legacy behavior: a Tracing report also removes another kind's report with the same module id
  * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:543-549, PB-T070-play-tracing-replaces-any).
  */
 export function addReport(session: JigPlaySession, report: JigPlaySessionModule): JigPlaySession {
   const id = jigPlaySessionModuleStableId(report);
-  const kept = "Tracing" in report ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
+  if ("Wheel" in report && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && part(module) > part(report))) return session;
+  const kept = "Tracing" in report || "Wheel" in report ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
   return { ...session, modules: [...kept, report] };
 }
 

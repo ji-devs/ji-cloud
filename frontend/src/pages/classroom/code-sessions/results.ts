@@ -22,6 +22,8 @@ const STR_TIMES_FINISHED = "Times finished ";
 const STR_BEST = "Best ";
 const STR_WORDS = "Words ";
 const STR_HINTS = "Hints ";
+const STR_POINTS = "Points ";
+const STR_MISTAKES = "Mistakes ";
 const STR_NEVER_FINISHED = "—";
 const STR_UNKNOWN = "?";
 const STR_EMBED = "Embed";
@@ -130,6 +132,17 @@ export function sessionResults(module: ModuleResponse | undefined, session: JigP
         {
           answer: { kind: "label", text: labelOf(content, item.item_id) },
           figures: [best(item.best_score), { label: STR_TIMES_FINISHED, value: String(item.tries) }],
+        },
+      ],
+    }));
+  }
+  if ("Wheel" in session) {
+    if (isOther("alefBetWheel") && isOther("shoreshWheel")) return [];
+    return session.Wheel.items.map(({ label, points, max_points, mistakes }) => ({
+      items: [
+        {
+          answer: { kind: "label", text: label },
+          figures: [{ label: STR_POINTS, value: `${points} / ${max_points}` }, ...(mistakes === 0 ? [] : [{ label: STR_MISTAKES, value: String(mistakes) }])],
         },
       ],
     }));
