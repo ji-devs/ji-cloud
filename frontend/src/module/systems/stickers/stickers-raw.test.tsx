@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Transform } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
+import { textFromStr } from "../../../lib/module-body/design";
 import { createMutable } from "../../../lib/mutable";
 import { EMPTY_RESIZE_INFO, setResizeInfo, type Pair } from "../../../lib/stage";
 import { click, get, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
@@ -136,4 +137,26 @@ it("reaches no React and no editor code", () => {
   expect(seen).toContain("/src/module/systems/stickers/text/text-raw.tsx");
   expect([...packages].filter((name) => /react|slate/.test(name))).toEqual([]);
   expect([...seen].filter((path) => /stickers\/(stickers|text\/text)\.tsx$/.test(path))).toEqual([]);
+});
+
+it("a sticker with a link is a button that tells where it goes, by mouse and keyboard", async () => {
+  const followed = vi.fn();
+  const link = { Module: "00000000-0000-4000-8000-0000000000b1" };
+  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Sprite: sprite({ link }) }, { Text: { ...textFromStr("The end"), link: "Finish" } }, text("plain")]} onFollowLink={followed} />);
+  await loaded();
+  const stickers = [...document.querySelectorAll<HTMLElement>('[data-testid="board.sticker"]')];
+  expect(stickers.map((one) => [one.getAttribute("role"), one.getAttribute("aria-label"), one.style.cursor])).toEqual([
+    ["button", "Open activity", "pointer"],
+    ["button", null, "pointer"],
+    [null, null, ""],
+  ]);
+  stickers[0]?.click();
+  stickers[1]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  stickers[2]?.click();
+  expect(followed.mock.calls).toEqual([[link], ["Finish"]]);
+});
+
+it("a link does nothing where nobody follows it", () => {
+  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Text: { ...textFromStr("x"), link: "Finish" } }]} />);
+  expect(test("board.sticker").getAttribute("role")).toBeNull();
 });

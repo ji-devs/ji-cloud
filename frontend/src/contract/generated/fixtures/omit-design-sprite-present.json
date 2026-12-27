@@ -1,0 +1,42 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "effects": [],
+    "flip_horizontal": false,
+    "flip_vertical": false,
+    "hidden": null,
+    "hover_animation": null,
+    "image": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "png",
+      "lib": "User"
+    },
+    "link": {
+      "Module": "00000000-0000-4000-8000-000000000002"
+    },
+    "transform": {
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

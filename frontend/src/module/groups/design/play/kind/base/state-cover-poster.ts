@@ -2,8 +2,9 @@
 //
 // Owns: entry/module/{cover,poster}/play/src/base/state.rs.
 // Consumers: module/kinds/{cover,poster}/play. Cases: state.test.ts.
-import type { Audio } from "../../../../../../contract/index";
+import type { AfterLink, Audio, StickerLink } from "../../../../../../contract/index";
 import { unwrapJi } from "../../../../../../lib/crash";
+import { postToJigPlayer } from "../../../../../../lib/iframe";
 import { createAudioSlot, type AudioSlot } from "../../../../../shell/play/audio-slot";
 import type { InitFromRawArgs } from "../../../../../shell/play/entry/state";
 import type { DesignRawData } from "../../../raw-data";
@@ -19,6 +20,11 @@ export interface Base<PlaySettings> extends BoardBase {
   /** audio_handle. */
   readonly audioSlot: AudioSlot;
   readonly playSettings: PlaySettings;
+}
+
+/** The student clicked a link on the page. A page that says nothing about it takes the student back afterwards. */
+export function followLink({ playSettings }: Base<{ after_link?: AfterLink }>, to: StickerLink): void {
+  postToJigPlayer({ FollowLink: { to, returns: playSettings.after_link !== "CarryOn" } });
 }
 
 /** Base::new. */

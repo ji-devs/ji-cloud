@@ -9,7 +9,7 @@ import { untrack } from "solid-js";
 import type { PosterPlaySettings } from "../../../../../contract/index";
 import { audioMixer, audioPathLib } from "../../../../../lib/audio";
 import { routedEffect } from "../../../../../lib/routed";
-import type { Base as CoverPosterBase } from "../../../../groups/design/play/kind/base/state-cover-poster";
+import { followLink, type Base as CoverPosterBase } from "../../../../groups/design/play/kind/base/state-cover-poster";
 import { setPlayPhase } from "../../../../shell/play/entry/state";
 import { BackgroundsRaw } from "../../../../systems/backgrounds/backgrounds";
 import { PLAYER_EMBED_TAGS } from "../../../../systems/stickers/embed/tags";
@@ -38,7 +38,7 @@ export function PosterView(props: { readonly base: Base }): JSX.Element {
   return (
     <span class={styles["contents"]} data-slot="main">
       <BackgroundsRaw backgrounds={base.backgrounds} themeId={base.themeId} />
-      <StickersRaw stickers={base.stickers} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} />
+      <StickersRaw stickers={base.stickers} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} onFollowLink={(link) => followLink(base, link)} />
     </span>
   );
 }

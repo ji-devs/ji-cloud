@@ -264,6 +264,10 @@ impl StepExt for Step {
 pub struct PlaySettings {
     /// next style
     pub next: Next,
+    /// What comes after a module that a link of this page opened
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub after_link: Option<AfterLink>,
 }
 
 /// Next

@@ -12,6 +12,7 @@ import { emitted, routedMemo } from "../../../../lib/routed";
 import { resizeInfo } from "../../../../lib/stage";
 import { Transform } from "../../transform/transform";
 import { selectIndex } from "../actions";
+import { LinkBadge } from "../link/link-badge";
 import type { BaseRenderOptions } from "../render-options";
 import { selectedEmission, type Stickers } from "../state";
 import { followEffects } from "./actions";
@@ -30,6 +31,7 @@ export interface StickerSpriteProps<T> {
 export function StickerSprite<T>(props: StickerSpriteProps<T>): JSX.Element {
   const { stickers, index, sprite } = props;
   const animations = props.opts?.base.animations ?? false;
+  const links = props.opts?.base.links ?? null;
   const size = sprite.transform.size.signal;
   followEffects(sprite);
   const selected = routedMemo(() => selectedEmission(stickers, index));
@@ -71,12 +73,13 @@ export function StickerSprite<T>(props: StickerSpriteProps<T>): JSX.Element {
           )}
         </Show>
       </span>
+      {links === null ? undefined : <LinkBadge links={links} link={sprite.link.signal()} transform={sprite.transform} />}
       <Show when={emitted(selected)} keyed>
         {(_emission) => (
           <Transform
             state={sprite.transform}
             resizeLevel="full"
-            menu={() => <SpriteMenu stickers={stickers} index={index} sprite={sprite} animations={animations} />}
+            menu={() => <SpriteMenu stickers={stickers} index={index} sprite={sprite} animations={animations} links={links} />}
           />
         )}
       </Show>

@@ -12,6 +12,7 @@ import {
   parseUuid,
   SwbDecodeError,
   tryDecode,
+  type AfterLink,
   type Audio,
   type Background,
   type Backgrounds,
@@ -31,6 +32,7 @@ import {
   type Sprite,
   type SpriteEffect,
   type StickerHidden,
+  type StickerLink,
   type Text,
   type ThemeId,
   type Trace,
@@ -191,6 +193,23 @@ const stickerHidden: Read<StickerHidden> = (value) => {
   return name === "UntilClick" ? { UntilClick: animation(content) } : refuse("OnClick, UntilClick");
 };
 
+const stickerLink: Read<StickerLink> = (value) => {
+  const [name, content] = readVariant(value);
+  if (name === "Module") return { Module: readUuid(content) };
+  return name === "Finish" ? "Finish" : refuse("Module, Finish");
+};
+
+/** An optional field of the API's form: absent, never null. */
+function optional<K extends string, T>(value: unknown, key: K, read: Read<T>): { [key in K]?: T } {
+  const content = readField(value, key, readOption(read));
+  const found: { [key in K]?: T } = {};
+  if (content !== null) found[key] = content;
+  return found;
+}
+
+/** What a page's play settings say about the modules that its links open. */
+export const readAfterLink = (value: unknown): { after_link?: AfterLink } => optional(value, "after_link", readOneOf(["Return", "CarryOn"] as const));
+
 const sprite: Read<Sprite> = (value) => ({
   image: readField(value, "image", readImage),
   transform: readField(value, "transform", readTransform),
@@ -199,6 +218,7 @@ const sprite: Read<Sprite> = (value) => ({
   flip_vertical: readField(value, "flip_vertical", readBool),
   hover_animation: readField(value, "hover_animation", readOption(readOneOf(HOVER_ANIMATIONS))),
   hidden: readField(value, "hidden", readOption(stickerHidden)),
+  ...optional(value, "link", stickerLink),
 });
 
 const text: Read<Text> = (value) => ({
@@ -206,6 +226,7 @@ const text: Read<Text> = (value) => ({
   transform: readField(value, "transform", readTransform),
   hover_animation: readField(value, "hover_animation", readOption(readOneOf(HOVER_ANIMATIONS))),
   hidden: readField(value, "hidden", readOption(stickerHidden)),
+  ...optional(value, "link", stickerLink),
 });
 
 /** YoutubeEmbed and VimeoEmbed have the same fields. */

@@ -21,6 +21,7 @@ import type {
   QuestionId,
   Seconds,
   StableModuleId,
+  StickerLink,
 } from "../generated/types";
 import {
   bool,
@@ -197,6 +198,11 @@ export type ModuleToJigPlayerMessage =
   | { JumpToIndex: number }
   /** Goes to the module with this id. An id that the JIG doesn't have is ignored. The JIG player understands it, but no module sends it. */
   | { JumpToId: ModuleId }
+  /**
+   * The student clicked a link of a menu. `to` is where it goes: a module, by its stable id, or the end of the JIG. A
+   * module that the JIG doesn't have is ignored. With `returns`, the module that opens leads back here when it's over.
+   */
+  | { FollowLink: { to: StickerLink; returns: boolean } }
   /** An arrow key was pressed that the module had no use for, so that it moves the JIG player. */
   | { KeyEvent: KeyEvent }
   /**
@@ -389,6 +395,7 @@ export const moduleToJigPlayerMessage: Schema<ModuleToJigPlayerMessage> = extern
   UnpauseTimer: unit(),
   JumpToIndex: content(usize),
   JumpToId: content(uuid),
+  FollowLink: content(struct("FollowLink", { to: field(externalEnum("StickerLink", { Module: content(uuid), Finish: unit() })), returns: field(bool) })),
   KeyEvent: content(keyEvent),
   ModuleAssist: content(option(tuple([moduleAssist, moduleAssistType]))),
   SetMaxPoints: content(u32),

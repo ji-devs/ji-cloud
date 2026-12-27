@@ -4,15 +4,18 @@
 // components/src/stickers/dom.rs. BaseRawRenderOptions::parent has no caller and is left out.
 // Consumers: sprite, text, embed; the boards and Drag & Drop. Cases: stickers-raw.test.tsx.
 import type { JSX } from "@solidjs/web";
-import type { Transform } from "../../../contract/index";
+import type { StickerLink, Transform } from "../../../contract/index";
 import type { Mutable } from "../../../lib/mutable";
 import type { Pair } from "../../../lib/stage";
 import type { HostProps } from "../../../ui/host";
+import type { StickerLinks } from "./link/state";
 
 /** The editor's options. */
 export interface BaseRenderOptions {
   /** The sticker's menu has the "Animations" line. */
   readonly animations: boolean;
+  /** The sticker's menu has the "Go to activity" line, and a sticker with a link its badge. */
+  readonly links?: StickerLinks | null | undefined;
 }
 
 /**
@@ -37,6 +40,8 @@ export interface BaseRawRenderOptions {
   readonly mixin?: StickerMixin | undefined;
   /** Whether the sticker lies over the others, read reactively. */
   readonly raised?: (() => boolean) | undefined;
+  /** The student clicked a sticker with a link. Without it, links do nothing. Read once. */
+  readonly onFollowLink?: ((link: StickerLink) => void) | undefined;
   /** Its picture cannot be loaded, so the sticker never gets a size. */
   readonly onLoadFailed?: (() => void) | undefined;
 }

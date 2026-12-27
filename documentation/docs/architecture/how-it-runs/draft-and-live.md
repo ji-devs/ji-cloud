@@ -33,7 +33,7 @@ Related: [Database model](../code/database-model.md) · [Search](search.md) · [
     Live row ids change on every publish: reference `jig.id` or a [module](../product/glossary.md#module)'s `stable_id`, never `jig_data.id`.
 
 !!! warning "Stable ids"
-    `stable_id` carries a module's identity across clones; [JIG codes](../product/glossary.md#jig-code) and play sessions rely on it.
+    `stable_id` carries a module's identity from the draft to the live copy; [JIG codes](../product/glossary.md#jig-code), play sessions and the [links](../product/glossary.md#link) of a menu rely on it. Duplicating a JIG gives its modules new ones, so `clone_data` rewrites the links (`db/jig/links.rs`). Do the same for any other content that names a module.
 
 !!! warning "Publish checks"
     Publish checks the author's JIG limit, but the "all modules complete" check is commented out, so empty JIGs can go live.

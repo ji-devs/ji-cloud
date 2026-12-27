@@ -16,6 +16,7 @@ import type { Pair } from "../../../../lib/stage";
 import { px, transformBoxPx, transformPositionStyle } from "../../transform/state";
 import { Transform } from "../../transform/transform";
 import { selectIndex } from "../actions";
+import { LinkBadge } from "../link/link-badge";
 import type { BaseRenderOptions } from "../render-options";
 import { isSelected, type Stickers } from "../state";
 import { HighlightBox } from "./highlight-box";
@@ -46,6 +47,7 @@ function loadIntoEditor(text: Text): void {
 export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
   const { stickers, index, text } = props;
   const opts: TextRenderOptions = props.opts ?? { base: { animations: false } };
+  const links = opts.base.links ?? null;
   const isActive = (): boolean => isSelected(stickers, index);
   let measurer: WysiwygOutputRendererHandle | undefined;
   holdRef(text.measurerRef, () => measurer);
@@ -80,6 +82,7 @@ export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
       <Show when={emitted(showRenderer) === false}>
         <EditedText text={text} />
       </Show>
+      {links === null ? undefined : <LinkBadge links={links} link={text.link.signal()} transform={text.transform} />}
       <Show when={emitted(box)} keyed>
         {({ editable }) => (
           <Transform

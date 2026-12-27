@@ -14,6 +14,7 @@ import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { MenuLine, type MenuLineIcon } from "../../../../../ui/menu-line/menu-line";
 import { closeMenu } from "../../../transform/actions";
 import { deleteIndex, duplicate, moveBackward, moveForward, moveToBack, moveToFront } from "../../actions";
+import { LinkMenuLine } from "../../link/link-menu-line";
 import { callChange, getAsText, type Stickers } from "../../state";
 import { StickerMenuOption } from "../../sticker-menu-option";
 import { isSameHidden, setHidden, type Text } from "../state";
@@ -62,6 +63,7 @@ export interface TextMenuProps<T> {
 
 export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
   const { stickers, index, text, opts } = props;
+  const links = opts.base.links ?? null;
   const phase = createMutable<MenuPhase>("main");
   // can_delete is looked at when the index or the page changes, not when it changes itself (menu/dom.rs:49-59).
   const canDelete = routedMemo(() => {
@@ -97,6 +99,8 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
   };
   const changeHidden = (value: StickerHidden | null): void => {
     setHidden(text, value);
+    // A click can do one thing only.
+    if (value !== null) text.link.setNeq(undefined);
     callChange(stickers);
   };
   const isHidden = (kind: "OnClick" | "UntilClick"): boolean => {
@@ -128,6 +132,7 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
             {line("move-backward", (at) => moveBackward(stickers, at))}
             {line("move-to-back", (at) => moveToBack(stickers, at))}
           </Show>
+          {links === null ? undefined : <LinkMenuLine links={links} sticker={text} transform={text.transform} />}
           <MenuLine
             icon="animations"
             host={{

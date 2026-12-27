@@ -1,5 +1,8 @@
-use crate::domain::module::body::{
-    Audio, Background, HoverAnimation, Image, ModuleAssist, StickerHidden, ThemeId, Transform,
+use crate::domain::module::{
+    body::{
+        Audio, Background, HoverAnimation, Image, ModuleAssist, StickerHidden, ThemeId, Transform,
+    },
+    StableModuleId,
 };
 use derive_setters::Setters;
 use serde::{Deserialize, Serialize};
@@ -102,6 +105,10 @@ pub struct Text {
     /// Hide on click
     #[serde(default)]
     pub hidden: Option<StickerHidden>,
+    /// Where a click takes the student. Only Cover and Poster offer it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub link: Option<StickerLink>,
 }
 
 impl Default for Text {
@@ -125,6 +132,7 @@ impl Text {
             transform: Transform::identity(),
             hover_animation: None,
             hidden: None,
+            link: None,
         }
     }
 
@@ -160,6 +168,30 @@ pub struct Sprite {
     /// Hide on click
     #[serde(default)]
     pub hidden: Option<StickerHidden>,
+    /// Where a click takes the student. Only Cover and Poster offer it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub link: Option<StickerLink>,
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+/// Where a click on a sticker takes the student
+pub enum StickerLink {
+    /// To this module of the same JIG. The stable id, because publishing gives a module a new id.
+    Module(StableModuleId),
+    /// To the end of the JIG
+    Finish,
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+/// What comes after a module that a link opened. A page that says nothing takes the student back to it.
+pub enum AfterLink {
+    /// Back to the page with the link
+    Return,
+    /// The next module of the JIG
+    CarryOn,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]

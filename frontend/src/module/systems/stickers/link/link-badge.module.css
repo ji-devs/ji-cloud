@@ -1,0 +1,29 @@
+.place {
+  /* Clicks are for the sticker under it. */
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  margin-block-end: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background-color: var(--dark-blue-4);
+  color: var(--white);
+  font-family: Poppins, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.broken {
+  background-color: var(--light-red-alert);
+  color: var(--dark-gray-6);
+  box-shadow: inset 0 0 0 1px var(--red-alert);
+}

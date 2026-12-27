@@ -13,6 +13,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { resizeInfo, type Pair } from "../../../../lib/stage";
 import { WysiwygOutputRenderer, type WysiwygOutputRendererHandle } from "../../text/wysiwyg-output-renderer";
 import { px } from "../../transform/state";
+import { linkAttrs, linkStyle } from "../link/link-attrs";
 import { effectiveTransform, stickerLevel, type BaseRawRenderOptions } from "../render-options";
 import { StickerAnimation } from "../sticker-animation";
 import { StickerHidden } from "../sticker-hidden";
@@ -42,6 +43,7 @@ export function StickerTextRaw(props: StickerTextRawProps): JSX.Element {
     <>
       <MeasuredText valueAsString={props.text.value} themeId={props.themeId} onSize={(measured) => size.set(measured)} handle={props.opts?.measurerHandle} />
       <div
+        {...linkAttrs(props.text.link, base(), true)}
         data-testid="board.sticker"
         data-sticker="text"
         style={{
@@ -51,6 +53,7 @@ export function StickerTextRaw(props: StickerTextRawProps): JSX.Element {
           transform: rotationMatrixString(effectiveTransform(props.text.transform, base())),
           left: px(place().x),
           top: px(place().y),
+          ...linkStyle(props.text.link, base()),
         }}
       >
         <StickerHidden hidden={props.text.hidden}>

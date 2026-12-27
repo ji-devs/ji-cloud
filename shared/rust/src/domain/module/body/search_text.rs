@@ -286,6 +286,7 @@ mod tests {
             flip_vertical: false,
             hover_animation: None,
             hidden: None,
+            link: None,
         })
     }
 

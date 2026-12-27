@@ -4,7 +4,7 @@
 // Consumers: stickers/state.ts, ./text.tsx, ./menu/menu.tsx, find-answer (canDelete, highlight, the renderer handles).
 // No React is reachable from here.
 // Cases: text.test.tsx.
-import { createWysiwygValue, rethrowIfCrash, wysiwygRendererText, type HoverAnimation, type StickerHidden, type Text as RawText, type Transform } from "../../../../contract/index";
+import { createWysiwygValue, rethrowIfCrash, wysiwygRendererText, type HoverAnimation, type StickerHidden, type StickerLink, type Text as RawText, type Transform } from "../../../../contract/index";
 import { unwrapOkJi } from "../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { TextEditor } from "../../text/state";
@@ -25,6 +25,8 @@ export interface Text {
   readonly value: Mutable<string>;
   readonly transform: TransformState;
   readonly hidden: Mutable<StickerHidden | null>;
+  /** Where a click takes the student. */
+  readonly link: Mutable<StickerLink | undefined>;
   readonly hoverAnimation: Mutable<HoverAnimation | null>;
   readonly editor: TextEditor;
   /** The text shown on the board; null while it is being edited or is not mounted. */
@@ -57,6 +59,7 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
       },
     }),
     hidden: createMutable(raw.hidden),
+    link: createMutable(raw.link),
     hoverAnimation: createMutable(raw.hover_animation),
     editor,
     rendererRef: createMutable<WysiwygOutputRendererHandle | null>(null),
@@ -70,11 +73,13 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
 }
 
 export function textToRaw(text: Text): RawText {
+  const link = text.link.get();
   return {
     value: text.value.get(),
     transform: text.transform.transform.get(),
     hover_animation: text.hoverAnimation.get(),
     hidden: text.hidden.get(),
+    ...(link === undefined ? {} : { link }),
   };
 }
 

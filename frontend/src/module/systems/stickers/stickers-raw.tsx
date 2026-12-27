@@ -4,7 +4,7 @@
 // here. Consumers: every design kind's player. Cases: stickers-raw.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
-import type { GroupsDesignSticker, ThemeId } from "../../../contract/index";
+import type { GroupsDesignSticker, StickerLink, ThemeId } from "../../../contract/index";
 import type { EmbedTags } from "./embed/tags";
 import type { StickerMixin } from "./render-options";
 import { StickerRaw } from "./sticker-raw";
@@ -18,12 +18,14 @@ export interface StickersRawProps {
   embedTags: EmbedTags;
   /** Put on every sticker. */
   mixin?: StickerMixin | undefined;
+  /** The student clicked a sticker with a link. Without it, links do nothing. Read once. */
+  onFollowLink?: ((link: StickerLink) => void) | undefined;
 }
 
 export function StickersRaw(props: StickersRawProps): JSX.Element {
   return (
     <span>
-      <For each={props.stickers}>{(sticker) => <StickerRaw sticker={sticker} themeId={props.themeId} embedTags={props.embedTags} opts={{ mixin: props.mixin }} />}</For>
+      <For each={props.stickers}>{(sticker) => <StickerRaw sticker={sticker} themeId={props.themeId} embedTags={props.embedTags} opts={{ mixin: props.mixin, onFollowLink: props.onFollowLink }} />}</For>
     </span>
   );
 }

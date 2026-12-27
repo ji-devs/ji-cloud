@@ -604,3 +604,79 @@ it("plays without what only the information needs, and says so when the JIG cann
   expect(state.loadFailed.get()).toBe(true);
   expect(harness.env.viewedJig).not.toHaveBeenCalled();
 });
+
+describe("menus", () => {
+  const follow = (state: JigPlayerState, module: number, returns = true): void =>
+    onModuleMessage(state, { FollowLink: { to: { Module: stableId(module) }, returns } });
+  const player = () => loadedPlayer(harness, makeJig(["Cover", "Memory", "Poster", "Matching", "Video"]));
+
+  it("lead back to themselves, with the end of the activity and with the back button", () => {
+    const state = player();
+    follow(state, 3);
+    expect(state.activeModule.get()).toBe(3);
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(0);
+    follow(state, 1);
+    navigateBackOrHandle(state);
+    expect(state.activeModule.get()).toBe(0);
+    // The menu's own next button goes on in order, and so does what it opens.
+    navigateForwardOrHandle(state);
+    navigateForwardOrHandle(state);
+    expect(state.activeModule.get()).toBe(2);
+  });
+
+  it("the last activity leads back too, and does not end the JIG", () => {
+    const state = player();
+    follow(state, 4);
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(0);
+    expect(state.done.get()).toBe(false);
+  });
+
+  it("carry on in order when the page says so", () => {
+    const state = player();
+    follow(state, 2, false);
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(3);
+  });
+
+  it("can open another menu, and each activity returns to the page that opened it", () => {
+    const state = player();
+    follow(state, 2);
+    follow(state, 4);
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(2);
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(0);
+  });
+
+  it("a link back to an open menu returns to it, and doesn't lead away from it again", () => {
+    const state = player();
+    follow(state, 2);
+    follow(state, 0);
+    expect(state.menus.get()).toEqual([]);
+    navigateForwardOrHandle(state);
+    expect(state.activeModule.get()).toBe(1);
+  });
+
+  it("are forgotten after a jump from the sidebar and when the JIG is played again", () => {
+    const state = player();
+    follow(state, 2);
+    onModuleMessage(state, { JumpToIndex: 3 });
+    onModuleMessage(state, "Next");
+    expect(state.activeModule.get()).toBe(4);
+    follow(state, 1);
+    replayJig(state);
+    expect(state.menus.get()).toEqual([]);
+  });
+
+  it("can end the JIG, and ignore an activity that is gone and the page itself", () => {
+    const state = player();
+    follow(state, 9);
+    follow(state, 0);
+    expect(state.activeModule.get()).toBe(0);
+    expect(state.menus.get()).toEqual([]);
+    onModuleMessage(state, { FollowLink: { to: "Finish", returns: true } });
+    expect(state.done.get()).toBe(true);
+  });
+});

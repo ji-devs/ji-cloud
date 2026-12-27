@@ -102,6 +102,7 @@ fn text_sticker() -> Sticker {
         transform: Transform::identity(),
         hover_animation: Some(HoverAnimation::Grow),
         hidden: Some(StickerHidden::OnClick(ShowHideAnimation::FadeInTop)),
+        link: None,
     })
 }
 
