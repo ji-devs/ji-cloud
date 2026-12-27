@@ -137,7 +137,7 @@ it("from the plan to the finished JIG: the questions, their check, the modules i
   expect(document.querySelector<HTMLElement>('[data-component="AssessReviewLinks"]')?.style.display).toBe("");
   expect(loadJobSummary(JOB)).toBeUndefined();
   await press("Add more activities");
-  expect(document.querySelectorAll('[data-testid="jigEditor.moduleOption"]')).toHaveLength(14);
+  expect(document.querySelectorAll('[data-testid="jigEditor.moduleOption"]')).toHaveLength(16);
 });
 
 it("an unfinished build opens over any page of the editor and hides the links of the bank", async () => {
@@ -225,8 +225,69 @@ it("the page without a JIG: a sidebar that is only a picture, and no request for
   await mount(() => <StartPage debug={false} />);
   expect(document.querySelector("[inert]")?.querySelector('[data-component="EditSidebar"]')).not.toBeNull();
   expect(server.sent).toEqual(["GET /v1/metadata", "GET /v1/ai-creator/suggestions"]);
+});
+
+const CREATE = "POST /v1/jig";
+const ADD = "POST /v1/module/draft";
+const LANDING = [{ Asset: { Edit: { Jig: [JIG, "Landing"] } } }];
+const MODES = ["Explore", "BuildTheSound", "SayItFast", "WordBuilder", "LetterBalloons", "WordBalloons", "PictureBalloons"];
+const bodiesOf = (request: string): unknown[] => server.bodies.filter((_, at) => server.sent[at] === request);
+
+it("Build it myself on the page without a JIG creates one and opens its picker; a second click makes no other", async () => {
+  await mount(() => <StartPage debug={false} />);
+  const release = server.hold(CREATE, { body: { id: JIG } });
   await press("Build it myself");
-  expect(page.went).toEqual([{ Asset: "Studio" }]);
+  await press("Build it myself");
+  release();
+  await settle();
+  expect(count(CREATE)).toBe(1);
+  expect(count(ADD)).toBe(0);
+  expect(page.replaced).toEqual(LANDING);
+});
+
+it("Build it myself at the limit of JIGs says so and stays", async () => {
+  await mount(() => <StartPage debug={false} />);
+  server.on(CREATE, { status: 402, body: {} });
+  await press("Build it myself");
+  expect(text()).toContain("Upgrade to Pro");
+  expect(page.replaced).toEqual([]);
+  expect(document.querySelectorAll('[data-testid="aiBoundary.alefBetCard"]')).toHaveLength(1);
+});
+
+it("Play and Learn Alef-Bet makes a JIG with the seven activities of the wheel, in order", async () => {
+  await mount(() => <StartPage debug={false} />);
+  server.on(CREATE, { body: { id: JIG } });
+  server.on(ADD, { body: module(1, "AlefBetWheel") });
+  await press("Play and Learn Alef-Bet");
+  expect(bodiesOf(CREATE)).toEqual([expect.objectContaining({ displayName: "Play and Learn Alef-Bet" })]);
+  expect(bodiesOf(ADD)).toEqual(MODES.map((mode) => ({ jigId: JIG, body: { alefBetWheel: { content: expect.objectContaining({ mode }) } } })));
+  expect(count(CHAT)).toBe(0);
+  expect(server.sent.filter((sent) => sent.startsWith("SCREENSHOT"))).toHaveLength(7);
+  expect(page.replaced).toEqual(LANDING);
+});
+
+it("an activity that cannot be made leaves no half JIG behind, and the card can be picked again", async () => {
+  await mount(() => <StartPage debug={false} />);
+  server.on(CREATE, { body: { id: JIG } });
+  server.on(ADD, { status: 500, body: {} });
+  server.on(`DELETE /v1/jig/${JIG}`, { status: 204, body: {} });
+  await press("Play and Learn Alef-Bet");
+  expect(text()).toContain("the JIG wasn't made");
+  expect(count(`DELETE /v1/jig/${JIG}`)).toBe(1);
+  expect(page.replaced).toEqual([]);
+  expect(document.querySelectorAll('[data-testid="aiBoundary.alefBetCard"]')).toHaveLength(1);
+});
+
+it("in the editor of an empty JIG, the seven activities go into that JIG", async () => {
+  await open("AiCreator");
+  server.on(ADD, { body: module(1, "AlefBetWheel") });
+  server.on(DRAFT, { body: jigResponse(MODES.map((_, at) => module(at + 1, "AlefBetWheel"))) });
+  await press("Play and Learn Alef-Bet");
+  expect([count(CREATE), count(ADD)]).toEqual([0, 7]);
+  expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
+  expect(has("AiCreatorChat")).toBe(false);
+  // The seven, and the one to add to.
+  expect(document.querySelectorAll('[data-testid="jigEditor.spot"]')).toHaveLength(8);
 });
 
 it.each([

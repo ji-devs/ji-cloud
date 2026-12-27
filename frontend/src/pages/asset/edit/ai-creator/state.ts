@@ -80,6 +80,8 @@ export interface AiCreatorState {
   jigId: JigId | null;
   /** The build that started, and its JIG. */
   readonly started: Mutable<{ readonly jigId: JigId; readonly jobId: AiCreatorJobId } | null>;
+  /** The JIG whose activities were made without the AI (new-jig.ts). */
+  readonly made: Mutable<JigId | null>;
   /** The chat has begun; it may be shown more than once. */
   hasGreeted: boolean;
   readonly givenName: string;
@@ -129,6 +131,7 @@ export function createAiCreator(debug: boolean, jigId: JigId | null): AiCreatorS
     debug,
     jigId,
     started: createMutable<{ readonly jigId: JigId; readonly jobId: AiCreatorJobId } | null>(null),
+    made: createMutable<JigId | null>(null),
     hasGreeted: false,
     givenName: getUser()?.given_name ?? "",
     brief: createMutable(EMPTY_BRIEF),

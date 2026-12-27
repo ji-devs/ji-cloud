@@ -11,7 +11,7 @@ import { goToRouteJig } from "../actions";
 import { QuestionBankPage } from "../assess-review/question-bank-page";
 import { PanelFrame } from "./panel-frame";
 import { ReadyCard } from "./ready-card";
-import { closePanel, finishPanel, loadPanel, onBuildStarted, onBuildStarting, previewJig, reviewQuestions, startAgain, type AiPanelState, type Stage } from "./state";
+import { closePanel, finishPanel, loadPanel, onBuildStarted, onBuildStarting, openMadeJig, previewJig, reviewQuestions, startAgain, type AiPanelState, type Stage } from "./state";
 
 const STR_LOADING = "Loading";
 
@@ -70,9 +70,15 @@ function ChatStage(props: { readonly state: AiPanelState; readonly chat: AiCreat
       if (started !== null) onBuildStarted(state, started);
     },
   );
+  routedEffect(
+    () => chat.made.signal(),
+    (made) => {
+      if (made !== null) void openMadeJig(state, made);
+    },
+  );
   return (
     <PanelFrame>
-      <ChatView state={chat} onClose={() => closePanel(state)} />
+      <ChatView state={chat} onClose={() => void closePanel(state, chat)} />
     </PanelFrame>
   );
 }

@@ -5,17 +5,16 @@
 // Cases: chat.test.ts.
 import type { AgeRangeId, AssessReviewBrief, ChatRequest, ChatResponse, ChatStep, ModuleKind } from "../../../../contract/index";
 import { api } from "../../../../lib/api";
-import { NEW_JIG } from "../../../../lib/asset";
 import { refreshUser } from "../../../../lib/auth";
 import { replaceWith } from "../../../../lib/routes";
 import { createMutable } from "../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../lib/side-effect-status-code";
 import { wait } from "../../../../lib/wait";
-import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
 import { activityLabel, STR_UNAVAILABLE } from "../edit/assess-review/requests";
 import { defaultActivities, EMPTY_BRIEF, JIG_TYPE_ASSESS_REVIEW, missingFields, onlyOffered } from "./brief";
 import { debugAges, debugAnswer, debugSuggestions } from "./debug";
-import { greeting, plural, sourceKindText, stepLines, STR_JIG_LIMIT, STR_RATE_LIMITED, STR_TOPIC, todayLabel } from "./lines";
+import { greeting, plural, sourceKindText, stepLines, STR_RATE_LIMITED, STR_TOPIC, todayLabel } from "./lines";
+import { createNewJig } from "./new-jig";
 import { keepChat, pushAi, pushDivider, pushUser, setTag, syncSources, updateBrief, type AiCreatorState, type RowField, type Source, type SourceView, type Tag } from "./state";
 
 const STR_ASSESS_REVIEW = "Assess & Review";
@@ -113,21 +112,14 @@ export function retry(state: AiCreatorState): void {
  */
 async function createJigOnce(state: AiCreatorState): Promise<string | undefined> {
   if (state.jigId !== null) return undefined;
-  const { result, status } = await api.withAuthStatus("jig.Create", {}, NEW_JIG);
-  if (result.ok) {
-    state.jigId = result.value.id;
-    keepChat(state);
-    await refreshUser({ client: api });
-    // In place of the page without a JIG: "Back" would only make another one. Not when the teacher has left it meanwhile.
-    if (state.isShown) replaceWith({ Asset: { Edit: { Jig: [result.value.id, "AiCreator"] } } });
-    return undefined;
-  }
-  if (status === 402) {
-    if (state.isShown) dialogLimit(STR_JIG_LIMIT);
-    return STR_JIG_LIMIT;
-  }
-  await sideEffectStatusCode(status);
-  return STR_UNAVAILABLE;
+  const jig = await createNewJig(state);
+  if ("refusal" in jig) return jig.refusal;
+  state.jigId = jig.id;
+  keepChat(state);
+  await refreshUser({ client: api });
+  // In place of the page without a JIG: "Back" would only make another one. Not when the teacher has left it meanwhile.
+  if (state.isShown) replaceWith({ Asset: { Edit: { Jig: [jig.id, "AiCreator"] } } });
+  return undefined;
 }
 
 async function run(state: AiCreatorState, turn: Turn): Promise<void> {

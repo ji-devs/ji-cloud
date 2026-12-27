@@ -1,7 +1,7 @@
 // The AI Creator from the home page and the studio, /asset/edit/ai-creator, and its debug page, /asset/edit/ai-creator/debug
 // (render_start, frontend/apps/crates/entry/asset/edit/src/edit/ai_panel.rs:274-300): the editor of a JIG that does not exist
 // yet, so that looking around does not use up a free JIG. Its sidebar is only a picture. The first answer creates the JIG and
-// moves the chat to its editor.
+// moves the chat to its editor. "Build it myself" and "Play and Learn Alef-Bet" create one too, and open its picker.
 //
 // Legacy behavior: on release only the ways to this page are hidden (ui/ai-creator); its address works
 // (entry/asset/edit/src/router.rs:46-50, PB-Q-ai-creator-27).

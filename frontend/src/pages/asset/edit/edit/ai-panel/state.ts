@@ -4,10 +4,13 @@
 // Owns: which of them shows, and what leads from one to the next. An unfinished build keeps the panel open over every page
 // of the editor (AssetEditState.aiUnfinished). Consumers: ai-panel.tsx, start-page.tsx, ../edit-main.tsx. Cases: ai-panel.test.tsx.
 import type { AiCreatorJobId, JigEditRoute, JigId } from "../../../../../contract/index";
+import { api } from "../../../../../lib/api";
+import { refreshUser } from "../../../../../lib/auth";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { goTo, replaceWith } from "../../../../../lib/routes";
 import { error } from "../../../../../ui/toasts/toasts";
 import { cancelBuild, createBuilding, type BuildingState } from "../../ai-creator/building";
+import { createNewJig, refuse } from "../../ai-creator/new-jig";
 import { loadBrief } from "../../ai-creator/session";
 import { createAiCreator, createChatForJig, forgetChat, keptChat, type AiCreatorState } from "../../ai-creator/state";
 import { restartChat } from "../../ai-creator/turns";
@@ -100,7 +103,7 @@ function build(state: AiPanelState, jobId: AiCreatorJobId): void {
 /** While a build starts, the panel stays over every page of the editor, as it does over an unfinished one. */
 export function onBuildStarting(state: AiPanelState, chat: AiCreatorState, isStarting: boolean): void {
   const { aiUnfinished } = state.editor;
-  if (state.jigId === null || chat.started.get() !== null) return;
+  if (state.jigId === null || chat.started.get() !== null || chat.made.get() !== null) return;
   if (!isStarting && aiUnfinished.get()) stayOpen(state);
   aiUnfinished.setNeq(isStarting);
 }
@@ -114,6 +117,18 @@ export function onBuildStarted(state: AiPanelState, { jigId, jobId }: { readonly
   // An API from before builds in an existing JIG made a new one.
   forgetChat();
   goTo({ Asset: { Edit: { Jig: [jigId, "AiCreator"] } } });
+}
+
+/** The chat made the JIG's activities without a build: its editor shows them, with every kind of activity to add. */
+export async function openMadeJig({ editor, jigId }: AiPanelState, made: JigId): Promise<void> {
+  forgetChat();
+  if (jigId === null) {
+    replaceWith({ Asset: { Edit: { Jig: [made, "Landing"] } } });
+    return;
+  }
+  await refreshEditor(editor, []);
+  editor.aiUnfinished.setNeq(false);
+  goToRouteJig(editor, "Landing");
 }
 
 /** review: the build waits for the teacher's check of its questions. */
@@ -165,10 +180,20 @@ export async function finishPanel(state: AiPanelState): Promise<void> {
   editor.aiUnfinished.setNeq(false);
 }
 
-/** close: "Build it myself". */
-export function closePanel({ editor, jigId }: AiPanelState): void {
-  if (jigId === null) goTo({ Asset: "Studio" });
-  else goToRouteJig(editor, "Landing");
+/** close: "Build it myself" shows every kind of activity to add. The page without a JIG creates an empty one for that. */
+export async function closePanel({ editor, jigId, debug }: AiPanelState, chat: AiCreatorState): Promise<void> {
+  if (jigId !== null) return goToRouteJig(editor, "Landing");
+  if (debug) return goTo({ Asset: "Studio" });
+  if (chat.pending.get()) return;
+  chat.pending.set(true);
+  const jig = await createNewJig(chat);
+  if ("id" in jig) {
+    await refreshUser({ client: api });
+    if (chat.isShown) replaceWith({ Asset: { Edit: { Jig: [jig.id, "Landing"] } } });
+    return;
+  }
+  chat.pending.set(false);
+  refuse(chat, jig.refusal);
 }
 
 /** "Preview JIG" */
