@@ -16,12 +16,13 @@ import { AudioInput } from "../../audio-input/audio-input";
 import { createAudioInput } from "../../audio-input/state";
 import type { Stickers } from "../state";
 import styles from "./sound-popup.module.css";
-import { setSound, type LinkedSticker, type StickerLinks } from "./state";
+import { linkTarget, setSound, type LinkedSticker, type StickerLinks } from "./state";
 
 const STR_HEADING = "What should a click say?";
 const STR_CLOSE = "Close";
 const STR_DONE = "Done";
 const STR_THEN_OPENS = "Students hear it first, then the activity opens.";
+const STR_THEN_ENDS = "Students hear it first, then the JIG ends.";
 const STR_ONLY_SOUND = "Students hear it when they click.";
 
 export interface SoundPopupProps<T> {
@@ -59,6 +60,12 @@ function Sound<T>(props: SoundPopupProps<T> & { readonly sticker: LinkedSticker 
     onDelete: () => setSound(stickers, sticker, undefined),
     onNoMicrophone: (message) => problem.set(message),
   });
+  const hint = (): string => {
+    const link = sticker.link.signal();
+    const target = link === undefined ? undefined : linkTarget(links, link)?.kind;
+    if (target === "Module") return STR_THEN_OPENS;
+    return target === "Finish" ? STR_THEN_ENDS : STR_ONLY_SOUND;
+  };
   // A recording that is still going is kept, as if they had pressed Stop.
   routedOnCleanup(() => leaveInput(input));
 
@@ -69,9 +76,9 @@ function Sound<T>(props: SoundPopupProps<T> & { readonly sticker: LinkedSticker 
         heading={<h3 data-slot="heading">{STR_HEADING}</h3>}
         body={
           <div class={styles["body"]} data-slot="body">
-            <p class={styles["hint"]}>{sticker.link.signal() === undefined ? STR_ONLY_SOUND : STR_THEN_OPENS}</p>
+            <p class={styles["hint"]}>{hint()}</p>
             <AudioInput state={input} />
-            <p class={styles["problem"]} role="alert">{problem.signal()}</p>
+            <p class={styles["problem"]} role="alert">{input.addMethod.signal() === "Record" ? problem.signal() : ""}</p>
             <ButtonRect kind="filled" color="blue" host={{ class: styles["done"], "data-testid": "soundPopup.done", ref: onCapture("click", close) }}>
               {STR_DONE}
             </ButtonRect>

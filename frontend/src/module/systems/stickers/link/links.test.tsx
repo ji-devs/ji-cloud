@@ -137,13 +137,28 @@ it("keeps a recording that is still going when the popup closes", async () => {
   await vi.waitFor(() => expect(raw()).toMatchObject({ Sprite: { link: "Finish", audio: AUDIO } }));
 });
 
-it("says in the popup that there is no microphone", async () => {
+it("says in the popup that there is no microphone, until they choose to upload", async () => {
   recorder.start.mockRejectedValue(new Error("no"));
   const { links, sticker, all } = open();
   links.voicing.set(sticker);
-  flush();
+  const problem = () => { flush(); return all("soundPopup")[0]?.querySelector('[role="alert"]')?.textContent; };
   pressAction("Record");
-  await vi.waitFor(() => { flush(); expect(all("soundPopup")[0]?.querySelector('[role="alert"]')?.textContent).toContain("microphone"); });
+  await vi.waitFor(() => expect(problem()).toContain("microphone"));
+  document.querySelector<HTMLElement>('[data-testid="soundPopup"] input[value="Upload"], [data-testid="soundPopup"] label:last-of-type')?.click();
+  expect(problem()).toBe("");
+});
+
+it.each<[StickerLink | undefined, string]>([
+  [undefined, "Students hear it when they click."],
+  [{ Module: id("b1") }, "then the activity opens"],
+  ["Finish", "then the JIG ends"],
+  [{ Module: id("ff") }, "Students hear it when they click."],
+])("tells what comes after the sound of a sticker with the link %o", (link, hint) => {
+  const { links, sticker, all } = open(link);
+  links.isFresh.set(true);
+  links.voicing.set(sticker);
+  flush();
+  expect(all("soundPopup")[0]?.textContent).toContain(hint);
 });
 
 it("a sound and an effect on click go together", () => {
