@@ -93,7 +93,7 @@ impl BodyExt<Mode, Step> for ModuleData {
     }
 
     fn choose_mode_subtitle() -> Option<&'static str> {
-        Some("Both use the same word list. You can switch later.")
+        Some("Both use a word list. After the preview, you can use your words in the other game too.")
     }
 
     fn choose_mode_fallback_element() -> Option<&'static str> {
@@ -305,8 +305,13 @@ pub struct Topic {
     pub text: String,
     /// The students' age band
     pub age: AgeBand,
-    /// The language of the words, clues and the player's labels
+    /// The language of the words and the player's labels
     pub language: WordLanguage,
+    /// The language of a crossword's clues and the labels beside them, for Hebrew words. None: that
+    /// of the words
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub clue_language: Option<WordLanguage>,
 }
 
 /// The students' age band.
@@ -852,10 +857,10 @@ impl Timer {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum CrosswordInput {
-    /// An on-screen keyboard (and the physical keyboard)
+    /// The keyboard of the device
     #[default]
     Keyboard,
-    /// The current word's letters, shuffled, plus two decoys
+    /// No longer offered: puzzles saved with it play with the keyboard
     LetterTiles,
 }
 
@@ -925,20 +930,6 @@ impl StepExt for Step {
     fn get_preview() -> Self {
         Self::Four
     }
-}
-
-/// The default instructions for a mode, topic and language: "Find the {topic} words" or
-/// "Solve the {topic} crossword", and the Hebrew equivalents.
-pub fn default_instructions(mode: Mode, topic: &str, language: WordLanguage) -> String {
-    let topic = topic.trim();
-    let text = match (language, mode) {
-        (WordLanguage::English, Mode::WordSearch) => format!("Find the {topic} words"),
-        (WordLanguage::English, Mode::Crossword) => format!("Solve the {topic} crossword"),
-        (WordLanguage::Hebrew, Mode::WordSearch) => format!("מִצְאוּ אֶת מִלּוֹת {topic}"),
-        (WordLanguage::Hebrew, Mode::Crossword) => format!("פִּתְרוּ אֶת תַּשְׁבֵּץ {topic}"),
-    };
-    // An empty topic leaves a double space
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]
@@ -1107,22 +1098,6 @@ mod tests {
             let (dr, dc) = dir.delta();
             assert_eq!(Direction::from_delta(dr * 3, dc * 3), Some(dir));
         }
-    }
-
-    #[test]
-    fn default_instructions_use_topic() {
-        assert_eq!(
-            default_instructions(Mode::WordSearch, "Hanukkah", WordLanguage::English),
-            "Find the Hanukkah words"
-        );
-        assert_eq!(
-            default_instructions(Mode::Crossword, "", WordLanguage::English),
-            "Solve the crossword"
-        );
-        assert_eq!(
-            default_instructions(Mode::WordSearch, "חנוכה", WordLanguage::Hebrew),
-            "מִצְאוּ אֶת מִלּוֹת חנוכה"
-        );
     }
 
     #[test]

@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "age": "Ages7To9",
+    "language": "Hebrew",
+    "topic": "Chanukah",
+    "words": [
+      "נר"
+    ]
+  }
+}

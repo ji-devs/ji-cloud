@@ -245,6 +245,7 @@ fn word_puzzles_body() -> word_puzzles::ModuleData {
         text: "Animals".into(),
         age: AgeBand::Ages10To13,
         language: WordLanguage::English,
+        clue_language: None,
     };
     c.words = vec![
         word(tiger, "Tiger", Origin::Suggested, "A big striped cat"),
