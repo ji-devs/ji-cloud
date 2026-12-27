@@ -213,7 +213,7 @@ The source is what the activity was made from, in a second folder that students 
 
 1. Put in all that is needed to go on, and a short README.md that says what is what and how to build it. If you wrote the activity by hand and built nothing, its own files are the source; add what the person asked for. Leave out node_modules and .git, and never put in passwords, keys or anything private.
 2. Zip it and call \`start_custom_activity_source_upload\`, and send the zip as above. Or \`submit_custom_activity_source_files\` takes it as text.
-3. Call \`check_custom_activity_source\` until it says approved. If it's rejected, the activity still plays; fix the source and send it again.
+3. Call \`check_custom_activity_source\` with the \`sourceId\` until it says approved. If it's rejected, the activity still plays; fix the source and send it again.
 
 ## Changing one that is there, or making another version of it
 

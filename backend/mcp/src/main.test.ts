@@ -258,16 +258,33 @@ test("a source is listed, read in parts, and given as people's words", async () 
 
 test("a source is uploaded and checked, and a refused one says why", async () => {
   const place = await addCustomActivity();
-  assert.equal((await call("start_custom_activity_source_upload", { ...place, name: "Ark", zipSize: 9 })).data["uploadUrl"], "https://files/upload");
+  assert.equal((await call("start_custom_activity_source_upload", { ...place, name: "Ark", zipSize: 9 })).data["sourceId"], AGE);
   asked = [];
   sources = [{ ...noSource, upload: upload("uploading") }, { ...noSource, upload: upload("checking") }, source()];
-  assert.equal((await call("check_custom_activity_source", place)).data["status"], "approved");
+  const check = async (sourceId = AGE) => await call("check_custom_activity_source", { ...place, sourceId });
+  assert.equal((await check()).data["status"], "approved");
   assert.deepEqual(asked.map(({ route }) => route.split("/").at(-1)), ["source", "check", "source"]);
-  sources = [source({}, { upload: upload("rejected", ["A password."]) })];
-  const { data } = await call("check_custom_activity_source", place);
+  // Asking again changes nothing
+  assert.equal((await check()).data["status"], "approved");
+  sources = [source({ id: JIG }, { upload: upload("rejected", ["A password."]) })];
+  const { data } = await check();
   assert.deepEqual([data["status"], data["reasons"]], ["rejected", ["A password."]]);
-  sources = [noSource];
-  assert.match((await call("check_custom_activity_source", place)).text, /No source was uploaded/);
+  // The person removed the upload: the source from before isn't it
+  sources = [source({ id: JIG })];
+  const gone = await check();
+  assert.equal(gone.isError, true);
+  assert.match(gone.text, /isn't there any more/);
+});
+
+test("only a new version of a Custom Activity is asked for its source", async () => {
+  const { activityId } = await addCustomActivity();
+  const update = async (content: object) => {
+    const { version } = (await call("get_activity", { jigId: JIG, activityId })).data;
+    return (await call("update_activity", { jigId: JIG, activityId, version, content })).data;
+  };
+  const renamed = await update({ customActivityId: AGE, name: "Ark 2" });
+  assert.deepEqual([renamed["type"], renamed["next"]], ["custom-activity", undefined]);
+  assert.match(String((await update({ customActivityId: JIG }))["next"]), /source/);
 });
 
 test("a tool that fails says why, and keeps our own errors to itself", async () => {

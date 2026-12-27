@@ -1,7 +1,7 @@
 // The tools. Each says what it does in words for the AI app; the longer explanations are in guide.ts.
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import type { AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
+import type { AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
 import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
 import { themeIdStr } from "../../../frontend/src/lib/themes";
 import { createApi, getMetadata, type Api } from "./api";
@@ -11,7 +11,7 @@ import { logError, ToolError } from "./errors";
 import { guide, GUIDE_TOPICS, INSTRUCTIONS } from "./guide";
 import { imageRef } from "./images";
 import { requestScreenshot, takeScreenshot } from "./screenshots";
-import { describeSource, NOTHING_UPLOADED, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
+import { describeSource, SOURCE_GONE, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
 
 const DEFAULT_THEME = "Jigzi";
 const MAX_NAME = 200;
@@ -110,6 +110,8 @@ async function describeJig(jig: AgentJig) {
 }
 
 const STR_INCOMPLETE = "A student can't play this activity yet, and the JIG can't be published until it's complete. Something in its content is missing.";
+
+const packageIn = (body: Body): string | undefined => ("htmlPackage" in body ? body.htmlPackage.content?.package?.id : undefined);
 
 /** The answer after a change to one activity. `hasNewPackage`: it plays another Custom Activity now. */
 async function changed(jig: AgentJig, id: ModuleId, hasNewPackage = false): Promise<CallToolResult> {
@@ -325,7 +327,7 @@ export function createMcpServer(agentToken: string): McpServer {
     "update_activity",
     {
       title: "Change an activity",
-      description: "Changes the parts of an activity's content that you name, and leaves the rest. Read it with get_activity first. A list is replaced as a whole: keep the `from` of the items that stay.",
+      description: "Changes the parts of an activity's content that you name, and leaves the rest. Read it with get_activity first. A list is replaced as a whole: keep the `from` of the items that stay. Give a Custom Activity a new `customActivityId` only for a version made from its source: get_activity says whether it has one.",
       inputSchema: z.object({ jigId, activityId, version, content }),
       annotations: CHANGES,
     },
@@ -336,7 +338,7 @@ export function createMcpServer(agentToken: string): McpServer {
         if (module.version !== version) throw new ToolError("This activity was changed since you read it. Read it again with get_activity, and make your change to what is there now.");
         if (module.body === null) throw new ToolError("This activity is still empty. Remove it, and add a new one.");
         const body = await activityTypeOf(module.body).update(module.body, content);
-        return changed(await api.call("agent.UpdateModule", { jig_id: jigId, module_id: activityId }, { version, body }), activityId, content["customActivityId"] !== undefined);
+        return changed(await api.call("agent.UpdateModule", { jig_id: jigId, module_id: activityId }, { version, body }), activityId, packageIn(body) !== packageIn(module.body));
       }),
   );
 
@@ -515,8 +517,8 @@ export function createMcpServer(agentToken: string): McpServer {
     },
     ({ jigId, activityId, name, zipSize }) =>
       answer("start_custom_activity_source_upload", async () => {
-        const { uploadUrl } = await api.call("agent.CreateSource", { jig_id: jigId, module_id: activityId }, { name, zipSize });
-        return text({ uploadUrl, next: 'Send the zip with a PUT request that has the header "Content-Type: application/zip", then call check_custom_activity_source.' });
+        const { id, uploadUrl } = await api.call("agent.CreateSource", { jig_id: jigId, module_id: activityId }, { name, zipSize });
+        return text({ sourceId: id, uploadUrl, next: 'Send the zip with a PUT request that has the header "Content-Type: application/zip", then call check_custom_activity_source.' });
       }),
   );
 
@@ -530,8 +532,8 @@ export function createMcpServer(agentToken: string): McpServer {
     },
     ({ jigId, activityId, name, files }) =>
       answer("submit_custom_activity_source_files", async () => {
-        await api.call("agent.CreateSourceFromText", { jig_id: jigId, module_id: activityId }, { name, files });
-        return text({ next: "Call check_custom_activity_source." });
+        const { upload } = await api.call("agent.CreateSourceFromText", { jig_id: jigId, module_id: activityId }, { name, files });
+        return text({ sourceId: upload?.id, next: "Call check_custom_activity_source." });
       }),
   );
 
@@ -540,20 +542,26 @@ export function createMcpServer(agentToken: string): McpServer {
     {
       title: "Have the source of a Custom Activity checked",
       description: 'Starts the check of an uploaded source, if it isn\'t running yet, and says how it went. Call this again while the status is "checking".',
-      inputSchema: z.object({ jigId, activityId }),
+      inputSchema: z.object({ jigId, activityId, sourceId: z.uuid().describe("From the answer to the upload") }),
       annotations: { ...CHANGES, idempotentHint: true },
     },
-    ({ jigId, activityId }) =>
+    ({ jigId, activityId, sourceId }) =>
       answer("check_custom_activity_source", async () => {
         const place = { jig_id: jigId, module_id: activityId };
+        const uploadIn = ({ upload }: AgentSourceResponse) => (upload?.id === sourceId ? upload : undefined);
         let found = await api.call("agent.GetSource", place);
-        if (found.upload !== null && needsCheck(found.upload)) found = await api.call("agent.CheckSource", place);
-        found = await waitForCheck<AgentSourceResponse>(found, ({ upload }) => upload?.status === "checking", () => api.call("agent.GetSource", place));
-        const { source, upload } = found;
+        const uploaded = uploadIn(found);
+        if (uploaded !== undefined && needsCheck(uploaded)) found = await api.call("agent.CheckSource", place);
+        found = await waitForCheck(found, (now) => uploadIn(now)?.status === "checking", () => api.call("agent.GetSource", place));
+        const upload = uploadIn(found);
+        if (upload !== undefined) {
+          const { name, status, reasons } = upload;
+          return text({ name, status, ...(reasons.length === 0 ? {} : { reasons }), next: NEXT_STEP_OF_SOURCE[status] });
+        }
         // One that passed is no upload any more
-        if (upload === null && source === null) throw new ToolError(NOTHING_UPLOADED);
-        const { name, status, reasons }: Omit<HtmlPackageResponse, "id"> = upload ?? { name: source?.name ?? "", status: source?.isDisabled === true ? "disabled" : "approved", reasons: [] };
-        return text({ name, status, ...(reasons.length === 0 ? {} : { reasons }), next: NEXT_STEP_OF_SOURCE[status] });
+        if (found.source?.id !== sourceId) throw new ToolError(SOURCE_GONE);
+        const status = found.source.isDisabled ? "disabled" : "approved";
+        return text({ name: found.source.name, status, next: NEXT_STEP_OF_SOURCE[status] });
       }),
   );
 
