@@ -19,10 +19,10 @@ wrap_uuid! {
 pub const ENTRY_FILE: &str = "index.html";
 /// Most files in one package
 pub const MAX_FILES: usize = 500;
-/// Largest file, in bytes. The package server can't answer with more than 32 MB.
-pub const MAX_FILE_BYTES: u64 = 25 * 1024 * 1024;
+/// Largest file, in bytes. Fastly, which gives them out, can't hold more than 20 MB in one piece.
+pub const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
 /// Largest package, in bytes
-pub const MAX_PACKAGE_BYTES: u64 = 60 * 1024 * 1024;
+pub const MAX_PACKAGE_BYTES: u64 = 50 * 1024 * 1024;
 /// Most code and text in one package, in bytes: all of it is read by the check
 pub const MAX_TEXT_BYTES: u64 = 3 * 1024 * 1024;
 /// The name of a folder's zip, wherever the folder is. No file in a folder can have it.

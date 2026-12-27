@@ -35,7 +35,7 @@ An AI app uploads its folder as one zip, because that takes one request instead 
 
 | Danger | What stops it |
 |---|---|
-| A small zip that unpacks to something enormous (a "zip bomb") | What counts is the bytes that come out, never the sizes that the zip gives. Unpacking stops at the byte that goes over a limit: 25 MB for a file, 60 MB together. The zip itself can be 60 MB at most: its signed address takes only the size that the app gave |
+| A small zip that unpacks to something enormous (a "zip bomb") | What counts is the bytes that come out, never the sizes that the zip gives. Unpacking stops at the byte that goes over a limit: 10 MB for a file, 50 MB together. The zip itself can be 50 MB at most: its signed address takes only the size that the app gave |
 | A zip inside a zip inside a zip | It's never opened. `.zip` isn't a type of file that a folder may have |
 | A list of millions of files | The number is read first. Over 2,000 entries (files and folders), nothing else is read. Over 500 files, it's refused. The zip of a source may have 50,000 entries, because `node_modules` and `.git` are passed over without unpacking them; the rest has the same limits |
 | Names that lead out of the folder (`../`, `/`, `\`), and the same name twice | The same [rules](#the-check) for names as for an uploaded folder. The files never touch a disk: they go from memory to the storage, under the package's id |
@@ -80,7 +80,7 @@ A package can use the pictures of Jigzi's library, and its author's own, without
 
 - It looks for `Global/<id>.png` and the like in all files of code and text. The whole name has to be written out; the `jigzi/` in front can be put there by code. A file that the package already has at that path is left alone.
 - A picture of the library has to be published, and a `User` one has to be the author's own. Otherwise the package is rejected, with the name of the picture.
-- The pictures count for the limits of 500 files and 60 MB, and the reviewers see them like any other file.
+- The pictures count for the limits of 500 files and 50 MB, and the reviewers see them like any other file.
 - A [source](#the-source) doesn't get them, because it never plays. An app is asked to keep the `jigzi` folder in the source, so that it has everything.
 
 Why a copy, and not a link to our picture server? Then the package would load something from outside its folder: the browser rules would need a hole, and a picture could change or go away after the check.
@@ -152,7 +152,7 @@ The same page lists the uploads, sources included, with what the check found and
 The editor gives creators these rules as text for an AI to follow (`rules-for-ai.ts`). Keep the two in step.
 
 - `index.html` at the top, relative paths, and every library, font and picture in the folder.
-- At most 500 files and 60 MB, 25 MB in one file, and 3 MB of code and text.
+- At most 500 files and 50 MB, 10 MB in one file, and 3 MB of code and text.
 - **The page has no origin of its own.** Cookies, `localStorage` and IndexedDB don't work, and a Web Worker has to be made from a `blob:`.
 - **Pictures for WebGL** or for a canvas that's read back need `image.crossOrigin = "anonymous"` before `src`. Without it the browser refuses the picture as "cross-origin data". Three.js does this itself.
 - `SharedArrayBuffer` isn't available, so Unity and Godot exports must be single-threaded. Exports that contain unused WebRTC code are refused.

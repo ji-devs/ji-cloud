@@ -5,8 +5,6 @@ const { COMPRESSES, FILE_TYPES, NOT_AVAILABLE, policyHeaders } = require('../pol
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
-const COMPRESSES_VCL = COMPRESSES.source.replaceAll('\\/', '/');
-
 /** A VCL string. The long form, because in the short one a `%` and a `"` mean something. */
 function quote(text) {
   if (text.includes('"}')) throw new Error(`VCL can't hold this text: ${text}`);
@@ -89,13 +87,6 @@ sub vcl_recv {
   unset req.http.Authorization;
   unset req.http.Content-Type;
   unset req.http.Content-MD5;
-
-  # Over 20 MB, Fastly may take a file only in parts, and parts can't be compressed. WebAssembly and
-  # 3D models gain a lot from that, so they come in parts only on the second try (see vcl_fetch).
-  if (table.lookup(content_types, std.tolower(req.url.ext), "") !~ "${COMPRESSES_VCL}"
-      || (req.restarts > 0 && std.tolower(req.url.ext) ~ "^(?:wasm|glb)$")) {
-    set req.enable_segmented_caching = true;
-  }
   return(lookup);
 }
 
@@ -139,12 +130,6 @@ sub vcl_fetch {
     error 503 "Storage";
   }
 
-  # Too big to come in one piece. Compressing it hides that from Fastly, which would break off halfway.
-  if (req.restarts == 0 && beresp.status == 200 && std.tolower(req.url.ext) ~ "^(?:wasm|glb)$"
-      && std.atoi(beresp.http.Content-Length) > 20000000) {
-    restart;
-  }
-
   set var.type = table.lookup(content_types, std.tolower(req.url.ext), "");
   set beresp.http.Content-Type = var.type;
   # To clear a whole package at once
@@ -161,7 +146,7 @@ sub vcl_fetch {
   }
   set beresp.stale_while_revalidate = 0s;
   set beresp.stale_if_error = 0s;
-  if (var.type ~ "${COMPRESSES_VCL}") {
+  if (var.type ~ "${COMPRESSES.source.replaceAll('\\/', '/')}") {
     set beresp.http.Vary = "Accept-Encoding";
     if (beresp.status == 200 && req.http.Accept-Encoding ~ "gzip") {
       set beresp.gzip = true;

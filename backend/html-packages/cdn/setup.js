@@ -141,7 +141,7 @@ async function tryIt({ project, bucket, name }) {
   const address = addressOf(name);
   const folder = mkdtempSync(join(tmpdir(), 'cdn-'));
   // As big as a file can be, and nothing that gets smaller
-  const big = randomBytes(25 * 1024 * 1024);
+  const big = randomBytes(10 * 1024 * 1024);
   const files = {
     'live/index.html': '<p>A test of the CDN',
     'live/app.js': `// ${'a test '.repeat(1000)}`,
@@ -212,7 +212,7 @@ async function tryIt({ project, bucket, name }) {
     });
     for (const file of ['big.mp3', 'big.wasm']) {
       for (const time of ['first', 'second']) {
-        await check(`a file of 25 MB, ${file}, the ${time} time`, async () => {
+        await check(`a file of 10 MB, ${file}, the ${time} time`, async () => {
           const response = await get(`/${id}/${file}`);
           const chunks = [];
           let size = 0;
