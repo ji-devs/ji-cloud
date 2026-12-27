@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into html_package_source (jig_id, stable_module_id, source_id, package_id)\nselect $2, pair.copy, s.source_id, s.package_id\nfrom unnest($3::uuid[], $4::uuid[]) as pair(original, copy)\njoin html_package_source s on s.jig_id = $1 and s.stable_module_id = pair.original\nwhere s.source_id is not null\non conflict do nothing\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b6afc6f04ab18b6d7e08331bd3eb96a699f03b5bc91db6864b90b05acb1b06b7"
+}

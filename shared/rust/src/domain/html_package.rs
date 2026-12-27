@@ -2,7 +2,10 @@
 //!
 //! See `documentation/docs/architecture/how-it-runs/html-packages.md`.
 
-use crate::api::endpoints::PathPart;
+use crate::{
+    api::endpoints::PathPart,
+    domain::{jig::JigId, module::ModuleId},
+};
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
@@ -22,6 +25,8 @@ pub const MAX_FILE_BYTES: u64 = 25 * 1024 * 1024;
 pub const MAX_PACKAGE_BYTES: u64 = 60 * 1024 * 1024;
 /// Most code and text in one package, in bytes: all of it is read by the check
 pub const MAX_TEXT_BYTES: u64 = 3 * 1024 * 1024;
+/// The name of a folder's zip, wherever the folder is. No file in a folder can have it.
+pub const ZIP_FILE: &str = "package.zip";
 /// Longest path of a file, in bytes
 pub const MAX_PATH_BYTES: usize = 200;
 /// Longest name of a package, in characters
@@ -146,8 +151,12 @@ make_path_parts!(HtmlPackageCreatePath => "/v1/html-package");
 pub struct HtmlPackageCreateRequest {
     /// The folder's name
     pub name: String,
-    /// Every file in it
+    /// Every file in it. Empty for a zip, whose files the check takes out.
     pub files: Vec<HtmlPackageFile>,
+    /// The size of the zip in bytes, if the folder comes as one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub zip_size: Option<u64>,
 }
 
 /// Where to put one file.
@@ -168,7 +177,7 @@ pub struct HtmlPackageUpload {
 pub struct HtmlPackageCreateResponse {
     /// The new package
     pub id: HtmlPackageId,
-    /// One address for each file, in the order of the request
+    /// One address for each file, in the order of the request. For a zip, one: [`ZIP_FILE`].
     pub uploads: Vec<HtmlPackageUpload>,
 }
 
@@ -188,6 +197,71 @@ pub struct HtmlPackageResponse {
     pub status: HtmlPackageStatus,
     /// Why it didn't pass, in plain words. Empty for any other status.
     pub reasons: Vec<String>,
+}
+
+make_path_parts!(HtmlPackageSourcePath => "/v1/jig/{}/module/{}/source" => JigId, ModuleId);
+make_path_parts!(HtmlPackageSourceCheckPath => "/v1/jig/{}/module/{}/source/check" => JigId, ModuleId);
+make_path_parts!(HtmlPackageSourceDownloadPath => "/v1/jig/{}/module/{}/source/download" => JigId, ModuleId);
+make_path_parts!(HtmlPackageSourceCopyPath => "/v1/jig/{}/module/{}/source/copy" => JigId, ModuleId);
+
+/// What a Custom Activity was made from: code, prompts, guidelines, anything. It never plays, and
+/// only who can edit the JIG can get it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageSource {
+    /// Its id
+    pub id: HtmlPackageId,
+    /// The folder's name
+    pub name: String,
+    /// How many files it has
+    pub file_count: u32,
+    /// Its size in bytes
+    pub total_bytes: u64,
+    /// When it was uploaded
+    pub created_at: DateTime<Utc>,
+    /// The activity was uploaded after it, so it may not be what the activity was made from
+    pub is_older: bool,
+    /// An admin switched it off, so it can't be downloaded
+    pub is_disabled: bool,
+}
+
+/// The source of an activity, and the upload that may replace it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageSourceResponse {
+    /// The source, which passed its check
+    pub source: Option<HtmlPackageSource>,
+    /// The latest upload, until it passes or is given up
+    pub upload: Option<HtmlPackageResponse>,
+}
+
+/// Request to take the source away.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageSourceDeleteRequest {
+    /// Only gives up this upload, if it is still there, and keeps the source from before
+    pub upload: Option<HtmlPackageId>,
+}
+
+/// Where to get the source.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageSourceDownloadResponse {
+    /// An address that gives its zip, for a few minutes
+    pub url: String,
+}
+
+/// Request to give a copy of an activity the source of the original.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HtmlPackageSourceCopyRequest {
+    /// The original, in the draft of its JIG
+    pub from_module_id: ModuleId,
 }
 
 make_path_parts!(AdminHtmlPackageListPath => "/v1/admin/html-package");
@@ -218,6 +292,9 @@ pub struct AdminHtmlPackage {
     pub id: HtmlPackageId,
     /// The folder's name
     pub name: String,
+    /// Whether it is the source of an activity, not an activity
+    #[serde(default)]
+    pub is_source: bool,
     /// Where it is in its life
     pub status: HtmlPackageStatus,
     /// Why it didn't pass, as its uploader sees it

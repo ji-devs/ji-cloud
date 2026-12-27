@@ -357,6 +357,7 @@ fn registry_matches_backend_routes() {
         literal,
         [
             "/.well-known/oauth-authorization-server",
+            "/v1/html-package-source/{id}/run",
             "/v1/html-package/{id}/run",
             "/v1/oauth/exchange",
             "/v1/oauth/register",

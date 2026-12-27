@@ -3,7 +3,7 @@
 //
 // Keep the messages in step with `frontend/src/contract/wire/ji-message.ts`.
 
-/** Runs in the page: `heard` and `act` are for the test browser, and out of the package's reach. */
+/** Runs in the page: `heard`, `isLoading` and `act` are for the test browser, and out of the package's reach. */
 function standIn() {
   const MESSAGES = new Set([
     'Next',
@@ -20,11 +20,14 @@ function standIn() {
     'KeyEvent',
     'SetKey',
     'GetKey',
+    'Loading',
+    'Ready',
   ]);
   const MAX_HEARD = 40;
   const kept = new Map();
   const heard = new Set();
   let takesSteps = false;
+  let isLoading = false;
   let hasTimer = false;
   let maxPoints;
   let points = 0;
@@ -35,6 +38,7 @@ function standIn() {
     if (takesNumber && !(Number.isInteger(data) && data >= 0)) return 'expected a whole number';
     if (message === 'SetMaxPoints' && !(data >= Math.max(points, 1) && data <= 100)) return 'expected 1 to 100';
     if (message === 'ResetTimer' && !(data >= 1 && data <= 3600)) return 'expected 1 to 3600';
+    if (message === 'Loading' && data !== undefined && data !== null && !(Number.isInteger(data) && data >= 1 && data <= 3600)) return 'expected 1 to 3600';
     if (message !== 'AddPoints') return undefined;
     if (maxPoints === undefined) return 'send SetMaxPoints first';
     return points + data <= maxPoints ? undefined : `more than the ${maxPoints} points of SetMaxPoints`;
@@ -57,6 +61,8 @@ function standIn() {
       tell(error === undefined ? { id, ok: true, ...answer } : { id, ok: false, error });
     }
     if (error !== undefined) return;
+    if (message === 'Loading') isLoading = true;
+    if (message === 'Ready') isLoading = false;
     if (message === 'SetMaxPoints') maxPoints = data;
     if (message === 'AddPoints') points += data;
     if (message === 'SetKey') kept.set(data?.key, data?.value);
@@ -76,6 +82,7 @@ function standIn() {
   }
 
   window.heard = () => [...heard];
+  window.isLoading = () => isLoading;
   window.act = (message) => {
     if (message === 'Next' && !takesSteps) return;
     if (message === 'TimerDone' && !hasTimer) return;

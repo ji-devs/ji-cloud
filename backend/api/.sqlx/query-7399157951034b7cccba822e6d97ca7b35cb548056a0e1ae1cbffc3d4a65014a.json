@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect count(*) filter (where author_id = $1) as \"uploads!\",\n       coalesce(sum(cost_micro_usd) filter (where author_id = $1), 0)::bigint as \"cost!\",\n       coalesce(sum(cost_micro_usd), 0)::bigint as \"total_cost!\"\nfrom html_package\nwhere created_at > now() - interval '1 day'\n",
+  "query": "\nselect count(*) filter (where author_id = $1 and kind = $2) as \"uploads!\",\n       coalesce(sum(cost_micro_usd) filter (where author_id = $1), 0)::bigint as \"cost!\",\n       coalesce(sum(cost_micro_usd), 0)::bigint as \"total_cost!\"\nfrom html_package\nwhere created_at > now() - interval '1 day'\n",
   "describe": {
     "columns": [
       {
@@ -24,7 +24,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Int2"
       ]
     },
     "nullable": [
@@ -33,5 +34,5 @@
       null
     ]
   },
-  "hash": "84a9a289807786cae6de0b49b0f4747a7574769c6984265ff211a420590aa737"
+  "hash": "7399157951034b7cccba822e6d97ca7b35cb548056a0e1ae1cbffc3d4a65014a"
 }

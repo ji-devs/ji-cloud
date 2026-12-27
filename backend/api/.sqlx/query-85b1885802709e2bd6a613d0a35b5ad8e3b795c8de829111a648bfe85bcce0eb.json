@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\ninsert into html_package (author_id, name, files, total_bytes)\nvalues ($1, $2, $3, $4)\nreturning id\n",
+  "query": "\nselect id from html_package p\nwhere kind = $1 and status = any($2) and files <> '[]' and updated_at < now() - interval '1 day'\n  and not exists (select 1 from html_package_source s where p.id in (s.source_id, s.upload_id))\nlimit 5\n",
   "describe": {
     "columns": [
       {
@@ -17,15 +17,13 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Text",
-        "Jsonb",
-        "Int8"
+        "Int2",
+        "Int2Array"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "296387fcc2555b1387d30ad2d9b240709371e6ae77df8ec3889f3876b846ab58"
+  "hash": "85b1885802709e2bd6a613d0a35b5ad8e3b795c8de829111a648bfe85bcce0eb"
 }

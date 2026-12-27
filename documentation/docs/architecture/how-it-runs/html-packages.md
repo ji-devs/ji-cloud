@@ -20,7 +20,7 @@ Related: [MCP server](mcp.md) · [Media and uploads](media-and-uploads.md) · [D
 | Step | What happens | Folder in the bucket |
 |---|---|---|
 | Upload | `POST /v1/html-package` checks the list of files and returns a signed address for each. The browser uploads straight to storage | `uploads/<id>/`, deleted after 2 days |
-| Upload by an [AI app](mcp.md) | `POST /v1/agent/html-package` returns one signed address, for a zip of the folder. The check unpacks it: see [Zips](#zips) | `uploads/<id>/package.zip`, deleted after 2 days |
+| Upload as a zip | With `zipSize` in place of the list of files, the answer is one signed address. An [AI app](mcp.md) asks at `POST /v1/agent/html-package`. The check unpacks it: see [Zips](#zips) | `uploads/<id>/package.zip`, deleted after 2 days |
 | Check | `POST /v1/html-package/{id}/check` puts it in the `html-package-check` queue, which calls `/run`. The API copies the files and works only from the copy, because the signed addresses may still work | `checked/<id>/`, deleted after 30 days |
 | Approved | The checked copy is copied, byte for byte, to where it plays | `live/<id>/` |
 | Switched off by an admin | The files are moved away, so it stops playing in every JIG | `disabled/<id>/` |
@@ -31,7 +31,7 @@ A new upload is a new package with a new id, so an approved package never change
 
 ## Zips
 
-An AI app uploads its folder as one zip, because that takes one request instead of one per file. A person's browser never does. Someone could make a zip to do harm, so the first step of the check takes it apart (`backend/api/src/service/html_package/zip.rs`), before the AI and at no cost. The package is rejected, with a sentence that says why, if any of these fails:
+An AI app uploads its folder as one zip, because that takes one request instead of one per file. A person can choose a folder or a `.zip` file in the editor. Someone could make a zip to do harm, so the first step of the check takes it apart (`backend/api/src/service/html_package/zip.rs`), before the AI and at no cost. The package is rejected, with a sentence that says why, if any of these fails:
 
 | Danger | What stops it |
 |---|---|
@@ -43,9 +43,34 @@ An AI app uploads its folder as one zip, because that takes one request instead 
 | A list that says something else than what is in front of each file | Refused: the two have to agree |
 | A damaged zip that breaks the program that reads it | The `zip` crate is memory-safe Rust. A damaged file is an error, not a crash |
 
-What macOS and Windows add by themselves (`__MACOSX`, `.DS_Store`, `Thumbs.db`) is left out. The files go straight to `checked/`, where the app can't change them, and the zip isn't read again. From there, a package from a zip is checked like any other.
+What macOS and Windows add by themselves (`__MACOSX`, `.DS_Store`, `Thumbs.db`) is left out. If everything is inside one folder, as when a person zips a folder, that folder is taken away. The files go straight to `checked/`, where the app can't change them, and the zip isn't read again. From there, a package from a zip is checked like any other.
 
 An app that can't upload files can send them as text instead (`POST /v1/agent/html-package/text`), up to 256 KB together.
+
+## The source
+
+An activity can have a **source**: whatever it was made from, such as code before it was built, prompts and guidelines for an AI. It's optional, and we don't say what has to be in it. It's there so that whoever changes the activity later, a person or an AI, has more to work with than the finished files.
+
+**Who gets it.** Only who can edit the JIG: its author, or an admin. The player never hears of it, and the package server can't give it out. So it isn't in the module's body, which every player reads and every copy of a JIG carries. The table `html_package_source` keeps it, by the JIG and the `stable_id` of the module. The routes are under `/v1/jig/{jig}/module/{module}/source`; a source is never found by its own id.
+
+**Its way** is that of a package (a row in `html_package` with `kind` 1), with these differences:
+
+| | Activity | Source |
+|---|---|---|
+| Fixed rules | What can play | What can be checked: any text, pictures, and the other types that an activity can have. No PDF and Office files, archives, programs or videos. No `.env` files, keys and passwords, and no letters that people can't see |
+| Test browser | Plays it | Only puts its pictures on sheets. If there are none, it isn't asked |
+| What the AI refuses | The Safety Prompt | `source_policy.md`. Prompts for an AI are what a source is for, so the Safety Prompt would refuse many good ones. What counts is whether they would turn an AI against the person it works for |
+| Approved | `live/<id>/` | `source/<id>/`, with a `package.zip` of all of it, which `/source/download` gives an address for |
+| Switched off | The files are moved | The files stay, and the API gives no address |
+| Queue | `/v1/html-package/{id}/run` | `/v1/html-package-source/{id}/run`, so that an older API never checks a source as an activity |
+
+If a source is refused, the activity isn't affected, and a source from before stays. `is_older` says that the activity was replaced after its source was uploaded.
+
+**Copies.** Who can edit the original gets its source with a copy, of the JIG (`clone_jig`) or of the activity (`/source/copy`). Anyone else gets the activity alone.
+
+**Deleting.** A source can belong to several copies, so removing it takes away only the link. At the end of each check of a source, the API deletes the files of a few that no activity has had for a day. The row stays, for the daily limits. `source/` needs no lifecycle rule in the bucket.
+
+A source counts for its own 30 uploads a day, and shares the limits of dollars.
 
 ## What the browser blocks
 
@@ -84,7 +109,7 @@ Files that didn't get a clear yes are removed from `live/`, also when an earlier
 
 What the AI should refuse is text that admins edit at **Admin → Custom Activities**. A change counts from the next check. Every version is kept, and the original (`default_prompt.md`) can be put back. How a package is quoted and what an answer looks like is fixed in `review.rs`, so no edit can break those.
 
-The same page lists the uploads with what the check found and cost, checks a rejected one again, and switches approved ones off.
+The same page lists the uploads, sources included, with what the check found and cost, checks a rejected one again, and switches approved ones off.
 
 ### What the check can't see
 
@@ -104,6 +129,10 @@ The editor gives creators these rules as text for an AI to follow (`rules-for-ai
 - `SharedArrayBuffer` isn't available, so Unity and Godot exports must be single-threaded. Exports that contain unused WebRTC code are refused.
 - Sound starts only after a click or tap.
 - It talks to the player with [`jiMessage`](../../frontend/messages.md#custom-activities): to move on, give points, use the timer, the buttons and the popups, and share values with the other Custom Activities of the JIG. Stopping its own sound and motion at `Pause` is up to the package.
+
+## Its picture
+
+The card of the activity shows a picture of the activity itself, taken by the [screenshot function](media-and-uploads.md) like any other module's. In the picture, the iframe fills the stage. The function waits until the page has stopped changing, 4 to 10 seconds. A package that needs longer sends `Loading` and then `Ready` ([messages](../../frontend/messages.md#custom-activities)); the function waits for that, 30 seconds at most.
 
 ## In the player
 
@@ -145,4 +174,4 @@ The checkboxes for these steps are in [Production readiness](../../operations/pr
 - [`frontend/src/module/kinds/html-package/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/module/kinds/html-package/) (the editor and the player)
 - [`frontend/src/pages/admin/custom-activities/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/admin/custom-activities/) (the admin page)
 
-*Checked against the code on 2026-12-26.*
+*Checked against the code on 2026-12-27.*

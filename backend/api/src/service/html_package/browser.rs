@@ -46,8 +46,8 @@ pub struct BrowserReport {
 /// Opens packages.
 #[allow(async_fn_in_trait)]
 pub trait TestBrowser {
-    /// Open the package and look at it.
-    async fn open(&self, files: &[BrowserFile]) -> anyhow::Result<BrowserReport>;
+    /// Open the package and look at it. Without `play`, only at its pictures.
+    async fn open(&self, files: &[BrowserFile], play: bool) -> anyhow::Result<BrowserReport>;
 }
 
 /// The Cloud Function.
@@ -69,11 +69,11 @@ impl CloudBrowser {
 }
 
 impl TestBrowser for CloudBrowser {
-    async fn open(&self, files: &[BrowserFile]) -> anyhow::Result<BrowserReport> {
+    async fn open(&self, files: &[BrowserFile], play: bool) -> anyhow::Result<BrowserReport> {
         let client = CLIENT.as_ref().context("no HTTP client")?;
         let mut request = client
             .post(&self.url)
-            .json(&serde_json::json!({ "files": files }));
+            .json(&serde_json::json!({ "files": files, "play": play }));
         if self.needs_token {
             let token =
                 ji_core::google::get_google_identity_token_from_metadata_server(&self.url).await?;

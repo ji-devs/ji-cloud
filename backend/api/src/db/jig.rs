@@ -1775,6 +1775,12 @@ returning id as "id!: JigId"
     .fetch_one(&mut *txn)
     .await?;
 
+    // What Custom Activities were made from is only for who can edit the original.
+    if super::html_package::source::can_edit(&mut *txn, user_id, parent).await? {
+        let activities: Vec<_> = stable_id_map.into_iter().collect();
+        super::html_package::source::copy(&mut *txn, parent, new_jig.id, &activities).await?;
+    }
+
     sqlx::query!(
         // language=SQL
         r#"

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nwith gone as (\n    delete from html_package_source s\n    where not exists (\n        select 1 from jig j\n        join jig_data_module m on m.jig_data_id in (j.draft_id, j.live_id)\n        where j.id = s.jig_id and m.stable_id = s.stable_module_id\n    )\n    returning source_id\n)\nupdate html_package set updated_at = now() where id in (select source_id from gone)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "c4c53542eae22675a1628f3d9eb2e6c4a45531dd6db4970ba5f76cc054645335"
+}

@@ -337,6 +337,11 @@ fn base_pairs() -> Vec<Pair> {
             json!({}),
             json!({"rating": "one", "blocked": true, "curated": true, "premium": true, "requiresSignature": true}),
         ),
+        pair::<shared::domain::html_package::HtmlPackageCreateRequest>(
+            "html-package-create-request",
+            json!({ "name": "Maze", "files": [{ "path": "index.html", "size": 5 }] }),
+            json!({ "name": "Maze", "files": [], "zipSize": 5 }),
+        ),
         pair::<shared::domain::html_package::AdminHtmlPackageListQuery>(
             "html-package-admin-html-package-list-query",
             json!({}),

@@ -62,6 +62,8 @@ An activity that gets `ok: false` should go on without what it asked for. A modu
 | `KeyEvent` | `{ key: event.key }` | An arrow key that it has no use for moves the JIG, as in other activities. The player doesn't see the keys that are pressed inside an activity |
 | `SetKey` | `{ key, value }` | [Keeps a value](#shared-memory). `null` removes it |
 | `GetKey` | `{ key }` | Answers with the value, or `null` |
+| `Loading` | seconds, or nothing | It isn't ready to be seen yet, and will send `Ready`. See [Its picture](#its-picture) |
+| `Ready` | | It can be seen now |
 
 `ok` means that the message was right and was passed on. It doesn't promise that something happened: a jump to a place that the JIG doesn't have goes nowhere.
 
@@ -78,6 +80,10 @@ An activity that gets `ok: false` should go on without what it asked for. A modu
 | `TimerDone` | | The time is up |
 | `ModuleAssistDone` | the popup's `type` | The student closed the popup |
 | `Next`, `Previous` | | The buttons, with `SetNavigationHandler` `"Module"` |
+
+### Its picture
+
+The picture of an activity, such as on the card of a JIG, is taken by a service that opens it. It waits until the activity looks the same for a second: 5 seconds at least, about 10 at most. An activity that loads for longer, or shows an intro, can say so itself: `Loading` as soon as its script runs (within 5 seconds), and `Ready` when it shows what the picture should show. The service waits for the seconds given with `Loading`, and never longer than 30 (`LOADING_MAX` in `backend/screenshot/index.js`). The safety check waits in the same way before it clicks around. Students notice nothing of it.
 
 ### Shared memory
 

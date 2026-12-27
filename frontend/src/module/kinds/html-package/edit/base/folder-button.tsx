@@ -1,53 +1,72 @@
-// The button that opens the browser's own folder picker.
+// The buttons that open the browser's own pickers: one for a folder, and a quieter one for a zip.
 //
-// Consumers: ./main, ./sidebar. Cases: ../editor.test.tsx.
+// Consumers: ./main, ./sidebar. Cases: ../editor.test.tsx, ../source.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { onCapture } from "../../../../../lib/listen";
 import { ButtonRect, type ButtonRectKind } from "../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
-import { readFolder } from "./folder";
+import styles from "./folder-button.module.css";
+import { readFolder, readZip } from "./folder";
 import type { Upload } from "./upload";
 
-const STR_CHOOSE = "Choose a folder";
 /** Some phones and tablets have a picker for files only. */
-const STR_NO_FOLDERS = "This browser can’t upload a whole folder. Try it on a computer.";
-const STR_CHOOSE_ANOTHER = "Change folder";
+const STR_NO_FOLDERS = "This browser can’t upload a whole folder. Choose a .zip file, or try it on a computer.";
+const STR_ZIP = "or a .zip file";
 
 export interface FolderButtonProps {
   readonly upload: Upload;
   readonly kind: Extract<ButtonRectKind, "filled" | "outline">;
-  readonly isAnother: boolean;
+  readonly label: string;
+  /** For the source of an activity, which keeps the files that an activity has no use for. */
+  readonly isSource?: boolean;
 }
 
 export function FolderButton(props: FolderButtonProps): JSX.Element {
-  let input!: HTMLInputElement;
-  const onChange = (): void => {
-    const files = input.files ?? [];
-    const folder = readFolder(files);
+  let folderInput!: HTMLInputElement;
+  let zipInput!: HTMLInputElement;
+  const testId = (): string => (props.isSource === true ? "htmlPackage.source" : "htmlPackage");
+  const onFolder = (): void => {
+    const files = folderInput.files ?? [];
+    const folder = readFolder(files, props.isSource);
     const hasOnlyFiles = folder === undefined && files.length > 0;
     // The same folder can be chosen again, with its files changed.
-    input.value = "";
+    folderInput.value = "";
     if (folder !== undefined) props.upload.start(folder);
     else if (hasOnlyFiles) props.upload.refuse(STR_NO_FOLDERS);
   };
+  const onZip = (): void => {
+    const zip = zipInput.files?.[0];
+    zipInput.value = "";
+    if (zip !== undefined) props.upload.start(readZip(zip));
+  };
   return (
-    <>
+    <div class={styles["buttons"]}>
       <input
         ref={(element) => {
-          input = element;
+          folderInput = element;
           element.webkitdirectory = true;
         }}
         type="file"
         form=""
         hidden
         data-shadow
-        onChange={onChange}
-        data-testid="htmlPackage.folder"
+        onChange={onFolder}
+        data-testid={`${testId()}.folder`}
       />
-      <ButtonRect color="blue" size="large" kind={props.kind} testId="htmlPackage.choose" host={{ ref: onCapture("click", () => input.click()) }}>
+      <input ref={(element) => (zipInput = element)} type="file" accept=".zip" form="" hidden data-shadow onChange={onZip} data-testid={`${testId()}.zip`} />
+      <ButtonRect
+        color="blue"
+        size={props.isSource === true ? "regular" : "large"}
+        kind={props.kind}
+        testId={`${testId()}.choose`}
+        host={{ ref: onCapture("click", () => folderInput.click()) }}
+      >
         <FaIcon icon="fa-regular fa-folder-open" />
-        {props.isAnother ? STR_CHOOSE_ANOTHER : STR_CHOOSE}
+        {props.label}
       </ButtonRect>
-    </>
+      <ButtonRect color="blue" kind="text" testId={`${testId()}.chooseZip`} host={{ ref: onCapture("click", () => zipInput.click()) }}>
+        {STR_ZIP}
+      </ButtonRect>
+    </div>
   );
 }

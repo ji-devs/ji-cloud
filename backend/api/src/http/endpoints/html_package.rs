@@ -3,6 +3,8 @@
 //! - Not configured (no storage, no `ANTHROPIC_API_KEY`, or not switched on for this site): 501.
 //! - `/v1/html-package/{id}/run` is for the Cloud Tasks queue. It needs no sign-in, because it only does what the
 //!   package's uploader already asked for, once: it does nothing for any other package.
+//! - The source of an activity is reached only through its JIG, by who can edit that. Its check has a route of its own
+//!   for the queue, so that a version of this API that doesn't know sources never checks one as an activity.
 
 use std::time::Duration;
 
@@ -19,8 +21,12 @@ use shared::{
     domain::{
         html_package::{
             AdminHtmlPackageListResponse, HtmlPackageCreateResponse, HtmlPackageId,
-            HtmlPackagePromptResponse, HtmlPackageResponse, HtmlPackageStatus, MAX_PROMPT_CHARS,
+            HtmlPackagePromptResponse, HtmlPackageResponse, HtmlPackageSource,
+            HtmlPackageSourceDownloadResponse, HtmlPackageSourceResponse, HtmlPackageStatus,
+            MAX_PROMPT_CHARS,
         },
+        jig::JigId,
+        module::ModuleId,
         user::UserId,
     },
 };
@@ -28,7 +34,11 @@ use sqlx::PgPool;
 
 use crate::{
     db::{
-        html_package::{self as db, Package},
+        html_package::{
+            self as db,
+            source::{self, Activity},
+            Package, PackageKind,
+        },
         tracing_alphabet::is_admin,
     },
     error::HtmlPackage as Error,
@@ -46,6 +56,8 @@ use crate::{
 
 /// How long the queue waits for a check
 const RUN_DEADLINE: Duration = Duration::from_mins(5);
+/// How long the address of a source works
+const DOWNLOAD_TIME: Duration = Duration::from_mins(5);
 
 /// What the routes need, or 501.
 pub(super) struct Services {
@@ -79,7 +91,7 @@ impl Services {
         &self.s3
     }
 
-    async fn run(&self, db: &PgPool, id: HtmlPackageId) -> Result<(), Error> {
+    async fn run(&self, db: &PgPool, id: HtmlPackageId, kind: PackageKind) -> Result<(), Error> {
         let browser = CloudBrowser::new(self.remote_target);
         let store: &s3::Client = &self.s3;
         let checker = Checker {
@@ -88,7 +100,7 @@ impl Services {
             browser: &browser,
             reviewers: &self.reviewers,
         };
-        checker.run(id).await
+        checker.run(id, kind).await
     }
 }
 
@@ -98,8 +110,12 @@ async fn enqueue(
     remote_target: RemoteTarget,
     token: &str,
     id: HtmlPackageId,
+    kind: PackageKind,
 ) -> anyhow::Result<()> {
-    let path = format!("/v1/html-package/{}/run", id.0);
+    let path = match kind {
+        PackageKind::Activity => format!("/v1/html-package/{}/run", id.0),
+        PackageKind::Source => format!("/v1/html-package-source/{}/run", id.0),
+    };
     let task = json!({
         "task": {
             "httpRequest": {
@@ -129,12 +145,13 @@ async fn start(
     services: Services,
     gcp: Option<ServiceData<GcpAccessKeyStore>>,
     id: HtmlPackageId,
+    kind: PackageKind,
 ) -> Result<(), Error> {
     let remote_target = services.remote_target;
     let Some(queue) = remote_target.html_packages_queue() else {
         let db = db.clone();
         actix_web::rt::spawn(async move {
-            if let Err(err) = services.run(&db, id).await {
+            if let Err(err) = services.run(&db, id, kind).await {
                 log::error!("the check of a package failed: {err:?}");
             }
         });
@@ -142,7 +159,7 @@ async fn start(
     };
     let enqueued = async {
         let token = gcp.context("no Google Cloud token")?.fetch_token().await?;
-        enqueue(queue, remote_target, &token, id).await
+        enqueue(queue, remote_target, &token, id, kind).await
     }
     .await;
     if let Err(err) = enqueued {
@@ -158,9 +175,10 @@ pub(super) async fn start_check(
     services: Services,
     gcp: Option<ServiceData<GcpAccessKeyStore>>,
     id: HtmlPackageId,
+    kind: PackageKind,
 ) -> Result<(), Error> {
     if service::request_check(db, id).await? {
-        start(db, services, gcp, id).await?;
+        start(db, services, gcp, id, kind).await?;
     }
     Ok(())
 }
@@ -168,6 +186,9 @@ pub(super) async fn start_check(
 /// The package, if it is the user's. For anyone else it doesn't exist, except for admins.
 async fn package_of(db: &PgPool, user: UserId, id: HtmlPackageId) -> Result<Package, Error> {
     let package = db::get(db, id).await?.ok_or(Error::NotFound)?;
+    if package.kind != PackageKind::Activity {
+        return Err(Error::NotFound);
+    }
     if package.author_id == Some(user) || is_admin(db, user).await? {
         Ok(package)
     } else {
@@ -200,7 +221,7 @@ async fn create(
     let user = auth.user_id();
     let is_admin = is_admin(&db, user).await?;
     let store: &s3::Client = &services.s3;
-    let created = service::create(&db, store, user, is_admin, req.into_inner()).await?;
+    let created = service::create(&db, store, user, is_admin, None, req.into_inner()).await?;
     Ok(Json(created))
 }
 
@@ -224,7 +245,7 @@ async fn check(
     let services = Services::new(&settings, s3)?;
     let id = id.into_inner();
     package_of(&db, auth.user_id(), id).await?;
-    start_check(&db, services, gcp, id).await?;
+    start_check(&db, services, gcp, id, PackageKind::Activity).await?;
     let package = db::get(&db, id).await?.ok_or(Error::NotFound)?;
     Ok(Json(response(package)))
 }
@@ -236,7 +257,151 @@ async fn run(
     id: Path<HtmlPackageId>,
 ) -> Result<HttpResponse, Error> {
     let services = Services::new(&settings, s3)?;
-    services.run(&db, id.into_inner()).await?;
+    let id = id.into_inner();
+    services.run(&db, id, PackageKind::Activity).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+/// The activity, if the user may have its source.
+async fn editable_activity(
+    db: &PgPool,
+    user: UserId,
+    (jig, module): (JigId, ModuleId),
+) -> Result<Activity, Error> {
+    if !source::can_edit(db, user, jig).await? {
+        return Err(Error::NotFound);
+    }
+    source::find_activity(db, jig, module)
+        .await?
+        .ok_or(Error::NotFound)
+}
+
+async fn source_response(
+    db: &PgPool,
+    activity: Activity,
+) -> Result<HtmlPackageSourceResponse, Error> {
+    let link = source::get(db, activity.place).await?;
+    let get = |id: Option<HtmlPackageId>| async move {
+        match id {
+            Some(id) => db::get(db, id).await,
+            None => Ok(None),
+        }
+    };
+    let source = get(link.source).await?.map(|package| HtmlPackageSource {
+        id: package.id,
+        name: package.name,
+        file_count: package.files.len() as u32,
+        total_bytes: package.files.iter().map(|file| file.size).sum(),
+        created_at: package.created_at,
+        // A source can also be there before its activity.
+        is_older: activity.package.is_some() && link.package != activity.package,
+        is_disabled: package.status != HtmlPackageStatus::Approved,
+    });
+    Ok(HtmlPackageSourceResponse {
+        source,
+        upload: get(link.upload).await?.map(response),
+    })
+}
+
+async fn get_source(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<HtmlPackageSourceResponse>, Error> {
+    let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
+    Ok(Json(source_response(&db, activity).await?))
+}
+
+async fn create_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+    req: Json<<api::CreateSource as ApiEndpoint>::Req>,
+) -> Result<Json<HtmlPackageCreateResponse>, Error> {
+    let services = Services::new(&settings, s3)?;
+    let user = auth.user_id();
+    let activity = editable_activity(&db, user, path.into_inner()).await?;
+    let is_admin = is_admin(&db, user).await?;
+    let req = req.into_inner();
+    let created =
+        service::create(&db, services.store(), user, is_admin, Some(activity), req).await?;
+    Ok(Json(created))
+}
+
+async fn check_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    gcp: Option<ServiceData<GcpAccessKeyStore>>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<HtmlPackageSourceResponse>, Error> {
+    let services = Services::new(&settings, s3)?;
+    let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
+    let link = source::get(&db, activity.place).await?;
+    let upload = link.upload.ok_or(Error::NotFound)?;
+    start_check(&db, services, gcp, upload, PackageKind::Source).await?;
+    Ok(Json(source_response(&db, activity).await?))
+}
+
+async fn delete_source(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+    req: Json<<api::DeleteSource as ApiEndpoint>::Req>,
+) -> Result<HttpResponse, Error> {
+    let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
+    source::remove(&db, activity.place, req.upload).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+async fn download_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+) -> Result<Json<HtmlPackageSourceDownloadResponse>, Error> {
+    let services = Services::new(&settings, s3)?;
+    let activity = editable_activity(&db, auth.user_id(), path.into_inner()).await?;
+    let link = source::get(&db, activity.place).await?;
+    let id = link.source.ok_or(Error::NotFound)?;
+    let package = db::get(&db, id).await?.ok_or(Error::NotFound)?;
+    let url = service::source_url(services.store(), &package, DOWNLOAD_TIME).await?;
+    Ok(Json(HtmlPackageSourceDownloadResponse { url }))
+}
+
+async fn copy_source(
+    db: Data<PgPool>,
+    auth: TokenUser,
+    path: Path<(JigId, ModuleId)>,
+    req: Json<<api::CopySource as ApiEndpoint>::Req>,
+) -> Result<HttpResponse, Error> {
+    let user = auth.user_id();
+    let to = editable_activity(&db, user, path.into_inner()).await?.place;
+    let jig = source::find_jig(&db, req.from_module_id).await?;
+    let original = (jig.ok_or(Error::NotFound)?, req.from_module_id);
+    let from = editable_activity(&db, user, original).await?.place;
+    let pair = (from.activity, to.activity);
+    source::copy(&**db, from.jig, to.jig, &[pair]).await?;
+    Ok(HttpResponse::NoContent().finish())
+}
+
+async fn run_source(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    id: Path<HtmlPackageId>,
+) -> Result<HttpResponse, Error> {
+    let services = Services::new(&settings, s3)?;
+    let id = id.into_inner();
+    services.run(&db, id, PackageKind::Source).await?;
+    // It can wait for the next check of a source.
+    if let Err(err) = service::delete_unused_sources(&db, services.store()).await {
+        log::error!("old sources couldn't be deleted: {err:?}");
+    }
     Ok(HttpResponse::NoContent().finish())
 }
 
@@ -276,7 +441,8 @@ async fn admin_recheck(
     let id = id.into_inner();
     let store: &s3::Client = &services.s3;
     service::request_recheck(&db, store, id).await?;
-    start(&db, services, gcp, id).await?;
+    let kind = db::get(&db, id).await?.ok_or(Error::NotFound)?.kind;
+    start(&db, services, gcp, id, kind).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 
@@ -330,6 +496,34 @@ pub fn configure(cfg: &mut ServiceConfig) {
         api::Check::METHOD.route().to(check),
     )
     .route("/v1/html-package/{id}/run", web::post().to(run))
+    .route(
+        "/v1/html-package-source/{id}/run",
+        web::post().to(run_source),
+    )
+    .route(
+        <api::CreateSource as ApiEndpoint>::Path::PATH,
+        api::CreateSource::METHOD.route().to(create_source),
+    )
+    .route(
+        <api::GetSource as ApiEndpoint>::Path::PATH,
+        api::GetSource::METHOD.route().to(get_source),
+    )
+    .route(
+        <api::DeleteSource as ApiEndpoint>::Path::PATH,
+        api::DeleteSource::METHOD.route().to(delete_source),
+    )
+    .route(
+        <api::CheckSource as ApiEndpoint>::Path::PATH,
+        api::CheckSource::METHOD.route().to(check_source),
+    )
+    .route(
+        <api::DownloadSource as ApiEndpoint>::Path::PATH,
+        api::DownloadSource::METHOD.route().to(download_source),
+    )
+    .route(
+        <api::CopySource as ApiEndpoint>::Path::PATH,
+        api::CopySource::METHOD.route().to(copy_source),
+    )
     .route(
         <api::AdminList as ApiEndpoint>::Path::PATH,
         api::AdminList::METHOD.route().to(admin_list),

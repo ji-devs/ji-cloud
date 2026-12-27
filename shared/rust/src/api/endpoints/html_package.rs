@@ -9,6 +9,9 @@ use crate::{
         AdminHtmlPackageUpdateRequest, HtmlPackageCheckPath, HtmlPackageCreatePath,
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageGetPath,
         HtmlPackagePromptResponse, HtmlPackagePromptUpdateRequest, HtmlPackageResponse,
+        HtmlPackageSourceCheckPath, HtmlPackageSourceCopyPath, HtmlPackageSourceCopyRequest,
+        HtmlPackageSourceDeleteRequest, HtmlPackageSourceDownloadPath,
+        HtmlPackageSourceDownloadResponse, HtmlPackageSourcePath, HtmlPackageSourceResponse,
     },
     error::EmptyError,
 };
@@ -56,6 +59,88 @@ impl ApiEndpoint for Check {
     type Path = HtmlPackageCheckPath;
     type Req = ();
     type Res = HtmlPackageResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Start the upload of an activity's source. [`CheckSource`] asks for its check, and it takes the
+/// place of the source before it when it passes.
+///
+/// # Authorization
+/// Who can edit the JIG: its author, or an admin.
+///
+/// # Errors
+/// As for [`Create`].
+pub struct CreateSource;
+impl ApiEndpoint for CreateSource {
+    type Path = HtmlPackageSourcePath;
+    type Req = HtmlPackageCreateRequest;
+    type Res = HtmlPackageCreateResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Get the source of an activity, and where its upload is.
+///
+/// # Authorization
+/// Who can edit the JIG: its author, or an admin.
+pub struct GetSource;
+impl ApiEndpoint for GetSource {
+    type Path = HtmlPackageSourcePath;
+    type Req = ();
+    type Res = HtmlPackageSourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Have the uploaded source checked, or once more after a check that couldn't be finished.
+///
+/// # Authorization
+/// Who can edit the JIG: its author, or an admin.
+pub struct CheckSource;
+impl ApiEndpoint for CheckSource {
+    type Path = HtmlPackageSourceCheckPath;
+    type Req = ();
+    type Res = HtmlPackageSourceResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Take the source of an activity away, or give up its upload.
+///
+/// # Authorization
+/// Who can edit the JIG: its author, or an admin.
+pub struct DeleteSource;
+impl ApiEndpoint for DeleteSource {
+    type Path = HtmlPackageSourcePath;
+    type Req = HtmlPackageSourceDeleteRequest;
+    type Res = ();
+    type Err = EmptyError;
+    const METHOD: Method = Method::Delete;
+}
+
+/// Get an address for the zip of the source.
+///
+/// # Authorization
+/// Who can edit the JIG: its author, or an admin.
+pub struct DownloadSource;
+impl ApiEndpoint for DownloadSource {
+    type Path = HtmlPackageSourceDownloadPath;
+    type Req = ();
+    type Res = HtmlPackageSourceDownloadResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Give a copy of an activity the source of the original, if that has one.
+///
+/// # Authorization
+/// Who can edit both JIGs.
+pub struct CopySource;
+impl ApiEndpoint for CopySource {
+    type Path = HtmlPackageSourceCopyPath;
+    type Req = HtmlPackageSourceCopyRequest;
+    type Res = ();
     type Err = EmptyError;
     const METHOD: Method = Method::Post;
 }
