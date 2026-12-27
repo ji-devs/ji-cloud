@@ -13,6 +13,12 @@ const BROWSER_HEIGHT = 576;
 // Two pixels for each one of the page: a cover or poster is also printed from this picture.
 const PIXEL_DENSITY = 2;
 
+// A Custom Activity is a site of its own, which goes on loading and drawing after the network is quiet.
+const CUSTOM_ACTIVITY = "html-package";
+const SETTLE_MIN = 4000;
+const SETTLE_MAX = 10000;
+const SETTLE_EVERY = 1000;
+
 const THUMB_HEIGHT = 168;
 const THUMB_WIDTH = BROWSER_WIDTH * (THUMB_HEIGHT / BROWSER_HEIGHT);
 
@@ -109,7 +115,7 @@ function makeShowScreenshot(baseUrl) {
     const { respondError, respondBuffer } = makeResponders(res);
 
     getScreenshotUrl(req, baseUrl)
-      .then((url) => doScreenshot(url))
+      .then((url) => doScreenshot(url, req.query.kind))
       .then(({ fullBuffer, thumbBuffer }) => {
         respondBuffer({ contentType: "image/jpeg", data: thumbBuffer });
       })
@@ -124,7 +130,7 @@ function makeSaveScreenshot(baseUrl, bucketName, finalUrl) {
     const { respondError, respondJson } = makeResponders(res);
 
     getScreenshotUrl(req, baseUrl)
-      .then((url) => doScreenshot(url))
+      .then((url) => doScreenshot(url, req.query.kind))
       .then(({ fullBuffer, thumbBuffer }) => {
         return parseQuery(req.query).then(({ asset, assetType, module, kind, draftOrLive }) => {
           const bucket = new Storage().bucket(bucketName);
@@ -174,8 +180,24 @@ function makeSaveScreenshot(baseUrl, bucketName, finalUrl) {
 
 /*** Heavy Lifting ***/
 
+// Waits until two looks in a row show the same. One that never stops moving is taken as it is at the end.
+async function waitUntilDrawn(page) {
+  const look = () => page.screenshot({ type: "jpeg", quality: 30, encoding: "base64" });
+  const start = Date.now();
+  await sleep(SETTLE_MIN);
+  let before = await look();
+  while (Date.now() - start < SETTLE_MAX) {
+    await sleep(SETTLE_EVERY);
+    const now = await look();
+    if (now === before) return;
+    before = now;
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 //Take a screenshot
-function doScreenshot(url) {
+function doScreenshot(url, kind) {
   const DEBUG_BROWSER_OPEN = false;
 
   return puppeteer
@@ -211,6 +233,7 @@ function doScreenshot(url) {
         //removing this seems to be okay:
         //await page.waitFor(5000);
         await page.evaluateHandle("document.fonts.ready");
+        if (kind === CUSTOM_ACTIVITY) await waitUntilDrawn(page);
 
         let crashed = await page.evaluate(() => {
           return Boolean(document.body.querySelector("panic-message"));

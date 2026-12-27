@@ -15,6 +15,8 @@ export interface Base extends PlayBase {
   readonly packageId: HtmlPackageId | undefined;
   /** No JIG player is around it, or a picture is being made: nothing comes before the play. */
   readonly startsAtOnce: boolean;
+  /** A picture of it is being made: it fills the stage, as there are no player buttons to leave room for. */
+  readonly isPictured: boolean;
   /** The messages between the package and the JIG player. */
   readonly relay: Relay;
   /** The package's frame while it is in the page. */
@@ -36,6 +38,7 @@ export function createBase({ moduleId, stableModuleId, playPhase, raw, source }:
     instructions,
     packageId: played?.id,
     startsAtOnce: source !== "Load" || isScreenshotUrl(),
+    isPictured: isScreenshotUrl(),
     getModuleAssist: () => instructions,
     getModuleConfig: () => ({ ...DEFAULT_MODULE_CONFIG, navigation_handler: relay.navigationHandler() }),
     relay,

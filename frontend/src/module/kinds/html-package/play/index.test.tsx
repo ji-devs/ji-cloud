@@ -9,12 +9,15 @@ import { createBase } from "./base/state";
 import { HtmlPackageView } from "./base/view";
 
 vi.mock("../../../../lib/audio/mixer");
+let isScreenshot = false;
+vi.mock("../../../../lib/screenshot", () => ({ isScreenshotUrl: () => isScreenshot }));
 
 const ID = "00000000-0000-4000-8000-00000000006a";
 const PACKAGES = "https://europe-west1-ji-cloud-developer-sandbox.cloudfunctions.net/html-package/";
 
 afterEach(() => {
   unmountAll();
+  isScreenshot = false;
   for (const meta of document.head.querySelectorAll("meta")) meta.remove();
 });
 
@@ -42,6 +45,12 @@ it("waits for the instructions, and then stays", () => {
 it("starts at once in the editor's preview", () => {
   open("IframeData");
   expect(frames().map((frame) => frame.getAttribute("src"))).toEqual([`${PACKAGES}${ID}/index.html`]);
+});
+
+it("fills the stage at once when its picture is made", () => {
+  isScreenshot = true;
+  open("Load");
+  expect(get("iframe", HTMLIFrameElement).className).toContain("pictured");
 });
 
 it("gives the package no origin and no way out of its frame", () => {

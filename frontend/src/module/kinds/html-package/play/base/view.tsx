@@ -46,7 +46,7 @@ export function HtmlPackageView(props: { readonly base: Base }): JSX.Element {
         {(id) => (
           <iframe
             ref={(element) => { base.frame = element; }}
-            class={styles["frame"]}
+            class={[styles["frame"], base.isPictured && styles["pictured"]]}
             title={STR_FRAME}
             sandbox="allow-scripts"
             allow="autoplay; fullscreen"
