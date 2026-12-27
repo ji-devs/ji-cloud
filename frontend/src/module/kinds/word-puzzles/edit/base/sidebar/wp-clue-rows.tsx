@@ -38,6 +38,9 @@ export interface WpClueRowsProps {
   readonly rows: readonly ClueRow[];
   /** Whether each card has ↻. */
   readonly refresh: boolean;
+  /** The panel that is open in the selected row. */
+  readonly openPanel: "picture" | "sound" | undefined;
+  readonly panel: JSX.Element;
   readonly onSelect: (row: number) => void;
   readonly onInput: (row: number, text: string) => void;
   readonly onCommit: (row: number, text: string) => void;
@@ -82,6 +85,7 @@ export function WpClueRows(props: WpClueRowsProps): JSX.Element {
                   form=""
                   class={[styles["iconButton"], { [styles["on"] ?? ""]: row().hasImage }]}
                   aria-label={`Picture clue for ${row().word}`}
+                  aria-expanded={row().selected && props.openPanel === "picture" ? "true" : "false"}
                   onClick={() => props.onPicture(index())}
                 >
                   <Icon name="picture" size={16} />
@@ -91,6 +95,7 @@ export function WpClueRows(props: WpClueRowsProps): JSX.Element {
                   form=""
                   class={[styles["iconButton"], { [styles["on"] ?? ""]: row().hasAudio }]}
                   aria-label={`Spoken clue for ${row().word}`}
+                  aria-expanded={row().selected && props.openPanel === "sound" ? "true" : "false"}
                   onClick={() => props.onSound(index())}
                 >
                   <Icon name="mic" size={16} />
@@ -123,6 +128,7 @@ export function WpClueRows(props: WpClueRowsProps): JSX.Element {
                   </button>
                 </Show>
               </div>
+              <Show when={row().selected && props.openPanel !== undefined}>{props.panel}</Show>
             </li>
           )}
         </For>

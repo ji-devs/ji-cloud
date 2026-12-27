@@ -2,28 +2,22 @@
 //
 // Owns: entry/module/word-puzzles/play/src/base/game/crossword.rs. Consumers: game.tsx, ./actions.ts, ./state.ts.
 // Cases: crossword.test.ts.
-import { gridLetters } from "../../../../../../lib/module-body/word-puzzles/validation";
-import { letterTiles, normalizeKey } from "../../../../../systems/word-puzzles/alphabet";
+import { normalizeKey } from "../../../../../systems/word-puzzles/alphabet";
 import { entriesAt, entryAt, firstOpenCell, isBoardFull, isEntryRight, wrongCells, type Board } from "../../../../../systems/word-puzzles/crossword";
-import { wordById } from "../state";
 import { markHint, wordsFound } from "./actions";
 import { isPlaying, type CrosswordState, type Game } from "./state";
 
-/** Spreads the entries' numbers over the seeds of their tiles. */
-const TILE_SEED_MIX = 0x9e37_79b9;
-
 /** A clue was clicked: its first open square becomes active. */
-export function selectEntry(game: Game, play: CrosswordState, entry: number): void {
+export function selectEntry(play: CrosswordState, entry: number): void {
   const { board, typed } = play;
   const selected = board.entries[entry];
   if (selected === undefined) return;
   play.entry.setNeq(entry);
   play.cell.setNeq(firstOpenCell(board, entry, typed.get()) ?? selected.cells[0] ?? 0);
-  refreshTiles(game, play);
 }
 
 /** A square was tapped: it and its word are selected; a second tap switches between Across and Down. */
-export function tapSquare(game: Game, play: CrosswordState, square: number): void {
+export function tapSquare(play: CrosswordState, square: number): void {
   const { board, cell } = play;
   if (board.solution[square] === undefined) return;
   const current = play.entry.get();
@@ -34,16 +28,6 @@ export function tapSquare(game: Game, play: CrosswordState, square: number): voi
   else entry = selected?.cells.includes(square) === true ? current : entryAt(board, square, across);
   cell.setNeq(square);
   if (entry !== undefined) play.entry.setNeq(entry);
-  refreshTiles(game, play);
-}
-
-/** The letters of the selected word, shuffled, and two decoys; the same each time the word is selected. */
-export function refreshTiles({ base }: Game, { board, entry, tiles }: CrosswordState): void {
-  const at = entry.get();
-  const selected = board.entries[at];
-  if (selected === undefined) return;
-  const letters = gridLetters(wordById(base, selected.wordId)?.text ?? "", base.language);
-  tiles.set(letterTiles(letters, base.language, Math.imul(at + 1, TILE_SEED_MIX) >>> 0));
 }
 
 const isLocked = ({ locked }: CrosswordState, cell: number): boolean => locked.get()[cell] ?? false;
@@ -69,12 +53,12 @@ const ARROWS: Readonly<Record<string, readonly [row: number, col: number]>> = {
   ArrowDown: [1, 0],
 };
 
-/** A key of the on-screen keyboard, a letter tile or the physical keyboard. */
+/** A key of the device's keyboard. */
 export function pressKey(game: Game, play: CrosswordState, key: string): void {
   if (!isPlaying(game)) return;
   const arrow = ARROWS[key];
   if (key === "Backspace") eraseLetter(play);
-  else if (arrow !== undefined) moveBy(game, play, arrow);
+  else if (arrow !== undefined) moveBy(play, arrow);
   else {
     const letter = normalizeKey(key, game.base.language);
     if (letter !== undefined) typeLetter(game, play, letter);
@@ -90,7 +74,7 @@ function eraseLetter(play: CrosswordState): void {
 }
 
 /** To the next white square in that direction, over black ones. */
-function moveBy(game: Game, play: CrosswordState, [dr, dc]: readonly [number, number]): void {
+function moveBy(play: CrosswordState, [dr, dc]: readonly [number, number]): void {
   const { rows, cols, solution } = play.board;
   const cell = play.cell.get();
   let row = Math.floor(cell / cols) + dr;
@@ -104,7 +88,6 @@ function moveBy(game: Game, play: CrosswordState, [dr, dc]: readonly [number, nu
   play.cell.setNeq(square);
   const entry = entryAt(play.board, square, dr === 0);
   if (entry !== undefined) play.entry.setNeq(entry);
-  refreshTiles(game, play);
 }
 
 /** A locked square keeps its letter; the next square becomes active all the same. */

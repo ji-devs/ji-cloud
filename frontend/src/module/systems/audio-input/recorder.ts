@@ -17,7 +17,10 @@ export interface AudioRecorder {
   start(): Promise<void>;
   /** Ends the recording and gives the MP3 file; rejects when there is none. */
   stop(): Promise<File>;
-  /** Lets go of the microphone for good, also while recording or while the browser still asks about it. */
+  /**
+   * Lets go of the microphone for good, also while recording or while the browser still asks about it. A recording that was
+   * ended just before still gives its file.
+   */
   close(): void;
 }
 
@@ -32,8 +35,11 @@ function blobToFile(blob: Blob): File {
 export function createAudioRecorder(): AudioRecorder {
   const recorder = new Recorder({ wasmURL: staticUrl(SETTINGS.remoteTarget, "vmsg.wasm") });
   let isClosed = false;
+  let isStopping = false;
   const close = (): void => {
     isClosed = true;
+    // The microphone is off by now; the encoder still makes the file.
+    if (isStopping) return;
     try {
       recorder.close();
     } catch (error) {
@@ -52,7 +58,17 @@ export function createAudioRecorder(): AudioRecorder {
       }
       recorder.startRecording();
     },
-    stop: async () => blobToFile(await recorder.stopRecording()),
+    stop: async () => {
+      isStopping = true;
+      try {
+        return blobToFile(await recorder.stopRecording());
+      } finally {
+        isStopping = false;
+        // stopRecording closed it, and vmsg's close() would close it once more, which fails.
+        Object.assign(recorder, { audioCtx: null });
+        if (isClosed) close();
+      }
+    },
     close,
   };
 }

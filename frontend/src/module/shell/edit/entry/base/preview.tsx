@@ -165,5 +165,14 @@ function PostPreviewPage<RawData, Mode, Step, Base extends BaseExt<Step>>(props:
   const assetId = state.base.getAssetId();
   // Only JIGs have this page: AssetId::unwrap_jig.
   const jigId = "jigId" in assetId ? assetId.jigId : panic("explicit panic");
-  return <PostPreview body={state.body} rawData={state.history.getCurrent()} prints={state.prints} state={createPostPreview(state.body.kind, jigId, state.base.getModuleId())} />;
+  return (
+    <PostPreview
+      body={state.body}
+      rawData={state.history.getCurrent()}
+      prints={state.prints}
+      otherModes={state.otherModes}
+      ModePicture={state.ChooseModeFallback}
+      state={createPostPreview(state.body.kind, jigId, state.base.getModuleId())}
+    />
+  );
 }

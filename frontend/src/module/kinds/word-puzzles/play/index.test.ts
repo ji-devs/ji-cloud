@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 it("gives the nil JIG the sample of its query, and nothing to another nil asset", async () => {
-  window.history.replaceState(null, "", "/?mode=crossword&lang=he&shows=sound&timer=down&input=tiles&check=type&score=off&hints=off");
+  window.history.replaceState(null, "", "/?mode=crossword&lang=he&shows=sound&timer=down&check=type&score=off&hints=off");
   const { wordPuzzlesPlay } = await import("./index");
   const options = wordPuzzlesPlay.createOpts?.({ jigId: NIL }, JIG);
   expect(options?.skipLoadJig).toBe(true);
@@ -23,7 +23,7 @@ it("gives the nil JIG the sample of its query, and nothing to another nil asset"
     mode: "Crossword",
     topic: { language: "Hebrew" },
     base: { theme: "Blank" },
-    play_settings: { word_list_shows: "SoundOnly", timer: { CountDown: { seconds: 180 } }, crossword_input: "LetterTiles", check_answers: "AsTheyType", show_score: false, hints: false },
+    play_settings: { word_list_shows: "SoundOnly", timer: { CountDown: { seconds: 180 } }, check_answers: "AsTheyType", show_score: false, hints: false },
   });
   if (options?.forceRaw === undefined) throw new Error("no sample");
   expect(wordPuzzlesPlay.extraFonts?.(options.forceRaw)).toContain("Assistant-SemiBold");

@@ -3,7 +3,7 @@
 // Owns: the parts of shared/rust/src/domain/module/body/word_puzzles.rs and word_puzzles/validation.rs that
 // index.ts and validation.ts do not have. Consumers: module/systems/word-puzzles, module/kinds/word-puzzles, pages/kids/studio.
 // Cases: domain.test.ts.
-import type { AgeBand, Clue, Direction, Directions, Origin, Timer, WordItem, WordLanguage, WordPuzzlesMode } from "../../../contract/index";
+import type { AgeBand, Clue, Direction, Directions, ModuleAssist, Origin, Timer, Topic, WordItem, WordLanguage, WordPuzzlesMode } from "../../../contract/index";
 import type { WordError } from "./validation";
 
 /** Longest topic (word_puzzles.rs:27). */
@@ -30,6 +30,9 @@ export function sameLetter(a: string, b: string): boolean {
 }
 
 export const isRtlLanguage = (language: WordLanguage): boolean => language === "Hebrew";
+/** The language of the clues: a choice for Hebrew words only. */
+export const clueLanguage = ({ language, clue_language: chosen }: Pick<Topic, "language" | "clue_language">): WordLanguage =>
+  language === "Hebrew" ? (chosen ?? language) : language;
 /** WordLanguage::code */
 export const wordLanguageCode = (language: WordLanguage): "en" | "he" => (language === "Hebrew" ? "he" : "en");
 
@@ -77,14 +80,23 @@ const EDGE_SPACE = /^\p{White_Space}+|\p{White_Space}+$/gu;
 /** str::trim, which knows other white space than String.trim. */
 export const trimText = (text: string): string => text.replace(EDGE_SPACE, "");
 
-/** default_instructions: one space where an empty topic would leave two. */
-export function defaultInstructions(mode: WordPuzzlesMode, topic: string, language: WordLanguage): string {
+/** The heading of the puzzle for the students: one space where an empty topic would leave two. */
+export function puzzleHeading(mode: WordPuzzlesMode, topic: string, language: WordLanguage): string {
   const name = trimText(topic);
   const text = {
     English: { WordSearch: `Find the ${name} words`, Crossword: `Solve the ${name} crossword` },
     Hebrew: { WordSearch: `מִצְאוּ אֶת מִלּוֹת ${name}`, Crossword: `פִּתְרוּ אֶת תַּשְׁבֵּץ ${name}` },
   }[language][mode];
   return text.split(/\p{White_Space}+/u).filter((word) => word !== "").join(" ");
+}
+
+/**
+ * The instructions without a text that only repeats the heading, as older puzzles have it. A recording stays, and
+ * so does a text of the teacher's own.
+ */
+export function ownInstructions(instructions: ModuleAssist, mode: WordPuzzlesMode, { text: topic, language }: Topic): ModuleAssist {
+  const { text } = instructions;
+  return text === "" || text === puzzleHeading(mode, topic, language) ? { ...instructions, text: null } : instructions;
 }
 
 /** WordError::message */

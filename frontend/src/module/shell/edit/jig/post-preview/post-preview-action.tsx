@@ -1,8 +1,9 @@
-// A round button of the post-preview page: another module kind, print, publish or continue.
+// A round button of the post-preview page: another module kind or mode, print, publish or continue.
 //
 // Owns: elements/src/module/_common/edit/post-preview/post-preview-action.ts. Consumers: post-preview.tsx.
 // Cases: post-preview.test.tsx.
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { hostAttrs, type HostProps } from "../../../../../ui/host";
 import { ImgUi } from "../../../../../ui/img-ui/img-ui";
 import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../../../ui/module-kind/module-kind";
@@ -25,6 +26,8 @@ const STR_FIXED_ACTIONS: ReadonlyMap<string, FixedAction> = new Map([
 export interface PostPreviewActionProps {
   /** "print", "print-cards", "continue", "publish", or the kebab-case id of a module kind. */
   readonly kind: string;
+  /** For a mode of a kind: its name and its drawing, in place of the kind's. */
+  readonly mode?: { readonly label: string; readonly picture: JSX.Element } | undefined;
   readonly host?: HostProps | undefined;
 }
 
@@ -34,9 +37,11 @@ export function PostPreviewAction(props: PostPreviewActionProps): JSX.Element {
   return (
     <span {...root}>
       <div class={styles["circle"]}>
-        <ImgUi path={`${IMAGES}/${fixed()?.image ?? `module/${props.kind}.svg`}`} />
+        <Show when={props.mode} fallback={<ImgUi path={`${IMAGES}/${fixed()?.image ?? `module/${props.kind}.svg`}`} />}>
+          <span class={styles["picture"]}>{props.mode?.picture}</span>
+        </Show>
       </div>
-      <span class={styles["label"]}>{fixed()?.label ?? moduleKindText(STR_MODULE_DISPLAY_NAME, props.kind)}</span>
+      <span class={styles["label"]}>{props.mode?.label ?? fixed()?.label ?? moduleKindText(STR_MODULE_DISPLAY_NAME, props.kind)}</span>
     </span>
   );
 }

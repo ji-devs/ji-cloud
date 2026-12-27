@@ -8,6 +8,7 @@ import { moduleImageUrl } from "../../../../../../lib/path";
 import type { CrosswordSquare } from "../../../components/wp-crossword-grid";
 import type { GridLine } from "../../../components/wp-word-search-grid";
 import { wordColor } from "../../../common/colors";
+import { playerStrings } from "../../../common/strings";
 import { trimText } from "../../../../../../lib/module-body/word-puzzles/domain";
 import type { GridCell } from "../../../common/selection";
 import { wordById, type Base } from "../state";
@@ -96,7 +97,8 @@ export interface CurrentClue {
 
 /** current_word: the clue of the selected entry. */
 export function currentClue(base: Base, { entries }: CrosswordState["board"], entry: number): CurrentClue {
-  const { strings, language } = base;
+  const { language } = base;
+  const strings = playerStrings(base.clueLanguage);
   const selected = entries[entry];
   const word = selected === undefined ? undefined : wordById(base, selected.wordId);
   if (selected === undefined || word === undefined) return { meta: "", text: "", image: undefined, hasAudio: false };

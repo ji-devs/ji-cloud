@@ -41,6 +41,28 @@
   display: none;
 }
 
+/* The tile as the images have it. */
+.drawn {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: white;
+  box-shadow: inset 0 0 0 1px var(--light-blue-4);
+  color: var(--light-blue-3);
+}
+
+.icon:hover > .drawn {
+  box-shadow: inset 0 0 0 2px var(--light-blue-4);
+  color: var(--light-blue-4);
+}
+
+.host[data-active] .drawn {
+  box-shadow: inset 0 0 0 3px var(--main-blue);
+  color: var(--main-blue);
+}
+
 .circle {
   background-color: #afcbf4;
   border-radius: 50%;

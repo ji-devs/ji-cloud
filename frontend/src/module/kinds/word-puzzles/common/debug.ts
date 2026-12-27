@@ -3,12 +3,10 @@
 // Owns: entry/module/word-puzzles/_common/src/debug.rs. Consumers: edit/debug.ts, play/debug.ts.
 // Cases: common.test.ts.
 import type { WordItem, WordLanguage, WordPuzzlesContent, WordPuzzlesMode } from "../../../../contract/index";
-import { defaultModuleAssist } from "../../../../lib/module-body/body";
 import { defaultDesignBaseContent } from "../../../../lib/module-body/design";
 import { defaultWordPuzzlesPlaySettings, WORD_PUZZLES_STEPS } from "../../../../lib/module-body/word-puzzles";
 import { DEFAULT_THEME_ID } from "../../../../lib/themes";
 import { generateCrossword } from "../../../systems/word-puzzles/crossword";
-import { defaultInstructions } from "../../../../lib/module-body/word-puzzles/domain";
 import { generateWordSearch, gridWords } from "../../../systems/word-puzzles/word-search";
 
 const SAMPLES: Readonly<Record<WordLanguage, { readonly topic: string; readonly words: readonly (readonly [word: string, clue: string])[] }>> = {
@@ -60,10 +58,7 @@ export function sampleContent(mode: WordPuzzlesMode, language: WordLanguage): Wo
   const play_settings = defaultWordPuzzlesPlaySettings();
   const placeable = gridWords(words, language);
   return {
-    base: {
-      ...defaultDesignBaseContent(DEFAULT_THEME_ID),
-      instructions: { ...defaultModuleAssist(), text: defaultInstructions(mode, topic, language) },
-    },
+    base: defaultDesignBaseContent(DEFAULT_THEME_ID),
     editor_state: { step: WORD_PUZZLES_STEPS.default, steps_completed: [] },
     mode,
     topic: { text: topic, age: "Ages7To9", language },

@@ -18,10 +18,10 @@ it("the nil JIG plays the sample on the blank theme", async () => {
 });
 
 it("the query changes the game and its settings", async () => {
-  expect((await open("?mode=crossword&lang=he&input=tiles&check=type")).data?.content).toMatchObject({
+  expect((await open("?mode=crossword&lang=he&check=type")).data?.content).toMatchObject({
     mode: "Crossword",
     topic: { language: "Hebrew" },
-    play_settings: { crossword_input: "LetterTiles", check_answers: "AsTheyType" },
+    play_settings: { check_answers: "AsTheyType" },
   });
   expect((await open("?shows=pictures&timer=down&score=off&hints=off")).data?.content?.play_settings).toMatchObject({
     word_list_shows: "Pictures",

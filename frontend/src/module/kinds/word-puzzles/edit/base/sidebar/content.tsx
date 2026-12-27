@@ -1,4 +1,4 @@
-// The sidebar of the content step: the game, the topic, the words or the clues, and the sound or picture of the selected word.
+// The sidebar of the content step: the topic, the words or the clues, and the sound or picture of the selected word.
 //
 // Owns: entry/module/word-puzzles/edit/src/base/sidebar/content.rs. Consumers: ./sidebar.tsx.
 // Cases: sidebar.test.tsx.
@@ -8,22 +8,24 @@ import type { Topic, WordItem, WordPuzzlesMode } from "../../../../../../contrac
 import { postToAssetEditor } from "../../../../../../lib/iframe";
 import { onCapture } from "../../../../../../lib/listen";
 import { MAX_WORDS, MIN_WORDS } from "../../../../../../lib/module-body/word-puzzles/validation";
-import { emitted, routedMemo } from "../../../../../../lib/routed";
+import { emitted, routedMemo, routedOnCleanup } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { confirm } from "../../../../../../ui/confirm/confirm";
 import { AssessReviewBankPanel } from "../../../../../shell/edit/components/assess-review-bank-panel";
 import { logInfo } from "../../../../../shell/edit/log";
 import { AudioInput } from "../../../../../systems/audio-input/audio-input";
+import { leaveInput } from "../../../../../systems/audio-input/actions";
 import { createAudioInput } from "../../../../../systems/audio-input/state";
 import { ImageSearch } from "../../../../../systems/image-search/image-search";
 import { createImageSearch } from "../../../../../systems/image-search/state";
-import { AGE_BAND_ID, AGE_BAND_LABEL, trimText, wordLanguageCode } from "../../../../../../lib/module-body/word-puzzles/domain";
+import { AGE_BAND_ID, AGE_BAND_LABEL, clueLanguage, trimText, wordLanguageCode } from "../../../../../../lib/module-body/word-puzzles/domain";
 import * as str from "../../strings";
-import { addWord, commitClue, commitWord, inputClue, inputWord, removeWord, selectWord, setMode, updateWord } from "../actions";
-import type { Base, ContentTab, Panel } from "../state";
-import { addMore, commitTopic, newList, refreshClue, setAge, setLanguage, shownTopic, suggestAllClues } from "../suggest";
+import { addWord, commitClue, commitWord, inputClue, inputWord, removeWord, selectWord, setMode, togglePanel, updateWord } from "../actions";
+import { isOpen, type Base, type ContentTab, type Panel } from "../state";
+import { addMore, commitTopic, newList, refreshClue, setAge, setClueLanguage, setLanguage, shownTopic, suggestAllClues } from "../suggest";
 import { clueOrder, clueRows, placedNote, wordRows } from "./view-model";
 import { WpBankWords } from "./wp-bank-words";
+import { WpClueLanguage } from "./wp-clue-language";
 import { WpClueRows } from "./wp-clue-rows";
 import { WpNote } from "./wp-note";
 import { WpPanelSection } from "./wp-panel-section";
@@ -63,12 +65,9 @@ function TeacherContent(props: ContentProps): JSX.Element {
   return (
     <WpSidebarLayout
       top={
-        <>
-          <WpSegmented label={str.STR_GAME} options={MODES} value={base.mode.signal()} onSelect={(mode) => setMode(base, mode)} />
-          <Show when={base.mode.signal() === "Crossword"}>
-            <WpSegmented tabs options={TABS} value={base.tab.signal()} onSelect={openTab} />
-          </Show>
-        </>
+        <Show when={base.mode.signal() === "Crossword"}>
+          <WpSegmented tabs options={TABS} value={base.tab.signal()} onSelect={openTab} />
+        </Show>
       }
       hasBottom={!isClues() || base.suggestionsAvailable.signal()}
       bottom={
@@ -95,7 +94,7 @@ function TeacherContent(props: ContentProps): JSX.Element {
   );
 }
 
-/** The words of an Assess & Review JIG are the answers of its bank, so they are only shown. */
+/** The words of an Assess & Review JIG are the answers of its bank, so they are only shown. The AI picked the game, so it can be changed here. */
 function BankContent(props: ContentProps): JSX.Element {
   const base = untrack(() => props.base);
   const { aiMode } = base;
@@ -122,6 +121,8 @@ function Words(props: ContentProps): JSX.Element {
   const { words, topic, mode, selected, suggest, count, noteClosed, suggestionsAvailable } = base;
   const shown = (): Topic => shownTopic(base.pending.signal(), suggest.signal(), topic.signal());
   const rows = routedMemo(() => wordRows(words.signal(), selected.signal(), mode.signal(), topic.signal().language));
+  /** Pictures show in the list of a word search only. */
+  const hasPictures = (): boolean => mode.signal() === "WordSearch" && base.playSettings.signal().word_list_shows === "Pictures";
   const isLoading = (): boolean => suggest.signal().kind === "Loading";
   const isFull = (): boolean => words.signal().length >= MAX_WORDS;
   return (
@@ -139,7 +140,8 @@ function Words(props: ContentProps): JSX.Element {
       <SuggestNote base={base} />
       <MissingNote base={base} />
       <WpWordRows
-        hint={str.STR_PICTURES_HINT}
+        hint={hasPictures() ? str.STR_PICTURES_HINT : str.STR_SOUNDS_HINT}
+        hasPictures={hasPictures()}
         rows={emitted(rows) ?? []}
         loading={isLoading()}
         suggestMore={suggestionsAvailable.signal() && noteClosed.signal() && words.signal().length > 0 && !isLoading()}
@@ -148,11 +150,12 @@ function Words(props: ContentProps): JSX.Element {
         onSelect={(index) => selectWord(base, index)}
         onInput={(index, text) => inputWord(base, index, text)}
         onCommit={(index, text) => commitWord(base, index, text)}
-        onPicture={(index) => selectWord(base, index, "WordPicture")}
-        onSound={(index) => selectWord(base, index, "WordSound")}
+        onPicture={(index) => togglePanel(base, index, "WordPicture")}
+        onSound={(index) => togglePanel(base, index, "WordSound")}
         onRemove={(index) => removeWord(base, index)}
+        openPanel={openPanel(base, { picture: "WordPicture", sound: "WordSound" })}
+        panel={<MediaPanel base={base} />}
       />
-      <MediaPanel base={base} kinds={["WordSound", "WordPicture"]} />
     </>
   );
 }
@@ -236,13 +239,12 @@ function Clues(props: ContentProps): JSX.Element {
     if (isTeachers && !(await confirm({ title: str.STR_REPLACE_CLUE_TITLE, message: str.STR_REPLACE_CLUE, confirmText: str.STR_REPLACE, confirmColor: "blue" }))) return;
     refreshClue(base, index);
   };
-  const openPanel = (row: number, panel: Panel): void =>
-    atRow(row, (index) => {
-      selected.set(index);
-      base.panel.set(panel);
-    });
+  const toggle = (row: number, panel: Panel): void => atRow(row, (index) => togglePanel(base, index, panel));
   return (
     <>
+      <Show when={topic.signal().language === "Hebrew"}>
+        <WpClueLanguage value={clueLanguage(topic.signal())} onSelect={(language) => setClueLanguage(base, language)} />
+      </Show>
       <ClueNote base={base} />
       <WpClueRows
         refresh={base.suggestionsAvailable.signal()}
@@ -251,8 +253,10 @@ function Clues(props: ContentProps): JSX.Element {
         onInput={(row, text) => atRow(row, (index) => inputClue(base, index, text))}
         onCommit={(row, text) => atRow(row, (index) => commitClue(base, index, text))}
         onRefresh={(row) => atRow(row, (index) => void askAndRefresh(index))}
-        onPicture={(row) => openPanel(row, "CluePicture")}
-        onSound={(row) => openPanel(row, "ClueSound")}
+        onPicture={(row) => toggle(row, "CluePicture")}
+        onSound={(row) => toggle(row, "ClueSound")}
+        openPanel={openPanel(base, { picture: "CluePicture", sound: "ClueSound" })}
+        panel={<MediaPanel base={base} />}
       />
       <Show when={emitted(placed)} keyed>
         {({ color, heading, text }) => (
@@ -261,7 +265,6 @@ function Clues(props: ContentProps): JSX.Element {
           </WpNote>
         )}
       </Show>
-      <MediaPanel base={base} kinds={["ClueSound", "CluePicture"]} />
     </>
   );
 }
@@ -306,14 +309,16 @@ function ClueNote(props: ContentProps): JSX.Element {
   );
 }
 
-interface MediaPanelProps extends ContentProps {
-  /** The panels that belong to the open tab. */
-  readonly kinds: readonly Panel[];
+/** Reactive: which of a tab's own panels is open. */
+function openPanel(base: Base, kinds: { readonly picture: Panel; readonly sound: Panel }): "picture" | "sound" | undefined {
+  const panel = base.panel.signal();
+  if (panel === kinds.picture) return "picture";
+  return panel === kinds.sound ? "sound" : undefined;
 }
 
 /** render_panel: made for one word and one kind; its heading keeps the word as it was then. */
-function MediaPanel(props: MediaPanelProps): JSX.Element {
-  const { base, kinds } = untrack(() => ({ base: props.base, kinds: props.kinds }));
+function MediaPanel(props: ContentProps): JSX.Element {
+  const base = untrack(() => props.base);
   const open = routedMemo(
     () => {
       const [index, panel, count] = [base.selected.signal(), base.panel.signal(), base.words.signal().length];
@@ -325,7 +330,7 @@ function MediaPanel(props: MediaPanelProps): JSX.Element {
     <Show when={emitted(open)} keyed>
       {({ index, panel }) => {
         const word = untrack(() => base.words.get()[index]);
-        if (word === undefined || !kinds.includes(panel)) return null;
+        if (word === undefined) return null;
         switch (panel) {
           case "WordSound":
           case "ClueSound":
@@ -349,8 +354,12 @@ interface WordPanelProps<Kind extends Panel> extends ContentProps {
 function SoundPanel(props: WordPanelProps<"WordSound" | "ClueSound">): JSX.Element {
   const { base, index, panel, word } = untrack(() => ({ base: props.base, index: props.index, panel: props.panel, word: props.word }));
   const isWord = panel === "WordSound";
-  const setAudio = (audio: WordItem["audio"]): void =>
-    updateWord(base, index, (current) => (isWord ? { ...current, audio } : { ...current, clue: { ...current.clue, audio } }));
+  // An upload can end after the panel closed: words may have been removed by then, or undo made the editor again.
+  const setAudio = (audio: WordItem["audio"]): void => {
+    const at = base.words.get().findIndex(({ id }) => id === word.id);
+    if (at === -1 || !isOpen(base)) return;
+    updateWord(base, at, (current) => (isWord ? { ...current, audio } : { ...current, clue: { ...current.clue, audio } }));
+  };
   const input = createAudioInput({
     extAudio: () => {
       const current = base.words.signal()[index];
@@ -359,8 +368,10 @@ function SoundPanel(props: WordPanelProps<"WordSound" | "ClueSound">): JSX.Eleme
     onAdd: setAudio,
     onDelete: () => setAudio(null),
   });
+  // The next word's panel closes this one, also during a recording. When the whole editor goes, there is no word to keep it for.
+  routedOnCleanup(() => (isOpen(base) ? leaveInput(input) : input.recorder.close()));
   return (
-    <WpPanelSection heading={isWord ? `${word.text} ${str.STR_SOUND_SUFFIX}` : `${str.STR_CLUE_SOUND} ${word.text}`}>
+    <WpPanelSection heading={isWord ? `${word.text} ${str.STR_SOUND_SUFFIX}` : `${str.STR_CLUE_SOUND} ${word.text}`} onClose={() => base.panel.set(undefined)}>
       <AudioInput state={input} />
     </WpPanelSection>
   );
@@ -374,7 +385,7 @@ function PicturePanel(props: WordPanelProps<"WordPicture" | "CluePicture">): JSX
     { onSelect: (image) => updateWord(base, index, (current) => (isWord ? { ...current, image } : { ...current, clue: { ...current.clue, image } })) },
   );
   return (
-    <WpPanelSection heading={isWord ? `${word.text} ${str.STR_PICTURE_SUFFIX}` : `${str.STR_CLUE_PICTURE} ${word.text}`}>
+    <WpPanelSection heading={isWord ? `${word.text} ${str.STR_PICTURE_SUFFIX}` : `${str.STR_CLUE_PICTURE} ${word.text}`} onClose={() => base.panel.set(undefined)}>
       <ImageSearch state={search} />
     </WpPanelSection>
   );

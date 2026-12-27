@@ -1,4 +1,4 @@
-// What the Word Puzzles editor changes: the layouts, the words and clues, the topic with its instructions, the settings.
+// What the Word Puzzles editor changes: the layouts, the words and clues, the topic, the settings.
 //
 // Owns: the Base part of entry/module/word-puzzles/edit/src/base/actions.rs. Every change is one step of the history.
 // Consumers: ./init.ts, ./suggest.ts, main, sidebar. Cases: actions.test.ts.
@@ -9,7 +9,7 @@ import { MAX_WORDS, wordErrors } from "../../../../../lib/module-body/word-puzzl
 import { random } from "../../../../../lib/random";
 import { bankPlayForContent } from "../../common/bank-play";
 import { generateCrossword } from "../../../../systems/word-puzzles/crossword";
-import { defaultInstructions, MAX_CLUE_CHARS, newWordItem, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
+import { MAX_CLUE_CHARS, newWordItem, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
 import { generateWordSearch, gridWords } from "../../../../systems/word-puzzles/word-search";
 import { modifyContent, saveContent, type Base, type Panel } from "./state";
 import { fetchMissingClues } from "./suggest";
@@ -114,12 +114,9 @@ function ensureLayouts(base: Base): boolean {
   return JSON.stringify([wordSearch, crossword]) !== JSON.stringify([base.wordSearch.get(), base.crossword.get()]);
 }
 
-/** Completes a module that was opened: its layouts, and the instructions while they were never written. No step of the history. */
+/** Completes a module that was opened: its layouts. No step of the history. */
 export function completeOpened(base: Base): void {
-  const isChanged = ensureLayouts(base);
-  const { text } = base.instructions.get();
-  if (text === null) followDefaultInstructions(base);
-  if (isChanged || base.instructions.get().text !== text) saveContent(base.history, writeInto(base));
+  if (ensureLayouts(base)) saveContent(base.history, writeInto(base));
 }
 
 /** Shuffle grid and Rearrange: a new seed. */
@@ -138,18 +135,12 @@ export function setGridSize(base: Base, gridSize: GridSize): void {
   save(base);
 }
 
-/** Switches the game. The words and settings stay. */
+/** Assess & Review: another game than the one the AI picked. A teacher's own puzzle keeps the game it was made with. */
 export function setMode(base: Base, mode: WordPuzzlesMode): void {
   if (base.mode.get() === mode) return;
-  const oldDefault = currentDefaultInstructions(base);
   base.mode.set(mode);
-  base.tab.set("Words");
-  base.panel.set(undefined);
-  if (base.assessReview) regenerate(base);
-  else ensureLayouts(base);
-  followDefaultInstructions(base, oldDefault);
+  regenerate(base);
   save(base);
-  fetchMissingClues(base);
 }
 
 // ---- words ----
@@ -207,6 +198,12 @@ export function selectWord(base: Base, index: number, panel?: Panel): void {
   if (panel !== undefined) base.panel.setNeq(panel);
 }
 
+/** A press on the button of a panel: opens it in the row of its word, or closes it there. */
+export function togglePanel(base: Base, index: number, panel: Panel): void {
+  if (base.selected.get() === index && base.panel.get() === panel) base.panel.set(undefined);
+  else selectWord(base, index, panel);
+}
+
 /** Changes a word and saves. */
 export function updateWord(base: Base, index: number, change: (word: WordItem) => WordItem): void {
   changeWord(base, index, change);
@@ -228,33 +225,16 @@ export function commitClue(base: Base, index: number, value: string): void {
   });
 }
 
-// ---- topic and instructions ----
+// ---- topic ----
 
-function currentDefaultInstructions({ mode, topic }: Base): string {
-  const { text, language } = topic.get();
-  return defaultInstructions(mode.get(), text, language);
-}
-
-/**
- * Keeps the instructions at the default of the topic until the teacher writes their own: they follow while they were never
- * written (null; a deleted text is "") or are the last default. They start with the first topic.
- */
-export function followDefaultInstructions(base: Base, oldDefault?: string): void {
-  const current = base.instructions.get();
-  const { text } = current;
-  const follows = text === null ? trimText(base.topic.get().text) !== "" : text === oldDefault;
-  const newDefault = currentDefaultInstructions(base);
-  if (follows && text !== newDefault) base.instructions.set({ ...current, text: newDefault });
-}
-
-/** Another topic, with the instructions that follow it, and in another language with new layouts. Not saved. */
+/** Another topic, and in another language with new layouts. Not saved. */
 export function changeTopic(base: Base, topic: Topic): void {
-  const oldDefault = currentDefaultInstructions(base);
   const isNewLanguage = topic.language !== base.topic.get().language;
-  base.topic.set(topic);
+  // The language of the clues has its own control, also while words for a topic load.
+  const { clue_language } = base.topic.get();
+  base.topic.set(clue_language === undefined ? topic : { ...topic, clue_language });
   // The rows are checked against the new alphabet.
   if (isNewLanguage) regenerate(base);
-  followDefaultInstructions(base, oldDefault);
 }
 
 export function setTopic(base: Base, topic: Topic): void {
@@ -267,6 +247,8 @@ export function setTopic(base: Base, topic: Topic): void {
 export function updateSettings(base: Base, change: Partial<WordPuzzlesPlaySettings>): void {
   const before = base.playSettings.get().directions;
   const { directions, timer } = base.playSettings.update((settings) => ({ ...settings, ...change }));
+  // Its button is gone.
+  if (base.playSettings.get().word_list_shows !== "Pictures" && base.panel.get() === "WordPicture") base.panel.set(undefined);
   if (typeof timer !== "string") base.countdownSeconds = timer.CountDown.seconds;
   const isChanged =
     directions.across !== before.across || directions.down !== before.down || directions.diagonal !== before.diagonal || directions.backwards !== before.backwards;
@@ -274,10 +256,12 @@ export function updateSettings(base: Base, change: Partial<WordPuzzlesPlaySettin
   save(base);
 }
 
-/** At least one of across, down and diagonal stays on. */
-export function setDirections(base: Base, change: Partial<Directions>): void {
+/** At least one of across, down and diagonal stays on: gives whether the change was made. */
+export function setDirections(base: Base, change: Partial<Directions>): boolean {
   const directions = { ...base.playSettings.get().directions, ...change };
-  updateSettings(base, directions.across || directions.down || directions.diagonal ? { directions } : {});
+  if (!directions.across && !directions.down && !directions.diagonal) return false;
+  updateSettings(base, { directions });
+  return true;
 }
 
 export function goToPreview(base: Base): void {

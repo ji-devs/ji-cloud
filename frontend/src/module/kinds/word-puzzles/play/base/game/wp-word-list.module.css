@@ -3,7 +3,9 @@
 @layer host {
   .host {
     font-family: var(--wp-font, Poppins, sans-serif);
-    display: block;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     width: 533rem;
     box-sizing: border-box;
     background: white;
@@ -21,7 +23,6 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 11rem;
 }
 
 .heading {

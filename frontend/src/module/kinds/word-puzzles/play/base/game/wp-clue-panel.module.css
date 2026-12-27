@@ -5,8 +5,8 @@
     font-family: var(--wp-font, Poppins, sans-serif);
     display: flex;
     flex-direction: column;
-    gap: 19rem;
-    width: 987rem;
+    gap: 12rem;
+    min-height: 0;
     box-sizing: border-box;
     background: white;
     border-radius: 32rem;
@@ -62,7 +62,8 @@
 
 .lists {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Side by side where the grid leaves room for it. */
+  grid-template-columns: repeat(auto-fit, minmax(360rem, 1fr));
   gap: 21rem;
 }
 
@@ -95,6 +96,7 @@
 }
 
 .box {
+  flex: none;
   display: flex;
   gap: 27rem;
   align-items: center;
@@ -114,9 +116,4 @@
 
 .number {
   color: #5662a3;
-}
-
-.input {
-  border-top: 1px solid #e7f0fe;
-  padding-top: 8rem;
 }

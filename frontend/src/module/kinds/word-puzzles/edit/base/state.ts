@@ -13,7 +13,7 @@ import type {
   WordPuzzlesPlaySettings,
   WordSearchLayout,
 } from "../../../../../contract/index";
-import { DEFAULT_COUNTDOWN_SECONDS } from "../../../../../lib/module-body/word-puzzles/domain";
+import { DEFAULT_COUNTDOWN_SECONDS, ownInstructions } from "../../../../../lib/module-body/word-puzzles/domain";
 import { clampedQuestionsPerPlay, perPlayRange } from "../../../../../lib/assess-review";
 import { unwrapJi } from "../../../../../lib/crash";
 import { crosswordMatches, MIN_CROSSWORD_ENTRIES, wordSearchMatches } from "../../../../../lib/module-body/word-puzzles";
@@ -22,6 +22,7 @@ import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import type { DesignExt } from "../../../../groups/design/edit/design-ext";
 import type { BaseExt, BaseInitFromRawArgs } from "../../../../shell/edit/entry/strategy";
 import type { HistoryState } from "../../../../shell/edit/history/state";
+import { createContinueNext, type ContinueNext } from "../../../../groups/design/edit/kind/base/continue-next";
 import { createBackgrounds, type Backgrounds } from "../../../../systems/backgrounds/state";
 import { wordPuzzlesBody, type RawData, type Step } from "../../body";
 import { DEFAULT_WORD_COUNT, WORD_COUNTS } from "../../config";
@@ -29,7 +30,7 @@ import { DEFAULT_WORD_COUNT, WORD_COUNTS } from "../../config";
 /** The tabs of the crossword's sidebar. */
 export type ContentTab = "Words" | "Clues";
 
-/** What the panel under the list edits for the selected word or its clue. */
+/** What the panel in the selected row edits for the selected word or its clue. */
 export type Panel = "WordSound" | "WordPicture" | "ClueSound" | "CluePicture";
 
 export type SuggestState =
@@ -43,6 +44,9 @@ export interface Base extends BaseExt<Step>, DesignExt {
   readonly step: Mutable<Step>;
   readonly themeId: Mutable<ThemeId>;
   readonly instructions: Mutable<ModuleAssist>;
+  readonly feedback: Mutable<ModuleAssist>;
+  /** The settings step's next tab. */
+  readonly continueNextFn: ContinueNext;
   readonly backgrounds: Backgrounds;
   /**
    * An Assess & Review JIG: the words come from the JIG's question bank and are only shown here, no layout is saved, and
@@ -139,7 +143,10 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
     history,
     step,
     themeId,
-    instructions: createMutable(content.base.instructions),
+    // Saved with the next change.
+    instructions: createMutable(ownInstructions(content.base.instructions, content.mode, content.topic)),
+    feedback: createMutable(content.base.feedback),
+    continueNextFn: createContinueNext(),
     backgrounds: createBackgrounds(content.base.backgrounds, themeId.signal, {
       onChange: (backgrounds) => modifyContent(history, (raw) => void (raw.base.backgrounds = backgrounds)),
     }),
@@ -185,7 +192,7 @@ export function createBase(args: BaseInitFromRawArgs<RawData, Step>): Base {
         crossword: base.crossword.signal(),
         assessReview,
       }),
-    continueNext: () => false,
+    continueNext: () => (step.get() === "Three" ? base.continueNextFn.run() : false),
     getAssetId: () => assetId,
     getModuleId: () => moduleId,
 

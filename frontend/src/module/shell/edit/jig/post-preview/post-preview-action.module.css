@@ -16,6 +16,10 @@
   display: grid;
   place-content: center;
 }
+.picture {
+  /* The drawings of the choose screen are about 240px wide. */
+  zoom: 0.45;
+}
 .host:hover .circle {
   background-color: var(--light-orange-3);
 }

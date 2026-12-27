@@ -44,8 +44,6 @@ export interface PlayerStrings {
   readonly savedBest: string;
   /** Score card line, before the best score. */
   readonly yourBestIs: string;
-  /** Hear the instructions (button label). */
-  readonly hearInstructions: string;
   /** Hear a word (button label prefix). */
   readonly hear: string;
   /** Hear the clue (button label). */
@@ -53,7 +51,6 @@ export interface PlayerStrings {
   /** Letters (in "3 Across · 7 letters"). */
   readonly letters: string;
   /** Delete letter (keyboard label). */
-  readonly deleteLetter: string;
   /** Grid label. */
   readonly wordSearchGrid: string;
   /** Grid label. */
@@ -66,6 +63,9 @@ export interface PlayerStrings {
   readonly stars: string;
   /** Timer label. */
   readonly timer: string;
+  /** Scroll buttons of a long word list (labels). */
+  readonly scrollUp: string;
+  readonly scrollDown: string;
   /** Between N and M in "N of M". */
   readonly of: string;
 }
@@ -92,17 +92,17 @@ const STR_PLAYER: Readonly<Record<WordLanguage, PlayerStrings>> = {
     playingSound: "Playing the word's sound",
     savedBest: "Saved as your best score",
     yourBestIs: "Your best is",
-    hearInstructions: "Hear the instructions",
     hear: "Hear",
     hearClue: "Hear the clue",
     letters: "letters",
-    deleteLetter: "Delete letter",
     wordSearchGrid: "Word search grid",
     crosswordGrid: "Crossword grid",
     emptySquare: "empty",
     found: "Found",
     stars: "stars",
     timer: "Timer",
+    scrollUp: "Scroll up",
+    scrollDown: "Scroll down",
     of: " of ",
   },
   Hebrew: {
@@ -126,17 +126,17 @@ const STR_PLAYER: Readonly<Record<WordLanguage, PlayerStrings>> = {
     playingSound: "מַשְׁמִיעִים אֶת הַמִּלָּה",
     savedBest: "נִשְׁמַר כַּשִּׂיא שֶׁלָּכֶם",
     yourBestIs: "הַשִּׂיא שֶׁלָּכֶם:",
-    hearInstructions: "הַשְׁמָעַת הַהוֹרָאוֹת",
     hear: "הַשְׁמָעָה:",
     hearClue: "הַשְׁמָעַת הָרֶמֶז",
     letters: "אוֹתִיּוֹת",
-    deleteLetter: "מְחִיקַת אוֹת",
     wordSearchGrid: "תִּפְזֹרֶת",
     crosswordGrid: "תַּשְׁבֵּץ",
     emptySquare: "רֵיק",
     found: "נִמְצָא",
     stars: "כּוֹכָבִים",
     timer: "שָׁעוֹן",
+    scrollUp: "גְּלִילָה לְמַעְלָה",
+    scrollDown: "גְּלִילָה לְמַטָּה",
     of: " / ",
   },
 };

@@ -1,12 +1,19 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { OverlayContainer } from "../../../../../../ui/overlay-container/overlay-container";
 import { component, get, hasComponent, mount, stubBrowser, unmountAll } from "../../../../../../ui/overlay/testing";
+import { createSidebarState } from "../../../../../groups/design/edit/kind/base/sidebar/state";
+import { scrollInList } from "../../../common/scroll";
 import { createTestBase, EMPTY } from "../testing";
-import { addWord } from "../actions";
+import { addWord, updateSettings } from "../actions";
 import { Content } from "./content";
-import { Settings } from "./settings";
+import { SettingsStep } from "./settings";
 
-beforeEach(stubBrowser);
+vi.mock("../../../common/scroll");
+beforeEach(() => {
+  stubBrowser();
+  vi.mocked(scrollInList).mockClear();
+});
 afterEach(() => {
   unmountAll();
   vi.unstubAllGlobals();
@@ -24,6 +31,12 @@ const click = (element: HTMLElement): void => {
 };
 const buttonWith = (text: string): HTMLButtonElement => {
   const found = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === text);
+  if (found === undefined) throw new Error(`no button ${text}`);
+  return found;
+};
+
+const buttonRect = (text: string): HTMLElement => {
+  const found = [...document.querySelectorAll<HTMLElement>('[data-component="ButtonRect"]')].find(({ textContent }) => textContent.includes(text));
   if (found === undefined) throw new Error(`no button ${text}`);
   return found;
 };
@@ -119,6 +132,33 @@ it("a clue that is still empty has no tag, and a failed one can be closed", () =
   expect(base.clueError.get()).toBeUndefined();
 });
 
+it("the sound of a word opens in its own row, scrolls there, and closes with the same button or its own", () => {
+  show();
+  const rowOf = (element: HTMLElement): Element | null => element.closest("li");
+  const sound = labelled("Sound for word 3");
+  click(sound);
+  expect(rowOf(component("WpPanelSection"))).toBe(rowOf(sound));
+  expect(hasComponent("AudioInput")).toBe(true);
+  expect([sound.getAttribute("aria-expanded"), vi.mocked(scrollInList).mock.calls]).toEqual(["true", [[rowOf(sound), "start"]]]);
+  const other = labelled("Sound for word 5");
+  click(other);
+  expect(document.querySelectorAll('[data-component="WpPanelSection"]')).toHaveLength(1);
+  expect(rowOf(component("WpPanelSection"))).toBe(rowOf(other));
+  click(other);
+  expect(hasComponent("WpPanelSection")).toBe(false);
+  click(sound);
+  click(labelled("Close"));
+  expect([hasComponent("WpPanelSection"), sound.getAttribute("aria-expanded")]).toEqual([false, "false"]);
+});
+
+it("the spoken clue opens in the row of its clue", () => {
+  show({ mode: "Crossword" });
+  click(buttonWith("Clues"));
+  const sound = labelled("Spoken clue for Oil");
+  click(sound);
+  expect(component("WpPanelSection").closest("li")).toBe(sound.closest("li"));
+});
+
 it("a clue that is left is saved for its word, whatever the order", () => {
   const { last } = show({ mode: "Crossword" });
   click(buttonWith("Clues"));
@@ -144,7 +184,7 @@ it("the words that found no place are named", () => {
   click(buttonWith("Clues"));
   base.crossword.update((layout) => layout && { ...layout, entries: layout.entries.slice(0, 7), unplaced: ["00000000-0000-0000-0000-000000000004"] });
   flush();
-  expect(component("WpNote").textContent).toBe("1 word doesn't fit yetShamash. Try Rearrange, or they stay in the word search only.");
+  expect(component("WpNote").textContent).toBe("1 word doesn't fit yetShamash. Try Rearrange, or they are left out of the puzzle.");
   expect(component("WpNote").getAttribute("data-color")).toBe("yellow");
 });
 
@@ -160,38 +200,110 @@ it("Assess & Review: the words of the bank to read", () => {
   expect(component("WpSegmented").textContent.toLowerCase()).toContain("ai pick for ages 7–9");
 });
 
-it("the settings are saved, and the last direction cannot be turned off", () => {
-  const { base, last } = createTestBase({ step: "Three" });
-  mount(() => <Settings base={base} />);
-  const box = (label: string): HTMLInputElement => {
-    const found = [...document.querySelectorAll("label")].find(({ textContent }) => textContent.includes(label))?.querySelector("input");
-    if (!found) throw new Error(`no box ${label}`);
-    return found;
-  };
-  click(box("Diagonal"));
-  click(box("Down"));
-  expect([last()?.play_settings.directions, box("Across").disabled]).toEqual([{ across: true, down: false, diagonal: false, backwards: false }, true]);
-  click(buttonWith("Letter tiles"));
-  expect(last()?.play_settings.crossword_input).toBe("LetterTiles");
-  const timer = [...document.querySelectorAll("select")].find((select) => [...select.options].some(({ value }) => value === "down"));
-  if (timer === undefined) throw new Error("no timer");
-  timer.value = "down";
-  timer.dispatchEvent(new Event("change", { bubbles: true }));
+function showSettings(options?: Parameters<typeof createTestBase>[0]) {
+  const test = createTestBase({ step: "Three", ...options });
+  const sidebar = createSidebarState(test.base);
+  mount(() => <><SettingsStep sidebar={sidebar} /><OverlayContainer /></>);
+  return { ...test, sidebar };
+}
+const settingLabels = (): (string | null)[] => [...document.querySelectorAll('[data-component="ModuleSettingsButton"]')].map((button) => button.getAttribute("data-label"));
+const setting = (label: string): HTMLElement => get(`[data-component="ModuleSettingsButton"][data-label="${label}"]`, HTMLElement);
+const isOn = (label: string): boolean => setting(label).hasAttribute("data-active");
+
+it("the settings step has the tabs of every activity, and Continue goes through them", () => {
+  const { base, sidebar, last } = showSettings();
+  expect(sidebar.tabKind.get()).toBe("play-settings");
+  expect(base.continueNext()).toBe(true);
   flush();
+  expect(sidebar.tabKind.get()).toBe("instructions");
+  expect(base.continueNext()).toBe(true);
+  flush();
+  expect(sidebar.tabKind.get()).toBe("feedback");
+  const text = get<HTMLTextAreaElement>("textarea", HTMLTextAreaElement);
+  text.value = "Well done!";
+  text.dispatchEvent(new Event("input", { bubbles: true }));
+  text.dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+  expect(last()?.base.feedback.text).toBe("Well done!");
+  expect(base.continueNext()).toBe(false);
+});
+
+it("a word search: what the list shows comes first, and the last direction cannot be turned off", () => {
+  const { last, saves } = showSettings();
+  expect(settingLabels().slice(0, 7)).toEqual(["words", "pictures", "sound only", "across", "down", "diagonal", "backwards"]);
+  expect(settingLabels()).not.toContain("at the end");
+  click(setting("pictures"));
+  expect([last()?.play_settings.word_list_shows, isOn("words"), isOn("pictures")]).toEqual(["Pictures", false, true]);
+  expect(document.body.textContent).toContain("Add a picture to each word in the Content tab");
+  click(setting("words"));
+  expect(document.body.textContent).not.toContain("Add a picture to each word");
+  click(setting("diagonal"));
+  click(setting("down"));
+  const directions = { across: true, down: false, diagonal: false, backwards: false };
+  expect(last()?.play_settings.directions).toEqual(directions);
+  const saved = saves.length;
+  click(setting("across"));
+  expect([saves.length, isOn("across")]).toEqual([saved, true]);
+  expect(document.body.textContent).toContain("Keep at least one of across, down and diagonal.");
+});
+
+it("the countdown keeps its minutes while it is off", () => {
+  const { base, last } = showSettings();
+  click(setting("count down"));
   expect(last()?.play_settings.timer).toEqual({ CountDown: { seconds: 180 } });
-  const minutes = get<HTMLSelectElement>('[aria-label="Minutes"]', HTMLSelectElement);
-  expect(minutes.value).toBe("3");
-  const choose = (select: HTMLSelectElement, value: string): void => {
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-    flush();
-  };
-  choose(minutes, "7");
-  choose(timer, "off");
-  choose(timer, "down");
+  const minutes = get<HTMLSelectElement>('[data-testid="moduleEditor.settingsInput"]', HTMLSelectElement);
+  minutes.value = "7";
+  minutes.dispatchEvent(new Event("change", { bubbles: true }));
+  flush();
+  click(setting("no timer"));
+  expect(last()?.play_settings.timer).toBe("Off");
+  click(setting("count down"));
   expect(last()?.play_settings.timer).toEqual({ CountDown: { seconds: 420 } });
-  const tryIt = [...document.querySelectorAll<HTMLElement>('[data-component="ButtonRect"]')].find(({ textContent }) => textContent.includes("Try it yourself"));
-  if (tryIt === undefined) throw new Error("no way to the preview");
-  click(tryIt);
+  click(buttonRect("Try it yourself"));
   expect(base.step.get()).toBe("Four");
+});
+
+it("a crossword has its own settings", () => {
+  const { last } = showSettings({ mode: "Crossword" });
+  expect(settingLabels().slice(0, 3)).toEqual(["at the end", "as they type", "no timer"]);
+  click(setting("as they type"));
+  expect(last()?.play_settings.check_answers).toBe("AsTheyType");
+});
+
+it("Assess & Review: the questions per play, and a list that can show clues", () => {
+  const { last } = showSettings({ change: (content) => ({ ...content, assess_review: { questions_per_play: 8, ai_mode: "WordSearch" } }) });
+  expect(settingLabels()).toContain("clues");
+  click(setting("picked at random"));
+  get<HTMLInputElement>('[data-testid="moduleEditor.settingsInput"]', HTMLInputElement).value = "5";
+  click(setting("picked at random"));
+  expect(last()?.assess_review?.questions_per_play).toBe(5);
+});
+
+it("a word has a button for its picture only where the word list shows pictures", () => {
+  const { base } = show();
+  const pictures = (): number => document.querySelectorAll('[aria-label^="Picture for word"]').length;
+  expect([pictures(), document.querySelectorAll('[aria-label^="Sound for word"]').length]).toEqual([0, 8]);
+  updateSettings(base, { word_list_shows: "Pictures" });
+  flush();
+  expect(pictures()).toBe(8);
+  click(labelled("Picture for word 1"));
+  updateSettings(base, { word_list_shows: "Words" });
+  flush();
+  expect([pictures(), base.panel.get()]).toEqual([0, undefined]);
+});
+
+it("the clues of Hebrew words are in Hebrew or English, as chosen", () => {
+  const { base, last } = show({ mode: "Crossword", language: "Hebrew" });
+  click(buttonWith("Clues"));
+  const choice = labelled("Write clues in");
+  const chosen = (): string | undefined => choice.querySelector('[aria-pressed="true"]')?.textContent;
+  expect(chosen()).toBe("Hebrew");
+  click(buttonWith("English"));
+  expect([chosen(), last()?.topic.clue_language, base.topic.get().language]).toEqual(["English", "English", "Hebrew"]);
+});
+
+it("the clues of English words have no choice of language", () => {
+  show({ mode: "Crossword" });
+  click(buttonWith("Clues"));
+  expect(document.querySelector('[aria-label="Write clues in"]')).toBeNull();
 });

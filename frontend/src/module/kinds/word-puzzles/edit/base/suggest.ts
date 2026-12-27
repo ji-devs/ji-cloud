@@ -10,7 +10,7 @@ import type { SuggestCluesResponse, Topic, WordItem, WordLanguage } from "../../
 import { api } from "../../../../../lib/api";
 import { wordLanguageFromCode } from "../../../../../lib/module-body/word-puzzles";
 import { gridForm, MAX_WORDS, wordErrors } from "../../../../../lib/module-body/word-puzzles/validation";
-import { AGE_BAND_LABEL, ageBandFromId, MAX_TOPIC_CHARS, newWordItem, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
+import { AGE_BAND_LABEL, ageBandFromId, clueLanguage, MAX_TOPIC_CHARS, newWordItem, trimText } from "../../../../../lib/module-body/word-puzzles/domain";
 import { ADD_MORE, MAX_EXCLUDE, MIN_TOPIC_CHARS } from "../../config";
 import { STR_RATE_LIMITED, STR_SUGGEST_FAILED } from "../strings";
 import { changeTopic, regenerate, save, setTopic } from "./actions";
@@ -233,6 +233,15 @@ export function suggestAllClues(base: Base): void {
   suggestClues(base, base.words.get().filter(({ id, clue }) => placed.includes(id) && clue.origin === "Suggested"), true);
 }
 
+/** The language of the clues of Hebrew words: the suggested ones are asked for again, and the teacher's own stay. */
+export function setClueLanguage(base: Base, language: WordLanguage): void {
+  if (clueLanguage(base.topic.get()) === language) return;
+  base.topic.update((topic) => ({ ...topic, clue_language: language }));
+  save(base);
+  const placed = placedIds(base);
+  suggestClues(base, base.words.get().filter(({ id, clue }) => placed.includes(id) && (clue.origin === "Suggested" || trimText(clue.text) === "")), true);
+}
+
 /** request_clues: `replaces` overwrites the clues that are suggestions. */
 function suggestClues(base: Base, asked: readonly WordItem[], replaces: boolean): void {
   if (asked.length === 0 || !base.suggestionsAvailable.get()) return;
@@ -245,11 +254,19 @@ function suggestClues(base: Base, asked: readonly WordItem[], replaces: boolean)
   queueMicrotask(() => void requestClues(base, { ...topic, text: about }, asked, replaces));
 }
 
-async function requestClues(base: Base, { text: topic, age, language }: Topic, asked: readonly WordItem[], replaces: boolean): Promise<void> {
-  const { result, status } = await api.withAuthStatus("word_puzzles.SuggestClues", {}, { topic, age, language, words: asked.map(({ text }) => text) });
+async function requestClues(base: Base, about: Topic, asked: readonly WordItem[], replaces: boolean): Promise<void> {
+  const { text: topic, age, language } = about;
+  const written = clueLanguage(about);
+  const { result, status } = await api.withAuthStatus(
+    "word_puzzles.SuggestClues",
+    {},
+    { topic, age, language, ...(written === language ? {} : { clue_language: written }), words: asked.map(({ text }) => text) },
+  );
   // An undo made the editor again.
   if (!isOpen(base)) return;
   base.clueLoading.update((ids) => new Set([...ids].filter((id) => !asked.some((word) => word.id === id))));
+  // Clues in the other language were asked for meanwhile.
+  if (clueLanguage(base.topic.get()) !== written) return;
   if (result.ok) applyClues(base, result.value, { asked, language, replaces });
   else if (status === NOT_CONFIGURED) base.suggestionsAvailable.set(false);
   else base.clueError.set(status === RATE_LIMITED ? STR_RATE_LIMITED : STR_SUGGEST_FAILED);

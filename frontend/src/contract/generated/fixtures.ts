@@ -180,6 +180,7 @@ import type {
   TextDirection,
   ThemeId,
   Timer,
+  Topic,
   TracingAlphabetCreateRequest,
   TracingAlphabetListResponse,
   TracingAlphabetResponse,
@@ -6388,6 +6389,38 @@ export const omitWordPuzzlesContentPresent = {
     }
   ]
 } satisfies WordPuzzlesContent;
+
+export const omitWordPuzzlesSuggestCluesRequestAbsent = {
+  "age": "Ages7To9",
+  "language": "Hebrew",
+  "topic": "Chanukah",
+  "words": [
+    "נר"
+  ]
+} satisfies SuggestCluesRequest;
+
+export const omitWordPuzzlesSuggestCluesRequestPresent = {
+  "age": "Ages7To9",
+  "clue_language": "English",
+  "language": "Hebrew",
+  "topic": "Chanukah",
+  "words": [
+    "נר"
+  ]
+} satisfies SuggestCluesRequest;
+
+export const omitWordPuzzlesTopicAbsent = {
+  "age": "Ages7To9",
+  "language": "Hebrew",
+  "text": "Chanukah"
+} satisfies Topic;
+
+export const omitWordPuzzlesTopicPresent = {
+  "age": "Ages7To9",
+  "clue_language": "English",
+  "language": "Hebrew",
+  "text": "Chanukah"
+} satisfies Topic;
 
 export const publishAt = {
   "At": "2024-05-01T12:30:00Z"

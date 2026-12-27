@@ -2,7 +2,7 @@
 //
 // Owns: test helpers only. Consumers: the tests of module/kinds/word-puzzles/edit/base. Cases: none of its own.
 import { vi } from "vitest";
-import type { WordPuzzlesContent, WordPuzzlesMode } from "../../../../../contract/index";
+import type { WordLanguage, WordPuzzlesContent, WordPuzzlesMode } from "../../../../../contract/index";
 import { createMutable } from "../../../../../lib/mutable";
 import { createHistoryState, type HistoryState } from "../../../../shell/edit/history/state";
 import { JIG_ASSET, JIG_ID, MODULE } from "../../../../shell/edit/testing";
@@ -12,14 +12,15 @@ import { createBase, type Base } from "./state";
 
 interface TestOptions {
   readonly mode?: WordPuzzlesMode;
+  readonly language?: WordLanguage;
   readonly step?: Step;
   /** Changes the sample before it is opened. */
   readonly change?: (content: WordPuzzlesContent) => WordPuzzlesContent;
 }
 
 /** The Hanukkah sample: seed 7, eight suggested words. */
-export function createTestBase({ mode = "WordSearch", step = "One", change = (content) => content }: TestOptions = {}) {
-  const raw: RawData = { content: change(sampleContent(mode, "English")) };
+export function createTestBase({ mode = "WordSearch", language = "English", step = "One", change = (content) => content }: TestOptions = {}) {
+  const raw: RawData = { content: change(sampleContent(mode, language)) };
   /** What was saved, in order. */
   const saves: WordPuzzlesContent[] = [];
   const history = createHistoryState(
@@ -51,14 +52,13 @@ function baseOver(history: HistoryState<RawData>, raw: RawData, step: Step): Bas
   });
 }
 
-/** Without words, topic and instructions. */
+/** Without words and topic. */
 export const EMPTY = (content: WordPuzzlesContent): WordPuzzlesContent => ({
   ...content,
   words: [],
   word_search: null,
   crossword: null,
   topic: { ...content.topic, text: "" },
-  base: { ...content.base, instructions: { ...content.base.instructions, text: null } },
 });
 
 interface Asked {

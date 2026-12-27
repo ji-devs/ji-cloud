@@ -5,15 +5,12 @@ import { untrack } from "solid-js";
 import { rethrowIfCrash } from "../../../../lib/crash";
 import { onCapture } from "../../../../lib/listen";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
-import { error as toastError } from "../../../../ui/toasts/toasts";
-import { cancelUpload, fileChange } from "../actions";
+import { cancelUpload, stopRecording } from "../actions";
 import { setModeNeq, type AudioInputAddMethod, type AudioInputMode, type AudioInputState } from "../state";
 import { AudioInputAction, type AudioInputActionKind } from "./audio-input-action";
 
 const STR_CANCEL = "Cancel";
 const STR_NO_MICROPHONE = "Couldn't use the microphone. Check that your browser allows it for this site.";
-
-const STR_NOT_RECORDED = "Something went wrong and your recording is gone. Please record it again.";
 
 export interface MainActionProps {
   state: AudioInputState;
@@ -30,20 +27,6 @@ async function record(state: AudioInputState): Promise<void> {
     return;
   }
   setModeNeq(state, { kind: "Recording" });
-}
-
-/** Ends the recording and uploads it. */
-async function stopRecording(state: AudioInputState): Promise<void> {
-  let file: File;
-  try {
-    file = await state.recorder.stop();
-  } catch (error) {
-    rethrowIfCrash(error);
-    toastError(STR_NOT_RECORDED);
-    setModeNeq(state, { kind: "Empty" });
-    return;
-  }
-  await fileChange(state, file);
 }
 
 /** Opens the file chooser of the box above the button. */

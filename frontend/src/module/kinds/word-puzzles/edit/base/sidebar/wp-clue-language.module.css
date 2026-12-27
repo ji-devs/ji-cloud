@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dark-gray-6);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.choice {
+  flex: 1;
+}

@@ -109,3 +109,30 @@ it("creates the other module from the content; a failure only stops the loader",
   expect(posted).toEqual([]);
   expect(console.error).toHaveBeenCalledWith("request to create module failed!");
 });
+
+it("offers the content in another mode of the kind, which becomes a new activity", async () => {
+  const requests = fakeApi();
+  const state = createPostPreview("Memory", ASSET, MODULE);
+  const other = { ...RAW };
+  const make = vi.fn(() => other);
+  dispose = render(
+    () => (
+      <PostPreview
+        state={state}
+        body={{ ...memoryBodyExt, convertableList: [] }}
+        prints={undefined}
+        otherModes={() => [{ mode: "Lettering", make }]}
+        ModePicture={({ mode }) => <i>{mode}</i>}
+        rawData={RAW}
+      />
+    ),
+    document.body,
+  );
+  flush();
+  expect(document.body.textContent).toContain("Use this content in:");
+  expect(document.querySelector("i")?.textContent).toBe(memoryBodyExt.modes.asStrId("Lettering"));
+  document.querySelector<HTMLElement>('[data-slot="other-mode"]')?.click();
+  await settle();
+  expect(make).toHaveBeenCalledOnce();
+  expect(requests).toMatchObject([{ method: "POST", path: "/v1/module/draft", body: { jigId: ASSET, body: memoryBodyExt.asBody(other) } }]);
+});
