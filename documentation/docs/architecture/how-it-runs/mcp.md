@@ -155,7 +155,9 @@ An owner of the Google Cloud project runs this twice per environment, before and
 bash backend/mcp/setup.sh sandbox
 ```
 
-The first time, it makes `mcp-server`, a Google account without any rights that the server runs as, and lets GitHub use it. The second time, it opens the server to the internet and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Until they are there, the `run.app` address works. That address is fixed: it belongs to the project and the service's name. Both are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
+The first time, it makes `mcp-server`, a Google account without any rights that the server runs as, and lets GitHub use it. The second time, it opens the server to the internet and connects `mcp.sandbox.jigzi.org` (or `mcp.jigzi.org`). At the end it shows the DNS records to add for jigzi.org. Sandbox has all of this, and `https://mcp.sandbox.jigzi.org/mcp` works. Production gets it with the [release](../../operations/production-readiness.md#mcp-server).
+
+Each server also has a `run.app` address from Google, which works before the domain does and keeps working after. It is fixed: it belongs to the project and the service's name. Both addresses are in `RemoteTarget::mcp_urls` and `backend/mcp/src/config.ts`, and a test compares them.
 
 ## Where this lives in the code
 

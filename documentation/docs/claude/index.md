@@ -11,7 +11,7 @@ The address of the server, which Claude calls the *remote MCP server URL*:
 
 | Site | Address |
 |---|---|
-| Sandbox | `https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp`, and `https://mcp.sandbox.jigzi.org/mcp` once its [domain](../architecture/how-it-runs/mcp.md#its-own-account-and-domain) is set up |
+| Sandbox | `https://mcp.sandbox.jigzi.org/mcp` |
 | Production (jigzi.org) | `https://mcp.jigzi.org/mcp`, after the [release](../operations/production-readiness.md#mcp-server) |
 
 ## Claude Desktop, claude.ai and the phone app
@@ -35,7 +35,7 @@ Then ask for a JIG, for example: *"Make a JIG about Noah's Ark for kindergarten:
 ## Claude Code
 
 ```sh
-claude mcp add --transport http jigzi https://ji-cloud-mcp-sandbox-wlv5av7voq-ew.a.run.app/mcp
+claude mcp add --transport http jigzi https://mcp.sandbox.jigzi.org/mcp
 ```
 
 Then start `claude`, type `/mcp`, choose jigzi and sign in.
