@@ -17,7 +17,7 @@ const VERSIONS: HtmlPackagePromptResponse = {
   ],
 };
 const MAZE: AdminHtmlPackage = {
-  id: ID, name: "Maze", status: "approved", reasons: [], summary: "A maze.", findings: ["Uses WebGL"],
+  id: ID, name: "Maze", isSource: false, status: "approved", reasons: [], summary: "A maze.", findings: ["Uses WebGL"],
   fileCount: 3, totalBytes: 2_500_000, costMicroUsd: 30_000, authorName: "Dana", createdAt: CREATED,
 };
 
@@ -78,6 +78,12 @@ it("keeps the text after a failed save", async () => {
   await press(buttonOf("Save"));
   expect(alerts()).toEqual([expect.stringContaining("Couldn't save the Safety Prompt: ")]);
   expect(box().value).toBe("Newer rules");
+});
+
+it("says which one is a source", async () => {
+  server.answers[`GET ${LIST}`] = { packages: [{ ...MAZE, isSource: true }], pages: 1 };
+  await open();
+  expect(get('[data-testid="customActivities.package"]', HTMLElement).textContent).toContain("Source of an activity · 3 files");
 });
 
 it("switches an activity off after a question", async () => {

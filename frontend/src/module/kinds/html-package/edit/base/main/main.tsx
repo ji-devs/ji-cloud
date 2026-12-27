@@ -16,17 +16,18 @@ import styles from "./main.module.css";
 
 const STR_EMPTY = "Bring your own activity";
 const STR_EMPTY_HELP = "Choose a folder of web files, and students play it right inside your JIG.";
+const STR_CHOOSE = "Choose a folder";
 const STR_UPLOADING = "Uploading";
 const STR_CHECKING = "Checking that it’s safe for students";
 const STR_CHECKING_HELP = "This usually takes a minute or two. You can leave this page. The check goes on without you.";
 const STR_CANCEL = "Cancel";
-const STR_REFUSED = "This folder can’t be used yet";
-const STR_REFUSED_HELP = "Change this in the folder, then choose it again.";
+const STR_REFUSED = "This can’t be used yet";
+const STR_REFUSED_HELP = "Fix this, then choose it again.";
 const STR_UNCHECKED = "The check didn’t finish";
-const STR_UNCHECKED_HELP = "That’s on our side. Your folder is still here, so you can try again.";
+const STR_UNCHECKED_HELP = "That’s on our side. Your files are still here, so you can try again.";
 const STR_CHECK_AGAIN = "Check again";
 const STR_LOST = "The upload didn’t finish";
-const STR_LOST_HELP = "Check your internet connection, then choose the folder again.";
+const STR_LOST_HELP = "Check your internet connection, then choose your files again.";
 const STR_READY = "Your activity is ready";
 const STR_READY_HELP = "It passed the safety check. Try it in the preview.";
 const STR_LOADING = "Loading";
@@ -90,7 +91,7 @@ export function Main(props: MainProps): JSX.Element {
                     <For each={state().reasons}>{(reason) => <li dir={DIR_AUTO}>{reason}</li>}</For>
                   </ul>
                   <p class={styles["text"]}>{STR_REFUSED_HELP}</p>
-                  <FolderButton upload={upload} kind="filled" isAnother={false} />
+                  <FolderButton upload={upload} kind="filled" label={STR_CHOOSE} />
                   <StillPlays base={base} />
                 </>
               )}
@@ -111,7 +112,7 @@ export function Main(props: MainProps): JSX.Element {
             <Match when={inState("Lost")}>
               <h2 class={styles["title"]}>{STR_LOST}</h2>
               <p class={styles["text"]}>{STR_LOST_HELP}</p>
-              <FolderButton upload={upload} kind="filled" isAnother={false} />
+              <FolderButton upload={upload} kind="filled" label={STR_CHOOSE} />
               <StillPlays base={base} />
             </Match>
             <Match when={base.package.signal()}>
@@ -128,7 +129,7 @@ export function Main(props: MainProps): JSX.Element {
               <img class={styles["picture"]} src={HTML_PACKAGE_LOOSE} alt="" />
               <h2 class={styles["title"]}>{STR_EMPTY}</h2>
               <p class={styles["text"]}>{STR_EMPTY_HELP}</p>
-              <FolderButton upload={upload} kind="filled" isAnother={false} />
+              <FolderButton upload={upload} kind="filled" label={STR_CHOOSE} />
             </Match>
           </Switch>
         </section>

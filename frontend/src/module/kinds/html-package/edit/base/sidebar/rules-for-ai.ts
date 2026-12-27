@@ -8,6 +8,7 @@ export const STR_RULES_FOR_AI = `Make an interactive activity for a lesson on Ji
 - Allowed files: html, js, css, json, txt, md, csv, xml, svg, shaders, png, jpg, gif, webp, avif, mp3, ogg, wav, m4a, woff, woff2, ttf, otf, wasm, glb, gltf, bin, ktx2, hdr. No video files and no zip files.
 - At most 500 files and 60 MB, with at most 25 MB in one file and 3 MB of code and text.
 - Leave the code readable: no obfuscated or encoded code.
+- Put only what plays in this folder. If there is more to keep for changing the activity later, such as code before it was built, prompts or guidelines, put it in a second folder: the person can add that in the editor as the source, which students never get. No passwords or keys in either.
 - WebGL, WebGPU, WebAudio and WebAssembly work. Cookies, localStorage, IndexedDB, the camera, the microphone, pop-ups, alert() and downloads do not, so keep everything in memory. A Web Worker has to be made from a blob.
 - The frame has no origin of its own. Set crossOrigin = "anonymous" on an image before its src if it goes into a WebGL texture or a canvas that is read back.
 - Everything has to be suitable for children. Don't ask for names or any other personal information.

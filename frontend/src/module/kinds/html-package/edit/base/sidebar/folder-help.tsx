@@ -1,8 +1,9 @@
-// The sidebar of the first step: the folder picker, what a folder needs, and the same as a text for an AI that makes one.
+// The sidebar of the first step: the folder picker, the source, what a folder needs, and the same as a text for an AI that
+// makes one.
 //
 // Consumers: ./sidebar.tsx. Cases: ../../editor.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { onCapture } from "../../../../../../lib/listen";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../../ui/fa-icon/fa-icon";
@@ -10,8 +11,11 @@ import { copyWithToast } from "../../../../../../ui/toasts/copy";
 import { FolderButton } from "../folder-button";
 import type { Base } from "../state";
 import { STR_RULES_FOR_AI } from "./rules-for-ai";
+import { SourceSection } from "./source-section";
 import styles from "./folder-help.module.css";
 
+const STR_CHOOSE = "Choose a folder";
+const STR_CHOOSE_ANOTHER = "Change folder";
 const STR_NEEDS = "What goes in the folder";
 const NEEDS: readonly { readonly icon: string; readonly STR_TEXT: string }[] = [
   { icon: "fa-regular fa-house", STR_TEXT: "A page called index.html, at the top. The activity starts there." },
@@ -28,8 +32,9 @@ export function FolderHelp(props: { readonly base: Base }): JSX.Element {
   return (
     <div class={styles["help"]}>
       <div class={styles["choose"]}>
-        <FolderButton upload={props.base.upload} kind="outline" isAnother={props.base.package.signal() !== null} />
+        <FolderButton upload={props.base.upload} kind="outline" label={props.base.package.signal() === null ? STR_CHOOSE : STR_CHOOSE_ANOTHER} />
       </div>
+      <Show when={props.base.package.signal() !== null ? props.base.source.signal() : null}>{(source) => <SourceSection source={source()} />}</Show>
       <section>
         <h3 class={styles["heading"]}>{STR_NEEDS}</h3>
         <ul class={styles["needs"]}>

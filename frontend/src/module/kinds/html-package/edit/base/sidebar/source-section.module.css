@@ -1,0 +1,78 @@
+.source {
+  padding: 16px;
+  border: 1px solid var(--light-blue-4);
+  border-radius: 12px;
+}
+
+.optional {
+  margin-inline-start: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dark-gray-5);
+}
+
+.kept {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.facts {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--dark-gray-5);
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: var(--dark-gray-6);
+}
+
+.note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--light-blue-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.upload {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.line {
+  justify-self: start;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.reasons {
+  justify-self: stretch;
+  margin: 0;
+  padding-block: 12px;
+  padding-inline: 28px 12px;
+  border-radius: 8px;
+  background: var(--light-red-alert);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.reasons li + li {
+  margin-top: 8px;
+}
