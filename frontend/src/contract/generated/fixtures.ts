@@ -14,6 +14,7 @@ import type {
   AgentJigUpdateRequest,
   AgentModuleCreateRequest,
   AgentModuleUpdateRequest,
+  AgentOwnImagesQuery,
   ApiError,
   AppliedCoupon,
   AssessReviewBrief,
@@ -4119,6 +4120,13 @@ export const omitAgentModuleUpdateRequestPresent = {
   "index": 2,
   "version": "text"
 } satisfies AgentModuleUpdateRequest;
+
+export const omitAgentOwnImagesQueryAbsent = {} satisfies AgentOwnImagesQuery;
+
+export const omitAgentOwnImagesQueryPresent = {
+  "after": "00000000-0000-4000-8000-000000000001",
+  "q": "text"
+} satisfies AgentOwnImagesQuery;
 
 export const omitBillingAccountAbsent = {
   "account_id": "00000000-0000-4000-8000-000000000001",

@@ -168,6 +168,13 @@ pub fn all() -> Vec<QueryGolden> {
                 page: Some(1),
             },
         ),
+        q::<agent::ListOwnImages>(
+            "agent.ListOwnImages",
+            &shared::domain::agent::AgentOwnImagesQuery {
+                q: Some("red apple".to_owned()),
+                after: Some(shared::domain::image::ImageId(uuid::Uuid::nil())),
+            },
+        ),
         q::<agent::ReadSourceFile>(
             "agent.ReadSourceFile",
             &shared::domain::agent::AgentSourceFileQuery {

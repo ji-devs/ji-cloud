@@ -1,6 +1,6 @@
 # Custom Activities
 
-A [module](../product/glossary.md#module) that plays a folder of web files: a creator uploads the folder, an automatic check looks at it, and it plays in an iframe. It can use WebGL, WebGPU, WebAudio and WebAssembly, but nothing outside its own folder. In the code it's called an HTML package (`ModuleKind::HtmlPackage`, `html-package`).
+A [module](../product/glossary.md#module) that plays a folder of web files: a creator uploads the folder, an automatic check looks at it, and it plays in an iframe. It can use WebGL, WebGPU, WebAudio and WebAssembly, but nothing outside its own folder. Pictures from Jigzi's library are [put in that folder](#pictures-from-jigzi) for it. In the code it's called an HTML package (`ModuleKind::HtmlPackage`, `html-package`).
 { .lead }
 
 It's switched on for sandbox and local only: see [Going live](#going-live).
@@ -10,7 +10,7 @@ Related: [MCP server](mcp.md) · [Media and uploads](media-and-uploads.md) · [D
 ## The rules
 
 1. **Block, then check.** The browser blocks everything that technical controls can block. The check then looks for bad content, and for anything that a browser can't block.
-2. **Never change a creator's files.** A package plays exactly as it was uploaded, or it's rejected with the reasons.
+2. **Never change a creator's files.** They play exactly as they were uploaded, or the package is rejected with the reasons. The only thing that's added is the pictures from Jigzi that the code names.
 3. **If we can't tell, we don't approve.** An error, a timeout or an unclear answer is never an approval.
 4. **Nothing plays before it's approved.** The package server gives out nothing else, whatever a JIG's data says.
 5. **The same check for everyone.** Nobody's package waits for a person's approval, and nobody skips the check.
@@ -74,6 +74,19 @@ If a source is refused, the activity isn't affected, and a source from before st
 
 A source counts for its own 30 uploads a day, and shares the limits of dollars.
 
+## Pictures from Jigzi
+
+A package can use the pictures of Jigzi's library, and its author's own, without bringing them. It names one by its path, `jigzi/Global/<id>.png` or `jigzi/User/<id>.png` (or `.gif`), and the check puts the file there before it looks at anything (`backend/api/src/service/html_package/library.rs`):
+
+- It looks for `Global/<id>.png` and the like in all files of code and text. The whole name has to be written out; the `jigzi/` in front can be put there by code. A file that the package already has at that path is left alone.
+- A picture of the library has to be published, and a `User` one has to be the author's own. Otherwise the package is rejected, with the name of the picture.
+- The pictures count for the limits of 500 files and 60 MB, and the reviewers see them like any other file.
+- A [source](#the-source) doesn't get them, because it never plays. An app is asked to keep the `jigzi` folder in the source, so that it has everything.
+
+Why a copy, and not a link to our picture server? Then the package would load something from outside its folder: the browser rules would need a hole, and a picture could change or go away after the check.
+
+This is mainly for [AI apps](mcp.md#making-a-custom-activity), which can search the library. It works for every upload.
+
 ## What the browser blocks
 
 `backend/html-packages/policy.js` holds the headers. The package server and the test browser both use it, so a package is tested under the rules it plays under. The one difference is `Connection-Allowlist`: the test leaves it out, because it silently stops things that other browsers let through, and the test has to see those.
@@ -92,7 +105,7 @@ The package server is on Google's own address, not under `jigzi.org`, because th
 
 ## The check
 
-It's one request to the API, sent by a queue that repeats it when it fails. `backend/api/src/service/html_package.rs` runs it:
+It's one request to the API, sent by a queue that repeats it when it fails. `backend/api/src/service/html_package.rs` runs it, after it has unpacked a zip and [put the pictures from Jigzi in](#pictures-from-jigzi):
 
 1. **Fixed rules** (`rules.rs`): file types, sizes, WebRTC, and tags that load from the internet. The limits and types are in `shared/rust/src/domain/html_package.rs`.
 2. **A test browser**, the Cloud Function `html-package-check`, opens the package without internet, clicks around, takes pictures of it, and puts the package's own pictures on sheets. It answers a package's messages like the JIG player does (`player.js`), and tells the reviewers what they were. Any blocked connection is an automatic rejection, and so is a picture that brings the browser down.

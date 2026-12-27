@@ -579,6 +579,69 @@ async fn only_the_persons_own_things(
     Ok(())
 }
 
+#[sqlx::test]
+async fn an_app_lists_and_uploads_the_persons_pictures(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(&[Fixture::User], pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let own = || agent.ok(Method::GET, "/image/own", Value::Null);
+    let none = own().await;
+    assert_eq!(
+        (&none["images"], &none["hasMore"]),
+        (&json!([]), &json!(false))
+    );
+    assert!(none["pageUrl"]
+        .as_str()
+        .unwrap()
+        .ends_with("/user/pictures"));
+    sqlx::raw_sql(
+        "insert into user_image_library (user_id, size) select id, size from \"user\", (values (1), (2)) sizes (size);
+         insert into user_image_upload (image_id, processing_result, kind) select id, true, 1 from user_image_library;",
+    )
+    .execute(&api.db)
+    .await?;
+    let found = own().await;
+    // One of theirs, and not the profile picture
+    assert_eq!(found["images"].as_array().map(Vec::len), Some(1));
+    assert_eq!(found["images"][0]["image"]["lib"], json!("User"));
+    assert_eq!(found["images"][0]["image"]["kind"], json!("gif"));
+
+    let ask = json!({ "background": false, "name": "dog.png" });
+    let address = agent.ok(Method::POST, "/image/upload", ask.clone()).await;
+    let address = address["uploadUrl"].as_str().unwrap().to_owned();
+    let (_, ticket) = address.split_once("?ticket=").unwrap();
+    let put = |ticket: &str| {
+        let path = format!("/v1/agent/image/upload?ticket={ticket}");
+        answer(api.request(Method::PUT, &path).body("x"))
+    };
+    // The ticket is no token
+    let as_token = api
+        .request(Method::GET, "/v1/agent/jig")
+        .bearer_auth(ticket);
+    assert_eq!(answer(as_token).await.0, StatusCode::UNAUTHORIZED);
+
+    sqlx::raw_sql(
+        "insert into user_image_library (user_id) select id from \"user\", generate_series(1, 200)",
+    )
+    .execute(&api.db)
+    .await?;
+    let (status, said) = agent.refused(Method::POST, "/image/upload", ask).await;
+    assert_eq!(status, 429, "{said}");
+    assert_eq!(put(ticket).await.0, StatusCode::TOO_MANY_REQUESTS);
+    for wrong in [&agent.token, "x"] {
+        assert_eq!(put(wrong).await.0, StatusCode::UNAUTHORIZED);
+    }
+
+    // The person removes the app: the address stops too
+    sqlx::query("delete from connected_app")
+        .execute(&api.db)
+        .await?;
+    assert_eq!(put(ticket).await.0, StatusCode::UNAUTHORIZED);
+    Ok(())
+}
+
 /// An app gets the source of an activity only through a JIG that is the person's own.
 #[sqlx::test]
 async fn an_app_reads_the_source_of_an_activity(

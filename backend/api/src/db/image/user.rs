@@ -183,3 +183,17 @@ select exists(select 1 from user_image_library where user_id = $1 and id = $2) a
 
     Ok(())
 }
+
+/// How many pictures the user got in the last day.
+pub async fn count_today(db: &PgPool, user: UserId) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select count(*) as "count!" from user_image_library
+where user_id = $1 and created_at > now() - interval '1 day'
+"#,
+        user.0,
+    )
+    .fetch_one(db)
+    .await
+}

@@ -669,6 +669,11 @@ fn base_pairs() -> Vec<Pair> {
             json!({}),
             json!({"q": "text", "page": 2}),
         ),
+        pair::<shared::domain::agent::AgentOwnImagesQuery>(
+            "agent-own-images-query",
+            json!({}),
+            json!({"q": "text", "after": "00000000-0000-4000-8000-000000000001"}),
+        ),
         pair::<shared::domain::agent::AgentImageSearchQuery>(
             "agent-image-search-query",
             json!({"q": "text"}),

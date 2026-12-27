@@ -72,7 +72,8 @@ impl MemoryStore {
 
 impl FileStore for MemoryStore {
     async fn get(&self, bucket: Bucket, key: &str) -> anyhow::Result<Vec<u8>> {
-        assert_eq!(bucket, Bucket::HtmlPackages);
+        // Library pictures are the only thing that a check reads elsewhere
+        assert_eq!(bucket == Bucket::Media, key.starts_with("media/"));
         let file = self.0.lock().unwrap().get(key).cloned();
         file.ok_or_else(|| anyhow::anyhow!("no file {key}"))
     }
@@ -720,6 +721,66 @@ async fn files_can_come_as_text(
     Ok(())
 }
 
+const PICTURE: &str = "0b0de1f0-0000-4000-8000-000000000001";
+
+/// Put a picture in the library, or among this user's own.
+async fn add_picture(pool: &PgPool, store: &MemoryStore, id: &str, owner: Option<&str>) {
+    let (library, picture, upload) = if owner.is_some() {
+        (
+            "user",
+            "insert into user_image_library (id, user_id) values ($1::uuid, $2::uuid)",
+            "insert into user_image_upload (image_id, processing_result) values ($1::uuid, true)",
+        )
+    } else {
+        (
+            "global",
+            "insert into image_metadata (id, name, description, is_premium, size, publish_at)
+             values ($1::uuid, coalesce($2, ''), '', false, 1, now() - interval '1 day')",
+            "insert into image_upload (image_id, processing_result) values ($1::uuid, true)",
+        )
+    };
+    sqlx::query(picture)
+        .bind(id)
+        .bind(owner)
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query(upload).bind(id).execute(pool).await.unwrap();
+    store.put_text(format!("media/{library}/{id}/resized.png"), "a picture");
+}
+
+#[sqlx::test]
+async fn pictures_of_the_library_are_put_in(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    let own = "0b0de1f0-0000-4000-8000-000000000002";
+    add_picture(&pool, &store, PICTURE, None).await;
+    add_picture(&pool, &store, own, Some(USER)).await;
+    let page = format!(r#"<img src="jigzi/Global/{PICTURE}.png"><img src="jigzi/User/{own}.png">"#);
+    let id = upload(&pool, &store, &[("index.html", &page)]).await;
+
+    // A check that breaks off after it put them in, and the next one
+    let failed = run(&pool, &store, &FakeBrowser(None), &approves(), id).await;
+    assert!(failed.is_err());
+    assert_eq!(package(&pool, id).await.files.len(), 3);
+    run(&pool, &store, &working_browser(), &approves(), id)
+        .await
+        .unwrap();
+    assert_eq!(package(&pool, id).await.status, Status::Approved);
+    for path in [format!("Global/{PICTURE}"), format!("User/{own}")] {
+        let live = format!("live/{}/jigzi/{path}.png", id.0);
+        assert_eq!(store.text(&live).as_deref(), Some("a picture"));
+    }
+    // The page itself is as it was
+    let live = store.text(&format!("live/{}/index.html", id.0));
+    assert_eq!(live.as_deref(), Some(page.as_str()));
+    Ok(())
+}
+
 const JIG: &str = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
 const OTHER_JIG: &str = "3a71522a-cd77-11eb-8dc1-af3e35f7c743";
 
@@ -755,6 +816,11 @@ select new.id from new join jig on jig.draft_id = jig_data_id
 const SOURCE: &[(&str, &str)] = &[
     ("PROMPT", "Always ask before you change the maze"),
     ("src/a.tsx", "import 'https://cdn.test/x.js'"),
+    // A picture isn't looked up: the source never plays
+    (
+        "src/b.tsx",
+        "Global/0b0de1f0-0000-4000-8000-000000000009.png",
+    ),
 ];
 
 #[sqlx::test]
@@ -790,7 +856,7 @@ async fn a_source_is_kept_and_never_goes_live(
         .unwrap();
     let key = url.strip_prefix("memory://").unwrap();
     let bytes = store.0.lock().unwrap().get(key).cloned().unwrap();
-    assert_eq!(zip::ZipArchive::new(std::io::Cursor::new(bytes))?.len(), 2);
+    assert_eq!(zip::ZipArchive::new(std::io::Cursor::new(bytes))?.len(), 3);
 
     // An app can read a text file of it, and nothing that isn't in the list
     let text = service::source_text(&store, &found, "PROMPT").await;
@@ -911,7 +977,7 @@ async fn only_who_can_edit_the_jig_gets_its_source(
     let resp = client.get(url(JIG, module)).send().await?;
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
     let body: Value = get(url(JIG, module)).await?.json().await?;
-    assert_eq!(body["source"]["fileCount"], 2, "{body}");
+    assert_eq!(body["source"]["fileCount"], 3, "{body}");
     assert_eq!(body["source"]["isOlder"], false);
     assert_eq!(body["upload"], Value::Null);
     // Not through another JIG, and not by its own id
@@ -964,6 +1030,40 @@ async fn only_who_can_edit_the_jig_gets_its_source(
     assert_eq!(body["source"], Value::Null);
 
     handle.stop(true).await;
+    Ok(())
+}
+
+#[sqlx::test]
+async fn pictures_that_arent_the_authors_are_refused(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, pool) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let store = MemoryStore::default();
+    add_picture(&pool, &store, PICTURE, Some(USER)).await;
+    sqlx::query("update user_image_library set user_id = null")
+        .execute(&pool)
+        .await?;
+    add_picture(&pool, &store, "0b0de1f0-0000-4000-8000-000000000003", None).await;
+    sqlx::query("update image_metadata set publish_at = null")
+        .execute(&pool)
+        .await?;
+    for name in [
+        format!("User/{PICTURE}.png"),
+        format!("Global/{PICTURE}.png"),
+        "Global/0b0de1f0-0000-4000-8000-000000000003.png".to_owned(),
+    ] {
+        let models = approves();
+        let id = upload(&pool, &store, &[("index.html", &name)]).await;
+        run(&pool, &store, &FakeBrowser(None), &models, id)
+            .await
+            .unwrap();
+        let found = package(&pool, id).await;
+        assert_eq!(found.status, Status::Rejected);
+        assert!(found.report.reasons[0].contains(&name));
+        assert_eq!(models.judge.count() + models.reader.count(), 0);
+    }
     Ok(())
 }
 

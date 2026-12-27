@@ -11,7 +11,7 @@ import { createMcpServer } from "./server";
 
 const MCP_PATH = "/mcp";
 const METADATA_PATH = "/.well-known/oauth-protected-resource";
-const DOCS_URL = "https://ji-devs.github.io/ji-cloud/book/architecture/how-it-runs/mcp/";
+const DOCS_URL = "https://ji-devs.github.io/ji-cloud/book/claude/";
 const DEFAULT_PORT = 4113;
 
 const handler = createMcpHandler(({ authInfo }) => createMcpServer(authInfo?.token ?? ""), {
