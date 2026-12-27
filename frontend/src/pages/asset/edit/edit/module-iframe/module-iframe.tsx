@@ -34,6 +34,7 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
   });
   const src = (moduleKind: ModuleKind): string =>
     spaIframe(REMOTE_TARGET, routeToString({ Module: { Edit: [moduleKind, assetIdToRouteAssetId(assetId), moduleId] } }));
+  // The microphone records sounds: a frame from another address, as on a local server, has it only when it is named.
   // The frame comes into the page with its URL: a URL it got later would be a step of its own in the browser's history.
   return (
     <Show when={kind.signal()} fallback={<span data-slot="main" />}>
@@ -41,7 +42,7 @@ export function ModuleIframe(props: ModuleIframeProps): JSX.Element {
         <iframe
           ref={(element) => onFrame?.(element)}
           data-slot="main"
-          allow="autoplay; fullscreen"
+          allow="autoplay; fullscreen; microphone"
           style={{ width: "100%", height: "100%", "border-style": "none" }}
           src={src(moduleKind())}
         />
