@@ -207,6 +207,8 @@ pub enum JigPlaySessionModule {
     Tracing(JigPlaySessionTracing),
     /// Word Puzzles
     WordPuzzles(JigPlaySessionWordPuzzles),
+    /// A game of the Alef-Bet Wheel or the Shoresh Wheel
+    Wheel(JigPlaySessionWheel),
 }
 
 impl JigPlaySessionModule {
@@ -219,6 +221,7 @@ impl JigPlaySessionModule {
             Self::FindAnswer(module) => module.stable_module_id,
             Self::Tracing(module) => module.stable_module_id,
             Self::WordPuzzles(module) => module.stable_module_id,
+            Self::Wheel(module) => module.stable_module_id,
         }
     }
 }
@@ -232,6 +235,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::FindAnswer(module) => module.get_points_earned(),
             JigPlaySessionModule::Tracing(module) => module.get_points_earned(),
             JigPlaySessionModule::WordPuzzles(module) => module.get_points_earned(),
+            JigPlaySessionModule::Wheel(module) => module.get_points_earned(),
         }
     }
 }
@@ -547,6 +551,46 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWordPuzzles {
         PointsEarned {
             available: 1.0,
             earned: self.best_score.unwrap_or(0) as f32 / 100.0,
+        }
+    }
+}
+
+/// Alef-Bet Wheel or Shoresh Wheel module: a finished attempt at one of its games. The JIG player
+/// keeps the best one of a play.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWheel {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// what was asked, in order
+    pub items: Vec<JigPlaySessionWheelItem>,
+}
+
+/// One question, word, verb or round of a wheel game.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWheelItem {
+    /// What was asked, for the teacher to read. The games draw their questions while they are
+    /// played, so the module's body does not have it.
+    pub label: String,
+    /// points earned
+    pub points: u16,
+    /// the most points it could give
+    pub max_points: u16,
+    /// wrong answers
+    pub mistakes: u16,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWheel {
+    fn get_points_earned(&self) -> PointsEarned {
+        PointsEarned {
+            available: self.items.len() as f32,
+            earned: self
+                .items
+                .iter()
+                .filter(|item| item.max_points > 0)
+                .map(|item| (item.points as f32 / item.max_points as f32).min(1.0))
+                .sum(),
         }
     }
 }

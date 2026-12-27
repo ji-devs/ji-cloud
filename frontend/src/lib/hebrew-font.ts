@@ -1,9 +1,9 @@
-// The font of Hebrew puzzles, from the media CDN like the theme fonts. It is not in the fonts of the text editor.
+// The Hebrew font of Word Puzzles and the wheels, from the media CDN like the theme fonts. It is not in the fonts of the text editor.
 //
-// Owns: loadHebrewFont of elements/src/module/word-puzzles/shared.ts:34-55. Consumers: play/base/game,
-// edit/base/main. Cases: play/base/base.test.tsx.
-import { rethrowIfCrash } from "../../../../lib/crash";
-import { fontFileUrl } from "../../../../lib/themes";
+// Owns: loadHebrewFont of elements/src/module/word-puzzles/shared.ts:34-55. Consumers: module/kinds/word-puzzles,
+// module/kinds/alef-bet-wheel. Cases: word-puzzles/play/base/base.test.tsx.
+import { rethrowIfCrash } from "./crash";
+import { fontFileUrl } from "./themes";
 
 let isQueued = false;
 

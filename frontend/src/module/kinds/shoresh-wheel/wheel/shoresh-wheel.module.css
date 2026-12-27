@@ -1,0 +1,81 @@
+.person,
+.tense,
+.verb,
+.none,
+.root,
+.binyan {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: var(--wheel-hebrew);
+  font-weight: 700;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.person {
+  font-size: 40px;
+  fill: var(--wheel-navy);
+}
+
+/* The longest one, inside its plate. */
+.person[data-long="true"] {
+  font-size: 34px;
+}
+
+.person[data-selected="true"] {
+  fill: white;
+}
+
+.plate {
+  fill: white;
+  fill-opacity: 0.92;
+}
+
+/* It lies on the dark badge under the pointer. */
+.plate[data-selected="true"] {
+  fill-opacity: 0;
+}
+
+.tense {
+  font-size: 36px;
+  fill: var(--wheel-navy);
+}
+
+.tense[data-lines="2"] {
+  font-size: 28px;
+}
+
+.verb {
+  direction: rtl;
+  stroke: white;
+  stroke-width: 10px;
+}
+
+.verb [data-role="root"] {
+  fill: var(--wheel-pink);
+}
+
+.verb [data-role="pattern"] {
+  fill: var(--wheel-navy);
+}
+
+.verb [data-role="person"] {
+  fill: #0e7c72;
+}
+
+.none {
+  font-size: 110px;
+  fill: #b9a4ee;
+}
+
+.root,
+.binyan {
+  font-size: 30px;
+  fill: var(--wheel-gray);
+  stroke: white;
+  stroke-width: 7px;
+}
+
+.binyan {
+  fill: var(--wheel-purple);
+}

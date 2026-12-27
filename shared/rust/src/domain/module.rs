@@ -81,6 +81,12 @@ pub enum ModuleKind {
 
     /// Custom Activity: a folder of web files that someone uploaded
     HtmlPackage = 15,
+
+    /// Alef-Bet Wheel: letters and vowels
+    AlefBetWheel = 16,
+
+    /// Shoresh Wheel: Hebrew verbs
+    ShoreshWheel = 17,
 }
 
 impl ModuleKind {
@@ -104,6 +110,8 @@ impl ModuleKind {
             Self::FindAnswer => "find-answer",
             Self::WordPuzzles => "word-puzzles",
             Self::HtmlPackage => "html-package",
+            Self::AlefBetWheel => "alef-bet-wheel",
+            Self::ShoreshWheel => "shoresh-wheel",
         }
     }
 
@@ -125,6 +133,8 @@ impl ModuleKind {
             Self::FindAnswer => "Answer This",
             Self::WordPuzzles => "Word Puzzles",
             Self::HtmlPackage => "Custom Activity",
+            Self::AlefBetWheel => "Alef-Bet Wheel",
+            Self::ShoreshWheel => "Shoresh Wheel",
             Self::Legacy => "Legacy",
         }
     }
@@ -145,7 +155,9 @@ impl ModuleKind {
             | Self::DragDrop
             | Self::FindAnswer
             | Self::Tracing
-            | Self::WordPuzzles => true,
+            | Self::WordPuzzles
+            | Self::AlefBetWheel
+            | Self::ShoreshWheel => true,
             _ => false,
         }
     }
@@ -171,6 +183,8 @@ impl FromStr for ModuleKind {
             "find-answer" => Self::FindAnswer,
             "word-puzzles" => Self::WordPuzzles,
             "html-package" => Self::HtmlPackage,
+            "alef-bet-wheel" => Self::AlefBetWheel,
+            "shoresh-wheel" => Self::ShoreshWheel,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -198,6 +212,8 @@ impl ModuleBody {
             Self::Tracing(body) => serde_json::to_value(body)?,
             Self::WordPuzzles(body) => serde_json::to_value(body)?,
             Self::HtmlPackage(body) => serde_json::to_value(body)?,
+            Self::AlefBetWheel(body) => serde_json::to_value(body)?,
+            Self::ShoreshWheel(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -225,6 +241,8 @@ impl ModuleBody {
             ModuleKind::Tracing => Ok(Self::Tracing(serde_json::from_value(contents)?)),
             ModuleKind::WordPuzzles => Ok(Self::WordPuzzles(serde_json::from_value(contents)?)),
             ModuleKind::HtmlPackage => Ok(Self::HtmlPackage(serde_json::from_value(contents)?)),
+            ModuleKind::AlefBetWheel => Ok(Self::AlefBetWheel(serde_json::from_value(contents)?)),
+            ModuleKind::ShoreshWheel => Ok(Self::ShoreshWheel(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
         }
     }

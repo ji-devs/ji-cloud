@@ -11,7 +11,7 @@ import { ButtonRect, type ButtonRectHandle } from "../../../../../../ui/button-r
 import { isTouchScreen, WpCrosswordGrid } from "../../../components/wp-crossword-grid";
 import { GRID_PADDING, WpWordSearchGrid, type GridLine } from "../../../components/wp-word-search-grid";
 import { wordColor } from "../../../common/colors";
-import { loadHebrewFont } from "../../../common/hebrew-font";
+import { loadHebrewFont } from "../../../../../../lib/hebrew-font";
 import { isRtlLanguage, isTimerOn, wordLanguageCode } from "../../../../../../lib/module-body/word-puzzles/domain";
 import { GOOD_SCORE } from "../../../common/scoring";
 import { selectionCells } from "../../../common/selection";

@@ -189,6 +189,19 @@ async fn session_instance_play_count_flow(port: u16) -> anyhow::Result<()> {
                                 }
                             ]
                         }
+                    },
+                    {
+                        "Wheel": {
+                            "stable_module_id": "00000000-0000-0000-0000-000000000001",
+                            "items": [
+                                {
+                                    "label": "ba",
+                                    "points": 1,
+                                    "max_points": 2,
+                                    "mistakes": 1
+                                }
+                            ]
+                        }
                     }
                 ]
             }

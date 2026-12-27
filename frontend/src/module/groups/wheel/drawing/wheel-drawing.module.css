@@ -1,0 +1,33 @@
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.wheel:focus-visible {
+  outline: calc(4 * var(--u)) solid var(--wheel-focus);
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.drawing:active {
+  cursor: grabbing;
+}
+
+/* Around the part that turns, so that the shadow always falls down. */
+.star {
+  filter: url("#wheel-soft");
+}
+
+/* Shadows are slow to draw again for each frame of a turn. */
+.drawing[data-moving="true"] .star {
+  filter: none;
+}

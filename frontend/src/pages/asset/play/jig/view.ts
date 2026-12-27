@@ -1,7 +1,7 @@
 // What the JIG player shows, worked out from its state.
 //
 // Consumers: jig-player and its parts. Cases: view.test.ts.
-import type { AssessReviewDeal, DraftOrLive, JigId, JigResponse, LiteModule } from "../../../../contract/index";
+import type { AssessReviewDeal, DraftOrLive, JigId, JigResponse, LiteModule, ModuleKind } from "../../../../contract/index";
 import { assessReviewDealToParams } from "../../../../contract/index";
 import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
@@ -62,15 +62,18 @@ export function progressPercent(moduleCount: number, activeModule: number | null
   return Math.round((position / length) * 100);
 }
 
-/** Reactive: the most points of the play. A Custom Activity counts once it was opened and has said how many it can give. */
+/** Reactive: the most points of the play. A Custom Activity or a wheel counts once it was opened and has said how many it can give. */
 export function totalMaxPoints(state: JigPlayerState): number {
   return [...state.declaredPoints.signal().values()].reduce((sum, points) => sum + points, state.maxPoints.signal());
 }
 
+/** Some of their games have no score, so they say it themselves. */
+const WHEELS: readonly ModuleKind[] = ["AlefBetWheel", "ShoreshWheel"];
+
 /** Reactive: whether the open module can give points, so that they show beside it. */
 export function openModuleHasScoring(state: JigPlayerState): boolean {
   const module = state.jig.signal()?.jigData.modules[state.activeModule.signal() ?? -1];
-  return module !== undefined && (moduleKindHasScoring(module.kind) || state.declaredPoints.signal().has(module.stable_id));
+  return module !== undefined && ((moduleKindHasScoring(module.kind) && !WHEELS.includes(module.kind)) || state.declaredPoints.signal().has(module.stable_id));
 }
 
 /** The done popup's percentage; undefined without points to earn. Never above 100, also when a module reports points twice. */

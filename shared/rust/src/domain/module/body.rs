@@ -61,6 +61,12 @@ pub mod word_puzzles;
 /// Custom Activity
 pub mod html_package;
 
+/// Alef-Bet Wheel
+pub mod alef_bet_wheel;
+
+/// Shoresh Wheel
+pub mod shoresh_wheel;
+
 /// Legacy
 pub mod legacy;
 
@@ -123,6 +129,12 @@ pub enum Body {
     /// Module is a Custom Activity, and has a custom activity's body.
     HtmlPackage(html_package::ModuleData),
 
+    /// Module is Alef-Bet Wheel, and has its body.
+    AlefBetWheel(alef_bet_wheel::ModuleData),
+
+    /// Module is Shoresh Wheel, and has its body.
+    ShoreshWheel(shoresh_wheel::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -147,6 +159,8 @@ impl Body {
             super::ModuleKind::Tracing => Self::Tracing(Default::default()),
             super::ModuleKind::WordPuzzles => Self::WordPuzzles(Default::default()),
             super::ModuleKind::HtmlPackage => Self::HtmlPackage(Default::default()),
+            super::ModuleKind::AlefBetWheel => Self::AlefBetWheel(Default::default()),
+            super::ModuleKind::ShoreshWheel => Self::ShoreshWheel(Default::default()),
         }
     }
 
@@ -168,6 +182,8 @@ impl Body {
             Self::Tracing(data) => data.convert_to_body(kind),
             Self::WordPuzzles(data) => data.convert_to_body(kind),
             Self::HtmlPackage(data) => data.convert_to_body(kind),
+            Self::AlefBetWheel(data) => data.convert_to_body(kind),
+            Self::ShoreshWheel(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -190,6 +206,8 @@ impl Body {
             Self::Tracing(data) => data.is_complete(),
             Self::WordPuzzles(data) => data.is_complete(),
             Self::HtmlPackage(data) => data.is_complete(),
+            Self::AlefBetWheel(data) => data.is_complete(),
+            Self::ShoreshWheel(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -291,6 +309,8 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::Tracing => Ok(Body::Tracing(self.convert_to_tracing()?)),
             ModuleKind::WordPuzzles => Ok(Body::WordPuzzles(self.convert_to_word_puzzles()?)),
             ModuleKind::HtmlPackage => Ok(Body::HtmlPackage(self.convert_to_html_package()?)),
+            ModuleKind::AlefBetWheel => Ok(Body::AlefBetWheel(self.convert_to_alef_bet_wheel()?)),
+            ModuleKind::ShoreshWheel => Ok(Body::ShoreshWheel(self.convert_to_shoresh_wheel()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
         }
     }
@@ -351,6 +371,14 @@ pub trait BodyConvert {
     /// Word Puzzles
     fn convert_to_word_puzzles(&self) -> Result<word_puzzles::ModuleData, &'static str> {
         Err("cannot convert to word puzzles!")
+    }
+    /// Alef-Bet Wheel
+    fn convert_to_alef_bet_wheel(&self) -> Result<alef_bet_wheel::ModuleData, &'static str> {
+        Err("cannot convert to Alef-Bet Wheel!")
+    }
+    /// Shoresh Wheel
+    fn convert_to_shoresh_wheel(&self) -> Result<shoresh_wheel::ModuleData, &'static str> {
+        Err("cannot convert to Shoresh Wheel!")
     }
     /// Custom Activity
     fn convert_to_html_package(&self) -> Result<html_package::ModuleData, &'static str> {
@@ -431,6 +459,8 @@ impl Body {
             Self::Tracing(_) => super::ModuleKind::Tracing,
             Self::WordPuzzles(_) => super::ModuleKind::WordPuzzles,
             Self::HtmlPackage(_) => super::ModuleKind::HtmlPackage,
+            Self::AlefBetWheel(_) => super::ModuleKind::AlefBetWheel,
+            Self::ShoreshWheel(_) => super::ModuleKind::ShoreshWheel,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

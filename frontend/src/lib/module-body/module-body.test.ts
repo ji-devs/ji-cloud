@@ -47,6 +47,8 @@ import { defaultTracingPlaySettings, tracingBodyExt } from "./tracing/index";
 import { videoBodyExt } from "./video";
 import { htmlPackageBodyExt } from "./html-package";
 import { defaultWordPuzzlesPlaySettings, wordPuzzlesBodyExt } from "./word-puzzles/index";
+import { alefBetWheelBodyExt, defaultAlefBetWheelPlaySettings } from "./alef-bet-wheel";
+import { defaultShoreshWheelPlaySettings, shoreshWheelBodyExt } from "./shoresh-wheel";
 
 const KINDS = Object.keys(MODULE_KIND_STR) as ModuleKind[];
 const sorted = (keys: string[]): string[] => [...keys].sort();
@@ -112,7 +114,7 @@ const described: ModuleKind[] = [];
 const SAMPLES: Readonly<Record<ModuleKind, number>> = {
   Memory: 4, Matching: 4, Flashcards: 4, CardQuiz: 4,
   Poster: 2, TappingBoard: 2, DragDrop: 2, Embed: 3, Video: 3, Cover: 2, ResourceCover: 2, Legacy: 2,
-  FindAnswer: 5, Tracing: 6, WordPuzzles: 12, HtmlPackage: 3,
+  FindAnswer: 5, Tracing: 6, WordPuzzles: 12, HtmlPackage: 3, AlefBetWheel: 8, ShoreshWheel: 5,
 };
 
 function describeKind<RawData, Mode, Step>(ext: BodyExt<RawData, Mode, Step>): void {
@@ -244,6 +246,8 @@ describeKind(legacyBodyExt);
 describeKind(tracingBodyExt);
 describeKind(wordPuzzlesBodyExt);
 describeKind(htmlPackageBodyExt);
+describeKind(alefBetWheelBodyExt);
+describeKind(shoreshWheelBodyExt);
 
 describe("module-body.json", () => {
   it("covers exactly the kinds tested here", () => {
@@ -296,6 +300,8 @@ describe("module-body.json", () => {
       Cover: defaultCoverPlaySettings(),
       Tracing: defaultTracingPlaySettings(),
       WordPuzzles: defaultWordPuzzlesPlaySettings(),
+      AlefBetWheel: defaultAlefBetWheelPlaySettings(),
+      ShoreshWheel: defaultShoreshWheelPlaySettings(),
     }).toStrictEqual(fixture.playerSettingsDefault);
     expect(defaultDragDropContent()).toStrictEqual(fixture.dragDropContentDefault);
     expect(defaultInteractive()).toStrictEqual(fixture.dragDropInteractiveDefault);

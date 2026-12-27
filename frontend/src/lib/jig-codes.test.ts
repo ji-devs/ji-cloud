@@ -24,8 +24,9 @@ describe("play session records", () => {
       { FindAnswer: { stable_module_id: "find-answer", items: [] } },
       { Tracing: { stable_module_id: "tracing", items: [] } },
       { WordPuzzles: { stable_module_id: "word-puzzles", best_score: null, words_total: 0, best_words_found: 0, hints_used_on_best: 0, best_words: [] } },
+      { Wheel: { stable_module_id: "wheel", items: [] } },
     ];
-    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles"]);
+    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles", "wheel"]);
   });
 });
 
@@ -42,6 +43,11 @@ it("gives one point for the first try, half for the second and none after it", (
   expect(shown(quiz([undefined, 0], [undefined, 1], [undefined, 2]))).toBe("1.5|3");
   expect(shown({ Matching: { stable_module_id, rounds: [{ 0: { failed_tries: 0 }, 3: { failed_tries: 1 } }, { 1: { failed_tries: 9 } }] } })).toBe("1.5|3");
   expect(shown({ DragDrop: { stable_module_id, items: { 2: { failed_tries: 1 }, 5: { failed_tries: 0 } } } })).toBe("1.5|2");
+});
+
+it("gives a point for each thing a wheel asked, or the part of it that was earned", () => {
+  const item = (points: number, max_points: number) => ({ label: "", points, max_points, mistakes: 0 });
+  expect(shown({ Wheel: { stable_module_id, items: [item(2, 2), item(1, 2), item(0, 5), item(0, 0)] } })).toBe("1.5|4");
 });
 
 it("shows points with at most two decimals", () => {

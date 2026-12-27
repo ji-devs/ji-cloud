@@ -1,0 +1,70 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-block: 8px 24px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  color: var(--dark-blue-4);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* As high with the button as without it, so that the tiles stay where they are. */
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.text {
+  margin: 0;
+  color: var(--dark-gray-6);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 8px;
+}
+
+.tile {
+  min-height: 56px;
+  padding: 0;
+  border: solid 2px var(--light-blue-4);
+  border-radius: 12px;
+  background: white;
+  color: var(--dark-blue-8);
+  font-family: "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.tile:hover {
+  background: var(--light-blue-2);
+}
+
+.tile[aria-pressed="true"] {
+  border-color: var(--dark-blue-1);
+  background: var(--dark-blue-1);
+  color: white;
+}
+
+.tile:focus-visible {
+  outline: solid 3px var(--main-yellow);
+  outline-offset: 2px;
+}

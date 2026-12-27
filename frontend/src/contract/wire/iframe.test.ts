@@ -121,6 +121,13 @@ test("FollowLink arrives as it was sent, to an activity and to the end, and with
   assert.throws(() => message.decode({ data: { FollowLink: { to: "Away", returns: true } } }, version));
 });
 
+test("a wheel's report arrives as it was sent", () => {
+  const message = envelope("IframeAction", moduleToJigPlayerMessage);
+  const items = [{ label: "\u05d1\u05bc\u05b8 · ba", points: 1, max_points: 2, mistakes: 1 }];
+  const sent = { data: { AddCodeSessionInfo: { Wheel: { stable_module_id: "00000000-0000-4000-8000-00000000000d", items } } } };
+  assert.deepStrictEqual(message.decode(message.encode(sent), iframeReceivers["jig-player"].version), sent);
+});
+
 // The reads the message goldens cannot show: a skipped Option given as undefined or null, and keys left out. The inputs
 // are probes of receivers.json (serde-wasm-bindgen.test.ts checks which are accepted); here, what they decode to.
 type Probe = { receiver: string; name: string; input: WireJson; accepted: boolean };

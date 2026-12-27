@@ -68,7 +68,7 @@ async function openAt(change: Parameters<typeof answer>[0], rest: Parameters<typ
 it("greets, and picking the type shows the topics of the week in its place", async () => {
   await open();
   expect(texts("bubble")).toEqual(["Hi Dana! What kind of JIG do you want to create?"]);
-  expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(2);
+  expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(1);
   server.on(CHAT, { body: answer({ jig_type: "assess_review" }) });
   await choose(part("typeCard"));
   expect(parts("typeCard")).toEqual([]);
@@ -235,6 +235,20 @@ it("the debug page goes all the way to a build without one request", async () =>
   expect(server.sent).toEqual([]);
   expect([state.started.get(), state.building.get()]).toEqual([{ jigId: DEBUG_JIG_ID, jobId: DEBUG_JOB_ID }, false]);
   expect(loadJobSummary(DEBUG_JOB_ID)).toMatchObject({ topic: "Chanukah", age: "Grades 3–5", count: 20 });
+});
+
+it("on release the alef-bet card is still to come, since its wheel is not offered there", async () => {
+  page.target = "release";
+  await open();
+  expect(parts("alefBetCard")).toEqual([]);
+  expect([...document.querySelectorAll('[aria-disabled="true"] h3')].map(({ textContent }) => textContent)).toEqual(["Play and Learn Alef-Bet", "Student Creator"]);
+});
+
+it("the alef-bet card of the debug page makes no request", async () => {
+  await open(true);
+  await choose(part("alefBetCard"));
+  expect(texts("bubble").at(-1)).toContain("it makes no JIG");
+  expect(server.sent).toEqual([]);
 });
 
 it("on release the debug page works: three activities are ticked, Word Puzzles is not offered", async () => {

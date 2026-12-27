@@ -1,0 +1,104 @@
+/* The design's own look, the same whatever theme the JIG has. */
+.sky {
+  --wheel-purple: #5b2bc2;
+  --wheel-navy: #3b1e7a;
+  --wheel-pink: #c2185b;
+  --wheel-lilac: #f1ecfb;
+  --wheel-gray: #6b6280;
+  --wheel-focus: #ffc233;
+  --wheel-hebrew: "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif;
+  --wheel-round: "FredokaOne-regular", Poppins, sans-serif;
+  /* One pixel of the design. At 1.32 its lowest line is above the JIG player's bar. */
+  --u: 1.32rem;
+
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #2b2140;
+  font-family: Poppins, sans-serif;
+  background:
+    repeating-conic-gradient(from 0deg at 577rem 478rem, rgb(255 255 255 / 18%) 0deg 7deg, rgb(255 255 255 / 0%) 7deg 18deg),
+    radial-gradient(circle at 577rem 478rem, rgb(255 255 255 / 60%) 0, rgb(255 255 255 / 0%) 495rem),
+    linear-gradient(170deg, #7b5cff 0%, #c86bfa 35%, #ff7eb6 65%, #ffc36b 100%);
+}
+
+/* 1280 × 720 of the design, in the middle. */
+.stage {
+  position: absolute;
+  left: calc(50% - 640 * var(--u));
+  top: 0;
+  width: calc(1280 * var(--u));
+  height: calc(720 * var(--u));
+}
+
+.wheel {
+  position: absolute;
+  left: calc(28.5 * var(--u));
+  top: calc(22 * var(--u));
+  width: calc(642.9 * var(--u));
+  height: calc(680 * var(--u));
+}
+
+.controls {
+  position: absolute;
+  left: calc(14 * var(--u));
+  top: calc(654 * var(--u));
+  width: calc(672 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.controls > * {
+  pointer-events: auto;
+}
+
+.title {
+  position: absolute;
+  left: calc(700 * var(--u));
+  top: calc(16 * var(--u));
+  height: calc(48 * var(--u));
+  box-sizing: border-box;
+  padding: 0 calc(18 * var(--u));
+  border-radius: calc(20 * var(--u));
+  background: white;
+  box-shadow: 0 calc(4 * var(--u)) 0 var(--wheel-purple);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.kind {
+  font-size: calc(11 * var(--u));
+  font-weight: 600;
+  color: var(--wheel-gray);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--wheel-round);
+  font-size: calc(17 * var(--u));
+  font-weight: 400;
+  color: var(--wheel-navy);
+}
+
+.panel {
+  position: absolute;
+  left: calc(700 * var(--u));
+  top: calc(80 * var(--u));
+  width: calc(556 * var(--u));
+  height: calc(616 * var(--u));
+  box-sizing: border-box;
+  padding: calc(28 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(18 * var(--u));
+  border: calc(3 * var(--u)) solid rgb(255 255 255 / 75%);
+  border-radius: calc(32 * var(--u));
+  background: linear-gradient(180deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 10%));
+}

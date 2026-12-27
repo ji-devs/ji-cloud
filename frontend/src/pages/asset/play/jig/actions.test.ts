@@ -76,6 +76,16 @@ describe("Custom Activities", () => {
     expect(totalMaxPoints(state)).toBe(6);
   });
 
+  it("and wheels show points only when their game has some", () => {
+    const state = loadedPlayer(harness, makeJig(["Cover", "AlefBetWheel", "Memory"]));
+    navigateToIndex(state, 1);
+    flush();
+    expect(openModuleHasScoring(state)).toBe(false);
+    onModuleMessage(state, { SetMaxPoints: 4 });
+    flush();
+    expect([totalMaxPoints(state), openModuleHasScoring(state)]).toEqual([state.maxPoints.get() + 4, true]);
+  });
+
   it("can take the steps later than at their start", () => {
     const state = loadedPlayer(harness, makeJig(["Cover", "HtmlPackage", "Memory"]));
     const sent = withFrame(state);

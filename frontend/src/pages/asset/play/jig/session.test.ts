@@ -25,6 +25,13 @@ it("keeps only the latest report of a Tracing module, and every report of the ot
   expect(session.modules).toEqual([tracing(stableId(1), 1), tracing(id, 2), quiz]);
 });
 
+it("keeps only the best report of a wheel", () => {
+  const wheel = (points: number, module = id) => ({ Wheel: { stable_module_id: module, items: [{ label: "", points, max_points: 2, mistakes: 0 }] } });
+  let session = newJigPlaySession();
+  for (const report of [wheel(1), wheel(0, stableId(1)), wheel(2), wheel(0)]) session = addReport(session, reportFromFrame(report));
+  expect(session.modules).toEqual([wheel(0, stableId(1)), wheel(2)]);
+});
+
 it("keeps a visited module once", () => {
   const session = addVisited(addVisited(newJigPlaySession(), id), id);
   expect(session.visited).toEqual([id]);

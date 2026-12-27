@@ -25,7 +25,7 @@ frontend/
     pages/<app>/                 home, user, community, kids, classroom, admin, asset/edit, asset/play
     module/
       kinds/<kind>/{edit,play}   one module kind
-      groups/{cards,design}      what the kinds of one family share
+      groups/{cards,design,wheel}  what the kinds of one family share
       systems/                   stickers, text, traces, backgrounds, theme picker, audio recorder, ...
       shell/{edit,play}          the frame of every editor and every player: loading, steps, history, saving, scoring
       legacy/                    the player of legacy JIGs
@@ -101,7 +101,7 @@ Run them from the repo root.
 - The modules are in `frontend/dev/modules/samples/<kind>.json`. To see a module with other data, change that file. A mode without a sample of its own gets the kind's first one, saved under that mode; the page says so. "New module" opens the editor as a teacher first sees it.
 - A save is kept until the server stops, and the player of the same line shows it.
 - The page's server answers the API calls a module makes on its own. Any other call gets a 501 and a line in the terminal: add its answer to `frontend/dev/modules/api.ts`. Uploads, the AI features and the screenshot service are not there.
-- The pictures and sounds of the interface come from `LOCAL_MEDIA_URL`, or `media.jigzi.org` when it is not set.
+- The pictures and sounds of the interface come from `LOCAL_MEDIA_URL`, or `media.jigzi.org` when it is not set. To try files that are not on the media host yet, put them in a directory laid out like it (`audio/module/...`, `ui/...`) and start the page with `JI_MEDIA_OVERLAY=<that directory>`.
 
 The page is in `frontend/dev/modules/` with a Vite configuration of its own. A production build cannot hold it: `frontend/vite.config.ts` fails any build that meets code of `frontend/dev`, and `frontend/build-utils/build-bundles.test.ts` checks that it does.
 

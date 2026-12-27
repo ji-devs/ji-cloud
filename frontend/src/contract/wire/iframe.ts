@@ -210,7 +210,7 @@ export type ModuleToJigPlayerMessage =
    * with `ModuleAssistDone` when they are over.
    */
   | { ModuleAssist: [WasmModuleAssist, ModuleAssistType] | undefined }
-  /** The most points that the open module can give, for a module whose saved content doesn't tell. Only Custom Activities send it. */
+  /** The most points that the open module can give, for a module whose saved content doesn't tell. Custom Activities and the wheels send it. */
   | { SetMaxPoints: number }
   /** Who takes the steps of the back and next buttons from now on, for a module that couldn't say it in `Start`. Only Custom Activities send it. */
   | { SetNavigationHandler: PlayerNavigationHandler }
@@ -292,6 +292,8 @@ export const moduleKind = externalEnum("ModuleKind", {
   WordPuzzles: unit(),
   Embed: unit(),
   HtmlPackage: unit(),
+  AlefBetWheel: unit(),
+  ShoreshWheel: unit(),
 }) satisfies Schema<ModuleKind>;
 const mediaLibrary = externalEnum("MediaLibrary", { Global: unit(), User: unit(), Web: unit() });
 /** Reads and writes a `PlayerNavigationHandler`. */
@@ -348,6 +350,12 @@ const jigPlaySessionModule: Schema<WasmForm<JigPlaySessionModule>> = externalEnu
       hints_used_on_best: field(u8),
       // #[serde(default)] (shared/rust/src/domain/jig/codes.rs:529)
       best_words: defaultField(vec(struct("JigPlaySessionWordResult", { word_id: field(uuid), found: field(bool), hinted: field(bool) })), () => []),
+    }),
+  ),
+  Wheel: content(
+    struct("JigPlaySessionWheel", {
+      stable_module_id: field(uuid),
+      items: field(vec(struct("JigPlaySessionWheelItem", { label: field(string), points: field(u16), max_points: field(u16), mistakes: field(u16) }))),
     }),
   ),
 });

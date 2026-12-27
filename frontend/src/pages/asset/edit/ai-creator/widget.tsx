@@ -7,6 +7,7 @@ import { Activities } from "./activities";
 import { parseU8 } from "./brief";
 import { startBuild } from "./build";
 import { Chips, type Chip } from "./chips";
+import { makeAlefBetJig } from "./new-jig";
 import { Plan } from "./plan";
 import { finishSources, pickDocument } from "./sources";
 import { pushAi, type AiCreatorState, type SourceProblem, type Widget as WidgetOf } from "./state";
@@ -50,7 +51,7 @@ export function Widget(props: WidgetProps): JSX.Element {
   return (
     <Switch fallback={<WidgetChips state={state} widget={widget} />}>
       <Match when={widget.kind === "TypeCards"}>
-        <TypeCards onPickType={() => pickType(state)} />
+        <TypeCards onPickType={() => pickType(state)} onPickAlefBet={() => void makeAlefBetJig(state)} />
       </Match>
       <Match when={widget.kind === "Suggestions"}>
         <Suggestions state={state} />

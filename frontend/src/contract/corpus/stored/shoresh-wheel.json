@@ -1,0 +1,168 @@
+{
+  "//": "Stored contents (jig_data_module.contents) of this activity. served.json is what the backend sends for each, requests.json what the client sends back. See corpus.test.ts.",
+  "kind": "ShoreshWheel",
+  "cases": [
+    {
+      "name": "shoresh-wheel-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-shoresh-wheel.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": null,
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Make each verb"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "rotation": [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ],
+                    "scale": [
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    "translation": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "binyanim": [
+            "Paal",
+            "Hifil"
+          ],
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "MakeTheVerb",
+          "play_settings": {
+            "rounds": 5,
+            "show_english": true,
+            "tries": null
+          },
+          "roots": [
+            "כתב"
+          ],
+          "tenses": [
+            "Past",
+            "ActionNoun"
+          ]
+        }
+      }
+    },
+    {
+      "name": "shoresh-wheel-defaults",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "the fields with #[serde(default)]",
+      "shape": "a body without its lists and play settings",
+      "stored": {
+        "content": {
+          "base": {
+            "backgrounds": {
+              "layer_1": null,
+              "layer_2": null
+            },
+            "feedback": {
+              "audio": null,
+              "text": null
+            },
+            "instructions": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "text": "Make each verb"
+            },
+            "stickers": [
+              {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "rotation": [
+                      0.0,
+                      0.0,
+                      0.0,
+                      1.0
+                    ],
+                    "scale": [
+                      1.0,
+                      1.0,
+                      1.0
+                    ],
+                    "translation": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            ],
+            "theme": "Chalkboard"
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "mode": "MakeTheVerb"
+        }
+      }
+    },
+    {
+      "name": "shoresh-wheel-new",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "ModuleData::default()",
+      "shape": "a module that was just added",
+      "stored": {
+        "content": null
+      }
+    }
+  ]
+}
