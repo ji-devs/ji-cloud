@@ -110,6 +110,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* On the side of the page's language, while a Hebrew name still ends in the … */
+  text-align: match-parent;
   font-size: 14px;
   color: var(--dark-gray-6);
 }

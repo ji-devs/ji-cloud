@@ -5,7 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { UserImage } from "../../../contract/index";
 import { handleCrash } from "../../../lib/crash";
-import { onCapture } from "../../../lib/listen";
+import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ImgJi } from "../../../ui/img-ji/img-ji";
@@ -33,8 +33,21 @@ const STR_NOT_FOUND = "None of your pictures match that search.";
 export function PicturesPage(): JSX.Element {
   const state = createPicturesState();
   loadPictures(state);
+  // The browser asks before a refresh or a closed tab stops the upload.
+  onWindowCapture(
+    "beforeunload",
+    (event) => {
+      if (state.upload.get() !== null) event.preventDefault();
+    },
+    { passive: false },
+  );
   return (
-    <div data-component="Pictures">
+    <div
+      data-component="Pictures"
+      // Or the browser would leave the page for a file that is dropped beside the box.
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => event.preventDefault()}
+    >
       <PageHeader />
       <h1 class={styles["title"]}>{STR_TITLE}</h1>
       <Show when={state.pictures.signal() !== "Failed"} fallback={<PageFailed onRetry={() => loadPictures(state)} />}>
@@ -71,13 +84,7 @@ function AddPictures(props: { readonly state: PicturesState }): JSX.Element {
       }
     >
       {(upload) => (
-        <div
-          class={[styles["add"], styles["adding"]]}
-          role="status"
-          // Or the browser would leave the page for a file that is dropped here.
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => event.preventDefault()}
-        >
+        <div class={[styles["add"], styles["adding"]]} role="status">
           <span class={styles["addText"]}>{STR_ADDING(upload().done, upload().total)}</span>
           <ProgressBar progress="infinite" color="blue" host={{ class: styles["progress"] }} />
         </div>
@@ -117,12 +124,12 @@ function PictureList(props: { readonly state: PicturesState }): JSX.Element {
         <For each={pictures()}>
           {(picture) => (
             <li>
-              <button type="button" class={styles["picture"]} data-testid="pictures.picture" ref={onCapture("click", () => openPicture(state, picture))}>
+              <button type="button" class={styles["picture"]} data-testid="pictures.picture" ref={onCapture("click", (event) => { if (event.currentTarget instanceof HTMLElement) openPicture(state, picture, event.currentTarget); })}>
                 <span class={styles["frame"]}>
                   <ImgJi lib="user" size="thumb" id={picture.id} kind={picture.kind} host={{ class: styles["image"] }} />
                 </span>
-                <span class={styles["name"]}>
-                  <bdi>{picture.name === "" ? STR_NO_NAME : picture.name}</bdi>
+                <span class={styles["name"]} dir="auto">
+                  {picture.name === "" ? STR_NO_NAME : picture.name}
                 </span>
               </button>
             </li>

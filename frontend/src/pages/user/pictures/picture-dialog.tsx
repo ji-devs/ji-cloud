@@ -92,6 +92,7 @@ export function PictureDialog(props: { readonly state: PicturesState; readonly o
     const isSure = await confirm({ title: STR_DELETE_TITLE, message: STR_DELETE_MESSAGE, confirmText: STR_DELETE });
     isAsking = false;
     if (isSure) deletePicture(state, open);
+    else box?.focus();
   };
   return (
     <ModalDialog

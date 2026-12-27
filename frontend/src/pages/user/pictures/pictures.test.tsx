@@ -69,7 +69,7 @@ it("lists the pictures with their names, and the next ones after the last", asyn
   expect(() => byText("See more")).toThrow();
 });
 
-it("says when there are none, and that a search found none", async () => {
+it("says when there are none", async () => {
   answers[LIST] = [200, { images: [], has_more: false }];
   await open();
   expect(document.body.textContent).toContain("You don’t have any pictures yet");
@@ -100,16 +100,19 @@ it("offers another try when the pictures can't be loaded", async () => {
 
 it("adds each picture under its name, and tells which file it couldn't add", async () => {
   mocks.upload.mockImplementation((_size: string, { name }: File) => Promise.resolve(name === "b.png" ? { ok: false, error: "Other" } : { ok: true, value: uuid(9) }));
+  const large = new File(["x"], "d.png", { type: "image/png" });
+  Object.defineProperty(large, "size", { value: 40_000_000 });
   await open();
-  await choose([new File(["x"], "a.png", { type: "image/png" }), new File(["x"], "b.png", { type: "image/png" }), new File(["x"], "c.pdf", { type: "application/pdf" })]);
+  await choose([new File(["x"], "a.png", { type: "image/png" }), new File(["x"], "b.png", { type: "image/png" }), new File(["x"], "c.pdf", { type: "application/pdf" }), large]);
   await settle();
   expect(mocks.upload.mock.calls.map(([size, file]) => [size, (file as File).name])).toEqual([
     ["Sticker", "a.png"],
     ["Sticker", "b.png"],
   ]);
   expect(mocks.toasts).toEqual([
-    "error: This file isn’t an image. Please choose a JPG, PNG or GIF file.",
-    "error: We couldn’t add “b.png”. Please try again, or try another picture.",
+    "error: We couldn’t add “c.pdf”. Check that it’s a JPG, PNG or GIF that opens on your computer, and try again.",
+    "error: “d.png” is too large. A picture can be up to 30 MB.",
+    "error: We couldn’t add “b.png”. Check that it’s a JPG, PNG or GIF that opens on your computer, and try again.",
     "success: Your picture is added.",
   ]);
   expect(requests(sent).filter((request) => request === LIST)).toHaveLength(2);
@@ -129,6 +132,7 @@ it("a picture that isn't used can be deleted, once that is confirmed", async () 
   expect(dialog()).toBeNull();
   expect(names()).toEqual(["Picture without a name"]);
   expect(mocks.toasts).toEqual(["success: The picture is deleted."]);
+  await vi.waitFor(() => expect(document.activeElement).toBe(pictures()[0]));
 });
 
 it("a picture that is used has links to where, and can't be deleted", async () => {

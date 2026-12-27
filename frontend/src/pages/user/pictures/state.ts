@@ -16,6 +16,8 @@ export interface OpenPicture {
   /** Null while they load. */
   readonly uses: Mutable<PictureUses>;
   readonly isDeleting: Mutable<boolean>;
+  /** What opened it. The focus goes to its neighbor when the picture is deleted. */
+  readonly button: HTMLElement;
 }
 
 export interface PicturesState {

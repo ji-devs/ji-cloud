@@ -2,13 +2,14 @@
 import type { UserImage, UserImageListQuery } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import { handleCrash } from "../../../lib/crash";
-import { isMaybeImage, STR_NOT_AN_IMAGE, uploadUserImage } from "../../../lib/image-upload";
+import { isMaybeImage, uploadUserImage } from "../../../lib/image-upload";
 import { createMutable } from "../../../lib/mutable";
 import { error as toastError, fetchErrorMessage, success } from "../../../ui/toasts/toasts";
 import type { OpenPicture, PictureUses, PicturesState } from "./state";
 
 export const STR_NO_NAME = "Picture without a name";
-const STR_FAILED = (name: string): string => `We couldn’t add “${name}”. Please try again, or try another picture.`;
+const STR_FAILED = (name: string): string => `We couldn’t add “${name}”. Check that it’s a JPG, PNG or GIF that opens on your computer, and try again.`;
+const STR_TOO_LARGE = (name: string): string => `“${name}” is too large. A picture can be up to 30 MB.`;
 const STR_ADDED = (count: number): string => (count === 1 ? "Your picture is added." : `Your ${count} pictures are added.`);
 const STR_DELETED = "The picture is deleted.";
 const STR_IN_USE = "This picture is used now, so it can’t be deleted.";
@@ -43,11 +44,14 @@ function load(state: PicturesState, before: readonly UserImage[]): void {
   });
 }
 
+/** The limit of the API. Checked here too, to say which of the files is too large. */
+const MAX_BYTES = 1024 * 1024 * 30;
+
 /** One after another, so that many large files don't get in each other's way. */
 export async function addPictures(state: PicturesState, files: readonly File[]): Promise<void> {
   if (state.upload.get() !== null) return;
-  const images = files.filter(isMaybeImage);
-  if (images.length < files.length) toastError(STR_NOT_AN_IMAGE);
+  const images = files.filter((file) => isMaybeImage(file) && file.size <= MAX_BYTES);
+  for (const file of files) if (!images.includes(file)) toastError((isMaybeImage(file) ? STR_TOO_LARGE : STR_FAILED)(file.name));
   let added = 0;
   for (const [done, file] of images.entries()) {
     state.upload.set({ done, total: images.length });
@@ -62,8 +66,8 @@ export async function addPictures(state: PicturesState, files: readonly File[]):
   loadPictures(state);
 }
 
-export function openPicture(state: PicturesState, picture: UserImage): void {
-  const open: OpenPicture = { picture, uses: createMutable<PictureUses>(null), isDeleting: createMutable(false) };
+export function openPicture(state: PicturesState, picture: UserImage, button: HTMLElement): void {
+  const open: OpenPicture = { picture, uses: createMutable<PictureUses>(null), isDeleting: createMutable(false), button };
   state.open.set(open);
   loadUses(state, open);
 }
@@ -90,8 +94,14 @@ export function deletePicture(state: PicturesState, open: OpenPicture): void {
     const { result: answer, status } = await api.withAuthStatus("image.user.Delete", { image_id: id });
     open.isDeleting.set(false);
     if (answer.ok) {
+      const item = open.button.closest("li");
+      const neighbor = (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector("button");
       state.pictures.set(shown(state).filter((picture) => picture.id !== id));
-      if (state.open.get() === open) closePicture(state);
+      if (state.open.get() === open) {
+        closePicture(state);
+        // Once the dialog is gone, which keeps the focus from the page
+        setTimeout(() => neighbor?.focus());
+      }
       success(STR_DELETED);
     } else if (status === 409) {
       toastError(STR_IN_USE);
