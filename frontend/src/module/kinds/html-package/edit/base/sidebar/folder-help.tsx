@@ -16,7 +16,7 @@ import styles from "./folder-help.module.css";
 
 const STR_CHOOSE = "Choose a folder";
 const STR_CHOOSE_ANOTHER = "Change folder";
-const STR_NEEDS = "What goes in the folder";
+const STR_NEEDS = "What goes in the activity’s folder";
 const NEEDS: readonly { readonly icon: string; readonly STR_TEXT: string }[] = [
   { icon: "fa-regular fa-house", STR_TEXT: "A page called index.html, at the top. The activity starts there." },
   { icon: "fa-regular fa-cubes", STR_TEXT: "Everything it uses: code, pictures, sounds, fonts and 3D models." },

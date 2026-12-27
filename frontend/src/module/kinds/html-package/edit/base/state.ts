@@ -75,8 +75,9 @@ function loadSource(all: Uploads, assetId: AssetId, moduleId: ModuleId): void {
     signal: () => upload.id.signal() ?? all.open.signal()?.id ?? null,
   };
   createAsyncLoader().load(async (run, client) => {
-    const answer = await run(client.withAuth("html_package.GetSource", { jig_id: jigId, module_id: moduleId }));
-    if (answer.ok) source.set(createSource(jigId, moduleId, played, answer.value));
+    // Whatever is wrong, such as a login that is over, is no reason to leave the page for something optional.
+    const { result } = await run(client.withAuthStatus("html_package.GetSource", { jig_id: jigId, module_id: moduleId }));
+    if (result.ok) source.set(createSource(jigId, moduleId, played, result.value));
   });
 }
 

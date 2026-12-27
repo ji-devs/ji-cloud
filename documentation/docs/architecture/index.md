@@ -33,7 +33,7 @@ Related: [Route map](product/route-map.md) · [Build and deploy](operations/buil
 - [Billing and plans](product/billing-and-plans.md): Three tiers, Free, Basic and Pro, come from an account's Stripe subscription or an admin override.
 - [JIG codes and student play](product/jig-codes.md): A teacher turns a JIG into a 6-digit code.
 - [Route map](product/route-map.md): The pages server matches the URL, picks a bundle name and returns an HTML shell that loads `{frontend}/{bundle}/js/index.js`.
-- [API contract map](product/api-contract-map.md): 334 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
+- [API contract map](product/api-contract-map.md): 340 endpoints are defined once in `shared/rust/src/api/endpoints` as `ApiEndpoint` types (request, response, path, error, method).
 
 **Code structure**
 

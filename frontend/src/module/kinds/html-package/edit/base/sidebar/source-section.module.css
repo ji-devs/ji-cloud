@@ -54,6 +54,10 @@
   gap: 12px;
 }
 
+.bar {
+  width: 100%;
+}
+
 .line {
   justify-self: start;
   margin: 0;

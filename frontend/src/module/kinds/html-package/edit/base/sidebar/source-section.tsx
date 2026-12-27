@@ -16,9 +16,9 @@ import type { UploadState } from "../upload";
 import help from "./folder-help.module.css";
 import styles from "./source-section.module.css";
 
-const STR_HEADING = "What it was made from";
+const STR_HEADING = "Source folder";
 const STR_OPTIONAL = "Optional";
-const STR_HELP = "Keep the source here too: code, prompts, guidelines, anything. Whoever can edit this JIG, or their AI, can use it to change the activity later. Students never get it.";
+const STR_HELP = "Keep what the activity was made from: code, prompts, guidelines, anything. Whoever can edit this JIG, or their AI, can use it to change the activity later. Students never get it.";
 const STR_ADD = "Add a folder";
 const STR_REPLACE = "Replace";
 const STR_DOWNLOAD = "Download";
@@ -77,20 +77,20 @@ export function SourceSection(props: SourceSectionProps): JSX.Element {
           <Match when={inState("Idle")}>{choose(source.kept.signal() === null ? STR_ADD : STR_REPLACE)}</Match>
           <Match when={inState("Loading")}>
             <p class={styles["line"]}>{STR_LOADING}</p>
-            <ProgressBar progress="infinite" />
+            <ProgressBar host={{ class: styles["bar"] }} progress="infinite" />
           </Match>
           <Match when={inState("Uploading")}>
             {(state) => (
               <>
                 <p class={styles["line"]}>{STR_UPLOADING}</p>
-                <ProgressBar progress={Math.round((PERCENT * state().sent) / Math.max(state().total, 1))} />
+                <ProgressBar host={{ class: styles["bar"] }} progress={Math.round((PERCENT * state().sent) / Math.max(state().total, 1))} />
                 {giveUp(STR_CANCEL)}
               </>
             )}
           </Match>
           <Match when={inState("Checking")}>
             <p class={styles["line"]}>{STR_CHECKING}</p>
-            <ProgressBar progress="infinite" />
+            <ProgressBar host={{ class: styles["bar"] }} progress="infinite" />
             {giveUp(STR_CANCEL)}
           </Match>
           <Match when={inState("Refused")}>

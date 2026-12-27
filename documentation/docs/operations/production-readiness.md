@@ -43,7 +43,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
     gcloud run services describe ji-cloud-api-sandbox --project ji-cloud-developer-sandbox --region europe-west1 --format="$format"
     ```
 
-    The check of a Custom Activity takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
+    The check of a Custom Activity or of its [source](../architecture/how-it-runs/html-packages.md#the-source) takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
 
 - [ ] **The `media-clean` job runs in production** (to confirm). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
@@ -166,7 +166,10 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
     It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
 
+- [ ] **Deploy the functions with the API** (step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
+- [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
 - [ ] **Switch it on** in the code and the workflows: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
+- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source.
 
 ### MCP server
 
