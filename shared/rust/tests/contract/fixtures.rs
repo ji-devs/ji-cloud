@@ -103,6 +103,7 @@ fn text_sticker() -> Sticker {
         hover_animation: Some(HoverAnimation::Grow),
         hidden: Some(StickerHidden::OnClick(ShowHideAnimation::FadeInTop)),
         link: None,
+        audio: None,
     })
 }
 

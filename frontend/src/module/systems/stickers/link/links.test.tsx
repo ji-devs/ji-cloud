@@ -8,14 +8,25 @@ import { Stickers } from "../stickers";
 import { EDITOR_EMBED_TAGS } from "../embed/tags";
 import { createBoard, sprite } from "../testing";
 import { LinkPicker } from "./link-picker";
-import { createStickerLinks, hasLinks, linkedStickerOf, openPicker, setLink } from "./state";
+import { SoundPopup } from "./sound-popup";
+import { createStickerLinks, hasLinks, linkedStickerOf, openPicker, setLink, setSound } from "./state";
 
 const id = (end: string): string => `00000000-0000-4000-8000-0000000000${end}`;
 const module = (n: number, kind: LiteModule["kind"]): LiteModule => ({ id: id(`a${n}`), stable_id: id(`b${n}`), kind, is_complete: false });
 const MODULES = [module(0, "Cover"), module(1, "Memory"), module(2, "Poster")];
 const jig = { ...fixtures.jigResponse, jigData: { ...fixtures.jigResponse.jigData, modules: MODULES } };
 
-beforeEach(stubBrowser);
+const { uploadAudio, recorder } = vi.hoisted(() => ({ uploadAudio: vi.fn(), recorder: { start: vi.fn(), stop: vi.fn(), close: vi.fn() } }));
+vi.mock("../../../../lib/audio-upload", () => ({ uploadAudio }));
+vi.mock("../../audio-input/recorder", () => ({ createAudioRecorder: () => recorder }));
+const AUDIO = { id: id("d1"), lib: "User" } as const;
+
+beforeEach(() => {
+  stubBrowser();
+  uploadAudio.mockReset().mockResolvedValue({ ok: true, value: AUDIO.id });
+  recorder.start.mockReset().mockResolvedValue(undefined);
+  recorder.stop.mockReset().mockResolvedValue(new File(["x"], ""));
+});
 afterEach(() => {
   unmountAll();
   vi.unstubAllGlobals();
@@ -31,7 +42,7 @@ function open(link?: StickerLink, hidden: "OnClick" | null = null) {
   // The activities are given by hand.
   const refresh = vi.fn();
   const own = { ...links, refresh };
-  mount(() => [<Stickers stickers={stickers} embedTags={EDITOR_EMBED_TAGS} options={{ animations: true, links: own }} />, <LinkPicker stickers={stickers} links={own} />, <OverlayContainer />]);
+  mount(() => [<Stickers stickers={stickers} embedTags={EDITOR_EMBED_TAGS} options={{ animations: true, links: own }} />, <LinkPicker stickers={stickers} links={own} />, <SoundPopup stickers={stickers} links={own} />, <OverlayContainer />]);
   flush();
   const all = (testId: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)];
   const raw = () => stickerToRaw(item);
@@ -85,4 +96,58 @@ it("a link to a deleted activity is called broken once the activities were loade
 
 it("an asset that is no JIG has no links", () => {
   expect(createStickerLinks({ resourceId: id("c1") }, id("a0"), { jig })).toBeNull();
+});
+
+/** The one button of the recorder, which has to say `label`. */
+function pressAction(label: string): void {
+  flush();
+  const action = document.querySelector<HTMLElement>('[data-testid="soundPopup"] [data-slot="main-action"] [data-component="AudioInputAction"]');
+  if (action?.textContent?.includes(label) !== true) throw new Error(`no ${label}`);
+  action.click();
+  flush();
+}
+
+it("records a sound for a sticker, says so on its badge, and takes it away again", async () => {
+  const { links, sticker, all, raw, stickers } = open();
+  links.voicing.set(sticker);
+  flush();
+  pressAction("Record");
+  await vi.waitFor(() => pressAction("Stop"));
+  await vi.waitFor(() => expect(raw()).toMatchObject({ Sprite: { audio: AUDIO, hover_animation: "Grow" } }));
+  flush();
+  expect(all("board.linkBadge")[0]?.textContent).toContain("Sound");
+  expect(hasLinks(stickers)).toBe(false);
+  all("audioInput.delete")[0]?.click();
+  flush();
+  expect("audio" in (raw() as { Sprite: object }).Sprite).toBe(false);
+  expect(all("board.linkBadge")).toHaveLength(0);
+  all("soundPopup.done")[0]?.click();
+  flush();
+  expect(all("soundPopup")).toHaveLength(0);
+});
+
+it("keeps a recording that is still going when the popup closes", async () => {
+  const { links, sticker, all, raw } = open("Finish");
+  links.voicing.set(sticker);
+  flush();
+  pressAction("Record");
+  await vi.waitFor(() => { flush(); expect(all("soundPopup")[0]?.textContent).toContain("Stop"); });
+  links.voicing.set(null);
+  flush();
+  await vi.waitFor(() => expect(raw()).toMatchObject({ Sprite: { link: "Finish", audio: AUDIO } }));
+});
+
+it("says in the popup that there is no microphone", async () => {
+  recorder.start.mockRejectedValue(new Error("no"));
+  const { links, sticker, all } = open();
+  links.voicing.set(sticker);
+  flush();
+  pressAction("Record");
+  await vi.waitFor(() => { flush(); expect(all("soundPopup")[0]?.querySelector('[role="alert"]')?.textContent).toContain("microphone"); });
+});
+
+it("a sound and an effect on click go together", () => {
+  const { stickers, sticker, raw } = open(undefined, "OnClick");
+  setSound(stickers, sticker, AUDIO);
+  expect(raw()).toMatchObject({ Sprite: { audio: AUDIO, hidden: { OnClick: "Appear" }, hover_animation: null } });
 });

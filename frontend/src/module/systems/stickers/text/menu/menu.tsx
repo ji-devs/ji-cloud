@@ -14,7 +14,7 @@ import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { MenuLine, type MenuLineIcon } from "../../../../../ui/menu-line/menu-line";
 import { closeMenu } from "../../../transform/actions";
 import { deleteIndex, duplicate, moveBackward, moveForward, moveToBack, moveToFront } from "../../actions";
-import { LinkMenuLine } from "../../link/link-menu-line";
+import { LinkMenuLines } from "../../link/link-menu-lines";
 import { callChange, getAsText, type Stickers } from "../../state";
 import { StickerMenuOption } from "../../sticker-menu-option";
 import { isSameHidden, setHidden, type Text } from "../state";
@@ -99,7 +99,7 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
   };
   const changeHidden = (value: StickerHidden | null): void => {
     setHidden(text, value);
-    // A click can do one thing only.
+    // What a click hides or shows doesn't also lead away.
     if (value !== null) text.link.setNeq(undefined);
     callChange(stickers);
   };
@@ -132,7 +132,7 @@ export function TextMenu<T>(props: TextMenuProps<T>): JSX.Element {
             {line("move-backward", (at) => moveBackward(stickers, at))}
             {line("move-to-back", (at) => moveToBack(stickers, at))}
           </Show>
-          {links === null ? undefined : <LinkMenuLine links={links} sticker={text} transform={text.transform} />}
+          {links === null ? undefined : <LinkMenuLines links={links} sticker={text} transform={text.transform} />}
           <MenuLine
             icon="animations"
             host={{

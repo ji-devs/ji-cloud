@@ -109,6 +109,10 @@ pub struct Text {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub link: Option<StickerLink>,
+    /// Heard on a click, before the link is followed. Only Cover and Poster offer it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub audio: Option<Audio>,
 }
 
 impl Default for Text {
@@ -133,6 +137,7 @@ impl Text {
             hover_animation: None,
             hidden: None,
             link: None,
+            audio: None,
         }
     }
 
@@ -172,6 +177,10 @@ pub struct Sprite {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub link: Option<StickerLink>,
+    /// Heard on a click, before the link is followed. Only Cover and Poster offer it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub audio: Option<Audio>,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]

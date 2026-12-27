@@ -73,7 +73,7 @@ export function StickerSprite<T>(props: StickerSpriteProps<T>): JSX.Element {
           )}
         </Show>
       </span>
-      {links === null ? undefined : <LinkBadge links={links} link={sprite.link.signal()} transform={sprite.transform} />}
+      {links === null ? undefined : <LinkBadge links={links} link={sprite.link.signal()} audio={sprite.audio.signal()} transform={sprite.transform} />}
       <Show when={emitted(selected)} keyed>
         {(_emission) => (
           <Transform

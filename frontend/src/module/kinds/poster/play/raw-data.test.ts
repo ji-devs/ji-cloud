@@ -31,8 +31,8 @@ it.each(rawDataRows("poster").map((row) => [row.variant, row] as const))("the re
   expect(receives(decodeRaw, message)).toBe(accepted);
 });
 
-it("reads the links of a menu, and refuses one that goes nowhere", () => {
-  const menu = (link: unknown) => ({ ...CONTENT, base: { ...CONTENT.base, stickers: [{ Text: { ...textFromStr("Go"), link } }] }, play_settings: { ...CONTENT.play_settings, after_link: "CarryOn" } });
+it("reads the links and sounds of a menu, and refuses one that goes nowhere", () => {
+  const menu = (link: unknown) => ({ ...CONTENT, base: { ...CONTENT.base, stickers: [{ Text: { ...textFromStr("Go"), link, audio: { id: "00000000-0000-4000-8000-0000000000a2", lib: "User" } } }] }, play_settings: { ...CONTENT.play_settings, after_link: "CarryOn" } });
   const content = menu({ Module: "00000000-0000-4000-8000-0000000000b1" });
   expect(decodeRaw({ content })).toEqual({ ok: true, value: { content } });
   expect(decodeRaw({ content: menu("Finish") }).ok).toBe(true);

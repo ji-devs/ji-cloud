@@ -4,17 +4,20 @@
 // components/src/stickers/dom.rs. BaseRawRenderOptions::parent has no caller and is left out.
 // Consumers: sprite, text, embed; the boards and Drag & Drop. Cases: stickers-raw.test.tsx.
 import type { JSX } from "@solidjs/web";
-import type { StickerLink, Transform } from "../../../contract/index";
+import type { Sprite, Text, Transform } from "../../../contract/index";
 import type { Mutable } from "../../../lib/mutable";
 import type { Pair } from "../../../lib/stage";
 import type { HostProps } from "../../../ui/host";
 import type { StickerLinks } from "./link/state";
 
+/** What a click on a saved sticker does. It is the sticker itself, so the same one is the same object. */
+export type ClickedSticker = Pick<Sprite | Text, "link" | "audio">;
+
 /** The editor's options. */
 export interface BaseRenderOptions {
   /** The sticker's menu has the "Animations" line. */
   readonly animations: boolean;
-  /** The sticker's menu has the "Go to activity" line, and a sticker with a link its badge. */
+  /** The sticker's menu has the lines for a link and a sound, and a sticker with one its badge. */
   readonly links?: StickerLinks | null | undefined;
 }
 
@@ -40,8 +43,8 @@ export interface BaseRawRenderOptions {
   readonly mixin?: StickerMixin | undefined;
   /** Whether the sticker lies over the others, read reactively. */
   readonly raised?: (() => boolean) | undefined;
-  /** The student clicked a sticker with a link. Without it, links do nothing. Read once. */
-  readonly onFollowLink?: ((link: StickerLink) => void) | undefined;
+  /** The student clicked a sticker with a link or a sound. Without it, those do nothing. Read once. */
+  readonly onStickerClick?: ((sticker: ClickedSticker) => void) | undefined;
   /** Its picture cannot be loaded, so the sticker never gets a size. */
   readonly onLoadFailed?: (() => void) | undefined;
 }

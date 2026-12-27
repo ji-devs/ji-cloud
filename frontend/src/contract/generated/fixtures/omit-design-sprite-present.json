@@ -2,6 +2,10 @@
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
   "direction": "wire",
   "value": {
+    "audio": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "lib": "User"
+    },
     "effects": [],
     "flip_horizontal": false,
     "flip_vertical": false,

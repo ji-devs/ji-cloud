@@ -32,7 +32,7 @@ Related: [Database model](../code/database-model.md) · [Billing and plans](bill
 | <a id="remote-target"></a>Remote target | Which environment a build talks to: Local, Sandbox or Release | `shared/rust/src/config.rs` |
 | <a id="components"></a>Components | The Solid components that pages and modules are built from | `frontend/src/ui` |
 | <a id="sticker-trace"></a>Sticker / trace | Things on a design module's canvas: stickers are images, text and embeds; traces are drawn shapes that mark hot spots | `frontend/src/module/systems/stickers`, `…/systems/traces` |
-| <a id="link"></a>Link, menu | An image or text on a Cover or Poster that opens another activity of the JIG, or ends it. A page with links works as a menu: its setting says whether the student returns to it afterwards | `StickerLink`, `AfterLink`; `…/systems/stickers/link`, `menus` in `pages/asset/play/jig/state.ts` |
+| <a id="link"></a>Link, menu | An image or text on a Cover or Poster that opens another activity of the JIG, or ends it. A page with links works as a menu: its setting says whether the student returns to it afterwards. An image or text can also have a sound, heard on a click before its link opens | `StickerLink`, `AfterLink`; `…/systems/stickers/link`, `menus` in `pages/asset/play/jig/state.ts` |
 | <a id="theme"></a>Theme | A look (fonts, colours, backgrounds) set on the JIG and inherited by its modules | `frontend/config/themes.json` |
 | <a id="legacy-jig"></a>Legacy JIG | A game imported from the older player; play-only | `frontend/src/module/legacy`, `legacy.jigzi.org` |
 

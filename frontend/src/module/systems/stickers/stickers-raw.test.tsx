@@ -139,21 +139,27 @@ it("reaches no React and no editor code", () => {
   expect([...seen].filter((path) => /stickers\/(stickers|text\/text)\.tsx$/.test(path))).toEqual([]);
 });
 
-it("a sticker with a link is a button that tells where it goes, by mouse and keyboard", async () => {
-  const followed = vi.fn();
+it("a sticker with a link or a sound is a button that tells what it does, by mouse and keyboard", async () => {
+  const clicked = vi.fn();
   const link = { Module: "00000000-0000-4000-8000-0000000000b1" };
-  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Sprite: sprite({ link }) }, { Text: { ...textFromStr("The end"), link: "Finish" } }, text("plain")]} onFollowLink={followed} />);
+  const audio = { id: "00000000-0000-4000-8000-0000000000a1", lib: "User" } as const;
+  const linked = sprite({ link, audio });
+  const heard = sprite({ audio });
+  const end = { ...textFromStr("The end"), link: "Finish" } as const;
+  mount(() => <StickersRaw themeId="Chalkboard" embedTags={PLAYER_EMBED_TAGS} stickers={[{ Sprite: linked }, { Sprite: heard }, { Text: end }, text("plain")]} onStickerClick={clicked} />);
   await loaded();
   const stickers = [...document.querySelectorAll<HTMLElement>('[data-testid="board.sticker"]')];
   expect(stickers.map((one) => [one.getAttribute("role"), one.getAttribute("aria-label"), one.style.cursor])).toEqual([
     ["button", "Open activity", "pointer"],
+    ["button", "Play sound", "pointer"],
     ["button", null, "pointer"],
     [null, null, ""],
   ]);
   stickers[0]?.click();
-  stickers[1]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  stickers[2]?.click();
-  expect(followed.mock.calls).toEqual([[link], ["Finish"]]);
+  stickers[1]?.click();
+  stickers[2]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  stickers[3]?.click();
+  expect(clicked.mock.calls).toEqual([[linked], [heard], [end]]);
 });
 
 it("a link does nothing where nobody follows it", () => {

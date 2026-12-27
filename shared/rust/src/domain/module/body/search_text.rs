@@ -287,6 +287,7 @@ mod tests {
             hover_animation: None,
             hidden: None,
             link: None,
+            audio: None,
         })
     }
 

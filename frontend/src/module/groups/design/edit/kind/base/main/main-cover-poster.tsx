@@ -8,6 +8,7 @@ import { Backgrounds } from "../../../../../../systems/backgrounds/backgrounds";
 import type { Backgrounds as BackgroundsState } from "../../../../../../systems/backgrounds/state";
 import { EDITOR_EMBED_TAGS } from "../../../../../../systems/stickers/embed/tags";
 import { LinkPicker } from "../../../../../../systems/stickers/link/link-picker";
+import { SoundPopup } from "../../../../../../systems/stickers/link/sound-popup";
 import type { StickerLinks } from "../../../../../../systems/stickers/link/state";
 import type { Stickers as StickersState } from "../../../../../../systems/stickers/state";
 import { Stickers } from "../../../../../../systems/stickers/stickers";
@@ -22,7 +23,7 @@ export function MainCoverPoster<Sticker>(props: MainCoverPosterProps<Sticker>): 
     <span class={styles["main"]}>
       <ImgUi path="jig/play/design-grid-jig.svg" host={{ class: styles["grid"] }} />
       <Stickers stickers={props.base.stickers} embedTags={EDITOR_EMBED_TAGS} options={{ animations: true, links: props.base.links }} />
-      {props.base.links === null ? undefined : <LinkPicker stickers={props.base.stickers} links={props.base.links} />}
+      {props.base.links === null ? undefined : <><LinkPicker stickers={props.base.stickers} links={props.base.links} /><SoundPopup stickers={props.base.stickers} links={props.base.links} /></>}
     </span>
   );
 }

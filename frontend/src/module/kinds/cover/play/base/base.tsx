@@ -8,7 +8,7 @@ import type { CoverPlaySettings } from "../../../../../contract/index";
 import { audioMixer, audioPathLib } from "../../../../../lib/audio";
 import { stickerLink } from "../../../../../lib/module-body/design";
 import { routedEffect } from "../../../../../lib/routed";
-import { followLink, type Base } from "../../../../groups/design/play/kind/base/state-cover-poster";
+import { clickSticker, type Base } from "../../../../groups/design/play/kind/base/state-cover-poster";
 import { setPlayPhase } from "../../../../shell/play/entry/state";
 import { BackgroundsRaw } from "../../../../systems/backgrounds/backgrounds";
 import { PLAYER_EMBED_TAGS } from "../../../../systems/stickers/embed/tags";
@@ -37,7 +37,7 @@ export function CoverView(props: { readonly base: Base<CoverPlaySettings> }): JS
   return (
     <span class={styles["contents"]} data-slot="main">
       <BackgroundsRaw backgrounds={base.backgrounds} themeId={base.themeId} />
-      <StickersRaw stickers={base.stickers} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} onFollowLink={(link) => followLink(base, link)} />
+      <StickersRaw stickers={base.stickers} themeId={base.themeId} embedTags={PLAYER_EMBED_TAGS} onStickerClick={(sticker) => clickSticker(base, sticker)} />
     </span>
   );
 }

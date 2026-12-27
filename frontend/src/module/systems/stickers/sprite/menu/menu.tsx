@@ -10,7 +10,7 @@ import { createMutable } from "../../../../../lib/mutable";
 import { ButtonRect } from "../../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../../ui/fa-icon/fa-icon";
 import { deleteIndex, duplicate, moveBackward, moveForward, moveToBack, moveToFront } from "../../actions";
-import { LinkMenuLine } from "../../link/link-menu-line";
+import { LinkMenuLines } from "../../link/link-menu-lines";
 import type { StickerLinks } from "../../link/state";
 import { callChange, type Stickers } from "../../state";
 import { StickerMenuLine } from "../../sticker-menu-line";
@@ -60,7 +60,7 @@ export interface SpriteMenuProps<T> {
   sprite: SpriteSticker;
   /** Whether there is an "Animations" line. */
   animations: boolean;
-  /** With them there is a "Go to activity" line. */
+  /** With them there are the lines for a link and a sound. */
   links?: StickerLinks | null | undefined;
 }
 
@@ -88,7 +88,7 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
   };
   const setHidden = (value: StickerHidden | null): void => {
     if (!isSameHidden(sprite.hidden.get(), value)) sprite.hidden.set(value);
-    // A click can do one thing only.
+    // What a click hides or shows doesn't also lead away.
     if (value !== null) sprite.link.setNeq(undefined);
     callChange(stickers);
   };
@@ -126,7 +126,7 @@ export function SpriteMenu<T>(props: SpriteMenuProps<T>): JSX.Element {
           />
           <StickerMenuLine icon="flip-horizontal" transform={sprite.transform} onChoose={onPicture(toggleFlipHorizontal)} />
           <StickerMenuLine icon="flip-vertical" transform={sprite.transform} onChoose={onPicture(toggleFlipVertical)} />
-          {links === null ? undefined : <LinkMenuLine links={links} sticker={sprite} transform={sprite.transform} />}
+          {links === null ? undefined : <LinkMenuLines links={links} sticker={sprite} transform={sprite.transform} />}
           <StickerMenuLine icon="animations" isShown={animations} onChoose={() => phase.set("animations")} />
           <StickerMenuLine icon="delete" transform={sprite.transform} onChoose={onPlace(deleteIndex)} />
         </Match>

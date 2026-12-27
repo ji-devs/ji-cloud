@@ -1,0 +1,33 @@
+.host {
+  width: min(400px, calc(100vw - 32px));
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+  outline: none;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  padding: 8px 24px 24px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--dark-gray-6);
+  font-size: 16px;
+}
+
+.problem {
+  margin: 0;
+  color: var(--red-alert);
+  font-size: 14px;
+}
+
+.problem:empty {
+  display: none;
+}
+
+.done {
+  justify-self: end;
+}

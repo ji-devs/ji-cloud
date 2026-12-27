@@ -1,16 +1,16 @@
-// The links of a page that works as a menu, while it is edited: the activities they can go to, and the open picker.
+// The links and sounds of a page's stickers, while it is edited: the activities they can go to, and the open popup.
 //
-// Consumers: the Cover and Poster editors, ../sprite, ../text (the menu line and the badge), ./link-picker.tsx.
+// Consumers: the Cover and Poster editors, ../sprite, ../text (the menu line and the badge), ./link-picker.tsx, ./sound-popup.tsx.
 // Cases: links.test.tsx.
-import type { Asset, AssetId, LiteModule, ModuleId, StickerLink } from "../../../../contract/index";
+import type { Asset, AssetId, Audio, LiteModule, ModuleId, StickerLink } from "../../../../contract/index";
 import { createAsyncLoader } from "../../../../lib/async-loader";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import { callChange, type Sticker, type Stickers } from "../state";
 import type { SpriteSticker } from "../sprite/state";
 import type { Text } from "../text/state";
 
-/** A sticker that can have a link. */
-export type LinkedSticker = Pick<SpriteSticker | Text, "link" | "hidden" | "hoverAnimation">;
+/** A sticker that can have a link and a sound. */
+export type LinkedSticker = Pick<SpriteSticker | Text, "link" | "audio" | "hidden" | "hoverAnimation">;
 
 export interface StickerLinks {
   readonly assetId: AssetId;
@@ -20,6 +20,8 @@ export interface StickerLinks {
   readonly isFresh: Mutable<boolean>;
   /** The sticker that the picker is open for. */
   readonly picking: Mutable<LinkedSticker | null>;
+  /** The sticker whose sound is being recorded or chosen. */
+  readonly voicing: Mutable<LinkedSticker | null>;
   /** The page itself, which no link goes to. */
   readonly moduleId: ModuleId;
   /** Loads the activities again: the sidebar may have changed them. */
@@ -43,6 +45,7 @@ export function createStickerLinks(assetId: AssetId, moduleId: ModuleId, asset: 
     modules,
     isFresh,
     picking: createMutable<LinkedSticker | null>(null),
+    voicing: createMutable<LinkedSticker | null>(null),
     moduleId,
     refresh: () =>
       loader.load(async (run, client) => {
@@ -60,12 +63,22 @@ export function openPicker(links: StickerLinks, sticker: LinkedSticker): void {
   links.picking.set(sticker);
 }
 
-/** Saves the picked link. A click can do one thing only, so an effect on click goes. */
+/** A sticker that gets its first link or sound shows that it can be clicked; the author can take the effect away. */
+function showClickable({ link, audio, hidden, hoverAnimation }: LinkedSticker): void {
+  if (link.get() === undefined && audio.get() === undefined && hidden.get() === null && hoverAnimation.get() === null) hoverAnimation.set("Grow");
+}
+
+export function setSound<T>(stickers: Stickers<T>, sticker: LinkedSticker, audio: Audio | undefined): void {
+  if (audio !== undefined) showClickable(sticker);
+  sticker.audio.set(audio);
+  callChange(stickers);
+}
+
+/** Saves the picked link. What a click hides or shows doesn't also lead away, so that effect goes. */
 export function setLink<T>(stickers: Stickers<T>, sticker: LinkedSticker, link: StickerLink | undefined): void {
   if (link !== undefined) {
     sticker.hidden.setNeq(null);
-    // A new link shows that it can be clicked; the author can take the effect away.
-    if (sticker.link.get() === undefined && sticker.hoverAnimation.get() === null) sticker.hoverAnimation.set("Grow");
+    showClickable(sticker);
   }
   sticker.link.set(link);
   callChange(stickers);

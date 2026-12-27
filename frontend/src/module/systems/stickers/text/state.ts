@@ -4,7 +4,7 @@
 // Consumers: stickers/state.ts, ./text.tsx, ./menu/menu.tsx, find-answer (canDelete, highlight, the renderer handles).
 // No React is reachable from here.
 // Cases: text.test.tsx.
-import { createWysiwygValue, rethrowIfCrash, wysiwygRendererText, type HoverAnimation, type StickerHidden, type StickerLink, type Text as RawText, type Transform } from "../../../../contract/index";
+import { createWysiwygValue, rethrowIfCrash, wysiwygRendererText, type Audio, type HoverAnimation, type StickerHidden, type StickerLink, type Text as RawText, type Transform } from "../../../../contract/index";
 import { unwrapOkJi } from "../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { TextEditor } from "../../text/state";
@@ -27,6 +27,8 @@ export interface Text {
   readonly hidden: Mutable<StickerHidden | null>;
   /** Where a click takes the student. */
   readonly link: Mutable<StickerLink | undefined>;
+  /** Heard on a click. */
+  readonly audio: Mutable<Audio | undefined>;
   readonly hoverAnimation: Mutable<HoverAnimation | null>;
   readonly editor: TextEditor;
   /** The text shown on the board; null while it is being edited or is not mounted. */
@@ -60,6 +62,7 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
     }),
     hidden: createMutable(raw.hidden),
     link: createMutable(raw.link),
+    audio: createMutable(raw.audio),
     hoverAnimation: createMutable(raw.hover_animation),
     editor,
     rendererRef: createMutable<WysiwygOutputRendererHandle | null>(null),
@@ -74,12 +77,14 @@ export function createText(editor: TextEditor, raw: RawText, onTransformFinished
 
 export function textToRaw(text: Text): RawText {
   const link = text.link.get();
+  const audio = text.audio.get();
   return {
     value: text.value.get(),
     transform: text.transform.transform.get(),
     hover_animation: text.hoverAnimation.get(),
     hidden: text.hidden.get(),
     ...(link === undefined ? {} : { link }),
+    ...(audio === undefined ? {} : { audio }),
   };
 }
 

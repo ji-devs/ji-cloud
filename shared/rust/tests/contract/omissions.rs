@@ -144,12 +144,18 @@ fn feature_pairs() -> Vec<Pair> {
         pair::<shared::domain::module::body::_groups::design::Text>(
             "design-text",
             text.clone(),
-            plus(&text, json!({ "link": "Finish" })),
+            plus(
+                &text,
+                json!({ "link": "Finish", "audio": { "id": ID1, "lib": "User" } }),
+            ),
         ),
         pair::<shared::domain::module::body::_groups::design::Sprite>(
             "design-sprite",
             sprite.clone(),
-            plus(&sprite, json!({ "link": { "Module": ID2 } })),
+            plus(
+                &sprite,
+                json!({ "link": { "Module": ID2 }, "audio": { "id": ID1, "lib": "User" } }),
+            ),
         ),
         pair::<shared::domain::module::body::cover::PlaySettings>(
             "cover-play-settings",

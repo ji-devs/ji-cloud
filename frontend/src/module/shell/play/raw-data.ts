@@ -219,6 +219,7 @@ const sprite: Read<Sprite> = (value) => ({
   hover_animation: readField(value, "hover_animation", readOption(readOneOf(HOVER_ANIMATIONS))),
   hidden: readField(value, "hidden", readOption(stickerHidden)),
   ...optional(value, "link", stickerLink),
+  ...optional(value, "audio", readAudio),
 });
 
 const text: Read<Text> = (value) => ({
@@ -227,6 +228,7 @@ const text: Read<Text> = (value) => ({
   hover_animation: readField(value, "hover_animation", readOption(readOneOf(HOVER_ANIMATIONS))),
   hidden: readField(value, "hidden", readOption(stickerHidden)),
   ...optional(value, "link", stickerLink),
+  ...optional(value, "audio", readAudio),
 });
 
 /** YoutubeEmbed and VimeoEmbed have the same fields. */

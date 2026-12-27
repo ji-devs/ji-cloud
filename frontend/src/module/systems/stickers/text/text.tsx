@@ -82,7 +82,7 @@ export function StickerText<T>(props: StickerTextProps<T>): JSX.Element {
       <Show when={emitted(showRenderer) === false}>
         <EditedText text={text} />
       </Show>
-      {links === null ? undefined : <LinkBadge links={links} link={text.link.signal()} transform={text.transform} />}
+      {links === null ? undefined : <LinkBadge links={links} link={text.link.signal()} audio={text.audio.signal()} transform={text.transform} />}
       <Show when={emitted(box)} keyed>
         {({ editable }) => (
           <Transform

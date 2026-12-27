@@ -4681,6 +4681,10 @@ export const omitDesignSpriteAbsent = {
 } satisfies Sprite;
 
 export const omitDesignSpritePresent = {
+  "audio": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "lib": "User"
+  },
   "effects": [],
   "flip_horizontal": false,
   "flip_vertical": false,
@@ -4807,6 +4811,10 @@ export const omitDesignTextAbsent = {
 } satisfies Text;
 
 export const omitDesignTextPresent = {
+  "audio": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "lib": "User"
+  },
   "hidden": null,
   "hover_animation": null,
   "link": "Finish",
