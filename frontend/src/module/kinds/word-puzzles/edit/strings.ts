@@ -29,7 +29,7 @@ export const STR_FINDING_CLUES = "Finding clues…";
 export const STR_SUGGEST_ALL_CLUES = "Suggest new clues for all";
 export const STR_DONT_FIT = "don't fit yet";
 export const STR_WORD_DOESNT_FIT = "word doesn't fit yet";
-export const STR_TRY_REARRANGE = "Try Rearrange, or they stay in the word search only.";
+export const STR_TRY_REARRANGE = "Try Rearrange, or they are left out of the puzzle.";
 export const STR_TOO_FEW_PLACED = "Add words or remove long ones so at least 4 fit";
 export const STR_SHUFFLE = "Shuffle grid";
 export const STR_REARRANGE = "Rearrange";
@@ -50,14 +50,13 @@ export const STR_TOO_FEW_WORDS = "Add at least 4 words.";
 export const STR_TRY_IT = "Try it yourself";
 export const STR_EXAMPLE_PREFIX = "Example of each direction that's on:";
 export const STR_PICTURES_HINT = "Pictures and sounds next";
+export const STR_SOUNDS_HINT = "Sounds next";
 
 // Assess & Review JIGs.
 export const STR_AR_CAPTION = "Example. Each play gets a new puzzle from the bank.";
 export const STR_AR_EMPTY = "Too few of the bank's answers fit a word puzzle. Add some in the question bank.";
 export const STR_AR_AI_PICK = "AI PICK FOR AGES";
 export const STR_AR_ANSWERS = "Answers from the bank";
-export const STR_AR_PER_PLAY = "Questions per play";
-export const STR_AR_PER_PLAY_HELP = "Picked at random from the bank's answers that fit a word puzzle";
 /** What the question bank's panel says (elements/src/module/_common/edit/widgets/assess-review/bank-panel.ts:121-123). */
 export const bankPanelText = (perPlay: number, count: number): string =>
   `This activity doesn't keep its own words. Each play, ${perPlay} of the ${count} answers that fit a word puzzle land here at random. To add, fix or remove a question, edit the bank — every activity updates.`;

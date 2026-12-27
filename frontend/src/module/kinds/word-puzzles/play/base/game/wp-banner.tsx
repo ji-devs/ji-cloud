@@ -1,4 +1,4 @@
-// The navy instruction banner at the top of the stage.
+// The navy banner with the heading at the top of the stage.
 //
 // Owns: wp-banner in elements/src/module/word-puzzles/play/layout.ts. Consumers: ./game.tsx. Cases: ../base.test.tsx.
 import type { JSX } from "@solidjs/web";

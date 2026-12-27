@@ -1,102 +1,53 @@
-// The sidebar of the settings step: the instructions, the settings of the puzzle, and the way to the preview.
+// The sidebar of the settings step: the settings of the puzzle, the instructions and the feedback, each in its tab.
 //
 // Owns: entry/module/word-puzzles/edit/src/base/sidebar/settings.rs. Consumers: ./sidebar.tsx.
 // Cases: sidebar.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
-import type { Timer } from "../../../../../../contract/index";
-import { onCapture } from "../../../../../../lib/listen";
-import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
+import type { ModuleAssist } from "../../../../../../contract/index";
+import { createMutable } from "../../../../../../lib/mutable";
+import type { SidebarState } from "../../../../../groups/design/edit/kind/base/sidebar/state";
+import { StepTabs } from "../../../../../groups/design/edit/kind/base/sidebar/step-tabs";
 import { TextAudioEditor } from "../../../../../systems/text-audio/editor/editor";
-import { createTextAudioEditor } from "../../../../../systems/text-audio/editor/state";
-import { DEFAULT_COUNTDOWN_SECONDS } from "../../../../../../lib/module-body/word-puzzles/domain";
-import { STR_AR_PER_PLAY, STR_AR_PER_PLAY_HELP, STR_TRY_IT } from "../../strings";
-import { goToPreview, setDirections, setPerPlay, updateSettings } from "../actions";
-import { modifyContent, perPlayRangeOf, saveContent, type Base } from "../state";
-import { WpSettings, type PerPlay, type TimerKind } from "./wp-settings";
-import { WpSidebarLayout } from "./wp-sidebar-layout";
+import { createTextAudioEditor, type TextAudioEditorState } from "../../../../../systems/text-audio/editor/state";
+import { modifyContent, saveContent, type Base } from "../state";
+import { PlaySettings } from "./play-settings";
 
-const SECONDS_IN_MINUTE = 60;
-const MAX_MINUTES = 10;
+/** A new object is a new tab body. */
+type SettingsTab = { readonly kind: "play-settings" } | { readonly kind: "instructions" | "feedback"; readonly editor: TextAudioEditorState };
 
-function timerOf(kind: TimerKind, countdownSeconds: number): Timer {
-  if (kind === "off") return "Off";
-  return kind === "up" ? "CountUp" : { CountDown: { seconds: countdownSeconds } };
+function createTab(base: Base, kind: SettingsTab["kind"]): SettingsTab {
+  if (kind === "play-settings") return { kind };
+  const save = (assist: ModuleAssist, alsoHistory: boolean): void => {
+    base[kind].set(assist);
+    (alsoHistory ? modifyContent : saveContent)(base.history, (content) => {
+      content.base[kind] = assist;
+    });
+  };
+  return { kind, editor: createTextAudioEditor(base[kind], { save }, kind === "instructions" ? "Instructions" : "Feedback") };
 }
 
-function timerKind(timer: Timer): TimerKind {
-  if (timer === "Off") return "off";
-  return timer === "CountUp" ? "up" : "down";
-}
+const NEXT = { "play-settings": "instructions", instructions: "feedback", feedback: undefined } as const;
 
-const minutesOf = (timer: Timer): number => Math.floor((typeof timer === "string" ? DEFAULT_COUNTDOWN_SECONDS : timer.CountDown.seconds) / SECONDS_IN_MINUTE);
-
-const countDown = (minutes: number): Timer => ({ CountDown: { seconds: Math.min(Math.max(Math.round(minutes), 1), MAX_MINUTES) * SECONDS_IN_MINUTE } });
-
-export function Settings(props: { readonly base: Base }): JSX.Element {
-  const base = untrack(() => props.base);
-  const settings = base.playSettings.signal;
-  const [min, max, step] = perPlayRangeOf(base);
-  const perPlay = (): PerPlay => ({
-    value: base.perPlay.signal(),
-    min,
-    max,
-    step,
-    label: STR_AR_PER_PLAY,
-    help: STR_AR_PER_PLAY_HELP,
-    onChange: (value) => setPerPlay(base, Math.max(Math.round(value), 0)),
+export function SettingsStep(props: { readonly sidebar: SidebarState<Base> }): JSX.Element {
+  const { base, tabKind } = untrack(() => props.sidebar);
+  const tab = createMutable(createTab(base, "play-settings"));
+  base.continueNextFn.set(() => {
+    const next = NEXT[tab.get().kind];
+    if (next === undefined) return false;
+    tab.set(createTab(base, next));
+    return true;
   });
-  const instructions = createTextAudioEditor(
-    base.instructions,
-    {
-      save: (value, alsoHistory) => {
-        // A deleted text is not one that was never written: it does not follow the topic any more.
-        const isDeleted = value.text === null && base.instructions.get().text !== null;
-        const instructions = isDeleted ? { ...value, text: "" } : value;
-        base.instructions.set(instructions);
-        (alsoHistory ? modifyContent : saveContent)(base.history, (content) => {
-          content.base.instructions = instructions;
-        });
-      },
-    },
-    "Instructions",
-  );
   return (
-    <WpSidebarLayout
-      hasBottom
-      bottom={
-        <ButtonRect kind="outline" color="blue" host={{ ref: onCapture("click", () => goToPreview(base)) }}>
-          {STR_TRY_IT}
-        </ButtonRect>
-      }
+    <StepTabs<SettingsTab>
+      tab={tab}
+      tabKind={tabKind}
+      kinds={["play-settings", "instructions", "feedback"]}
+      sizeable
+      inheritOverflow
+      onOpenTab={(kind) => tab.set(createTab(base, kind))}
     >
-      <WpSettings
-        perPlay={base.assessReview ? perPlay() : undefined}
-        language={base.topic.signal().language}
-        directions={settings().directions}
-        shows={settings().word_list_shows}
-        timer={timerKind(settings().timer)}
-        minutes={minutesOf(settings().timer)}
-        hints={settings().hints}
-        sound={settings().play_word_sound}
-        score={settings().show_score}
-        input={settings().crossword_input}
-        check={settings().check_answers}
-        instructions={
-          <div>
-            <TextAudioEditor state={instructions} />
-          </div>
-        }
-        onDirection={(direction, isOn) => setDirections(base, { [direction]: isOn })}
-        onShows={(word_list_shows) => updateSettings(base, { word_list_shows })}
-        onTimer={(timer) => updateSettings(base, { timer: timerOf(timer, base.countdownSeconds) })}
-        onMinutes={(minutes) => updateSettings(base, { timer: countDown(minutes) })}
-        onHints={(hints) => updateSettings(base, { hints })}
-        onSound={(play_word_sound) => updateSettings(base, { play_word_sound })}
-        onScore={(show_score) => updateSettings(base, { show_score })}
-        onInput={(crossword_input) => updateSettings(base, { crossword_input })}
-        onCheck={(check_answers) => updateSettings(base, { check_answers })}
-      />
-    </WpSidebarLayout>
+      {(open) => (open.kind === "play-settings" ? <PlaySettings base={base} /> : <TextAudioEditor state={open.editor} />)}
+    </StepTabs>
   );
 }

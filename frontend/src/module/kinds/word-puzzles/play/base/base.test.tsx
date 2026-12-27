@@ -5,9 +5,12 @@ import { component, get, hasComponent, mount, stubBrowser, unmountAll } from "..
 import { WordPuzzlesView } from "./base";
 import { createTestBase, crosswordOf, gameOf, wordSearchOf, type PlayOptions } from "./testing";
 
+let isTouch = false;
 beforeEach(() => {
   vi.useFakeTimers();
   stubBrowser();
+  isTouch = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: isTouch }));
   vi.spyOn(iframe, "postToJigPlayer").mockReturnValue({ ok: true, value: undefined });
 });
 afterEach(() => {
@@ -81,6 +84,46 @@ it("a picture without a sound is no button", () => {
   expect(component("WpWordList").querySelectorAll("button")).toHaveLength(0);
 });
 
+it("a list that is higher than its place scrolls with buttons, each off at its end", () => {
+  let scrollTop = 0;
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(500);
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(800);
+  vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(() => scrollTop);
+  Element.prototype.scrollBy = function scrollBy(this: Element, options?: ScrollToOptions | number): void {
+    scrollTop = Math.min(Math.max(scrollTop + (typeof options === "object" ? (options.top ?? 0) : 0), 0), 300);
+    this.dispatchEvent(new Event("scroll"));
+  };
+  show();
+  flush();
+  expect([button("Scroll up").disabled, button("Scroll down").disabled]).toEqual([true, false]);
+  press("Scroll down");
+  expect([button("Scroll up").disabled, button("Scroll down").disabled]).toEqual([false, true]);
+  press("Scroll up");
+  expect([button("Scroll up").disabled, button("Scroll down").disabled]).toEqual([true, false]);
+});
+
+it("a list that fits has no scroll buttons", () => {
+  show();
+  flush();
+  expect(() => button("Scroll down")).toThrow();
+});
+
+it("shows the background the teacher chose, in place of the plain stage", () => {
+  show();
+  expect(hasComponent("Backgrounds")).toBe(false);
+  unmountAll();
+  const layer_1 = { Color: { r: 255, g: 0, b: 0, a: 255 } };
+  show({ change: (content) => ({ ...content, base: { ...content.base, backgrounds: { layer_1, layer_2: null } } }) });
+  expect(component("Backgrounds").querySelectorAll("div")).toHaveLength(1);
+  expect(document.querySelector('[data-slot="main"] > div')).toBeNull();
+});
+
+it("the grid is wider than high", () => {
+  show();
+  const { width, height } = get('[role="grid"]', HTMLElement).style;
+  expect(parseFloat(width) / parseFloat(height)).toBeCloseTo(1.5);
+});
+
 it("a pointer drag reports the cells under it", () => {
   const { game } = show();
   const grid = get('[role="grid"]', HTMLElement);
@@ -115,23 +158,79 @@ it("Finish appears after a minute; the score card focuses Play again, which star
   expect([gameOf(base) === game, hasComponent("WpScoreCard")]).toEqual([false, false]);
 });
 
-it("the crossword takes keys from the grid and from the on-screen keyboard", () => {
+const field = (): HTMLInputElement => component("WpCrosswordGrid").querySelector("input") ?? expect.fail("no field");
+
+it("the crossword takes the keys of the device, in a field that has the focus from the start", () => {
   const { game } = show({ mode: "Crossword" });
   const play = crosswordOf(game);
   vi.advanceTimersByTime(100);
-  expect(document.activeElement).toBe(get('[role="grid"]', HTMLElement));
-  key("q");
-  press("W");
+  expect(document.activeElement).toBe(field());
+  field().dispatchEvent(new KeyboardEvent("keydown", { key: "q", bubbles: true, cancelable: true }));
+  flush();
   const [first = -1, second = -1] = play.board.entries[0]?.cells ?? [];
-  expect([play.typed.get()[first], play.typed.get()[second]]).toEqual(["Q", "W"]);
+  expect([play.typed.get()[first], play.cell.get()]).toEqual(["Q", second]);
   expect(button("Check").disabled).toBe(true);
 });
 
-it("a Hebrew stage is mirrored", () => {
+it("the crossword takes the keys once the start button, which had the focus, is gone", () => {
+  const { base } = show({ mode: "Crossword", phase: "PreStart" });
+  const start = document.body.appendChild(document.createElement("button"));
+  vi.advanceTimersByTime(100);
+  start.focus();
+  start.remove();
+  base.playPhase.set("Playing");
+  flush();
+  vi.advanceTimersByTime(100);
+  expect(document.activeElement).toBe(field());
+});
+
+it("a tablet's keyboard opens with a tap, and types and deletes through the field", () => {
+  isTouch = true;
+  const { game } = show({ mode: "Crossword" });
+  const play = crosswordOf(game);
+  vi.advanceTimersByTime(100);
+  expect(document.activeElement).not.toBe(field());
+  const [first = -1] = play.board.entries[0]?.cells ?? [];
+  const square = get('[aria-selected="true"]', HTMLElement);
+  square.click();
+  expect(document.activeElement).toBe(field());
+  const type = (value: string): void => {
+    field().value = value;
+    field().dispatchEvent(new Event("input", { bubbles: true }));
+    flush();
+  };
+  type(`${field().value}w`);
+  expect(play.typed.get()[first]).toBe("W");
+  type("");
+  expect(play.typed.get()[first]).toBeUndefined();
+});
+
+it("a Hebrew stage is mirrored; a crossword saved with letter tiles takes the keyboard", () => {
   show({ mode: "Crossword", language: "Hebrew", settings: { crossword_input: "LetterTiles" } });
   const stage = component("WpPlayLayout");
   expect([stage.dir, stage.lang, stage.style.getPropertyValue("--wp-font")]).toEqual(["rtl", "he", expect.stringContaining("Noto Sans Hebrew")]);
-  expect(hasComponent("WpLetterTiles")).toBe(true);
+  field().dispatchEvent(new KeyboardEvent("keydown", { key: "ש", bubbles: true, cancelable: true }));
+  flush();
+  expect(component("WpCrosswordGrid").textContent).toContain("ש");
+});
+
+it("English clues for Hebrew words: the clue panel is in English, the stage stays Hebrew", () => {
+  show({ mode: "Crossword", language: "Hebrew", change: (content) => ({ ...content, topic: { ...content.topic, clue_language: "English" } }) });
+  const panel = component("WpCluePanel");
+  expect([panel.dir, panel.lang, component("WpPlayLayout").dir]).toEqual(["ltr", "en", "rtl"]);
+  expect(panel.textContent).toContain("Across");
+});
+
+it("the heading names the puzzle, and the instructions do not say it again", () => {
+  const withText = (text: string) =>
+    show({ change: (content) => ({ ...content, base: { ...content.base, instructions: { ...content.base.instructions, text } } }) }).base;
+  const repeating = withText("Find the Hanukkah words");
+  expect(component("WpBanner").textContent).toBe("Find the Hanukkah words");
+  expect(repeating.getModuleAssist?.()?.text).toBeNull();
+  unmountAll();
+  const own = withText("Work in pairs");
+  expect(component("WpBanner").textContent).toBe("Find the Hanukkah words");
+  expect(own.getModuleAssist?.()?.text).toBe("Work in pairs");
 });
 
 it("an incomplete module ends as soon as it plays, and before that in the preview", () => {

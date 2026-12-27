@@ -10,7 +10,7 @@ import { createThemeBackground } from "../../../../../groups/design/edit/theme-b
 import { ThemeBackground } from "../../../../../groups/design/edit/theme-background/theme-background";
 import type { Base } from "../state";
 import { Content } from "./content";
-import { Settings } from "./settings";
+import { SettingsStep } from "./settings";
 
 interface StepProps {
   readonly sidebar: SidebarState<Base>;
@@ -22,7 +22,7 @@ const STEPS = {
     const { base, tabKind } = untrack(() => props.sidebar);
     return <ThemeBackground state={createThemeBackground(base, tabKind)} />;
   },
-  Three: (props: StepProps): JSX.Element => <Settings base={props.sidebar.base} />,
+  Three: SettingsStep,
 };
 
 export function WordPuzzlesSidebar(props: { readonly state: SidebarState<Base> }): JSX.Element {

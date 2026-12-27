@@ -23,8 +23,10 @@ export interface WpWordSearchGridProps {
   /** size × size letters, row by row. */
   readonly cells: readonly string[];
   readonly rtl: boolean;
-  /** The size of a cell in rem. */
+  /** The height of a cell in rem, and its width without a `cellWidth`. */
   readonly cell: number;
+  /** A wider cell, for a grid that is wider than high. Its letters are larger. */
+  readonly cellWidth?: number | undefined;
   readonly highlights?: readonly GridLine[] | undefined;
   readonly selection?: GridLine | undefined;
   readonly flash?: GridCell | undefined;
@@ -40,6 +42,8 @@ export interface WpWordSearchGridProps {
 
 const HIGHLIGHT_OPACITY = 0.28;
 const SELECTION_OPACITY = 0.45;
+/** The white around the cells, on each side, in cell heights. Also in the style sheet. */
+export const GRID_PADDING = 0.27;
 
 const isCell = (a: GridCell | undefined, row: number, col: number): boolean => a?.[0] === row && a[1] === col;
 
@@ -140,10 +144,12 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
     (cell) => host?.style.setProperty("--cell", `${cell}rem`),
   );
 
+  const cellWidth = (): number => props.cellWidth ?? props.cell;
+
   const line = (value: () => GridLine, opacity: number, hasDot: boolean): JSX.Element => {
     const center = (cell: GridCell | undefined): readonly [number, number] => {
       const [row, col] = cell ?? [0, 0];
-      return [(mirror(col) + 0.5) * props.cell, (row + 0.5) * props.cell];
+      return [(mirror(col) + 0.5) * cellWidth(), (row + 0.5) * props.cell];
     };
     const from = (): readonly [number, number] => center(value().cells[0]);
     const to = (): readonly [number, number] => center(value().cells.at(-1));
@@ -166,10 +172,10 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
     );
   };
 
-  const px = (): number => props.size * props.cell;
-  const tracks = (): string => `repeat(${props.size}, ${props.cell}rem)`;
+  const width = (): number => props.size * cellWidth();
+  const height = (): number => props.size * props.cell;
   return (
-    <span {...root} ref={(element) => { host = element; }} data-rtl={props.rtl} data-interactive={props.interactive === true}>
+    <span {...root} ref={(element) => { host = element; }} data-rtl={props.rtl} data-interactive={props.interactive === true} data-wide={props.cellWidth !== undefined}>
       <div
         class={styles["grid"]}
         role="grid"
@@ -179,10 +185,10 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
         dir="ltr"
         style={{
           "--cell": `${props.cell}rem`,
-          width: `${px()}rem`,
-          height: `${px()}rem`,
-          "grid-template-columns": tracks(),
-          "grid-template-rows": tracks(),
+          width: `${width()}rem`,
+          height: `${height()}rem`,
+          "grid-template-columns": `repeat(${props.size}, ${cellWidth()}rem)`,
+          "grid-template-rows": `repeat(${props.size}, ${props.cell}rem)`,
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -192,7 +198,7 @@ export function WpWordSearchGrid(props: WpWordSearchGridProps): JSX.Element {
         onFocus={() => hasFocus.set(true)}
         onBlur={() => hasFocus.set(false)}
       >
-        <svg class={styles["lines"]} viewBox={`0 0 ${px()} ${px()}`} aria-hidden="true" style={{ width: `${px()}rem`, height: `${px()}rem` }}>
+        <svg class={styles["lines"]} viewBox={`0 0 ${width()} ${height()}`} aria-hidden="true" style={{ width: `${width()}rem`, height: `${height()}rem` }}>
           <For each={props.highlights} keyed={false}>
             {(highlight) => line(highlight, HIGHLIGHT_OPACITY, false)}
           </For>

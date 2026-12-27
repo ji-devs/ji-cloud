@@ -8,7 +8,6 @@ import type { WordColor } from "../../../common/colors";
 import type { Board } from "../../../../../systems/word-puzzles/crossword";
 import type { GridCell, Selection } from "../../../common/selection";
 import { canPlay, type Base, type Puzzle } from "../state";
-import { refreshTiles } from "./crossword";
 
 export interface ScoreInfo {
   readonly score: number;
@@ -54,8 +53,6 @@ export interface CrosswordState {
   readonly cell: Mutable<number>;
   /** Gives the keyboard to the grid, once it is shown. */
   focusGrid: () => void;
-  /** The letter tiles of the selected entry. */
-  readonly tiles: Mutable<readonly string[]>;
 }
 
 type Timeout = ReturnType<typeof setTimeout>;
@@ -103,13 +100,12 @@ function createPlay(puzzle: Puzzle): WordSearchState | CrosswordState {
     entry: createMutable(0),
     cell: createMutable(board.entries[0]?.cells[0] ?? 0),
     focusGrid: () => undefined,
-    tiles: createMutable<readonly string[]>([]),
   };
 }
 
 /** Game::new */
 export function createGame(base: Base, puzzle: Puzzle): Game {
-  const game: Game = {
+  return {
     base,
     play: createPlay(puzzle),
     found: createMutable<readonly string[]>([]),
@@ -126,8 +122,6 @@ export function createGame(base: Base, puzzle: Puzzle): Game {
     toastTimer: undefined,
     flashTimer: undefined,
   };
-  if (game.play.kind === "Crossword") refreshTiles(game, game.play);
-  return game;
 }
 
 /** The attempt is on, and the instructions are out of the way. */
