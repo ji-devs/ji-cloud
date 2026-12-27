@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ModuleToJigPlayerMessage } from "../../../../../contract/index";
 import { createMutable } from "../../../../../lib/mutable";
 import { TIME_UP, type ModulePlayPhase } from "../../../../shell/play/entry/state";
-import { createRelay } from "./relay";
+import { createRelay, type Readiness } from "./relay";
 
 const posted: ModuleToJigPlayerMessage[] = [];
 vi.mock("../../../../../lib/iframe", async (original) => ({
@@ -15,8 +15,9 @@ afterEach(() => void vi.useRealTimers());
 
 function open(hasJigPlayer = true) {
   const told: Record<string, unknown>[] = [];
+  const readiness: Readiness[] = [];
   const playPhase = createMutable<ModulePlayPhase>("Playing");
-  const relay = createRelay({ playPhase, hasJigPlayer, tell: (message) => void told.push({ ...message }) });
+  const relay = createRelay({ playPhase, hasJigPlayer, onReadiness: (now) => void readiness.push(now), tell: (message) => void told.push({ ...message }) });
   let id = 0;
   /** Sends a message, and gives the answer without what every answer has. */
   const say = (message: unknown, data?: unknown): Record<string, unknown> | undefined => {
@@ -28,9 +29,17 @@ function open(hasJigPlayer = true) {
     expect(type).toBe("jiMessage");
     return rest;
   };
-  return { relay, playPhase, told, say };
+  return { relay, playPhase, told, readiness, say };
 }
 const OK = { ok: true };
+
+it("hears when the activity can be seen, which the JIG player isn't told", () => {
+  const { say, readiness } = open();
+  expect([say("Loading"), say("Loading", 20), say("Ready")]).toEqual([OK, OK, OK]);
+  expect(say("Loading", 0)?.["error"]).toContain("from 1 to 3600");
+  expect(readiness).toEqual([{ loading: undefined }, { loading: 20 }, "Ready"]);
+  expect(posted).toEqual([]);
+});
 
 it("ignores what isn't a jiMessage, and answers only a message with an id", () => {
   const { relay, told, playPhase } = open();

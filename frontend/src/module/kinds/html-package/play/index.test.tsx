@@ -9,12 +9,15 @@ import { createBase } from "./base/state";
 import { HtmlPackageView } from "./base/view";
 
 vi.mock("../../../../lib/audio/mixer");
+let isScreenshot = false;
+vi.mock("../../../../lib/screenshot", () => ({ isScreenshotUrl: () => isScreenshot }));
 
 const ID = "00000000-0000-4000-8000-00000000006a";
 const PACKAGES = "https://europe-west1-ji-cloud-developer-sandbox.cloudfunctions.net/html-package/";
 
 afterEach(() => {
   unmountAll();
+  isScreenshot = false;
   for (const meta of document.head.querySelectorAll("meta")) meta.remove();
 });
 
@@ -44,6 +47,12 @@ it("starts at once in the editor's preview", () => {
   expect(frames().map((frame) => frame.getAttribute("src"))).toEqual([`${PACKAGES}${ID}/index.html`]);
 });
 
+it("fills the stage at once when its picture is made", () => {
+  isScreenshot = true;
+  open("Load");
+  expect(get("iframe", HTMLIFrameElement).className).toContain("pictured");
+});
+
 it("gives the package no origin and no way out of its frame", () => {
   open("IframeData");
   const frame = get("iframe", HTMLIFrameElement);
@@ -63,6 +72,17 @@ it("hears the package's own window only", () => {
   expect(playPhase.get()).toBe("Playing");
   say(next, contentWindow);
   expect(playPhase.get()).toEqual({ Ending: "Next" });
+});
+
+it("marks when the package can be seen, for the screenshot service", () => {
+  open("IframeData", "Playing");
+  const { contentWindow } = get("iframe", HTMLIFrameElement);
+  const marks = [["Loading", undefined], ["Loading", 20], ["Ready", undefined]].map(([message, data]) => {
+    say({ type: "jiMessage", message, data }, contentWindow);
+    flush();
+    return get("[data-testid='htmlPackage.stage']", HTMLElement).dataset["readiness"];
+  });
+  expect(marks).toEqual(["loading", "20", "ready"]);
 });
 
 it("tells the package what the JIG player says, and what it missed while it loaded", () => {

@@ -1,17 +1,16 @@
-// The upload of a folder and its check, from the picked files to an approved package.
+// The upload of a folder or a zip and its check, from the picked files to an approved package. The activity and its source
+// go the same way: a target says which requests are made, and where the id is kept.
 //
-// It outlives the editor's base, which undo and redo make again: there is one per history. The module keeps the id of the
-// latest upload, so the check goes on without the page, and its answer is there when the teacher comes back.
+// It outlives the editor's base, which undo and redo make again: there is one per history. The id of the latest upload is
+// kept, so the check goes on without the page, and its answer is there when the teacher comes back.
 // External contract: each file goes with PUT to an address that the API gives, straight to the storage.
-// Consumers: ./state.ts; the views read `state`. Cases: ../editor.test.tsx.
-import type { Answer, Client, EndpointKey, HtmlPackageContent, HtmlPackageId, HtmlPackageRef, HtmlPackageResponse } from "../../../../../contract/index";
+// Consumers: ./state.ts, ./source.ts; the views read `state`. Cases: ../editor.test.tsx.
+import type { Answer, Client, EndpointKey, HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageRef, HtmlPackageResponse } from "../../../../../contract/index";
 import { createAsyncLoader, type Run } from "../../../../../lib/async-loader";
 import { rethrowIfCrash } from "../../../../../lib/crash";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
-import type { HistoryState } from "../../../../shell/edit/history/state";
-import type { RawData } from "../../body";
-import { MAX_FILES, type Folder, type FolderFile } from "./folder";
+import { MAX_FILES, ZIP_FILE, type Folder, type FolderFile, type Zip } from "./folder";
 
 export const STR_NO_FILES = "The folder is empty.";
 export const STR_TOO_MANY_FILES = `The folder has more than ${MAX_FILES} files. Choose the folder with the finished activity, not the whole project it was made in.`;
@@ -27,7 +26,7 @@ const STATUSES_FOR_PERSON: ReadonlySet<number> = new Set([400, 409, 429, 501]);
 
 export type UploadState =
   | { readonly kind: "Idle" }
-  /** The module has an upload, and its state is being asked for. */
+  /** There is an upload, and its state is being asked for. */
   | { readonly kind: "Loading" }
   /** `sent` and `total` in bytes. */
   | { readonly kind: "Uploading"; readonly name: string; readonly sent: number; readonly total: number }
@@ -40,9 +39,9 @@ export type UploadState =
 
 export interface Upload {
   readonly state: Mutable<UploadState>;
-  /** What the module keeps of it. */
-  readonly id: Pick<Mutable<HtmlPackageId | null>, "get">;
-  start(folder: Folder): void;
+  /** What is kept of it. */
+  readonly id: Pick<Mutable<HtmlPackageId | null>, "get" | "signal">;
+  start(picked: Folder | Zip): void;
   /** Says why nothing can be uploaded. */
   refuse(reason: string): void;
   /** Once more, for a check that stopped. */
@@ -51,10 +50,30 @@ export interface Upload {
   forget(): void;
 }
 
+interface Answered<K extends EndpointKey> {
+  readonly result: Answer<K>;
+  readonly status: number;
+}
+
+/** What is uploaded: an activity or a source. */
+export interface UploadTarget {
+  create(client: Client, request: HtmlPackageCreateRequest): Promise<Answered<"html_package.Create" | "html_package.CreateSource">>;
+  /** Starts the check; `now` is how it is doing, if the API said yes. */
+  check(client: Client, id: HtmlPackageId): Promise<Answered<"html_package.Check" | "html_package.CheckSource"> & { readonly now: HtmlPackageResponse | undefined }>;
+  /** How it is doing; undefined when the API gives no answer. */
+  get(client: Client, id: HtmlPackageId): Promise<HtmlPackageResponse | undefined>;
+  /** Keeps the id for the next visit, in the place of the one before. Null: the person gave it up. */
+  remember(id: HtmlPackageId | null, before: HtmlPackageId | null): void;
+  /** It passed. */
+  onApproved(approved: HtmlPackageRef): void;
+  /** The state when nothing is known about the upload of the last visit. */
+  unknown(): UploadState;
+}
+
 class LostError extends Error {}
 
 /** What the API says to the person, line by line; undefined when it says nothing they can act on. */
-function refusal<K extends EndpointKey>({ result, status }: { readonly result: Answer<K>; readonly status: number }): readonly string[] | undefined {
+function refusal<K extends EndpointKey>({ result, status }: Answered<K>): readonly string[] | undefined {
   if (result.ok || result.error.kind !== "Response" || !STATUSES_FOR_PERSON.has(status)) return undefined;
   const { error } = result.error;
   const message: unknown = typeof error === "object" ? Reflect.get(error, "message") : undefined;
@@ -76,17 +95,14 @@ async function put(run: Run, signal: AbortSignal, url: string, file: File): Prom
   throw new LostError();
 }
 
-/** `onApproved` gets the package that the module plays from now on. */
-export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageContent, onApproved: (approved: HtmlPackageRef) => void): Upload {
-  const state = createMutable<UploadState>(saved.upload === null ? { kind: "Idle" } : { kind: "Loading" });
-  const upload = createMutable(saved.upload);
+/** `saved`: the upload of the last visit. */
+export function createUpload(target: UploadTarget, saved: HtmlPackageId | null): Upload {
+  const state = createMutable<UploadState>(saved === null ? { kind: "Idle" } : { kind: "Loading" });
+  const upload = createMutable(saved);
   const loader = createAsyncLoader();
 
   const remember = (id: HtmlPackageId | null): void => {
-    upload.set(id);
-    history.saveCurrentModify(({ content }) => {
-      if (content !== null) content.upload = id;
-    });
+    target.remember(id, upload.replace(id));
   };
 
   /** Shows the state of a package and waits while it is being checked. */
@@ -101,7 +117,7 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
         case "approved":
           state.set({ kind: "Idle" });
           upload.set(null);
-          onApproved({ id, name });
+          target.onApproved({ id, name });
           return;
         case "rejected":
           state.set({ kind: "Refused", name, reasons });
@@ -118,28 +134,30 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
           return;
       }
       await run(later(POLL_MS));
-      const answer = await run(client.withAuth("html_package.Get", { html_package_id: id }));
       // The check goes on without a connection.
-      if (answer.ok) now = answer.value;
+      now = (await run(target.get(client, id))) ?? now;
     }
   };
 
   const check = async (run: Run, client: Client, id: HtmlPackageId, name: string): Promise<void> => {
     state.set({ kind: "Checking", name });
-    const answer = await run(client.withAuthStatus("html_package.Check", { html_package_id: id }));
+    const answer = await run(target.check(client, id));
     await run(sideEffectStatusCode(answer.status));
-    if (answer.result.ok) {
-      await follow(run, client, answer.result.value);
+    if (answer.now !== undefined) {
+      await follow(run, client, answer.now);
       return;
     }
     const reasons = refusal(answer);
     state.set(reasons === undefined ? { kind: "Unchecked", id, name } : { kind: "Refused", name, reasons });
   };
 
-  const send = async (run: Run, client: Client, signal: AbortSignal, { name, files }: Folder): Promise<void> => {
+  const send = async (run: Run, client: Client, signal: AbortSignal, picked: Folder | Zip): Promise<void> => {
+    const { name } = picked;
+    const isZip = "zip" in picked;
+    const files = isZip ? [{ path: ZIP_FILE, size: picked.zip.size, file: picked.zip }] : picked.files;
     const total = files.reduce((sum, { size }) => sum + size, 0);
     state.set({ kind: "Uploading", name, sent: 0, total });
-    const answer = await run(client.withAuthStatus("html_package.Create", {}, { name, files: files.map(({ path, size }) => ({ path, size })) }));
+    const answer = await run(target.create(client, isZip ? { name, files: [], zipSize: picked.zip.size } : { name, files: files.map(({ path, size }) => ({ path, size })) }));
     await run(sideEffectStatusCode(answer.status));
     if (!answer.result.ok) {
       const reasons = refusal(answer);
@@ -176,13 +194,11 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
     await check(run, client, id, name);
   };
 
-  if (saved.upload !== null) {
-    const id = saved.upload;
+  if (saved !== null) {
     loader.load(async (run, client) => {
-      const answer = await run(client.withAuth("html_package.Get", { html_package_id: id }));
-      if (answer.ok) await follow(run, client, answer.value);
-      // A copy of a JIG has the upload of the person who made the original, which is nobody else's business.
-      else state.set({ kind: saved.package === null ? "Lost" : "Idle" });
+      const now = await run(target.get(client, saved));
+      if (now === undefined) state.set(target.unknown());
+      else await follow(run, client, now);
     });
   }
 
@@ -194,13 +210,13 @@ export function createUpload(history: HistoryState<RawData>, saved: HtmlPackageC
   return {
     state,
     id: upload,
-    start: (folder) => {
-      const { name, files } = folder;
-      const problem = files.length === 0 ? STR_NO_FILES : files.length > MAX_FILES ? STR_TOO_MANY_FILES : undefined;
+    start: (picked) => {
+      const count = "zip" in picked ? 1 : picked.files.length;
+      const problem = count === 0 ? STR_NO_FILES : count > MAX_FILES ? STR_TOO_MANY_FILES : undefined;
       if (problem === undefined) {
-        loader.load((run, client, signal) => send(run, client, signal, folder));
+        loader.load((run, client, signal) => send(run, client, signal, picked));
       } else {
-        refuse(name, problem);
+        refuse(picked.name, problem);
       }
     },
     refuse: (reason) => refuse("", reason),

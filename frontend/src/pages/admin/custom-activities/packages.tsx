@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { AdminHtmlPackage, AdminHtmlPackageListResponse, Answer, Client, HtmlPackageStatus } from "../../../contract/index";
 import { createAsyncLoader } from "../../../lib/async-loader";
+import { formatSize } from "../../../lib/format-size";
 import { onCapture } from "../../../lib/listen";
 import { createMutable } from "../../../lib/mutable";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
@@ -42,12 +43,9 @@ const STR_SWITCH_ON = "Switch on";
 const STR_CHECK_AGAIN = "Check again";
 const STR_ASK_TITLE = "Switch off this activity?";
 const STR_ASK = "It stops playing in every JIG that uses it. You can switch it on again.";
-
-const BYTES_IN_MB = 1_000_000;
-const BYTES_IN_KB = 1000;
-
-const formatSize = (bytes: number): string =>
-  bytes < BYTES_IN_MB / 10 ? `${Math.max(1, Math.round(bytes / BYTES_IN_KB))} KB` : `${(bytes / BYTES_IN_MB).toFixed(1)} MB`;
+const STR_SOURCE = "Source of an activity";
+const STR_ASK_TITLE_SOURCE = "Switch off this source?";
+const STR_ASK_SOURCE = "It can’t be downloaded or used any more. The activity keeps playing. You can switch it on again.";
 
 const isList = ({ packages, pages }: Partial<AdminHtmlPackageListResponse>): boolean => Array.isArray(packages) && typeof pages === "number";
 
@@ -142,10 +140,10 @@ interface PackageRowProps {
 
 function PackageRow(props: PackageRowProps): JSX.Element {
   const facts = (): string =>
-    [props.item.fileCount === 1 ? "1 file" : `${props.item.fileCount} files`, formatSize(props.item.totalBytes), `checks ${dollars(props.item.costMicroUsd)}`, formatDay(props.item.createdAt)].join(" · ");
+    [...(props.item.isSource ? [STR_SOURCE] : []), props.item.fileCount === 1 ? "1 file" : `${props.item.fileCount} files`, formatSize(props.item.totalBytes), `checks ${dollars(props.item.costMicroUsd)}`, formatDay(props.item.createdAt)].join(" · ");
   const found = (): readonly string[] => [...props.item.reasons, props.item.summary, ...props.item.findings].filter((line) => line !== "");
   const askFirst = (): void =>
-    ask({ title: STR_ASK_TITLE, message: STR_ASK, confirmText: STR_SWITCH_OFF }, (isConfirmed) => {
+    ask({ title: props.item.isSource ? STR_ASK_TITLE_SOURCE : STR_ASK_TITLE, message: props.item.isSource ? STR_ASK_SOURCE : STR_ASK, confirmText: STR_SWITCH_OFF }, (isConfirmed) => {
       if (isConfirmed) props.onChange(switchTo(true));
     });
   return (

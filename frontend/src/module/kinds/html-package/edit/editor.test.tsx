@@ -32,6 +32,8 @@ function fakeApi(): Api {
   vi.stubGlobal("fetch", async (input: Request | string, init: RequestInit = {}) => {
     const { method, url } = input instanceof Request ? input : { method: init.method ?? "GET", url: input };
     const { pathname } = new URL(url);
+    // An API that knows nothing of sources: ../source.test.tsx has one that does.
+    if (pathname.endsWith("/source")) return Response.json({ message: "" }, { status: 404 });
     api.calls.push(`${method} ${pathname}`);
     await Promise.resolve();
     if (method === "PUT") return new Response(null, { status: api.putStatus });
@@ -121,6 +123,26 @@ it("uploads a folder, waits for its check and plays it once it is approved", asy
   expect(saved(history)).toMatchObject({ package: { id: ID, name: "maze" }, upload: null });
   expect(status().textContent).toContain("Your activity is ready");
   expect([base.canContinueNext(), base.allowedStepChange("One", "Three")]).toEqual([true, true]);
+});
+
+it("sends a zip as one file", async () => {
+  const { history } = open();
+  const bodies: unknown[] = [];
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: Request | string, init?: RequestInit) => {
+    if (input instanceof Request && input.url.endsWith("/v1/html-package")) {
+      bodies.push(await input.clone().json());
+      return Response.json({ id: ID, uploads: [{ path: "package.zip", url: "https://storage.test/package.zip" }] }, { status: 201 });
+    }
+    return answer(input, init);
+  });
+  const input = get('[data-testid="htmlPackage.zip"]', HTMLInputElement);
+  Object.defineProperty(input, "files", { configurable: true, value: [new File(["hello"], "Maze.ZIP")] });
+  input.dispatchEvent(new Event("change"));
+  await pass(10);
+  expect(bodies).toEqual([{ name: "Maze", files: [], zipSize: 5 }]);
+  expect(api.calls).toContain("PUT /package.zip");
+  expect(saved(history)?.package?.id).toBe(ID);
 });
 
 it("shows why a folder was rejected, and keeps the activity it had", async () => {
@@ -246,7 +268,7 @@ it("says so when a browser has no picker for folders", () => {
   Object.defineProperty(input, "files", { configurable: true, value: [file] });
   input.dispatchEvent(new Event("change", { bubbles: true }));
   flush();
-  expect(base.upload.state.get()).toMatchObject({ kind: "Refused", reasons: [expect.stringContaining("on a computer")] });
+  expect(base.upload.state.get()).toMatchObject({ kind: "Refused", reasons: [expect.stringContaining("Choose a .zip file")] });
   expect(api.calls).toEqual([]);
 });
 

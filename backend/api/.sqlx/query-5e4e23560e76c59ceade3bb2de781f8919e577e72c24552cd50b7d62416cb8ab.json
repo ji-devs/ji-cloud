@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id, author_id, name, files as \"files: Json<Vec<HtmlPackageFile>>\",\n       checks, status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
+  "query": "\nselect id, kind as \"kind: PackageKind\", author_id, name, created_at,\n       files as \"files: Json<Vec<HtmlPackageFile>>\", checks, status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "kind: PackageKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "author_id",
         "type_info": "Uuid",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "name",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,18 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "files: Json<Vec<HtmlPackageFile>>",
         "type_info": "Jsonb",
         "origin": {
@@ -48,7 +70,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 6,
         "name": "checks",
         "type_info": "Int4",
         "origin": {
@@ -59,7 +81,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 7,
         "name": "status: HtmlPackageStatus",
         "type_info": "Int2",
         "origin": {
@@ -70,7 +92,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 8,
         "name": "report: Json<Report>",
         "type_info": "Jsonb",
         "origin": {
@@ -88,7 +110,9 @@
     },
     "nullable": [
       false,
+      false,
       true,
+      false,
       false,
       false,
       false,
@@ -96,5 +120,5 @@
       false
     ]
   },
-  "hash": "c4ae18dcf7bab52ef5db81737abe411da944655088940326bab3c2a3f685d676"
+  "hash": "5e4e23560e76c59ceade3bb2de781f8919e577e72c24552cd50b7d62416cb8ab"
 }

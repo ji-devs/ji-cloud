@@ -136,6 +136,10 @@ import type {
   HtmlPackagePromptResponse,
   HtmlPackagePromptUpdateRequest,
   HtmlPackageResponse,
+  HtmlPackageSourceCopyRequest,
+  HtmlPackageSourceDeleteRequest,
+  HtmlPackageSourceDownloadResponse,
+  HtmlPackageSourceResponse,
   Image,
   ImageAiMessageRequest,
   ImageAiMessageResponse,
@@ -1923,6 +1927,28 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "html_package.CheckSource": {
+    method: "POST";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source/check";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageSourceResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.CopySource": {
+    method: "POST";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source/copy";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: HtmlPackageSourceCopyRequest;
+    reqIn: "json";
+    res: null;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "html_package.Create": {
     method: "POST";
     path: "/v1/html-package";
@@ -1931,6 +1957,39 @@ export type Endpoints = {
     req: HtmlPackageCreateRequest;
     reqIn: "json";
     res: HtmlPackageCreateResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.CreateSource": {
+    method: "POST";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: HtmlPackageCreateRequest;
+    reqIn: "json";
+    res: HtmlPackageCreateResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.DeleteSource": {
+    method: "DELETE";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: HtmlPackageSourceDeleteRequest;
+    reqIn: "json";
+    res: null;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.DownloadSource": {
+    method: "GET";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source/download";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageSourceDownloadResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -1953,6 +2012,17 @@ export type Endpoints = {
     req: null;
     reqIn: "none";
     res: HtmlPackagePromptResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "html_package.GetSource": {
+    method: "GET";
+    path: "/v1/jig/{jig_id}/module/{module_id}/source";
+    pathParts: readonly [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }];
+    pathParams: { jig_id: JigId; module_id: ModuleId };
+    req: null;
+    reqIn: "none";
+    res: HtmlPackageSourceResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -4359,9 +4429,15 @@ export const endpoints = {
   "html_package.AdminRecheck": { method: "POST", path: "/v1/admin/html-package/{html_package_id}/recheck", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.AdminUpdate": { method: "PATCH", path: "/v1/admin/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.Check": { method: "POST", path: "/v1/html-package/{html_package_id}/check", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.CheckSource": { method: "POST", path: "/v1/jig/{jig_id}/module/{module_id}/source/check", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.CopySource": { method: "POST", path: "/v1/jig/{jig_id}/module/{module_id}/source/copy", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.Create": { method: "POST", path: "/v1/html-package", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.CreateSource": { method: "POST", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.DeleteSource": { method: "DELETE", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.DownloadSource": { method: "GET", path: "/v1/jig/{jig_id}/module/{module_id}/source/download", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.Get": { method: "GET", path: "/v1/html-package/{html_package_id}", pathParts: [{ name: "html_package_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.GetPrompt": { method: "GET", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "html_package.GetSource": { method: "GET", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.UpdatePrompt": { method: "PUT", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4569,7 +4645,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 348 endpoint keys, sorted. */
+/** All 354 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4711,9 +4787,15 @@ export const endpointKeys = [
   "html_package.AdminRecheck",
   "html_package.AdminUpdate",
   "html_package.Check",
+  "html_package.CheckSource",
+  "html_package.CopySource",
   "html_package.Create",
+  "html_package.CreateSource",
+  "html_package.DeleteSource",
+  "html_package.DownloadSource",
   "html_package.Get",
   "html_package.GetPrompt",
+  "html_package.GetSource",
   "html_package.UpdatePrompt",
   "image.Browse",
   "image.Create",

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect p.id, p.name, p.status as \"status: HtmlPackageStatus\", p.report as \"report: Json<Report>\",\n       jsonb_array_length(p.files) as \"file_count!\", p.total_bytes, p.cost_micro_usd, p.created_at,\n       nullif(trim(concat(u.given_name, ' ', u.family_name)), '') as author_name\nfrom html_package p\nleft join user_profile u on u.user_id = p.author_id\nwhere $1::smallint is null or p.status = $1\norder by p.created_at desc, p.id\nlimit $2 offset $3\n",
+  "query": "\nselect p.id, p.name, p.kind = 1 as \"is_source!\", p.status as \"status: HtmlPackageStatus\", p.report as \"report: Json<Report>\",\n       jsonb_array_length(p.files) as \"file_count!\", p.total_bytes, p.cost_micro_usd, p.created_at,\n       nullif(trim(concat(u.given_name, ' ', u.family_name)), '') as author_name\nfrom html_package p\nleft join user_profile u on u.user_id = p.author_id\nwhere $1::smallint is null or p.status = $1\norder by p.created_at desc, p.id\nlimit $2 offset $3\n",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,12 @@
       },
       {
         "ordinal": 2,
+        "name": "is_source!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
         "name": "status: HtmlPackageStatus",
         "type_info": "Int2",
         "origin": {
@@ -37,7 +43,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "report: Json<Report>",
         "type_info": "Jsonb",
         "origin": {
@@ -48,13 +54,13 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "file_count!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "total_bytes",
         "type_info": "Int8",
         "origin": {
@@ -65,7 +71,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "cost_micro_usd",
         "type_info": "Int8",
         "origin": {
@@ -76,7 +82,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -87,7 +93,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "author_name",
         "type_info": "Text",
         "origin": "Expression"
@@ -103,6 +109,7 @@
     "nullable": [
       false,
       false,
+      null,
       false,
       false,
       null,
@@ -112,5 +119,5 @@
       null
     ]
   },
-  "hash": "1ba6c7b6f0e8a6938b93728a33765781f9e2a396fe7a9b387468da64fd39c3d7"
+  "hash": "4222b697b7daf5e8ac421723ef095f34e7b357efb0565e77af3a3eaa434c2821"
 }

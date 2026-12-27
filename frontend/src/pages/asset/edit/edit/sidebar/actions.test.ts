@@ -97,6 +97,20 @@ describe("copies", () => {
     expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}/${CREATED.id}`);
   });
 
+  it("a copy of a Custom Activity asks for the original's source, and does without", async () => {
+    const draft = moduleDraft(2);
+    server.on(`GET /v1/jig/module/draft/${MEMORY.id}`, { body: { ...draft, module: { ...draft.module, body: { htmlPackage: { content: null } } } } });
+    server.on(CREATE, { body: CREATED });
+    const copy = `POST /v1/jig/${JIG}/module/${CREATED.id}/source/copy`;
+    server.on(copy, { status: 404 });
+    const editor = editorWith([COVER, MEMORY, null]);
+    duplicateModule(createSidebar(editor), MEMORY.id);
+    await settle();
+    expect(server.sent).toEqual([`GET /v1/jig/module/draft/${MEMORY.id}`, CREATE, copy]);
+    expect(server.bodies.at(-1)).toEqual({ fromModuleId: MEMORY.id });
+    expect(spotIds(editor)).toEqual([COVER.id, MEMORY.id, CREATED.id, null]);
+  });
+
   it("paste: after the last module, and opens it", async () => {
     server.on("GET /v1/jig/module/draft/", { body: moduleDraft(2) });
     server.on(CREATE, { body: CREATED });

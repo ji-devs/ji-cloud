@@ -77,6 +77,7 @@ import type {
   GoogleAddressType,
   GridSize,
   Hotspot,
+  HtmlPackageCreateRequest,
   HtmlPackageModuleData,
   ImageAiMessageRequest,
   ImageAiMessageResponse,
@@ -4978,6 +4979,22 @@ export const omitHtmlPackageAdminHtmlPackageListQueryPresent = {
   "page": 1,
   "status": "rejected"
 } satisfies AdminHtmlPackageListQuery;
+
+export const omitHtmlPackageCreateRequestAbsent = {
+  "files": [
+    {
+      "path": "index.html",
+      "size": 5
+    }
+  ],
+  "name": "Maze"
+} satisfies HtmlPackageCreateRequest;
+
+export const omitHtmlPackageCreateRequestPresent = {
+  "files": [],
+  "name": "Maze",
+  "zipSize": 5
+} satisfies HtmlPackageCreateRequest;
 
 export const omitImageAiEditImageAiMessageRequestAbsent = {
   "text": "Make the hat blue"

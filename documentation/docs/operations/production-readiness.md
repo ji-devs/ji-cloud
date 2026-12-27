@@ -43,7 +43,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
     gcloud run services describe ji-cloud-api-sandbox --project ji-cloud-developer-sandbox --region europe-west1 --format="$format"
     ```
 
-    The check of a Custom Activity takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
+    The check of a Custom Activity or of its [source](../architecture/how-it-runs/html-packages.md#the-source) takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
 
 - [ ] **The `media-clean` job runs in production** (to confirm). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
@@ -53,7 +53,7 @@ Custom Activities need a setup of their own, but only when they go live: see [be
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 23 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 24 are new. None of them deletes data.
 
 - [ ] **Postgres 13 or newer** (to confirm). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
@@ -68,7 +68,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     | `20270103090000_jig-name-index` | builds an index on `jig_data`; saving JIGs waits meanwhile |
     | `20270104090000_reindex-assets-without-ages` | updates every published JIG, resource and playlist without an age |
     | `20270105090000_indexed-english-texts` | adds a column and an index to `image_metadata` and `jig_data`; reading and saving images and JIGs waits meanwhile |
-    | `20270109090001_own_pictures_in_jigs`, and the three after it | build indexes over every activity (`jig_data_module` and the same for courses, playlists and resources), reading all of its content; saving activities waits meanwhile. Each is a migration of its own, so those that finished stay. Locally, 50,000 activities of 5 KB took 4 seconds |
+    | `20270110090001_own_pictures_in_jigs`, and the three after it | build indexes over every activity (`jig_data_module` and the same for courses, playlists and resources), reading all of its content; saving activities waits meanwhile. Each is a migration of its own, so those that finished stay. Locally, 50,000 activities of 5 KB took 4 seconds |
 
     `20261228090000_student_jigs` also locks the `jig` table while it checks every row, which should be short.
 
@@ -167,7 +167,10 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
     It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
 
+- [ ] **Deploy the functions with the API** (step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
+- [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
 - [ ] **Switch it on** in the code and the workflows: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
+- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source.
 
 ### MCP server
 

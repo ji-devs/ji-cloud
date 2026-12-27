@@ -4,6 +4,7 @@
 //! person's own things, only drafts, and nothing here publishes or deletes a JIG. A route that is
 //! added here is a thing that every connected app may do from then on.
 
+use anyhow::Context;
 use std::time::Duration;
 
 use actix_web::web::{Data, Json, Path, Query, ServiceConfig};
@@ -17,7 +18,9 @@ use shared::{
             AgentJigListResponse, AgentModule, AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES,
         },
         asset::DraftOrLive,
-        html_package::{HtmlPackageId, HtmlPackageResponse, HtmlPackageStatus},
+        html_package::{
+            HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageResponse, HtmlPackageStatus,
+        },
         image::{generate::ImageGenerateRequest, ImageFileKind, ImageId, ImageMetadata},
         jig::JigId,
         module::{
@@ -33,7 +36,12 @@ use sqlx::PgPool;
 
 use super::html_package as packages;
 use crate::{
-    db::{self, agent::DraftModule, html_package::Package, jig::CreateJigError},
+    db::{
+        self,
+        agent::DraftModule,
+        html_package::{Package, PackageKind},
+        jig::CreateJigError,
+    },
     error::{Agent as Error, CreateWithMetadata, ImageGenerate, UpdateWithMetadata},
     extractor::TokenAgent,
     service::{
@@ -245,7 +253,9 @@ async fn is_package_ready(
         return Ok(true);
     };
     Ok(db::html_package::get(db, id).await?.is_some_and(|package| {
-        package.author_id == Some(user) && package.status == HtmlPackageStatus::Approved
+        package.kind == PackageKind::Activity
+            && package.author_id == Some(user)
+            && package.status == HtmlPackageStatus::Approved
     }))
 }
 
@@ -497,18 +507,28 @@ async fn create_html_package(
     req: Json<<api::CreateHtmlPackage as ApiEndpoint>::Req>,
 ) -> Result<Json<AgentHtmlPackageCreateResponse>, Error> {
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
-    let (id, upload_url) =
-        package_service::create_zip(&db, services.store(), user, &req.name, req.zip_size)
-            .await
-            .map_err(Error::other)?;
-    Ok(Json(AgentHtmlPackageCreateResponse { id, upload_url }))
+    let req = req.into_inner();
+    let request = HtmlPackageCreateRequest {
+        name: req.name,
+        files: Vec::new(),
+        zip_size: Some(req.zip_size),
+    };
+    let created = package_service::create(&db, services.store(), user, false, None, request)
+        .await
+        .map_err(Error::other)?;
+    let upload = created.uploads.into_iter().next();
+    let upload = upload.context("no address for the zip")?;
+    Ok(Json(AgentHtmlPackageCreateResponse {
+        id: created.id,
+        upload_url: upload.url,
+    }))
 }
 
 /// The user's own package. Admins see only their own too.
 async fn own_package(db: &PgPool, user: UserId, id: HtmlPackageId) -> Result<Package, Error> {
     db::html_package::get(db, id)
         .await?
-        .filter(|package| package.author_id == Some(user))
+        .filter(|package| package.kind == PackageKind::Activity && package.author_id == Some(user))
         .ok_or(Error::NotFound)
 }
 
@@ -558,7 +578,7 @@ async fn check_html_package(
             "The zip isn't there yet. Upload it to its address first.",
         ));
     }
-    packages::start_check(&db, services, gcp, id)
+    packages::start_check(&db, services, gcp, id, PackageKind::Activity)
         .await
         .map_err(Error::other)?;
     Ok(Json(packages::response(own_package(&db, user, id).await?)))
