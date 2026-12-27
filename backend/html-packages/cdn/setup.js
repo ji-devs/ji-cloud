@@ -73,17 +73,27 @@ async function makeAccount({ project, bucket }) {
   }
 }
 
+/** The search can miss a service that was just made, so the list is asked too. */
+async function findService(name) {
+  const found = await fastly('GET', `/service/search?name=${name}`);
+  if (found) return found;
+  for (let page = 1; ; page += 1) {
+    const services = (await fastly('GET', `/service?per_page=100&page=${page}`)) ?? [];
+    const service = services.find((one) => one.name === name);
+    if (service || services.length < 100) return service;
+  }
+}
+
 /** Makes or updates the service. Says whether it still needs a key for the storage. */
 async function makeService({ bucket, name }) {
-  let service = await fastly('GET', `/service/search?name=${name}`);
-  if (!service) {
-    await fastly('POST', '/service', { name, type: 'vcl' });
-    service = await fastly('GET', `/service/search?name=${name}`);
-  }
-  const active = service.versions.find((version) => version.active);
+  const service = (await findService(name)) ?? (await fastly('POST', '/service', { name, type: 'vcl' }));
+  console.log(`Its id is ${service.id}`);
+  const versions = await fastly('GET', `/service/${service.id}/version`);
+  if (!versions?.length) throw new Error('Fastly does not know the new service yet. Run this again in a minute.');
+  const active = versions.find((version) => version.active);
   const { number } = active
     ? await fastly('PUT', `/service/${service.id}/version/${active.number}/clone`)
-    : service.versions.at(-1);
+    : versions.at(-1);
   const version = `/service/${service.id}/version/${number}`;
   const ensure = async (kind, wanted) => {
     const found = (await fastly('GET', `${version}/${kind}`)).find((one) => one.name === wanted.name);
