@@ -114,7 +114,7 @@ A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and
 | Tools | What they do |
 |---|---|
 | `get_guide` | The instructions, by topic: how a good JIG is made, design, themes, ages and each activity type. The AI reads what it needs, so that its memory isn't full from the start |
-| `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, and their details |
+| `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, and their details, with the background music |
 | `get_activity`, `add_activity`, `update_activity`, `move_activity`, `remove_activity` | One activity at a time |
 | `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
 | `search_images`, `list_my_images`, `view_images` | Find a picture in the library or among the person's own, and look at it |

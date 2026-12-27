@@ -2,6 +2,7 @@
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { AgentImage, AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
+import { AUDIO_BACKGROUNDS } from "../../../frontend/src/lib/audio/backgrounds";
 import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
 import { themeIdStr } from "../../../frontend/src/lib/themes";
 import { createApi, getMetadata, type Api } from "./api";
@@ -104,6 +105,7 @@ async function describeJig(jig: AgentJig) {
     ages: named(jig.ageRanges, age_ranges),
     affiliations: named(jig.affiliations, affiliations),
     direction: jig.playerSettings.direction,
+    backgroundMusic: jig.backgroundMusic ?? "none",
     publishedAt: jig.publishedAt,
     ...(jig.isAssessReview ? { isAssessReview: true } : {}),
     activities: jig.modules.map(summary),
@@ -263,10 +265,16 @@ export function createMcpServer(agentToken: string): McpServer {
     {
       title: "Change a JIG's details",
       description: "Changes the details that you name. The theme counts for new activities; those that are there keep theirs.",
-      inputSchema: z.object({ jigId, name: z.string().min(1).max(MAX_NAME).optional(), ...JIG_FIELDS, direction: z.enum(["ltr", "rtl"]).optional().describe("Which way the lesson's buttons go") }),
+      inputSchema: z.object({
+        jigId,
+        name: z.string().min(1).max(MAX_NAME).optional(),
+        ...JIG_FIELDS,
+        direction: z.enum(["ltr", "rtl"]).optional().describe("Which way the lesson's buttons go"),
+        backgroundMusic: z.enum([...AUDIO_BACKGROUNDS, "none"]).optional().describe("Music that plays from the cover on, behind all activities. It stops for videos, and for a Custom Activity that says it plays its own. An old JIG can have music that can't be chosen again: leave this out to keep it"),
+      }),
       annotations: CHANGES,
     },
-    ({ jigId, name, description, language, theme, ages, affiliations, direction }) =>
+    ({ jigId, name, description, language, theme, ages, affiliations, direction, backgroundMusic }) =>
       answer("update_jig", async () => {
         const changes: AgentJigUpdateRequest = await metadataIds(ages, affiliations);
         if (name !== undefined) changes.displayName = name;
@@ -274,6 +282,7 @@ export function createMcpServer(agentToken: string): McpServer {
         if (language !== undefined) changes.language = language;
         if (theme !== undefined) changes.theme = parseTheme(theme);
         if (direction !== undefined) changes.playerSettings = { ...(await readJig(jigId)).playerSettings, direction };
+        if (backgroundMusic !== undefined) changes.backgroundMusic = backgroundMusic === "none" ? null : backgroundMusic;
         return text(await describeJig(await api.call("agent.UpdateJig", { jig_id: jigId }, changes)));
       }),
   );

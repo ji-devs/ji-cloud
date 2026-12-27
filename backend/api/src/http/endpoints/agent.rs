@@ -119,6 +119,7 @@ async fn read_jig(
         affiliations: jig.jig_data.affiliations,
         categories: jig.jig_data.categories,
         player_settings: jig.jig_data.default_player_settings,
+        background_music: jig.jig_data.audio_background,
         published_at: jig.published_at,
         is_assess_review: jig.jig_data.assess_review.is_some(),
         modules: modules
@@ -229,7 +230,7 @@ async fn update_jig(
         req.description.as_deref(),
         req.player_settings.as_ref(),
         req.theme.as_ref(),
-        None,
+        req.background_music.as_ref(),
         None,
         None,
         None,

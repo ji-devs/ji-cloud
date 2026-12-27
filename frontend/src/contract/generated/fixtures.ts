@@ -4080,6 +4080,7 @@ export const omitAgentJigUpdateRequestPresent = {
   "ageRanges": [
     "00000000-0000-4000-8000-000000000001"
   ],
+  "backgroundMusic": "happyWhistle",
   "description": "text",
   "displayName": "text",
   "language": "text",

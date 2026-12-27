@@ -66,7 +66,7 @@ Use a built-in type when one fits: it works on every device, keeps score, and th
 
 - A change names only what is different: fields that you leave out, or send back as you read them, stay as they are. A list (\`elements\`, \`pairs\`, \`questions\` and so on) is replaced as a whole. In a list whose items have \`from\`, copy the \`from\` of each item that stays; then you only name what changes in it, and it keeps its recordings, fonts and animations.
 - \`update_activity\` and \`remove_activity\` need the \`version\` from the last answer. If the person changed the activity meanwhile, you're told to read it again.
-- You can't add sound. The person can record their voice in the editor; what has a recording says \`hasRecording\`. A recording goes away when you change its text.
+- \`update_jig\` can give the JIG background music. You can't add other sound. The person can record their voice in the editor; what has a recording says \`hasRecording\`. A recording goes away when you change its text.
 - Write for the age: short texts, large letters, one idea on a screen.
 - Languages, by code: ${JIG_LANGUAGES.map(({ code, displayName }) => `${code} (${displayName})`).join(", ")}. Hebrew is best with vowels (nikud) for young children, and is laid out from right to left.
 ${STR_PREVIEW}

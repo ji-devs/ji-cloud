@@ -16,7 +16,7 @@ use crate::{
             generate::{ImageGenerationShape, ImageGenerationStyle},
             ImageId,
         },
-        jig::{JigId, JigPlayerSettings},
+        jig::{AudioBackground, JigId, JigPlayerSettings},
         meta::{AffiliationId, AgeRangeId},
         module::{
             body::{Image, ThemeId},
@@ -104,6 +104,8 @@ pub struct AgentJig {
     pub categories: Vec<CategoryId>,
     /// How it plays
     pub player_settings: JigPlayerSettings,
+    /// The music that plays in the background, on the cover too. `None` for no music.
+    pub background_music: Option<AudioBackground>,
     /// When it was first published; `None` if it never was
     pub published_at: Option<DateTime<Utc>>,
     /// Whether it is an Assess & Review JIG, whose questions come from its question bank
@@ -170,6 +172,14 @@ pub struct AgentJigUpdateRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub player_settings: Option<JigPlayerSettings>,
+    /// The music that plays in the background. `null` for no music.
+    #[serde(
+        default,
+        deserialize_with = "super::deserialize_optional_field",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub background_music: Option<Option<AudioBackground>>,
 }
 
 make_path_parts!(AgentModuleCreatePath => "/v1/agent/jig/{}/module" => JigId);

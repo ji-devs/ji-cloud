@@ -403,6 +403,13 @@ const BACKEND_SKIP: &str = "skipped under `backend`, the exported form; a wasm b
 /// fixtures that prove it).
 pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
     (
+        "domain::agent::AgentJigUpdateRequest",
+        "field background_music",
+        "serde(deserialize_with = \"super::deserialize_optional_field\")",
+        OPTION_OPTION,
+        "tri-state-*",
+    ),
+    (
         "domain::billing::SchoolNameValue",
         "container",
         "serde(transparent)",
