@@ -5112,6 +5112,7 @@ export const omitImageUserCreateRequestAbsent = {
 
 export const omitImageUserCreateRequestPresent = {
   "background": true,
+  "name": "text",
   "size": "Sticker"
 } satisfies UserImageCreateRequest;
 
@@ -6125,7 +6126,9 @@ export const omitUserUserBrowseQueryPresent = {
 export const omitUserUserImageListQueryAbsent = {} satisfies UserImageListQuery;
 
 export const omitUserUserImageListQueryPresent = {
-  "kind": "Canvas"
+  "after": "00000000-0000-4000-8000-000000000001",
+  "kind": "Canvas",
+  "q": "text"
 } satisfies UserImageListQuery;
 
 export const omitUserUserLookupQueryAbsent = {} satisfies UserLookupQuery;

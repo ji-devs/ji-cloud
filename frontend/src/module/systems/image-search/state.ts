@@ -70,8 +70,8 @@ export interface PremiumableImage {
 export type SearchMode =
   | { readonly kind: "Sticker"; readonly images: Mutable<readonly PremiumableImage[]> }
   | { readonly kind: "Web"; readonly images: Mutable<readonly WebImageSearchItem[]> }
-  /** The images the user made with "Generate with AI". */
-  | { readonly kind: "Generated"; readonly images: Mutable<readonly PremiumableImage[]> };
+  /** The user's own: uploaded, or made with "Generate with AI". */
+  | { readonly kind: "Own"; readonly images: Mutable<readonly PremiumableImage[]> };
 
 export function stickerMode(images: readonly PremiumableImage[] = []): SearchMode {
   return { kind: "Sticker", images: createMutable(images) };
@@ -81,11 +81,12 @@ export function webMode(images: readonly WebImageSearchItem[] = []): SearchMode 
   return { kind: "Web", images: createMutable(images) };
 }
 
-export function generatedMode(images: readonly PremiumableImage[] = []): SearchMode {
-  return { kind: "Generated", images: createMutable(images) };
+export function ownMode(images: readonly PremiumableImage[] = []): SearchMode {
+  return { kind: "Own", images: createMutable(images) };
 }
 
-export type NextPage = { readonly page: number } | "End";
+/** Of the library by number; of the user's own images, those after the last one. */
+export type NextPage = { readonly page: number } | { readonly after: ImageId } | "End";
 
 export interface ImageSearchState {
   readonly options: ImageSearchOptions;

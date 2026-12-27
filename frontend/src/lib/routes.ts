@@ -1288,6 +1288,8 @@ function userToString(route: UserRoute): string {
       return "/user/settings";
     case "Likes":
       return "/user/likes";
+    case "Pictures":
+      return "/user/pictures";
     case "SchoolEnd":
       return "/user/school-end";
   }
@@ -1531,6 +1533,7 @@ function readRoute(url: URL, env: RouteEnv): Route {
   if (is("community", "courses")) return { Community: "Courses" };
   if (is("user", "settings")) return { User: "Settings" };
   if (is("user", "likes")) return { User: "Likes" };
+  if (is("user", "pictures")) return { User: "Pictures" };
   if (is("user", "connect-app")) return { User: { ConnectApp: connectAppFromParams(params) } };
   // Of a damaged address under /user the page opens without what the address says.
   if (is("user", "login")) return { User: { Login: orElse(loginQueryFromQs(query), { redirect: "", basic_tried_oauth: false }) } };

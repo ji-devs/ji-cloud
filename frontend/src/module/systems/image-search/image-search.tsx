@@ -27,7 +27,7 @@ import { ImageSearchFilters } from "./image-search-filters";
 import { ImageSearchStyleOption } from "./image-search-style-option";
 import { ImageSearchUpload } from "./image-search-upload";
 import { ImageSelect } from "./image-select";
-import { generatedMode, imageSearchKindLabel, stickerMode, webMode, type ImageSearchState, type PremiumableImage, type SearchMode } from "./state";
+import { ownMode, imageSearchKindLabel, stickerMode, webMode, type ImageSearchState, type PremiumableImage, type SearchMode } from "./state";
 import { IMAGE_SEARCH_DATA_TRANSFER, imageDataTransferToJson, type ImageDataTransfer } from "./types";
 
 const STR_LOADING = "Loading...";
@@ -35,7 +35,8 @@ const STR_SHOW_ONLY_BACKGROUNDS = "Only background";
 const STR_DONT_INCLUDE_BACKGROUND = "No backgrounds";
 const STR_WEB = "Web";
 const STR_JIGZI = "Jigzi";
-const STR_GENERATED = "Generated";
+const STR_OWN = "My pictures";
+const STR_OWN_SEARCH = "my pictures";
 const STR_SEARCH = "Search";
 const STR_UPLOAD = "Upload";
 const STR_PREMIUM_IMAGES = `
@@ -45,7 +46,7 @@ const STR_PREMIUM_IMAGES = `
 
 const LIBRARY: Readonly<Record<PremiumableImage["lib"], MediaLibOptions>> = { Global: "global", User: "user", Web: "web" };
 
-const SOURCE_NAMES: Readonly<Record<SearchMode["kind"], string>> = { Sticker: STR_JIGZI, Web: STR_WEB, Generated: STR_GENERATED };
+const SOURCE_NAMES: Readonly<Record<SearchMode["kind"], string>> = { Sticker: STR_JIGZI, Web: STR_WEB, Own: STR_OWN_SEARCH };
 
 /** ImageType::enabled_types with to_str (shared/rust/src/domain/search.rs:61-77). */
 const WEB_IMAGE_TYPES: readonly { readonly type: ImageType; readonly label: string }[] = [
@@ -94,10 +95,10 @@ function Picker(props: Pick<ImageSearchProps, "state" | "action">): JSX.Element 
   );
 }
 
-/** Which message stands in place of the user's generated images, if there are none to show. */
-function noGenerated(state: ImageSearchState): "none" | "not-found" | undefined {
+/** Which message stands in place of the user's own images, if there are none to show. */
+function noOwn(state: ImageSearchState): "none" | "not-found" | undefined {
   const mode = state.searchMode.signal();
-  if (mode.kind !== "Generated" || mode.images.signal().length > 0 || state.loader.isLoading()) return undefined;
+  if (mode.kind !== "Own" || mode.images.signal().length > 0 || state.loader.isLoading()) return undefined;
   return trim(state.query.signal()) === "" ? "none" : "not-found";
 }
 
@@ -115,8 +116,8 @@ function LoadedImageSearch(props: Pick<ImageSearchProps, "state" | "action">): J
       imageMode={kind === "Sticker" ? "image" : "background"}
       loading={state.loader.isLoading()}
       recent={state.recent && state.recentList.signal().length > 0}
-      generated={state.searchMode.signal().kind === "Generated"}
-      noGenerated={noGenerated(state)}
+      own={state.searchMode.signal().kind === "Own"}
+      noOwn={noOwn(state)}
       onScrollEnd={() => loadNextPage(state)}
       generate={
         generate === null ? undefined : (
@@ -243,8 +244,8 @@ function SourceOptions(props: { state: ImageSearchState }): JSX.Element {
         {STR_WEB}
       </label>
       <label data-slot="source-options">
-        <input type="radio" name="type" value="generated" style={{ margin: "0" }} checked={state.searchMode.signal().kind === "Generated"} ref={onCapture("change", () => pick(generatedMode()))} />
-        {STR_GENERATED}
+        <input type="radio" name="type" value="own" style={{ margin: "0" }} checked={state.searchMode.signal().kind === "Own"} ref={onCapture("change", () => pick(ownMode()))} />
+        {STR_OWN}
       </label>
     </>
   );
@@ -258,7 +259,7 @@ function Filters(props: { state: ImageSearchState }): JSX.Element {
     <span data-slot="filters">
       <Show when={emitted(source)} keyed>
         {(kind) => {
-          if (kind === "Generated") return undefined;
+          if (kind === "Own") return undefined;
           return kind === "Sticker" ? <StickerFilters state={state} /> : <WebFilters state={state} />;
         }}
       </Show>

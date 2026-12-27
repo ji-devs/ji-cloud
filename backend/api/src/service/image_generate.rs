@@ -362,7 +362,7 @@ pub async fn keep_option(
         ))?;
     let (picture, size) = option_picture(db, &recraft, user, generation, option).await?;
 
-    let id = crate::db::image::user::create(db, &user, size).await?;
+    let id = crate::db::image::user::create(db, &user, size, "").await?;
     let mut txn = db.begin().await?;
     generation::link_image(&mut txn, id, generation).await?;
     upload::process_user_image_bytes(&mut txn, s3, id.0, size, picture.png)

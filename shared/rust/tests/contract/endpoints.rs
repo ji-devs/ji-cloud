@@ -413,16 +413,17 @@ pub fn all() -> Vec<Entry> {
         ep!(
             image::user::Create,
             [],
-            Flag::RawBody("backend/api/src/http/endpoints/image/user.rs:26"),
-            Flag::ReqInQuery("backend/api/src/http/endpoints/image/user.rs:30")
+            Flag::RawBody("backend/api/src/http/endpoints/image/user.rs:25"),
+            Flag::ReqInQuery("backend/api/src/http/endpoints/image/user.rs:29")
         ),
         ep!(image::user::Delete, [0]),
         ep!(image::user::Get, [0]),
         ep!(image::user::List, []),
+        ep!(image::user::Uses, [0]),
         ep!(
             image::user::Upload,
             [0],
-            Flag::RawBody("backend/api/src/http/endpoints/image/user.rs:50")
+            Flag::RawBody("backend/api/src/http/endpoints/image/user.rs:46")
         ),
         ep!(jig::Browse, []),
         ep!(jig::Clone, [0]),

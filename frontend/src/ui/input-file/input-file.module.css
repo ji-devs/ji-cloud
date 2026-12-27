@@ -2,6 +2,7 @@
 
 @layer host {
   .host {
+    position: relative;
     display: grid;
     grid-auto-rows: minmax(0, 1fr);
   }
@@ -15,6 +16,18 @@
   }
 }
 
+/* Not shown, but the keyboard gets to it. */
 .input {
-  display: none;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.wrapper:has(.input:focus-visible) {
+  outline: 2px solid var(--dark-blue-1);
+  outline-offset: 2px;
 }

@@ -1,0 +1,132 @@
+.title {
+  height: 86px;
+  background-color: var(--light-blue-6);
+  margin: 0;
+  display: grid;
+  align-items: center;
+  justify-content: start;
+  padding-inline: 24px;
+  font-size: 29px;
+  font-weight: 900;
+  color: var(--main-yellow);
+}
+.main {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+}
+.note {
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  color: var(--dark-gray-5);
+}
+.add {
+  display: grid;
+  gap: 8px;
+  place-items: center;
+  place-content: center;
+  min-height: 160px;
+  padding: 24px;
+  box-sizing: border-box;
+  border: 2px dashed var(--light-blue-5);
+  border-radius: 16px;
+  background-color: var(--light-blue-1);
+  text-align: center;
+}
+.add:hover,
+[data-dragged="true"] > .add {
+  border-color: var(--dark-blue-1);
+  background-color: var(--light-blue-2);
+}
+.adding {
+  grid-template-columns: minmax(0, 320px);
+  gap: 16px;
+}
+.progress {
+  width: 100%;
+}
+.addIcon {
+  font-size: 32px;
+  color: var(--dark-blue-2);
+}
+.addText {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--dark-blue-2);
+}
+.addDetails {
+  font-size: 14px;
+  color: var(--dark-gray-5);
+}
+.search {
+  width: 100%;
+  max-width: 360px;
+}
+.message {
+  margin: 0;
+  font-size: 16px;
+  color: var(--dark-gray-5);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+}
+.picture {
+  width: 100%;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.frame {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 140px;
+  padding: 8px;
+  border: 1px solid var(--light-blue-3);
+  border-radius: 12px;
+  background-color: var(--white);
+}
+.picture:hover .frame {
+  border-color: var(--dark-blue-1);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* On the side of the page's language, while a Hebrew name still ends in the … */
+  text-align: match-parent;
+  font-size: 14px;
+  color: var(--dark-gray-6);
+}
+.more {
+  justify-self: center;
+}
+@media (min-width: 1024px) {
+  .title {
+    padding-inline: 40px;
+  }
+  .main {
+    padding: 32px 40px;
+  }
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 24px;
+  }
+}

@@ -3,6 +3,7 @@
   "direction": "wire",
   "value": {
     "background": true,
+    "name": "text",
     "size": "Sticker"
   }
 }

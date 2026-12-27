@@ -53,7 +53,7 @@ Custom Activities need a setup of their own, but only when they go live: see [be
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 18 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 24 are new. None of them deletes data.
 
 - [ ] **Postgres 13 or newer** (to confirm). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
@@ -68,6 +68,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     | `20270103090000_jig-name-index` | builds an index on `jig_data`; saving JIGs waits meanwhile |
     | `20270104090000_reindex-assets-without-ages` | updates every published JIG, resource and playlist without an age |
     | `20270105090000_indexed-english-texts` | adds a column and an index to `image_metadata` and `jig_data`; reading and saving images and JIGs waits meanwhile |
+    | `20270110090001_own_pictures_in_jigs`, and the three after it | build indexes over every activity (`jig_data_module` and the same for courses, playlists and resources), reading all of its content; saving activities waits meanwhile. Each is a migration of its own, so those that finished stay. Locally, 50,000 activities of 5 KB took 4 seconds |
 
     `20261228090000_student_jigs` also locks the `jig` table while it checks every row, which should be short.
 
@@ -107,7 +108,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
 ## After the merge
 
-- [ ] **Try the live site**: sign in, play a JIG, make and publish one, upload a picture, search, print cards, and open a student link.
+- [ ] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, print cards, and open a student link.
 - [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
 - [ ] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:

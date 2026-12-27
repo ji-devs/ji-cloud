@@ -58,7 +58,7 @@ Every signed-in user who sees the Images or Backgrounds selector can describe a 
 3. Claude looks at small copies of the options, and unsuitable ones are dropped. If a check fails, nothing is shown (502).
 4. The options stay on Recraft's servers for about a day. The one that's used is copied to the user's own image library at the size Jigzi shows it, so to modules it's like any uploaded picture.
 
-Each generation is a row in `image_generation` (description, options, cost), which the admin page adds up. The picture kept points to it (`user_image_library.generation_id`), which is how **Generated** in the picker lists and searches them.
+Each generation is a row in `image_generation` (description, options, cost), which the admin page adds up. The picture kept points to it (`user_image_library.generation_id`), so that [**My pictures**](../../backend/uploads.md#my-pictures) shows it with its description, and finds it by that.
 
 ## Where this lives in the code
 

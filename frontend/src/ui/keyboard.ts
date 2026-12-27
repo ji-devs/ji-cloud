@@ -13,8 +13,11 @@ export function pressWithKey(event: KeyboardEvent & { readonly currentTarget: HT
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select, textarea, [tabindex='0']";
 
-/** While the calling component is there, the focus is in `element`; then it goes back to where it was. */
-export function holdFocus(element: () => HTMLElement | undefined): void {
+/**
+ * While the calling component is there, the focus is in `element`; then it goes back to where it was. `isOnTop` is false
+ * while something lies over it that has the focus.
+ */
+export function holdFocus(element: () => HTMLElement | undefined, isOnTop: () => boolean = () => true): void {
   let before: Element | null = null;
   let stop: (() => void) | undefined;
   routedOnSettled(() => {
@@ -26,7 +29,7 @@ export function holdFocus(element: () => HTMLElement | undefined): void {
     stop = addWindowListener(
       "keydown",
       (event) => {
-        if (event.key !== "Tab") return;
+        if (event.key !== "Tab" || !isOnTop()) return;
         const inside = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
         const at = document.activeElement === box ? -1 : inside.findIndex((one) => one === document.activeElement);
         const isInside = box.contains(document.activeElement);

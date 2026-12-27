@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nwith used as (\n    select 'jig' as place, jig.id, data.display_name as name, author_id, draft_id = data.id as is_draft,\n           module.id as module_id, module.stable_id, module.kind, module.index\n    from jig_data_module module\n             join jig_data data on data.id = jig_data_id\n             join jig on data.id in (draft_id, live_id)\n    where own_pictures_in(contents) @> array [$1::uuid]\n    union all\n    select 'jig', jig.id, data.display_name, author_id, draft_id = data.id, null, null, null, null\n    from jig_data_additional_resource\n             join jig_data data on data.id = jig_data_id\n             join jig on data.id in (draft_id, live_id)\n    where resource_content ->> 'imageId' = $1::uuid::text\n    union all\n    select 'course', course.id, data.display_name, author_id, draft_id = data.id, null, null, null, null\n    from course_data data\n             join course on data.id in (draft_id, live_id)\n    where data.id in (select course_data_id from course_data_module where own_pictures_in(contents) @> array [$1::uuid]\n                      union all\n                      select course_data_id from course_data_unit where value ->> 'imageId' = $1::uuid::text\n                      union all\n                      select course_data_id from course_data_resource where resource_content ->> 'imageId' = $1::uuid::text)\n    union all\n    select 'playlist', playlist.id, data.display_name, author_id, draft_id = data.id, null, null, null, null\n    from playlist_data data\n             join playlist on data.id in (draft_id, live_id)\n    where data.id in (select playlist_data_id from playlist_data_module where own_pictures_in(contents) @> array [$1::uuid]\n                      union all\n                      select playlist_data_id from playlist_data_resource where resource_content ->> 'imageId' = $1::uuid::text)\n    union all\n    select 'resource', resource.id, data.display_name, author_id, draft_id = data.id, null, null, null, null\n    from resource_data data\n             join resource on data.id in (draft_id, live_id)\n    where data.id in (select resource_data_id from resource_data_module where own_pictures_in(contents) @> array [$1::uuid]\n                      union all\n                      select resource_data_id from resource_data_resource where resource_content ->> 'imageId' = $1::uuid::text)\n    union all\n    select 'circle', id, display_name, creator_id, true, null, null, null, null\n    from circle where image = $1\n    union all\n    select 'profile', user_id, '', user_id, true, null, null, null, null\n    from user_profile where profile_image_id = $1\n    union all\n    -- Only its own user can choose a picture for a school\n    select 'school', school_id, school_name::text, $2::uuid, true, null, null, null, null\n    from school where profile_image_id = $1\n)\nselect place as \"place!\", id as \"id!\", name as \"name!\", author_id as \"author_id?\", is_draft as \"is_draft!\",\n       module_id as \"module_id?\", stable_id as \"stable_id?\", kind as \"kind?: ModuleKind\", index as \"index?\"\nfrom used\norder by is_draft desc, name, id, index\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "place!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "author_id?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "is_draft!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "module_id?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "stable_id?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "kind?: ModuleKind",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "index?",
+        "type_info": "Int2",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "10678558f5b561037ed9cfe8f5e264055cd8f268d82f9e8e67d145ec47e56224"
+}

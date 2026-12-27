@@ -375,6 +375,10 @@ pub fn configure(cfg: &mut ServiceConfig) {
         image::user::Delete::METHOD.route().to(self::user::delete),
     )
     .route(
+        <image::user::Uses as ApiEndpoint>::Path::PATH,
+        image::user::Uses::METHOD.route().to(self::user::uses),
+    )
+    .route(
         <image::user::Get as ApiEndpoint>::Path::PATH,
         image::user::Get::METHOD.route().to(self::user::get),
     )

@@ -17,18 +17,18 @@ const STR_MY_RECENT = "My recent";
 const STR_SEE_MORE = "See more";
 const STR_SEE_LESS = "See less";
 const STR_ALL_IMAGES = "All images";
-const STR_NO_GENERATED = "Images you make with AI and use show up here.";
-const STR_NO_GENERATED_FOUND = "None of your AI images match that search.";
+const STR_NO_OWN = "Pictures you upload, or make with AI and use, show up here.";
+const STR_NO_OWN_FOUND = "None of your pictures match that search.";
 
 export interface ImageSelectProps {
   label?: string;
   imageMode?: ImageMode;
   recent?: boolean;
   loading?: boolean;
-  /** The images are the ones the user generated. */
-  generated?: boolean;
-  /** There are no generated images to show, at all or for the search. */
-  noGenerated?: "none" | "not-found" | undefined;
+  /** The images are the user's own. */
+  own?: boolean;
+  /** There are no images of the user's own to show, at all or for the search. */
+  noOwn?: "none" | "not-found" | undefined;
   onScrollEnd?: () => void;
   generate?: JSX.Element;
   action?: JSX.Element;
@@ -107,9 +107,9 @@ export function ImageSelect(props: ImageSelectProps): JSX.Element {
           </Show>
           <div class={[styles["main"], styles["imagesSection"]]}>
             <h4 class={styles["sectionTitle"]}>{STR_ALL_IMAGES}</h4>
-            <Show when={props.noGenerated}>{(reason) => <p class={styles["empty"]}>{reason() === "none" ? STR_NO_GENERATED : STR_NO_GENERATED_FOUND}</p>}</Show>
+            <Show when={props.noOwn}>{(reason) => <p class={styles["empty"]}>{reason() === "none" ? STR_NO_OWN : STR_NO_OWN_FOUND}</p>}</Show>
             <div class={styles["imagesWrapper"]}>{images()}</div>
-            <Show when={props.generated !== true}>
+            <Show when={props.own !== true}>
               <div class={styles["algolia"]}>
                 <a href="https://www.algolia.com/" target="_blank">
                   <ImgUi path="search-by-algolia.png" />

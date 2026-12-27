@@ -6,19 +6,18 @@
 // Consumers: image-search.tsx, generate/actions.ts.
 // Cases: actions.test.ts.
 import { untrack } from "solid-js";
-import type { Client, Image, ImageSearchQuery, RecentImageUse, UserProfile, WebImageSearchQuery } from "../../../contract/index";
+import type { Client, Image, ImageId, ImageSearchQuery, RecentImageUse, UserImageListQuery, UserProfile, WebImageSearchQuery } from "../../../contract/index";
 import { api } from "../../../lib/api";
 import type { AsyncLoader, LoaderTask, Run } from "../../../lib/async-loader";
 import { handleCrash, panic, unwrapOkJi } from "../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../lib/env";
-import { uploadUserImage } from "../../../lib/image-upload";
+import { isMaybeImage, STR_NOT_AN_IMAGE, uploadUserImage } from "../../../lib/image-upload";
 import { error as toastError } from "../../../ui/toasts/toasts";
-import { generatedMode, RECENT_COUNT, stickerMode, webMode, type ImageSearchState } from "./state";
+import { ownMode, RECENT_COUNT, stickerMode, webMode, type ImageSearchState, type NextPage } from "./state";
 import { ImageTag } from "./tag";
 import { STR_WEB_IMAGE_FAILED, webToImage } from "./types";
 
 const STR_UPLOAD_FAILED = "We couldn’t upload this image. Please try again, or try another one.";
-const STR_NOT_AN_IMAGE = "This file isn’t an image. Please choose a JPG, PNG or GIF file.";
 
 /** log::info! and log::error!: builds with a logger only. */
 export function logInfo(message: string): void {
@@ -86,13 +85,13 @@ export function onWebImageClick(state: ImageSearchState, url: string): void {
   });
 }
 
-/** Searches the source shown when the task starts. `page` only means something to the library search. */
-export function search(state: ImageSearchState, page = 0): void {
+/** Searches the source shown when the task starts: from its beginning, or the next page of it. */
+export function search(state: ImageSearchState, next: Exclude<NextPage, "End"> = { page: 0 }): void {
   loadHolding(state, state.loader, async (run, client) => {
     const { kind } = state.searchMode.get();
-    if (kind === "Sticker") await searchLibrary(state, page, run, client);
+    if (kind === "Sticker") await searchLibrary(state, "page" in next ? next.page : 0, run, client);
     else if (kind === "Web") await searchWeb(state, run, client);
-    else await searchGenerated(state, run, client);
+    else await searchOwn(state, "after" in next ? next.after : null, run, client);
   });
 }
 
@@ -111,10 +110,20 @@ async function searchWeb(state: ImageSearchState, run: Run, client: Client): Pro
   else logError("web image search", answer.error);
 }
 
-async function searchGenerated(state: ImageSearchState, run: Run, client: Client): Promise<void> {
-  const answer = await run(client.withAuth("image.generate.ListGenerated", {}, { q: state.query.get() }));
-  if (answer.ok) state.searchMode.set(generatedMode(answer.value.images.map((id) => ({ id, lib: "User", kind: "png", isPremium: false }))));
-  else logError("generated image search", answer.error);
+async function searchOwn(state: ImageSearchState, after: ImageId | null, run: Run, client: Client): Promise<void> {
+  const query: UserImageListQuery = { q: state.query.get() };
+  if (after !== null) query.after = after;
+  const answer = await run(client.withAuth("image.user.List", {}, query));
+  if (!answer.ok) {
+    logError("own image search", answer.error);
+    return;
+  }
+  const images = answer.value.images.map(({ metadata: { id, kind } }) => ({ id, lib: "User" as const, kind: kind === "gif" ? ("gif" as const) : ("png" as const), isPremium: false }));
+  const mode = state.searchMode.get();
+  if (after !== null && mode.kind === "Own") mode.images.update((shown) => [...shown, ...images]);
+  else state.searchMode.set(ownMode(images));
+  const last = images.at(-1);
+  state.nextPage = answer.value.has_more && last !== undefined ? { after: last.id } : "End";
 }
 
 /** The tags of a search: the kind's own tag is added or taken out by the checkbox (actions.rs:191-208). */
@@ -183,6 +192,12 @@ function isSameImage(a: Image, b: Image): boolean {
   return a.id === b.id && a.lib === b.lib && a.kind === b.kind;
 }
 
+/** A new image of the user's own comes first in the list of them, while that is shown. */
+export function addOwn(state: ImageSearchState, image: Image): void {
+  const mode = state.searchMode.get();
+  if (mode.kind === "Own") mode.images.update((shown) => [{ ...image, isPremium: false }, ...shown]);
+}
+
 /** Puts the image first in the recent list, here and on the server. An overlay is in none. */
 export function addRecent(state: ImageSearchState, image: Image): void {
   if (!state.recent) return;
@@ -196,8 +211,7 @@ export function addRecent(state: ImageSearchState, image: Image): void {
 
 /** Uploads the file in the size of what is searched for, and selects it. */
 export function uploadFile(state: ImageSearchState, file: File): void {
-  // A file whose type the browser does not know may still be an image: the server finds out.
-  if (file.type !== "" && !file.type.startsWith("image/")) {
+  if (!isMaybeImage(file)) {
     toastError(STR_NOT_AN_IMAGE);
     return;
   }
@@ -207,8 +221,11 @@ export function uploadFile(state: ImageSearchState, file: File): void {
     const client: Pick<Client, "uploadFileWithAuthAbortable"> = { uploadFileWithAuthAbortable: (...request) => run(api.uploadFileWithAuthAbortable(...request)) };
     const size = state.options.kind === "Sticker" ? "Sticker" : "Background";
     const uploaded = await run(uploadUserImage(size, file, null, client));
-    if (uploaded.ok) setSelected(state, { id: uploaded.value, lib: "User", kind: file.type === "image/gif" ? "gif" : "png" });
-    else if (uploaded.error === "Aborted") logInfo("aborted!");
+    if (uploaded.ok) {
+      const image = { id: uploaded.value, lib: "User", kind: file.type === "image/gif" ? "gif" : "png" } as const;
+      addOwn(state, image);
+      setSelected(state, image);
+    } else if (uploaded.error === "Aborted") logInfo("aborted!");
     else {
       logError("got error!", uploaded.error);
       // A file that is too large has had its message.
@@ -217,13 +234,13 @@ export function uploadFile(state: ImageSearchState, file: File): void {
   });
 }
 
-/** The end of the results was reached: the next page of the library search, if there is one. */
+/** The end of the results was reached: the next page of the library or of the user's own images, if there is one. */
 export function loadNextPage(state: ImageSearchState): void {
-  if (state.searchMode.get().kind !== "Sticker") return;
+  if (state.searchMode.get().kind === "Web") return;
   if (state.nextPage === "End") {
     logInfo("End, not loading more");
     return;
   }
-  logInfo(`Loading page ${state.nextPage.page}`);
-  search(state, state.nextPage.page);
+  logInfo(`Loading page ${"page" in state.nextPage ? state.nextPage.page : state.nextPage.after}`);
+  search(state, state.nextPage);
 }

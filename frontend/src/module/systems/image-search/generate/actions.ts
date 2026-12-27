@@ -9,8 +9,8 @@ import type { ImageGenerateRequest } from "../../../../contract/index";
 import { sideEffectStatusCode } from "../../../../lib/side-effect-status-code";
 import { trim } from "../../../../lib/trim";
 import { success } from "../../../../ui/toasts/toasts";
-import { loadHolding, setSelected } from "../actions";
-import { generatedMode, type ImageSearchState } from "../state";
+import { addOwn, loadHolding, setSelected } from "../actions";
+import type { ImageSearchState } from "../state";
 import { STR_SHAPE_LABELS, STR_STYLE_LABELS, type GenerateStep, type ImageGenerateState } from "./state";
 
 const STR_UNSUITABLE = "We can't make that one for a classroom. Try describing something else.";
@@ -102,8 +102,7 @@ export function usePicked(state: ImageGenerateState, search: ImageSearchState): 
     state.step.set("Closed");
     success(usedText(state, search));
     const image = { id: answer.value.id, lib: "User", kind: "png" } as const;
-    const mode = search.searchMode.get();
-    if (mode.kind === "Generated") search.searchMode.set(generatedMode([{ ...image, isPremium: false }, ...mode.images.get()]));
+    addOwn(search, image);
     // Last: selecting may close the picker, and this with it.
     setSelected(search, image);
   });
