@@ -123,6 +123,28 @@
           ],
           "stable_module_id": "00000000-0000-4000-8000-000000000061"
         }
+      },
+      {
+        "SayIt": {
+          "counts_in_score": true,
+          "items": [
+            {
+              "best_score": 82,
+              "item_id": "00000000-0000-4000-8000-0000000005a1",
+              "skipped": false,
+              "text": "שָׁלוֹם",
+              "tries": 2
+            },
+            {
+              "best_score": null,
+              "item_id": "00000000-0000-4000-8000-0000000005a2",
+              "skipped": true,
+              "text": "Good morning",
+              "tries": 0
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-000000000062"
+        }
       }
     ],
     "seed": 3735928559,

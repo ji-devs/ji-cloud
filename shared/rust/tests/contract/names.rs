@@ -194,6 +194,20 @@ pub const RENAMES: &[(&str, &str)] = &[
         "DigSitePlaySettings",
     ),
     ("domain::module::body::dig_site::Step", "DigSiteStep"),
+    ("domain::module::body::say_it::Content", "SayItContent"),
+    (
+        "domain::module::body::say_it::EditorState",
+        "SayItEditorState",
+    ),
+    (
+        "domain::module::body::say_it::ModuleData",
+        "SayItModuleData",
+    ),
+    (
+        "domain::module::body::say_it::PlaySettings",
+        "SayItPlaySettings",
+    ),
+    ("domain::module::body::say_it::Step", "SayItStep"),
     (
         "domain::module::body::html_package::Content",
         "HtmlPackageContent",

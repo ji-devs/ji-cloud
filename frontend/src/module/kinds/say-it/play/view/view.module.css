@@ -1,0 +1,380 @@
+/* Sizes: common/stage.module.css says how they come from the design. */
+.contents {
+  display: contents;
+}
+
+/* The recording */
+
+.live {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 21rem;
+  width: 900rem;
+  padding: 18rem 27rem;
+  border-radius: 30rem;
+  background: #ffeef0;
+}
+
+.liveDot {
+  flex: none;
+  width: 21rem;
+  height: 21rem;
+  border-radius: 50%;
+  background: #e0464e;
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.time {
+  flex: none;
+  color: #b3262e;
+  font-size: 30rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4.5rem;
+  min-width: 0;
+  height: 60rem;
+  color: var(--main-blue);
+}
+
+.bars[data-color="red"] {
+  color: #e0464e;
+}
+
+.bars span {
+  flex: 1;
+  border-radius: 3rem;
+  background: currentcolor;
+}
+
+.bars span[data-quiet="true"] {
+  opacity: 0.4;
+}
+
+.checking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rem;
+  margin-top: 84rem;
+  font-size: 33rem;
+  font-weight: 600;
+}
+
+/* A theme or picture of any color is behind it. */
+[data-plain="false"] > .checking {
+  margin-top: 60rem;
+  padding: 36rem 54rem 27rem;
+  border-radius: 36rem;
+  background: white;
+}
+
+.dots {
+  display: flex;
+  gap: 18rem;
+}
+
+.dots span {
+  width: 27rem;
+  height: 27rem;
+  border-radius: 50%;
+  background: var(--main-blue);
+  animation: bounce 1s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* The score of a try */
+
+.scored {
+  display: flex;
+  align-items: center;
+  gap: 54rem;
+  width: 1140rem;
+}
+
+.verdict {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15rem;
+  width: 320rem;
+}
+
+.feedback {
+  font-size: 39rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.compare {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 21rem;
+}
+
+.recording {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 21rem;
+  padding: 15rem 27rem 15rem 15rem;
+  border-radius: 30rem;
+  background: var(--light-blue-2);
+}
+
+.recording[data-color="red"] {
+  background: #ffeef0;
+}
+
+.recording button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 78rem;
+  height: 78rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--main-blue);
+  color: white;
+}
+
+.recording[data-color="red"] button {
+  background: #e0464e;
+}
+
+/* The whole row can be pressed: the button is small for a finger on a phone. */
+.recording button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 30rem;
+}
+
+.playIcon {
+  width: 33rem;
+  height: 33rem;
+}
+
+.whose {
+  flex: none;
+  width: 130rem;
+  font-size: 26rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+/* What went wrong */
+
+.trouble {
+  display: flex;
+  flex-direction: column;
+  gap: 9rem;
+  box-sizing: border-box;
+  width: 900rem;
+  padding: 27rem 36rem;
+  border-radius: 30rem;
+  background: var(--light-orange-1);
+}
+
+.trouble h2 {
+  margin: 0;
+  font-size: 36rem;
+  font-weight: 700;
+}
+
+.trouble p {
+  font-size: 28rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* The buttons under the card */
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36rem;
+  width: 1260rem;
+  max-width: 100%;
+  margin-top: 45rem;
+}
+
+/* As wide as the card above it. */
+.actions[data-narrow="true"] {
+  width: 1020rem;
+}
+
+.actions button,
+.endCard button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15rem;
+  min-height: 96rem;
+  padding: 0 57rem;
+  border: 0;
+  border-radius: 48rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.actions .main,
+.endCard .main {
+  background: var(--dark-blue-1);
+  color: white;
+  font-size: 33rem;
+  font-weight: 700;
+}
+
+.main:hover {
+  background: var(--dark-blue-2);
+}
+
+.actions .second {
+  padding: 0 42rem;
+  border: solid 3rem var(--light-blue-4);
+  background: white;
+  color: var(--dark-blue-8);
+  font-size: 30rem;
+  font-weight: 600;
+}
+
+.second:hover {
+  border-color: var(--dark-blue-1);
+}
+
+.left {
+  color: var(--dark-blue-4);
+  font-size: 24rem;
+  font-weight: 500;
+}
+
+.micIcon {
+  width: 33rem;
+  height: 33rem;
+  color: #e0464e;
+}
+
+.nextIcon {
+  width: 33rem;
+  height: 33rem;
+}
+
+/* The end */
+
+.end {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 60rem;
+  font-family: Poppins, sans-serif;
+}
+
+.endCard {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 21rem;
+  width: 960rem;
+  padding: 60rem 72rem;
+  border-radius: 48rem;
+  background: white;
+  box-shadow: 0 4.5rem 9rem rgb(0 0 0 / 12%);
+  color: var(--dark-blue-8);
+  text-align: center;
+}
+
+.endCard > [data-passed] {
+  width: 270rem;
+  height: 270rem;
+  font-size: 102rem;
+}
+
+.endCard h1 {
+  margin: 0;
+  font-size: 60rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.summary {
+  margin: 0;
+  color: var(--dark-blue-4);
+  font-size: 30rem;
+  text-wrap: balance;
+}
+
+.counted {
+  display: flex;
+  align-items: center;
+  gap: 12rem;
+  margin: 9rem 0 0;
+  padding: 12rem 24rem;
+  border-radius: 21rem;
+  background: var(--green-2);
+  color: #2f7d4d;
+  font-size: 26rem;
+  font-weight: 500;
+}
+
+.checkIcon {
+  width: 27rem;
+  height: 27rem;
+}
+
+.endCard .main {
+  margin-top: 18rem;
+  padding: 0 72rem;
+}
+
+.endCard button:focus-visible {
+  outline: solid 6rem var(--main-yellow);
+  outline-offset: 5rem;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes bounce {
+  50% {
+    translate: 0 -14rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot,
+  .dots span {
+    animation: none;
+  }
+}

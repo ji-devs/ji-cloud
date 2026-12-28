@@ -100,6 +100,23 @@ const OWN_CONFIGS: Partial<Readonly<Record<ModuleKind, HeaderConfig>>> = {
       },
     ],
   },
+  SayIt: {
+    title: "Say It",
+    steps: [
+      {
+        default: { title: "What should they say?", body: "Type each word or sentence, and record yourself saying it. Students hear you, say it and get a score." },
+        tabs: new Map(),
+      },
+      { default: { title: "Make it look good", body: "Choose a theme, a background picture or a color." }, tabs: new Map() },
+      {
+        default: { title: "How strict is it?", body: "Choose the pronunciation you teach, how many tries students get, and the score they need." },
+        tabs: new Map([
+          ["instructions", { title: "Tell students what to do", body: "They read and hear this before they start." }],
+          ["feedback", { title: "Cheer them on", body: "What students read and hear after they say a word." }],
+        ]),
+      },
+    ],
+  },
 };
 
 /** Loads the file of a kind. An error status is not looked at: its body is just not a tips file. */

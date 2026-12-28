@@ -75,7 +75,8 @@ export type RouteModuleKind =
   | "HtmlPackage"
   | "AlefBetWheel"
   | "ShoreshWheel"
-  | "DigSite";
+  | "DigSite"
+  | "SayIt";
 /** shared::domain::image::ImageSize, by variant name. */
 export type RouteImageSize = "Canvas" | "Sticker" | "UserProfile";
 

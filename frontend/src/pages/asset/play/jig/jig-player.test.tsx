@@ -83,7 +83,7 @@ describe("the module's frame", () => {
     const page = await open(makeJig(["Cover", "Memory"]));
     const first = frameOf(page);
     expect(moduleOf(page)).toBe(moduleId(0));
-    expect([first.getAttribute("allow"), first.dataset["slot"]]).toEqual(["autoplay; fullscreen", "iframe"]);
+    expect([first.getAttribute("allow"), first.dataset["slot"]]).toEqual(["autoplay; fullscreen; microphone", "iframe"]);
     await click(find(page, '[data-testid="player.forward"]'));
     await after();
     const second = frameOf(page);

@@ -23,6 +23,7 @@ mod locale;
 mod meta;
 mod playlist;
 mod resource;
+mod say_it;
 mod search_inside_jigs;
 mod service;
 mod session;

@@ -27,6 +27,10 @@ export function reportFromFrame(report: WasmForm<JigPlaySessionModule>): JigPlay
     const { finds, ...rest } = report.DigSite;
     return { DigSite: { ...rest, finds: finds.map((find) => ({ ...find, heard_to_end: find.heard_to_end ?? null })) } };
   }
+  if ("SayIt" in report) {
+    const { items, ...rest } = report.SayIt;
+    return { SayIt: { ...rest, items: items.map((item) => ({ ...item, best_score: item.best_score ?? null })) } };
+  }
   return { WordPuzzles: { ...report.WordPuzzles, best_score: report.WordPuzzles.best_score ?? null } };
 }
 
@@ -57,21 +61,21 @@ export function joinTracing(report: JigPlaySessionModule, earlier: JigPlaySessio
   return { Tracing: { ...report.Tracing, items: report.Tracing.items.map((item) => joinItem(item, items.find(({ item_id }) => item_id === item.item_id))) } };
 }
 
-/** How much of what there was to earn was earned, 0 to 1. */
+/** How much of what there was to earn was earned, 0 to 1. A Say It that doesn't count in the score has a best one too. */
 function part(report: JigPlaySessionModule): number {
-  const { earned, available } = modulePoints(report);
+  const { earned, available } = modulePoints("SayIt" in report ? { SayIt: { ...report.SayIt, counts_in_score: true } } : report);
   return available === 0 ? 0 : earned / available;
 }
 
 /**
  * Tracing reports after every try, so its latest report replaces the earlier ones. A wheel reports every finished attempt,
- * and a dig every step of each round, and only the best one stays. Any other report is added.
+ * a dig every step of each round and a Say It every try, and only the best one stays. Any other report is added.
  * Legacy behavior: a Tracing report also removes another kind's report with the same module id
  * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:543-549, PB-T070-play-tracing-replaces-any).
  */
 export function addReport(session: JigPlaySession, report: JigPlaySessionModule): JigPlaySession {
   const id = jigPlaySessionModuleStableId(report);
-  const keepsBest = "Wheel" in report || "DigSite" in report;
+  const keepsBest = "Wheel" in report || "DigSite" in report || "SayIt" in report;
   if (keepsBest && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && part(module) > part(report))) return session;
   const kept = "Tracing" in report || keepsBest ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
   return { ...session, modules: [...kept, report] };

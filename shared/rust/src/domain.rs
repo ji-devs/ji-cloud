@@ -142,6 +142,7 @@ pub mod module;
 pub mod pdf;
 pub mod playlist;
 pub mod resource;
+pub mod say_it;
 pub mod search;
 pub mod ser;
 pub mod session;

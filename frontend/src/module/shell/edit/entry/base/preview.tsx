@@ -156,7 +156,7 @@ function OtherMain<RawData, Mode, Step, Base extends BaseExt<Step>>(props: Secti
     }
   });
   return (
-    <iframe ref={frame} data-slot="main" allow="autoplay; fullscreen" src={url} style={{ width: "100%", height: "100%", "border-style": "none" }} />
+    <iframe ref={frame} data-slot="main" allow="autoplay; fullscreen; microphone" src={url} style={{ width: "100%", height: "100%", "border-style": "none" }} />
   );
 }
 

@@ -164,7 +164,7 @@ export function createShareState(asset: Asset) {
       activePopup.set(undefined);
     },
     embedCode(): string {
-      return `<iframe src="${studentShareUrl.signal()}" width="960" height="540" allow="autoplay; fullscreen" frameborder="0"></iframe>`;
+      return `<iframe src="${studentShareUrl.signal()}" width="960" height="540" allow="autoplay; fullscreen; microphone" frameborder="0"></iframe>`;
     },
     /** paywall::can_play_asset, with the dialog when it fails. */
     canPlay(): boolean {

@@ -210,7 +210,7 @@ export type ModuleToJigPlayerMessage =
    * with `ModuleAssistDone` when they are over.
    */
   | { ModuleAssist: [WasmModuleAssist, ModuleAssistType] | undefined }
-  /** The most points that the open module can give, for a module whose saved content doesn't tell. Custom Activities, the wheels and the Dig Site send it. */
+  /** The most points that the open module can give, for a module whose saved content doesn't tell. Custom Activities, the wheels, the Dig Site and Say It send it. */
   | { SetMaxPoints: number }
   /** Who takes the steps of the back and next buttons from now on, for a module that couldn't say it in `Start`. Only Custom Activities send it. */
   | { SetNavigationHandler: PlayerNavigationHandler }
@@ -295,6 +295,7 @@ export const moduleKind = externalEnum("ModuleKind", {
   AlefBetWheel: unit(),
   ShoreshWheel: unit(),
   DigSite: unit(),
+  SayIt: unit(),
 }) satisfies Schema<ModuleKind>;
 const mediaLibrary = externalEnum("MediaLibrary", { Global: unit(), User: unit(), Web: unit() });
 /** Reads and writes a `PlayerNavigationHandler`. */
@@ -366,6 +367,13 @@ const jigPlaySessionModule: Schema<WasmForm<JigPlaySessionModule>> = externalEnu
         vec(struct("JigPlaySessionDigSiteFind", { artifact_id: field(uuid), name: field(string), uncovered: field(bool), collected: field(bool), heard_to_end: optionField(bool) })),
       ),
       empty_squares: field(u16),
+    }),
+  ),
+  SayIt: content(
+    struct("JigPlaySessionSayIt", {
+      stable_module_id: field(uuid),
+      counts_in_score: field(bool),
+      items: field(vec(struct("JigPlaySessionSayItItem", { item_id: field(uuid), text: field(string), best_score: optionField(u8), tries: field(u8), skipped: field(bool) }))),
     }),
   ),
 });

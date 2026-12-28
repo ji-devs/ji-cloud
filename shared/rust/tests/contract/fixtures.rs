@@ -25,8 +25,9 @@ use shared::domain::jig::codes::{
     JigCode, JigCodeResponse, JigPlaySession, JigPlaySessionCardQuiz, JigPlaySessionCardQuizRound,
     JigPlaySessionDigSite, JigPlaySessionDigSiteFind, JigPlaySessionDragDrop,
     JigPlaySessionDragDropItem, JigPlaySessionMatching, JigPlaySessionMatchingCard,
-    JigPlaySessionModule, JigPlaySessionTracing, JigPlaySessionTracingItem, JigPlaySessionWheel,
-    JigPlaySessionWheelItem, JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
+    JigPlaySessionModule, JigPlaySessionSayIt, JigPlaySessionSayItItem, JigPlaySessionTracing,
+    JigPlaySessionTracingItem, JigPlaySessionWheel, JigPlaySessionWheelItem,
+    JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
 };
 use shared::domain::jig::{
     AudioEffects, AudioFeedbackPositive, JigAdminData, JigData, JigId, JigPlayerSettings,
@@ -39,9 +40,9 @@ use shared::domain::module::body::_groups::design::{
 };
 use shared::domain::module::body::{
     self, alef_bet_wheel, card_quiz, cover, dig_site, drag_drop, embed, find_answer, flashcards,
-    html_package, legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board,
-    tracing, video, word_puzzles, Audio, Background, Body, BodyExt, HoverAnimation, Image, ModeExt,
-    ModuleAssist, ShowHideAnimation, StepExt, StickerHidden, ThemeId, Transform,
+    html_package, legacy, matching, memory, poster, resource_cover, say_it, shoresh_wheel,
+    tapping_board, tracing, video, word_puzzles, Audio, Background, Body, BodyExt, HoverAnimation,
+    Image, ModeExt, ModuleAssist, ShowHideAnimation, StepExt, StickerHidden, ThemeId, Transform,
 };
 use shared::domain::module::{LiteModule, ModuleBody, ModuleId, ModuleKind, StableModuleId};
 use shared::domain::session::{CreateSessionResponse, NewSessionResponse, OAuthUserProfile};
@@ -312,6 +313,41 @@ fn dig_site_body() -> dig_site::ModuleData {
     data
 }
 
+/// A word with a recording next to one that the teacher only typed, and no setting at its default.
+fn say_it_body() -> say_it::ModuleData {
+    use say_it::{PlaySettings, SayItItem, SayItPronunciation, SayItUnit};
+    let mut data: say_it::ModuleData = seeded(());
+    let c = data.content.as_mut().expect("content");
+    c.backgrounds.layer_1 = Some(Background::Color(None));
+    c.backgrounds.layer_2 = Some(Background::Image(image()));
+    c.instructions = assist("Listen and say it");
+    c.passed = assist("Yes!");
+    c.not_yet = assist("Once more");
+    c.unit = SayItUnit::Sentences;
+    c.pronunciation = SayItPronunciation::Ashkenazi;
+    c.items = vec![
+        SayItItem {
+            id: id(0x5a1),
+            text: "שַׁבָּת שָׁלוֹם".to_owned(),
+            transliteration: "Shabbos sholom".to_owned(),
+            audio: Some(audio()),
+        },
+        SayItItem {
+            id: id(0x5a2),
+            text: "Good morning".to_owned(),
+            transliteration: String::new(),
+            audio: None,
+        },
+    ];
+    c.play_settings = PlaySettings {
+        tries: 1,
+        pass_mark: None,
+        counts_in_score: false,
+    };
+    assert!(data.is_complete(), "something that students can say");
+    data
+}
+
 fn shoresh_wheel_body() -> shoresh_wheel::ModuleData {
     use shoresh_wheel::{Binyan, Mode, Tense};
     let mut data: shoresh_wheel::ModuleData = seeded(Mode::MakeTheVerb);
@@ -541,6 +577,7 @@ fn bodies() -> Vec<(&'static str, Body, &'static str)> {
             "shoreshWheel",
         ),
         ("body-dig-site", Body::DigSite(dig_site_body()), "digSite"),
+        ("body-say-it", Body::SayIt(say_it_body()), "sayIt"),
         ("body-legacy", Body::Legacy(legacy), "legacy"),
     ]
 }
@@ -571,7 +608,7 @@ fn module_fixtures() -> Vec<Fixture> {
         out.push(stored_fixture(&stored_name, &body));
         out.push(f);
     }
-    assert_eq!(kinds.len(), 19, "every Body variant");
+    assert_eq!(kinds.len(), 20, "every Body variant");
     out
 }
 
@@ -596,6 +633,7 @@ fn stored_fixture(name: &str, body: &Body) -> Fixture {
         Body::AlefBetWheel(d) => wire(name, d),
         Body::ShoreshWheel(d) => wire(name, d),
         Body::DigSite(d) => wire(name, d),
+        Body::SayIt(d) => wire(name, d),
         other => panic!("unexpected body {other:?}"),
     }
 }
@@ -1192,6 +1230,26 @@ fn play_session() -> JigPlaySession {
                     },
                 ],
                 empty_squares: 3,
+            }),
+            JigPlaySessionModule::SayIt(JigPlaySessionSayIt {
+                stable_module_id: StableModuleId(id(0x62)),
+                counts_in_score: true,
+                items: vec![
+                    JigPlaySessionSayItItem {
+                        item_id: id(0x5a1),
+                        text: "שָׁלוֹם".to_owned(),
+                        best_score: Some(82),
+                        tries: 2,
+                        skipped: false,
+                    },
+                    JigPlaySessionSayItItem {
+                        item_id: id(0x5a2),
+                        text: "Good morning".to_owned(),
+                        best_score: None,
+                        tries: 0,
+                        skipped: true,
+                    },
+                ],
             }),
         ],
         visited,
@@ -2097,6 +2155,9 @@ fn classes_and_students() -> Vec<Fixture> {
 /// word puzzles bodies that the `body-*` fixtures do not hold.
 fn tracing_words_and_search() -> Vec<Fixture> {
     use shared::domain::admin::SearchSettingsResponse;
+    use shared::domain::say_it::{
+        ListenQuery, ListenResponse, SuggestSayingsRequest, SuggestSayingsResponse,
+    };
     use shared::domain::tracing_alphabet::{
         TracingAlphabetCreateRequest, TracingAlphabetListResponse, TracingAlphabetResponse,
         TracingGlyphUpdateRequest,
@@ -2156,6 +2217,19 @@ fn tracing_words_and_search() -> Vec<Fixture> {
         literal::<Vec<word_puzzles::GridSize>>(
             "word-puzzles-grid-sizes",
             json!(["Auto", { "Fixed": 12 }]),
+        ),
+        literal::<ListenQuery>("say-it-listen-query", json!({ "language": "Hebrew" })),
+        literal::<ListenResponse>("say-it-listen-response", json!({ "heard": "שבת שלום" })),
+        literal::<SuggestSayingsRequest>(
+            "say-it-suggest-sayings-request",
+            json!({
+                "description": "Shabbat greetings for first grade", "language": "Hebrew", "unit": "Sentences",
+                "pronunciation": "Ashkenazi", "count": 5, "exclude": ["שַׁבָּת שָׁלוֹם"]
+            }),
+        ),
+        literal::<SuggestSayingsResponse>(
+            "say-it-suggest-sayings-response",
+            json!({ "sayings": [{ "text": "גּוּט שַׁבֵּת", "transliteration": "Gut Shabbos" }] }),
         ),
         literal::<SuggestWordsRequest>(
             "word-puzzles-suggest-words-request",

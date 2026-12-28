@@ -262,6 +262,7 @@ pub fn build(
             .configure(endpoints::student_picture::configure)
             .configure(endpoints::tracing_alphabet::configure)
             .configure(endpoints::word_puzzles::configure)
+            .configure(endpoints::say_it::configure)
             .configure(endpoints::assess_review::configure)
             .configure(endpoints::ai_creator::configure)
             .configure(endpoints::connected_app::configure)

@@ -870,6 +870,7 @@ fn saved_payload_roots(r: &mut Reach) {
     r.root::<body::alef_bet_wheel::ModuleData>();
     r.root::<body::shoresh_wheel::ModuleData>();
     r.root::<body::dig_site::ModuleData>();
+    r.root::<body::say_it::ModuleData>();
     r.root::<body::legacy::ModuleData>();
     r.root::<body::legacy::slide::Slide>();
 }

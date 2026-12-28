@@ -118,6 +118,8 @@ import type {
   LegacyModuleData,
   ListEntryQuery,
   ListPlayedRequest,
+  ListenQuery,
+  ListenResponse,
   MatchingModuleData,
   MediaGroupKind,
   MemoryModuleData,
@@ -153,6 +155,7 @@ import type {
   ResourceSearchQuery,
   ResourceUpdateAdminDataRequest,
   ResourceUpdateDraftDataRequest,
+  SayItModuleData,
   SaySomething,
   School,
   SchoolNameValue,
@@ -176,6 +179,8 @@ import type {
   Subscription,
   SuggestCluesRequest,
   SuggestCluesResponse,
+  SuggestSayingsRequest,
+  SuggestSayingsResponse,
   SuggestWordsRequest,
   SuggestWordsResponse,
   SuggestionsResponse,
@@ -1870,6 +1875,77 @@ export const bodyResourceCover = {
   }
 } satisfies Body;
 
+export const bodySayIt = {
+  "sayIt": {
+    "content": {
+      "backgrounds": {
+        "layer_1": {
+          "Color": null
+        },
+        "layer_2": {
+          "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "kind": "gif",
+            "lib": "Global"
+          }
+        }
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Listen and say it"
+      },
+      "items": [
+        {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "id": "00000000-0000-4000-8000-0000000005a1",
+          "text": "שַׁבָּת שָׁלוֹם",
+          "transliteration": "Shabbos sholom"
+        },
+        {
+          "audio": null,
+          "id": "00000000-0000-4000-8000-0000000005a2",
+          "text": "Good morning",
+          "transliteration": ""
+        }
+      ],
+      "not_yet": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Once more"
+      },
+      "passed": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Yes!"
+      },
+      "play_settings": {
+        "counts_in_score": false,
+        "pass_mark": null,
+        "tries": 1
+      },
+      "pronunciation": "Ashkenazi",
+      "theme": "Chalkboard",
+      "unit": "Sentences"
+    }
+  }
+} satisfies Body;
+
 export const bodyShoreshWheel = {
   "shoreshWheel": {
     "content": {
@@ -3370,6 +3446,28 @@ export const jigPlaySession = {
           }
         ],
         "stable_module_id": "00000000-0000-4000-8000-000000000061"
+      }
+    },
+    {
+      "SayIt": {
+        "counts_in_score": true,
+        "items": [
+          {
+            "best_score": 82,
+            "item_id": "00000000-0000-4000-8000-0000000005a1",
+            "skipped": false,
+            "text": "שָׁלוֹם",
+            "tries": 2
+          },
+          {
+            "best_score": null,
+            "item_id": "00000000-0000-4000-8000-0000000005a2",
+            "skipped": true,
+            "text": "Good morning",
+            "tries": 0
+          }
+        ],
+        "stable_module_id": "00000000-0000-4000-8000-000000000062"
       }
     }
   ],
@@ -7157,6 +7255,34 @@ export const r2UserProfileListsFull = {
   "username": "teacher"
 } satisfies UserProfile;
 
+export const sayItListenQuery = {
+  "language": "Hebrew"
+} satisfies ListenQuery;
+
+export const sayItListenResponse = {
+  "heard": "שבת שלום"
+} satisfies ListenResponse;
+
+export const sayItSuggestSayingsRequest = {
+  "count": 5,
+  "description": "Shabbat greetings for first grade",
+  "exclude": [
+    "שַׁבָּת שָׁלוֹם"
+  ],
+  "language": "Hebrew",
+  "pronunciation": "Ashkenazi",
+  "unit": "Sentences"
+} satisfies SuggestSayingsRequest;
+
+export const sayItSuggestSayingsResponse = {
+  "sayings": [
+    {
+      "text": "גּוּט שַׁבֵּת",
+      "transliteration": "Gut Shabbos"
+    }
+  ]
+} satisfies SuggestSayingsResponse;
+
 export const schoolNameValue = "Hillel Day School" satisfies SchoolNameValue;
 
 export const searchSettingsResponse = {
@@ -8401,6 +8527,75 @@ export const storedResourceCover = {
     }
   }
 } satisfies ResourceCoverModuleData;
+
+export const storedSayIt = {
+  "content": {
+    "backgrounds": {
+      "layer_1": {
+        "Color": null
+      },
+      "layer_2": {
+        "Image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "kind": "gif",
+          "lib": "Global"
+        }
+      }
+    },
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "instructions": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+      },
+      "text": "Listen and say it"
+    },
+    "items": [
+      {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "id": "00000000-0000-4000-8000-0000000005a1",
+        "text": "שַׁבָּת שָׁלוֹם",
+        "transliteration": "Shabbos sholom"
+      },
+      {
+        "audio": null,
+        "id": "00000000-0000-4000-8000-0000000005a2",
+        "text": "Good morning",
+        "transliteration": ""
+      }
+    ],
+    "not_yet": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+      },
+      "text": "Once more"
+    },
+    "passed": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+      },
+      "text": "Yes!"
+    },
+    "play_settings": {
+      "counts_in_score": false,
+      "pass_mark": null,
+      "tries": 1
+    },
+    "pronunciation": "Ashkenazi",
+    "theme": "Chalkboard",
+    "unit": "Sentences"
+  }
+} satisfies SayItModuleData;
 
 export const storedShoreshWheel = {
   "content": {

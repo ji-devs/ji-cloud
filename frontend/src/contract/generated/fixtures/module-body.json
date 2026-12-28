@@ -2734,6 +2734,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -2886,6 +2890,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -4102,6 +4110,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -4410,6 +4422,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -5044,6 +5060,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -5183,6 +5203,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -6599,6 +6623,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -6706,6 +6734,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -7429,6 +7461,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -7571,6 +7607,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -8766,6 +8806,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -8902,6 +8946,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -10448,6 +10496,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -10637,6 +10689,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -11910,6 +11966,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -12218,6 +12278,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -12778,6 +12842,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -12873,6 +12941,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -13045,6 +13117,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -13129,6 +13205,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -13739,6 +13819,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -14047,6 +14131,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -15019,6 +15107,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -15327,6 +15419,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -16341,6 +16437,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -16481,6 +16581,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -17301,6 +17405,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -17384,6 +17492,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -17506,6 +17618,1446 @@
           }
         ],
         "tryFromError": "cannot convert body to resource cover!"
+      }
+    },
+    "SayIt": {
+      "complete": [
+        {
+          "body": {
+            "sayIt": {
+              "content": null
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "שַׁבָּת שָׁלוֹם",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "שלום",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "Good morning!",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "שלום",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": " ",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "18",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "אַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַ",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "אַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַאַ",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": null,
+                  "tries": 1
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": null,
+                  "tries": 0
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": null,
+                  "tries": 7
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 100,
+                  "tries": 6
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 0,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "text": "a",
+                    "transliteration": ""
+                  }
+                ],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 101,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Chanukah",
+                "unit": "Words"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        }
+      ],
+      "convert": [
+        {
+          "body": {
+            "sayIt": {
+              "content": null
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        },
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Blank",
+                "unit": "Words"
+              }
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        }
+      ],
+      "new": [
+        {
+          "body": {
+            "sayIt": {
+              "content": {
+                "backgrounds": {
+                  "layer_1": null,
+                  "layer_2": null
+                },
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "items": [],
+                "not_yet": {
+                  "audio": null,
+                  "text": null
+                },
+                "passed": {
+                  "audio": null,
+                  "text": null
+                },
+                "play_settings": {
+                  "counts_in_score": true,
+                  "pass_mark": 70,
+                  "tries": 3
+                },
+                "pronunciation": "Israeli",
+                "theme": "Chanukah",
+                "unit": "Words"
+              }
+            }
+          },
+          "mode": null
+        }
+      ],
+      "tables": {
+        "chooseModeHeader": null,
+        "chooseModeList": [],
+        "chooseModeSubtitle": null,
+        "convertableList": [],
+        "hasPreload": false,
+        "isLegacy": false,
+        "modeDefault": null,
+        "modes": [],
+        "stepDefault": "One",
+        "stepPreview": "Four",
+        "steps": [
+          {
+            "asNumber": 1,
+            "isPreview": false,
+            "label": "Content",
+            "next": "Two",
+            "step": "One"
+          },
+          {
+            "asNumber": 2,
+            "isPreview": false,
+            "label": "Design",
+            "next": "Three",
+            "step": "Two"
+          },
+          {
+            "asNumber": 3,
+            "isPreview": false,
+            "label": "Settings",
+            "next": "Four",
+            "step": "Three"
+          },
+          {
+            "asNumber": 4,
+            "isPreview": true,
+            "label": "Preview",
+            "next": null,
+            "step": "Four"
+          }
+        ],
+        "tryFromError": "cannot convert body to say it!"
       }
     },
     "ShoreshWheel": {
@@ -18080,6 +19632,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -18224,6 +19780,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -19261,6 +20821,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -19402,6 +20966,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -21928,6 +23496,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -22094,6 +23666,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -22723,6 +24299,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -22859,6 +24439,10 @@
             },
             "ResourceCover": {
               "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "SayIt": {
+              "error": "cannot convert to say it!",
               "ok": false
             },
             "ShoreshWheel": {
@@ -25891,6 +27475,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -26236,6 +27824,10 @@
               "error": "cannot convert to resource cover!",
               "ok": false
             },
+            "SayIt": {
+              "error": "cannot convert to say it!",
+              "ok": false
+            },
             "ShoreshWheel": {
               "error": "cannot convert to Shoresh Wheel!",
               "ok": false
@@ -26559,6 +28151,11 @@
       "autogenerated": false,
       "hasScoring": false
     },
+    "SayIt": {
+      "asStr": "say-it",
+      "autogenerated": false,
+      "hasScoring": true
+    },
     "ShoreshWheel": {
       "asStr": "shoresh-wheel",
       "autogenerated": false,
@@ -26709,6 +28306,11 @@
         }
       }
     },
+    "SayIt": {
+      "sayIt": {
+        "content": null
+      }
+    },
     "ShoreshWheel": {
       "shoreshWheel": {
         "content": null
@@ -26789,6 +28391,11 @@
     },
     "Poster": {
       "next": "ClickNext"
+    },
+    "SayIt": {
+      "counts_in_score": true,
+      "pass_mark": 70,
+      "tries": 3
     },
     "ShoreshWheel": {
       "rounds": 5,

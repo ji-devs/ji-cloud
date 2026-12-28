@@ -90,6 +90,9 @@ pub enum ModuleKind {
 
     /// Dig Site: an archaeological dig
     DigSite = 18,
+
+    /// Say It: saying words or sentences out loud
+    SayIt = 19,
 }
 
 impl ModuleKind {
@@ -116,6 +119,7 @@ impl ModuleKind {
             Self::AlefBetWheel => "alef-bet-wheel",
             Self::ShoreshWheel => "shoresh-wheel",
             Self::DigSite => "dig-site",
+            Self::SayIt => "say-it",
         }
     }
 
@@ -140,6 +144,7 @@ impl ModuleKind {
             Self::AlefBetWheel => "Alef-Bet Wheel",
             Self::ShoreshWheel => "Shoresh Wheel",
             Self::DigSite => "Dig Site",
+            Self::SayIt => "Say It",
             Self::Legacy => "Legacy",
         }
     }
@@ -163,7 +168,8 @@ impl ModuleKind {
             | Self::WordPuzzles
             | Self::AlefBetWheel
             | Self::ShoreshWheel
-            | Self::DigSite => true,
+            | Self::DigSite
+            | Self::SayIt => true,
             _ => false,
         }
     }
@@ -192,6 +198,7 @@ impl FromStr for ModuleKind {
             "alef-bet-wheel" => Self::AlefBetWheel,
             "shoresh-wheel" => Self::ShoreshWheel,
             "dig-site" => Self::DigSite,
+            "say-it" => Self::SayIt,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -222,6 +229,7 @@ impl ModuleBody {
             Self::AlefBetWheel(body) => serde_json::to_value(body)?,
             Self::ShoreshWheel(body) => serde_json::to_value(body)?,
             Self::DigSite(body) => serde_json::to_value(body)?,
+            Self::SayIt(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -252,6 +260,7 @@ impl ModuleBody {
             ModuleKind::AlefBetWheel => Ok(Self::AlefBetWheel(serde_json::from_value(contents)?)),
             ModuleKind::ShoreshWheel => Ok(Self::ShoreshWheel(serde_json::from_value(contents)?)),
             ModuleKind::DigSite => Ok(Self::DigSite(serde_json::from_value(contents)?)),
+            ModuleKind::SayIt => Ok(Self::SayIt(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
         }
     }

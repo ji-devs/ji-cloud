@@ -70,6 +70,9 @@ pub mod shoresh_wheel;
 /// Dig Site
 pub mod dig_site;
 
+/// Say It
+pub mod say_it;
+
 /// Legacy
 pub mod legacy;
 
@@ -141,6 +144,9 @@ pub enum Body {
     /// Module is a Dig Site, and has its body.
     DigSite(dig_site::ModuleData),
 
+    /// Module is a Say It, and has its body.
+    SayIt(say_it::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -168,6 +174,7 @@ impl Body {
             super::ModuleKind::AlefBetWheel => Self::AlefBetWheel(Default::default()),
             super::ModuleKind::ShoreshWheel => Self::ShoreshWheel(Default::default()),
             super::ModuleKind::DigSite => Self::DigSite(Default::default()),
+            super::ModuleKind::SayIt => Self::SayIt(Default::default()),
         }
     }
 
@@ -192,6 +199,7 @@ impl Body {
             Self::AlefBetWheel(data) => data.convert_to_body(kind),
             Self::ShoreshWheel(data) => data.convert_to_body(kind),
             Self::DigSite(data) => data.convert_to_body(kind),
+            Self::SayIt(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -217,6 +225,7 @@ impl Body {
             Self::AlefBetWheel(data) => data.is_complete(),
             Self::ShoreshWheel(data) => data.is_complete(),
             Self::DigSite(data) => data.is_complete(),
+            Self::SayIt(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -321,6 +330,7 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::AlefBetWheel => Ok(Body::AlefBetWheel(self.convert_to_alef_bet_wheel()?)),
             ModuleKind::ShoreshWheel => Ok(Body::ShoreshWheel(self.convert_to_shoresh_wheel()?)),
             ModuleKind::DigSite => Ok(Body::DigSite(self.convert_to_dig_site()?)),
+            ModuleKind::SayIt => Ok(Body::SayIt(self.convert_to_say_it()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
         }
     }
@@ -393,6 +403,10 @@ pub trait BodyConvert {
     /// Dig Site
     fn convert_to_dig_site(&self) -> Result<dig_site::ModuleData, &'static str> {
         Err("cannot convert to dig site!")
+    }
+    /// Say It
+    fn convert_to_say_it(&self) -> Result<say_it::ModuleData, &'static str> {
+        Err("cannot convert to say it!")
     }
     /// Custom Activity
     fn convert_to_html_package(&self) -> Result<html_package::ModuleData, &'static str> {
@@ -476,6 +490,7 @@ impl Body {
             Self::AlefBetWheel(_) => super::ModuleKind::AlefBetWheel,
             Self::ShoreshWheel(_) => super::ModuleKind::ShoreshWheel,
             Self::DigSite(_) => super::ModuleKind::DigSite,
+            Self::SayIt(_) => super::ModuleKind::SayIt,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

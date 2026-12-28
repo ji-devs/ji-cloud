@@ -129,6 +129,14 @@ test("a dig's report arrives as it was sent", () => {
   assert.deepStrictEqual(message.decode(message.encode(sent), iframeReceivers["jig-player"].version), sent);
 });
 
+test("a Say It report arrives as it was sent", () => {
+  const message = envelope("IframeAction", moduleToJigPlayerMessage);
+  const item = { item_id: "00000000-0000-4000-8000-0000000005a1", text: "שָׁלוֹם", best_score: 82, tries: 2, skipped: false };
+  const items = [item, { ...item, best_score: undefined, tries: 0, skipped: true }];
+  const sent = { data: { AddCodeSessionInfo: { SayIt: { stable_module_id: "00000000-0000-4000-8000-00000000000d", counts_in_score: true, items } } } };
+  assert.deepStrictEqual(message.decode(message.encode(sent), iframeReceivers["jig-player"].version), sent);
+});
+
 test("a wheel's report arrives as it was sent", () => {
   const message = envelope("IframeAction", moduleToJigPlayerMessage);
   const items = [{ label: "\u05d1\u05bc\u05b8 · ba", points: 1, max_points: 2, mistakes: 1 }];

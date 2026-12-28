@@ -211,7 +211,7 @@ it("embeds the student URL", () => {
   show(jig());
   open();
   click(byText("Embed this JIG"));
-  const code = '<iframe src="/student" width="960" height="540" allow="autoplay; fullscreen" frameborder="0"></iframe>';
+  const code = '<iframe src="/student" width="960" height="540" allow="autoplay; fullscreen; microphone" frameborder="0"></iframe>';
   expect(get("textarea", HTMLTextAreaElement).value).toBe(code);
   click(byText("Copy code"));
   expect(mock.copied).toHaveBeenCalledWith(code);

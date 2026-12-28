@@ -114,7 +114,7 @@ Everything in a JIG that a person can change in the editor, apart from what is i
 
 What an AI can't change:
 
-- **A Dig Site**: it has no type in the tools yet. An AI sees that one is in the JIG, and can move or remove it.
+- **A Dig Site and a Say It**: they have no type in the tools yet. An AI sees that one is in the JIG, and can move or remove it.
 - **Where a hand-drawn area runs**, and letters to trace that a person drew. It can move and stretch the areas, or take rectangles and ellipses.
 - **Where each word is** in a word search or a crossword. It can choose the size of the grid, and ask for another layout.
 - **PDF files for the teacher**: it can keep, rename or remove those that are there, but not upload one. It can give a link to one.

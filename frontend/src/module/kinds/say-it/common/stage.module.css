@@ -1,0 +1,310 @@
+/* The 1280 × 720 of the design on the stage's 1920 × 1080, so one of its pixels is 1.5rem. The JIG player's buttons are over
+   the sides and the foot of the stage, so nothing to press goes there. */
+.stage {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 45rem 172rem 0;
+  color: var(--dark-blue-8);
+  font-family: Poppins, sans-serif;
+  text-align: center;
+}
+
+.stage h1,
+.stage p {
+  margin: 0;
+}
+
+.stage button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.stage button:focus-visible {
+  outline: solid 6rem var(--main-yellow);
+  outline-offset: 5rem;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24rem;
+  max-width: 100%;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 21rem;
+  box-sizing: border-box;
+  min-height: 108rem;
+  padding: 18rem 54rem;
+  border-radius: 48rem;
+  background: var(--dark-blue-8);
+  box-shadow: 0 4.5rem 9rem rgb(0 0 0 / 16%);
+  color: var(--light-red-4);
+}
+
+.instructions {
+  font-size: 42rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.banner[data-long="true"] .instructions {
+  font-size: 32rem;
+}
+
+.hear {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 66rem;
+  height: 66rem;
+  padding: 0;
+  border: solid 3rem currentcolor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+
+/* Room for a finger on a small screen. */
+.hear::after {
+  content: "";
+  position: absolute;
+  inset: -18rem;
+}
+
+.hearIcon {
+  width: 33rem;
+  height: 33rem;
+}
+
+.place {
+  flex: none;
+  padding: 9rem 24rem;
+  border-radius: 30rem;
+  background: white;
+  color: var(--dark-blue-4);
+  font-size: 27rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rem;
+  min-width: 1020rem;
+  max-width: 1500rem;
+  margin-top: 48rem;
+  padding: 45rem 60rem;
+  border-radius: 48rem;
+  background: white;
+  box-shadow: 0 4.5rem 9rem rgb(0 0 0 / 12%);
+}
+
+.word {
+  --size: 144rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: 9rem;
+}
+
+.word[data-length="medium"] {
+  --size: 108rem;
+}
+
+.word[data-length="long"] {
+  --size: 72rem;
+}
+
+.word[data-length="longest"] {
+  --size: 50rem;
+}
+
+.word[data-small="true"] {
+  --size: 96rem;
+
+  text-align: start;
+}
+
+.word[data-small="true"][data-length="medium"] {
+  --size: 72rem;
+}
+
+.word[data-small="true"][data-length="long"] {
+  --size: 45rem;
+}
+
+.word[data-small="true"][data-length="longest"] {
+  --size: 36rem;
+}
+
+.text {
+  font-family: "Frank Ruhl Libre - Bold", serif;
+  font-size: var(--size);
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.transliteration {
+  color: var(--dark-blue-4);
+  font-size: 39rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.buttons {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 108rem;
+  margin-top: 51rem;
+}
+
+.stage .round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* A longer text under one button doesn't move the other. */
+  width: 156rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* The ring goes around the disc. */
+.stage .round:focus-visible {
+  outline: none;
+}
+
+.round:focus-visible .disc {
+  outline: solid 6rem var(--main-yellow);
+  outline-offset: 5rem;
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  width: 156rem;
+  height: 156rem;
+  margin-bottom: 12rem;
+  border-radius: 50%;
+  background: var(--main-blue);
+  box-shadow: 0 4.5rem 9rem rgb(0 0 0 / 16%);
+  color: white;
+  transition: scale 0.15s;
+}
+
+.round[data-color="red"] .disc {
+  background: var(--main-red);
+}
+
+.round:hover .disc {
+  scale: 1.05;
+}
+
+.round[data-live="true"] .disc {
+  margin-bottom: 27rem;
+  box-shadow: 0 0 0 18rem #ffd3d5;
+}
+
+.round[data-live="true"]:focus-visible .disc {
+  outline-offset: 20rem;
+}
+
+.round[aria-disabled="true"] {
+  cursor: default;
+}
+
+.round[aria-disabled="true"] .disc {
+  opacity: 0.6;
+  scale: 1;
+}
+
+.roundIcon {
+  width: 66rem;
+  height: 66rem;
+}
+
+.round[data-live="true"] .roundIcon {
+  width: 84rem;
+  height: 84rem;
+}
+
+.labels {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+}
+
+/* A theme or picture of any color is behind it. */
+.stage[data-plain="false"] .labels {
+  padding: 6rem 24rem;
+  border-radius: 24rem;
+  background: white;
+}
+
+.label {
+  font-size: 30rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.note {
+  color: var(--dark-blue-4);
+  font-size: 23rem;
+  line-height: 1.3;
+}
+
+.score {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 240rem;
+  height: 240rem;
+  border-radius: 50%;
+  background: var(--main-yellow);
+  color: var(--dark-blue-8);
+  font-size: 90rem;
+}
+
+.score[data-passed="true"] {
+  background: var(--main-green);
+}
+
+.number {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.outOf {
+  font-size: 0.25em;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    transition: none;
+  }
+}

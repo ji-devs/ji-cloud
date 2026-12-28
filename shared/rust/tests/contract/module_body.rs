@@ -58,9 +58,9 @@ use shared::domain::module::body::word_puzzles::{
 };
 use shared::domain::module::body::{
     alef_bet_wheel, card_quiz, cover, dig_site, drag_drop, embed, find_answer, flashcards,
-    html_package, legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board,
-    tracing, video, word_puzzles, Audio, Body, BodyExt, HoverAnimation, Image, ModeExt,
-    ShowHideAnimation, StepExt, ThemeId, Transform,
+    html_package, legacy, matching, memory, poster, resource_cover, say_it, shoresh_wheel,
+    tapping_board, tracing, video, word_puzzles, Audio, Body, BodyExt, HoverAnimation, Image,
+    ModeExt, ShowHideAnimation, StepExt, ThemeId, Transform,
 };
 use shared::domain::module::{ModuleKind, StableModuleId};
 use shared::media::MediaLibrary;
@@ -71,7 +71,7 @@ use super::golden::{pretty, JSON_NOTE};
 const THEME: ThemeId = ThemeId::Chanukah;
 
 /// Every ModuleKind; the TypeScript test compares it with a table typed over the generated union.
-const KINDS: [ModuleKind; 19] = [
+const KINDS: [ModuleKind; 20] = [
     ModuleKind::Cover,
     ModuleKind::Flashcards,
     ModuleKind::Matching,
@@ -91,6 +91,7 @@ const KINDS: [ModuleKind; 19] = [
     ModuleKind::AlefBetWheel,
     ModuleKind::ShoreshWheel,
     ModuleKind::DigSite,
+    ModuleKind::SayIt,
 ];
 
 /// The files, as (path in the generated directory, contents).
@@ -210,6 +211,7 @@ fn kinds() -> Value {
             kind_rows(&shoresh_wheel_samples()),
         ),
         (ModuleKind::DigSite, kind_rows(&dig_site_samples())),
+        (ModuleKind::SayIt, kind_rows(&say_it_samples())),
     ])
 }
 
@@ -421,6 +423,49 @@ fn dig_site_samples() -> Vec<dig_site::ModuleData> {
             "a",
             (4, 4),
         ),
+    ]
+}
+
+fn say_it_samples() -> Vec<say_it::ModuleData> {
+    use say_it::{Content, PlaySettings, SayItItem, ITEM_COUNT, MAX_TEXT_CHARS};
+    let with = |texts: &[&str], tries: u8, pass_mark: Option<u8>| say_it::ModuleData {
+        content: Some(Content {
+            items: texts
+                .iter()
+                .map(|text| SayItItem {
+                    id: Uuid::from_u128(1),
+                    text: (*text).to_owned(),
+                    ..Default::default()
+                })
+                .collect(),
+            play_settings: PlaySettings {
+                tries,
+                pass_mark,
+                ..Default::default()
+            },
+            ..Default::default()
+        }),
+    };
+    let saying = |texts: &[&str]| with(texts, 3, Some(70));
+    vec![
+        say_it::ModuleData::default(),
+        say_it::ModuleData::new_with_mode_and_theme((), ThemeId::default()),
+        saying(&["שַׁבָּת שָׁלוֹם"]),
+        saying(&["שלום", "Good morning!"]),
+        saying(&["שלום", " "]),
+        saying(&["18"]),
+        // Vowel marks count as characters, and a letter outside the basic plane as one.
+        saying(&["א\u{5b7}".repeat(MAX_TEXT_CHARS / 2).as_str()]),
+        saying(&["א\u{5b7}".repeat(MAX_TEXT_CHARS / 2 + 1).as_str()]),
+        saying(&["\u{1d49c}".repeat(MAX_TEXT_CHARS).as_str()]),
+        saying(&vec!["a"; *ITEM_COUNT.end()]),
+        saying(&vec!["a"; ITEM_COUNT.end() + 1]),
+        with(&["a"], 1, None),
+        with(&["a"], 0, None),
+        with(&["a"], 7, None),
+        with(&["a"], 6, Some(100)),
+        with(&["a"], 3, Some(0)),
+        with(&["a"], 3, Some(101)),
     ]
 }
 
@@ -713,6 +758,7 @@ fn module_body() -> Value {
             "AlefBetWheel": alef_bet_wheel::PlaySettings::default(),
             "ShoreshWheel": shoresh_wheel::PlaySettings::default(),
             "DigSite": dig_site::PlaySettings::default(),
+            "SayIt": say_it::PlaySettings::default(),
         },
         "dragDropContentDefault": drag_drop::Content::default(),
         "dragDropInteractiveDefault": drag_drop::Interactive::default(),
