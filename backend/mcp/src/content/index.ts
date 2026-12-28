@@ -9,6 +9,7 @@ import { embed, video } from "./embeds";
 import type { ActivityType } from "./kind";
 import { cover, poster } from "./poster";
 import { tracing } from "./tracing";
+import { alefBetWheel, shoreshWheel } from "./wheels";
 import { wordPuzzle } from "./word-puzzles";
 
 export const ACTIVITY_TYPES = {
@@ -25,6 +26,8 @@ export const ACTIVITY_TYPES = {
   matching,
   flashcards,
   "quiz-game": quizGame,
+  "alef-bet-wheel": alefBetWheel,
+  "shoresh-wheel": shoreshWheel,
   "custom-activity": customActivity,
 } as const satisfies Record<string, ActivityType>;
 

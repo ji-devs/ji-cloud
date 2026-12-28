@@ -1,6 +1,6 @@
 // Pictures with areas to tap: Listen & Learn, and Answer This.
 import * as z from "zod/v4";
-import type { FindAnswerMode, FindAnswerQuestion, Ordering, PlaySettingsNext, QuestionField, TappingBoardMode, TappingBoardPlaySettingsHint, Trace, TraceKind } from "../../../../frontend/src/contract/index";
+import type { FindAnswerContent, FindAnswerMode, FindAnswerQuestion, Ordering, PlaySettingsNext, QuestionField, TappingBoardMode, TappingBoardPlaySettingsHint, Trace, TraceKind } from "../../../../frontend/src/contract/index";
 import { findAnswerBodyExt, isDynamicQuestionField } from "../../../../frontend/src/lib/module-body/find-answer";
 import { tappingBoardBodyExt } from "../../../../frontend/src/lib/module-body/tapping-board";
 import { ToolError } from "../errors";
@@ -124,12 +124,19 @@ const readQuestion = ({ title, question_text, question_audio, correct_audio, inc
   ...readRecording(incorrect_audio, "wrongRecording"),
 });
 
-/** The questions can be shown in one of the texts. It may have another number now, or be gone. */
-function questionFieldAfter(field: QuestionField, elements: DesignInput["elements"], isNew: boolean): QuestionField {
-  if (isNew) return { Dynamic: null };
+/** The questions can be shown in one of the texts. It may have another number now, or be gone. `asked` is the one that the app names, by its new number. */
+function questionFieldAfter(field: QuestionField, elements: DesignInput["elements"], asked: number | null | undefined): QuestionField {
+  if (asked === null) return { Dynamic: null };
+  if (asked !== undefined) return { Text: asked };
   if (isDynamicQuestionField(field) || elements === undefined) return field;
   const at = elements.findIndex(({ from, image }) => from === field.Text && image === undefined);
   return at === -1 ? { Dynamic: null } : { Text: at };
+}
+
+function checkQuestionField({ question_field: field, base: { stickers } }: FindAnswerContent): void {
+  if (isDynamicQuestionField(field)) return;
+  const sticker = stickers[field.Text];
+  if (sticker === undefined || !("Text" in sticker)) throw new ToolError(`\`questionShownInElement\`: ${field.Text} isn't a text in \`elements\`. The first element is 0. null shows the questions above the stage.`);
 }
 
 export const answerThis = defineKind({
@@ -138,6 +145,7 @@ export const answerThis = defineKind({
     ...DESIGN_FIELDS,
     mode: questionModes.schema.optional(),
     questions: z.array(questionSchema).max(50).optional(),
+    questionShownInElement: z.int().min(0).nullable().optional(),
     order: orders.schema.optional(),
     attempts: z.int().min(1).max(20).nullable().optional(),
     secondsPerQuestion: seconds.min(5).nullable().optional(),
@@ -145,8 +153,9 @@ export const answerThis = defineKind({
   modeOf: ({ mode }) => questionModes.mode(mode, "MultipleChoice"),
   apply: async (content, input, isNew) => {
     content.mode = questionModes.mode(input.mode, content.mode);
-    content.question_field = questionFieldAfter(content.question_field, input.elements, isNew);
+    content.question_field = questionFieldAfter(isNew ? { Dynamic: null } : content.question_field, input.elements, input.questionShownInElement);
     await writeDesign(content.base, input, isNew);
+    if (input.questionShownInElement !== undefined) checkQuestionField(content);
     if (input.questions !== undefined) content.questions = await Promise.all(input.questions.map((question) => writeQuestion(question, content.questions)));
     const settings = content.play_settings;
     if (input.order !== undefined) settings.ordering = ORDERS[input.order];

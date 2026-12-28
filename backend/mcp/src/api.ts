@@ -1,6 +1,8 @@
 // Our API, as the person who let the app in.
 import {
   createClient,
+  type Category,
+  type CategoryId,
   type EndpointKey,
   type FetchError,
   type MetadataResponse,
@@ -67,14 +69,34 @@ export function createApi(agentToken: string): Api {
   };
 }
 
-const METADATA_MS = 10 * 60_000;
-let metadata: { readonly value: MetadataResponse; readonly until: number } | undefined;
-
-/** Ages and affiliations by name. The same for everybody. */
-export async function getMetadata(): Promise<MetadataResponse> {
-  if (metadata !== undefined && metadata.until > Date.now()) return metadata.value;
-  const { result } = await client(undefined).noAuthStatus("meta.Get", {});
-  if (!result.ok) throw new ToolError(STR_UNREACHABLE);
-  metadata = { value: result.value, until: Date.now() + METADATA_MS };
-  return result.value;
+/** What hardly changes, and is the same for everybody, is kept for a while. */
+const KEPT_MS = 10 * 60_000;
+function kept<Value>(read: () => Promise<{ readonly ok: true; readonly value: Value } | { readonly ok: false }>): () => Promise<Value> {
+  let last: { readonly value: Value; readonly until: number } | undefined;
+  return async () => {
+    if (last !== undefined && last.until > Date.now()) return last.value;
+    const result = await read();
+    if (!result.ok) throw new ToolError(STR_UNREACHABLE);
+    last = { value: result.value, until: Date.now() + KEPT_MS };
+    return result.value;
+  };
 }
+
+/** Ages, affiliations and types of resources by name. */
+export const getMetadata = kept<MetadataResponse>(async () => (await client(undefined).noAuthStatus("meta.Get", {})).result);
+
+/** A topic that Jigzi sorts JIGs by. The editor calls it a keyword. */
+export interface Keyword {
+  readonly id: CategoryId;
+  readonly name: string;
+  /** With what it is under, such as "Holidays > Purim". */
+  readonly path: string;
+}
+
+const keywordsIn = (categories: readonly Category[], above = ""): Keyword[] =>
+  categories.flatMap(({ id, name, children = [] }) => [{ id, name, path: `${above}${name}` }, ...keywordsIn(children, `${above}${name} > `)]);
+
+export const getKeywords = kept<readonly Keyword[]>(async () => {
+  const { result } = await client(undefined).noAuthStatus("category.Get", {}, { ids: "", scope: "Descendants" });
+  return result.ok ? { ok: true, value: keywordsIn(result.value.categories) } : result;
+});

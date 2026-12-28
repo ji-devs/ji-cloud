@@ -17,6 +17,7 @@ export const elementSchema = z.strictObject({
   width: z.number().min(10).max(2 * STAGE.width).optional(),
   height: z.number().min(10).max(2 * STAGE.height).optional(),
   flip: z.boolean().optional(),
+  flipVertical: z.boolean().optional(),
   removeWhite: z.boolean().optional(),
 });
 export type ElementInput = z.infer<typeof elementSchema>;
@@ -58,6 +59,7 @@ async function writeSprite(input: ElementInput, saved: Sprite | undefined): Prom
     image: image ?? sprite.image,
     transform,
     flip_horizontal: input.flip ?? sprite.flip_horizontal,
+    flip_vertical: input.flipVertical ?? sprite.flip_vertical,
     effects: input.removeWhite === undefined ? sprite.effects : input.removeWhite ? ["remove_white"] : [],
   };
 }
@@ -75,13 +77,14 @@ export function savedAt<T>(saved: readonly T[], from: number | undefined, what: 
 }
 
 export async function writeElement(input: ElementInput, saved: GroupsDesignSticker | undefined, theme: ThemeId): Promise<GroupsDesignSticker> {
-  if (input.text !== undefined && input.image !== undefined) throw new ToolError("An element is a text or an image, not both. Use two elements.");
+  const isText = input.text !== undefined || input.parts !== undefined;
+  if (isText && input.image !== undefined) throw new ToolError("An element is a text or an image, not both. Use two elements.");
   if (saved !== undefined && "Embed" in saved) return { Embed: { ...saved.Embed, transform: writePlace(saved.Embed.transform, input) } };
-  if (input.image !== undefined || (input.text === undefined && saved !== undefined && "Sprite" in saved)) {
+  if (input.image !== undefined || (!isText && saved !== undefined && "Sprite" in saved)) {
     return { Sprite: await writeSprite(input, saved !== undefined && "Sprite" in saved ? saved.Sprite : undefined) };
   }
   const old = saved !== undefined && "Text" in saved ? saved.Text : undefined;
-  if (input.text === undefined && old === undefined) return noContent();
+  if (!isText && old === undefined) return noContent();
   const text = old ?? textFromValue("");
   return { Text: { ...text, value: writeText(old?.value ?? null, input, theme), transform: writePlace(text.transform, input) } };
 }
@@ -93,7 +96,7 @@ export const writeElements = (inputs: readonly ElementInput[], saved: readonly G
 export async function readElement(sticker: GroupsDesignSticker, from: number): Promise<object> {
   if ("Text" in sticker) return { from, ...readText(sticker.Text), ...readPlace(sticker.Text.transform) };
   if ("Embed" in sticker) return { from, embed: true, ...readPlace(sticker.Embed.transform) };
-  const { image, transform, flip_horizontal, effects } = sticker.Sprite;
+  const { image, transform, flip_horizontal, flip_vertical, effects } = sticker.Sprite;
   // One that doesn't load any more has no size
   const size = await imageSize(image).catch(() => undefined);
   return {
@@ -102,6 +105,7 @@ export async function readElement(sticker: GroupsDesignSticker, from: number): P
     ...readPlace(transform),
     ...(size === undefined ? {} : { width: Math.round(size[0] * transform.scale[0]), height: Math.round(size[1] * transform.scale[1]) }),
     ...(flip_horizontal ? { flip: true } : {}),
+    ...(flip_vertical ? { flipVertical: true } : {}),
     ...(effects.includes("remove_white") ? { removeWhite: true } : {}),
   };
 }
