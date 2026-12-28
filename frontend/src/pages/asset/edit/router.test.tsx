@@ -33,7 +33,7 @@ vi.mock("../../../ui/ai-creator/ai-creator", async () => {
 vi.mock("../../../lib/visibility", () => ({ isFeatureVisible: () => !page.isAiHidden, isVisibilityKnown: () => page.isVisibilityKnown }));
 vi.mock("../../../ui/page-header/page-header", () => ({ PageHeader: () => null }));
 vi.mock("../../../lib/metadata", () => ({ getAgeRanges: () => Promise.resolve([]), getResourceTypes: () => Promise.resolve([]) }));
-vi.mock("../../../ui/share-asset/share-asset", () => ({ ShareAsset: () => null }));
+vi.mock("../../../ui/share-asset/share-asset", () => ({ ShareAsset: () => <button data-testid="share">share</button> }));
 vi.mock("../../../ui/player-popup/player-popup", () => ({
   PlayerPopup: (props: { playerOptions: object }) => <div data-testid="popup">{JSON.stringify(props.playerOptions)}</div>,
 }));
@@ -172,6 +172,17 @@ it("asks for the user's drafts, and pages with See more", async () => {
   expect(shown()).toEqual([0, 1, 2]);
   expect(document.body.textContent).not.toContain("See more");
   expect(page.events).toEqual(["Asset Gallery Load"]);
+});
+
+it("a click on a card opens the editor, and one on its share button does not", async () => {
+  replies[BROWSE] = [browsed([jig(0)], 1)];
+  await open(JIGS);
+  find('[data-testid="share"]').click();
+  await settle();
+  expect([window.location.pathname, page.events]).toEqual([JIGS, ["Asset Gallery Load"]]);
+  find('[data-testid="gallery.card"] h3').click();
+  await settle();
+  expect(window.location.pathname).toBe(`/asset/edit/jig/${ids[0]}`);
 });
 
 const AI = "/asset/edit/ai-gallery";
