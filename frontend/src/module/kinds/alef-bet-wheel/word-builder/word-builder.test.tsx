@@ -46,8 +46,8 @@ it("builds the sounds one by one, blends them and reads the word", () => {
   slideTo(game, 1);
   flush();
   expect(text()).toContain("dag · a word");
-  // The recording of the word, after the last sound.
-  expect(played.at(-1)).toBe("other");
+  // The last sound once, then the recording of the word.
+  expect(played.slice(2)).toEqual(["letter/gimel.mp3", "right", "other"]);
   expect([points, maxPoints]).toEqual([[1, 2, 3], [3]]);
   expect(attempts).toEqual([[{ label: "דָּג · a word", points: 3, max_points: 3, mistakes: 0 }]]);
   press("See my score");
@@ -91,9 +91,11 @@ it("has a button in place of the slider, which blends by itself", () => {
     press("Check");
   }
   expect(has("Blend the sounds")).toBe(false);
+  played.length = 0;
   press("Read it!");
   vi.advanceTimersByTime(2_000);
   flush();
+  expect(played).toEqual(["kamatz-patach/dalet.mp3", "letter/gimel.mp3", "right"]);
   expect(text()).toContain("You read it!");
 });
 

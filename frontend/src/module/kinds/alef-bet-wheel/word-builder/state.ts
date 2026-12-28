@@ -232,8 +232,8 @@ function read(game: WordBuilder): void {
   const word = wordNow(game);
   if (word !== undefined) keepResult(game, word, now);
   const audio = word?.audio ?? null;
-  const last = word === undefined ? undefined : soundsIn(word).at(-1);
-  game.wheel.player.playInTurn([last === undefined ? undefined : recordingOf(last), rightSound(), audio === null || !game.playWords ? undefined : audioPathLib(audio)]);
+  // The slider has just played the last sound: that one ends, and is not said again.
+  game.wheel.player.playAfter([rightSound(), audio === null || !game.playWords ? undefined : audioPathLib(audio)]);
 }
 
 /** The sounds of the word, with a pause after each. */
