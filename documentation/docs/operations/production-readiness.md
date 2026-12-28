@@ -181,7 +181,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 Admins of the live site have them once this is done. The first two steps come **before** the merge into `master` that switches them on, because its workflow deploys the functions, and the player asks Fastly.
 
-- [ ] **Run the Google Cloud setup.** An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
+- [x] **Run the Google Cloud setup.** An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
 
     ```sh
     bash backend/html-packages/setup.sh release
@@ -189,14 +189,14 @@ Admins of the live site have them once this is done. The first two steps come **
 
     It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API.
 
-- [ ] **Run the setup of Fastly**, in Cloud Shell too, with a token of Fastly that may make services. It makes the service `jigzi-activities`, and tries it at the end:
+- [x] **Run the setup of Fastly**, in Cloud Shell too, with a token of Fastly that may make services. It makes the service `jigzi-activities`, and tries it at the end:
 
     ```sh
     read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
     node backend/html-packages/cdn/setup.js release
     ```
 
-- [ ] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`.
+- [x] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`. Done on 28 December 2026: the service and both functions answer.
 - [ ] **Run the setup of Fastly for `sandbox` again.** Its rules changed too: they keep files for an hour, no longer for 30 days, and nothing brings them to Fastly by itself.
 - [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
 - [ ] **Try them in Safari, Firefox and on iPads**, before teachers get them. Only Chromium has been tested.
