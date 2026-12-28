@@ -19,9 +19,9 @@ import { STR_KIND } from "../common/kind";
 import styles from "./word-builder.module.css";
 
 const STAGE_NAMES: Readonly<Record<WordStage, string>> = {
-  1: "Stage 1 · Easy 2-letter words",
-  2: "Stage 2 · Harder 2-letter words",
-  3: "Stage 3 · 3-letter words",
+  1: "Easy 2-letter words",
+  2: "Harder 2-letter words",
+  3: "3-letter words",
 };
 const STR_BUILD = "Build this word";
 const STR_ONE_BY_ONE = "One sound at a time.";

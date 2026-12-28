@@ -4,8 +4,10 @@
 // at the top reads both the ring and the star.
 // Consumers: ../alef-bet/wheel.tsx, module/kinds/shoresh-wheel. Cases: module/systems/wheel/turning.test.ts, the tests of the games.
 import type { JSX } from "@solidjs/web";
-import { For, untrack } from "solid-js";
+import { For, untrack, useContext } from "solid-js";
+import { routedOnCleanup } from "../../../../lib/routed";
 import { pointerDown, pointerMove, pointerUp, ringStep, starIndexSignal, turnBy, type PointerPlace, type Turning, type Zone } from "../../../systems/wheel/turning";
+import { StageKeysContext } from "../stage/stage-keys";
 import styles from "./wheel-drawing.module.css";
 
 const COLORS = ["#ff4d6d", "#ff8a3d", "#ffc233", "#4cd964", "#2ec4b6", "#3a86ff", "#7b5cff", "#c04cfd", "#ff5ca8", "#00b4d8"];
@@ -174,6 +176,13 @@ export function WheelDrawing(props: WheelDrawingProps): JSX.Element {
     event.preventDefault();
     if (props.isLive() && !turning.isSpinning.get() && !(props.isStarOff && isVertical(event.key))) turn();
   };
+
+  const keys = useContext(StageKeysContext);
+  if (keys !== null) keys.turn = onKey;
+  routedOnCleanup(() => {
+    // The next wheel of the game may be there already.
+    if (keys?.turn === onKey) keys.turn = undefined;
+  });
 
   const ringTurn = (): number => turning.ring.signal() * step;
   const starTurn = (): number => turning.star.signal() * -60;
