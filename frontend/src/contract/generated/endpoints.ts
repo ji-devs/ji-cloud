@@ -210,7 +210,6 @@ import type {
   JigListLikedRequest,
   JigListLikedResponse,
   JigPlayerSessionCreateRequest,
-  JigPlayerSessionCreateResponse,
   JigReport,
   JigReportReportId,
   JigResponse,
@@ -2846,9 +2845,9 @@ export type Endpoints = {
     pathParams: { [key: string]: never };
     req: JigPlayerSessionCreateRequest;
     reqIn: "json";
-    res: JigPlayerSessionCreateResponse;
+    res: JigCodeResponse;
     err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, excelFile: null };
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "jig.codes.GetJigCode": {
     method: "GET";
@@ -4751,7 +4750,7 @@ export const endpoints = {
   "jig.Unlike": { method: "DELETE", path: "/v1/jig/{jig_id}/unlike", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.UpdateDraftData": { method: "PATCH", path: "/v1/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.UserPlay": { method: "PUT", path: "/v1/jig/{jig_id}/user-play", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "jig.codes.Create": { method: "POST", path: "/v1/jig/codes", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: { status: 201, bodyType: "JigCodeResponse", source: "backend/api/src/http/endpoints/jig/codes.rs:28" }, excelFile: null } },
+  "jig.codes.Create": { method: "POST", path: "/v1/jig/codes", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.codes.GetJigCode": { method: "GET", path: "/v1/jig/codes/{jig_code}", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.codes.JigCodeList": { method: "GET", path: "/v1/jig/codes", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.codes.JigCodeSessions": { method: "GET", path: "/v1/jig/codes/{jig_code}/sessions", pathParts: [{ name: "jig_code", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },

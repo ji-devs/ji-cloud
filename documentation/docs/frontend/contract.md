@@ -135,7 +135,7 @@ The flags:
 | `rawBody` | `image.Upload`, `image.user.Create`, `image.user.Upload`, `audio.user.Create`, `audio.user.Upload`, `pdf.user.Create`, `pdf.user.Upload`, `animation.Upload`, `ai_creator.SourceFile`, `student.UploadPicture`, `student.UploadRecording` | `Req` is `()` (or a query), the handler reads the body as raw bytes |
 | `reqInQuery` | `image.user.Create` | a POST whose `Req` the handler reads from the query string (so `reqIn` is `query`), next to the raw body |
 | `emptySuccessBody` | `user.VerifyEmail` | some success branches answer 204 with no body although `Res` is `Option<NewSessionResponse>` |
-| `successBodyDiffers` | `user.VerifyResetEmail` (200 `ResetEmailResponse`, `Res` is `()`), `jig.codes.Create` (201 `JigCodeResponse`, a superset of the declared `JigPlayerSessionCreateResponse`) | a success branch answers a JSON body of another type, named in `bodyType` |
+| `successBodyDiffers` | `user.VerifyResetEmail` (200 `ResetEmailResponse`, `Res` is `()`) | a success branch answers a JSON body of another type, named in `bodyType` |
 | `excelFile` | `admin.AdminUserExport`, `admin.AdminJigExport`, `admin.AdminPlaylistExport` | the success body is an Excel file (.xlsx), not JSON |
 
 `successBodyDiffers` was checked against every handler that builds its own `HttpResponse` with `.json(..)` (all others return `Json<<X as ApiEndpoint>::Res>`, which the compiler ties to `Res`).
@@ -214,7 +214,7 @@ How it sends a request: credentials included for every helper except `noAuth`, w
 
 **Success bodies are trusted, not validated.** A success body is parsed as JSON and handed on as the endpoint's `Res` type; the client does not check its shape. The types come from the backend's own Rust definitions, so only the bodies that the registry flags (`()` results, the empty 204 of `user.VerifyEmail`) need handling, and the client does that. Two things that reading with serde would do and a trusted body does not, and what covers them:
 
-- serde dropped fields the Rust type does not have (`jig.codes.Create` answers a superset of its `Res`). The extra fields stay on the value, so they must never reach a request: build a request from the fields it needs, not by spreading an answer.
+- serde dropped fields the Rust type does not have. Here, extra fields stay on the value, so they must never reach a request: build a request from the fields it needs, not by spreading an answer.
 - serde filled defaults and accepted aliases. The rules below say when that matters; `task frontend:check` applies them on every run.
 
 **What serde did that TypeScript does not, field by field.** `gen-client-meta --check` reads the Rust definition of every `Err` type and every type reachable from a `Res`, including serde attributes inside `cfg_attr`, and applies five rules (`task frontend:check` prints how many fields fall under each):

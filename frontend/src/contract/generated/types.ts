@@ -453,7 +453,6 @@ export type JigPlaySessionWheelItem = { label: string, points: number, max_point
 export type JigPlaySessionWordPuzzles = { stable_module_id: StableModuleId, best_score: number | null, words_total: number, best_words_found: number, hints_used_on_best: number, best_words: Array<JigPlaySessionWordResult>, };
 export type JigPlaySessionWordResult = { word_id: string, found: boolean, hinted: boolean, };
 export type JigPlayerSessionCreateRequest = { jigId: JigId, name: string | null, settings: JigPlayerSettings, };
-export type JigPlayerSessionCreateResponse = { index: JigCode, };
 export type JigPlayerSettings = { direction: TextDirection, scoring: boolean, dragAssist: boolean, };
 export type JigRating = "one" | "two" | "three";
 export type JigReport = { id: JigReportReportId, jigId: JigId, reportType: JigReportType, reporterId?: string, reporterName?: string, reporterEmail?: string, createdAt: string, };

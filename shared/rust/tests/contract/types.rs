@@ -388,7 +388,6 @@ pub fn all() -> Vec<TypeEntry> {
         shared::domain::jig::codes::JigPlaySessionWordPuzzles,
         shared::domain::jig::codes::JigPlaySessionWordResult,
         shared::domain::jig::codes::JigPlayerSessionCreateRequest,
-        shared::domain::jig::codes::JigPlayerSessionCreateResponse,
         shared::domain::jig::codes::JigWithCodes,
         shared::domain::jig::codes::JigsWithCodesResponse,
         shared::domain::jig::codes::PointsEarned,

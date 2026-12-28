@@ -451,15 +451,7 @@ pub fn all() -> Vec<Entry> {
         ep!(jig::Unlike, [0]),
         ep!(jig::UpdateDraftData, [0]),
         ep!(jig::UserPlay, [0]),
-        ep!(
-            jig::codes::Create,
-            [],
-            Flag::SuccessBodyDiffers(
-                201,
-                "JigCodeResponse",
-                "backend/api/src/http/endpoints/jig/codes.rs:28"
-            )
-        ),
+        ep!(jig::codes::Create, []),
         ep!(jig::codes::GetJigCode, [0]),
         ep!(jig::codes::JigCodeList, []),
         ep!(jig::codes::JigCodeSessions, [0]),
