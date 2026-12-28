@@ -5,6 +5,16 @@
   position: relative;
   min-height: 100dvh;
 }
+/* The menu opens in sight, however far down the page is, and scrolls by itself */
+@media (max-width: 1023px) {
+  .open {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
 .closed {
   width: 32px;
   display: flex;
