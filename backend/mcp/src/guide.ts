@@ -39,7 +39,7 @@ const overview = (): string => `# Making a JIG
 2. \`create_jig\`. It makes the cover too.
 3. \`add_activity\` for each one. A good JIG has about 4 to 8, which teach first and then practise, and don't repeat the same type over and over.
 4. Look at each: \`view_activity\` or the preview link.
-5. Give the person \`editUrl\` and \`publishUrl\`, and say what they still have to do, such as record their voice.
+5. Give the person \`editUrl\` and \`publishUrl\`, and say what they still have to do, such as record their voice where you have no recording.
 
 ## Which activity
 
@@ -66,12 +66,12 @@ Use a built-in type when one fits: it works on every device, keeps score, and th
 
 - A change names only what is different: fields that you leave out, or send back as you read them, stay as they are. A list (\`elements\`, \`pairs\`, \`questions\` and so on) is replaced as a whole. In a list whose items have \`from\`, copy the \`from\` of each item that stays; then you only name what changes in it, and it keeps its recordings, fonts and animations.
 - \`update_activity\` and \`remove_activity\` need the \`version\` from the last answer. If the person changed the activity meanwhile, you're told to read it again.
-- \`update_jig\` can give the JIG background music. You can't add other sound. The person can record their voice in the editor; what has a recording says \`hasRecording\`. A recording goes away when you change its text.
+- Activities can speak and make sounds: upload MP3 files with \`start_audio_upload\`, and see get_guide("sound"). The person can also record their voice in the editor. \`update_jig\` can give the JIG background music.
 - Write for the age: short texts, large letters, one idea on a screen.
 - Languages, by code: ${JIG_LANGUAGES.map(({ code, displayName }) => `${code} (${displayName})`).join(", ")}. Hebrew is best with vowels (nikud) for young children, and is laid out from right to left.
 ${STR_PREVIEW}
 
-Next: get_guide("design") for texts and pictures on the stage, get_guide("themes") for the look, get_guide("ages") for the ages and affiliations, and get_guide with a type for its content.`;
+Next: get_guide("design") for texts and pictures on the stage, get_guide("sound") for recordings, get_guide("themes") for the look, get_guide("ages") for the ages and affiliations, and get_guide with a type for its content.`;
 
 const DESIGN = `# Texts and pictures on the stage
 
@@ -100,6 +100,29 @@ Search the library first: it's full of pictures for Jewish topics and holidays, 
 
 Nothing tells you when elements overlap or run off the stage: \`isComplete\` only means that no needed part is missing. So look.`;
 
+const SOUND = `# Recordings and other sounds
+
+A recording is an MP3 file: a voice that reads a text, a word, a song or a sound effect. \`start_audio_upload\` gives an address to send files to, and each answer has the name of the recording, such as "User/….mp3". Convert other files first, such as: ffmpeg -i voice.wav -b:a 128k voice.mp3. If you can't send files, or have no recording, the person can record their voice in the editor.
+
+Put the name in an activity:
+
+| Type | Fields |
+|---|---|
+| all but custom-activity | \`instructionsRecording\` and \`feedbackRecording\`, heard with \`instructions\` and \`feedback\`, or without a text. A custom-activity has only the first |
+| cover, poster | \`recording\`: heard when the page opens. With \`next\`: "after-recording", the JIG then goes on by itself. Also \`recording\` in an element: heard when the student taps that text or picture |
+| listen-and-learn | \`recording\` in a place: heard when it's tapped, with its \`text\` or without one |
+| answer-this | In a question: \`recording\` reads the question, and \`correctRecording\` and \`wrongRecording\` are heard after a right and a wrong answer. An area in \`correct\` or \`wrong\` can have a \`recording\` of its own, which is heard instead of those |
+| drag-and-drop | \`recording\` in an item that has \`areas\`: heard when the student picks it up |
+| memory, matching, flashcards, quiz-game | A card with a sound is { "text": "dog", "recording": "User/….mp3" } or { "image": "Global/….png", "recording": "User/….mp3" } |
+| tracing | In \`characters\`: { "character": "א", "recording": "User/….mp3" } |
+| word-puzzle | In a word: \`recording\` says the word, and \`clueRecording\` its clue. \`wordListShows\`: "sounds" needs a recording of every word |
+
+- null takes a recording away.
+- A recording says what its text says. So when you change a text, its recording goes away, unless you name one beside the new text. The \`recording\` of an element on a cover or poster stays.
+- \`get_activity\` names the recordings that are there, and gives the address of each in \`recordingUrls\`, to listen to or download.
+- A video, an embed and a Custom Activity have sound of their own. For a Custom Activity, put the sound files in its folder.
+- Speak slowly and clearly, one or two sentences. Don't copy a person's voice, or use music that you have no right to.`;
+
 function colorsOf(id: ThemeId): string {
   const colors = themeColors(id).map((color) => rgba8ToHex(color).slice(0, 7));
   const text = colors[themeConfig(id).textEditor.p1.fontColor];
@@ -126,7 +149,7 @@ Affiliations (\`affiliations\`): ${names(affiliations)}`;
 }
 
 const area = (over: string): string => `An area: { "x": 400, "y": 500, "width": 300, "height": 200, "shape": "rectangle" }, or "ellipse". \`x\` and \`y\` are its middle. Areas can't be seen by themselves: put them over ${over}.`;
-const STR_CARDS = (kind: string): string => `\`pairs\`: 2 to 14 pairs of cards, such as [["dog", "כלב"], ["cat", "חתול"]] or [["dog", { "image": "Global/….png" }]]. A card is a text of at most 80 letters (shorter is better; \\n starts a new line) or a picture.
+const STR_CARDS = (kind: string): string => `\`pairs\`: 2 to 14 pairs of cards, such as [["dog", "כלב"], ["cat", "חתול"]] or [["dog", { "image": "Global/….png" }]]. A card is a text of at most 80 letters (shorter is better; \\n starts a new line) or a picture. Either can have a recording: see get_guide("sound").
 
 \`mode\` says what kind of pairs they are, and is guessed if you leave it out: ${kind}.
 
@@ -146,7 +169,7 @@ const TYPES: Readonly<Record<ActivityTypeName, () => string>> = {
 { "elements": [{ "text": "Noah's Ark", "style": "title", "x": 960, "y": 250 }, { "image": "Global/….png", "x": 960, "y": 660, "height": 520 }] }`,
   poster: () => `Texts and pictures on one screen. Fields: those of get_guide("design"), and:
 - \`mode\`: ${modes(POSTER_MODES)}. Only a label for the editor.
-- \`next\`: "click-next", or "after-recording" to move on when the person's recording is over.`,
+- \`next\`: "click-next", or "after-recording" to move on when its \`recording\` is over.`,
   video: () => `A YouTube or Vimeo video. Check that the link works and the video suits the age. Fields: those of get_guide("design"), and:
 - \`url\`: the link. \`x\`, \`y\`, \`width\`: where the video is; 1300 wide in the middle if you leave them out. It's 16:9.
 - \`start\`, \`end\`: seconds. \`captions\`, \`muted\`, \`autoplay\`. \`whenDone\`: "stop", "loop" or "next".
@@ -155,7 +178,7 @@ const TYPES: Readonly<Record<ActivityTypeName, () => string>> = {
 - \`url\`: the link of a published Google Doc, Form, Sheet or Slides (File > Share > Publish to web, which gives a link with /d/e/2PACX-), a Quizlet set, or an Edpuzzle, Puzzel, ThingLink or Sutori page.
 - \`x\`, \`y\`, \`width\`: where it is. \`mode\`: ${modes(EMBED_MODES)}. Only a label for the editor.`,
   "listen-and-learn": () => `A picture with places to tap. Fields: those of get_guide("design"), and:
-- \`places\`: areas, each with a \`text\` that's shown when it's tapped. The person can record one for each.
+- \`places\`: areas, each with a \`text\` that's shown when it's tapped. It can be read aloud too: see get_guide("sound").
 - \`hint\`: "highlight" shows the places at the start, "none" doesn't. \`continueAfter\`: "any" or "all-places".
 - \`mode\`: ${modes(TAPPING_BOARD_MODES)}. Only a label for the editor.
 
@@ -248,12 +271,13 @@ Outside the JIG nobody answers its messages, so it has to work without answers.
 ${STR_RULES_FOR_AI}`,
 };
 
-export const GUIDE_TOPICS = ["overview", "design", "themes", "ages", ...ACTIVITY_TYPE_NAMES] as const;
+export const GUIDE_TOPICS = ["overview", "design", "sound", "themes", "ages", ...ACTIVITY_TYPE_NAMES] as const;
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
 
 export async function guide(topic: GuideTopic): Promise<string> {
   if (topic === "overview") return overview();
   if (topic === "design") return DESIGN;
+  if (topic === "sound") return SOUND;
   if (topic === "themes") return themes();
   if (topic === "ages") return ages();
   return `# ${topic}\n\n${TYPES[topic]()}`;

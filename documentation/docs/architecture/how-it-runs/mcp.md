@@ -66,6 +66,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 | `/v1/agent/jig` | List, make and read JIGs, and change their details. A free plan's limit on JIGs holds here too |
 | `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
 | `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more (files sent at the same moment can go a little over that) |
+| `/v1/agent/audio/upload` | [Upload](#recordings) sound files. At most 200 a day by AI apps; those from the editor aren't counted |
 | `/v1/agent/html-package` | Upload a [Custom Activity](html-packages.md) as a zip or as text, ask for its check and read the answer. The limits for people hold for apps too |
 | `/v1/agent/jig/{id}/module/{id}/source` | The [source](html-packages.md#the-source) of a Custom Activity: read whether there is one and what is in it, read a text file, download the zip, upload a new one and have it checked. An app can't remove a source |
 
@@ -89,6 +90,15 @@ A picture is named `Global/<id>.png` (Jigzi's library), `User/<id>.png` (the per
 This goes to the API and not straight to storage, like uploads from the editor, because the API makes the sizes.
 
 **When an app can't send files**, as in most plain chats, the AI sees a picture that somebody drops in the chat but can't pass the file on. The AI then gives the person the link to **My pictures** in Jigzi, where they drop it in, and finds it with `list_my_images`.
+
+## Recordings
+
+A recording is an MP3 file, named `User/<id>.mp3`. An app can put one wherever the editor can, in every type of activity that the tools can make: `get_guide("sound")` lists the places. `get_activity` names those that are there, with the address of each.
+
+**Uploading** works as for [pictures](#pictures): `start_audio_upload` gives an address with a ticket (`POST /v1/agent/audio/upload`), and the app sends the MP3 there with a `PUT` request. A ticket for sound takes no pictures, and the other way round. The API refuses what doesn't start like an MP3 file, and files over 30 MB.
+
+- **A recording goes with its text.** If the AI changes a text, its recording goes away, unless the AI names one beside the new text.
+- **Who uploaded it** is saved in `agent_audio`, only for the limit of the day. `user_audio_library.user_id` stays empty, as it is for uploads from the editor: a user with recordings couldn't be deleted otherwise.
 
 ## Making a Custom Activity
 
@@ -119,6 +129,7 @@ A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and
 | `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
 | `search_images`, `list_my_images`, `view_images` | Find a picture in the library or among the person's own, and look at it |
 | `generate_image`, `start_image_upload` | Have a picture made, or upload one |
+| `start_audio_upload` | Upload a recording, or another sound |
 | `start_custom_activity_upload`, `submit_custom_activity_files`, `check_custom_activity` | A Custom Activity: an address to upload a zip to, or the files as text, and then its check |
 | `get_custom_activity_source`, `start_custom_activity_source_upload`, `submit_custom_activity_source_files`, `check_custom_activity_source` | Its source: the files and an address for the zip, or one text file; and a new source, in the same two ways |
 

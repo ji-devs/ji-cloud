@@ -11,6 +11,7 @@ import { parseTheme } from "./content/kind";
 import { logError, ToolError } from "./errors";
 import { guide, GUIDE_TOPICS, INSTRUCTIONS } from "./guide";
 import { imageRef, imageUrl, parseImageRef, thumbnail } from "./images";
+import { recordingUrls } from "./recordings";
 import { requestScreenshot, takeScreenshot } from "./screenshots";
 import { describeSource, SOURCE_GONE, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
 
@@ -293,7 +294,7 @@ export function createMcpServer(agentToken: string): McpServer {
     "get_activity",
     {
       title: "Read an activity",
-      description: "Gives an activity's content, as update_activity takes it, and its version. For a Custom Activity, `source` says whether you can change it or make another version of it.",
+      description: "Gives an activity's content, as update_activity takes it, and its version. `recordingUrls` has the address of each recording in it, to download. For a Custom Activity, `source` says whether you can change it or make another version of it.",
       inputSchema: z.object({ jigId, activityId }),
       annotations: READS,
     },
@@ -301,9 +302,12 @@ export function createMcpServer(agentToken: string): McpServer {
       answer("get_activity", async () => {
         const { module, position } = find(await readJig(jigId), activityId);
         const isCustom = module.kind === "HtmlPackage";
+        const content = module.body === null ? undefined : await activityTypeOf(module.body).read(module.body);
+        const urls = recordingUrls(content ?? {});
         return text({
           ...summary(module, position),
-          ...(module.body === null ? {} : { content: await activityTypeOf(module.body).read(module.body) }),
+          ...(content === undefined ? {} : { content }),
+          ...(Object.keys(urls).length === 0 ? {} : { recordingUrls: urls }),
           ...(isCustom ? { source: await readSourceNote(api, jigId, activityId) } : {}),
         });
       }),
@@ -493,6 +497,27 @@ export function createMcpServer(agentToken: string): McpServer {
     (request) =>
       answer("generate_image", async () => {
         return text(describeImage(await api.call("agent.GenerateImage", {}, request)));
+      }),
+  );
+
+  // ---------- recordings ----------
+
+  server.registerTool(
+    "start_audio_upload",
+    {
+      title: "Upload a recording",
+      description:
+        'Gives an address to send sound files to: a voice, music or a sound effect. For an MP3 file that you have or made, and can send with a request. Then use its name as a `recording` in an activity: get_guide("sound") says where activities can have one.',
+      inputSchema: z.object({}),
+      annotations: ADDS,
+    },
+    () =>
+      answer("start_audio_upload", async () => {
+        const { uploadUrl } = await api.call("agent.StartAudioUpload", {});
+        return text({
+          uploadUrl,
+          next: `Send each MP3 file (at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @voice.mp3 "<uploadUrl>". The answer has "recording", such as User/….mp3, to use in activities, and "url", where it can be heard.`,
+        });
       }),
   );
 

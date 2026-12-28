@@ -9,6 +9,7 @@ use crate::{
     api::Method,
     domain::{
         agent::{
+            AgentAudio, AgentAudioUploadPath, AgentAudioUploadQuery, AgentAudioUploadResponse,
             AgentHtmlPackageCheckPath, AgentHtmlPackageCreatePath, AgentHtmlPackageCreateRequest,
             AgentHtmlPackageCreateResponse, AgentHtmlPackageGetPath, AgentHtmlPackageTextFile,
             AgentHtmlPackageTextPath, AgentHtmlPackageTextRequest, AgentImage,
@@ -177,6 +178,36 @@ impl ApiEndpoint for GenerateImage {
     type Res = AgentImage;
     type Err = EmptyError;
     const METHOD: Method = Method::Post;
+}
+
+/// Get an address to upload sound files to.
+///
+/// # Errors
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
+///   [`AGENT_AUDIO_PER_DAY`](crate::domain::agent::AGENT_AUDIO_PER_DAY) of them.
+pub struct StartAudioUpload;
+impl ApiEndpoint for StartAudioUpload {
+    type Path = AgentAudioUploadPath;
+    type Req = ();
+    type Res = AgentAudioUploadResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Post;
+}
+
+/// Upload an MP3 file: the file is the body, and the ticket stands in for a token. The address with
+/// the ticket comes from [`StartAudioUpload`].
+///
+/// # Errors
+/// * [`Unauthorized`](http::StatusCode::UNAUTHORIZED) once the ticket or the app's access has ended.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS), like [`StartAudioUpload`].
+/// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it isn't an MP3 file.
+pub struct UploadAudio;
+impl ApiEndpoint for UploadAudio {
+    type Path = AgentAudioUploadPath;
+    type Req = AgentAudioUploadQuery;
+    type Res = AgentAudio;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Put;
 }
 
 /// Start the upload of a Custom Activity: gives an address for its zip.

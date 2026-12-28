@@ -11,7 +11,7 @@
 - [ ] **[#3721](https://github.com/ji-devs/ji-cloud/issues/3721)** iPhone landscape: browser at top covers close button and Jigzi panel - can't close. **Value: 4** *(needs an iPad or iPhone to check)*
 - [ ] **[#3771](https://github.com/ji-devs/ji-cloud/issues/3771)** iPad player: a long tap opens the browser's menu during a game. **Value: 4** *(needs an iPad or iPhone to check)* **Note:** Fixed in code, needs a check on the device.
 - [ ] **[#4073](https://github.com/ji-devs/ji-cloud/issues/4073)** iPad player: the bottom of the screen is cut off and tap areas are in the wrong place. **Value: 4** *(needs an iPad or iPhone to check)*
-- [x] **[#4085](https://github.com/ji-devs/ji-cloud/issues/4085)** iPad player: the arrow bar at the bottom is sometimes missing until you open the side panel. **Value: 4** *(needs an iPad or iPhone to check)* **Note:** fixed, and checked in Safari on the iPad Simulator (iPadOS 18 and 26), not on a real iPad.
+- [x] **[#4085](https://github.com/ji-devs/ji-cloud/issues/4085)** iPad player: the arrow bar at the bottom is sometimes missing until you open the side panel. **Value: 4** *(needs an iPad or iPhone to check)* **Note:** fixed, and checked in Safari on the iPad Simulator (iPadOS 18 and 26), and on a real iPad on the live site on 28 December 2026.
 - [x] **[#4467](https://github.com/ji-devs/ji-cloud/issues/4467)** iPad player: the progress bar and arrows are missing in JIGs with Custom Activities. **Value: 4**<br>Related: #4085, the same bug. **Note:** fixed, and checked in Safari on the iPad Simulator (iPadOS 18 and 26), not on a real iPad.
 - [ ] **[#4119](https://github.com/ji-devs/ji-cloud/issues/4119)** iPad: the beginning of short sounds is cut off. **Value: 4** *(needs an iPad or iPhone to check)*
 

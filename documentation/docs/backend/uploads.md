@@ -6,7 +6,7 @@ Users upload images, audio, animations and PDFs to the API, which processes them
 ## How an upload works
 
 1. **The file is sent to the API.**
-    - **User uploads** are a single request: the file is the body of `POST /v1/user/me/image` (or `/audio`, or `/pdf`), and the API creates the record and processes the file in that request. An [AI app](../architecture/how-it-runs/mcp.md#pictures) sends a picture the same way, to an address with a ticket instead of a login.
+    - **User uploads** are a single request: the file is the body of `POST /v1/user/me/image` (or `/audio`, or `/pdf`), and the API creates the record and processes the file in that request. An [AI app](../architecture/how-it-runs/mcp.md#pictures) sends a picture or an MP3 file the same way, to an address with a ticket instead of a login.
     - **The admin image library** first creates the record (`POST /v1/image`), then `PUT`s the file to `/v1/image/{id}/raw`.
 2. **The API checks the size and processes it.** The limits are 30 MB for images and audio, 40 MB for animations, and 10 MB for PDFs. Images become PNG `original`, `resized` and `thumbnail` versions; GIF animations are stored as they are.
 3. **The files go to the bucket** through the S3-compatible API, under `media/<library>/<id>/<file>`, and the record is marked as processed.

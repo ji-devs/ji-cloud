@@ -8,6 +8,7 @@ import { generateCrossword } from "../../../../frontend/src/module/systems/word-
 import { generateWordSearch, gridWords } from "../../../../frontend/src/module/systems/word-puzzles/word-search";
 import { ToolError } from "../errors";
 import { imageRef, imageSize, parseImageRef } from "../images";
+import { readRecording, recordingField, writeRecording } from "../recordings";
 import { DESIGN_FIELDS, readDesign, writeDesign } from "./design";
 import { defineKind, namesOf } from "./kind";
 
@@ -24,19 +25,22 @@ const PUZZLES = { "word-search": "WordSearch", crossword: "Crossword" } as const
 
 const wordSchema = z.strictObject({
   word: z.string().max(40),
+  recording: recordingField,
   clue: z.string().max(MAX_CLUE_CHARS).optional(),
+  clueRecording: recordingField,
   image: z.string().nullable().optional(),
 });
 
-/** A word that is there already keeps its recordings. */
-async function writeWord({ word, clue, image }: z.infer<typeof wordSchema>, saved: readonly WordItem[], language: WordLanguage): Promise<WordItem> {
+/** A word that is there already keeps its recordings, but for one that the app names. */
+async function writeWord({ word, recording, clue, clueRecording, image }: z.infer<typeof wordSchema>, saved: readonly WordItem[], language: WordLanguage): Promise<WordItem> {
   const text = trimText(word);
   const item = saved.find((old) => gridForm(old.text, language) === gridForm(text, language)) ?? newWordItem(crypto.randomUUID(), text, "Teacher");
   const picture = image === undefined ? item.image : image === null ? null : parseImageRef(image);
   // Fails for one that isn't there
   if (picture !== null && picture !== item.image) await imageSize(picture);
   const isSameClue = clue === undefined || clue === item.clue.text;
-  return { ...item, text, image: picture, clue: isSameClue ? item.clue : { ...item.clue, text: clue, origin: "Teacher", audio: null } };
+  const newClue = { ...item.clue, ...(isSameClue ? {} : { text: clue, origin: "Teacher" as const }), audio: await writeRecording(item.clue.audio, clueRecording, isSameClue) };
+  return { ...item, text, audio: await writeRecording(item.audio, recording), image: picture, clue: newClue };
 }
 
 function checkWords({ words, topic, mode }: WordPuzzlesContent): void {
@@ -107,9 +111,10 @@ export const wordPuzzle = defineKind({
     ages: ages.name(topic.age),
     words: words.map(({ text, clue, image, audio }) => ({
       word: text,
+      ...readRecording(audio),
       ...(clue.text === "" ? {} : { clue: clue.text }),
+      ...readRecording(clue.audio, "clueRecording"),
       ...(image === null ? {} : { image: imageRef(image) }),
-      ...(audio === null ? {} : { hasRecording: true }),
     })),
     directions: play_settings.directions,
     wordListShows: listShows.name(play_settings.word_list_shows),
