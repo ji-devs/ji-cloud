@@ -139,13 +139,13 @@ export function cloudFunctionsUrl(target: RemoteTarget): string {
 }
 
 /**
- * Where the packages of Custom Activities play from: Fastly (backend/html-packages/cdn), or the function where that
- * isn't set up. Not a jigzi.org address, so that nothing in one can reach Jigzi's cookies.
+ * Where the packages of Custom Activities play from: Fastly (backend/html-packages/cdn). Not a jigzi.org address, so that
+ * nothing in one can reach Jigzi's cookies.
  */
 export function htmlPackagesUrl(target: RemoteTarget, env: InjectedEnv = INJECTED_ENV): string {
   const own = target === "local" ? envVar(env, "LOCAL_HTML_PACKAGES_URL") : undefined;
   if (own !== undefined) return own;
-  return target === "release" ? `${cloudFunctionsUrl(target)}/html-package` : "https://jigzi-activities-sandbox.freetls.fastly.net";
+  return `https://jigzi-activities${target === "release" ? "" : "-sandbox"}.freetls.fastly.net`;
 }
 
 export function screenshotUrl(target: RemoteTarget): string {
