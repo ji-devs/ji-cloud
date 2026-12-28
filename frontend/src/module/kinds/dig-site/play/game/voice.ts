@@ -8,7 +8,9 @@ import type { Audio } from "../../../../../contract/index";
 import { audioMixer, audioPathLib, type AudioHandle } from "../../../../../lib/audio";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 
-export type VoiceOutcome = "heard" | "failed";
+/** It did not play, or there is no sign of it yet: it may be slow, or play in a browser that does not say its length. */
+export type VoiceTrouble = "failed" | "silent";
+export type VoiceOutcome = "heard" | VoiceTrouble;
 
 /** The part of its length that a recording which played took at least. The length of some files is a guess. */
 const LEAST_PART = 0.5;
@@ -26,8 +28,8 @@ export interface Voice {
   /** What plays now. */
   readonly playing: Mutable<Playing | null>;
   /**
-   * Stops the one before. `onDone` does not run for one that is stopped. One that takes long to load has "failed", and can
-   * still be "heard" after that.
+   * Stops the one before. `onDone` does not run for one that is stopped. It runs again for one that was "silent" at first,
+   * once that has ended.
    */
   play(audio: Audio, onDone?: (outcome: VoiceOutcome) => void): void;
   stop(): void;
@@ -55,7 +57,7 @@ export function createVoice(): Voice {
       const probe = document.createElement("audio");
       const { handle, ended } = audioMixer.playUntilEnded(path);
       const since = Date.now();
-      const silent = setTimeout(() => onDone?.("failed"), SILENT_MS);
+      const silent = setTimeout(() => onDone?.("silent"), SILENT_MS);
       const mine = { handle, probe, silent };
       current = mine;
       playing.set({ seconds: null });

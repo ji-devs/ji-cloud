@@ -183,7 +183,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 - [ ] **Upload its files** to the media bucket, under `ui/module/dig-site/`: `art/` (a 3D file and a picture for each artifact and tool) and `scene/` (the landscapes). They are 16 MB in all; a round loads about 5 MB. The same upload serves sandbox, where the activity has no pictures without it.
 - [ ] **JI staff check the three ready-made sets** (`frontend/src/module/kinds/dig-site/common/starter-sets.ts`): Second Temple, First Temple and Ancient Egypt. Look at the objects too: the writing on the pottery letter, the scrolls and the seal is only decoration.
-- [ ] **Try it on real tablets and phones**, old ones too: it draws in 3D. Where a browser can't, the site is a flat board. Only Chrome on a computer has been tested, with a phone's screen size and touch.
+- [ ] **Try it on real tablets and phones**, old ones too: it draws in 3D. Where a browser can't, the site is a flat board. Only Chrome on a computer has been tested, with a phone's screen size and touch. On an iPad, play a recording that is longer than 15 seconds too: if "Can't hear the recording?" shows while it plays, Safari doesn't tell its length (`play/game/voice.ts`).
 
 ### Custom Activities
 

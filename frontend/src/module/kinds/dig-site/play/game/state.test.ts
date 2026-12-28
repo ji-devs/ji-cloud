@@ -180,7 +180,7 @@ it("does not wait for a recording that does not play, or when the teacher does n
   const broken = await dig(TALKING);
   const { find } = uncover(broken);
   recordings.fail();
-  expect([broken.mustListen.get(), broken.hasFailed.get(), find?.heardToEnd]).toEqual([false, true, false]);
+  expect([broken.mustListen.get(), broken.trouble.get(), find?.heardToEnd]).toEqual([false, "failed", false]);
   collect(broken);
   expect(broken.points.get()).toBe(2);
 
@@ -196,7 +196,7 @@ it("does not take a recording that ended too soon for heard", async () => {
     const game = await dig(TALKING);
     const { find } = uncover(game);
     await recordings.end(0.3);
-    expect([game.mustListen.get(), game.hasFailed.get(), find?.heardToEnd]).toEqual([false, true, false]);
+    expect([game.mustListen.get(), game.trouble.get(), find?.heardToEnd]).toEqual([false, "failed", false]);
     vi.restoreAllMocks();
   }
 });
@@ -206,7 +206,7 @@ it("shows the text when nothing is heard of a recording, which can still be hear
   const game = await dig(TALKING);
   const { find } = uncover(game);
   vi.advanceTimersByTime(15_000);
-  expect([game.mustListen.get(), game.hasFailed.get(), find?.heardToEnd]).toEqual([false, true, false]);
+  expect([game.mustListen.get(), game.trouble.get(), find?.heardToEnd]).toEqual([false, "silent", false]);
   await recordings.end();
   expect(find?.heardToEnd).toBe(true);
 });

@@ -26,7 +26,7 @@ export function EndCard(props: { readonly game: Game }): JSX.Element {
   routedOnSettled(() => doneButton?.focus({ preventScroll: true }));
   const choose = (find: Find): void => {
     game.voice.stop();
-    game.hasFailed.set(false);
+    game.trouble.set(null);
     chosen.set(find);
     listen(game, find);
   };
@@ -34,7 +34,7 @@ export function EndCard(props: { readonly game: Game }): JSX.Element {
     const find = chosen.signal();
     if (find === null) return STR_PRESS;
     const { name, info, audio } = find.artifact;
-    return (game.settings.show_text || audio === null || game.hasFailed.signal()) && info.trim() !== "" ? info : name;
+    return (game.settings.show_text || audio === null || game.trouble.signal() !== null) && info.trim() !== "" ? info : name;
   };
   return (
     <div class={styles["over"]} role="dialog" aria-modal="true" aria-labelledby="dig-site-end">

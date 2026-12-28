@@ -52,7 +52,7 @@ function uncover({ game }: Base): void {
   press();
   click(by("brush"));
   for (let count = 0; count < 20 && game.round.get().squares[index]?.look.get().state === "found"; count += 1) press();
-  vi.runAllTimers();
+  vi.advanceTimersByTime(1000);
   flush();
 }
 
@@ -114,16 +114,24 @@ it("plays a round, and tells the JIG player of its points and the teacher of its
 });
 
 it("says what is on the card: the text, the recording alone, or why there is none", async () => {
-  const recordings = fakeRecordings();
+  const recordings = fakeRecordings({ isSilent: true });
   const settings = { grid_size: 2, artifacts_per_round: 1, listen_to_end: true, show_text: false };
   const { base } = await play({ artifacts: [artifact("lamp", { audio: RECORDING })], play_settings: settings });
   click(by("start"));
   uncover(base);
   expect(byText("Listen to find out about this piece.")).toBeDefined();
   expect([by("card").textContent.includes("About the lamp"), by("collect").getAttribute("aria-disabled")]).toEqual([false, "true"]);
+  // No sign of it for a while: it may still be playing, so nothing says that it failed.
+  vi.advanceTimersByTime(15_000);
+  flush();
+  const card = (): readonly unknown[] => [
+    ...["About the lamp", "Can’t hear the recording?", "The recording didn’t play", "Hear it again"].map((text) => by("card").textContent.includes(text)),
+    by("collect").getAttribute("aria-disabled"),
+  ];
+  expect(card()).toEqual([true, true, false, true, "false"]);
   recordings.fail();
   flush();
-  expect([by("card").textContent.includes("About the lamp"), by("card").textContent.includes("The recording didn’t play"), by("collect").getAttribute("aria-disabled")]).toEqual([true, true, "false"]);
+  expect(card()).toEqual([true, false, true, false, "false"]);
 });
 
 it("starts with the teacher's instructions, which can be heard again", async () => {

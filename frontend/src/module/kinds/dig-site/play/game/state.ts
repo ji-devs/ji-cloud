@@ -15,7 +15,7 @@ import { modelNamed, type Tool } from "../../common/models";
 import type { DigScene } from "../scene/scene";
 import { createSounds, type Sounds } from "./sounds";
 import * as texts from "./texts";
-import { createVoice, type Voice } from "./voice";
+import { createVoice, type Voice, type VoiceTrouble } from "./voice";
 
 /** How deep a square is when it is open. */
 const OPEN_DEPTH = 3;
@@ -99,8 +99,8 @@ export interface Game {
   readonly collected: Mutable<readonly Find[]>;
   /** Whether the student has to listen before the points of the open card. */
   readonly mustListen: Mutable<boolean>;
-  /** The recording of the open card did not play, so its text shows. */
-  readonly hasFailed: Mutable<boolean>;
+  /** What is wrong with the recording of the open card, whose text shows then. */
+  readonly trouble: Mutable<VoiceTrouble | null>;
   /** null: a flat board. */
   readonly scene: Mutable<DigScene | null>;
   /** Whether the landscape and the first round are there. */
@@ -153,7 +153,7 @@ export function createGame({ period, artifacts, play_settings, instructions }: D
     points: createMutable(0),
     collected: createMutable<readonly Find[]>([]),
     mustListen: createMutable(false),
-    hasFailed: createMutable(false),
+    trouble: createMutable<VoiceTrouble | null>(null),
     scene: createMutable<DigScene | null>(null),
     isReady: createMutable(false),
     isPaused: createMutable(false),
@@ -361,7 +361,7 @@ export function wipeSome(game: Game, square: Square): void {
 
 function showCard(game: Game, square: Square, find: Find): void {
   const { audio } = find.artifact;
-  game.hasFailed.set(false);
+  game.trouble.set(null);
   game.mustListen.set(audio !== null && game.settings.listen_to_end);
   game.screen.set({ kind: "card", square, find });
   const scene = game.scene.get();
@@ -375,7 +375,7 @@ export function listen(game: Game, find: Find): void {
   const { audio } = find.artifact;
   if (audio === null) return;
   game.voice.play(audio, (outcome) => {
-    if (outcome === "failed") game.hasFailed.set(true);
+    if (outcome !== "heard") game.trouble.set(outcome);
     else if (find.heardToEnd !== true) {
       find.heardToEnd = true;
       game.env.onChange(game.round.get());
@@ -410,7 +410,7 @@ export function collect(game: Game): void {
     game,
     () => {
       game.sounds.finished();
-      game.hasFailed.set(false);
+      game.trouble.set(null);
       game.screen.set({ kind: "end" });
     },
     END_MS,

@@ -14,6 +14,7 @@ import styles from "./view.module.css";
 const STR_LISTEN = "Listen to find out about this piece.";
 const STR_FAILED = "The recording didn’t play, so you can read about this piece instead.";
 const STR_FAILED_ALONE = "The recording didn’t play.";
+const STR_SILENT = "Can’t hear the recording? You can read about this piece here.";
 const STR_AGAIN = "Hear it again";
 const STR_COLLECT_POINTS = `Collect ${DIG_SITE_POINTS_EACH} points`;
 const STR_COLLECT = "Collect";
@@ -31,8 +32,9 @@ export interface InfoCardProps {
 export function InfoCard(props: InfoCardProps): JSX.Element {
   const { game, find } = untrack(() => ({ game: props.game, find: props.find }));
   const { name, info, audio } = find.artifact;
-  const { voice, mustListen, hasFailed, isPaused, settings } = game;
-  const showsText = (): boolean => info.trim() !== "" && (settings.show_text || audio === null || hasFailed.signal());
+  const { voice, mustListen, trouble, isPaused, settings } = game;
+  const hasFailed = (): boolean => trouble.signal() === "failed";
+  const showsText = (): boolean => info.trim() !== "" && (settings.show_text || audio === null || trouble.signal() !== null);
   let dialog: HTMLElement | undefined;
   let collectButton: HTMLButtonElement | undefined;
   let story: HTMLElement | undefined;
@@ -89,17 +91,22 @@ export function InfoCard(props: InfoCardProps): JSX.Element {
         </Show>
         <div class={styles["words"]}>
           <h2 dir={DIR_AUTO}>{name}</h2>
-          <Show when={hasFailed.signal()}>
+          <Show when={hasFailed()}>
             <p class={styles["aside"]} role="status">
               {showsText() ? STR_FAILED : STR_FAILED_ALONE}
             </p>
           </Show>
-          <Show when={showsText()} fallback={<Show when={!hasFailed.signal()}><p>{STR_LISTEN}</p></Show>}>
+          <Show when={trouble.signal() === "silent" && showsText() && !settings.show_text}>
+            <p class={styles["aside"]} role="status">
+              {STR_SILENT}
+            </p>
+          </Show>
+          <Show when={showsText()} fallback={<Show when={!hasFailed()}><p>{STR_LISTEN}</p></Show>}>
             <p class={styles["story"]} dir={DIR_AUTO} tabindex="0" ref={(element) => { story = element; }}>
               {info}
             </p>
           </Show>
-          <Show when={audio !== null && !hasFailed.signal()}>
+          <Show when={audio !== null && !hasFailed()}>
             <div class={styles["progress"]} data-known={typeof voice.playing.signal()?.seconds === "number" ? "true" : "false"} data-paused={isPaused.signal() ? "true" : "false"} aria-hidden="true">
               <Show when={voice.playing.signal()} keyed>
                 {({ seconds }) => <span style={seconds === null ? undefined : { "animation-duration": `${seconds}s` }} />}
@@ -107,7 +114,7 @@ export function InfoCard(props: InfoCardProps): JSX.Element {
             </div>
           </Show>
           <div class={styles["actions"]}>
-            <Show when={audio !== null && !hasFailed.signal()}>
+            <Show when={audio !== null && !hasFailed()}>
               <button type="button" class={styles["second"]} aria-disabled={voice.playing.signal() === null ? "false" : "true"} ref={onCapture("click", () => { if (voice.playing.get() === null) listen(game, find); })}>
                 {STR_AGAIN}
               </button>
