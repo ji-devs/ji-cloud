@@ -3159,7 +3159,9 @@ export const imageGenerateResponse = {
 } satisfies ImageGenerateResponse;
 
 export const imageGenerationSettingsResponse = {
+  "dayCostMicroUsd": 140000,
   "maxPerDay": null,
+  "maxTotalDollars": 50,
   "model": "Pro",
   "recentCostMicroUsd": 1680000,
   "recentCount": 12
@@ -6408,6 +6410,7 @@ export const omitUpdateImageGenerationSettingsRequestAbsent = {} satisfies Updat
 
 export const omitUpdateImageGenerationSettingsRequestPresent = {
   "maxPerDay": 2,
+  "maxTotalDollars": 3,
   "model": "Fast"
 } satisfies UpdateImageGenerationSettingsRequest;
 

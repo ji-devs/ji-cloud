@@ -16,6 +16,7 @@ use ji_core::settings::RuntimeSettings;
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 use shared::domain::{
+    agent::AGENT_IMAGES_PER_DAY,
     image::{
         generate::{
             ImageGenerateRequest, ImageGenerateResponse, ImageGenerationId, ImageGenerationShape,
@@ -223,37 +224,62 @@ async fn suitable_options<M: ChatModel, R: RecraftApi>(
     Ok(urls)
 }
 
-/// How many pictures one request makes, and how many requests a user has in a day.
+/// How many pictures one request makes, and the limits of a day.
 pub struct Amount {
     pub options: u8,
+    /// Requests by the user; `None` for no limit
     pub per_day: Option<i64>,
+    /// What everybody's pictures together may cost, in micro-dollars; `None` for no limit
+    pub total_cost: Option<i64>,
 }
 
 impl Amount {
-    /// For people, who choose one of a few. Admins set how often a day, and have no limit.
+    /// For people, who choose one of a few. Admins set the limits, and have none.
     pub async fn editor(db: &PgPool, user: UserId) -> sqlx::Result<Self> {
-        let per_day = if is_admin(db, user).await? {
-            None
-        } else {
-            generation::max_per_day(db).await?.map(i64::from)
-        };
+        let limits = generation::limits(db).await?;
+        let is_limited = !is_admin(db, user).await?;
         Ok(Self {
             options: GENERATE_OPTION_COUNT,
-            per_day,
+            per_day: limits.per_user.filter(|_| is_limited).map(i64::from),
+            total_cost: is_limited.then(|| micro_dollars(limits.total_dollars)),
         })
     }
 
-    /// Whether the user may make another. `before` is how many of them have to be free.
-    async fn check(&self, db: &PgPool, user: UserId, before: i64) -> Result<(), Error> {
-        match self.per_day {
-            Some(most) if generation::count_today(db, user).await? + before > most => {
-                Err(Error::TooManyRequests(format!(
-                    "Pictures were made {most} times today, which is the most for a day. Look for one in the library."
-                )))
-            }
-            _ => Ok(()),
-        }
+    /// For AI apps, which take the one they get. They have limits for admins too.
+    pub async fn app(db: &PgPool) -> sqlx::Result<Self> {
+        let limits = generation::limits(db).await?;
+        Ok(Self {
+            options: 1,
+            per_day: Some(AGENT_IMAGES_PER_DAY),
+            total_cost: Some(micro_dollars(limits.total_dollars)),
+        })
     }
+
+    /// Whether the user may make another. `free` is how much has to be left: 1 for one that isn't
+    /// recorded yet, 0 for one that is.
+    async fn check(&self, db: &PgPool, user: UserId, free: i64) -> Result<(), Error> {
+        if let Some(most) = self.per_day {
+            if generation::count_today(db, user).await? + free > most {
+                return Err(Error::TooManyRequests(format!(
+                    "Pictures were made {most} times today, which is the most for a day. Look for one in the library."
+                )));
+            }
+        }
+        if let Some(most) = self.total_cost {
+            if generation::cost_today(db).await? + free > most {
+                log::error!("\"Generate with AI\" reached the most that everybody's pictures may cost in a day");
+                return Err(Error::TooManyRequests(
+                    "Everybody together reached the most that pictures may cost today. Look for one in the library."
+                        .to_owned(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn micro_dollars(dollars: u32) -> i64 {
+    i64::from(dollars) * 1_000_000
 }
 
 /// Make a few pictures from a description.

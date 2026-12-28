@@ -13,10 +13,12 @@ const STR_SAVE_FAILED = "Couldn't save the settings: ";
 const STR_SAVED = "Settings saved";
 
 /** MAX_IMAGE_GENERATION_LIMIT (shared/rust/src/domain/admin.rs). */
-const MAX_PER_DAY = 10_000;
+const MAX_LIMIT = 10_000;
 
-const isSettings = ({ model, maxPerDay, recentCount, recentCostMicroUsd }: Partial<ImageGenerationSettingsResponse>): boolean =>
-  typeof model === "string" && (maxPerDay === null || typeof maxPerDay === "number") && typeof recentCount === "number" && typeof recentCostMicroUsd === "number";
+const isSettings = ({ model, maxPerDay, maxTotalDollars, dayCostMicroUsd, recentCount, recentCostMicroUsd }: Partial<ImageGenerationSettingsResponse>): boolean =>
+  typeof model === "string" &&
+  (maxPerDay === null || typeof maxPerDay === "number") &&
+  [maxTotalDollars, dayCostMicroUsd, recentCount, recentCostMicroUsd].every((value) => typeof value === "number");
 
 export function load(state: ImageGenerationState): void {
   createAsyncLoader().load(async (run, client) => {
@@ -29,19 +31,22 @@ export function load(state: ImageGenerationState): void {
 function applyResponse(state: ImageGenerationState, settings: ImageGenerationSettingsResponse): void {
   state.model.set(settings.model);
   state.maxPerDay.set(settings.maxPerDay === null ? "" : String(settings.maxPerDay));
+  state.maxTotalDollars.set(String(settings.maxTotalDollars));
   state.loaded.set(settings);
 }
 
-/** The daily limit typed, null for no limit, or undefined if it can't be saved. */
-export function typedLimit(state: ImageGenerationState): number | null | undefined {
-  const typed = state.maxPerDay.signal();
-  return typed.trim() === "" ? null : (parseLimit(typed, MAX_PER_DAY) ?? undefined);
+/** The limits typed, or null if a part of them can't be saved. */
+export function typedLimits(state: ImageGenerationState): Pick<ImageGenerationSettingsResponse, "maxPerDay" | "maxTotalDollars"> | null {
+  const isUnlimited = state.maxPerDay.signal().trim() === "";
+  const maxPerDay = parseLimit(state.maxPerDay.signal(), MAX_LIMIT);
+  const maxTotalDollars = parseLimit(state.maxTotalDollars.signal(), MAX_LIMIT);
+  return (maxPerDay === null && !isUnlimited) || maxTotalDollars === null ? null : { maxPerDay, maxTotalDollars };
 }
 
 export function save(state: ImageGenerationState): void {
-  const maxPerDay = typedLimit(state);
-  if (maxPerDay === undefined) return;
-  const request: UpdateImageGenerationSettingsRequest = { model: state.model.get(), maxPerDay };
+  const limits = typedLimits(state);
+  if (limits === null) return;
+  const request: UpdateImageGenerationSettingsRequest = { model: state.model.get(), ...limits };
   if (state.saving.replace(true)) return;
   state.error.set(null);
   createAsyncLoader().load(async (run, client) => {

@@ -167,7 +167,8 @@ impl ApiEndpoint for UploadImage {
 ///
 /// # Errors
 /// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
-///   [`AGENT_IMAGES_PER_DAY`](crate::domain::agent::AGENT_IMAGES_PER_DAY) pictures.
+///   [`AGENT_IMAGES_PER_DAY`](crate::domain::agent::AGENT_IMAGES_PER_DAY) pictures, or when
+///   everybody's pictures together reached what they may cost in a day.
 /// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it isn't suitable.
 pub struct GenerateImage;
 impl ApiEndpoint for GenerateImage {

@@ -22,7 +22,7 @@ use shared::{
             AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest, AgentImage,
             AgentImageSearchResponse, AgentImageUploadResponse, AgentJig, AgentJigListResponse,
             AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse, AgentSourceResponse,
-            AGENT_IMAGES_PER_DAY, AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
+            AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
         },
         asset::DraftOrLive,
         html_package::{
@@ -605,10 +605,7 @@ async fn generate_image(
     };
     let make = async {
         let images = ImageDispatch::from_settings(&settings);
-        let amount = image_generate::Amount {
-            options: 1,
-            per_day: Some(AGENT_IMAGES_PER_DAY),
-        };
+        let amount = image_generate::Amount::app(&db).await?;
         let services = images.services();
         let made = image_generate::generate(&db, &services, &claude, user, &req, amount).await?;
         image_generate::keep_option(&db, &settings, &s3, user, made.id, 0).await

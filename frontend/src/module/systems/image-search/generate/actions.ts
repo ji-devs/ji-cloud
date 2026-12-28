@@ -14,7 +14,7 @@ import type { ImageSearchState } from "../state";
 import { STR_SHAPE_LABELS, STR_STYLE_LABELS, type GenerateStep, type ImageGenerateState } from "./state";
 
 const STR_UNSUITABLE = "We can't make that one for a classroom. Try describing something else.";
-const STR_DAILY_LIMIT = "You've reached the limit for making images with AI today. Try again tomorrow, or search for an image.";
+const STR_DAILY_LIMIT = "That's all the images we can make with AI today. Try again tomorrow, or search for an image.";
 const STR_UNAVAILABLE = "Making images with AI isn't available right now.";
 const STR_FAILED = "That didn't work. Please try again.";
 const STR_USE_FAILED = "We couldn't save that image. Try again, or make new ones.";

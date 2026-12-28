@@ -23,8 +23,8 @@ use crate::{
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the description is empty or too long.
 /// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if the description or the
 ///   pictures aren't suitable for a classroom.
-/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) when the limit that admins set for a
-///   day is reached.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) when a limit that admins set for a
+///   day is reached: one user's, or everybody's.
 /// * [`BadGateway`](http::StatusCode::BAD_GATEWAY) if an AI service failed.
 /// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) without the Recraft or Claude key.
 pub struct Generate;

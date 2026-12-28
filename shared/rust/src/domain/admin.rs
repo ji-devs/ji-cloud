@@ -287,13 +287,17 @@ pub struct ImageGenerationSettingsResponse {
     pub model: ImageGenerationModel,
     /// How often one user can generate in 24 hours; `None` for no limit. Admins have none.
     pub max_per_day: Option<u32>,
+    /// What everybody's pictures together may cost in 24 hours, in dollars. Admins may go on.
+    pub max_total_dollars: u32,
+    /// What everybody's pictures of the last 24 hours cost, in micro-dollars
+    pub day_cost_micro_usd: i64,
     /// Generations in the last 30 days (each makes a few options)
     pub recent_count: i64,
     /// What they cost, in micro-dollars
     pub recent_cost_micro_usd: i64,
 }
 
-/// Highest limit a day that admins can set for "Generate with AI"; for more there is "no limit"
+/// Highest limit a day that admins can set for "Generate with AI", of times and of dollars
 pub const MAX_IMAGE_GENERATION_LIMIT: u32 = 10_000;
 
 /// Request to change the settings of "Generate with AI". What is left out stays as it is.
@@ -313,4 +317,9 @@ pub struct UpdateImageGenerationSettingsRequest {
     )]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub max_per_day: Option<Option<u32>>,
+    /// What everybody's pictures together may cost in 24 hours, in dollars, up to
+    /// [`MAX_IMAGE_GENERATION_LIMIT`]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub max_total_dollars: Option<u32>,
 }
