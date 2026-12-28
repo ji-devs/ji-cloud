@@ -1,8 +1,9 @@
 name: iPad check
 
-# A prototype: plays a JIG in Safari on Apple's iPad Simulator and checks at every activity that the player's progress
-# bar can be seen on the screen (frontend/dev/ipad/check-player-bar.mjs). It builds the player of this branch and uses
-# the JIGs of sandbox, as `task frontend:dev:iframe` does, so it needs no secret and nothing has to be deployed.
+# Plays a JIG in Safari on Apple's iPad Simulator and checks at every activity that the player's progress bar can be
+# seen on the screen (frontend/dev/ipad/check-player-bar.mjs). It builds the player of the branch and uses the JIGs of
+# sandbox, as `task frontend:dev:iframe` does, so it needs no secret and nothing has to be deployed. The job `CI` of
+# pr.yml doesn't wait for it: a simulator that doesn't start must not hold up a merge.
 # iPadOS 27 (the runner xcode-27) isn't here: its Safari driver doesn't find the simulator yet.
 
 on:
@@ -11,13 +12,12 @@ on:
       jig:
         description: The id of a published JIG on sandbox
         default: 43dfad30-01e6-11f2-b899-7f430f3d4a8e
-  # GitHub offers workflow_dispatch only for a workflow that is on the default branch. Until this one is, a push runs it.
-  push:
-    branches: [claude/wizardly-mayer-34jy63]
+  pull_request:
     paths:
       - .github/workflows/ipad-check.yml
       - frontend/dev/ipad/**
       - frontend/src/pages/asset/play/**
+      - frontend/src/module/shell/play/**
 
 permissions:
   contents: read

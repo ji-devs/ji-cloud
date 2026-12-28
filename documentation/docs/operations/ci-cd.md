@@ -74,8 +74,16 @@ There is no such task for the frontend; run the `Frontend` workflow on GitHub in
 
 The last job, **`CI`**, always runs, and passes if none of those checks failed. The ruleset of `sandbox` and `master` on GitHub requires it. Because the unit tests are part of it for `master` only, both branches can share the one rule. Require no other job there: a check that is skipped never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
 
+### The player on an iPad
+
+`ipad-check.yml` plays a JIG of sandbox in Safari on Apple's iPad Simulator, on one of GitHub's Macs, and checks on a photograph of the screen that the player's progress bar shows at every activity. It uses the player of the branch, so nothing has to be deployed first. It runs for a pull request that changes the player, takes 5 to 15 minutes, and keeps the pictures under **Artifacts** for 14 days. `CI` doesn't wait for it.
+
+- **To try another JIG**, start **iPad check** on GitHub's Actions page with the id of a published JIG on sandbox.
+- **It covers** iPadOS 26 and 18. The Safari driver of iPadOS 27 didn't find the simulator yet (December 2026).
+- **It can't tell** whether a tap works: the simulator ignores the driver's taps, so the script presses the buttons itself.
+
 !!! note "What CI does not test"
-    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Nothing tests the pages in a real browser.
+    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Only the JIG player is tested in a real browser, and only for [one thing](#the-player-on-an-ipad).
 
 ## GitHub secrets
 

@@ -93,7 +93,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
 - [x] **The API's tests**, `task api:test`. CI doesn't run them.
 - [x] **The frontend's unit tests**, `task test`. CI runs them only on the pull request into `master`, so find failures early.
-- [ ] **On devices**: the list ["Needs somebody to try it"](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md#needs-somebody-to-try-it), mostly iPad, iPhone, Android, Safari and Firefox. The whole frontend is new to the live site, and nothing tests its pages in a real browser automatically.
+- [ ] **On devices**: the list ["Needs somebody to try it"](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md#needs-somebody-to-try-it), mostly iPad, iPhone, Android, Safari and Firefox. The whole frontend is new to the live site, and only the JIG player is tested in a real browser automatically, for [one thing](ci-cd.md#the-player-on-an-ipad).
 
 ### The pull request into master
 

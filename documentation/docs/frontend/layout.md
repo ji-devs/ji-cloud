@@ -125,6 +125,6 @@ When you write one:
 - Give a module a fake API with `vi.stubGlobal("fetch", ...)`; tests read no `.env`.
 - `window` itself cannot be replaced, only what is in it. `frontend/src/lib/iframe-windows.test.ts` shows what to do when a test needs another one.
 
-There are no tests in a real browser. Look at a visible change yourself, with `task modules:dev` or `task frontend:dev`.
+The only test in a real browser is that of [the player on an iPad](../operations/ci-cd.md#the-player-on-an-ipad). Look at a visible change yourself, with `task modules:dev` or `task frontend:dev`.
 
 *Checked against the code on 2026-12-25.*
