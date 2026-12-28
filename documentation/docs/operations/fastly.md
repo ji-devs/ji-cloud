@@ -9,7 +9,7 @@ The repo doesn't record whether `legacy.jigzi.org`, the API or the pages server 
 
 Cloud Functions (`backend/fastly-purge/index.js`) run whenever a file is added or changed in the frontend, uploads or media buckets. For each file they:
 
-1. Set its cache headers: `no-cache, no-store` for `.html`, `.css` and `.js`, and `public, max-age=86400` for everything else. `.wasm` files also get `contentType: application/wasm`.
+1. Set its cache headers: `no-cache` for `.html`, `.css` and `.js`, so that browsers ask for changes each time and download only what changed, and `public, max-age=86400` for everything else. `.wasm` files also get `contentType: application/wasm`.
 2. Send an HTTP `PURGE` request for its public URL.
 
 !!! note

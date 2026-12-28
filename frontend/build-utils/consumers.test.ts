@@ -102,12 +102,12 @@ describe("the cache purger", () => {
   it.each([
     ["purgeFrontendSandbox", "https://frontend.sandbox.jigzi.org"],
     ["purgeFrontendRelease", "https://frontend.jigzi.org"],
-  ] as const)("%s drops the address a page loads the bundle from, and keeps scripts and styles out of the browser's cache", async (name, origin) => {
+  ] as const)("%s drops the address a page loads the bundle from, and lets the browser ask for new scripts and styles each time", async (name, origin) => {
     const { purge, purges, metadata } = purger(name);
     const files = [...bundles.flatMap((bundle) => [`${bundle}/js/index.js`, `${bundle}/js/index-0aZ_9-bC.css`, `${bundle}/js/later-0aZ_9-bC.js`]), "static/head.css"];
     for (const file of files) await purge({ name: file, bucket: "bundles" });
     expect(purges).toEqual(files.map((file) => ({ url: `${origin}/${file}`, method: "PURGE" })));
     expect(metadata).toHaveLength(files.length);
-    for (const data of metadata) expect(data).toEqual({ cacheControl: "no-cache, no-store, max-age=0, must-revalidate" });
+    for (const data of metadata) expect(data).toEqual({ cacheControl: "no-cache" });
   });
 });

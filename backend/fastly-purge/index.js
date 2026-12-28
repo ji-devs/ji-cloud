@@ -23,21 +23,21 @@ const hasExtension = (ext) => (target) => {
 const hasWasmExtension = hasExtension("wasm");
 
 const getMetadata = (filename) => {
-  //these don't get dynamic filenames and do require immediate changes in the browser
-  //they are still cached on the fastly edge
-  const noBrowserCache = ["html", "css", "js"].some((ext) =>
+  //these don't get dynamic filenames and do require immediate changes in the browser: it asks each time, and
+  //downloads only what changed. they are still cached on the fastly edge
+  const asksEachTime = ["html", "css", "js"].some((ext) =>
     hasExtension(ext)(filename)
   );
 
-  if (noBrowserCache) {
-    console.log(`not caching ${filename} in browser`);
+  if (asksEachTime) {
+    console.log(`browser asks for changes of ${filename} each time`);
   } else {
     console.log(`caching ${filename} in browser`);
   }
 
-  let metaData = noBrowserCache
+  let metaData = asksEachTime
     ? {
-        cacheControl: "no-cache, no-store, max-age=0, must-revalidate",
+        cacheControl: "no-cache",
         //doesn't work
         //surrogateControl: "max-age=2628000",
       }
