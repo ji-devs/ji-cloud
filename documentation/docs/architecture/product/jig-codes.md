@@ -39,10 +39,9 @@ A teacher with a Pro or school plan can also give a JIG to a [KidZone class](../
 - [`backend/api/src/db/jig/codes.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/jig/codes.rs)
 - [`backend/api/src/db/class_given.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/class_given.rs) (JIGs given to a class)
 - [`backend/api/src/token.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/token.rs) (`create_player_session_instance_token`)
-- [`shared/rust/src/config.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/config.rs) (`JIG_PLAYER_SESSION_VALID_DURATION_SECS`)
 - [`frontend/src/pages/kids/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/kids/)
 - [`frontend/src/pages/classroom/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/classroom/)
 - [`frontend/src/ui/share-asset/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/ui/share-asset/)
 - [`backend/api/src/db/jig.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/jig.rs) (`jig_play`, `jig_user_play`)
 
-*Checked against the code on 2026-12-25.*
+*Checked against the code on 2026-12-28.*
