@@ -37,6 +37,31 @@ is_gone() {
   found=$(run sql instances list --filter="name=$1" --format='value(name)' 2> /dev/null) && [ -z "$found" ]
 }
 
+# Asks Google what this account may do, before anything is made. Every step would fail with a message of its own otherwise.
+rights() {
+  local needed=(
+    secretmanager.secrets.create secretmanager.versions.add secretmanager.versions.get secretmanager.versions.access
+    iam.serviceAccounts.create iam.serviceAccounts.get iam.serviceAccounts.setIamPolicy resourcemanager.projects.getIamPolicy
+    run.services.get run.services.setIamPolicy cloudsql.instances.list cloudsql.instances.clone cloudsql.instances.connect
+    cloudsql.instances.update cloudsql.instances.delete cloudsql.backupRuns.create
+  )
+  local answer missing
+  # The token goes through stdin, so that no other program sees it
+  answer=$(printf 'header = "Authorization: Bearer %s"\n' "$(gcloud auth print-access-token 2> /dev/null || true)" |
+    curl -s -m 20 -K - -H 'Content-Type: application/json' \
+      -d "$(printf '%s\n' "${needed[@]}" | jq -nR '{ permissions: [inputs] }')" \
+      "https://cloudresourcemanager.googleapis.com/v1/projects/$project:testIamPermissions" || true)
+  # Without a clear answer, the steps below find out for themselves
+  if ! missing=$(jq -er 'if type == "object" and (has("error") | not) then ($ARGS.positional - (.permissions // [])) | join(" ") else error end' \
+    --args "${needed[@]}" <<< "$answer" 2> /dev/null); then
+    look "couldn't ask Google what this account may do"
+    return
+  fi
+  if [ -z "$missing" ]; then ok 'this account may do all that is needed'; return; fi
+  todo "this account may not do all that is needed in the project $project. An owner of the project has to run this, or give this account the role Owner until the release is through. Missing: $missing"
+  [ "$1" = check ] || { echo '  Nothing was made or changed.'; exit 1; }
+}
+
 delete_copy() { # a new one can still be busy, and has the protection of the original
   for _ in 1 2 3 4 5 6; do
     run sql instances patch "$1" --no-deletion-protection > /dev/null 2>&1 || true
@@ -273,8 +298,10 @@ rehearse() {
   echo "  Making the copy $copy. This takes 5 to 30 minutes; leave this tab open, and press Enter now and then, so that"
   echo "  Cloud Shell doesn't take you for gone. The copy is deleted at the end."
   echo "  If this tab closes before that, delete it yourself: gcloud sql instances delete $copy --project $project"
-  if ! run sql instances clone "$database" "$copy" --async > /dev/null; then
-    if is_gone "$copy"; then copy=''; fi
+  if ! run sql instances clone "$database" "$copy" --async > /dev/null 2> "$work/clone"; then
+    cat "$work/clone"
+    # A 4xx means that Google refused, so there is no copy
+    if grep -q 'HTTPError 4' "$work/clone" || is_gone "$copy"; then copy=''; fi
     todo "couldn't copy the database: see the message above"
     return
   fi
@@ -335,6 +362,7 @@ rehearse() {
 
 echo "Project $project, as $(gcloud config get-value account 2> /dev/null)"
 look "this is version $(git -C "$root" log -1 --format='%h of %cd' --date=iso 2> /dev/null || echo unknown)"
+case "${1:-all}" in all | secrets | accounts | check | rehearse) rights "${1:-all}" ;; esac
 case "${1:-all}" in
   all) secrets; accounts; check; rehearse ;;
   secrets) secrets ;;
