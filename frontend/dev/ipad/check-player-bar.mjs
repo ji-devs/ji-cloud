@@ -12,6 +12,8 @@ import zlib from "node:zlib";
 const [url, out, driver, capabilities, ...photograph] = process.argv.slice(2);
 const SETTLE = Number(process.env.SETTLE_MS ?? 5000);
 const MAX_STEPS = Number(process.env.MAX_STEPS ?? 30);
+/** The part of the bar that has to be seen. */
+const VISIBLE = 0.9;
 fs.mkdirSync(out, { recursive: true });
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -59,13 +61,25 @@ function decodePng(buffer) {
 
 const near = (pixel, color) => pixel.every((value, i) => Math.abs(value - color[i]) < 40);
 
-/** How much of the bar's middle line has the bar's colours, from 0 to 1. Looks in all rows from `top` to `bottom`. */
-function seen(png, left, right, top, bottom, colors) {
-  let best = 0;
-  for (let y = Math.max(0, Math.round(top)); y <= Math.min(png.height - 1, Math.round(bottom)); y++) {
+/**
+ * How much of a row has the bar's colours, from 0 to 1, in the best row between `top` and `bottom`. Counts only rows
+ * that together are at most as tall as the bar: a larger area in its colours is a background and not the bar.
+ */
+function seen(png, left, right, top, bottom, barHeight, colors) {
+  let best = 0, tall = 0, bestOfThese = 0;
+  const end = Math.min(png.height - 1, Math.round(bottom));
+  for (let y = Math.max(0, Math.round(top)); y <= end + 1; y++) {
     let hits = 0, all = 0;
-    for (let x = Math.round(left); x < right; x += 2, all++) if (colors.some((color) => near(png.at(x, y), color))) hits++;
-    best = Math.max(best, hits / all);
+    if (y <= end) for (let x = Math.round(left); x < right; x += 2, all++) if (colors.some((color) => near(png.at(x, y), color))) hits++;
+    const part = all === 0 ? 0 : hits / all;
+    if (part >= VISIBLE) {
+      tall++;
+      bestOfThese = Math.max(bestOfThese, part);
+      continue;
+    }
+    if (tall > 0 && tall <= barHeight) best = Math.max(best, bestOfThese);
+    [tall, bestOfThese] = [0, 0];
+    best = Math.max(best, part);
   }
   return Number(best.toFixed(2));
 }
@@ -81,7 +95,8 @@ const LOOK = `
   return {
     bar: { x: r.x, y: r.y, w: r.width, h: r.height }, shown, percent: bar.firstElementChild.style.width, colors: [rgb(css.backgroundColor), rgb(fill.backgroundColor)],
     module: frame && frame.src ? new URL(frame.src).pathname : null,
-    done: !!q('[data-component="DialogOverlay"]'),
+    done: !!q('[data-testid="player.done"]'),
+    dialog: !!q('[data-component="DialogOverlay"]'),
     view: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, visual: visualViewport.height, page: document.documentElement.scrollHeight },
     ua: navigator.userAgent,
   };`;
@@ -138,14 +153,14 @@ async function check(step, phase) {
   if (!now.bar) { console.log("no bar in the page", JSON.stringify(now)); return undefined; }
   if (rows.length === 0) console.log("view", JSON.stringify(now.view), now.ua);
   const name = `${String(step).padStart(2, "0")}-${phase}`;
-  const { x, y, w, h } = now.bar, inset = h, line = y + h / 2;
+  const { x, y, w, h } = now.bar, inset = h;
   let inPage;
   // Not next to a photograph of the screen: asking the driver for a picture makes the browser draw, which can change what is seen.
   if (photograph.length === 0) {
     const png = Buffer.from(await wd("GET", `${s}/screenshot`), "base64");
     fs.writeFileSync(path.join(out, `${name}-page.png`), png);
     const page = decodePng(png), scale = page.width / now.view.w;
-    inPage = seen(page, (x + inset) * scale, (x + w - inset) * scale, line * scale - 1, line * scale + 1, now.colors);
+    inPage = seen(page, (x + inset) * scale, (x + w - inset) * scale, (y - h) * scale, (y + 2 * h) * scale, h * scale, now.colors);
   }
   let onScreen;
   if (photograph.length > 0) {
@@ -153,9 +168,10 @@ async function check(step, phase) {
     execFileSync(photograph[0], [...photograph.slice(1), file], { stdio: "ignore" });
     const screen = decodePng(fs.readFileSync(file)), k = Number(process.env.SCREEN_SCALE ?? screen.width / now.view.w);
     // Safari's own bars move the page down by an amount that it doesn't tell, so look in all of the lower part.
-    onScreen = seen(screen, (x + inset) * k, (x + w - inset) * k, screen.height * 0.5, screen.height - 1, now.colors);
+    onScreen = seen(screen, (x + inset) * k, (x + w - inset) * k, screen.height * 0.5, screen.height - 1, h * k, now.colors);
   }
   const row = { step, phase, module: now.module?.replace(/^\/module\//, "").split("/")[0], percent: now.percent, inDom: now.shown, inView: y + h <= now.view.h, inPage, onScreen, done: now.done };
+  if (now.dialog && !now.done) throw new Error(`at activity ${step}, a popup covers the player (the time is up, or it asks to sign in)`);
   rows.push(row);
   console.log(JSON.stringify(row));
   return row;
@@ -192,9 +208,9 @@ try {
 fs.writeFileSync(path.join(out, "result.json"), JSON.stringify(rows, null, 2));
 // At the end of the JIG a popup covers the player and dims the bar on purpose.
 const checked = rows.filter((row) => !row.done);
-const missing = checked.filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
+const missing = checked.filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < VISIBLE);
 const hasFinished = rows.at(-1)?.done === true;
 if (missing.length > 0) console.log(`MISSING at ${missing.map((row) => `${row.step} (${row.module}, ${row.phase})`).join(", ")}`);
 else console.log(`visible in all ${checked.length} checks`);
 if (!hasFinished) console.log("the JIG was not played to its end");
-process.exitCode = missing.length > 0 || !hasFinished ? 1 : 0;
+process.exitCode = missing.length > 0 || checked.length === 0 || !hasFinished ? 1 : 0;

@@ -80,7 +80,8 @@ The last job, **`CI`**, always runs, and passes if none of those checks failed. 
 
 - **To try another JIG**, start **iPad check** on GitHub's Actions page with the id of a published JIG on sandbox.
 - **It covers** iPadOS 26 and 18. The Safari driver of iPadOS 27 didn't find the simulator yet (December 2026).
-- **It can't tell** whether a tap works: the simulator ignores the driver's taps, so the script presses the buttons itself.
+- **It can't tell** whether a tap works: the simulator ignores the driver's taps, so the script presses the buttons itself. It also doesn't go through the pages server, so it sees nothing of [signed play links](../backend/auth.md#signed-play-links).
+- **If it's red**, look at the log first. `MISSING at ...` means that the bar isn't there. If the iPad or Safari didn't start, run the job again. It also needs its JIG, whose id is in the workflow, to stay published on sandbox.
 
 !!! note "What CI does not test"
     The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Only the JIG player is tested in a real browser, and only for [one thing](#the-player-on-an-ipad).
