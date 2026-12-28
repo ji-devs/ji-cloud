@@ -12,10 +12,6 @@ What waits for a decision, a test or information from the team, as of 26 Decembe
 Suggestion: yes. (Priority 1 in [BUG-TRACKING.md](../BUG-TRACKING.md))<br>
 Answer:
 
-**2. Should the AI Creator's page be closed on the live site until its launch?** Its buttons are hidden there, but somebody who types the address gets in. Needed before the next release.<br>
-Suggestion: yes. (PB-Q-ai-creator-27, [AI Creator](ai-creator.md))<br>
-Answer:
-
 **3. Which feature requests do we want?** 187 are open, under "Feature requests" in each area's file. Write "wanted" behind the ones to build. Those with the highest value:
 - [#3492](https://github.com/ji-devs/ji-cloud/issues/3492) Card games: allow longer text in the word list
 - [#1882](https://github.com/ji-devs/ji-cloud/issues/1882) Player: lower the background music while a recording plays
@@ -108,4 +104,4 @@ Tell Claude what you see, or tick the entry if it works.
 
 ## Answered
 
-Nothing yet.
+**2. Should the AI Creator's page be closed on the live site until its launch?** Yes, as suggested, with the release of December 2026: while an admin hides the AI Creator, its page can't be opened either. (PB-Q-ai-creator-27, [AI Creator](ai-creator.md))

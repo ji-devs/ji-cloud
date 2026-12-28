@@ -2,7 +2,7 @@
 // (frontend/apps/crates/entry/asset/edit/src/router.rs).
 // Consumers: entries/asset/edit. Cases: router.test.tsx.
 import { render, type JSX } from "@solidjs/web";
-import { Match, Switch } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import type { AiCreatorJobId, AssetEditRoute, AssetType, Route, RouteAssetId } from "../../../contract/index";
 import { panic, unwrapSome } from "../../../lib/crash";
 import { useFirebaseScreenshots } from "../../../lib/firebase-sdk";
@@ -10,6 +10,7 @@ import { init } from "../../../lib/init";
 import { onWindowCapture } from "../../../lib/listen";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { routeFromUrl, routerUrlSignal } from "../../../lib/routes";
+import { isFeatureVisible, isVisibilityKnown } from "../../../lib/visibility";
 import { CrashBoundary } from "../../../ui/crash-boundary";
 import { loadFontAwesome } from "../../../ui/fa-icon/fa-icon";
 import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
@@ -59,6 +60,15 @@ function viewOf(route: Route): View {
   return panic("not implemented");
 }
 
+function NotFound(): JSX.Element {
+  return (
+    <>
+      <PageHeader />
+      <PageNotFound />
+    </>
+  );
+}
+
 export function AssetEditRouter(): JSX.Element {
   const url = routerUrlSignal();
   // Every URL change mounts the page again, but for a step to another page of the open editor, which follows it itself.
@@ -85,7 +95,11 @@ export function AssetEditRouter(): JSX.Element {
           <Studio />
         </Match>
         <Match when={emitted(view)?.aiCreator} keyed>
-          {(start) => <StartPage debug={start.debug} />}
+          {(start) => (
+            <Show when={isFeatureVisible("aiCreator")} fallback={<Show when={isVisibilityKnown()}><NotFound /></Show>}>
+              <StartPage debug={start.debug} />
+            </Show>
+          )}
         </Match>
         <Match when={emitted(view)?.oldBuild} keyed>
           {(build) => <OldBuildLink jobId={build.jobId} />}
@@ -94,8 +108,7 @@ export function AssetEditRouter(): JSX.Element {
           {(edit) => <AssetEdit assetId={edit.assetId} route={edit.route} />}
         </Match>
         <Match when={emitted(view)?.notFound}>
-          <PageHeader />
-          <PageNotFound />
+          <NotFound />
         </Match>
       </Switch>
       <OverlayContainer />

@@ -9,7 +9,7 @@ import { initUser, setUser } from "../../../lib/auth";
 import { goToUrl } from "../../../lib/routes";
 import { AssetEditRouter } from "./router";
 
-const page = vi.hoisted(() => ({ limits: new Array<string>(), events: new Array<string>(), target: "local", panic: "overlay", ai: false }));
+const page = vi.hoisted(() => ({ limits: new Array<string>(), events: new Array<string>(), target: "local", panic: "overlay", ai: false, isAiHidden: false, isVisibilityKnown: true }));
 vi.mock("../../../ui/paywall-dialog/paywall-dialog", () => ({ dialogLimit: (message: string) => page.limits.push(message) }));
 vi.mock("../../../lib/env", async (original) => {
   const env = await original<typeof import("../../../lib/env")>();
@@ -29,6 +29,7 @@ vi.mock("../../../ui/ai-creator/ai-creator", async () => {
   const { createMutable } = await import("../../../lib/mutable");
   return { aiCreatorAvailable: () => createMutable(page.ai), openAiCreator: () => undefined };
 });
+vi.mock("../../../lib/visibility", () => ({ isFeatureVisible: () => !page.isAiHidden, isVisibilityKnown: () => page.isVisibilityKnown }));
 vi.mock("../../../ui/page-header/page-header", () => ({ PageHeader: () => null }));
 vi.mock("../../../lib/metadata", () => ({ getAgeRanges: () => Promise.resolve([]), getResourceTypes: () => Promise.resolve([]) }));
 vi.mock("../../../ui/share-asset/share-asset", () => ({ ShareAsset: () => null }));
@@ -73,6 +74,8 @@ beforeEach(async () => {
   page.target = "local";
   page.panic = "overlay";
   page.ai = false;
+  page.isAiHidden = false;
+  page.isVisibilityKnown = true;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -348,9 +351,7 @@ it("opens the editor in place, which stays for its own pages and goes for anothe
   expect(find('[data-testid="edit"]')).not.toBe(editor);
 });
 
-// Also on release: only the ways to it are hidden (PB-Q-ai-creator-27).
-it.each(["local", "release"])("opens the pages of the AI Creator, a new one for every URL change (%s)", async (target) => {
-  page.target = target;
+it("opens the pages of the AI Creator, a new one for every URL change", async () => {
   await open("/asset/edit/ai-creator");
   const chat = find('[data-testid="chat"]');
   expect(chat.textContent).toBe("false");
@@ -364,6 +365,17 @@ it.each(["local", "release"])("opens the pages of the AI Creator, a new one for 
   flush();
   expect(find('[data-testid="building"]').textContent).toBe(ids[0]);
   expect(document.querySelector('[data-testid="chat"]')).toBeNull();
+});
+
+it("has no page of the AI Creator where it is hidden, and says so once that is known", async () => {
+  page.isAiHidden = true;
+  await open("/asset/edit/ai-creator");
+  expect(document.querySelector('[data-testid="chat"]')).toBeNull();
+  expect(find("main").textContent).not.toBe("");
+  dispose?.();
+  page.isVisibilityKnown = false;
+  await open("/asset/edit/ai-creator");
+  expect(find("main").textContent).toBe("");
 });
 
 it("renders nothing for a URL that is no asset route", async () => {

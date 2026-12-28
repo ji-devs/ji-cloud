@@ -1,6 +1,6 @@
 # Bug tracking
 
-**Progress: 1,289/1,603 completed**
+**Progress: 1,291/1,603 completed**
 
 **[Open questions](bug-tracking/open-questions.md)**: what waits for a decision, a test or information from the team.
 
