@@ -1,23 +1,10 @@
+# TRIAL, to be undone: which way of starting Safari keeps iPadOS from showing its window switcher over the page?
 name: iPad check
 
-# Plays a JIG in Safari on Apple's iPad Simulator and checks at every activity that the player's progress bar can be
-# seen on the screen (frontend/dev/ipad/check-player-bar.mjs). It builds the player of the branch and uses the JIGs of
-# sandbox, as `task frontend:dev:iframe` does, so it needs no secret and nothing has to be deployed. The job `CI` of
-# pr.yml doesn't wait for it: a simulator that doesn't start must not hold up a merge.
-# iPadOS 27 (the runner xcode-27) isn't here: its Safari driver doesn't find the simulator yet.
-
 on:
-  workflow_dispatch:
-    inputs:
-      jig:
-        description: The id of a published JIG on sandbox
-        default: 43dfad30-01e6-11f2-b899-7f430f3d4a8e
   pull_request:
     paths:
       - .github/workflows/ipad-check.yml
-      - frontend/dev/ipad/**
-      - frontend/src/pages/asset/play/**
-      - frontend/src/module/shell/play/**
 
 permissions:
   contents: read
@@ -27,90 +14,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+  trial:
+    name: ${{ matrix.way }} ${{ matrix.nr }}
+    runs-on: macos-15
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: iPadOS 26, os: 26, runner: macos-26 }
-          - { name: iPadOS 18, os: 18, runner: macos-15 }
-          - { name: iPadOS 18 b, os: 18, runner: macos-15 }
-          - { name: iPadOS 18 c, os: 18, runner: macos-15 }
+          - { way: as-now, nr: 1 }
+          - { way: as-now, nr: 2 }
+          - { way: one-window, nr: 1 }
+          - { way: one-window, nr: 2 }
+          - { way: no-openurl, nr: 1 }
     env:
-      JIG: ${{ inputs.jig || '43dfad30-01e6-11f2-b899-7f430f3d4a8e' }}
-      IPADOS: ${{ matrix.os }}
+      WAY: ${{ matrix.way }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.53.1
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Start the iPad
+      - name: Try
         run: |
-          xcrun simctl list devices available | grep -E '^--|iPad' || true
-          udid=$(xcrun simctl list devices available -j | jq -r --arg os "$IPADOS" '
-            [.devices | to_entries[] | select(.key | test("iOS-" + $os + "-")) | .key as $runtime | .value[]
-             | select(.name | startswith("iPad (")) | {runtime: $runtime, udid, name}] | sort_by(.runtime) | last | .udid')
-          echo "UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
-
-      - name: Build and serve the player
-        run: |
-          cp .env.sample .env
-          task frontend:install
-          task frontend:bundles TARGET=local ONLY=asset/play
-          task modules:build MODE=play
-          nohup task frontend:bundles:serve PORT=4105 > serve.log 2>&1 &
-          for _ in $(seq 30); do curl -sf -o /dev/null http://localhost:4105/asset/play && break; sleep 1; done
-
-      - name: Play the JIG
-        run: |
-          xcrun simctl bootstatus "$UDID" -b
-          # A new iPad says that it has started long before it can open Safari.
-          for _ in $(seq 15); do xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css && break; sleep 10; done
-          sleep 15
+          mkdir -p site && echo '<body style="margin:0;height:100vh;background:#e6f0ff">page</body>' > site/index.html
+          (cd site && nohup python3 -m http.server 4105 > /dev/null 2>&1 &)
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-18-")) | .key as $r | .value[] | select(.name | startswith("iPad (")) | {r: $r, udid}] | sort_by(.r) | last | .udid')
+          picture() {
+            xcrun simctl io "$UDID" screenshot s.png > /dev/null 2>&1 || { echo "no picture: $1"; return 0; }
+            sips -Z 420 -s format jpeg -s formatOptions 55 s.png --out s.jpg > /dev/null
+            echo "PICTURE $1 $(base64 -i s.jpg | tr -d '\n')"
+          }
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
           sudo safaridriver --enable
-          nohup safaridriver -p 4444 > driver.log 2>&1 &
-          sleep 3
-          capabilities=$(jq -nc --arg udid "$UDID" '{browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": $udid}')
-          node frontend/dev/ipad/check-player-bar.mjs "http://localhost:4105/asset/play/jig/$JIG/" pictures http://localhost:4444 "$capabilities" \
-            xcrun simctl io "$UDID" screenshot
-
-      - name: Show what went wrong
-        if: failure()
-        run: |
-          xcrun simctl io "$UDID" screenshot at-the-end.png || true
-          tail -20 serve.log driver.log || true
-
-      - name: Print small pictures (trial)
-        if: always()
-        run: |
-          for n in 01-opened 02-opened 06-opened 08-opened; do
-            f="pictures/$n-screen.png"; [ -f "$f" ] || continue
-            sips -Z 420 -s format jpeg -s formatOptions 55 "$f" --out small.jpg > /dev/null
-            echo "PICTURE $n-all $(base64 -i small.jpg | tr -d '\n')"
-            height=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
-            sips --cropToHeightWidth 200 1640 --cropOffset $((height - 200)) 0 "$f" --out crop.png > /dev/null
-            sips -Z 1000 -s format jpeg -s formatOptions 70 crop.png --out crop.jpg > /dev/null
-            echo "PICTURE $n-bar $(base64 -i crop.jpg | tr -d '\n')"
+          echo "settings before:"; xcrun simctl spawn "$UDID" defaults read com.apple.springboard 2>&1 | grep -iE "medusa|chamois|multitask|window" || true
+          if [ "$WAY" = one-window ]; then
+            xcrun simctl spawn "$UDID" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool false
+            xcrun simctl spawn "$UDID" defaults write com.apple.springboard SBChamoisWindowingEnabled -bool false
+            xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+            echo "settings after:"; xcrun simctl spawn "$UDID" defaults read com.apple.springboard 2>&1 | grep -iE "medusa|chamois" || true
+          fi
+          if [ "$WAY" != no-openurl ]; then
+            for _ in $(seq 8); do xcrun simctl openurl "$UDID" http://localhost:4105/ && break; sleep 5; done
+            sleep 10
+          fi
+          body=$(jq -nc --arg udid "$UDID" '{capabilities: {alwaysMatch: {browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": $udid}}}')
+          for round in 1 2 3; do
+            safaridriver -p 4444 > /dev/null 2>&1 & driver=$!
+            sleep 3; id=""
+            for try in 1 2 3 4; do
+              answer=$(curl -s -m 60 -H 'content-type: application/json' -d "$body" http://localhost:4444/session || true)
+              id=$(echo "$answer" | jq -r '.value.sessionId // empty' 2>/dev/null || true)
+              echo "round $round, try $try: ${id:-$(echo "$answer" | cut -c1-120)}"
+              [ -n "$id" ] && break; sleep 5
+            done
+            [ -z "$id" ] && { kill $driver; continue; }
+            curl -s -m 60 -H 'content-type: application/json' -d '{"url":"http://localhost:4105/"}' "http://localhost:4444/session/$id/url" > /dev/null || true
+            sleep 4; picture "r$round-a-opened"
+            sleep 8; picture "r$round-b-later"
+            if [ "$round" = 3 ]; then
+              xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null || true; sleep 3
+              xcrun simctl launch "$UDID" com.apple.mobilesafari > /dev/null || true; sleep 4; picture "r$round-c-away-and-back"
+            fi
+            curl -s -m 20 -X DELETE "http://localhost:4444/session/$id" > /dev/null || true
+            kill $driver || true; sleep 2
           done
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ matrix.name }}
-          path: |
-            pictures
-            at-the-end.png
-          retention-days: 14
