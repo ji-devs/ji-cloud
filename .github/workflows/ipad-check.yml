@@ -12,13 +12,6 @@ on:
       jig:
         description: The id of a published JIG on sandbox
         default: 43dfad30-01e6-11f2-b899-7f430f3d4a8e
-  # For one last try on the pull request that adds this. Removed before the merge.
-  pull_request:
-    paths:
-      - .github/workflows/ipad-check.yml
-      - frontend/dev/ipad/**
-      - frontend/src/pages/asset/play/**
-      - frontend/src/module/shell/play/**
 
 permissions:
   contents: read
