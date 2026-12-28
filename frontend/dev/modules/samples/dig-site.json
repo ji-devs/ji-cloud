@@ -1,0 +1,123 @@
+[
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "theme": "Blank",
+  "instructions": {
+   "text": null,
+   "audio": null
+  },
+  "starter": "SecondTemple",
+  "period": {
+   "name": "Second Temple period",
+   "dates": "516 BCE to 70 CE",
+   "location": "Jerusalem and the Judean Desert",
+   "landscape": "JerusalemUnderground"
+  },
+  "artifacts": [
+   {
+    "id": "d508662c-26dc-40eb-93b9-a1f0cd154167",
+    "name": "Bronze anchor coin",
+    "info": "This small bronze coin shows a ship's anchor. King Alexander Yannai, one of the Hasmonean kings, made coins like it about 2,100 years ago. People used them to buy everyday things in the market.",
+    "model": "coin",
+    "image": null,
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "30438a5d-604f-403d-a649-8f22d6d21ed8",
+    "name": "Stone cup",
+    "info": "This cup was carved from soft, chalky stone. Many Jewish families chose stone cups and bowls because, under Jewish law, stone does not become ritually impure the way clay does.",
+    "model": "cup",
+    "image": null,
+    "audio": null
+   },
+   {
+    "id": "d67ebcbd-43c5-4102-8029-20f8b6f3cd32",
+    "name": "Oil lamp",
+    "info": "A lamp like this lit homes in the time of King Herod. Olive oil went in the middle and a wick stuck out of the spout. It is small enough to hold in one hand.",
+    "model": "lamp2",
+    "image": null,
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "6f2e1284-e4d9-479b-b2ad-260ed559a4c3",
+    "name": "Glass bottle",
+    "info": "People learned to blow glass about 2,000 years ago. Before that, glass was slow and expensive to make. Little bottles like this held perfume or oil.",
+    "model": "bottle",
+    "image": null,
+    "audio": null
+   },
+   {
+    "id": "3c167bc2-e42c-4098-9c6e-75fbe47a4e2c",
+    "name": "Scroll jar",
+    "info": "Tall clay jars like this were found in caves near Qumran, beside the Dead Sea. Some of them had ancient scrolls inside, kept safe in the dry desert air.",
+    "model": "qumran",
+    "image": null,
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "be90e607-577a-496e-9220-403637a09a73",
+    "name": "Piece of a scroll",
+    "info": "This is a piece of parchment, which is made from animal skin. The Dead Sea Scrolls include the oldest known copies of many books of the Tanach. The first ones were found in 1947.",
+    "model": "scroll",
+    "image": null,
+    "audio": null
+   },
+   {
+    "id": "7727acd2-5ae2-4eff-bef3-f509845b19c4",
+    "name": "Tiny golden bell",
+    "info": "A tiny golden bell was found in Jerusalem in 2011, in a drain under an ancient street. The Torah says that golden bells hung from the robe of the Kohen Gadol. Nobody knows for sure who wore this one.",
+    "model": "bell",
+    "image": null,
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "f7bed5de-f477-496d-b363-05d5294e720d",
+    "name": "Leather sandal",
+    "info": "Sandals like this were found at Masada, a fortress in the desert. Leather usually rots away, but the desert is so dry that the sandals lasted almost 2,000 years.",
+    "model": "sandal",
+    "image": null,
+    "audio": null
+   },
+   {
+    "id": "ccda7782-c361-4566-9a16-41067df31f73",
+    "name": "Tefillin case",
+    "info": "Very small leather tefillin cases were found in the caves near Qumran. They show us that Jews were wearing tefillin about 2,000 years ago.",
+    "model": "tefillin",
+    "image": null,
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "311165b9-31dd-46a5-aa3b-1da82411a8b9",
+    "name": "Trumpeting stone",
+    "info": "This heavy stone was found at the foot of the Temple Mount. Its Hebrew writing says it belongs to the place of trumpeting. A trumpet may have been blown there to announce that Shabbat was coming.",
+    "model": "stone",
+    "image": null,
+    "audio": null
+   }
+  ],
+  "play_settings": {
+   "grid_size": 4,
+   "artifacts_per_round": 4,
+   "listen_to_end": true,
+   "show_text": true
+  }
+ }
+]

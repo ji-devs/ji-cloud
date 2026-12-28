@@ -23,6 +23,10 @@ export function reportFromFrame(report: WasmForm<JigPlaySessionModule>): JigPlay
     return { Tracing: { stable_module_id, items: items.map((item) => ({ ...item, best_score: item.best_score ?? null })) } };
   }
   if ("Wheel" in report) return { Wheel: { ...report.Wheel, items: [...report.Wheel.items] } };
+  if ("DigSite" in report) {
+    const { finds, ...rest } = report.DigSite;
+    return { DigSite: { ...rest, finds: finds.map((find) => ({ ...find, heard_to_end: find.heard_to_end ?? null })) } };
+  }
   return { WordPuzzles: { ...report.WordPuzzles, best_score: report.WordPuzzles.best_score ?? null } };
 }
 
@@ -61,14 +65,15 @@ function part(report: JigPlaySessionModule): number {
 
 /**
  * Tracing reports after every try, so its latest report replaces the earlier ones. A wheel reports every finished attempt,
- * and only the best one stays. Any other report is added.
+ * and a dig every step of each round, and only the best one stays. Any other report is added.
  * Legacy behavior: a Tracing report also removes another kind's report with the same module id
  * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:543-549, PB-T070-play-tracing-replaces-any).
  */
 export function addReport(session: JigPlaySession, report: JigPlaySessionModule): JigPlaySession {
   const id = jigPlaySessionModuleStableId(report);
-  if ("Wheel" in report && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && part(module) > part(report))) return session;
-  const kept = "Tracing" in report || "Wheel" in report ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
+  const keepsBest = "Wheel" in report || "DigSite" in report;
+  if (keepsBest && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && part(module) > part(report))) return session;
+  const kept = "Tracing" in report || keepsBest ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
   return { ...session, modules: [...kept, report] };
 }
 

@@ -209,6 +209,8 @@ pub enum JigPlaySessionModule {
     WordPuzzles(JigPlaySessionWordPuzzles),
     /// A game of the Alef-Bet Wheel or the Shoresh Wheel
     Wheel(JigPlaySessionWheel),
+    /// Dig Site
+    DigSite(JigPlaySessionDigSite),
 }
 
 impl JigPlaySessionModule {
@@ -222,6 +224,7 @@ impl JigPlaySessionModule {
             Self::Tracing(module) => module.stable_module_id,
             Self::WordPuzzles(module) => module.stable_module_id,
             Self::Wheel(module) => module.stable_module_id,
+            Self::DigSite(module) => module.stable_module_id,
         }
     }
 }
@@ -236,6 +239,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::Tracing(module) => module.get_points_earned(),
             JigPlaySessionModule::WordPuzzles(module) => module.get_points_earned(),
             JigPlaySessionModule::Wheel(module) => module.get_points_earned(),
+            JigPlaySessionModule::DigSite(module) => module.get_points_earned(),
         }
     }
 }
@@ -591,6 +595,44 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWheel {
                 .filter(|item| item.max_points > 0)
                 .map(|item| (item.points as f32 / item.max_points as f32).min(1.0))
                 .sum(),
+        }
+    }
+}
+
+/// Dig Site module: a round of digging. It is sent when the round starts and again whenever something
+/// changes, so that an unfinished dig counts too. The JIG player keeps the best round of a play.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionDigSite {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// the artifacts hidden in this round
+    pub finds: Vec<JigPlaySessionDigSiteFind>,
+    /// squares that were dug and held nothing
+    pub empty_squares: u16,
+}
+
+/// An artifact hidden in a round of a dig.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionDigSiteFind {
+    /// The artifact's id in the module's body
+    pub artifact_id: Uuid,
+    /// Its name when it was hidden, for when the teacher has removed it since
+    pub name: String,
+    /// dug up
+    pub uncovered: bool,
+    /// brushed clean and collected
+    pub collected: bool,
+    /// The teacher's recording was heard to its end; `None` if there was none
+    pub heard_to_end: Option<bool>,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionDigSite {
+    fn get_points_earned(&self) -> PointsEarned {
+        PointsEarned {
+            available: self.finds.len() as f32,
+            earned: self.finds.iter().filter(|find| find.collected).count() as f32,
         }
     }
 }

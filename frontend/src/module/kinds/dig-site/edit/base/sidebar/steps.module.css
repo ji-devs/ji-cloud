@@ -1,0 +1,160 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  /* With room for the Hebrew keyboard's button above a field. */
+  gap: 28px;
+  padding-block: 8px 32px;
+}
+
+.heading {
+  margin: 0 0 8px;
+  color: var(--dark-blue-4);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--dark-gray-6);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.quote {
+  display: block;
+  margin-top: 4px;
+  color: var(--dark-blue-4);
+  font-weight: 500;
+}
+
+.textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.landscapes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.landscape {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  padding: 0 0 8px;
+  border: solid 2px var(--light-blue-4);
+  border-radius: 12px;
+  background: white;
+  color: var(--dark-blue-4);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.landscape img {
+  display: block;
+  width: 100%;
+  height: 72px;
+  object-fit: cover;
+}
+
+.landscape:hover,
+.model:hover,
+.panelButton:hover {
+  border-color: var(--dark-blue-1);
+}
+
+.landscape[aria-pressed="true"],
+.model[aria-pressed="true"] {
+  border-color: var(--dark-blue-1);
+  box-shadow: 0 0 0 2px var(--dark-blue-1);
+}
+
+.landscape:focus-visible,
+.model:focus-visible,
+.panelButton:focus-visible {
+  outline: solid 3px var(--main-yellow);
+  outline-offset: 2px;
+}
+
+.look {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lookPicture {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #f1dfc2;
+}
+
+.picture {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+
+.lookButtons {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panelButton {
+  min-height: 44px;
+  padding: 0 12px;
+  border: solid 2px var(--light-blue-4);
+  border-radius: 12px;
+  background: white;
+  color: var(--dark-blue-4);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.panelButton[aria-expanded="true"] {
+  border-color: var(--dark-blue-1);
+}
+
+.models {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.model {
+  aspect-ratio: 1;
+  min-height: 44px;
+  padding: 3px;
+  border: solid 2px transparent;
+  border-radius: 10px;
+  background: #f1dfc2;
+  cursor: pointer;
+}
+
+.model img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}

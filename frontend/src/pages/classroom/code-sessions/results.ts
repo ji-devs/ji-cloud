@@ -11,6 +11,7 @@ import {
   type CardPair,
   type DragDropContent,
   type Image,
+  type JigPlaySessionDigSiteFind,
   type JigPlaySessionModule,
   type ModuleResponse,
   type TracingContent,
@@ -24,6 +25,13 @@ const STR_WORDS = "Words ";
 const STR_HINTS = "Hints ";
 const STR_POINTS = "Points ";
 const STR_MISTAKES = "Mistakes ";
+const STR_COLLECTED = "Collected";
+const STR_NOT_COLLECTED = "Dug up, not collected";
+const STR_NOT_FOUND = "Not found";
+const STR_HEARD = "Heard the recording ";
+const STR_YES = "Yes";
+const STR_NO = "No";
+const STR_EMPTY_SQUARES = "Empty squares dug ";
 const STR_NEVER_FINISHED = "—";
 const STR_UNKNOWN = "?";
 const STR_EMBED = "Embed";
@@ -44,7 +52,7 @@ export interface Figure {
 }
 
 export interface ResultItem {
-  /** Absent in Word Puzzles, which has only figures. */
+  /** Absent for what is about the whole activity: all of Word Puzzles, and the squares of a Dig Site. */
   readonly answer?: Answer;
   readonly figures: readonly Figure[];
 }
@@ -88,6 +96,13 @@ function itemAnswer(content: DragDropContent | undefined, index: number): Answer
 }
 
 const labelOf = (content: TracingContent | undefined, itemId: string): string => content?.items.find(({ id }) => id === itemId)?.label ?? STR_UNKNOWN;
+
+/** An artifact that was not dug up has no recording to hear yet. */
+function findItem({ name, uncovered, collected, heard_to_end }: JigPlaySessionDigSiteFind): ResultItem {
+  const figures: Figure[] = [{ label: "", value: collected ? STR_COLLECTED : uncovered ? STR_NOT_COLLECTED : STR_NOT_FOUND }];
+  if (uncovered && heard_to_end !== null) figures.push({ label: STR_HEARD, value: heard_to_end ? STR_YES : STR_NO });
+  return { answer: { kind: "label", text: name }, figures };
+}
 
 /**
  * The results of a session in a module; none when the module is of another kind than the session. What is only in the
@@ -148,6 +163,11 @@ export function sessionResults(module: ModuleResponse | undefined, session: JigP
         },
       ],
     }));
+  }
+  if ("DigSite" in session) {
+    if (isOther("digSite")) return [];
+    const { finds, empty_squares } = session.DigSite;
+    return [...finds.map(findItem), { figures: [{ label: STR_EMPTY_SQUARES, value: String(empty_squares) }] }].map((item) => ({ items: [item] }));
   }
   if (isOther("wordPuzzles")) return [];
   const { best_score, best_words_found, words_total, hints_used_on_best } = session.WordPuzzles;

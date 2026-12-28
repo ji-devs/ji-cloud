@@ -67,6 +67,9 @@ pub mod alef_bet_wheel;
 /// Shoresh Wheel
 pub mod shoresh_wheel;
 
+/// Dig Site
+pub mod dig_site;
+
 /// Legacy
 pub mod legacy;
 
@@ -135,6 +138,9 @@ pub enum Body {
     /// Module is Shoresh Wheel, and has its body.
     ShoreshWheel(shoresh_wheel::ModuleData),
 
+    /// Module is a Dig Site, and has its body.
+    DigSite(dig_site::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -161,6 +167,7 @@ impl Body {
             super::ModuleKind::HtmlPackage => Self::HtmlPackage(Default::default()),
             super::ModuleKind::AlefBetWheel => Self::AlefBetWheel(Default::default()),
             super::ModuleKind::ShoreshWheel => Self::ShoreshWheel(Default::default()),
+            super::ModuleKind::DigSite => Self::DigSite(Default::default()),
         }
     }
 
@@ -184,6 +191,7 @@ impl Body {
             Self::HtmlPackage(data) => data.convert_to_body(kind),
             Self::AlefBetWheel(data) => data.convert_to_body(kind),
             Self::ShoreshWheel(data) => data.convert_to_body(kind),
+            Self::DigSite(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -208,6 +216,7 @@ impl Body {
             Self::HtmlPackage(data) => data.is_complete(),
             Self::AlefBetWheel(data) => data.is_complete(),
             Self::ShoreshWheel(data) => data.is_complete(),
+            Self::DigSite(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -311,6 +320,7 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::HtmlPackage => Ok(Body::HtmlPackage(self.convert_to_html_package()?)),
             ModuleKind::AlefBetWheel => Ok(Body::AlefBetWheel(self.convert_to_alef_bet_wheel()?)),
             ModuleKind::ShoreshWheel => Ok(Body::ShoreshWheel(self.convert_to_shoresh_wheel()?)),
+            ModuleKind::DigSite => Ok(Body::DigSite(self.convert_to_dig_site()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
         }
     }
@@ -379,6 +389,10 @@ pub trait BodyConvert {
     /// Shoresh Wheel
     fn convert_to_shoresh_wheel(&self) -> Result<shoresh_wheel::ModuleData, &'static str> {
         Err("cannot convert to Shoresh Wheel!")
+    }
+    /// Dig Site
+    fn convert_to_dig_site(&self) -> Result<dig_site::ModuleData, &'static str> {
+        Err("cannot convert to dig site!")
     }
     /// Custom Activity
     fn convert_to_html_package(&self) -> Result<html_package::ModuleData, &'static str> {
@@ -461,6 +475,7 @@ impl Body {
             Self::HtmlPackage(_) => super::ModuleKind::HtmlPackage,
             Self::AlefBetWheel(_) => super::ModuleKind::AlefBetWheel,
             Self::ShoreshWheel(_) => super::ModuleKind::ShoreshWheel,
+            Self::DigSite(_) => super::ModuleKind::DigSite,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }

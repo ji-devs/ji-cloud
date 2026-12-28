@@ -86,6 +86,20 @@ const OWN_CONFIGS: Partial<Readonly<Record<ModuleKind, HeaderConfig>>> = {
       { default: { title: "Add a quick intro", body: "These instructions come before the activity. Tell your students what to do." }, tabs: new Map() },
     ],
   },
+  DigSite: {
+    title: STR_MODULE_CHOOSE_HEADER["dig-site"],
+    steps: [
+      { default: { title: "Choose a period", body: "Start from a ready-made set, or choose your own period. You can change every word." }, tabs: new Map() },
+      {
+        default: { title: "Make the artifacts yours", body: "Choose an artifact to change how it looks and what it says. Record your voice, and students hear you when they find it." },
+        tabs: new Map(),
+      },
+      {
+        default: { title: "Set up the dig", body: "Choose the size of the site, and how many artifacts are hidden in it. Each round hides others." },
+        tabs: new Map([["instructions", { title: "Add a quick intro", body: "Students read or hear this before they start to dig." }]]),
+      },
+    ],
+  },
 };
 
 /** Loads the file of a kind. An error status is not looked at: its body is just not a tips file. */

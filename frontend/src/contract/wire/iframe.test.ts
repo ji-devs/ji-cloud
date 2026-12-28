@@ -121,6 +121,14 @@ test("FollowLink arrives as it was sent, to an activity and to the end, and with
   assert.throws(() => message.decode({ data: { FollowLink: { to: "Away", returns: true } } }, version));
 });
 
+test("a dig's report arrives as it was sent", () => {
+  const message = envelope("IframeAction", moduleToJigPlayerMessage);
+  const find = { artifact_id: "00000000-0000-4000-8000-0000000000d1", name: "Scarab", uncovered: true, collected: false };
+  const finds = [{ ...find, heard_to_end: false }, { ...find, heard_to_end: undefined }];
+  const sent = { data: { AddCodeSessionInfo: { DigSite: { stable_module_id: "00000000-0000-4000-8000-00000000000d", finds, empty_squares: 2 } } } };
+  assert.deepStrictEqual(message.decode(message.encode(sent), iframeReceivers["jig-player"].version), sent);
+});
+
 test("a wheel's report arrives as it was sent", () => {
   const message = envelope("IframeAction", moduleToJigPlayerMessage);
   const items = [{ label: "\u05d1\u05bc\u05b8 · ba", points: 1, max_points: 2, mistakes: 1 }];

@@ -25,8 +25,9 @@ describe("play session records", () => {
       { Tracing: { stable_module_id: "tracing", items: [] } },
       { WordPuzzles: { stable_module_id: "word-puzzles", best_score: null, words_total: 0, best_words_found: 0, hints_used_on_best: 0, best_words: [] } },
       { Wheel: { stable_module_id: "wheel", items: [] } },
+      { DigSite: { stable_module_id: "dig-site", finds: [], empty_squares: 0 } },
     ];
-    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles", "wheel"]);
+    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles", "wheel", "dig-site"]);
   });
 });
 
@@ -48,6 +49,11 @@ it("gives one point for the first try, half for the second and none after it", (
 it("gives a point for each thing a wheel asked, or the part of it that was earned", () => {
   const item = (points: number, max_points: number) => ({ label: "", points, max_points, mistakes: 0 });
   expect(shown({ Wheel: { stable_module_id, items: [item(2, 2), item(1, 2), item(0, 5), item(0, 0)] } })).toBe("1.5|4");
+});
+
+it("gives a point for each artifact of a dig that was collected", () => {
+  const find = (uncovered: boolean, collected: boolean) => ({ artifact_id: "", name: "", uncovered, collected, heard_to_end: null });
+  expect(shown({ DigSite: { stable_module_id, finds: [find(true, true), find(true, false), find(false, false)], empty_squares: 4 } })).toBe("1|3");
 });
 
 it("shows points with at most two decimals", () => {

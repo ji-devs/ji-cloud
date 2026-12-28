@@ -66,6 +66,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether the Dig Site is offered in the module picker.
+    pub const fn dig_site_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // DIG SITE: enable on release, after its content is reviewed
+        }
+    }
+
     /// Whether Custom Activities are offered in the module picker: uploaded folders of web files.
     pub const fn html_packages_enabled(&self) -> bool {
         match self {
