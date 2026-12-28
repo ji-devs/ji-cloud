@@ -187,6 +187,13 @@ it("the sidebar starts folded on a small screen, and folds again for the page th
   click(sidebarButton("Open the menu"));
   click(items().find((item) => item.textContent.trim() === "Limits") ?? document.body);
   expect([items().length, page(), scrollTo.mock.calls]).toEqual([0, "limits", [[0, 0]]]);
+  hasUnsavedLimits = true;
+  document.body.append(Object.assign(document.createElement("div"), { id: "root" }));
+  click(sidebarButton("Open the menu"));
+  await press(items().find((item) => item.textContent.trim() === "Users"));
+  expect([page(), scrollTo.mock.calls.length]).toEqual(["limits", 1]);
+  await press(buttonOf("Leave"));
+  expect([items().length, page(), scrollTo.mock.calls.length]).toEqual([0, "users", 2]);
 });
 
 it("a page with unsaved changes stays until the admin agrees to lose them", async () => {

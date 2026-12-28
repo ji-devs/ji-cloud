@@ -44,6 +44,8 @@ export function createGuardedUrl(): Accessor<string> {
   };
   onWindowCapture("popstate", () => {
     isStep = true;
+    // A step within the page changes no address, so the effect below doesn't see it
+    setTimeout(() => (isStep = false));
   });
   onWindowCapture(
     "beforeunload",

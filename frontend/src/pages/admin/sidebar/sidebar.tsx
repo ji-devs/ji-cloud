@@ -8,8 +8,8 @@ import { For, Show } from "solid-js";
 import type { AdminRoute, UserProfile } from "../../../contract/index";
 import { onCapture } from "../../../lib/listen";
 import { createMutable } from "../../../lib/mutable";
-import { emitted, routedMemo } from "../../../lib/routed";
-import { goTo, goToUrl, routeToString } from "../../../lib/routes";
+import { emitted, routedEffect, routedMemo } from "../../../lib/routed";
+import { goToUrl, routeToString } from "../../../lib/routes";
 import { hostAttrs } from "../../../ui/host";
 import { ImgUi } from "../../../ui/img-ui/img-ui";
 import { AdminSidebarItem } from "./sidebar-item";
@@ -31,16 +31,22 @@ export function AdminSidebar(props: AdminSidebarProps): JSX.Element {
   const root = hostAttrs("AdminSidebar", undefined, () => undefined);
   const closed = createMutable(isSmallScreen());
   const items = routedMemo(() => sidebarItems(props.route, props.profile));
+  let isFromTop = false;
   const toggle = (): void => closed.set(!closed.get());
   const onClick = (item: SidebarItem): void => {
     if (item.locked) return;
-    const route = { Admin: item.route };
-    if (isSmallScreen()) {
-      closed.set(true);
-      // To the top: the item was often far down
-      goTo(route);
-    } else goToUrl(routeToString(route));
+    isFromTop = isSmallScreen();
+    if (isFromTop) closed.set(true);
+    goToUrl(routeToString({ Admin: item.route }));
   };
+  // Only once the page is there: unsaved changes can hold it back. The item was often far down the menu
+  routedEffect(
+    () => props.route,
+    () => {
+      if (isFromTop) window.scrollTo(0, 0);
+      isFromTop = false;
+    },
+  );
   return (
     <span {...root}>
       <Show
