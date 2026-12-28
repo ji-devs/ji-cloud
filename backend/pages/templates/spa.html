@@ -120,7 +120,7 @@
     <script>
         {
             class Check { #field = 1; static read(check) { return check?.#field ?? 0; } }
-            window.jigziCanRun = [Check].at(-1).read(new Check()) === 1 && Object.hasOwn({ a: 1 }, "a") && CSS.supports("height", "100dvh");
+            window.jigziCanRun = [Check].at(-1).read(new Check()) === 1 && Object.hasOwn({ a: 1 }, "a") && CSS.supports("height", "100dvh") && "Segmenter" in Intl;
         }
     </script>
     <script>
