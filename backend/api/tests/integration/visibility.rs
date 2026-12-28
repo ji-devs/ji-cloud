@@ -1,8 +1,13 @@
 //! What admins hide from everybody else, and that the API then refuses it.
 
 use http::StatusCode;
+use ji_cloud_api::db::visibility::{can_make, hidden_from};
 use reqwest::Method as M;
 use serde_json::{json, Value};
+use shared::{
+    config::RemoteTarget,
+    domain::{module::ModuleKind, user::UserId},
+};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::{
@@ -14,6 +19,7 @@ use crate::{
 
 /// The Jigzi admin in the user fixture
 const ADMIN: &str = "Uv9rrKftNlHV0w2cbCHhf7wmtt5wQq8V";
+const ADMIN_ID: &str = "1f241e1b-b537-493f-a230-075cb16315be";
 const ADMIN_JIG: &str = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
 
 impl Api {
@@ -141,6 +147,30 @@ async fn a_hidden_activity_cannot_be_added_but_stays_where_it_is(
     let path = format!("/v1/jig/{jig}/clone");
     let (status, _) = api.ask(RIVKA, M::POST, &path, Value::Null).await;
     assert_eq!(status, StatusCode::CREATED);
+    Ok(())
+}
+
+#[sqlx::test]
+async fn on_the_live_site_admins_have_what_others_do_not(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::new(pool_opts, conn_opts).await?;
+    let (target, kind) = (RemoteTarget::Release, ModuleKind::HtmlPackage);
+    let teacher = UserId(RIVKA_ID.parse()?);
+    let admin = UserId(ADMIN_ID.parse()?);
+    let hidden = hidden_from(&api.db, target, Some(admin)).await?;
+    assert_eq!(hidden, Default::default());
+    let hidden = hidden_from(&api.db, target, Some(teacher)).await?;
+    assert!(hidden.modules.contains(&kind));
+    assert!(can_make(&api.db, target, admin, kind).await?);
+    assert!(!can_make(&api.db, target, teacher, kind).await?);
+
+    // An activity that is there can still get another folder
+    let jig = api.new_jig(RIVKA).await;
+    let body = json!({ "htmlPackage": { "content": null } });
+    assert_eq!(api.add_module(RIVKA, &jig, body).await, StatusCode::CREATED);
+    assert!(can_make(&api.db, target, teacher, kind).await?);
     Ok(())
 }
 

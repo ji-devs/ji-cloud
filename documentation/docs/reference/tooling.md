@@ -50,6 +50,7 @@ Ctrl-C stops everything that a dev task started.
 
 - `frontend/dev/server`: the dev server of `task frontend:dev`, which also serves the local media.
 - `frontend/dev/modules`: the page of `task modules:dev`, with every module on sample data ([more](../frontend/layout.md#every-module-by-hand)).
+- `frontend/dev/ipad`: the check of [the player on an iPad](../operations/ci-cd.md#the-player-on-an-ipad).
 - `frontend/build-utils`: the build, the source checks and the bucket [CORS](../operations/cors.md) settings.
 - `build-utils/task-checks`: the checks of the task setup and of `.env` (`task tasks:check`).
 

@@ -1,6 +1,6 @@
 # Fastly
 
-Fastly is the CDN in front of the static hosts `frontend.*`, `uploads.*` and `media.jigzi.org`. Each one's origin is a Cloud Storage bucket (see [Buckets](google-cloud.md#buckets)). On sandbox, a service of its own also gives out [Custom Activities](../architecture/how-it-runs/html-packages.md#how-files-reach-the-browser); its settings are in the repo, and nothing below applies to it.
+Fastly is the CDN in front of the static hosts `frontend.*`, `uploads.*` and `media.jigzi.org`. Each one's origin is a Cloud Storage bucket (see [Buckets](google-cloud.md#buckets)). Services of their own, one for sandbox and one for the live site, also give out [Custom Activities](../architecture/how-it-runs/html-packages.md#how-files-reach-the-browser); their settings are in the repo, and nothing below applies to them.
 { .lead }
 
 The repo doesn't record whether `legacy.jigzi.org`, the API or the pages server sit behind Fastly or another cache.

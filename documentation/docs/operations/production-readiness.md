@@ -3,6 +3,8 @@
 What the live site (jigzi.org) still needs before, during and after `sandbox` is merged into `master`. Work through it from top to bottom, and tick things off here.
 { .lead }
 
+The release of 28 December 2026 went live with [#4463](https://github.com/ji-devs/ji-cloud/pull/4463). What isn't ticked below is still open.
+
 The first version compared `sandbox` with `master` on 26 December 2026. It was made from the code alone, without a look at Google Cloud or the live site. So:
 
 - **To confirm** means that the repo can't tell whether it's done. The command or place to check is next to it. The commands with `gcloud` need a login with access to the project `ji-cloud`, and only read, unless it says otherwise.
@@ -61,7 +63,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 
 - [x] **Make the MCP server's account** (script): steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
 
-Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
+Custom Activities need a setup of their own: see [below](#custom-activities).
 
 ### Database
 
@@ -105,22 +107,22 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
 ## During the merge
 
-- [ ] **Choose a quiet hour.** The API, the pages server and the frontend deploy at the same time and finish in any order. If the pages server is first, pages stay blank until the new frontend is there too. See [During a deploy](ci-cd.md#during-a-deploy).
-- [ ] **Back up the database** just before. This command makes a backup:
+- [x] **Choose a quiet hour.** The API, the pages server and the frontend deploy at the same time and finish in any order. If the pages server is first, pages stay blank until the new frontend is there too. See [During a deploy](ci-cd.md#during-a-deploy).
+- [x] **Back up the database** just before. This command makes a backup:
 
     ```sh
     gcloud sql backups create --instance ji-cloud-003 --project ji-cloud
     ```
 
-- [ ] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, MCP, Screenshot and FastlyPurge should all run and succeed. The check at the end of MCP may need a second try: see step 3 [below](#mcp-server).
-- [ ] **Look at the API's log** in Cloud Run for `Migrations complete`, and for errors after it.
+- [x] **Merge**, and watch the workflows on GitHub under Actions. "Release" is new and runs for the first time: a minute after the merge, it starts the parts that GitHub didn't start by itself. Open each one, because "Release" only starts them. Frontend, Api, Pages, MCP, Screenshot and FastlyPurge should all run and succeed. The check at the end of MCP may need a second try: see step 3 [below](#mcp-server).
+- [x] **Look at the API's log** in Cloud Run for `Migrations complete`, and for errors after it.
 
 !!! warning "There is no quick way back"
     Once the first new migration has run, the old API can't start any more, so going back to an earlier revision in Cloud Run doesn't work. This also holds while the new API is still starting: the old one goes on answering, but can't start more copies of itself. Fix forward, or revert as described in [Going back after a bad deploy](ci-cd.md#going-back-after-a-bad-deploy).
 
 ## After the merge
 
-- [ ] **Look whether visitors get the new frontend**, once the workflows "Frontend" and "FastlyPurge - Backend" are both through. The functions that empty Fastly's cache are deployed again at the same moment that they're needed, and an old file under a new page is a blank page. With the time of the merge:
+- [x] **Look whether visitors get the new frontend**, once the workflows "Frontend" and "FastlyPurge - Backend" are both through. The functions that empty Fastly's cache are deployed again at the same moment that they're needed, and an old file under a new page is a blank page. With the time of the merge:
 
     ```sh
     bash ~/ji-cloud-setup/build-utils/release/check-frontend.sh release 2026-12-28T10:30Z
@@ -128,9 +130,12 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
     If a file is old, run the frontend's workflow on `master` again, which uploads and purges everything once more.
 
-- [ ] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, print cards, and open a student link.
+    On 28 December 2026 all files were new. The workflow ran a second time after "FastlyPurge - Backend", so that the new functions set how long browsers keep the files.
+
+- [x] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, and print cards.
+- [ ] **Open a student link** on the live site: share a JIG with a code, and play it with that code.
 - [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
-- [ ] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
+- [x] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:
 
     ```sql
@@ -142,12 +147,12 @@ The API runs its migrations by itself when it starts, before it answers any requ
     ```
 
 - [ ] **Give teachers ClassMate**, if wanted: an admin ticks it for each one on the admin's Users page, or shows it to every teacher on [Admin → Visibility](../backend/visibility.md). Everybody else, except admins, sees that it's coming soon.
-- [ ] **Remove the GitHub secrets that nothing uses any more**: `FONTAWESOME_NPM_AUTH_TOKEN` and `FIREBASE_TOKEN`. Only the old workflows on `master` name them.
-- [ ] **Tick "Printing cards"** under priority 1 in [BUG-TRACKING.md](https://github.com/ji-devs/ji-cloud/blob/sandbox/BUG-TRACKING.md). It's fixed on the live site once the new frontend is there.
+- [x] **Remove the GitHub secrets that nothing uses any more**: `FONTAWESOME_NPM_AUTH_TOKEN` and `FIREBASE_TOKEN`. Only the old workflows on `master` name them.
+- [x] **Tick "Printing cards"** under priority 1 in [BUG-TRACKING.md](https://github.com/ji-devs/ji-cloud/blob/sandbox/BUG-TRACKING.md). It's fixed on the live site once the new frontend is there.
 
 ## Switched off on the live site
 
-These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md). Only Custom Activities need a change in the code first.
+These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md).
 
 | Feature | Where to switch it on | What it needs first |
 |---|---|---|
@@ -155,7 +160,7 @@ These features are on sandbox, and stay hidden on jigzi.org after the merge from
 | Word Puzzles | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
 | Alef-Bet Wheel and Shoresh Wheel | Admin → Visibility | the steps [below](#the-wheels) |
 | AI Creator | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` |
-| Custom Activities | [Going live](../architecture/how-it-runs/html-packages.md#going-live) | the steps [below](#custom-activities) |
+| Custom Activities | Admin → Visibility | the steps [below](#custom-activities) |
 
 - [ ] Tracing
 - [ ] Word Puzzles
@@ -167,37 +172,36 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### The wheels
 
-- [ ] **Upload the recordings and pictures** to the media bucket, under `audio/module/alef-bet-wheel/` and `module/`. Without the recordings the wheels are silent. The same upload serves sandbox. On 28 December 2026, none of the 182 recordings of the Alef-Bet Wheel was there.
+- [ ] **Upload the pictures** of the wheels to the media bucket, under `module/`. The same upload serves sandbox. The recordings, under `audio/module/alef-bet-wheel/`, are there since 28 December 2026.
 - [ ] **A Hebrew expert checks the verbs** of the Shoresh Wheel (`frontend/src/module/kinds/shoresh-wheel/verbs`).
 - [ ] **JI staff check the starter words** of the Alef-Bet Wheel (`frontend/src/module/kinds/alef-bet-wheel/common`).
 - [ ] **Try them on a real tablet and phone.** Only Chromium on a computer has been tested.
 
 ### Custom Activities
 
-- [ ] **Try them in Safari, Firefox and on iPads.** Only Chromium has been tested.
-- [ ] **`ANTHROPIC_API_KEY`** is in Secret Manager ([above](#secrets)).
-- [ ] **Run the Google Cloud setup** (to confirm: nobody has recorded whether this was done). These fail if it wasn't:
+Admins of the live site have them once this is done. The first two steps come **before** the merge into `master` that switches them on, because its workflow deploys the functions, and the player asks Fastly.
 
-    ```sh
-    gcloud storage buckets describe gs://ji-cloud-html-packages-eu-001 --project ji-cloud
-    gcloud tasks queues describe html-package-check --location us-central1 --project ji-cloud
-    gcloud functions describe html-package --gen2 --region europe-west1 --project ji-cloud
-    gcloud functions describe html-package-check --gen2 --region europe-west1 --project ji-cloud
-    ```
-
-    An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
+- [ ] **Run the Google Cloud setup.** An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
 
     ```sh
     bash backend/html-packages/setup.sh release
     ```
 
-    It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
+    It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API.
 
-- [ ] **Deploy the functions with the API** (step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
-- [ ] **Fastly.** Sandbox plays them from Fastly, and the live site would still use the slower function: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
-- [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
-- [ ] **Switch it on** in the code and the workflows: step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
-- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
+- [ ] **Run the setup of Fastly**, in Cloud Shell too, with a token of Fastly that may make services. It makes the service `jigzi-activities`, and tries it at the end:
+
+    ```sh
+    read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
+    node backend/html-packages/cdn/setup.js release
+    ```
+
+- [ ] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`.
+- [ ] **Run the setup of Fastly for `sandbox` again.** Its rules changed too: they keep files for an hour, no longer for 30 days, and nothing brings them to Fastly by itself.
+- [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
+- [ ] **Try them in Safari, Firefox and on iPads**, before teachers get them. Only Chromium has been tested.
+
+Sources need nothing more. They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. Their check costs about as much as an activity's and shares its daily limits in dollars.
 
 ### MCP server
 
@@ -212,25 +216,25 @@ It takes an owner of the Google Cloud project `ji-cloud`, in [Cloud Shell](#one-
 
 **After the merge**
 
-- [ ] **3. Look at the workflow "MCP - Backend".** It makes the service. On sandbox, GitHub was allowed to open it to everybody. If it isn't here, the check at the end fails with a 403 until the next step is done.
+- [x] **3. Look at the workflow "MCP - Backend".** It makes the service. On sandbox, GitHub was allowed to open it to everybody. If it isn't here, the check at the end fails with a 403 until the next step is done.
 
     The check probably fails the first time with "The API doesn't let apps in", because the new API takes longer to deploy than this server. Wait until "Api - Backend" has succeeded, and run "MCP - Backend" again.
 
-- [ ] **4. Run the same script again**, which is safe to repeat. It makes sure that the server is open to everybody, connects `mcp.jigzi.org`, and shows a DNS record. If Google says that the domain isn't verified, use the account that ran this for sandbox.
+- [x] **4. Run the same script again**, which is safe to repeat. It makes sure that the server is open to everybody, connects `mcp.jigzi.org`, and shows a DNS record. If Google says that the domain isn't verified, use the account that ran this for sandbox.
 
     ```sh
     bash ~/ji-cloud-setup/backend/mcp/setup.sh release
     ```
 
-- [ ] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
-- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on.
+- [x] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
+- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on. Both addresses work since 28 December 2026; making a JIG with Claude is left.
 - [ ] **7. Tidy up**, when the other steps after the merge are done too: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do
 
 These were compared too, and need nothing new for this release:
 
-- **Fastly:** no new hosts or settings, until Custom Activities go live ([above](#custom-activities)).
+- **Fastly:** no new hosts or settings, except the service of [Custom Activities](#custom-activities).
 - **The buckets' CORS rules:** only an old test address was removed.
 - **Media:** sandbox and production share one bucket, so the pictures are already there, except those of [the wheels](#the-wheels).
 - **GitHub secrets:** the workflows use no new ones.

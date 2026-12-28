@@ -38,17 +38,12 @@ pub async fn all(db: &PgPool, target: RemoteTarget) -> sqlx::Result<Vec<AdminVis
             .into_iter()
             .map(|row| (row.item, row.is_visible))
             .collect();
-    let items = VisibilityItem::all().map(|item| {
-        let is_available = item.is_available(target);
-        let is_visible = chosen
+    let items = VisibilityItem::all().map(|item| AdminVisibilityItem {
+        item,
+        is_visible: chosen
             .get(&key(item))
             .copied()
-            .unwrap_or_else(|| item.is_visible_by_default(target));
-        AdminVisibilityItem {
-            item,
-            is_visible: is_visible && is_available,
-            is_available,
-        }
+            .unwrap_or_else(|| item.is_visible_by_default(target)),
     });
     Ok(items.collect())
 }
@@ -81,7 +76,7 @@ pub async fn hidden_from(
     };
     let mut hidden = HiddenItems::default();
     for it in all(db, target).await? {
-        if it.is_visible || (is_admin && it.is_available) {
+        if it.is_visible || is_admin {
             continue;
         }
         match it.item {
@@ -101,6 +96,33 @@ pub async fn has_module(
 ) -> sqlx::Result<bool> {
     let hidden = hidden_from(db, target, Some(user)).await?;
     Ok(!hidden.modules.contains(&kind))
+}
+
+/// Whether this person may make what an activity of this kind plays: also while it's hidden, if one
+/// of their JIGs has such an activity, because that can still be changed.
+pub async fn can_make(
+    db: &PgPool,
+    target: RemoteTarget,
+    user: UserId,
+    kind: ModuleKind,
+) -> sqlx::Result<bool> {
+    if has_module(db, target, user, kind).await? {
+        return Ok(true);
+    }
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select exists(
+    select from jig
+    inner join jig_data_module on jig_data_id = jig.draft_id
+    where author_id = $1 and kind = $2
+) as "has_one!"
+"#,
+        user.0,
+        kind as i16,
+    )
+    .fetch_one(db)
+    .await
 }
 
 /// Whether the module exists, in any asset, and is of another kind.

@@ -4,7 +4,6 @@
 // sound, which gives no point then. Silent letters are only shown.
 // Consumers: ./word-builder.tsx, ../game. Cases: word-builder.test.tsx.
 import type { JigPlaySessionWheelItem, WheelSound } from "../../../../contract/index";
-import { audioPathLib } from "../../../../lib/audio";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
 import type { GameContent } from "../common/content";
 import { isSameSound, recordingOf } from "../../../groups/wheel/alef-bet/letters";
@@ -231,9 +230,8 @@ function read(game: WordBuilder): void {
   addPoint(game);
   const word = wordNow(game);
   if (word !== undefined) keepResult(game, word, now);
-  const audio = word?.audio ?? null;
   // The slider has just played the last sound: that one ends, and is not said again.
-  game.wheel.player.playAfter([rightSound(), audio === null || !game.playWords ? undefined : audioPathLib(audio)]);
+  game.wheel.player.playAfter([rightSound(), game.playWords ? word?.recording : undefined]);
 }
 
 /** The sounds of the word, with a pause after each. */
@@ -250,10 +248,10 @@ export function hearSlowly(game: WordBuilder): void {
   say(soundsIn(word));
 }
 
-/** The teacher's recording of the word. */
+/** The recording of the whole word. */
 export function hearWord(game: WordBuilder): void {
-  const audio = wordNow(game)?.audio ?? null;
-  if (audio !== null && game.env.isLive()) game.wheel.player.playInTurn([audioPathLib(audio)]);
+  const recording = wordNow(game)?.recording;
+  if (recording !== undefined && game.env.isLive()) game.wheel.player.playInTurn([recording]);
 }
 
 export function nextWord(game: WordBuilder): void {

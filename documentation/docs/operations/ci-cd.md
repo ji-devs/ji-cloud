@@ -13,7 +13,7 @@ GitHub Actions deploys on pushes to **`master`** (release) and **`sandbox`** (sa
 | `backend-mcp.yml` | the [MCP server](../architecture/how-it-runs/mcp.md), to Cloud Run, and asks it whether it works | `task deploy:{release\|sandbox}-mcp`, `task mcp:smoke` |
 | `backend-fastly-purge.yml` | the CDN purge Cloud Functions | `task deploy:{release\|sandbox}-fastly-purge` |
 | `backend-screenshot.yml` | the screenshot Cloud Functions | `task deploy:{release\|sandbox}-screenshot` |
-| `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only, after `setup.sh` has run) | `task deploy:{release\|sandbox}-html-packages` |
+| `backend-html-packages.yml` | the two Cloud Functions of [Custom Activities](../architecture/how-it-runs/html-packages.md) (after `setup.sh` has run) | `task deploy:{release\|sandbox}-html-packages` |
 | `documentation.yml` | this book and the `shared` crate docs, to [GitHub Pages](https://ji-devs.github.io/ji-cloud/book/) (on pushes to `sandbox` only) | `task docs:build` and `cargo doc`, then `actions/deploy-pages` |
 
 The frontend, API, pages and MCP workflows deploy one run at a time per branch, so an older deploy can't overwrite a newer one. If several merges land during a deploy, only the newest waits its turn. The runs it replaces show as **cancelled**, and their changes go out with it.
@@ -74,8 +74,17 @@ There is no such task for the frontend; run the `Frontend` workflow on GitHub in
 
 The last job, **`CI`**, always runs, and passes if none of those checks failed. The ruleset of `sandbox` and `master` on GitHub requires it. Because the unit tests are part of it for `master` only, both branches can share the one rule. Require no other job there: a check that is skipped never reports and would block the pull request. When a part starts depending on files in a new place, update its filter in `pr.yml`.
 
+### The player on an iPad
+
+`ipad-check.yml` plays a JIG of sandbox in Safari on Apple's iPad Simulator, on one of GitHub's Macs, and checks on a photograph of the screen that the player's progress bar shows at every activity. It's for debugging: it takes 5 to 15 minutes, runs only when somebody starts it, and never holds up a merge.
+
+- **To start it**, choose **iPad check** on GitHub's Actions page, then a branch, and if you like the id of another published JIG on sandbox. It uses the player of that branch, so nothing has to be deployed first. The pictures stay under **Artifacts** for 14 days.
+- **It covers** iPadOS 26 and 18. The Safari driver of iPadOS 27 didn't find the simulator yet (December 2026).
+- **It can't tell** whether a tap works: the simulator ignores the driver's taps, so the script presses the buttons itself. It also doesn't go through the pages server, so it sees nothing of [signed play links](../backend/auth.md#signed-play-links).
+- **If it's red**, look at the log first. `MISSING at ...` means that the bar isn't there. `NOT READY` says nothing about the bar: run the job again. That happens a lot on iPadOS 18, which often puts Safari's windows to choose from over the page. The check also needs its JIG, whose id is in the workflow, to stay published on sandbox.
+
 !!! note "What CI does not test"
-    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Nothing tests the pages in a real browser.
+    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Nothing tests the pages in a real browser, except [the player on an iPad](#the-player-on-an-ipad) when somebody starts that.
 
 ## GitHub secrets
 

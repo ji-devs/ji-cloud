@@ -16,7 +16,7 @@ Most things exist once per environment: Cloud Run services get a `-sandbox` suff
 | [MCP server](../architecture/how-it-runs/mcp.md) | Cloud Run `ji-cloud-mcp`; `setup.sh` makes its account, opens it and connects its domain | `backend/mcp` |
 | CDN purge on file change | Cloud Functions `purgeFrontend*`, `purgeUploads*`, `purgeMedia` | `backend/fastly-purge` |
 | Module screenshots | Cloud Functions `queueScreenshot*`, `saveScreenshot*`, `showScreenshot*`, a Cloud Tasks queue named `screenshot`, and Firestore | `backend/screenshot` |
-| [Custom Activities](../architecture/how-it-runs/html-packages.md) (sandbox only) | Cloud Functions `html-package` (public, serves approved packages) and `html-package-check` (the test browser, only for the API), and a Cloud Tasks queue named `html-package-check`; made by `setup.sh` | `backend/html-packages` |
+| [Custom Activities](../architecture/how-it-runs/html-packages.md) | Cloud Functions `html-package` (public, serves approved packages) and `html-package-check` (the test browser, only for the API), and a Cloud Tasks queue named `html-package-check`; made by `setup.sh` | `backend/html-packages` |
 | Database | Cloud SQL (Postgres), see [Database](../getting-started/database.md) | `backend/api/migrations` |
 | Static files | Cloud Storage buckets behind [Fastly](fastly.md) | |
 | Secrets | Secret Manager, see [.env](../getting-started/env.md) | |
@@ -33,7 +33,7 @@ Names are in `taskfiles/config.yml`, `shared/rust/src/config.rs` and `frontend/b
 | `ji-cloud-uploads-origin-eu-001` / `ji-cloud-sandbox-uploads-origin-eu-001` | `uploads.jigzi.org` / `uploads.sandbox.jigzi.org` |
 | `ji-cloud-media-origin-eu-001` (shared) | `media.jigzi.org` |
 | `ji-cloud-legacy-eu-001` (shared) | `legacy.jigzi.org` |
-| `ji-cloud-sandbox-html-packages-eu-001` | not public: approved packages are served by the `html-package` function |
+| `ji-cloud-html-packages-eu-001` / `ji-cloud-sandbox-html-packages-eu-001` | not public: Fastly gives out the approved packages |
 
 ## Scheduled jobs
 

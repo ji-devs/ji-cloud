@@ -138,11 +138,11 @@ sub vcl_fetch {
   unset beresp.http.Expires;
   unset beresp.http.Vary;
   unset beresp.http.Set-Cookie;
-  # A package never changes. A page is short, so that one that is switched off stops soon.
+  # A package never changes, but it can be switched off: its pages stop soon, and the rest within the hour.
   if (var.type ~ "^text/html") {
     set beresp.ttl = 60s;
   } else {
-    set beresp.ttl = 30d;
+    set beresp.ttl = 1h;
   }
   set beresp.stale_while_revalidate = 0s;
   set beresp.stale_if_error = 0s;

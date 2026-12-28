@@ -251,7 +251,7 @@ function Buttons(props: PartProps): JSX.Element {
         </Show>
       </Show>
       <Show when={now.signal()?.step === "Read"}>
-        <Show when={props.word.audio !== null}>
+        <Show when={props.word.recording !== undefined}>
           <StageButton color="white" onClick={() => hearWord(game)}>
             <SpeakerIcon />
             {STR_HEAR_WORD}
