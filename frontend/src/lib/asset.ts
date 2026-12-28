@@ -186,12 +186,17 @@ export function defaultPlayerOptionsFromId(assetId: AssetId, draftOrLive: RouteD
 
 // ---------- links ----------
 
+/** A link that a user saved, if it's to a web page. */
+export function webLink(link: string): string {
+  return URL.canParse(link) && ["https:", "http:"].includes(new URL(link).protocol) ? link : "about:blank";
+}
+
 /** ResourceContentExt::get_link and CourseUnitValueExt::get_link. */
 export function getLink(content: ResourceContent | CourseUnitValue): string {
   if ("imageId" in content) return imageLibUrl("User", "Original", content.imageId);
   if ("audioId" in content) return audioLibUrl("User", content.audioId);
   if ("pdfId" in content) return pdfLibUrl("User", content.pdfId);
-  if ("link" in content) return content.link;
+  if ("link" in content) return webLink(content.link);
   return panic("not yet implemented");
 }
 

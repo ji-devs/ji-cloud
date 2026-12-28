@@ -53,6 +53,12 @@ it("keeps any other link, and the link of a JIG that has no signed address", asy
   expect(get("iframe", HTMLIFrameElement).getAttribute("src")).toBe(link);
 });
 
+it("opens only links to web pages", async () => {
+  mount(() => <UnitValueView value={{ link: "data:text/html,a" }} />);
+  await settle();
+  expect(get("iframe", HTMLIFrameElement).getAttribute("src")).toBe("about:blank");
+});
+
 it("shows a sound with controls, a PDF in a frame, an image and a video", () => {
   const show = (value: CourseUnitValue): void => {
     unmountAll();

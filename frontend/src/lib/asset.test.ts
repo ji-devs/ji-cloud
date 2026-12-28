@@ -102,6 +102,7 @@ describe("player options and links", () => {
     expect(getLink({ audioId: ID })).toBe(`${user}/audio.mp3`);
     expect(getLink({ pdfId: ID })).toBe(`${user}/document.pdf`);
     expect(getLink({ link: "https://example.org" })).toBe("https://example.org");
+    for (const link of ["mailto:a@example.org", "data:text/html,a", "no address"]) expect(getLink({ link })).toBe("about:blank");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const video = { url: "u", start_at: null, end_at: null, captions: false, muted: false, autoplay: false, done_action: null };
     expect(() => getLink({ video })).toThrow("not yet implemented");
