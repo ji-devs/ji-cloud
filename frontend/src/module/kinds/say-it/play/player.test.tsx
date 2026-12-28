@@ -101,7 +101,7 @@ it("plays through the words, and tells the JIG player of the points and the teac
   // This one has no recording to hear.
   expect([document.querySelector("h1")?.textContent, find("hear"), page().includes("2 / 3")]).toEqual(["good morning", null, true]);
   await speak("no");
-  expect([by("score").dataset["passed"], by("feedback").textContent, find("play.teacher"), points().length]).toEqual(["false", "Almost! Listen again and try once more.", null, 2]);
+  expect([by("score").dataset["passed"], by("feedback").textContent, find("play.teacher"), points().length]).toEqual(["false", "Not yet! Try once more.", null, 2]);
   await speak("good morning", "again");
   expect(points().slice(2)).toEqual([{ AddPoints: 2 }]);
   await press("next");
@@ -144,6 +144,20 @@ it("plays both recordings to compare, one at a time", async () => {
   // The student's voice is let go of.
   await press("next");
   expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:me");
+});
+
+it("says what fits: how close it was, and whether there is a recording to listen to", async () => {
+  const { start } = await play();
+  start();
+  expect(page()).toContain("Listen, then say the word out loud!");
+  await speak("שלו");
+  expect(by("feedback").textContent).toBe("Great job! Keep going.");
+  await speak("שמש", "again");
+  expect(by("feedback").textContent).toBe("Not yet! Listen again and try once more.");
+  await press("next");
+  expect(page()).not.toContain("Listen");
+  await speak("good", "say");
+  expect(by("feedback").textContent).toBe("Almost! Try once more.");
 });
 
 it("goes on kindly after the last try", async () => {

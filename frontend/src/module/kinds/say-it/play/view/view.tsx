@@ -8,7 +8,7 @@ import { VideoPlaybackReporter } from "../../../../../lib/iframe";
 import { routedEffect, routedMemo, routedOnCleanup } from "../../../../../lib/routed";
 import { isPlain, SayItBackground } from "../../common/background";
 import { Stage } from "../../common/stage";
-import { STR_INSTRUCTIONS, textOr } from "../../common/texts";
+import { instructionsFor, textOr } from "../../common/texts";
 import type { Base } from "../base";
 import { begin, dispose, hearInstructions, wordNow, type Screen } from "../game/state";
 import { EndScreen } from "./end-screen";
@@ -57,7 +57,7 @@ export function SayItView(props: { readonly base: Base }): JSX.Element {
             if (word === undefined) return null;
             const { item } = word;
             return (
-              <Stage instructions={textOr(content.instructions, STR_INSTRUCTIONS[content.unit])} place={`${at.signal() + 1} / ${words.signal().length}`} onHear={content.instructions.audio === null ? undefined : () => hearInstructions(game)} isPlain={isPlain(content.backgrounds, themeId)}>
+              <Stage instructions={textOr(content.instructions, instructionsFor(content.unit, item.audio !== null))} place={`${at.signal() + 1} / ${words.signal().length}`} onHear={content.instructions.audio === null ? undefined : () => hearInstructions(game)} isPlain={isPlain(content.backgrounds, themeId)}>
                 <Switch fallback={<SayScreen game={game} item={item} />}>
                   <Match when={scored()} keyed>
                     {(result) => <ScoreScreen game={game} item={item} result={result} />}

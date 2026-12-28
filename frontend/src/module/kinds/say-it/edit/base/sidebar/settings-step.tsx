@@ -14,7 +14,7 @@ import { Settings } from "../../../../../shell/edit/settings/settings";
 import { moduleSettingsLineWithLabel, type ModuleSettingsLine } from "../../../../../shell/edit/settings/state";
 import { TextAudioEditor } from "../../../../../systems/text-audio/editor/editor";
 import { createTextAudioEditor } from "../../../../../systems/text-audio/editor/state";
-import { STR_INSTRUCTIONS, STR_NOT_YET, STR_PASSED } from "../../../common/texts";
+import { instructionsFor, notYetFor, STR_PASSED } from "../../../common/texts";
 import { modifyContent, setPronunciation, updateSettings, type AssistKey, type Base } from "../state";
 import { AshkenaziIcon, IsraeliIcon, NoPassMarkIcon, OneTryIcon, PassMarkIcon } from "./setting-icons";
 import styles from "./steps.module.css";
@@ -144,7 +144,8 @@ function Assist(props: BaseProps & { readonly which: AssistKey }): JSX.Element {
   const save = (value: ModuleAssist, alsoHistory: boolean): void => modifyContent(base, (content) => void (content[which] = value), !alsoHistory);
   const label = which === "instructions" ? "Instructions for the student" : "Written feedback";
   // What students read while the teacher has written nothing.
-  const placeholder = which === "instructions" ? STR_INSTRUCTIONS[base.unit.get()] : which === "passed" ? STR_PASSED : STR_NOT_YET;
+  const hasRecording = base.items.get().some(({ audio }) => audio !== null);
+  const placeholder = which === "instructions" ? instructionsFor(base.unit.get(), hasRecording) : which === "passed" ? STR_PASSED : notYetFor(hasRecording);
   return <TextAudioEditor state={createTextAudioEditor(assist, { save }, { label, placeholder, max: MAX_ASSIST })} />;
 }
 

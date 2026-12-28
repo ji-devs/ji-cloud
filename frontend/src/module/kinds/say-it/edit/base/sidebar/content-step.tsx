@@ -32,6 +32,8 @@ const STR_DOWN = "Move down";
 const STR_TRANSLITERATION = "Transliteration (optional)";
 const STR_TRANSLITERATION_HINT = "Shabbat shalom";
 const STR_WITHOUT_RECORDING = "Without your recording, students only read it.";
+const STR_CHECK_RECORDING = "You changed the text. If your recording doesn't say this, record it again.";
+const STR_LONGEST = `This is as long as it can be: ${SAY_IT_MAX_TEXT} characters.`;
 const STR_CHECK_VOWELS = "Check the vowel marks before you record.";
 const STR_UNITS: readonly { readonly value: SayItUnit; readonly name: string }[] = [
   { value: "Words", name: "Words" },
@@ -40,6 +42,9 @@ const STR_UNITS: readonly { readonly value: SayItUnit; readonly name: string }[]
 
 const MAX_TRANSLITERATION = 200;
 const HAS_VOWEL_MARKS = /[\u05b0-\u05bb\u05c7]/u;
+
+/** What of a text can be heard, so without its vowel marks, spaces and commas. */
+const lettersOf = (text: string): string => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 const nameOf = (unit: SayItUnit, at: number): string => `${unit === "Words" ? "Word" : "Sentence"} ${at + 1}`;
 
@@ -159,7 +164,12 @@ interface DetailsProps extends BaseProps {
 function Details(props: DetailsProps): JSX.Element {
   const { base, id } = untrack(() => ({ base: props.base, id: props.item.id }));
   const name = (): string => nameOf(base.unit.signal(), props.at);
-  const setAudio = (audio: Audio | null): void => changeItem(base, id, { audio });
+  /** What was there to say when it was recorded, or when the item was chosen. */
+  let recorded = untrack(() => lettersOf(props.item.text));
+  const setAudio = (audio: Audio | null): void => {
+    recorded = lettersOf(base.items.get().find((item) => item.id === id)?.text ?? "");
+    changeItem(base, id, { audio });
+  };
   const input = createAudioInput({
     extAudio: () => base.items.signal().find((item) => item.id === id)?.audio,
     onAdd: setAudio,
@@ -167,7 +177,7 @@ function Details(props: DetailsProps): JSX.Element {
   });
   routedOnCleanup(() => leaveInput(input));
   const note = (): string | undefined => {
-    if (props.item.audio !== null) return undefined;
+    if (props.item.audio !== null) return recorded === "" || recorded === lettersOf(props.item.text) ? undefined : STR_CHECK_RECORDING;
     return HAS_VOWEL_MARKS.test(props.item.text) ? `${STR_CHECK_VOWELS} ${STR_WITHOUT_RECORDING}` : STR_WITHOUT_RECORDING;
   };
   return (
@@ -181,6 +191,9 @@ function Details(props: DetailsProps): JSX.Element {
           <Icon name="down" class={styles["icon"]} />
         </button>
       </div>
+      <p class={styles["status"]} role="status" data-testid="sayIt.longest">
+        <Show when={[...props.item.text].length >= SAY_IT_MAX_TEXT}>{STR_LONGEST}</Show>
+      </p>
       <TextField
         label={STR_TRANSLITERATION}
         placeholder={STR_TRANSLITERATION_HINT}

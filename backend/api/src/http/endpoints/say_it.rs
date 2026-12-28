@@ -103,7 +103,8 @@ async fn hear<K: Hash + Eq + Copy>(
             .listen(recording, language)
             .await
             .map_err(|err| match err {
-                SpeechError::Unreadable => {
+                SpeechError::Unreadable(why) => {
+                    log::warn!("Say It: the speech service refused a recording: {why}");
                     Error::BadRequest("The recording can't be read".to_owned())
                 }
                 SpeechError::Upstream(why) => {
@@ -409,7 +410,7 @@ mod tests {
     #[actix_rt::test]
     async fn says_whose_fault_it_is() {
         let limits = limiters(9, 9);
-        let unreadable = FakeListener::new(Err(SpeechError::Unreadable));
+        let unreadable = FakeListener::new(Err(SpeechError::Unreadable("400".to_owned())));
         assert_eq!(say(&unreadable, &limits, 1).await, Err(400));
         let failed = FakeListener::new(Err(SpeechError::Upstream("503".to_owned())));
         assert_eq!(say(&failed, &limits, 1).await, Err(502));

@@ -126,5 +126,6 @@ export function scoreSpeech(expected: string, heard: string, pronunciation: Pron
   const said = soundsOf(heard, "Israeli");
   const most = Math.max(weightOf(wanted), weightOf(said));
   if (weightOf(wanted) === 0 || most === 0) return 0;
-  return Math.round(100 * (1 - distance(wanted, said) / most));
+  // Nothing alike can cost more than everything: a vowel letter in the place of a consonant costs as much as a consonant.
+  return Math.max(0, Math.round(100 * (1 - distance(wanted, said) / most)));
 }

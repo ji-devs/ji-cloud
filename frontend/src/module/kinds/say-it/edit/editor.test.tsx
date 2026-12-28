@@ -9,7 +9,7 @@ import { JIG_ASSET, JIG_ID, MODULE } from "../../../shell/edit/testing";
 import { sayItBody, type RawData, type Step } from "../body";
 import { Main } from "./base/main/main";
 import { SayItSidebar } from "./base/sidebar/sidebar";
-import { changeItem, createBase, setPronunciation } from "./base/state";
+import { changeItem, createBase, select, setPronunciation } from "./base/state";
 
 const AUDIO = { id: "00000000-0000-4000-8000-0000000000a1", lib: "User" } as const;
 
@@ -125,15 +125,23 @@ it("takes a list of words one after the other, with Enter between them", async (
   expect(all("row")).toHaveLength(2);
   write(field(1), "x".repeat(200));
   expect(texts()[1]).toHaveLength(150);
+  expect(one("longest").textContent).toBe("This is as long as it can be: 150 characters.");
   await enter(0);
   expect(document.activeElement).toBe(field(1));
   // The picture shows the chosen one.
   expect([document.querySelector("h1")?.textContent.length, page().includes("2 / 2")]).toEqual([150, true]);
-  base.allowedStepChange("One", "Two");
-  click(one("add"));
-  expect(base.allowedStepChange("One", "Two")).toBe(false);
+  // An empty row is in nobody's way.
+  await enter(1);
+  expect([all("row").length, base.canContinueNext(), base.allowedStepChange("One", "Two")]).toEqual([3, true, true]);
   flush();
-  expect(one("unfinished").textContent).toBe("Finish your words first: 1 of 3 still needs to be typed.");
+  expect([all("row").length, base.selected.get() === base.items.get()[1]?.id]).toEqual([2, true]);
+  // One that is only half done is.
+  click(one("add"));
+  write(one("transliteration"), "Shalom");
+  click(one("add"));
+  expect([all("row").length, base.canContinueNext(), base.allowedStepChange("One", "Two")]).toEqual([4, false, false]);
+  flush();
+  expect([all("row").length, one("unfinished").textContent]).toEqual([4, "Finish your words first: 1 of 3 still needs to be typed."]);
 });
 
 it("moves and removes words, and always keeps a row", async () => {
@@ -167,6 +175,17 @@ it("keeps what belongs to a word, and says what is missing", async () => {
   expect(one("row").querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Recorded");
   // Students can hear it now.
   expect(page()).toContain("Hear it");
+  // Chosen again, so with a recording from before.
+  click(one("add"));
+  select(base, item?.id ?? "");
+  flush();
+  const asks = (): boolean => page().includes("If your recording doesn't say this, record it again.");
+  write(field(0), "שלום!");
+  expect(asks()).toBe(false);
+  write(field(0), "שבת שלום");
+  expect(asks()).toBe(true);
+  write(field(0), "שָׁלוֹם");
+  expect(asks()).toBe(false);
   click(button("Sentences"));
   expect([saved().unit, page().includes("say the sentence out loud"), one("details").getAttribute("aria-label")]).toEqual(["Sentences", true, "Sentence 1"]);
 });
@@ -192,7 +211,7 @@ it("changes the settings, and shows what students see after a try", async () => 
   // Its other tabs, and then the next step.
   expect(base.continueNext()).toBe(true);
   flush();
-  expect([...document.querySelectorAll("textarea")].map(({ placeholder }) => placeholder)).toEqual(["Listen, then say the word out loud!"]);
+  expect([...document.querySelectorAll("textarea")].map(({ placeholder }) => placeholder)).toEqual(["Say the word out loud!"]);
   expect(base.continueNext()).toBe(true);
   flush();
   expect(page()).toContain("After each try");

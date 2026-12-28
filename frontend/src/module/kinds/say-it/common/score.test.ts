@@ -66,6 +66,15 @@ describe("scoreSpeech", () => {
     expect(scoreSpeech("שבת", "שבס", "Israeli")).toBeLessThan(PASS);
   });
 
+  it.each([
+    ["חַלָּה", "טוב"],
+    ["תּוֹרָה", "כלב"],
+    ["yes", "אוי ואבוי"],
+  ])("gives nothing, and never less, when %s is heard as %s", (expected, heard) => {
+    expect(scoreSpeech(expected, heard, "Israeli")).toBe(0);
+    expect(scoreSpeech(expected, heard, "Ashkenazi")).toBe(0);
+  });
+
   it("gives nothing when nothing was heard, or nothing was asked", () => {
     expect(scoreSpeech("שַׁבָּת", "", "Israeli")).toBe(0);
     expect(scoreSpeech("", "שבת", "Israeli")).toBe(0);

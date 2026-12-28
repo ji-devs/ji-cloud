@@ -58,7 +58,7 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
   const continueNextFn = createContinueNext();
   const isRefused = createMutable(false);
   const before = lastSelected.get(history);
-  const isReady = (now: "get" | "signal"): boolean => isSayItContentComplete({ ...content, items: [...items[now]()], play_settings: playSettings[now]() });
+  const isReady = (now: "get" | "signal"): boolean => isSayItContentComplete({ ...content, items: [...unlessBlank(items[now]())], play_settings: playSettings[now]() });
 
   const base: Base = {
     history,
@@ -75,10 +75,12 @@ export function createBase({ history, step, themeId, assetId, moduleId, raw }: B
     isRefused,
     continueNextFn,
 
-    // Nobody can say an empty word, so everything else comes after the words.
+    // Nobody can say an empty word, so everything else comes after the words. Rows without anything in them, such as after
+    // Enter in the last one, go away then.
     allowedStepChange: (_from, to) => {
       const isAllowed = to === "One" || isReady("get");
       isRefused.setNeq(!isAllowed);
+      if (isAllowed && to !== "One") removeBlank(base);
       return isAllowed;
     },
     canContinueNext: () => isReady("signal"),
@@ -175,6 +177,20 @@ export function addChosen(base: Base): void {
 
 const isBlank = (item: SayItItem): boolean => !isWritten(item) && item.transliteration.trim() === "" && item.audio === null;
 
+/** Those with something in them; all of them if there is none. */
+function unlessBlank(items: readonly SayItItem[]): readonly SayItItem[] {
+  const written = items.filter((item) => !isBlank(item));
+  return written.length === 0 ? items : written;
+}
+
+function removeBlank(base: Base): void {
+  const before = base.items.get();
+  const items = unlessBlank(before);
+  if (items.length === before.length) return;
+  if (!items.some(({ id }) => id === base.selected.get())) select(base, unwrapJi(items.at(-1)).id);
+  setItems(base, items);
+}
+
 /** The one after it is selected, or the one before it if it was the last. The only one leaves an empty row. */
 export function removeItem(base: Base, id: string): void {
   const before = base.items.get();
@@ -201,5 +217,8 @@ export function updateSettings(base: Base, change: Partial<SayItPlaySettings>): 
   modifyContent(base, (content) => void (content.play_settings = settings));
 }
 
-/** Reactive: how many are not written yet. */
-export const unfinished = ({ items }: Base): number => items.signal().filter(({ text }) => !isSayItTextComplete(text)).length;
+/** Reactive: how many of all the words are not written yet. */
+export function unfinished({ items }: Base): { readonly left: number; readonly all: number } {
+  const all = unlessBlank(items.signal());
+  return { left: all.filter(({ text }) => !isSayItTextComplete(text)).length, all: all.length };
+}

@@ -9,7 +9,7 @@ import { SAY_IT_MAX_SCORE } from "../../../../../../lib/module-body/say-it";
 import { DIR_AUTO } from "../../../../../../ui/direction";
 import { isPlain, SayItBackground } from "../../../common/background";
 import { Card, RoundButton, RoundButtons, Score, Stage, Word } from "../../../common/stage";
-import { STR_HEAR_NOTE, STR_HEAR, STR_INSTRUCTIONS, STR_NOT_YET, STR_ONE, STR_PASSED, STR_SAY, textOr } from "../../../common/texts";
+import { instructionsFor, notYetFor, STR_HEAR_NOTE, STR_HEAR, STR_ONE, STR_PASSED, STR_SAY, textOr } from "../../../common/texts";
 import { unfinished, type Base } from "../state";
 import styles from "./main.module.css";
 
@@ -30,6 +30,7 @@ export function Main(props: MainProps): JSX.Element {
   const { items, selected, unit, assists, themeId } = base;
   const at = (): number => Math.max(0, items.signal().findIndex(({ id }) => id === selected.signal()));
   const item = (): SayItItem | undefined => items.signal()[at()];
+  const hasRecording = (): boolean => (item()?.audio ?? null) !== null;
   const shown = (): Pick<SayItItem, "text" | "transliteration"> => {
     const now = item();
     return now === undefined || now.text.trim() === "" ? { text: "…", transliteration: now?.transliteration ?? "" } : now;
@@ -38,17 +39,17 @@ export function Main(props: MainProps): JSX.Element {
     <Show when={base.step.signal() !== "Four"}>
       <div class={styles["main"]}>
         <div class={styles["picture"]} inert>
-          <Stage instructions={textOr(assists.instructions.signal(), STR_INSTRUCTIONS[unit.signal()])} place={`${at() + 1} / ${items.signal().length}`} onHear={assists.instructions.signal().audio === null ? undefined : () => undefined} isPlain={isPlain(backgroundsOf(base), themeId.signal())}>
+          <Stage instructions={textOr(assists.instructions.signal(), instructionsFor(unit.signal(), hasRecording()))} place={`${at() + 1} / ${items.signal().length}`} onHear={assists.instructions.signal().audio === null ? undefined : () => undefined} isPlain={isPlain(backgroundsOf(base), themeId.signal())}>
             <Switch>
               <Match when={base.step.signal() === "Three"}>
-                <Results base={base} />
+                <Results base={base} hasRecording={hasRecording()} />
               </Match>
               <Match when={true}>
                 <Card>
                   <Word item={shown()} />
                 </Card>
                 <RoundButtons>
-                  <Show when={(item()?.audio ?? null) !== null}>
+                  <Show when={hasRecording()}>
                     <RoundButton color="blue" icon="speaker" label={STR_HEAR} note={STR_HEAR_NOTE} />
                   </Show>
                   <RoundButton color="red" icon="mic" label={STR_SAY} />
@@ -58,22 +59,22 @@ export function Main(props: MainProps): JSX.Element {
           </Stage>
         </div>
         <p class={styles["unfinished"]} role="status" data-testid="sayIt.unfinished">
-          <Show when={base.isRefused.signal() && unfinished(base) > 0}>{refusal(unfinished(base), items.signal().length, STR_ONE[unit.signal()])}</Show>
+          <Show when={base.isRefused.signal() && unfinished(base).left > 0}>{refusal(unfinished(base), STR_ONE[unit.signal()])}</Show>
         </p>
       </div>
     </Show>
   );
 }
 
-const refusal = (left: number, all: number, one: string): string => (all === 1 ? `Type a ${one} first.` : `Finish your ${one}s first: ${left} of ${all} still ${left === 1 ? "needs" : "need"} to be typed.`);
+const refusal = ({ left, all }: ReturnType<typeof unfinished>, one: string): string => (all === 1 ? `Type a ${one} first.` : `Finish your ${one}s first: ${left} of ${all} still ${left === 1 ? "needs" : "need"} to be typed.`);
 
-function Results(props: MainProps): JSX.Element {
+function Results(props: MainProps & { readonly hasRecording: boolean }): JSX.Element {
   const { playSettings, assists } = untrack(() => props.base);
   const mark = (): number | null => playSettings.signal().pass_mark;
   return (
     <div class={styles["results"]}>
       <Result note={mark() === null ? STR_ANY : STR_IF_PASSED} score={Math.round(((mark() ?? 64) + SAY_IT_MAX_SCORE) / 2)} isPassed text={textOr(assists.passed.signal(), STR_PASSED)} />
-      <Show when={mark()}>{(least) => <Result note={STR_IF_NOT_YET} score={Math.round(least() * NOT_YET_PART)} isPassed={false} text={textOr(assists.not_yet.signal(), STR_NOT_YET)} />}</Show>
+      <Show when={mark()}>{(least) => <Result note={STR_IF_NOT_YET} score={Math.round(least() * NOT_YET_PART)} isPassed={false} text={textOr(assists.not_yet.signal(), notYetFor(props.hasRecording))} />}</Show>
     </div>
   );
 }

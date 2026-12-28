@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SayItContent } from "../../../../../contract/index";
 import { contentOf, fakeWorld, hears, itemOf, recorder, RECORDING, type Sounds } from "../testing";
-import { averageOf, createGame, dispose, goOn, hearTeacher, interrupt, partOf, say, secondsOf, stopSaying, triesLeft, type Game, type Word } from "./state";
+import { averageOf, begin, createGame, dispose, goOn, hearTeacher, interrupt, partOf, say, secondsOf, stopSaying, triesLeft, type Game, type Word } from "./state";
 
 vi.mock("../../../../systems/audio-input/recorder", async () => {
   const { recorder: fake } = await import("../testing");
@@ -113,13 +113,32 @@ it("skips a word that was never checked, which counts neither for nor against", 
   goOn(game);
   await speak(game, undefined);
   goOn(game);
-  expect([wordOf(game, 1).isSkipped, averageOf(game.words.get()), partOf(game.words.get()), onWords.mock.calls.length]).toEqual([true, 50, 0.5, 2]);
+  expect([wordOf(game, 1).isSkipped, averageOf(game.words.get()), partOf(game.words.get()), onWords.mock.calls.length]).toEqual([true, 50, 0.5, 3]);
   await speak(game, "תודה");
   expect([averageOf(game.words.get()), partOf(game.words.get())]).toEqual([100, 1]);
   // Trouble after a try that was checked skips nothing.
   await speak(game, undefined);
   goOn(game);
   expect([wordOf(game, 2).isSkipped, now(game)]).toEqual([false, "end"]);
+});
+
+it("counts no word against a student who leaves because nothing works, until a try is checked", async () => {
+  const { game, onWords } = start();
+  const skipped = (): readonly boolean[] | undefined => onWords.mock.lastCall?.[0].map(({ isSkipped }) => isSkipped);
+  begin(game);
+  expect(skipped()).toEqual([false, false, false]);
+  recorder.start.mockRejectedValueOnce(new Error("not allowed"));
+  await say(game);
+  expect([skipped(), wordOf(game).isSkipped]).toEqual([[true, true, true], false]);
+  goOn(game);
+  expect(skipped()).toEqual([true, true, true]);
+  // It works after all: only the word that was passed over stays out.
+  await speak(game, "good morning");
+  expect(skipped()).toEqual([true, false, false]);
+  // Who leaves after that has not finished.
+  goOn(game);
+  await speak(game, undefined);
+  expect(skipped()).toEqual([true, false, false]);
 });
 
 it("stops by itself when a recording gets too long", async () => {

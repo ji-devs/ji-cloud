@@ -1,7 +1,8 @@
 // The course of a Say It: the student goes through the words, and says each until it is good enough or the tries are used.
 //
 // A try counts only once it was checked. What went wrong meanwhile (no microphone, no connection, nothing to hear) costs
-// nothing, and the student can go on without that word, which then counts neither for nor against them.
+// nothing, and the student can go on without that word, which then counts neither for nor against them. If no try was ever
+// checked, that holds for all the words, also when the student leaves the activity without going through them.
 // A recording is let go of when the student goes on.
 // Consumers: ../base.ts, ../view. Cases: ./state.test.ts.
 import type { SayItContent, SayItItem } from "../../../../../contract/index";
@@ -36,7 +37,7 @@ export type Screen =
   | { readonly kind: "end" };
 
 export interface GameEnv {
-  /** At the start, and after every change of a word. */
+  /** At the start, and after every change of what a word counts for. */
   readonly onWords: (words: readonly Word[]) => void;
   readonly onDone: () => void;
 }
@@ -53,6 +54,8 @@ export interface Game {
   readonly env: GameEnv;
   readonly recorder: AudioRecorder;
   timer: ReturnType<typeof setInterval> | undefined;
+  /** A try could not be checked. */
+  hasTrouble: boolean;
   /** Ends the work on the try that is going on. */
   cancel: (() => void) | undefined;
 }
@@ -77,13 +80,31 @@ export function createGame(content: SayItContent, env: GameEnv): Game {
     env,
     recorder: createAudioRecorder(),
     timer: undefined,
+    hasTrouble: false,
     cancel: undefined,
   };
 }
 
 export function begin(game: Game): void {
-  game.env.onWords(game.words.get());
+  report(game);
   hearInstructions(game);
+}
+
+/**
+ * Until a try is checked, nobody knows whether the microphone and the check work at all. So once one went wrong, no word
+ * counts, as the student may leave now. They all count again after the first try that is checked.
+ */
+function report({ words, hasTrouble, env }: Game): void {
+  const all = words.get();
+  const isUnable = hasTrouble && all.every(({ best }) => best === null);
+  env.onWords(isUnable ? all.map((word) => ({ ...word, isSkipped: true })) : all);
+}
+
+function showTrouble(game: Game, trouble: Trouble): void {
+  game.screen.set({ kind: "trouble", trouble });
+  if (game.hasTrouble) return;
+  game.hasTrouble = true;
+  report(game);
 }
 
 export function hearInstructions({ content, sounds }: Game): void {
@@ -128,7 +149,7 @@ export async function say(game: Game): Promise<void> {
     await recorder.start();
   } catch (error) {
     rethrowIfCrash(error);
-    if (!isCancelled) screen.set({ kind: "trouble", trouble: "microphone" });
+    if (!isCancelled) showTrouble(game, "microphone");
     return;
   }
   if (isCancelled) {
@@ -159,7 +180,7 @@ export async function stopSaying(game: Game): Promise<void> {
   if (word === undefined || screen.get().kind !== "recording") return;
   if (loudness.get().length < MIN_TICKS) {
     stopWork(game);
-    screen.set({ kind: "trouble", trouble: "nothing-heard" });
+    showTrouble(game, "nothing-heard");
     return;
   }
   clearInterval(game.timer);
@@ -176,8 +197,8 @@ export async function stopSaying(game: Game): Promise<void> {
   }
   if (aborter.signal.aborted) return;
   game.cancel = undefined;
-  if (recording === undefined || heard === undefined) screen.set({ kind: "trouble", trouble: "not-checked" });
-  else if (heard.trim() === "") screen.set({ kind: "trouble", trouble: "nothing-heard" });
+  if (recording === undefined || heard === undefined) showTrouble(game, "not-checked");
+  else if (heard.trim() === "") showTrouble(game, "nothing-heard");
   else finishTry(game, word, scoreSpeech(word.item.text, heard, game.content.pronunciation), recording);
 }
 
@@ -193,9 +214,8 @@ function finishTry(game: Game, word: Word, score: number, recording: File): void
 }
 
 function setWord(game: Game, word: Word): void {
-  const words = game.words.get().map((other) => (other.item.id === word.item.id ? word : other));
-  game.words.set(words);
-  game.env.onWords(words);
+  game.words.update((words) => words.map((other) => (other.item.id === word.item.id ? word : other)));
+  report(game);
 }
 
 /** Goes on to the next word, or to the end. A word that was never checked is skipped. */

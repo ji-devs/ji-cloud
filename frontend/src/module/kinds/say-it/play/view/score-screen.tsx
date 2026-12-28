@@ -9,7 +9,7 @@ import { routedOnCleanup, routedOnSettled } from "../../../../../lib/routed";
 import { DIR_AUTO } from "../../../../../ui/direction";
 import { Icon } from "../../common/icons";
 import { Card, Score, Word } from "../../common/stage";
-import { STR_NOT_YET, STR_PASSED, textOr } from "../../common/texts";
+import { notYetFor, STR_PASSED, textOr } from "../../common/texts";
 import { goOn, hearMyself, hearTeacher, say, triesLeft, wordNow, type Game, type Screen } from "../game/state";
 import { waveformOf } from "../game/waveform";
 import { Bars } from "./bars";
@@ -34,12 +34,13 @@ type Scored = Extract<Screen, { readonly kind: "scored" }>;
 /** Read once, all of them. */
 export function ScoreScreen(props: SayScreenProps & { readonly result: Scored }): JSX.Element {
   const { game, item, result } = untrack(() => ({ ...props }));
-  const { passed, not_yet } = game.content;
+  const { passed, not_yet, play_settings } = game.content;
   const left = (): number => {
     const word = wordNow(game);
     return word === undefined ? 0 : triesLeft(game, word);
   };
-  const feedback = (): string => (result.isPassed ? textOr(passed, STR_PASSED) : left() > 0 ? textOr(not_yet, STR_NOT_YET) : STR_NO_MORE_TRIES);
+  const isClose = result.score * 2 >= (play_settings.pass_mark ?? 0);
+  const feedback = (): string => (result.isPassed ? textOr(passed, STR_PASSED) : left() > 0 ? textOr(not_yet, notYetFor(item.audio !== null, isClose)) : STR_NO_MORE_TRIES);
   let next: HTMLButtonElement | undefined;
   routedOnSettled(() => next?.focus({ preventScroll: true }));
   return (
