@@ -241,6 +241,31 @@ proxy_binary() {
   echo "$work/cloud-sql-proxy"
 }
 
+# Content that only the live site may have, and that the new code reads in another way
+old_contents() {
+  local unreadable modes no_video
+  if ! IFS='|' read -r unreadable modes no_video < <(psql -X -At << 'SQL'
+with activity as (
+  select kind, contents -> 'content' as content from jig_data_module where kind in (6, 7, 8, 14)
+  union all select kind, contents -> 'content' from course_data_module where kind in (6, 7, 8, 14)
+  union all select kind, contents -> 'content' from playlist_data_module where kind in (6, 7, 8, 14)
+  union all select kind, contents -> 'content' from resource_data_module where kind in (6, 7, 8, 14)
+)
+select count(*) filter (where kind in (6, 8) and jsonb_typeof(content) <> 'null'),
+       count(*) filter (where kind = 14 and content ->> 'mode' not in ('Quiz', 'Worksheets', 'ProjectBasedLearning', 'ClassProject', 'Portfolio', 'Forms')),
+       count(*) filter (where kind in (7, 14) and jsonb_typeof(content) = 'object' and not jsonb_path_exists(content, '$.base.stickers[*].Embed'))
+from activity
+SQL
+  ); then
+    todo "couldn't look for old contents"
+    return
+  fi
+  # Tracing and Word Puzzles have numbers that other activities had years ago. Reading a JIG with one of those can fail.
+  if [ "$unreadable" = 0 ]; then ok 'no old activity has the number of Tracing or Word Puzzles'; else todo "$unreadable old activities have the number of Tracing or Word Puzzles, and their JIGs may not open"; fi
+  look "$modes Embed activities have a mode that is gone. They can't be opened, before the release either"
+  look "$no_video Video and Embed activities have no video or page. They play as before, but can't be published again without one"
+}
+
 rehearse() {
   step 'Trying the new migrations on a copy of the database'
   local file name start took total=0 applied state='' sum
@@ -305,6 +330,7 @@ rehearse() {
     todo "the new migrations work, but take $((total / 1000)) s together: Cloud Run may give up on the API's start"
   fi
   look "to send to Algolia again: $(psql -Atc "select (select count(*) from image_metadata join image_upload on image_id = id where last_synced_at is not null and not has_english_index and processed_at is not null) || ' images and ' || (select count(*) from jig_data join jig on jig.live_id = jig_data.id where last_synced_at is not null and not has_english_index) || ' JIGs'")"
+  old_contents
 }
 
 echo "Project $project, as $(gcloud config get-value account 2> /dev/null)"

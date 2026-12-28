@@ -73,7 +73,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     gcloud sql instances describe ji-cloud-003 --project ji-cloud --format='value(databaseVersion)'
     ```
 
-- [ ] **Try the migrations on a copy of the production database** (script), and time them. It also checks that every migration that ran on the live site is still in the code, unchanged, because the API doesn't start otherwise. These depend on how much data there is, and sandbox may have less:
+- [ ] **Try the migrations on a copy of the production database** (script), and time them. It also checks that every migration that ran on the live site is still in the code, unchanged, because the API doesn't start otherwise, and counts old activities that the new code reads in another way. These depend on how much data there is, and sandbox may have less:
 
     | Migration | What takes time |
     |---|---|
