@@ -482,6 +482,8 @@ impl<G: GeminiApi, R: RecraftApi> ImageServices<'_, G, R> {
         tokio::pin!(patience);
         loop {
             tokio::select! {
+                // First everything that is ready, and only then the time that is up
+                biased;
                 made = drawing.next() => match made {
                     Some(Ok(url)) => urls.push(url),
                     Some(Err(err)) => error = err,
@@ -1143,11 +1145,11 @@ mod tests {
         let made = make(false).await.unwrap();
         assert_eq!(made.urls.len(), 4);
         assert_eq!(made.cost_micro_usd, 5 * 7_000);
-        // everything hangs: the first one ready is offered, and all the calls are counted
+        // everything hangs: what is ready first is offered, and all the calls are counted
         *recraft.hanging.lock().unwrap() = 100;
         let started = tokio::time::Instant::now();
         let made = make(false).await.unwrap();
-        assert_eq!(made.urls.len(), 1);
+        assert_eq!(made.urls.len(), 4);
         assert_eq!(started.elapsed().as_secs(), 95);
         assert_eq!(made.cost_micro_usd, 12 * 7_000);
         *recraft.hanging.lock().unwrap() = 0;

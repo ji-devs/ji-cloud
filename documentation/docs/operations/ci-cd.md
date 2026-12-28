@@ -30,23 +30,23 @@ What happens to the old files in the frontend bucket:
 
 | Files | Upload | Old files |
 |---|---|---|
-| Pages (`home`, `asset/edit`, ...): `{app}/js` | copied (`gsutil cp`) | stay, and add up over time |
-| Modules: `module/{kind}/{edit,play}/js` | mirrored (`gsutil rsync -d`) | deleted |
+| Pages (`home`, `asset/edit`, ...): `{app}/js` | copied (`gsutil cp -Z`) | stay, and add up over time |
+| Modules: `module/{kind}/{edit,play}/js` | copied (`gsutil cp -Z`) | stay, and add up over time |
 | `static/` | mirrored (`gsutil rsync -d`) | deleted |
 
 The entry of an app, `{app}/js/index.js`, always has the same name. Its stylesheet and lazy files have a hash in theirs, so an open page asks for the files of its own version:
 
-- **Pages** that are open keep working, because their old files stay.
-- **Modules** that are open can miss a file that was just deleted. The module then shows without styles, or a part of it doesn't open.
-- A page opened in the middle of an upload can get the new entry before its other files.
+- **Pages and modules** that are open keep working, because their old files stay.
+- A page opened in the middle of an upload can get the new entry before its other files. Reloading it repairs that.
 
-Reloading the page repairs all of these.
+If a page or a module stays old after a deploy, Fastly was probably not told to [drop the old file](fastly.md#purging). `bash build-utils/release/check-frontend.sh release <time of the deploy>` (or `sandbox`) lists such files, and running the workflow "Frontend" again repairs them.
 
 ## Going back after a bad deploy
 
 Revert the pull request on GitHub, and merge the revert into the same branch. The workflows then build and deploy the old version again; nothing old is kept ready to switch back to.
 
 - **Migrations** are not undone, and the API refuses to start when a migration that ran on its database is missing from the code. If the pull request added one, keep that file in the revert and undo its effect with a new migration.
+- **ClassMate:** an API from before it can't read the right of the teachers who have early access, so they couldn't sign in. Before going back that far, save the list (`select user_id from user_scope where scope = 11`), and then delete those rows.
 - **The move to the new frontend** (December 2026) can be reverted the same way. Release [v1.1.0](https://github.com/ji-devs/ji-cloud/releases/tag/v1.1.0) marks the old version. The change is too large for the Revert button on GitHub, so make the revert with `git revert -m 1 <merge commit>` on a new branch. The old page shell works with the new bundles. The new shell with the old bundles gives blank pages, so expect those until the frontend and the pages deploys are both through. Saved JIGs are safe: both frontends read and write the same data.
 
 ## Deploying by hand

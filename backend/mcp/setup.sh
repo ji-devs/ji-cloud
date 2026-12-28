@@ -7,8 +7,8 @@
 set -euo pipefail
 
 case "${1:-}" in
-  sandbox) project=ji-cloud-developer-sandbox service=ji-cloud-mcp-sandbox api=ji-cloud-api-sandbox domain=mcp.sandbox.jigzi.org ;;
-  release) project=ji-cloud service=ji-cloud-mcp api=ji-cloud-api domain=mcp.jigzi.org ;;
+  sandbox) project=ji-cloud-developer-sandbox service=ji-cloud-mcp-sandbox others=(ji-cloud-api-sandbox ji-cloud-pages-sandbox) domain=mcp.sandbox.jigzi.org ;;
+  release) project=ji-cloud service=ji-cloud-mcp others=(ji-cloud-api ji-cloud-pages) domain=mcp.jigzi.org ;;
   *) echo "Usage: $0 sandbox|release" >&2; exit 1 ;;
 esac
 region=europe-west1
@@ -26,13 +26,17 @@ retry() {
 step 'An account without any rights, because the server needs none'
 gcloud iam service-accounts describe "$account" > /dev/null 2>&1 ||
   gcloud iam service-accounts create mcp-server
-# Whoever deployed the API last is GitHub, which deploys this server too
-ci_account=$(gcloud run services describe "$api" --region="$region" \
-  --format='value(metadata.annotations["serving.knative.dev/lastModifier"])')
-case "$ci_account" in
-  *.gserviceaccount.com) ;;
-  *) echo 'The API was last deployed or changed by a person, not by GitHub. Run its workflow on GitHub first, and then this again.' >&2; exit 1 ;;
-esac
+# Whoever deployed the API or the pages server last is GitHub, which deploys this server too
+ci_account=
+for other in "${others[@]}"; do
+  by=$(gcloud run services describe "$other" --region="$region" \
+    --format='value(metadata.annotations["serving.knative.dev/lastModifier"])')
+  if [[ "$by" == *.gserviceaccount.com ]]; then ci_account=$by; break; fi
+done
+if [ -z "$ci_account" ]; then
+  echo "A person, and not GitHub, was the last to deploy or change ${others[*]}. Run the workflow of one of them on GitHub first, and then this again." >&2
+  exit 1
+fi
 retry gcloud iam service-accounts add-iam-policy-binding "$account" \
   --member="serviceAccount:$ci_account" --role=roles/iam.serviceAccountUser
 

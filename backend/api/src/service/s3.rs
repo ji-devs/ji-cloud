@@ -118,15 +118,19 @@ impl Client {
 
     // note: does nothing if object doesn't exist.
     async fn try_delete(&self, key: String) -> anyhow::Result<()> {
-        self.client
+        let deleted = self
+            .client
             .delete_object()
             .bucket(&self.media_bucket)
             .key(key)
             .send()
-            .await
-            .context("failed to delete object from s3")?;
+            .await;
 
-        Ok(())
+        match deleted {
+            // Google's storage answers 404 for a file that is already gone
+            Err(err) if err.raw_response().map(|r| r.status().as_u16()) == Some(404) => Ok(()),
+            deleted => deleted.map(drop).context("failed to delete object from s3"),
+        }
     }
 
     async fn upload_media_to_bucket(

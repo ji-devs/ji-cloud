@@ -5,6 +5,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, Show } from "solid-js";
 import type { CourseUnitValue, JigId, YoutubeEmbed } from "../../contract/index";
+import { webLink } from "../../lib/asset";
 import { createAsyncLoader } from "../../lib/async-loader";
 import { audioLibUrl, pdfLibUrl } from "../../lib/path";
 import { emitted, routedMemo, routedOnSettled } from "../../lib/routed";
@@ -61,7 +62,7 @@ function Video(props: { video: YoutubeEmbed; videoId: string }): JSX.Element {
 /** A page in a frame. The link of a JIG opens first as it is, then at the signed address the API gives. */
 function LinkFrame(props: { link: string; isStudent: boolean }): JSX.Element {
   const { link, isStudent } = props;
-  const [src, setSrc] = createSignal(link);
+  const [src, setSrc] = createSignal(webLink(link));
   const loader = createAsyncLoader();
   routedOnSettled(() => {
     const jigId = jigPlayId(link);

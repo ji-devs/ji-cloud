@@ -6,7 +6,7 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 ## What can be hidden
 
 - **Every activity**, except the cover.
-- **AI Creator:** making a whole JIG with AI. What's being made is finished.
+- **AI Creator:** making a whole JIG with AI, and its page. What's being made is finished.
 - **AI pictures:** "Generate with AI" in the image picker.
 - **AI word suggestions** in Word Puzzles.
 - **Connected AI apps:** new connections, and the work of the apps that are connected. They go on when it's shown again.

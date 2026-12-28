@@ -42,9 +42,9 @@ describe("the deploy workflow", () => {
     const built = (names: string[]): string[] => names.map((bundle) => `task frontend:build ENV=\${{ env.ENVIRONMENT }} APP="${bundle}"`).sort();
     expect(commands("build-app", /^task frontend:build /).sort()).toEqual(built(apps));
     expect(commands("build-module", /^task frontend:build /).sort()).toEqual(built(modules));
-    // cp puts the directory js into its target, rsync makes the target equal to it.
+    // cp puts the directory js into its target. A job of the modules builds one, so it uploads all of dist/module.
     expect(commands("build-app", /gsutil/).sort()).toEqual(apps.map((bundle) => `gsutil -m cp -Z -r frontend/dist/${bundle}/js ${BUCKET}/${bundle}`).sort());
-    expect(commands("build-module", /gsutil/).sort()).toEqual(modules.map((bundle) => `gsutil -m rsync -d -r frontend/dist/${bundle}/js ${BUCKET}/${bundle}/js`).sort());
+    expect(new Set(commands("build-module", /gsutil/))).toEqual(new Set([`gsutil -m cp -Z -r frontend/dist/module ${BUCKET}`]));
   });
 
   it("uploads the static files the build writes, after it wrote them", () => {
@@ -102,12 +102,12 @@ describe("the cache purger", () => {
   it.each([
     ["purgeFrontendSandbox", "https://frontend.sandbox.jigzi.org"],
     ["purgeFrontendRelease", "https://frontend.jigzi.org"],
-  ] as const)("%s drops the address a page loads the bundle from, and keeps scripts and styles out of the browser's cache", async (name, origin) => {
+  ] as const)("%s drops the address a page loads the bundle from, and lets the browser ask for new scripts and styles each time", async (name, origin) => {
     const { purge, purges, metadata } = purger(name);
     const files = [...bundles.flatMap((bundle) => [`${bundle}/js/index.js`, `${bundle}/js/index-0aZ_9-bC.css`, `${bundle}/js/later-0aZ_9-bC.js`]), "static/head.css"];
     for (const file of files) await purge({ name: file, bucket: "bundles" });
     expect(purges).toEqual(files.map((file) => ({ url: `${origin}/${file}`, method: "PURGE" })));
     expect(metadata).toHaveLength(files.length);
-    for (const data of metadata) expect(data).toEqual({ cacheControl: "no-cache, no-store, max-age=0, must-revalidate" });
+    for (const data of metadata) expect(data).toEqual({ cacheControl: "no-cache" });
   });
 });

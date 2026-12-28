@@ -13,29 +13,41 @@ The first version compared `sandbox` with `master` on 26 December 2026. It was m
 
 ## Before the merge
 
+### One script for most of it
+
+Most of the steps marked **script** below are done by one script. It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing installed: open [Cloud Shell](https://shell.cloud.google.com/?project=ji-cloud) in a browser, and check that the right Google account is signed in.
+
+```sh
+rm -rf ~/ji-cloud-setup
+git clone --depth 1 --branch sandbox https://github.com/ji-devs/ji-cloud.git ~/ji-cloud-setup
+bash ~/ji-cloud-setup/build-utils/release/prepare.sh
+```
+
+It asks for the secrets that are missing, makes the MCP server's account, checks the settings, and tries the new migrations on a copy of the database, which it deletes again. It takes up to about 40 minutes, most of them for the copy. It never changes a secret or a setting that is already there, never shows the value of a secret, and is safe to repeat. The summary at the end can be pasted to Claude. `prepare.sh check` only looks. If the script was cut off, such as by a closed tab, run that: it says so if a copy of the database is still there.
+
 ### Decide
 
-- [ ] **Should the AI Creator's page be closed on the live site until its launch?** It's [open question 2](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md), and has to be answered before the release. While the AI Creator is hidden, the page opens but the API answers nobody except admins there.
+- [x] **Should the AI Creator's page be closed on the live site until its launch?** Yes. While the AI Creator is hidden, its page says "not found" to everybody except admins, as the API already refused them.
 - [ ] **Which switched-off features go live with this release?** See [Switched off on the live site](#switched-off-on-the-live-site). None of them has to.
 
 ### Secrets
 
-These are new since the last release. The API reads them from Secret Manager in the project `ji-cloud`, under exactly these names. It reads them only when it starts, so add them before the merge. The API that is live now ignores them. [.env and secrets](../getting-started/env.md) describes each one.
+These are new since the last release. The API reads them from Secret Manager in the project `ji-cloud`, under exactly these names. It reads them only when it starts, so add them before the merge. The API that is live now ignores them. It reads the **latest version** of each. If that version is disabled or destroyed, the API doesn't start, even if the feature isn't used. [.env and secrets](../getting-started/env.md) describes each one.
 
 To see which names exist: `gcloud secrets list --project ji-cloud --format='value(name)'`
 
-- [ ] **`CLASS_PASSWORD_KEY`** (to confirm): ClassMate and KidZone. Without it, their routes answer 501. Make a new one for production, not a copy of sandbox's. It must be 32 bytes as hex, or the API doesn't start. Never change it later: that makes every student password and printed card unreadable.
-- [ ] **`ANTHROPIC_API_KEY`** (to confirm): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
-- [ ] **`RECRAFT_API_KEY`** (to confirm): draws the pictures of "Generate with AI", which answers 501 without it. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
-- [ ] **`GEMINI_API_KEY`** (to confirm): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
-- [ ] **Spending limits** at Anthropic, Recraft and Google for the keys above (to confirm, in each one's console). Once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set, every signed-in user can generate pictures.
-- [ ] **The API may read every secret in the project** (to confirm). The new API asks for all these names when it starts. A name that doesn't exist is fine, but one that it isn't allowed to read stops it from starting. Its account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
+- [ ] **`CLASS_PASSWORD_KEY`** (script): ClassMate and KidZone. Without it, their routes answer 501. Make a new one for production, not a copy of sandbox's. It must be 32 bytes as hex, or the API doesn't start. Never change it later: that makes every student password and printed card unreadable.
+- [ ] **`ANTHROPIC_API_KEY`** (script): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
+- [ ] **`RECRAFT_API_KEY`** (script): draws the pictures of "Generate with AI", which answers 501 without it. Teachers see "Generate with AI" even if one of the two keys is missing, so hide "AI pictures" on [Admin → Visibility](../backend/visibility.md) until both are there. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
+- [ ] **`GEMINI_API_KEY`** (script): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
+- [ ] **Spending limits** at Anthropic, Recraft and Google for the keys above (to confirm, in each one's console). Once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set, every signed-in user can generate pictures, as many as they like. When a limit is reached, all the AI features stop for everybody.
+- [ ] **The API and the pages server may read every secret in the project** (script). The new versions of both ask for all these names when they start. A name that doesn't exist is fine, but one that they aren't allowed to read stops them from starting. Their account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
 
 `ANTHROPIC_MODEL` and `GEMINI_IMAGE_MODEL` are new too, but optional: without them, the defaults in the code count. `AI_CREATOR_MOCK` is for local development only.
 
 ### Google Cloud
 
-- [ ] **The API's time limit and memory** (to confirm). The new AI features work inside a request, for up to 4 minutes. Compare production with sandbox, where they already run. The time limit should be at least 300 seconds, and the memory no less than sandbox's:
+- [ ] **The API's time limit and memory** (script). The new AI features work inside a request, for up to 4 minutes. Compare production with sandbox, where they already run. The time limit should be at least 300 seconds, and the memory no less than sandbox's:
 
     ```sh
     format='yaml(spec.template.spec.timeoutSeconds, spec.template.spec.containers[0].resources)'
@@ -45,23 +57,23 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 
     The check of a Custom Activity or of its [source](../architecture/how-it-runs/html-packages.md#the-source) takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
 
-- [ ] **The `media-clean` job runs in production** (to confirm). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
+- [ ] **The `media-clean` job runs in production** (script). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
-- [ ] **Make the MCP server's account**: steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
+- [ ] **Make the MCP server's account** (script): steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
 
 Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 25 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 26 are new. None of them deletes data.
 
-- [ ] **Postgres 13 or newer** (to confirm). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
+- [ ] **Postgres 13 or newer** (script). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
     ```sh
     gcloud sql instances describe ji-cloud-003 --project ji-cloud --format='value(databaseVersion)'
     ```
 
-- [ ] **Try the migrations on a copy of the production database**, and time them. These depend on how much data there is, and sandbox may have less:
+- [ ] **Try the migrations on a copy of the production database** (script), and time them. It also checks that every migration that ran on the live site is still in the code, unchanged, because the API doesn't start otherwise, and counts old activities that the new code reads in another way. These depend on how much data there is, and sandbox may have less:
 
     | Migration | What takes time |
     |---|---|
@@ -72,24 +84,22 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
     `20261228090000_student_jigs` also locks the `jig` table while it checks every row, which should be short.
 
-    If they take minutes, Cloud Run may give up on the new API before it's ready. Those that finished stay, and the next start goes on from there.
+    If they take minutes, Cloud Run may give up on the new API before it's ready. Those that finished stay, and the next start goes on from there. But a single one that takes longer than Cloud Run waits (4 minutes, unless the service has a start probe of its own) begins again from nothing each time, and never finishes. If the script measures more than a minute for one, run the migrations from Cloud Shell right after the merge, while the API's workflow is still building.
 
 - [ ] **Room at Algolia** (to confirm, in its dashboard). After the release, every published image and JIG is sent to the search index again. Compare their number with what the plan includes.
-- [ ] **`ALGOLIA_MANAGEMENT_KEY` may read settings** (to confirm, in Algolia's dashboard: the key needs the `settings` permission as well as `editSettings`). New: the API reads the order of the JIG search before it changes it. Without the permission, the API starts and only logs an error, and the new order isn't set.
+- [ ] **`ALGOLIA_MANAGEMENT_KEY` may read settings** (script; or in Algolia's dashboard: the key needs the `settings` permission as well as `editSettings`). New: the API reads the order of the JIG search before it changes it. Without the permission, the API starts and only logs an error, and the new order isn't set.
 
 ### Testing
 
-- [ ] **The API's tests**, `task api:test`. CI doesn't run them.
-- [ ] **The frontend's unit tests**, `task test`. CI runs them only on the pull request into `master`, so find failures early.
+- [x] **The API's tests**, `task api:test`. CI doesn't run them.
+- [x] **The frontend's unit tests**, `task test`. CI runs them only on the pull request into `master`, so find failures early.
 - [ ] **On devices**: the list ["Needs somebody to try it"](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md#needs-somebody-to-try-it), mostly iPad, iPhone, Android, Safari and Firefox. The whole frontend is new to the live site, and nothing tests its pages in a real browser automatically.
 
 ### The pull request into master
 
-- [ ] **Resolve the conflicts first.** `master` has nine commits of its own: search inside JIGs and the JIG count on the home page. They are copies of changes that `sandbox` has too, so `sandbox`'s version of every file is the right one. But Git sees conflicts in 27 files, and GitHub runs no checks on a pull request with conflicts.
+- [x] **Resolve the conflicts first.** `master` had nine commits of its own: search inside JIGs and the JIG count on the home page. They were copies of changes that `sandbox` has too, so `sandbox` took `master` in with [#4462](https://github.com/ji-devs/ji-cloud/pull/4462) and kept its own version of every file. If `git log origin/sandbox..origin/master` lists anything, look at it before the release.
 
-    Merge `master` into a new branch from `sandbox`, and keep `sandbox`'s side everywhere, including the deleted `frontend/apps` and `frontend/elements`. Merge that branch into `sandbox` with a normal merge, not a squash. Look at `git log origin/sandbox..origin/master` before: if it lists more than those nine, the extra ones may be missing from `sandbox`.
-
-- [ ] **The ruleset of `master` requires the check `CI`** (to confirm, on GitHub under Settings → Rules). The checks were reorganized since the last release; see [Pull request checks](ci-cd.md#pull-request-checks).
+- [x] **The ruleset of `master` requires the check `CI`** (on GitHub under Settings → Rules). The checks were reorganized since the last release; see [Pull request checks](ci-cd.md#pull-request-checks).
 
 ## During the merge
 
@@ -107,6 +117,14 @@ The API runs its migrations by itself when it starts, before it answers any requ
     Once the first new migration has run, the old API can't start any more, so going back to an earlier revision in Cloud Run doesn't work. This also holds while the new API is still starting: the old one goes on answering, but can't start more copies of itself. Fix forward, or revert as described in [Going back after a bad deploy](ci-cd.md#going-back-after-a-bad-deploy).
 
 ## After the merge
+
+- [ ] **Look whether visitors get the new frontend**, once the workflows "Frontend" and "FastlyPurge - Backend" are both through. The functions that empty Fastly's cache are deployed again at the same moment that they're needed, and an old file under a new page is a blank page. With the time of the merge:
+
+    ```sh
+    bash ~/ji-cloud-setup/build-utils/release/check-frontend.sh release 2026-12-28T10:30Z
+    ```
+
+    If a file is old, run the frontend's workflow on `master` again, which uploads and purges everything once more.
 
 - [ ] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, print cards, and open a student link.
 - [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
@@ -147,7 +165,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### The wheels
 
-- [ ] **Upload the recordings and pictures** to the media bucket, under `audio/module/alef-bet-wheel/` and `module/`. Without the recordings the wheels are silent. The same upload serves sandbox.
+- [ ] **Upload the recordings and pictures** to the media bucket, under `audio/module/alef-bet-wheel/` and `module/`. Without the recordings the wheels are silent. The same upload serves sandbox. On 28 December 2026, none of the 182 recordings of the Alef-Bet Wheel was there.
 - [ ] **A Hebrew expert checks the verbs** of the Shoresh Wheel (`frontend/src/module/kinds/shoresh-wheel/verbs`).
 - [ ] **JI staff check the starter words** of the Alef-Bet Wheel (`frontend/src/module/kinds/alef-bet-wheel/common`).
 - [ ] **Try them on a real tablet and phone.** Only Chromium on a computer has been tested.
@@ -183,19 +201,12 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 The [MCP server](../architecture/how-it-runs/mcp.md), through which AI apps make JIGs, deploys to production with this release. The setup script runs twice, before and after the merge. On sandbox all of this is done, and `https://mcp.sandbox.jigzi.org/mcp` works.
 
-It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing installed: open [Cloud Shell](https://shell.cloud.google.com/?project=ji-cloud) in a browser, and check that the right Google account is signed in.
+It takes an owner of the Google Cloud project `ji-cloud`, in [Cloud Shell](#one-script-for-most-of-it).
 
 **Before the merge**
 
 - [ ] **1. Decide whether AI apps may name what is hidden.** The server tells apps about Tracing, Word Puzzles and Custom Activities whatever is hidden. The API refuses to add a hidden activity, and the app passes that on. To not name them at all, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
-- [ ] **2. Make the server's account.** In Cloud Shell:
-
-    ```sh
-    git clone --depth 1 --branch sandbox https://github.com/ji-devs/ji-cloud.git ~/ji-cloud-setup
-    bash ~/ji-cloud-setup/backend/mcp/setup.sh release
-    ```
-
-    This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy the API or change its settings (such as its memory, [above](#google-cloud)), run the API's workflow on `master` first, and then the script again.
+- [ ] **2. Make the server's account.** The [script](#one-script-for-most-of-it) does it, by running `backend/mcp/setup.sh release`. This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy or change both the API and the pages server, run the workflow of one of them on `master` first, and then the script again.
 
 **After the merge**
 
@@ -211,7 +222,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
 
 - [ ] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
 - [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on.
-- [ ] **7. Tidy up**: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
+- [ ] **7. Tidy up**, when the other steps after the merge are done too: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do
 
@@ -219,9 +230,9 @@ These were compared too, and need nothing new for this release:
 
 - **Fastly:** no new hosts or settings, until Custom Activities go live ([above](#custom-activities)).
 - **The buckets' CORS rules:** only an old test address was removed.
-- **Media:** sandbox and production share one bucket, so the pictures are already there.
+- **Media:** sandbox and production share one bucket, so the pictures are already there, except those of [the wheels](#the-wheels).
 - **GitHub secrets:** the workflows use no new ones.
 - **Cloud Scheduler:** no new jobs.
 - **Email, Stripe and Google sign-in:** no new variables.
 
-*Checked against the code on 2026-12-26.*
+*Checked against the code on 2026-12-28.*
