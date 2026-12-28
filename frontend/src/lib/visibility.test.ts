@@ -37,6 +37,6 @@ it.each([
   expect([await askFeatureVisible("aiCreator"), await askFeatureVisible("classMate"), await askFeatureVisible("aiImages")]).toEqual([isReleased, false, true]);
   flush();
   expect(isVisibilityKnown()).toBe(true);
-  for (const kind of ["Tracing", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage"] as const) expect(isModuleVisible(kind)).toBe(isReleased);
+  for (const kind of ["Tracing", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage", "DigSite"] as const) expect(isModuleVisible(kind)).toBe(isReleased);
   expect(isModuleVisible("Memory")).toBe(true);
 });

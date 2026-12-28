@@ -12,7 +12,7 @@ const TIMEOUT_MS = 10_000;
 /** Such as "User/3f2b….mp3". */
 export const recordingRef = ({ id, lib }: Audio): string => `${lib}/${id}.mp3`;
 
-function parseRecordingRef(ref: string): Audio {
+export function parseRecordingRef(ref: string): Audio {
   const [, lib, id] = REF.exec(ref) ?? [];
   if ((lib !== "Global" && lib !== "User" && lib !== "Web") || id === undefined) {
     throw new ToolError(`"${ref}" is not a recording. Use the \`recording\` that the upload or get_activity gave, exactly as it is there. start_audio_upload uploads an MP3 file.`);

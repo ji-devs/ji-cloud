@@ -30,7 +30,7 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 
 ## Defaults
 
-The table `site_visibility` only has what an admin has changed. Everything else has its default for the environment. On the live site, Tracing, Word Puzzles, the two wheels, Custom Activities, the AI Creator and ClassMate start hidden; elsewhere only ClassMate does.
+The table `site_visibility` only has what an admin has changed. Everything else has its default for the environment. On the live site, Tracing, Word Puzzles, the two wheels, Dig Site, Custom Activities, the AI Creator and ClassMate start hidden; elsewhere only ClassMate does.
 
 ## Adding something
 

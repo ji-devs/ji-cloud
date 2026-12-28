@@ -202,6 +202,21 @@ async fn session_instance_play_count_flow(port: u16) -> anyhow::Result<()> {
                                 }
                             ]
                         }
+                    },
+                    {
+                        "DigSite": {
+                            "stable_module_id": "00000000-0000-0000-0000-000000000002",
+                            "finds": [
+                                {
+                                    "artifact_id": "00000000-0000-0000-0000-0000000000d1",
+                                    "name": "Scarab",
+                                    "uncovered": true,
+                                    "collected": true,
+                                    "heard_to_end": null
+                                }
+                            ],
+                            "empty_squares": 3
+                        }
                     }
                 ]
             }

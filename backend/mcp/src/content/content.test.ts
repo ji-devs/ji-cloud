@@ -1,7 +1,7 @@
 // Each type: what an app writes becomes an activity that a student can play, and what it reads can be sent back.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData, type Trace, type TracingModuleData, type VideoModuleData } from "../../../../frontend/src/contract/index";
+import { bodyToBodyByKind, type Body, type DragDropModuleData, type FindAnswerModuleData, type MemoryModuleData, type PosterModuleData, type Trace, type TracingModuleData, type VideoModuleData, type WordPuzzlesModuleData } from "../../../../frontend/src/contract/index";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, type ActivityTypeName } from "./index";
 import { readArea, writeArea } from "./stage";
 import { breakLines, letterCount } from "./text";
@@ -45,6 +45,8 @@ const EXAMPLES: Readonly<Record<ActivityTypeName, object>> = {
   matching: { pairs, choices: 3 },
   flashcards: { pairs: pairs.map(([word]) => [word, { image: PICTURE }]), show: "both-cards" },
   "quiz-game": { pairs, rounds: 4 },
+  "alef-bet-wheel": { mode: "word-builder", letters: ["bet", "dalet", "tav-no-dagesh"], vowels: ["kamatz"], words: [{ word: "דָּג", meaning: "fish", image: PICTURE }], tries: 3, showEnglish: true },
+  "shoresh-wheel": { mode: "make-the-verb", roots: ["כתב", "למד"], binyanim: ["paal"], tenses: ["past", "action-noun"], rounds: 6, tries: null },
   "custom-activity": { customActivityId: PACKAGE, name: "Ark game", instructions: "Steer the ark" },
 };
 
@@ -182,7 +184,11 @@ test("a text keeps the parts that a person made different", async () => {
   assert.equal(await change({ x: 700 }), value);
   assert.equal(await change({ ...read.elements[0], x: 700 }), value);
 
-  assert.equal(Reflect.get(read.elements[0] ?? {}, "hasOtherFormatting"), true);
+  const { parts } = read.elements[0] as { parts: object[] };
+  assert.deepEqual(parts, [{ text: "The shofar" }, { text: "\nis ", style: "text", align: null }, { text: "blown", style: "text", align: null, color: "#FF0000", font: "Some Font" }]);
+  // The same parts with one word more: all the others look as they did
+  const longer = JSON.parse(await change({ ...read.elements[0], parts: [...parts, { text: "!" }] })).content;
+  assert.deepEqual(longer, [JSON.parse(value).content[0], { children: [...JSON.parse(value).content[1].children, { text: "!", element: "H1" }] }]);
 
   const underlined = JSON.parse(await change({ underline: true })).content;
   assert.deepEqual(underlined[1].children[1], { text: "blown", element: "P1", color: "#FF0000FF", font: "Some Font", underline: true });
@@ -311,6 +317,8 @@ const WITH_RECORDINGS: Readonly<Partial<Record<ActivityTypeName, object>>> = {
   "answer-this": { questions: [{ question: "Where?", recording: RECORDING, correct: [{ ...area, recording: RECORDING }], correctRecording: RECORDING, wrong: [{ ...area, x: 1200, recording: RECORDING }], wrongRecording: RECORDING }] },
   "drag-and-drop": { areas: [area], items: [{ text: "Meat", x: 500, y: 100 }, { text: "Beef", x: 300, y: 900, areas: [0], recording: RECORDING }] },
   tracing: { set: "hebrew-print", characters: [{ character: "א", recording: RECORDING }, "ב"] },
+  "alef-bet-wheel": { mode: "word-builder", words: [{ word: "דָּג", recording: RECORDING }] },
+  "shoresh-wheel": { roots: ["כתב"] },
   "word-puzzle": { words: ["rainbow", "raven", "window", "water"].map((word) => ({ word, recording: RECORDING, clue: `A ${word}`, clueRecording: RECORDING })), wordListShows: "sounds" },
   memory: { pairs: [[{ text: "dog", recording: RECORDING }], ["cat", { text: "cat", recording: RECORDING }]], mode: "duplicate" },
   matching: { pairs: [[{ text: "dog", recording: RECORDING }, "כלב"], ...pairs.slice(1)] },
@@ -356,4 +364,164 @@ test("a recording goes with the text it reads", async () => {
   assert.equal(read(await update("listen-and-learn", { places: [place] }, { places: [{ from: 0, x: 700 }] })), RECORDING);
   // Only one that is dragged can be heard
   await assert.rejects(make("drag-and-drop", { areas: [area], items: [{ text: "Meat", x: 1, y: 1, recording: RECORDING }, { text: "Beef", x: 1, y: 1, areas: [0] }] }), /students can drag/);
+});
+
+// ---------- links and texts and pictures that move ----------
+
+const HERE = "0b0de1f0-0000-4000-8000-0000000000a0";
+const THERE = "0b0de1f0-0000-4000-8000-0000000000a1";
+const STABLE = "0b0de1f0-0000-4000-8000-0000000000b1";
+const jig = { self: HERE, modules: [{ id: HERE, stableId: "0b0de1f0-0000-4000-8000-0000000000b0" }, { id: THERE, stableId: STABLE }] };
+
+/** Changes the first element of a poster, and gives what is saved and what is read. */
+async function click(before: object, after: object, around = jig) {
+  const { poster } = ACTIVITY_TYPES;
+  const [first, ...others] = elements;
+  const body = await poster.create({ elements: [{ ...first, ...before }, ...others] }, "Jigzi", jig);
+  const now = await poster.update(body, { elements: [{ from: 0, ...after }, { from: 1 }] }, around);
+  const [sticker] = dataOf<PosterModuleData>(now).content?.base.stickers ?? [];
+  assert.ok(sticker !== undefined && "Text" in sticker);
+  const read = (await poster.read(now, around)) as { elements: Record<string, unknown>[] };
+  assert.deepEqual(await poster.update(now, read, around), now);
+  return { saved: sticker.Text, read: read.elements[0] ?? {} };
+}
+
+test("an element leads to another activity, and is read under the id that the app knows", async () => {
+  const { saved, read } = await click({}, { link: THERE });
+  assert.deepEqual([saved.link, saved.hover_animation, saved.hidden], [{ Module: STABLE }, "Grow", null]);
+  assert.equal(read["link"], THERE);
+  assert.equal((await click({}, { link: "finish" })).saved.link, "Finish");
+  assert.equal((await click({}, { link: THERE, hover: "tilt" })).saved.hover_animation, "Tilt");
+  assert.equal((await click({}, { link: THERE, hover: null })).saved.hover_animation, null);
+  // Without a link, the field isn't saved at all
+  assert.equal("link" in (await click({ link: THERE }, { link: null })).saved, false);
+  await assert.rejects(click({}, { link: HERE }), /itself/);
+  await assert.rejects(click({}, { link: PACKAGE }), /no activity/);
+});
+
+test("a link whose activity is gone says so, and stays until the app changes it", async () => {
+  const { poster } = ACTIVITY_TYPES;
+  const body = await poster.create({ elements: [{ ...elements[0], link: THERE }] }, "Jigzi", jig);
+  const without = { self: HERE, modules: jig.modules.slice(0, 1) };
+  const read = (await poster.read(body, without)) as { elements: { link: string }[] };
+  assert.equal(read.elements[0]?.link, "removed activity");
+  assert.deepEqual(await poster.update(body, read, without), body);
+  // An API from before links doesn't tell the ids that they are saved with
+  await assert.rejects(poster.create({ elements: [{ ...elements[0], link: THERE }] }, "Jigzi", { modules: [{ id: THERE }] }), /few minutes/);
+});
+
+test("a click does one thing", async () => {
+  const hidden = await click({ link: THERE }, { hideOnClick: "exit-left" });
+  assert.deepEqual([hidden.saved.hidden, "link" in hidden.saved, hidden.read["hideOnClick"]], [{ OnClick: "FadeInLeft" }, false, "exit-left"]);
+  const shown = await click({ hideOnClick: "disappear" }, { showOnClick: "enter-top" });
+  assert.deepEqual([shown.saved.hidden, shown.read["hideOnClick"]], [{ UntilClick: "FadeInTop" }, undefined]);
+  assert.equal((await click({ hideOnClick: "disappear" }, { link: THERE })).saved.hidden, null);
+  assert.equal((await click({ showOnClick: "appear" }, { showOnClick: null })).saved.hidden, null);
+  // null for the one that it doesn't have takes nothing away
+  assert.deepEqual((await click({ showOnClick: "appear" }, { hideOnClick: null })).saved.hidden, { UntilClick: "Appear" });
+  await assert.rejects(click({}, { hideOnClick: "disappear", showOnClick: "appear" }), /not both/);
+  await assert.rejects(click({}, { link: THERE, showOnClick: "appear" }), /Use two elements/);
+});
+
+test("a picture in the place of a text stays where that was, and does the same, and the other way round", async () => {
+  const { poster } = ACTIVITY_TYPES;
+  const [text, picture] = elements;
+  const body = await poster.create({ elements: [{ ...text, x: 300, y: 200, rotate: 10, link: THERE, hover: "tilt" }, { ...picture, x: 1500, y: 800, showOnClick: "appear" }] }, "Jigzi", jig);
+  const read = (await poster.read(body, jig)) as { elements: Record<string, unknown>[] };
+  const [first, second] = read.elements;
+  const swapped = await poster.update(
+    body,
+    { elements: [{ from: 0, image: picture?.image, x: first?.["x"], y: first?.["y"], link: first?.["link"] }, { from: 1, text: "Tap", x: second?.["x"], y: second?.["y"], showOnClick: "appear" }] },
+    jig,
+  );
+  const now = ((await poster.read(swapped, jig)) as typeof read).elements;
+  assert.deepEqual(["x", "y", "rotate", "link", "hover", "image"].map((name) => now[0]?.[name]), [300, 200, 10, THERE, "tilt", picture?.image]);
+  assert.deepEqual(["x", "y", "showOnClick", "text"].map((name) => now[1]?.[name]), [1500, 800, "appear", "Tap"]);
+});
+
+test("a page says where a link goes on, and Tracing can move what is around it", async () => {
+  const { poster, tracing } = ACTIVITY_TYPES;
+  const body = await poster.create({ elements: [{ ...elements[0], link: THERE }], afterLink: "carry-on" }, "Jigzi", jig);
+  assert.equal(dataOf<PosterModuleData>(body).content?.play_settings.after_link, "CarryOn");
+  assert.equal(((await poster.read(body, jig)) as { afterLink: string }).afterLink, "carry-on");
+  const traced = await tracing.create({ ...EXAMPLES.tracing, elements: [{ ...elements[1], hover: "buzz", showOnClick: "appear", flipVertical: true }] }, "Jigzi");
+  const [sticker] = dataOf<TracingModuleData>(traced).content?.base.stickers ?? [];
+  assert.ok(sticker !== undefined && "Sprite" in sticker);
+  assert.deepEqual([sticker.Sprite.hover_animation, sticker.Sprite.hidden, sticker.Sprite.flip_vertical], ["Buzz", { UntilClick: "Appear" }, true]);
+  assert.deepEqual(await tracing.update(traced, await tracing.read(traced)), traced);
+  await assert.rejects(make("tracing", { ...EXAMPLES.tracing, elements: [{ ...elements[0], link: "finish" }] }), /link/);
+  await assert.rejects(make("video", { ...EXAMPLES.video, elements: [{ ...elements[0], hover: "grow" }] }), /hover/);
+});
+
+test("a text has parts that look different, a font and a box", async () => {
+  const { poster } = ACTIVITY_TYPES;
+  const parts = [{ text: "The " }, { text: "shofar", color: "#C0392B", bold: true }, { text: " is\nblown", italic: true }];
+  const body = await poster.create({ elements: [{ parts, style: "heading", font: "rubik", boxColor: "#FFFFFF", x: 960, y: 500 }] }, "Jigzi");
+  const [sticker] = dataOf<PosterModuleData>(body).content?.base.stickers ?? [];
+  assert.ok(sticker !== undefined && "Text" in sticker);
+  const { content, boxColor } = JSON.parse(sticker.Text.value) as { content: { children: { text: string; element: string; font: string; weight?: number }[] }[]; boxColor: string };
+  assert.deepEqual(content.map(({ children }) => children.map(({ text }) => text)), [["The ", "shofar", " is"], ["blown"]]);
+  assert.ok(content.flatMap(({ children }) => children).every(({ element, font }) => element === "H2" && font === '"Rubik"'));
+  assert.equal(boxColor, "#FFFFFFFF");
+  const read = (await poster.read(body)) as { elements: { text: string; parts: object[]; font: string; boxColor: string }[] };
+  assert.deepEqual([read.elements[0]?.text, read.elements[0]?.parts, read.elements[0]?.font, read.elements[0]?.boxColor], ["The shofar is\nblown", parts, "Rubik", "#FFFFFF"]);
+  const plain = (await poster.read(await poster.update(body, { elements: [{ from: 0, font: null, boxColor: null }] }))) as { elements: object[] };
+  assert.deepEqual(["font", "boxColor"].map((name) => name in (plain.elements[0] ?? {})), [false, false]);
+  await assert.rejects(make("poster", { elements: [{ text: "a", font: "Nothing" }] }), /no font "Nothing"/);
+  await assert.rejects(make("poster", { elements: [{ text: "a", parts: [{ text: "b" }] }] }), /different things/);
+});
+
+test("the questions are shown in a text that the app names", async () => {
+  const type = ACTIVITY_TYPES["answer-this"];
+  const body = await make("answer-this", { ...EXAMPLES["answer-this"], questionShownInElement: 0 });
+  assert.deepEqual(dataOf<FindAnswerModuleData>(body).content?.question_field, { Text: 0 });
+  assert.deepEqual(await type.update(body, await type.read(body)), body);
+  assert.deepEqual(dataOf<FindAnswerModuleData>(await type.update(body, { questionShownInElement: null })).content?.question_field, { Dynamic: null });
+  await assert.rejects(type.update(body, { questionShownInElement: 1 }), /isn't a text/);
+  await assert.rejects(type.update(body, { questionShownInElement: 5 }), /isn't a text/);
+});
+
+test("an item comes to rest where the app says, and stays there", async () => {
+  const type = ACTIVITY_TYPES["drag-and-drop"];
+  const items = [{ text: "Beef", x: 300, y: 900, areas: [0, 1], spots: [{ area: 1, x: 1250, y: 480 }] }];
+  const body = await make("drag-and-drop", { areas: [area, { ...area, x: 1200 }], items });
+  const read = async (from: Body) => ((await type.read(from)) as { items: { spots: object[] }[] }).items[0]?.spots;
+  assert.deepEqual(await read(body), [{ area: 0, x: 500, y: 500 }, { area: 1, x: 1250, y: 480 }]);
+  assert.deepEqual(await read(await type.update(body, { items: [{ from: 0, x: 400 }] })), await read(body));
+  await assert.rejects(type.update(body, { items: [{ from: 0, areas: [0], spots: [{ area: 1, x: 1, y: 1 }] }] }), /doesn't belong there/);
+});
+
+test("a word search has the size and the settings that the app names, and is laid out again when asked", async () => {
+  const type = ACTIVITY_TYPES["word-puzzle"];
+  const words = ["ark", "rain", "dove", "boat"].map((word) => ({ word }));
+  const body = await make("word-puzzle", { words, gridSize: 12, playWordSound: false });
+  const read = (await type.read(body)) as { gridSize: number; playWordSound: boolean };
+  assert.deepEqual([read.gridSize, read.playWordSound], [12, false]);
+  assert.deepEqual(await type.update(body, read), body);
+  const layout = (of: Body) => JSON.stringify(dataOf<WordPuzzlesModuleData>(of).content?.word_search);
+  assert.equal(layout(await type.update(body, { hints: false })), layout(body));
+  assert.notEqual(layout(await type.update(body, { newLayout: true })), layout(body));
+  assert.equal(((await type.read(await type.update(body, { gridSize: "auto" }))) as { gridSize: string }).gridSize, "auto");
+  await assert.rejects(type.update(body, { gridSize: 9 }), /gridSize/);
+});
+
+test("the wheels refuse what they can't play", async () => {
+  const wheel = (content: object) => make("alef-bet-wheel", content);
+  await assert.rejects(wheel({ mode: "word-builder", words: [{ word: "דג" }] }), /needs its vowels/);
+  await assert.rejects(wheel({ mode: "word-builder", words: [{ word: "fish" }] }), /one Hebrew word/);
+  await assert.rejects(wheel({ mode: "picture-balloons", words: [{ word: "דָּג" }] }), /needs an `image`/);
+  await assert.rejects(wheel({ mode: "say-it-fast", words: [{ word: "דָּג" }] }), /has no `words`/);
+  await assert.rejects(wheel({ mode: "letter-balloons", sounds: [{ letter: "bet", vowel: "kamatz" }] }), /without a `vowel`/);
+  await assert.rejects(wheel({ mode: "letter-balloons", rounds: 11 }), /at most 10/);
+  await assert.rejects(make("shoresh-wheel", { roots: ["אבג"] }), /roots/);
+  // All of them is the same as none, as in the editor
+  const saved = dataOf<{ content: { letters: string[]; tenses?: string[] } }>(await wheel({ letters: ["vet", "alef"] }));
+  assert.deepEqual(saved.content.letters, ["Alef", "Vet"]);
+  const all = ["past", "present", "future", "command", "infinitive", "action-noun"];
+  assert.deepEqual(dataOf<{ content: { tenses: string[] } }>(await make("shoresh-wheel", { tenses: all })).content.tenses, []);
+});
+
+test("a memory game of the same card twice stays one when it's sent with both cards", async () => {
+  const now = await ACTIVITY_TYPES.memory.update(await make("memory"), { pairs: [["ark", "ark"], ["dog", "dog"]] });
+  assert.equal(((await ACTIVITY_TYPES.memory.read(now)) as { mode: string }).mode, "duplicate");
 });

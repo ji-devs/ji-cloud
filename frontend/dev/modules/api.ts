@@ -3,7 +3,7 @@
 // Owns: the saved bodies of this run (a save lasts until the server stops) and the answers. A route that is not here gets
 // 501 and a line in the terminal, never a call to a real API. Consumer: server.ts. Cases: server.test.ts.
 import fs from "node:fs";
-import type { Body, CategoryResponse, GetJigPlaylistsResponse, ImageResponse, ImageSearchResponse, JigResponse, MetadataResponse, ModuleResponse, TracingAlphabetListResponse, UserProfile, UserRecentImageListResponse, UserRecentImageResponse, UserRecentImageUpsertRequest } from "../../src/contract/index";
+import type { Body, CategoryResponse, GetJigPlaylistsResponse, ImageResponse, ImageSearchResponse, JigResponse, MetadataResponse, ModuleResponse, ModuleUpdateRequest, TracingAlphabetListResponse, UserProfile, UserRecentImageListResponse, UserRecentImageResponse, UserRecentImageUpsertRequest } from "../../src/contract/index";
 import { CATALOG, type CatalogEntry } from "./catalog.ts";
 
 const STR_PICTURE_NAME = "Sample picture";
@@ -46,15 +46,19 @@ const PICTURES: readonly ImageResponse[] = Array.from({ length: PICTURE_COUNT },
 const METADATA: MetadataResponse = { image_styles: [], animation_styles: [], age_ranges: [], affiliations: [], resource_types: [], subjects: [], image_tags: [] };
 
 const saved = new Map<string, Body>();
+/** Whether what an editor saved can be played, as it said. */
+const savedComplete = new Map<string, boolean>();
+
+const canPlay = ({ moduleId, playable }: CatalogEntry): boolean => savedComplete.get(moduleId) ?? playable;
 
 function moduleAnswer(entry: CatalogEntry): ModuleResponse {
   return {
-    module: { id: entry.moduleId, stable_id: entry.moduleId, body: saved.get(entry.moduleId) ?? entry.body, is_complete: entry.playable, is_updated: false, created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
+    module: { id: entry.moduleId, stable_id: entry.moduleId, body: saved.get(entry.moduleId) ?? entry.body, is_complete: canPlay(entry), is_updated: false, created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
   };
 }
 
 function jigAnswer(entry: CatalogEntry): JigResponse {
-  const modules = [{ id: entry.moduleId, stable_id: entry.moduleId, kind: entry.kind, is_complete: entry.playable }];
+  const modules = [{ id: entry.moduleId, stable_id: entry.moduleId, kind: entry.kind, is_complete: canPlay(entry) }];
   return { ...JIG, id: entry.jigId, jigData: { ...JIG.jigData, displayName: `${entry.kindName}: ${entry.label}`, modules } };
 }
 
@@ -77,8 +81,9 @@ export function answer(method: string, pathname: string, body: unknown): Answer 
   if (method === "PATCH" && save !== null) {
     const entry = CATALOG.find(({ moduleId }) => moduleId === save[1]);
     if (entry === undefined) return NOT_FOUND;
-    const next = (body as { body?: Body | null } | undefined)?.body;
+    const { body: next, isComplete: complete } = (body ?? {}) as Partial<Pick<ModuleUpdateRequest, "body" | "isComplete">>;
     if (next !== undefined && next !== null) saved.set(entry.moduleId, next);
+    if (complete !== undefined && complete !== null) savedComplete.set(entry.moduleId, complete);
     return { status: 204 };
   }
   switch (`${method} ${pathname}`) {

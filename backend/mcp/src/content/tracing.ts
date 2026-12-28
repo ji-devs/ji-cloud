@@ -5,7 +5,7 @@ import { MAX_ITEMS, tracingBodyExt } from "../../../../frontend/src/lib/module-b
 import { findGlyph, glyphSetForSource, glyphToItem } from "../../../../frontend/src/module/systems/tracing/glyphs";
 import { ToolError } from "../errors";
 import { readRecording, recordingField, writeRecording } from "../recordings";
-import { DESIGN_FIELDS, readDesign, writeDesign } from "./design";
+import { MOVING_FIELDS, readMovingDesign, writeMovingDesign } from "./design";
 import { defineKind, namesOf } from "./kind";
 
 const SETS = {
@@ -57,7 +57,7 @@ const SETTINGS = { showStart: "show_start", showScore: "show_score", studentPick
 export const tracing = defineKind({
   ext: tracingBodyExt,
   schema: z.strictObject({
-    ...DESIGN_FIELDS,
+    ...MOVING_FIELDS,
     set: z.enum(TRACING_SETS as [SetName, ...SetName[]]).optional(),
     characters: z.array(characterSchema).min(1).max(MAX_ITEMS).optional(),
     strictness: strictness.schema.optional(),
@@ -71,7 +71,7 @@ export const tracing = defineKind({
   }),
   modeOf: () => null,
   apply: async (content, input, isNew) => {
-    await writeDesign(content.base, input, isNew);
+    await writeMovingDesign(content.base, input, isNew);
     if (isNew && input.characters === undefined) throw new ToolError("`characters` is missing: the letters, numbers or shapes to trace, one after another.");
     const characters: readonly CharacterInput[] | undefined = input.characters ?? (input.set === undefined ? undefined : content.items.map(({ label }) => label));
     if (characters !== undefined) {
@@ -101,7 +101,7 @@ export const tracing = defineKind({
     for (const [name, saved] of Object.entries(SETTINGS) as [keyof typeof SETTINGS, (typeof SETTINGS)[keyof typeof SETTINGS]][]) settings[saved] = input[name] ?? settings[saved];
   },
   read: async ({ base, source, items, play_settings }) => ({
-    ...(await readDesign(base)),
+    ...(await readMovingDesign(base)),
     set: setOf(source) ?? "the person's own",
     characters: items.map(({ label, audio }): CharacterInput => (audio === null ? label : { character: label, ...readRecording(audio) })),
     strictness: strictness.name(play_settings.strictness),

@@ -3,7 +3,6 @@ import * as z from "zod/v4";
 import type { CoverNext, PosterMode, PosterNext } from "../../../../frontend/src/contract/index";
 import { coverBodyExt } from "../../../../frontend/src/lib/module-body/cover";
 import { posterBodyExt } from "../../../../frontend/src/lib/module-body/poster";
-import { readRecording, recordingField, writeRecording } from "../recordings";
 import { PAGE_FIELDS, readPage, writePage } from "./design";
 import { defineKind, modeNames, namesOf } from "./kind";
 
@@ -15,33 +14,29 @@ const posterModes = modeNames<PosterMode>(posterBodyExt.modes);
 
 export const cover = defineKind({
   ext: coverBodyExt,
-  schema: z.strictObject({ ...PAGE_FIELDS, recording: recordingField, next: coverNext.schema.optional() }),
+  schema: z.strictObject({ ...PAGE_FIELDS, next: coverNext.schema.optional() }),
   modeOf: () => null,
-  apply: async (content, input, isNew) => {
-    await writePage(content.base, input, isNew);
-    content.audio = await writeRecording(content.audio, input.recording);
+  apply: async (content, input, isNew, jig) => {
+    await writePage(content, input, isNew, jig);
     if (input.next !== undefined) content.play_settings.next = COVER_NEXT[input.next];
   },
-  read: async (content) => ({
-    ...(await readPage(content.base)),
-    ...readRecording(content.audio),
+  read: async (content, jig) => ({
+    ...(await readPage(content, jig)),
     next: coverNext.name(content.play_settings.next),
   }),
 });
 
 export const poster = defineKind({
   ext: posterBodyExt,
-  schema: z.strictObject({ ...PAGE_FIELDS, recording: recordingField, mode: posterModes.schema.optional(), next: posterNext.schema.optional() }),
+  schema: z.strictObject({ ...PAGE_FIELDS, mode: posterModes.schema.optional(), next: posterNext.schema.optional() }),
   modeOf: ({ mode }) => posterModes.mode(mode, "Poster"),
-  apply: async (content, input, isNew) => {
+  apply: async (content, input, isNew, jig) => {
     content.mode = posterModes.mode(input.mode, content.mode);
-    await writePage(content.base, input, isNew);
-    content.audio = await writeRecording(content.audio, input.recording);
+    await writePage(content, input, isNew, jig);
     if (input.next !== undefined) content.play_settings.next = POSTER_NEXT[input.next];
   },
-  read: async (content) => ({
-    ...(await readPage(content.base)),
-    ...readRecording(content.audio),
+  read: async (content, jig) => ({
+    ...(await readPage(content, jig)),
     mode: posterBodyExt.modes.asStrId(content.mode),
     next: posterNext.name(content.play_settings.next),
   }),

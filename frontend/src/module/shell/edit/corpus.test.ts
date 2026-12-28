@@ -18,6 +18,7 @@ import { videoBodyExt } from "../../../lib/module-body/video";
 import { wordPuzzlesBodyExt } from "../../../lib/module-body/word-puzzles";
 import { alefBetWheelBodyExt } from "../../../lib/module-body/alef-bet-wheel";
 import { shoreshWheelBodyExt } from "../../../lib/module-body/shoresh-wheel";
+import { digSiteBodyExt } from "../../../lib/module-body/dig-site";
 import type { BodyExt } from "../../../lib/module-body/body";
 import { memoryBodyExt } from "../../../lib/module-body/memory";
 import { dragDropBodyExt } from "../../../lib/module-body/drag-drop";
@@ -72,6 +73,7 @@ describeKind(videoBodyExt);
 describeKind(wordPuzzlesBodyExt);
 describeKind(alefBetWheelBodyExt);
 describeKind(shoreshWheelBodyExt);
+describeKind(digSiteBodyExt);
 
 // Its editor is a page of the debug build only and waits for a click before it loads: no author ever saves one.
 describe("Legacy", () => {

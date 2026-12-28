@@ -87,6 +87,9 @@ pub enum ModuleKind {
 
     /// Shoresh Wheel: Hebrew verbs
     ShoreshWheel = 17,
+
+    /// Dig Site: an archaeological dig
+    DigSite = 18,
 }
 
 impl ModuleKind {
@@ -112,6 +115,7 @@ impl ModuleKind {
             Self::HtmlPackage => "html-package",
             Self::AlefBetWheel => "alef-bet-wheel",
             Self::ShoreshWheel => "shoresh-wheel",
+            Self::DigSite => "dig-site",
         }
     }
 
@@ -135,6 +139,7 @@ impl ModuleKind {
             Self::HtmlPackage => "Custom Activity",
             Self::AlefBetWheel => "Alef-Bet Wheel",
             Self::ShoreshWheel => "Shoresh Wheel",
+            Self::DigSite => "Dig Site",
             Self::Legacy => "Legacy",
         }
     }
@@ -157,7 +162,8 @@ impl ModuleKind {
             | Self::Tracing
             | Self::WordPuzzles
             | Self::AlefBetWheel
-            | Self::ShoreshWheel => true,
+            | Self::ShoreshWheel
+            | Self::DigSite => true,
             _ => false,
         }
     }
@@ -185,6 +191,7 @@ impl FromStr for ModuleKind {
             "html-package" => Self::HtmlPackage,
             "alef-bet-wheel" => Self::AlefBetWheel,
             "shoresh-wheel" => Self::ShoreshWheel,
+            "dig-site" => Self::DigSite,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -214,6 +221,7 @@ impl ModuleBody {
             Self::HtmlPackage(body) => serde_json::to_value(body)?,
             Self::AlefBetWheel(body) => serde_json::to_value(body)?,
             Self::ShoreshWheel(body) => serde_json::to_value(body)?,
+            Self::DigSite(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -243,6 +251,7 @@ impl ModuleBody {
             ModuleKind::HtmlPackage => Ok(Self::HtmlPackage(serde_json::from_value(contents)?)),
             ModuleKind::AlefBetWheel => Ok(Self::AlefBetWheel(serde_json::from_value(contents)?)),
             ModuleKind::ShoreshWheel => Ok(Self::ShoreshWheel(serde_json::from_value(contents)?)),
+            ModuleKind::DigSite => Ok(Self::DigSite(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
         }
     }

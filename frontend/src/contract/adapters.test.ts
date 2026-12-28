@@ -16,7 +16,7 @@ import {
 
 const dir = path.resolve(__dirname, "generated/fixtures");
 const read = (name: string): { value: unknown; backendReads?: unknown } => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
-const KINDS = ["alef-bet-wheel", "card-quiz", "cover", "drag-drop", "embed", "find-answer", "flashcards", "html-package", "legacy", "matching", "memory", "poster", "resource-cover", "shoresh-wheel", "tapping-board", "tracing", "video", "word-puzzles"];
+const KINDS = ["alef-bet-wheel", "card-quiz", "cover", "dig-site", "drag-drop", "embed", "find-answer", "flashcards", "html-package", "legacy", "matching", "memory", "poster", "resource-cover", "shoresh-wheel", "tapping-board", "tracing", "video", "word-puzzles"];
 
 describe("Body constructors and reader", () => {
   it("there is one body and one stored fixture per kind", () => {

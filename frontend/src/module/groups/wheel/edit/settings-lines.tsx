@@ -2,8 +2,9 @@
 //
 // Consumers: the wheel kinds' edit/base/sidebar/play-settings.tsx. Cases: the tests of their editors.
 import type { JSX } from "@solidjs/web";
-import { untrack, type Component } from "solid-js";
-import { createSettingsButton, createSettingsValue, customKind, type SettingsButtonKind } from "../../../shell/edit/settings/button/state";
+import { untrack } from "solid-js";
+import { createSettingsButton, createSettingsValue, customKind } from "../../../shell/edit/settings/button/state";
+import { drawn, eitherLine, type SwitchOptions } from "../../../shell/edit/settings/either-line";
 import { moduleSettingsLineWithLabel, type ModuleSettingsLine } from "../../../shell/edit/settings/state";
 
 const STR_HEBREW_ONLY = "Hebrew only";
@@ -34,21 +35,6 @@ const EnglishIcon = (): JSX.Element => (
     <IconText y={54} size={18}>{ENGLISH}</IconText>
   </>
 );
-
-/** A button with a drawing of its own. */
-export const drawn = (id: string, label: string, Icon: Component): SettingsButtonKind => ({ kind: undefined, id, label, Icon });
-
-interface SwitchOptions {
-  readonly label: string;
-  /** Reactive. */
-  readonly isOn: () => boolean;
-  readonly onChange: (isOn: boolean) => void;
-}
-
-export function eitherLine({ label, isOn, onChange, off, on }: SwitchOptions & { readonly off: SettingsButtonKind; readonly on: SettingsButtonKind }): ModuleSettingsLine {
-  const button = (kind: SettingsButtonKind, value: boolean) => createSettingsButton({ kind, active: () => isOn() === value, onClick: () => onChange(value) });
-  return moduleSettingsLineWithLabel(label, [button(off, false), button(on, true)]);
-}
 
 export const showEnglishLine = (options: SwitchOptions): ModuleSettingsLine =>
   eitherLine({ ...options, off: drawn("hebrew-only", STR_HEBREW_ONLY, HebrewIcon), on: drawn("with-english", STR_WITH_ENGLISH, EnglishIcon) });

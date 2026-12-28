@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audioMixer } from "../../../../lib/audio";
 import { createMutable } from "../../../../lib/mutable";
+import { random, seededRandom } from "../../../../lib/random";
 import { mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { createSidebarState } from "../../../groups/design/edit/kind/base/sidebar/state";
 import { createHistoryState } from "../../../shell/edit/history/state";
@@ -14,6 +15,8 @@ import { ChooseIllustration } from "./choose-illustration";
 
 beforeEach(() => {
   stubBrowser();
+  // Build the sound starts the wheel elsewhere when it draws the sound that the wheel shows already
+  vi.spyOn(random, "shuffle").mockImplementation(seededRandom(1).shuffle);
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   vi.spyOn(audioMixer, "playOnEnded").mockReturnValue({ id: [0, 0], pause: () => undefined, play: () => undefined, drop: () => undefined } as never);
 });

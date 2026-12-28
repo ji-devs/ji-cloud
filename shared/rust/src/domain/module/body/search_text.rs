@@ -226,6 +226,17 @@ impl Body {
                     raw.extend(content.roots.iter().cloned());
                 }
             }
+            Self::DigSite(data) => {
+                if let Some(content) = &data.content {
+                    let period = &content.period;
+                    raw.extend(content.instructions.text.clone());
+                    raw.extend([period.name.clone(), period.location.clone()]);
+                    for artifact in &content.artifacts {
+                        raw.push(artifact.name.clone());
+                        raw.push(artifact.info.clone());
+                    }
+                }
+            }
             Self::WordPuzzles(data) => {
                 if let Some(content) = &data.content {
                     design_base_texts(&content.base, &mut raw);
@@ -652,6 +663,7 @@ mod tests {
             crate::domain::module::ModuleKind::HtmlPackage,
             crate::domain::module::ModuleKind::AlefBetWheel,
             crate::domain::module::ModuleKind::ShoreshWheel,
+            crate::domain::module::ModuleKind::DigSite,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

@@ -39,6 +39,7 @@ export {
   alefBetWheelBody,
   htmlPackageBody,
   shoreshWheelBody,
+  digSiteBody,
   findAnswerBody,
   flashcardsBody,
   jigPlaySessionToWire,

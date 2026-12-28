@@ -59,7 +59,14 @@ export function file(pathname: string): FileAnswer | undefined {
   return undefined;
 }
 
-const OVERLAY_TYPES: Readonly<Record<string, string>> = { ".mp3": "audio/mpeg", ".png": "image/png", ".svg": "image/svg+xml" };
+const OVERLAY_TYPES: Readonly<Record<string, string>> = {
+  ".jpg": "image/jpeg",
+  ".json": "application/json",
+  ".mp3": "audio/mpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
 
 /** A file of `directory`, which is laid out as the media host is; undefined: the media host has to answer. */
 export function overlayFile(directory: string, pathname: string): FileAnswer | undefined {

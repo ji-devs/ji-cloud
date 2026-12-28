@@ -1,0 +1,79 @@
+{
+  "//": "Stored contents (jig_data_module.contents) of this activity. served.json is what the backend sends for each, requests.json what the client sends back. See corpus.test.ts.",
+  "kind": "DigSite",
+  "cases": [
+    {
+      "name": "dig-site-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-dig-site.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "artifacts": [
+            {
+              "audio": null,
+              "id": "00000000-0000-4000-8000-0000000000d1",
+              "image": null,
+              "info": "A scarab is a beetle.",
+              "model": "scarab",
+              "name": "Scarab"
+            },
+            {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "id": "00000000-0000-4000-8000-0000000000d2",
+              "image": {
+                "id": "00000000-0000-4000-8000-00000000001a",
+                "kind": "gif",
+                "lib": "Global"
+              },
+              "info": "",
+              "model": null,
+              "name": "Boat"
+            }
+          ],
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Find everything"
+          },
+          "period": {
+            "dates": "About 3100 to 30 BCE",
+            "landscape": "Desert",
+            "location": "The Nile valley",
+            "name": "Ancient Egypt"
+          },
+          "play_settings": {
+            "artifacts_per_round": 2,
+            "grid_size": 3,
+            "listen_to_end": false,
+            "show_text": false
+          },
+          "starter": "AncientEgypt",
+          "theme": "Chalkboard"
+        }
+      }
+    },
+    {
+      "name": "dig-site-new",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "ModuleData::default()",
+      "shape": "a module that was just added",
+      "stored": {
+        "content": null
+      }
+    }
+  ]
+}

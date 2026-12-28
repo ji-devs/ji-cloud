@@ -115,6 +115,7 @@ const MODULE_KIND_SLUGS: Record<RouteModuleKind, string> = {
   HtmlPackage: "html-package",
   AlefBetWheel: "alef-bet-wheel",
   ShoreshWheel: "shoresh-wheel",
+  DigSite: "dig-site",
 };
 
 type AssetIdKind = "JigId" | "PlaylistId" | "ResourceId" | "CourseId";

@@ -520,6 +520,110 @@ async fn an_app_makes_a_jig(
     Ok(())
 }
 
+#[sqlx::test]
+async fn an_app_changes_the_settings_of_a_jig(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    const KEYWORD: &str = "e315d3b2-e90f-11ea-8281-73cd69c14821";
+    const COLORING: &str = "a91aca34-519e-11ec-ab46-175eaaf1ff23";
+    const WORKSHEET: &str = "a9219e7c-519e-11ec-ab46-63ad4c3d4eeb";
+    let fixtures = [
+        Fixture::User,
+        Fixture::MetaKinds,
+        Fixture::CategoryNesting,
+        Fixture::ProPlan,
+    ];
+    let api = Api::start(&fixtures, pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let new = json!({
+        "displayName": "Pesach", "language": "en", "description": "",
+        "defaultPlayerSettings": { "direction": "ltr", "scoring": false, "dragAssist": false },
+    });
+    let jig = agent.ok(Method::POST, "/jig", new).await;
+    let id = jig["id"].as_str().unwrap();
+    let path = format!("/jig/{id}");
+    assert_eq!(jig["additionalResources"], json!([]));
+
+    // Each stays when another one changes
+    let sounds = json!({ "feedbackPositive": ["ting"], "feedbackNegative": [] });
+    let changes = [
+        json!({ "audioEffects": sounds }),
+        json!({ "privacyLevel": "unlisted" }),
+        json!({ "categories": [KEYWORD] }),
+        json!({ "description": "x" }),
+    ];
+    let mut changed = Value::Null;
+    for change in changes {
+        changed = agent.ok(Method::PATCH, &path, change).await;
+    }
+    assert_eq!(
+        (
+            &changed["audioEffects"],
+            &changed["privacyLevel"],
+            &changed["categories"]
+        ),
+        (&sounds, &json!("unlisted"), &json!([KEYWORD]))
+    );
+
+    // What is given takes the place of what was there, and one that stays is still the same one
+    let link = |name: &str, link: &str, kind: &str| json!({ "displayName": name, "resourceTypeId": kind, "link": link });
+    let set = |resources: Value| json!({ "additionalResources": resources });
+    let (plan, page) = (
+        link("Plan", "https://example.com/plan", COLORING),
+        link("Page", "https://example.com/page", WORKSHEET),
+    );
+    let first = agent
+        .ok(Method::PATCH, &path, set(json!([plan, page])))
+        .await;
+    let resources = |jig: &Value| jig["additionalResources"].as_array().unwrap().clone();
+    let id_of = |jig: &Value, name: &str| {
+        let found = resources(jig);
+        let found = found.iter().find(|it| it["displayName"] == json!(name));
+        found.unwrap()["id"].clone()
+    };
+    assert_eq!(resources(&first).len(), 2);
+    let renamed = link("New plan", "https://example.com/plan", COLORING);
+    let second = agent.ok(Method::PATCH, &path, set(json!([renamed]))).await;
+    assert_eq!(resources(&second).len(), 1);
+    assert_eq!(id_of(&second, "New plan"), id_of(&first, "Plan"));
+
+    let missing = "00000000-0000-4000-8000-000000000001";
+    let many: Vec<Value> = (0..31)
+        .map(|at| link("x", &format!("https://example.com/{at}"), COLORING))
+        .collect();
+    for wrong in [
+        json!([link("x", "javascript:alert(1)", COLORING)]),
+        json!([link("x", "https://example.com", missing)]),
+        json!([page, { "displayName": "x", "resourceTypeId": COLORING, "imageId": missing }]),
+        json!(many),
+    ] {
+        let (status, said) = agent.refused(Method::PATCH, &path, set(wrong)).await;
+        assert_eq!(status, 400, "{said}");
+    }
+    // Nor does anything change beside something else that is refused
+    let unknown = json!({ "additionalResources": [], "categories": [missing] });
+    let (status, answer) = agent.send(Method::PATCH, &path, unknown).await;
+    assert!(!status.is_success(), "{answer}");
+    let after = agent.ok(Method::GET, &path, Value::Null).await;
+    assert_eq!(after["additionalResources"], second["additionalResources"]);
+    let none = agent.ok(Method::PATCH, &path, set(json!([]))).await;
+    assert_eq!(none["additionalResources"], json!([]));
+
+    // Links from one activity to another are saved with an id that isn't the one of the draft
+    let cover = json!({ "body": { "cover": { "content": null } } });
+    let jig = agent
+        .ok(Method::POST, &format!("{path}/module"), cover)
+        .await;
+    let stable: String =
+        sqlx::query_scalar("select stable_id::text from jig_data_module where id = $1::uuid")
+            .bind(module(&jig, 0).0)
+            .fetch_one(&api.db)
+            .await?;
+    assert_eq!(jig["modules"][0]["stableId"], json!(stable));
+    Ok(())
+}
+
 /// Also for an admin, which this user is.
 #[sqlx::test]
 async fn only_the_persons_own_things(

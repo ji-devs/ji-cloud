@@ -63,7 +63,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 
 | Routes | Notes |
 |---|---|
-| `/v1/agent/jig` | List, make and read JIGs, and change their details. A free plan's limit on JIGs holds here too |
+| `/v1/agent/jig` | List, make and read JIGs, and change their details and settings. A free plan's limit on JIGs holds here too. At most 30 files and links for the teacher |
 | `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
 | `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more (files sent at the same moment can go a little over that) |
 | `/v1/agent/audio/upload` | [Upload](#recordings) sound files. At most 200 a day by AI apps; those from the editor aren't counted |
@@ -100,6 +100,27 @@ A recording is an MP3 file, named `User/<id>.mp3`. An app can put one wherever t
 - **A recording goes with its text.** If the AI changes a text, its recording goes away, unless the AI names one beside the new text.
 - **Who uploaded it** is saved in `agent_audio`, only for the limit of the day. `user_audio_library.user_id` stays empty, as it is for uploads from the editor: a user with recordings couldn't be deleted otherwise.
 
+## What the tools can change
+
+Everything in a JIG that a person can change in the editor, apart from what is in the list below. So **a new field in a module, or a new setting of a JIG, needs its place in the tools too**.
+
+| What | Where |
+|---|---|
+| A link from a text or picture on the cover or a poster to another activity, for a menu | `link` in an element. The AI names an activity by its `id`, and the link is saved with its `stableId` (`src/content/links.ts`) |
+| Hover effects, and elements that a click hides or shows | `hover`, `hideOnClick` and `showOnClick`, on the cover, posters and Tracing, as in the editor |
+| Texts with parts that look different, fonts, a box behind a text | `parts`, `font` and `boxColor`, in every text on the stage |
+| Points, feedback sounds, keywords, who can find the JIG, and files and links for the teacher | `update_jig` (`src/details.ts`) |
+| The two wheels | `src/content/wheels.ts` |
+
+What an AI can't change:
+
+- **A Dig Site**: it has no type in the tools yet. An AI sees that one is in the JIG, and can move or remove it.
+- **Where a hand-drawn area runs**, and letters to trace that a person drew. It can move and stretch the areas, or take rectangles and ellipses.
+- **Where each word is** in a word search or a crossword. It can choose the size of the grid, and ask for another layout.
+- **PDF files for the teacher**: it can keep, rename or remove those that are there, but not upload one. It can give a link to one.
+- **The question banks** of Assess & Review.
+- **What an admin sets**: the author, extra search words and the lock of a JIG.
+
 ## Making a Custom Activity
 
 [![Getting pictures, building on the app's own computer, uploading once, the check that puts the library's pictures in, and adding it to the JIG](../../assets/diagrams/mcp-custom-activity.drawio.svg)](../../assets/diagrams/mcp-custom-activity.drawio.svg)
@@ -112,19 +133,20 @@ An app that can run programs, such as Claude Code, uploads a zip to an address t
 
 ## The server
 
-A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and turns what an AI writes into what the API stores. In memory, it keeps agent tokens until shortly before they end, the sizes of pictures, and the lists of ages and affiliations.
+A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and turns what an AI writes into what the API stores. In memory, it keeps agent tokens until shortly before they end, the sizes of pictures, and the lists of ages, affiliations, types of resources and keywords.
 
 - **It uses the frontend's own code** for the content of activities: the types, themes, sizes of text and pictures, and the rules for when an activity is complete. So a change in `frontend/src` can change this server too, and its workflow runs for those folders. `build.mjs` puts everything in one file.
 - **An AI writes a simple form**, and never sees the stored JSON: "this text, there, as a heading". `src/content/` holds one file per group of activity types, with the form (a Zod schema), how to turn it into the stored body, and how to read a body back. The AI names an element that it keeps with `from`.
-- **A change touches only what's different** (`src/content/changes.ts`). What the AI sends back as it read it doesn't count. What the form can't say, such as one red word in a text, stays.
+- **A change touches only what's different** (`src/content/changes.ts`). What the AI sends back as it read it doesn't count. What the form can't say, such as an outline that a person drew, stays.
+- **The API can be older than this server**, or newer, since the two are deployed apart. For a setting that an old API would silently drop, the server first looks whether the JIG that it read has it, and otherwise asks the AI to try again in a few minutes.
 - **What's wrong is said in words.** A `ToolError` is for the AI, which then tries again. Anything else is our fault: it goes to the log, and the AI hears only that something went wrong.
 
 ### The tools
 
 | Tools | What they do |
 |---|---|
-| `get_guide` | The instructions, by topic: how a good JIG is made, design, themes, ages and each activity type. The AI reads what it needs, so that its memory isn't full from the start |
-| `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, and their details, with the background music |
+| `get_guide` | The instructions, by topic: how a good JIG is made, design, sound, themes, fonts, ages, keywords and each activity type. The AI reads what it needs, so that its memory isn't full from the start |
+| `list_jigs`, `get_jig`, `create_jig`, `update_jig` | The person's JIGs, with their details and settings |
 | `get_activity`, `add_activity`, `update_activity`, `move_activity`, `remove_activity` | One activity at a time |
 | `view_activity` | A picture of an activity as it is saved, from the [screenshot service](../operations/background-jobs.md) |
 | `search_images`, `list_my_images`, `view_images` | Find a picture in the library or among the person's own, and look at it |
@@ -177,4 +199,4 @@ Each server also has a `run.app` address from Google, which works before the dom
 - [`backend/api/src/http/endpoints/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/backend/api/src/http/endpoints/): `oauth_server.rs` (for apps), `connected_app.rs` (for the person) and `agent.rs`
 - [`frontend/src/pages/user/connect-app/`](https://github.com/ji-devs/ji-cloud/tree/sandbox/frontend/src/pages/user/connect-app/) (the page that asks) and `settings/connected-apps.tsx`
 
-*Checked against the code on 2026-12-27.*
+*Checked against the code on 2026-12-28.*

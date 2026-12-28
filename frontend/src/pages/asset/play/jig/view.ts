@@ -62,7 +62,7 @@ export function progressPercent(moduleCount: number, activeModule: number | null
   return Math.round((position / length) * 100);
 }
 
-/** Reactive: the most points of the play. A Custom Activity or a wheel counts once it was opened and has said how many it can give. */
+/** Reactive: the most points of the play. A Custom Activity, a wheel or a Dig Site counts once it was opened and has said how many it can give. */
 export function totalMaxPoints(state: JigPlayerState): number {
   return [...state.declaredPoints.signal().values()].reduce((sum, points) => sum + points, state.maxPoints.signal());
 }

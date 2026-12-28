@@ -180,6 +180,20 @@ pub const RENAMES: &[(&str, &str)] = &[
         "domain::module::body::shoresh_wheel::Step",
         "ShoreshWheelStep",
     ),
+    ("domain::module::body::dig_site::Content", "DigSiteContent"),
+    (
+        "domain::module::body::dig_site::EditorState",
+        "DigSiteEditorState",
+    ),
+    (
+        "domain::module::body::dig_site::ModuleData",
+        "DigSiteModuleData",
+    ),
+    (
+        "domain::module::body::dig_site::PlaySettings",
+        "DigSitePlaySettings",
+    ),
+    ("domain::module::body::dig_site::Step", "DigSiteStep"),
     (
         "domain::module::body::html_package::Content",
         "HtmlPackageContent",

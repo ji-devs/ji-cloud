@@ -89,7 +89,7 @@ describe("assess-review-per-play.json", () => {
 
   it("the questions a body plays, as stored and clamped", () => {
     const rows = fixture.questionsPerPlay;
-    expect(rows).toHaveLength(44);
+    expect(rows).toHaveLength(45);
     for (const row of rows) {
       const { body, ...expected } = row;
       expect({ questionsPerPlay: questionsPerPlay(body) ?? null, clamped: clampedQuestionsPerPlay(body) ?? null }).toEqual(expected);
