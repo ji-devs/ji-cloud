@@ -11,6 +11,7 @@ import { routedOnCleanup } from "../../../../../../lib/routed";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
 import type { SidebarState } from "../../../../../groups/design/edit/kind/base/sidebar/state";
 import { ModuleSidebarBody } from "../../../../../shell/edit/components/module-sidebar-body";
+import { TextField } from "../../../../../shell/edit/components/text-field";
 import { leaveInput } from "../../../../../systems/audio-input/actions";
 import { AudioInput } from "../../../../../systems/audio-input/audio-input";
 import { createAudioInput } from "../../../../../systems/audio-input/state";
@@ -21,7 +22,6 @@ import { MODELS, pictureUrl } from "../../../common/models";
 import { isUntouched, originalOf } from "../../../common/starter-sets";
 import { changeArtifact, removeArtifact, restoreArtifact, type Base } from "../state";
 import styles from "./steps.module.css";
-import { TextField } from "./text-field";
 
 const STR_CHANGE_MODEL = "Change 3D model";
 const STR_USE_PHOTO = "Use a picture";
