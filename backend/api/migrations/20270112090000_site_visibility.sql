@@ -2,7 +2,7 @@
 -- `domain::visibility` applies.
 
 create table site_visibility (
-  item       text primary key, -- such as 'module/memory' or 'feature/aiCreator'
+  item       text primary key, -- such as 'module/memory' or 'feature/ai-creator'
   is_visible bool not null,
   updated_at timestamptz not null default now()
 );

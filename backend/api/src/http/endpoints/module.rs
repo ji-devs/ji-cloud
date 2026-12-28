@@ -7,7 +7,7 @@ use shared::{
     api::{endpoints::module, ApiEndpoint, PathParts},
     domain::{
         asset::{AssetId, AssetType},
-        module::{ModuleId, ModuleResponse},
+        module::{ModuleBody, ModuleId, ModuleResponse},
     },
 };
 use sqlx::PgPool;
@@ -118,12 +118,22 @@ async fn get_draft(
 /// Update a Draft module.
 async fn update(
     db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
     auth: TokenUser,
     path: web::Path<ModuleId>,
     req: Json<<module::Update as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, error::NotFound> {
     let (req, module_id) = (req.into_inner(), path.into_inner());
     let user_id = auth.user_id();
+    // A hidden activity can be changed, but another one can't become it
+    if let Some(kind) = req.body.as_ref().map(ModuleBody::kind) {
+        let target = settings.remote_target();
+        if !db::visibility::has_module(&db, target, user_id, kind).await?
+            && db::visibility::is_other_kind(&db, module_id, kind).await?
+        {
+            return Err(error::NotFound::BadRequest);
+        }
+    }
 
     let exists = match req.parent_id {
         AssetId::JigId(jig_id) => {

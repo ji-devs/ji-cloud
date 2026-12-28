@@ -74,8 +74,8 @@ function Items(props: { readonly state: VisibilityState; readonly items: readonl
               <InputSwitch
                 label={text().name}
                 enabled={row().isVisible}
-                disabled={!row().isAvailable || props.state.saving.signal()}
-                onToggle={({ value }) => change(props.state, row().item, text().name, value)}
+                disabled={!row().isAvailable}
+                onToggle={({ value }) => change(props.state, { item: row().item, name: text().name, isVisible: value })}
               />
             </li>
           );

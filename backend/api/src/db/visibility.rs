@@ -3,7 +3,7 @@
 use shared::{
     config::RemoteTarget,
     domain::{
-        module::ModuleKind,
+        module::{ModuleId, ModuleKind},
         user::{UserId, UserScope},
         visibility::{AdminVisibilityItem, HiddenItems, SiteFeature, VisibilityItem},
     },
@@ -101,6 +101,28 @@ pub async fn has_module(
 ) -> sqlx::Result<bool> {
     let hidden = hidden_from(db, target, Some(user)).await?;
     Ok(!hidden.modules.contains(&kind))
+}
+
+/// Whether the module exists, in any asset, and is of another kind.
+pub async fn is_other_kind(db: &PgPool, id: ModuleId, kind: ModuleKind) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select exists(
+    select from jig_data_module where id = $1 and kind <> $2
+    union all
+    select from playlist_data_module where id = $1 and kind <> $2
+    union all
+    select from resource_data_module where id = $1 and kind <> $2
+    union all
+    select from course_data_module where id = $1 and kind <> $2
+) as "is_other!"
+"#,
+        id.0,
+        kind as i16,
+    )
+    .fetch_one(db)
+    .await
 }
 
 /// Whether this person may use a feature.

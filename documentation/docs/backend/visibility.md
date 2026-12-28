@@ -15,7 +15,7 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 
 ## The rules
 
-1. **Hiding stops new uses only.** JIGs that have a hidden activity still play, and the activity can still be edited.
+1. **Hiding stops new uses only.** JIGs that have a hidden activity still play, and the activity can still be edited. A copy of a whole JIG keeps its hidden activities too.
 2. **Admins see everything** that the server can offer. An admin who is signed in *as* a teacher sees what the teacher sees.
 3. **Students have what their teacher has**, so an admin's own class can be used to try something out.
 4. **The API decides.** The frontend only keeps hidden things off the screen.

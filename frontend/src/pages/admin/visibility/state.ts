@@ -11,19 +11,26 @@ const STR_SAVE_FAILED = "Couldn't save that: ";
 const STR_SHOWN = " is now shown";
 const STR_HIDDEN = " is now hidden";
 
+interface Change {
+  readonly item: VisibilityItem;
+  /** What the message calls it. */
+  readonly name: string;
+  readonly isVisible: boolean;
+}
+
 export interface VisibilityState {
   /** As the server last said; undefined until loaded. */
   readonly items: Mutable<readonly AdminVisibilityItem[] | undefined>;
   readonly loadError: Mutable<string | undefined>;
-  /** A change is being saved; the next one waits, so that an older answer never covers a newer one. */
-  readonly saving: Mutable<boolean>;
+  /** The changes that are saved one after the other, the first of them now. */
+  readonly queue: Change[];
 }
 
 export function createVisibilityState(): VisibilityState {
   return {
     items: createMutable<readonly AdminVisibilityItem[] | undefined>(undefined),
     loadError: createMutable<string | undefined>(undefined),
-    saving: createMutable(false),
+    queue: [],
   };
 }
 
@@ -35,19 +42,29 @@ export function load(state: VisibilityState): void {
   });
 }
 
-/** Shows or hides `item` for everybody but admins. `name` is what the message calls it. */
-export function change(state: VisibilityState, item: VisibilityItem, name: string, isVisible: boolean): void {
-  state.saving.set(true);
+/** The row of `item` as saved: a new object, so that its switch shows it. The other rows can be ahead, and stay so. */
+function setRow(state: VisibilityState, item: VisibilityItem, isVisible?: boolean): void {
+  const key = JSON.stringify(item);
+  state.items.update((items) => items?.map((row) => (JSON.stringify(row.item) === key ? { ...row, isVisible: isVisible ?? row.isVisible } : row)));
+}
+
+/** Shows or hides something for everybody but admins. */
+export function change(state: VisibilityState, next: Change): void {
+  const { queue } = state;
+  queue.push(next);
+  if (queue.length > 1) return;
   createAsyncLoader().load(async (run, client) => {
-    const answer = whole(await run(client.withAuth("visibility.AdminUpdate", {}, { item, isVisible })), isVisibility);
-    if (answer.ok) {
-      state.items.set(answer.value.items);
-      success(name + (isVisible ? STR_SHOWN : STR_HIDDEN));
-    } else {
-      // The switch has moved already: the items as they were put it back.
-      state.items.update((items) => items?.map((each) => ({ ...each })));
-      error(STR_SAVE_FAILED + fetchErrorMessage(answer.error));
+    for (let now = queue[0]; now !== undefined; now = queue[0]) {
+      const { item, name, isVisible } = now;
+      const answer = await run(client.withAuth("visibility.AdminUpdate", {}, { item, isVisible }));
+      if (answer.ok) {
+        setRow(state, item, isVisible);
+        success(name + (isVisible ? STR_SHOWN : STR_HIDDEN));
+      } else {
+        setRow(state, item);
+        error(STR_SAVE_FAILED + fetchErrorMessage(answer.error));
+      }
+      queue.shift();
     }
-    state.saving.set(false);
   });
 }

@@ -36,18 +36,20 @@ it("lists the features, then the activities by the names that teachers know", ()
   expect(input("Custom Activity").disabled).toBe(true);
 });
 
-it("saves a switch at once; no other moves meanwhile", async () => {
+it("saves a switch at once, and the next one after it", async () => {
   takeSent(server);
   let done = (): void => undefined;
   server.answers[SAVE] = new Answer(200, answer({ ...MEMORY, isVisible: false }, CUSTOM, KIDS), new Promise((resolve) => (done = resolve)));
   await press(input("Memory Game"));
   expect(server.sent).toEqual([`${SAVE} {"item":{"module":"Memory"},"isVisible":false}`]);
-  expect(input("Students making JIGs").disabled).toBe(true);
+  await press(input("Students making JIGs"));
+  expect(takeSent(server)).toHaveLength(1);
   done();
   await settle();
+  expect(server.sent).toEqual([`${SAVE} {"item":{"feature":"kidsCreate"},"isVisible":false}`]);
   expect(rows()[1]).toEqual(["Memory Game", "Hidden"]);
-  expect([input("Memory Game").checked, input("Students making JIGs").disabled]).toEqual([false, false]);
-  expect(toastTexts().at(-1)).toBe("Memory Game is now hidden");
+  expect([input("Memory Game").checked, input("Students making JIGs").checked]).toEqual([false, false]);
+  expect(toastTexts().slice(-2)).toEqual(["Memory Game is now hidden", "Students making JIGs is now hidden"]);
 });
 
 it("puts the switch back when it could not be saved", async () => {

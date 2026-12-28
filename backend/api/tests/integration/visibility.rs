@@ -125,6 +125,14 @@ async fn a_hidden_activity_cannot_be_added_but_stays_where_it_is(
         StatusCode::CREATED
     );
 
+    // Nor can another activity become it
+    let poster = json!({ "jigId": jig, "body": { "poster": { "content": null } } });
+    let (_, poster) = api.ask(RIVKA, M::POST, "/v1/module/draft", poster).await;
+    let path = format!("/v1/module/draft/{}", poster["id"].as_str().unwrap());
+    let change = json!({ "jigId": jig, "body": memory(&["cat", "dog"]) });
+    let (status, _) = api.ask(RIVKA, M::PATCH, &path, change).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
     // What's there can still be changed, and copied with its JIG
     let change = json!({ "jigId": jig, "body": memory(&["sun", "moon"]) });
     let path = format!("/v1/module/draft/{}", made["id"].as_str().unwrap());
