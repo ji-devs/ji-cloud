@@ -92,20 +92,11 @@ impl VisibilityItem {
             Self::Module(_) | Self::Feature(_) => true,
         }
     }
-
-    /// Whether this server can offer it at all. If not, it's hidden from admins too.
-    #[must_use]
-    pub const fn is_available(self, target: RemoteTarget) -> bool {
-        match self {
-            Self::Module(ModuleKind::HtmlPackage) => target.html_packages_enabled(),
-            _ => true,
-        }
-    }
 }
 
 make_path_parts!(VisibilityPath => "/v1/visibility");
 
-/// What is hidden from the person who asks. Admins see everything that the server can offer.
+/// What is hidden from the person who asks. Admins see everything.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -136,8 +127,6 @@ pub struct AdminVisibilityItem {
     pub item: VisibilityItem,
     /// Whether people who aren't admins have it
     pub is_visible: bool,
-    /// Whether this server can offer it. If not, it can't be shown.
-    pub is_available: bool,
 }
 
 /// Show something to people who aren't admins, or hide it from them.

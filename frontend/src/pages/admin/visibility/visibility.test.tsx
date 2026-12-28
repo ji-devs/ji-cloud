@@ -6,9 +6,9 @@ import { VisibilityPage } from "./visibility";
 
 const LOAD = "GET /v1/admin/visibility";
 const SAVE = "PATCH /v1/admin/visibility";
-const MEMORY: AdminVisibilityItem = { item: { module: "Memory" }, isVisible: true, isAvailable: true };
-const CUSTOM: AdminVisibilityItem = { item: { module: "HtmlPackage" }, isVisible: false, isAvailable: false };
-const KIDS: AdminVisibilityItem = { item: { feature: "kidsCreate" }, isVisible: true, isAvailable: true };
+const MEMORY: AdminVisibilityItem = { item: { module: "Memory" }, isVisible: true };
+const CUSTOM: AdminVisibilityItem = { item: { module: "HtmlPackage" }, isVisible: false };
+const KIDS: AdminVisibilityItem = { item: { feature: "kidsCreate" }, isVisible: true };
 const answer = (...items: AdminVisibilityItem[]): AdminVisibilityResponse => ({ items });
 
 let server: FakeServer;
@@ -31,9 +31,8 @@ it("lists the features, then the activities by the names that teachers know", ()
   expect(rows()).toEqual([
     ["Students making JIGs", "Shown"],
     ["Memory Game", "Shown"],
-    ["Custom Activity", "Not set up on this site yet"],
+    ["Custom Activity", "Hidden"],
   ]);
-  expect(input("Custom Activity").disabled).toBe(true);
 });
 
 it("saves a switch at once, and the next one after it", async () => {

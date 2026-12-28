@@ -633,6 +633,10 @@ async fn create_html_package(
     req: Json<<api::CreateHtmlPackage as ApiEndpoint>::Req>,
 ) -> Result<Json<AgentHtmlPackageCreateResponse>, Error> {
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    services
+        .check_can_upload(&db, user)
+        .await
+        .map_err(Error::other)?;
     let created = start_upload(&db, &services, user, None, req.into_inner()).await?;
     Ok(Json(created))
 }
@@ -695,6 +699,10 @@ async fn create_html_package_from_text(
     req: Json<<api::CreateHtmlPackageFromText as ApiEndpoint>::Req>,
 ) -> Result<Json<HtmlPackageResponse>, Error> {
     let services = packages::Services::new(&settings, s3).map_err(Error::other)?;
+    services
+        .check_can_upload(&db, user)
+        .await
+        .map_err(Error::other)?;
     let id = save_text(&db, &services, user, None, req.into_inner()).await?;
     Ok(Json(packages::response(own_package(&db, user, id).await?)))
 }

@@ -3,5 +3,10 @@
     "project": "ji-cloud-developer-sandbox",
     "bucket": "ji-cloud-sandbox-html-packages-eu-001",
     "name": "jigzi-activities-sandbox"
+  },
+  "release": {
+    "project": "ji-cloud",
+    "bucket": "ji-cloud-html-packages-eu-001",
+    "name": "jigzi-activities"
   }
 }

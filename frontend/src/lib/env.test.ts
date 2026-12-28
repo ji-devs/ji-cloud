@@ -109,7 +109,7 @@ describe("env", () => {
   it("htmlPackagesUrl is the service that backend/html-packages/cdn/setup.js makes", () => {
     const services = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../backend/html-packages/cdn/services.json"), "utf8"));
     expect(htmlPackagesUrl("sandbox")).toBe(`https://${services.sandbox.name}.freetls.fastly.net`);
-    expect(htmlPackagesUrl("release")).toBe("https://europe-west1-ji-cloud.cloudfunctions.net/html-package");
+    expect(htmlPackagesUrl("release")).toBe(`https://${services.release.name}.freetls.fastly.net`);
   });
 
   it("envVar treats empty as unset", () => {

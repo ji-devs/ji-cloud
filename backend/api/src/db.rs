@@ -29,7 +29,7 @@ pub(crate) mod student_jig;
 pub(crate) mod student_media;
 pub(crate) mod tracing_alphabet;
 pub(crate) mod user;
-pub(crate) mod visibility;
+pub mod visibility;
 
 use anyhow::Context;
 use ji_core::config::DB_POOL_CONNECTIONS;

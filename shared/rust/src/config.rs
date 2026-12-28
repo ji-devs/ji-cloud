@@ -66,12 +66,11 @@ impl RemoteTarget {
         }
     }
 
-    /// Whether Custom Activities can be made: uploaded folders of web files. Without the setup, admins
-    /// can't switch them on.
+    /// Whether Custom Activities are offered in the module picker: uploaded folders of web files.
     pub const fn html_packages_enabled(&self) -> bool {
         match self {
             Self::Local | Self::Sandbox => true,
-            Self::Release => false, // CUSTOM ACTIVITY: enable on release, after its Google Cloud setup
+            Self::Release => false, // CUSTOM ACTIVITY: enable on release
         }
     }
 
@@ -244,7 +243,7 @@ impl RemoteTarget {
     }
 
     /// The function that gives out the packages of Custom Activities, next to which the API finds
-    /// the test browser. On sandbox they play from Fastly instead: `htmlPackagesUrl` in the frontend.
+    /// the test browser. They play from Fastly instead: `htmlPackagesUrl` in the frontend.
     pub fn html_packages_url(&self) -> String {
         match self {
             Self::Local => env_var("LOCAL_HTML_PACKAGES_URL")

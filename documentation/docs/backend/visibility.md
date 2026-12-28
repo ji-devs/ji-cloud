@@ -16,13 +16,14 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 ## The rules
 
 1. **Hiding stops new uses only.** JIGs that have a hidden activity still play, and the activity can still be edited. A copy of a whole JIG keeps its hidden activities too.
-2. **Admins see everything** that the server can offer. An admin who is signed in *as* a teacher sees what the teacher sees.
+2. **Admins see everything.** An admin who is signed in *as* a teacher sees what the teacher sees.
 3. **Students have what their teacher has**, so an admin's own class can be used to try something out.
 4. **The API decides.** The frontend only keeps hidden things off the screen.
 
 | What is asked for | The API's answer when it's hidden |
 |---|---|
 | Adding an activity | 409 |
+| Uploading a Custom Activity, by who has none in a JIG | 409 |
 | AI Creator, AI pictures, word suggestions | 501, as without an AI key |
 | Connected AI apps, or adding an activity through one | 400, with a message that the app shows |
 | ClassMate | 403 |
@@ -30,8 +31,6 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 ## Defaults
 
 The table `site_visibility` only has what an admin has changed. Everything else has its default for the environment. On the live site, Tracing, Word Puzzles, the two wheels, Custom Activities, the AI Creator and ClassMate start hidden; elsewhere only ClassMate does.
-
-Custom Activities can't be shown on a site where they [aren't set up](../architecture/how-it-runs/html-packages.md#going-live), and there admins don't see them either.
 
 ## Adding something
 
