@@ -133,8 +133,8 @@ The API runs its migrations by itself when it starts, before it answers any requ
     On 28 December 2026 all files were new. The workflow ran a second time after "FastlyPurge - Backend", so that the new functions set how long browsers keep the files.
 
 - [x] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, and print cards.
-- [ ] **Open a student link** on the live site: share a JIG with a code, and play it with that code.
-- [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
+- [x] **Open a student link** on the live site: share a JIG with a code, and play it with that code.
+- [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server). It works since 28 December 2026. Making a JIG with Claude is left.
 - [x] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:
 
@@ -198,7 +198,7 @@ Admins of the live site have them once this is done. The first two steps come **
 
 - [x] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`. Done on 28 December 2026: the service and both functions answer.
 - [ ] **Run the setup of Fastly for `sandbox` again.** Its rules changed too: they keep files for an hour, no longer for 30 days, and nothing brings them to Fastly by itself.
-- [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
+- [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own. An admin uploaded and played one on 28 December 2026. The source, the second account and the AI app are left.
 - [ ] **Try them in Safari, Firefox and on iPads**, before teachers get them. Only Chromium has been tested.
 
 Sources need nothing more. They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. Their check costs about as much as an activity's and shares its daily limits in dollars.
