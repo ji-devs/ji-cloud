@@ -134,7 +134,7 @@ it("splits a teacher's word into its sounds, and says what is wrong with one it 
 it.each([
   ["BuildTheSound", ["How many sounds?", "How many tries"]],
   ["SayItFast", ["How much time?", "skip a sound?", "I said it"]],
-  ["WordBuilder", ["How many starter words?", "blend the sounds?", "Play your recording once a word is read?"]],
+  ["WordBuilder", ["How many starter words?", "blend the sounds?", "Play the whole word once it is read?"]],
   ["LetterBalloons", ["How many rounds?", "balloons float?", "look alike?"]],
   ["WordBalloons", ["How many rounds?", "balloons float?", "almost the same?"]],
   ["PictureBalloons", ["How much time?", "balloons float?", "almost the same?"]],
