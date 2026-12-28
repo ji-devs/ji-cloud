@@ -30,7 +30,7 @@ Related: [Background jobs](../operations/background-jobs.md) · [Architecture](.
     `Canvas` 1920×1080, `Sticker` 1440×810, `UserProfile` 256×256; thumbnails 256×144. A picture that a user uploads as a background keeps its proportions within the `Canvas` size. File names are fixed: `original.png`, `resized.png`, `thumbnail.png`, `animation.gif`, `audio.mp3`, `document.pdf`.
 
 !!! note "Size limits"
-    images and audio 30 MB, animations 40 MB, PDFs 10 MB. An upload that never finishes is deleted after 3 days by the media-clean job. The same job deletes pictures and recordings of KidZone students that no JIG has used for a day.
+    admins set them for each kind of file, on [Admin → Limits](../../backend/limits.md). An upload that never finishes is deleted after 3 days by the media-clean job. The same job deletes pictures and recordings of KidZone students that no JIG has used for a day.
 
 !!! note "Three libraries"
     global (admin-curated, tagged, searchable through Algolia), user (one user's own files) and web (imported by URL).
@@ -51,7 +51,7 @@ The services fetch pictures by URL (a public or presigned one); no picture passe
 
 ### Generate with AI in the image picker
 
-Every signed-in user who sees the Images or Backgrounds selector can describe a picture and pick one of four (`service/image_generate.rs`). There is no plan check. Admins set two limits for 24 hours in **Admin → AI images**: how often one person can do it (25 times at first, which is 100 pictures), and what everybody's pictures together may cost at Recraft ($50 at first). Pictures made through an AI app count towards both. Admins have no limits, except through an AI app. It isn't offered for overlays, or in KidZone, which has its own picture finder.
+Every signed-in user who sees the Images or Backgrounds selector can describe a picture and pick one of four (`service/image_generate.rs`). There is no plan check. Admins set two limits for 24 hours in [**Admin → Limits**](../../backend/limits.md): how often one person can do it, and what everybody's pictures together may cost at Recraft. Pictures made through an AI app count towards both. Admins have no limits, except through an AI app. It isn't offered for overlays, or in KidZone, which has its own picture finder.
 
 1. Claude (`claude-haiku-5-5`) checks the description is suitable for a classroom and puts it in English. An unsuitable one answers 422, and nothing is drawn.
 2. The image dispatch draws four options (`create_options`) with the model chosen in **Admin → AI images** (`/admin/image-generation`), and removes their backgrounds if asked. The four are drawn side by side, and one that takes over 8 seconds is started again (at most three times), because about one Recraft call in four hangs for a minute and a half. After 30 seconds the ones that are ready are shown, even if that's fewer than four. Most generations take 10 to 20 seconds, at the cost of an extra picture sometimes.
@@ -71,7 +71,6 @@ Each generation is a row in `image_generation` (description, options, cost), whi
 - [`backend/api/src/service/storage.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/service/storage.rs)
 - [`backend/api/src/image_ops.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/image_ops.rs)
 - [`shared/rust/src/domain/image.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/domain/image.rs) (`ImageSize`)
-- [`backend/ji_core/src/config.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/ji_core/src/config.rs) (size limits)
 - [`backend/api/src/http/endpoints/image.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/image.rs)
 - [`backend/api/src/http/endpoints/media.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/media.rs)
 - [`backend/api/src/http/endpoints/search.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/search.rs)

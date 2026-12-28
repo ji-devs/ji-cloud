@@ -15,17 +15,19 @@ Related: [JIG codes and student play](jig-codes.md) · [Draft and live](../how-i
 
 ## What each tier can do
 
+Admins set the numbers behind "limited" on [Admin → Limits](../../backend/limits.md).
+
 |  | Free | Basic | Pro (and every school plan) |
 |---|---|---|---|
-| Create JIGs | up to 3 | up to 3 | unlimited |
+| Create JIGs | [limited](../../backend/limits.md) | limited | unlimited |
 | Create playlists | no | yes | yes |
-| Create resources | no | up to 3 | unlimited |
+| Create resources | no | limited | unlimited |
 | Create circles and JIG codes | no | yes | yes |
 | Create KidZone classes, add students, give them JIGs | no | no | yes |
 | Play premium content | no | yes | yes |
 | Share and print | no | yes | yes |
 | Premium images and themes | no | no | yes |
-| JIG plays | 5 a day (2 with no account) | unlimited | unlimited |
+| JIG plays | limited for a day (in all, with no account) | unlimited | unlimited |
 
 !!! warning "Where limits are enforced"
     the API checks the JIG limit (create, publish, clone, and when a student makes a JIG) and the Pro plan for KidZone. Everything else in the table is a frontend check in `frontend/src/lib/paywall.ts`. Play counts live in `localStorage`; for a signed-in Free user the server's count of today replaces it.
@@ -49,8 +51,7 @@ Related: [JIG codes and student play](jig-codes.md) · [Draft and live](../how-i
 - [`backend/api/src/http/endpoints/account.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/http/endpoints/account.rs)
 - [`backend/api/src/db/account.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/account.rs) (`get_user_account_summary`, the tier override)
 - [`backend/api/src/db/jig.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/backend/api/src/db/jig.rs) (`within_jig_limit`)
-- [`shared/rust/src/domain/jig.rs`](https://github.com/ji-devs/ji-cloud/blob/sandbox/shared/rust/src/domain/jig.rs) (`FREE_BASIC_JIG_LIMIT`)
 - [`frontend/src/lib/paywall.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/lib/paywall.ts)
 - [`frontend/src/pages/asset/play/jig/restrictions.ts`](https://github.com/ji-devs/ji-cloud/blob/sandbox/frontend/src/pages/asset/play/jig/restrictions.ts)
 
-*Checked against the code on 2026-12-25.*
+*Checked against the code on 2026-12-28.*

@@ -63,10 +63,10 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 
 | Routes | Notes |
 |---|---|
-| `/v1/agent/jig` | List, make and read JIGs, and change their details and settings. A free plan's limit on JIGs holds here too. At most 30 files and links for the teacher |
-| `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed. At most 50 |
-| `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: 40 made, and 200 new pictures in all, after which an app can upload no more (files sent at the same moment can go a little over that) |
-| `/v1/agent/audio/upload` | [Upload](#recordings) sound files. At most 200 a day by AI apps; those from the editor aren't counted |
+| `/v1/agent/jig` | List, make and read JIGs, and change their details and settings. A free plan's limit on JIGs holds here too |
+| `/v1/agent/jig/{id}/module` | Add, change, move and remove activities. The first is the cover, which can't be moved or removed |
+| `/v1/agent/image` | Search the picture library, list the person's own pictures, [upload](#pictures) one, or have one made. The limits for a day count those from the editor too: one for pictures that are made, and one for all new pictures, after which an app can upload no more (files sent at the same moment can go a little over that) |
+| `/v1/agent/audio/upload` | [Upload](#recordings) sound files. The limit for a day doesn't count those from the editor |
 | `/v1/agent/html-package` | Upload a [Custom Activity](html-packages.md) as a zip or as text, ask for its check and read the answer. The limits for people hold for apps too |
 | `/v1/agent/jig/{id}/module/{id}/source` | The [source](html-packages.md#the-source) of a Custom Activity: read whether there is one and what is in it, read a text file, download the zip, upload a new one and have it checked. An app can't remove a source |
 
@@ -75,7 +75,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 - **A source is reached only through a JIG that is the person's own**, also for an admin, who gets every source in the editor.
 - **A JIG that the AI Creator is building** can't be changed until that's finished.
 - **Links to the draft** (`previewUrl`) are signed. Anyone who has one can play the draft, without signing in. They have no end date, and keep working after the app is removed.
-- **At most 40 pictures made a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day. The daily limit in dollars for everybody (**Admin → AI images**) holds here too.
+- **Admins set the [limits](../../backend/limits.md)** of AI apps: pictures made, new pictures and sound files in a day, and activities, files and links for the teacher in a JIG. Each picture asked for counts, also one that was refused: more than the limit asked for at the same moment can all be refused and still use up the day. The daily limit in dollars for everybody's pictures holds here too.
 
 ## Pictures
 
@@ -95,7 +95,7 @@ This goes to the API and not straight to storage, like uploads from the editor, 
 
 A recording is an MP3 file, named `User/<id>.mp3`. An app can put one wherever the editor can, in every type of activity that the tools can make: `get_guide("sound")` lists the places. `get_activity` names those that are there, with the address of each.
 
-**Uploading** works as for [pictures](#pictures): `start_audio_upload` gives an address with a ticket (`POST /v1/agent/audio/upload`), and the app sends the MP3 there with a `PUT` request. A ticket for sound takes no pictures, and the other way round. The API refuses what doesn't start like an MP3 file, and files over 30 MB.
+**Uploading** works as for [pictures](#pictures): `start_audio_upload` gives an address with a ticket (`POST /v1/agent/audio/upload`), and the app sends the MP3 there with a `PUT` request. A ticket for sound takes no pictures, and the other way round. The API refuses what doesn't start like an MP3 file, and files that are [too large](../../backend/limits.md).
 
 - **A recording goes with its text.** If the AI changes a text, its recording goes away, unless the AI names one beside the new text.
 - **Who uploaded it** is saved in `agent_audio`, only for the limit of the day. `user_audio_library.user_id` stays empty, as it is for uploads from the editor: a user with recordings couldn't be deleted otherwise.
@@ -139,6 +139,7 @@ A small TypeScript service on Cloud Run, in `backend/mcp`. It saves nothing, and
 - **An AI writes a simple form**, and never sees the stored JSON: "this text, there, as a heading". `src/content/` holds one file per group of activity types, with the form (a Zod schema), how to turn it into the stored body, and how to read a body back. The AI names an element that it keeps with `from`.
 - **A change touches only what's different** (`src/content/changes.ts`). What the AI sends back as it read it doesn't count. What the form can't say, such as an outline that a person drew, stays. So where one field would push out another, as `link`, `hideOnClick` and `showOnClick` of an element do, the change is refused until the AI takes the old one away with `null` (`checkClick` in `src/content/design.ts`). Otherwise it would be gone without the AI having asked for that.
 - **The API can be older than this server**, or newer, since the two are deployed apart. For a setting that an old API would silently drop, the server first looks whether the JIG that it read has it, and otherwise asks the AI to try again in a few minutes.
+- **No description of a tool has a limit that admins can change**, because apps keep the descriptions for a long time. The answers and the guide have the number of now (`getLimits` in `src/api.ts`), and so do the API's refusals.
 - **What's wrong is said in words.** A `ToolError` is for the AI, which then tries again. Anything else is our fault: it goes to the log, and the AI hears only that something went wrong.
 
 ### The tools

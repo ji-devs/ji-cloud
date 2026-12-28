@@ -42,7 +42,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 - [x] **`ANTHROPIC_API_KEY`** (script): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
 - [x] **`RECRAFT_API_KEY`** (script): draws the pictures of "Generate with AI", which answers 501 without it. Teachers see "Generate with AI" even if one of the two keys is missing, so hide "AI pictures" on [Admin → Visibility](../backend/visibility.md) until both are there. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
 - [x] **`GEMINI_API_KEY`** (script): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
-- [x] **Spending limits.** Every signed-in user can generate pictures once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set. **Admin → AI images** limits that to 100 a day each (25 times 4), and what Recraft charges for them to $50 a day for everybody together; an admin can change both. Claude's checks of the pictures, and the AI features that only admins have, come on top. The accounts at Anthropic, Recraft and Google keep the limits that they had for sandbox. When one of those is reached, all the AI features that use it stop for everybody.
+- [x] **Spending limits.** Every signed-in user can generate pictures once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set. [**Admin → Limits**](../backend/limits.md) sets how often a person can do that in a day, and what Recraft may charge for everybody together. Claude's checks of the pictures, and the AI features that only admins have, come on top. The accounts at Anthropic, Recraft and Google keep the limits that they had for sandbox. When one of those is reached, all the AI features that use it stop for everybody.
 - [x] **The API and the pages server may read every secret in the project** (script). The new versions of both ask for all these names when they start. A name that doesn't exist is fine, but one that they aren't allowed to read stops them from starting. Their account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
 
 `ANTHROPIC_MODEL` and `GEMINI_IMAGE_MODEL` are new too, but optional: without them, the defaults in the code count. `AI_CREATOR_MOCK` is for local development only.
@@ -147,6 +147,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
     ```
 
 - [ ] **Give teachers ClassMate**, if wanted: an admin ticks it for each one on the admin's Users page, or shows it to every teacher on [Admin → Visibility](../backend/visibility.md). Everybody else, except admins, sees that it's coming soon.
+- [ ] **Look through the numbers on [Admin → Limits](../backend/limits.md)** of the live site. They start as they were in the code. Nobody at Jigzi has chosen two of them yet: 200 sound files a day through a connected AI app, and 30 MB for a sound file. Also look at the memory of the API (the first command under [Google Cloud](#google-cloud)) before raising the sizes: the highest values were chosen without knowing it.
 - [x] **Remove the GitHub secrets that nothing uses any more**: `FONTAWESOME_NPM_AUTH_TOKEN` and `FIREBASE_TOKEN`. Only the old workflows on `master` name them.
 - [x] **Tick "Printing cards"** under priority 1 in [BUG-TRACKING.md](https://github.com/ji-devs/ji-cloud/blob/sandbox/BUG-TRACKING.md). It's fixed on the live site once the new frontend is there.
 
@@ -200,7 +201,7 @@ It sends what a child says to Google's Speech-to-Text, which writes down the wor
 
 - [ ] **Let the API use it.** Its service account needs the role `Cloud Speech Client` (`roles/speech.client`), unless a role that it already has includes `speech.recognizers.recognize`.
 - [ ] **Never switch on data logging** in the settings of Speech-to-Text. It's off unless somebody does, and lets Google keep recordings.
-- [ ] **Limit the bill.** Google takes about 1.6 cents for a minute of speech. The API allows a limited number of recordings an hour, but counts them in each of its instances (`backend/api/src/http/endpoints/say_it.rs`). Set a quota for Speech-to-Text in Google Cloud, and a budget with an alert.
+- [ ] **Limit the bill.** Google takes about 1.6 cents for a minute of speech. The API allows a limited number of recordings an hour ([Admin → Limits](../backend/limits.md)), but counts them in each of its instances. Set a quota for Speech-to-Text in Google Cloud, and a budget with an alert.
 - [ ] **Try the scores with children, and with Ashkenazi speakers.** Only one adult has been tested, with Israeli pronunciation: every right word passed, and every clearly wrong one didn't.
 - [ ] **Try it on real tablets and phones**, iPads above all: the browser has to ask about the microphone inside a JIG, also in one that a school shows on its own site. A school that copied its embed code before Say It existed has to copy it again, as the old code doesn't let the JIG use the microphone.
 

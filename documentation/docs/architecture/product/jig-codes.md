@@ -19,7 +19,7 @@ Related: [Signed iframe](../how-it-runs/signed-iframe.md) · [Billing and plans]
     POST `/v1/jig/{id}/play` bumps `jig_play_count` for everyone; signed-in users also call `…/user-play`, which records `jig_play` and adds to `user_daily_plays`.
 
 !!! note "Free-plan nudges"
-    2 plays with no account, 5 a day on Free, counted in `localStorage` by the player (for a signed-in user, starting from the server's count of today). Student links from a code are exempt (`quota=false` inside the signed URL).
+    a number of plays with no account, and a number a day on Free ([Admin → Limits](../../backend/limits.md)), counted in `localStorage` by the player (for a signed-in user, starting from the server's count of today). Student links from a code are exempt (`quota=false` inside the signed URL).
 
 !!! note "Tokens"
     the play token is a 2-week PASETO whose subject is the session id; completing a session needs it, not a login. Creating codes needs a Basic or Pro plan (a frontend check).
