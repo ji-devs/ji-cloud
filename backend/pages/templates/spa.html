@@ -103,8 +103,9 @@
         })(window, document, 'https://static.hotjar.com/c/hotjar-', '.js?sv=');
     </script>
     <!-- End Hotjar Tracking Code -->
-    {% endif -%}
+    <!-- Stripe looks for fraud on every page that it's on. The payment page loads it by itself if it's missing. -->
     <script src="https://js.stripe.com/v3/"></script>
+    {% endif -%}
 </head>
 
 <body>

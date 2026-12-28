@@ -42,7 +42,7 @@ Students sign in at `/kids` with their class code, name and four-digit password,
 - A session ends after **1 hour** without a request, and after **8 hours** at most. A new password, removing the student, and archiving or deleting the class end it right away.
 - Five wrong passwords for one student mean a one-minute wait (**423**). 100 wrong codes and passwords from one network in 15 minutes mean a wait for that network (**429**).
 - The network is the last address in `X-Forwarded-For`, which is the one Google adds. Earlier entries come from the visitor and can be faked. Putting a load balancer or CDN in front of the API changes which entry is right.
-- Nothing on `/kids` goes to outside services, because it shows children's names. The pages server leaves out Google's tags, Hotjar and HubSpot, and the apps don't start Mixpanel. The same goes for the player when it plays a student's own JIG.
+- No outside service measures visits to `/kids`, because it shows children's names. The pages server leaves out Google's tags, Hotjar, HubSpot and Stripe, and the apps don't start Mixpanel. The same goes for the player when it plays a student's own JIG. Only fonts and icons come from outside (Google Fonts and Font Awesome).
 
 ### JIGs students make
 
