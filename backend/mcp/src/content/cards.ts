@@ -56,6 +56,8 @@ const isSame = (card: CardsCard, input: CardInput): boolean => {
   return card_content.Image !== null && typeof input === "object" && "image" in input && imageRef(card_content.Image) === input.image;
 };
 
+const isSameTwice = ([first, second]: CardPair): boolean => isDeepStrictEqual(first.card_content, second.card_content);
+
 async function writeContent(input: CardInput): Promise<CardsCard["card_content"]> {
   if (typeof input === "string") return { Text: input };
   if ("text" in input) return { Text: input.text };
@@ -89,7 +91,7 @@ async function writeCards(base: CardsBaseContent, input: CardsInput, isNew: bool
   if (input.pairs !== undefined) base.pairs = await Promise.all(input.pairs.map((pair) => writePair(pair, base.pairs)));
   const guessed = input.pairs === undefined ? base.mode : modeOfPairs(input.pairs);
   // The mode that a person chose, such as riddles, stays while the pairs fit it. Any two texts pass for the same card twice.
-  const isKept = !isNew && pairsValid(base.mode, base.pairs) && (base.mode === "Duplicate") === (guessed === "Duplicate");
+  const isKept = !isNew && pairsValid(base.mode, base.pairs) && (base.mode === "Duplicate" ? base.pairs.every(isSameTwice) : guessed !== "Duplicate");
   base.mode = modes.mode(input.mode, isKept ? base.mode : guessed);
   if (!allowed.includes(base.mode)) throw new ToolError(`The mode "${CARDS_MODES.asStrId(base.mode)}" isn't possible here. Use one of: ${allowed.map(CARDS_MODES.asStrId).join(", ")}.`);
   if (!pairsValid(base.mode, base.pairs)) throw new ToolError(`The mode "${CARDS_MODES.asStrId(base.mode)}" needs ${STR_SIDES[base.mode] ?? "a text on both cards"}, in every pair.`);
