@@ -3,7 +3,7 @@
 A [module](../product/glossary.md#module) that plays a folder of web files: a creator uploads the folder, an automatic check looks at it, and it plays in an iframe. It can use WebGL, WebGPU, WebAudio and WebAssembly, but nothing outside its own folder. Pictures from Jigzi's library are [put in that folder](#pictures-from-jigzi) for it. In the code it's called an HTML package (`ModuleKind::HtmlPackage`, `html-package`).
 { .lead }
 
-It's switched on for sandbox and local only: see [Going live](#going-live).
+On the live site it starts hidden from everybody but admins, who can show it on [Admin → Visibility](../../backend/visibility.md).
 
 Related: [MCP server](mcp.md) · [Media and uploads](media-and-uploads.md) · [Developing a module](../code/module-development.md) · [Google Cloud](../../operations/google-cloud.md) · [Background jobs](../operations/background-jobs.md)
 
@@ -105,17 +105,17 @@ Packages play from an address of Fastly or Google, not under `jigzi.org`, becaus
 
 ## How files reach the browser
 
-On sandbox, Fastly gives out the files straight from the private bucket, without a function in between. Its rules (`backend/html-packages/cdn/vcl.js`) do what the package server does:
+Fastly gives out the files straight from the private bucket, without a function in between. Sandbox and the live site each have a service of their own (`backend/html-packages/cdn/services.json`). Its rules (`backend/html-packages/cdn/vcl.js`) do what the package server does:
 
 - It gives out only `live/<id>/`. Its key for the bucket can't read anything else, and nobody can read the key back from Fastly.
 - It adds the headers of `policy.js`, and refuses a file that is opened by itself instead of in a JIG.
-- It keeps pages for a minute and everything else for 30 days. Browsers keep everything but pages for a day.
+- It keeps pages for a minute and everything else for an hour. Browsers keep everything but pages for a day.
 
-So a package that's switched off stops within about a minute, but its other files can still be opened by somebody who knows their exact address, until Fastly forgets them. To clear them at once, purge its id as a surrogate key in the Fastly console.
+So a package that's switched off stops within about a minute, but its other files can still be opened for up to an hour by somebody who knows their exact address. To clear them at once, purge its id as a surrogate key in the Fastly console.
 
 The rules are made from `policy.js`, but nothing deploys them by itself. **After a change to `policy.js`, `file-types.json` or `vcl.js`, run [the setup](#setting-it-up) of Fastly again**, and don't edit them in the Fastly console.
 
-The function `html-package` still works, with the same rules. It's the fallback (change `htmlPackagesUrl` in `frontend/src/lib/env.ts`), and what the live site would use until it has a service of its own.
+The function `html-package` still works, with the same rules. It's the fallback (change `htmlPackagesUrl` in `frontend/src/lib/env.ts`).
 
 ## The check
 
@@ -175,28 +175,19 @@ The card of the activity shows a picture of the activity itself, taken by the [s
 An owner of the Google Cloud project runs this once per environment, before the first deploy. It makes the bucket, the service accounts, the queue and the two functions, and is safe to repeat.
 
 ```bash
-bash backend/html-packages/setup.sh sandbox
+bash backend/html-packages/setup.sh sandbox # or release
 ```
 
-After that, `backend-html-packages.yml` deploys the functions. The API also needs `ANTHROPIC_API_KEY`; without it, or where the feature is off, its routes return 501.
+After that, `backend-html-packages.yml` deploys the functions. The API also needs `ANTHROPIC_API_KEY`; without it, its routes return 501.
 
 Fastly has a setup of its own, for somebody who is an owner of the Google Cloud project and has a token of Fastly that may make services. It's safe to repeat. At the end it tries the real address with a package of its own, and compares its speed with the function's.
 
 ```bash
 read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
-node backend/html-packages/cdn/setup.js sandbox
+node backend/html-packages/cdn/setup.js sandbox # or release
 ```
 
 To test the functions: `npm test` in `backend/html-packages`. The rules of Fastly are tested too if [falco](https://github.com/ysugimoto/falco), which imitates it, is installed. Locally, the player takes packages from sandbox's Fastly, or from `LOCAL_HTML_PACKAGES_URL`.
-
-### Going live
-
-The checkboxes for these steps are in [Production readiness](../../operations/production-readiness.md#custom-activities).
-
-1. Try it in Safari, Firefox and on iPads. Only Chromium has been tested.
-2. Run `setup.sh release`.
-3. For Fastly, add the live site to `cdn/services.json` and `htmlPackagesUrl`, preferably with a domain of its own instead of Fastly's free one (never under `jigzi.org`), and let the API purge a package when it's switched off or its files are removed from `live/`. Don't go live without that: Fastly could keep a refused file for 30 days. Then run `cdn/setup.js`.
-4. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of the release defaults in `frontend/src/lib/visibility.ts`. Until then, [Admin → Visibility](../../backend/visibility.md) can't show it there. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
 
 ## Later
 

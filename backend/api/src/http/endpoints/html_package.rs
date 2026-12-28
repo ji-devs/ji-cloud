@@ -76,13 +76,11 @@ impl Services {
         let reader = ClaudeTools::new(key, AI_CREATOR_FAST_MODEL);
         let judge = ClaudeTools::from_settings(settings);
         match (s3, reader, judge) {
-            (Some(s3), Some(reader), Some(judge)) if remote_target.html_packages_enabled() => {
-                Ok(Self {
-                    remote_target,
-                    s3,
-                    reviewers: Reviewers { reader, judge },
-                })
-            }
+            (Some(s3), Some(reader), Some(judge)) => Ok(Self {
+                remote_target,
+                s3,
+                reviewers: Reviewers { reader, judge },
+            }),
             _ => Err(Error::DisabledService),
         }
     }

@@ -21,7 +21,6 @@ const STR_ACTIVITIES_ABOUT = "A hidden activity can’t be added to a JIG by tea
 const STR_FEATURES_HEADING = "Features";
 const STR_SHOWN = "Shown";
 const STR_HIDDEN = "Hidden";
-const STR_UNAVAILABLE = "Not set up on this site yet";
 
 const textOf = (item: VisibilityItem): FeatureText | { readonly name: string; readonly about?: undefined } =>
   "module" in item ? { name: moduleKindText(STR_MODULE_DISPLAY_NAME, MODULE_KIND_STR[item.module]) ?? item.module } : STR_FEATURES[item.feature];
@@ -61,7 +60,6 @@ function Items(props: { readonly state: VisibilityState; readonly items: readonl
       <For each={props.items} keyed={({ item }) => JSON.stringify(item)}>
         {(row) => {
           const text = (): ReturnType<typeof textOf> => textOf(row().item);
-          const status = (): string => (row().isVisible ? STR_SHOWN : STR_HIDDEN);
           return (
             <li class={styles["row"]}>
               <div>
@@ -70,11 +68,10 @@ function Items(props: { readonly state: VisibilityState; readonly items: readonl
                   <p class={styles["about"]}>{text().about}</p>
                 </Show>
               </div>
-              <span class={[styles["status"], row().isVisible ? styles["shown"] : undefined]}>{row().isAvailable ? status() : STR_UNAVAILABLE}</span>
+              <span class={[styles["status"], row().isVisible ? styles["shown"] : undefined]}>{row().isVisible ? STR_SHOWN : STR_HIDDEN}</span>
               <InputSwitch
                 label={text().name}
                 enabled={row().isVisible}
-                disabled={!row().isAvailable}
                 onToggle={({ value }) => change(props.state, { item: row().item, name: text().name, isVisible: value })}
               />
             </li>

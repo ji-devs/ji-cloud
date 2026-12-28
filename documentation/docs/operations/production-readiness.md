@@ -63,7 +63,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 
 - [x] **Make the MCP server's account** (script): steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
 
-Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
+Custom Activities need a setup of their own: see [below](#custom-activities).
 
 ### Database
 
@@ -152,7 +152,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
 ## Switched off on the live site
 
-These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md). Only Custom Activities need a change in the code first.
+These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md). 
 
 | Feature | Where to switch it on | What it needs first |
 |---|---|---|
@@ -160,7 +160,7 @@ These features are on sandbox, and stay hidden on jigzi.org after the merge from
 | Word Puzzles | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
 | Alef-Bet Wheel and Shoresh Wheel | Admin → Visibility | the steps [below](#the-wheels) |
 | AI Creator | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` |
-| Custom Activities | [Going live](../architecture/how-it-runs/html-packages.md#going-live) | the steps [below](#custom-activities) |
+| Custom Activities | Admin → Visibility | the steps [below](#custom-activities) |
 
 - [ ] Tracing
 - [ ] Word Puzzles
@@ -179,30 +179,28 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### Custom Activities
 
-- [ ] **Try them in Safari, Firefox and on iPads.** Only Chromium has been tested.
-- [ ] **`ANTHROPIC_API_KEY`** is in Secret Manager ([above](#secrets)).
-- [ ] **Run the Google Cloud setup** (to confirm: nobody has recorded whether this was done). These fail if it wasn't:
+Admins of the live site have them once this is done. The first two steps come **before** the merge into `master` that switches them on, because its workflow deploys the functions, and the player asks Fastly.
 
-    ```sh
-    gcloud storage buckets describe gs://ji-cloud-html-packages-eu-001 --project ji-cloud
-    gcloud tasks queues describe html-package-check --location us-central1 --project ji-cloud
-    gcloud functions describe html-package --gen2 --region europe-west1 --project ji-cloud
-    gcloud functions describe html-package-check --gen2 --region europe-west1 --project ji-cloud
-    ```
-
-    An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
+- [ ] **Run the Google Cloud setup.** An owner of the project `ji-cloud` runs it, from an up-to-date `sandbox`. It changes production, and is safe to repeat:
 
     ```sh
     bash backend/html-packages/setup.sh release
     ```
 
-    It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API. It can run before the merge, because nothing uses these things until the switch is on.
+    It switches on the Google services it needs, and makes a private bucket, a service account for each of the two functions, the queue, the two functions, and the permissions between them, the API and GitHub. It stops if a person, and not GitHub, was the last to deploy the API.
 
-- [ ] **Deploy the functions with the API** (step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live) makes the workflow do it): `html-package-check` has to know sources, and the screenshot function has to know Custom Activities, or their pictures show a loading screen. The screenshot function already deploys to production with a merge.
-- [ ] **Fastly.** Sandbox plays them from Fastly, and the live site would still use the slower function: step 3 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
-- [ ] **Sources need nothing more.** They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. The API makes their table when it starts. Their check costs about as much as an activity's and shares its daily limits in dollars.
-- [ ] **Switch it on** in the code and the workflows: step 4 of [Going live](../architecture/how-it-runs/html-packages.md#going-live).
-- [ ] **Try one of each on the live site** after the switch: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
+- [ ] **Run the setup of Fastly**, in Cloud Shell too, with a token of Fastly that may make services. It makes the service `jigzi-activities`, and tries it at the end:
+
+    ```sh
+    read -rs FASTLY_API_TOKEN && export FASTLY_API_TOKEN
+    node backend/html-packages/cdn/setup.js release
+    ```
+
+- [ ] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`.
+- [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
+- [ ] **Try them in Safari, Firefox and on iPads**, before teachers get them. Only Chromium has been tested.
+
+Sources need nothing more. They use the same bucket (folder `source/`, which must have **no** rule that deletes old files), queue, accounts and key. Their check costs about as much as an activity's and shares its daily limits in dollars.
 
 ### MCP server
 
@@ -235,7 +233,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, in [Cloud Shell](#one-
 
 These were compared too, and need nothing new for this release:
 
-- **Fastly:** no new hosts or settings, until Custom Activities go live ([above](#custom-activities)).
+- **Fastly:** no new hosts or settings, except the service of [Custom Activities](#custom-activities).
 - **The buckets' CORS rules:** only an old test address was removed.
 - **Media:** sandbox and production share one bucket, so the pictures are already there, except those of [the wheels](#the-wheels).
 - **GitHub secrets:** the workflows use no new ones.

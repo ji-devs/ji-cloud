@@ -39,8 +39,7 @@ async fn admin_update(
     req: Json<<api::AdminUpdate as ApiEndpoint>::Req>,
 ) -> Result<Json<AdminVisibilityResponse>, error::NotFound> {
     let target = settings.remote_target();
-    let is_known = VisibilityItem::all().any(|item| item == req.item);
-    if !is_known || !req.item.is_available(target) {
+    if !VisibilityItem::all().any(|item| item == req.item) {
         return Err(error::NotFound::BadRequest);
     }
     db::set(&db, req.item, req.is_visible).await?;

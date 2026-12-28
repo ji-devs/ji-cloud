@@ -38,17 +38,12 @@ pub async fn all(db: &PgPool, target: RemoteTarget) -> sqlx::Result<Vec<AdminVis
             .into_iter()
             .map(|row| (row.item, row.is_visible))
             .collect();
-    let items = VisibilityItem::all().map(|item| {
-        let is_available = item.is_available(target);
-        let is_visible = chosen
+    let items = VisibilityItem::all().map(|item| AdminVisibilityItem {
+        item,
+        is_visible: chosen
             .get(&key(item))
             .copied()
-            .unwrap_or_else(|| item.is_visible_by_default(target));
-        AdminVisibilityItem {
-            item,
-            is_visible: is_visible && is_available,
-            is_available,
-        }
+            .unwrap_or_else(|| item.is_visible_by_default(target)),
     });
     Ok(items.collect())
 }

@@ -1,11 +1,10 @@
 name: Custom Activities - Backend
 
-# Only for sandbox, until setup.sh has run for the live site (`html_packages_enabled` in
-# shared/rust/src/config.rs).
 on:
   workflow_dispatch:
   push:
     branches:
+      - master
       - sandbox
     paths:
       - 'backend/html-packages/**'
@@ -26,7 +25,7 @@ jobs:
         id: branch
         run: echo "value=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
       - name: Ensure valid branch
-        if: false == contains(fromJson('["sandbox"]'), steps.branch.outputs.value)
+        if: false == contains(fromJson('["master", "sandbox"]'), steps.branch.outputs.value)
         run: |
           echo "::error::${{ steps.branch.outputs.value }} cannot be deployed"
           exit 1
@@ -38,11 +37,16 @@ jobs:
 
     steps:
       - name: "Set environment"
+        env:
+          BRANCH: ${{ needs.prepare.outputs.branch }}
         run: |
-          {
+          if [[ ${BRANCH} == 'master' ]]; then
+            echo "ENVIRONMENT=release"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}"
+          elif [[ ${BRANCH} == 'sandbox' ]]; then
             echo "ENVIRONMENT=sandbox"
             echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}"
-          } >> "$GITHUB_ENV"
+          fi >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
 
