@@ -4,6 +4,7 @@
 // node check-player-bar.mjs <url> <out dir> <webdriver url> <capabilities JSON> [command that photographs the screen]
 // The command gets a file name as its last argument. What it shows is what a person would see, so it decides; the
 // driver's own picture is drawn by the page again and can differ.
+// Ends with 0 if the bar was seen everywhere, 1 if not, and 2 if the browser wasn't ready, which says nothing about the bar.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ const SETTLE = Number(process.env.SETTLE_MS ?? 5000);
 const MAX_STEPS = Number(process.env.MAX_STEPS ?? 30);
 /** The part of the bar that has to be seen. */
 const VISIBLE = 0.9;
+const NOT_READY = 2;
 fs.mkdirSync(out, { recursive: true });
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -101,19 +103,13 @@ const LOOK = `
     ua: navigator.userAgent,
   };`;
 
-/** The first start of Safari on a new simulator can take longer than its driver waits. */
-async function openBrowser(triesLeft = 4) {
-  try {
-    return await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } });
-  } catch (error) {
-    if (triesLeft === 0) throw error;
-    console.log(`the browser did not start, trying again: ${error.message.slice(0, 160)}`);
-    await sleep(10_000);
-    return openBrowser(triesLeft - 1);
-  }
+/** Not a verdict on the player: the browser didn't start, or something else is on top of it. */
+function notReady(why) {
+  console.log(`NOT READY: ${why}`);
+  process.exit(NOT_READY);
 }
 
-const { sessionId, capabilities: got } = await openBrowser();
+const { sessionId, capabilities: got } = await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } }).catch((error) => notReady(`the browser did not start: ${error.message.slice(0, 160)}`));
 console.log("browser", JSON.stringify({ name: got.browserName, version: got.browserVersion, platform: got.platformName, device: got["safari:deviceName"], os: got["safari:platformVersion"] }));
 const s = `/session/${sessionId}`;
 const look = () => wd("POST", `${s}/execute/sync`, { script: LOOK, args: [] });
@@ -146,6 +142,20 @@ async function startActivity() {
   } finally {
     await wd("POST", `${s}/frame`, { id: null });
   }
+}
+
+/** iPadOS can put its own things over the page, such as the windows of Safari to choose from. Looks for them on a plain page. */
+async function isCovered() {
+  await wd("POST", `${s}/url`, { url: "about:blank" });
+  await wd("POST", `${s}/execute/sync`, { script: "document.documentElement.style.background = 'rgb(0, 0, 255)'", args: [] });
+  await sleep(SETTLE);
+  const file = path.join(out, "00-plain-screen.png");
+  execFileSync(photograph[0], [...photograph.slice(1), file], { stdio: "ignore" });
+  const screen = decodePng(fs.readFileSync(file)), view = await wd("POST", `${s}/execute/sync`, { script: "return innerWidth", args: [] });
+  const width = view * Number(process.env.SCREEN_SCALE ?? screen.width / view);
+  for (let y = Math.round(screen.height * 0.75); y < screen.height * 0.95; y += 4)
+    for (let x = Math.round(width * 0.15); x < width * 0.85; x += 4) if (!near(screen.at(x, y), [0, 0, 255])) return true;
+  return false;
 }
 
 async function check(step, phase) {
@@ -181,6 +191,10 @@ try {
   if (process.env.WINDOW) {
     const [width, height] = process.env.WINDOW.split("x").map(Number);
     await wd("POST", `${s}/window/rect`, { width, height });
+  }
+  if (photograph.length > 0 && (await isCovered())) {
+    await wd("DELETE", s).catch(() => {});
+    notReady("something covers the page, see 00-plain-screen.png");
   }
   await wd("POST", `${s}/url`, { url });
   for (let i = 0; i < 40; i++) { await sleep(500); const now = await look(); if (now.bar && now.module) break; }
