@@ -1,25 +1,25 @@
 // Which kinds the picker offers, and the string that a drop gives a spot.
 import { flush } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import type { ModuleKind } from "../../../../../../contract/index";
 import { dropZoneRef } from "../../../../../../lib/drag";
 import { editorWith, module } from "../../testing";
 import { SHAKE_TIME } from "./item/edit-module-card";
 import { createModuleSelection, drop, isEmptyJig, offeredKinds, startDrag } from "./state";
 
+const page = vi.hoisted((): { hidden: ModuleKind[] } => ({ hidden: [] }));
+vi.mock("../../../../../../lib/visibility", () => ({ isModuleVisible: (kind: ModuleKind) => !page.hidden.includes(kind) }));
+
 afterEach(() => {
+  page.hidden = [];
   Reflect.deleteProperty(document, "elementFromPoint");
 });
 
-describe("offeredKinds", () => {
-  it("leaves the kinds that are not released out of the release build only", () => {
-    for (const target of ["local", "sandbox"] as const) expect(offeredKinds(target)).toHaveLength(16);
-    const release = offeredKinds("release");
-    expect(release).toHaveLength(11);
-    expect(release).not.toContain("Tracing");
-    expect(release).not.toContain("WordPuzzles");
-    expect(release).not.toContain("AlefBetWheel");
-    expect(release).not.toContain("ShoreshWheel");
-  });
+it("offers the kinds that are not hidden", () => {
+  expect(offeredKinds()).toHaveLength(16);
+  page.hidden = ["Memory", "Tracing"];
+  expect(offeredKinds()).toHaveLength(14);
+  expect(offeredKinds()).not.toContain("Memory");
 });
 
 it("a JIG is empty when it has places and none is taken; without places it is still loading", () => {

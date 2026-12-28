@@ -1,7 +1,7 @@
 //! AI Creator: the chat, sources, suggestions and the build (`service::ai_creator`), plus the
 //! question bank's regenerate and shorten.
 //!
-//! - Not configured (no `ANTHROPIC_API_KEY`): 501 after the auth check, and the frontend hides
+//! - Not configured (no `ANTHROPIC_API_KEY`), or hidden by an admin: 501 after the auth check, and the frontend hides
 //!   the entry points. `AI_CREATOR_MOCK=1` uses scripted answers instead.
 //! - The AI fails or times out: 502.
 //! - More than 60 chat calls that reach the model (regenerate and shorten included), 5 builds
@@ -22,8 +22,11 @@ use shared::{
             AiCreatorJobId, SourceFileQuery, SourceResponse, SuggestionsResponse, MAX_SOURCE_BYTES,
         },
         jig::{assess_review::SourceKind, JigId},
+        module::ModuleKind,
         user::UserId,
+        visibility::SiteFeature,
     },
+    error::ServiceKindError,
 };
 use sqlx::PgPool;
 use std::{
@@ -65,6 +68,22 @@ fn limit(limiter: &RateLimiter, user: UserId) -> Result<(), Error> {
     }
 }
 
+/// The activities that are hidden from this person; 501 when the whole AI Creator is.
+///
+/// Only what starts something new asks this. A build that is under way goes on, and the questions of
+/// a finished JIG can still be changed.
+async fn require_visible(
+    db: &PgPool,
+    settings: &RuntimeSettings,
+    user: UserId,
+) -> Result<Vec<ModuleKind>, Error> {
+    let hidden = db::visibility::hidden_from(db, settings.remote_target(), Some(user)).await?;
+    if hidden.features.contains(&SiteFeature::AiCreator) {
+        return Err(Error::DisabledService(ServiceKindError::Claude));
+    }
+    Ok(hidden.modules)
+}
+
 /// 501 when the AI isn't configured (and not mocked)
 fn require_configured(settings: &RuntimeSettings) -> Result<(), Error> {
     Models::from_settings(settings).map(|_| ())
@@ -78,24 +97,22 @@ async fn chat(
 ) -> Result<Json<<ai_creator::Chat as ApiEndpoint>::Res>, Error> {
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
+    let hidden = require_visible(&db, &settings, user).await?;
     // counted only when the turn reaches the model (typed text, the estimate, the theme pick)
-    let res = service::chat(
-        &db,
-        &models,
-        user,
-        settings.remote_target(),
-        req.into_inner(),
-        || limit(&CHAT_LIMITER, user),
-    )
+    let res = service::chat(&db, &models, user, &hidden, req.into_inner(), || {
+        limit(&CHAT_LIMITER, user)
+    })
     .await?;
     Ok(Json(res))
 }
 
 async fn suggestions(
+    db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
-    _auth: TokenUser,
+    auth: TokenUser,
 ) -> Result<Json<SuggestionsResponse>, Error> {
     require_configured(&settings)?;
+    require_visible(&db, &settings, auth.user_id()).await?;
     if service::is_mock(&settings) {
         return Ok(Json(hebcal::sample(chrono::Utc::now().date_naive())));
     }
@@ -130,6 +147,7 @@ async fn source_file(
     mut payload: Payload,
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
+    require_visible(&db, &settings, auth.user_id()).await?;
     limit(&SOURCE_LIMITER, auth.user_id())?;
     let query = query.into_inner();
     if !matches!(query.kind.as_str(), "pdf" | "text") {
@@ -183,6 +201,7 @@ async fn source_link(
     req: Json<<ai_creator::SourceLink as ApiEndpoint>::Req>,
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
+    require_visible(&db, &settings, auth.user_id()).await?;
     limit(&SOURCE_LIMITER, auth.user_id())?;
     let url = req.into_inner().url;
     let read = sources::read_link(&url).await.map_err(source_error)?;
@@ -217,8 +236,9 @@ async fn build(
 ) -> Result<Json<<ai_creator::Build as ApiEndpoint>::Res>, Error> {
     require_configured(&settings)?;
     let user = auth.user_id();
+    let hidden = require_visible(&db, &settings, user).await?;
     limit(&BUILD_LIMITER, user)?;
-    let res = service::build(&db, user, settings.remote_target(), req.into_inner()).await?;
+    let res = service::build(&db, user, &hidden, req.into_inner()).await?;
     Ok(Json(res))
 }
 

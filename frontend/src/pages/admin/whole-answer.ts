@@ -1,8 +1,9 @@
 // Compatibility: a 200 without the fields of its type is an error like any other (serde, utils/src/fetch.rs). The client
 // trusts the body, so the pages that draw such an answer ask here first. Only the fields a page cannot do without are looked at.
 //
-// Consumers: images/meta (the AI copies), search-settings. Cases: search-settings.test.tsx, ai-edit.test.tsx, meta.test.tsx.
-import type { ImageAiSession, ImageAiSessionListResponse, Result, SearchSettingsResponse } from "../../contract/index";
+// Consumers: images/meta (the AI copies), search-settings, visibility.
+// Cases: search-settings.test.tsx, ai-edit.test.tsx, meta.test.tsx, visibility.test.tsx.
+import type { AdminVisibilityResponse, ImageAiSession, ImageAiSessionListResponse, Result, SearchSettingsResponse } from "../../contract/index";
 
 const UNREADABLE = { ok: false, error: { kind: "Parse" } } as const;
 
@@ -19,3 +20,5 @@ export const isSession = ({ runs, variations }: Partial<ImageAiSession>): boolea
 export const isSessionList = ({ sessions, derived_images }: Partial<ImageAiSessionListResponse>): boolean => Array.isArray(sessions) && Array.isArray(derived_images);
 
 export const isSettings = ({ contentTranslationLanguages, estimate }: Partial<SearchSettingsResponse>): boolean => Array.isArray(contentTranslationLanguages) && estimate !== undefined;
+
+export const isVisibility = ({ items }: Partial<AdminVisibilityResponse>): boolean => Array.isArray(items);

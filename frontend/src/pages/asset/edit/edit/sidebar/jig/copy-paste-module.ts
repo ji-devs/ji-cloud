@@ -41,6 +41,7 @@ export function pasteModule(sidebar: Sidebar): void {
   }
   sidebar.loader.load(async (run, client) => {
     // The server puts it at the end too.
-    populateAddedModule(sidebar, await cloneModule(run, client, moduleId, sidebar.editor.jigId));
+    const copy = await cloneModule(run, client, moduleId, sidebar.editor.jigId);
+    if (copy !== undefined) populateAddedModule(sidebar, copy);
   });
 }

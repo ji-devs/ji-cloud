@@ -1,6 +1,7 @@
 // The chat with its brief, also as the debug page has it, as a teacher uses them: the messages, what stands under them, and what a click sends.
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ModuleKind } from "../../../../contract/index";
 import { byText, click, get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { settle, stubServer, type Server } from "../edit/testing";
 import { ChatView } from "./chat-view";
@@ -10,21 +11,15 @@ import { createAiCreator, type AiCreatorState } from "./state";
 import { AGE, answer, answerLists, CHAT, FULL_BRIEF, JIG, signIn, turns } from "./testing";
 import { restartChat } from "./turns";
 
-const page = vi.hoisted(() => ({ target: "local" }));
-vi.mock("../../../../lib/settings", () => ({
-  SETTINGS: {
-    get remoteTarget() {
-      return page.target;
-    },
-  },
-}));
+const page = vi.hoisted((): { hidden: ModuleKind[] } => ({ hidden: [] }));
+vi.mock("../../../../lib/visibility", () => ({ isModuleVisible: (kind: ModuleKind) => !page.hidden.includes(kind) }));
 
 let server: Server;
 let state: AiCreatorState;
 const close = vi.fn();
 beforeEach(async () => {
   close.mockClear();
-  page.target = "local";
+  page.hidden = [];
   sessionStorage.clear();
   stubBrowser();
   server = stubServer();
@@ -131,8 +126,8 @@ it("the activities: ticked at first, a summary, and none cannot be used", async 
   expect(part("useActivities").textContent).toBe("Use these 1");
 });
 
-it("on release Word Puzzles has no tile, and is not ticked", async () => {
-  page.target = "release";
+it("a hidden activity has no tile, and is not ticked", async () => {
+  page.hidden = ["WordPuzzles", "AlefBetWheel"];
   await openAt({ ...FULL_BRIEF, activities: ["Matching", "WordPuzzles"] }, { step: "Ready" });
   server.on(CHAT, { body: answer({ ...FULL_BRIEF, activities: [] }, { step: "Activities" }) });
   await choose(byText("Change the split"));
@@ -237,8 +232,8 @@ it("the debug page goes all the way to a build without one request", async () =>
   expect(loadJobSummary(DEBUG_JOB_ID)).toMatchObject({ topic: "Chanukah", age: "Grades 3–5", count: 20 });
 });
 
-it("on release the alef-bet card is still to come, since its wheel is not offered there", async () => {
-  page.target = "release";
+it("the alef-bet card is still to come where its wheel is hidden", async () => {
+  page.hidden = ["WordPuzzles", "AlefBetWheel"];
   await open();
   expect(parts("alefBetCard")).toEqual([]);
   expect([...document.querySelectorAll('[aria-disabled="true"] h3')].map(({ textContent }) => textContent)).toEqual(["Play and Learn Alef-Bet", "Student Creator"]);
@@ -251,8 +246,8 @@ it("the alef-bet card of the debug page makes no request", async () => {
   expect(server.sent).toEqual([]);
 });
 
-it("on release the debug page works: three activities are ticked, Word Puzzles is not offered", async () => {
-  page.target = "release";
+it("without Word Puzzles the debug page works: three activities are ticked", async () => {
+  page.hidden = ["WordPuzzles", "AlefBetWheel"];
   await open(true);
   await choose(part("typeCard"));
   await choose(byText("Make one on Chanukah"));

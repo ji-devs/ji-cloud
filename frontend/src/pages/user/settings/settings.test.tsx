@@ -105,9 +105,9 @@ const clickButton = (text: string): void => {
 /** The button of a slot. */
 const edit = (name: string): void => click([...document.querySelectorAll<HTMLElement>(`[data-slot="${name}"] button`)].at(-1) ?? document.body);
 
-it("asks for profile, metadata, the connected apps and nothing more without an account, and fills in the page", async () => {
+it("asks for profile, metadata, the connected apps, what is hidden and nothing more without an account, and fills in the page", async () => {
   await open({ age_ranges: [AGE_9] });
-  expect(requests(sent)).toEqual([PROFILE, METADATA, APPS]);
+  expect(requests(sent)).toEqual([PROFILE, METADATA, APPS, "GET /v1/visibility"]);
   expect([input("settings.email").value, input("settings.givenName").value, input("settings.username").value]).toEqual(["uma@example.org", "Uma", "uma"]);
   expect(slot("age-groups")).toBe("Ages 9-10");
   expect(document.querySelector('[data-section="plan"]')).toBeNull();

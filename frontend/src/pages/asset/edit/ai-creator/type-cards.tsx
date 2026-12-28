@@ -1,13 +1,12 @@
-// The three kinds of JIG. Student Creator can't be picked yet, nor can the alef-bet where its wheel is not released
+// The three kinds of JIG. Student Creator can't be picked yet, nor can the alef-bet where its wheel is hidden
 // (elements/src/entry/asset/ai-creator/widgets.ts:52-145). Consumer: widget.tsx. Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { ModuleKind } from "../../../../contract/index";
-import { SETTINGS } from "../../../../lib/settings";
+import { isModuleVisible } from "../../../../lib/visibility";
 import { hostAttrs } from "../../../../ui/host";
 import { activityIcon } from "./activity-icon";
 import { alefBetWheelIcon } from "../../../../ui/module-kind/wheel-icons";
-import { offeredKinds } from "../edit/jig/module-selection/state";
 import card from "./card.module.css";
 import { STR_ALEF_BET } from "./new-jig";
 import styles from "./type-cards.module.css";
@@ -53,11 +52,10 @@ function SoonCard(props: CardProps): JSX.Element {
 
 export function TypeCards(props: { readonly onPickType: () => void; readonly onPickAlefBet: () => void }): JSX.Element {
   const root = hostAttrs("AiCreatorTypeCards", styles["host"], () => undefined);
-  const hasWheel = offeredKinds(SETTINGS.remoteTarget).includes("AlefBetWheel");
   return (
     <span {...root}>
       <PickCard testId="aiBoundary.typeCard" title={STR_ASSESS_REVIEW} text={STR_ASSESS_REVIEW_TEXT} icons={PICTURED.map(activityIcon)} onPick={() => props.onPickType()} />
-      <Show when={hasWheel} fallback={<SoonCard title={STR_ALEF_BET} text={STR_ALEF_BET_TEXT} />}>
+      <Show when={isModuleVisible("AlefBetWheel")} fallback={<SoonCard title={STR_ALEF_BET} text={STR_ALEF_BET_TEXT} />}>
         <PickCard testId="aiBoundary.alefBetCard" title={STR_ALEF_BET} text={STR_ALEF_BET_TEXT} icons={[alefBetWheelIcon("/small/")]} onPick={() => props.onPickAlefBet()} />
       </Show>
       <SoonCard title={STUDENT_CREATOR.title} text={STUDENT_CREATOR.text} />

@@ -1,5 +1,6 @@
 //! "Generate with AI" in the image picker: thin wrappers over
-//! [`crate::service::image_generate`]. Open to every signed-in user, like web image search.
+//! [`crate::service::image_generate`]. Open to every signed-in user, like web image
+//! search, unless an admin hid it.
 
 use actix_web::{
     web::{Data, Json, Path, Query, ServiceConfig},
@@ -10,6 +11,7 @@ use shared::{
     api::{endpoints::image::generate, ApiEndpoint, PathParts},
     domain::{
         image::generate::{GeneratedImageListResponse, ImageGenerationId},
+        visibility::SiteFeature,
         CreateResponse,
     },
     error::ServiceKindError,
@@ -38,16 +40,13 @@ async fn generate(
 ) -> Result<Json<<generate::Generate as ApiEndpoint>::Res>, Error> {
     let claude = ClaudeTools::new(settings.anthropic_api_key.as_deref(), AI_CREATOR_FAST_MODEL)
         .ok_or(Error::DisabledService(ServiceKindError::Claude))?;
+    let (target, user) = (settings.remote_target(), claims.user_id());
+    if !db::visibility::has_feature(&db, target, user, SiteFeature::AiImages).await? {
+        return Err(Error::DisabledService(ServiceKindError::Claude));
+    }
     let images = ImageDispatch::from_settings(&settings);
     let services = images.services();
-    let made = service::generate(
-        &db,
-        &services,
-        &claude,
-        claims.user_id(),
-        &req,
-        service::Amount::EDITOR,
-    );
+    let made = service::generate(&db, &services, &claude, user, &req, service::Amount::EDITOR);
     let made = tokio::time::timeout(DEADLINE, made)
         .await
         .map_err(|_| Error::BadGateway)??;

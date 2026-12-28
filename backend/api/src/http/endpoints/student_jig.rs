@@ -72,17 +72,28 @@ fn title(req: &StudentJigSaveRequest) -> Result<String, Error> {
 
 async fn list(
     db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
     student: TokenStudent,
 ) -> Result<Json<StudentJigListResponse>, Error> {
-    Ok(Json(student_jig::list(&db, student.0).await?))
+    Ok(Json(
+        student_jig::list(&db, settings.remote_target(), student.0).await?,
+    ))
 }
 
 async fn create(
     db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
     student: TokenStudent,
     req: Json<<student::CreateJig as ApiEndpoint>::Req>,
 ) -> Result<HttpResponse, Error> {
-    let id = student_jig::create(&db, student.0, &title(&req)?, &req.body).await?;
+    let id = student_jig::create(
+        &db,
+        settings.remote_target(),
+        student.0,
+        &title(&req)?,
+        &req.body,
+    )
+    .await?;
     Ok(HttpResponse::Created().json(CreateResponse { id }))
 }
 

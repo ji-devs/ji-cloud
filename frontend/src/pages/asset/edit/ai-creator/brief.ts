@@ -5,7 +5,7 @@
 // Consumers: every file of this directory. Cases: chat.test.ts, brief-panel.test.tsx.
 import type { AgeRangeId, AssessReviewBrief, BriefField, ModuleKind } from "../../../../contract/index";
 import { ACTIVITY_KINDS } from "../../../../lib/assess-review";
-import { SETTINGS } from "../../../../lib/settings";
+import { isModuleVisible } from "../../../../lib/visibility";
 
 export const JIG_TYPE_ASSESS_REVIEW = "assess_review";
 export const MIN_QUESTION_COUNT = 5;
@@ -56,9 +56,9 @@ export function ageNames(brief: AssessReviewBrief, ages: readonly Age[]): string
   return brief.age_ranges.flatMap((id) => ages.find((age) => age.id === id)?.name ?? []).join(", ");
 }
 
-/** offered_activities: Word Puzzles only where it is released. */
+/** offered_activities, tracked: without those that an admin has hidden. */
 export function offeredActivities(): readonly ModuleKind[] {
-  return ACTIVITY_KINDS.filter((kind) => kind !== "WordPuzzles" || SETTINGS.remoteTarget !== "release");
+  return ACTIVITY_KINDS.filter(isModuleVisible);
 }
 
 /** Those of `kinds` that have a tile. */

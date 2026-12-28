@@ -7,7 +7,8 @@ use std::any::TypeId;
 use shared::api::endpoints::{
     account, additional_resource, admin, agent, ai_creator, animation, audio, billing, category,
     circle, class, connected_app, course, html_package, image, jig, locale, media, meta, module,
-    pdf, playlist, resource, search, session, student, tracing_alphabet, user, word_puzzles,
+    pdf, playlist, resource, search, session, student, tracing_alphabet, user, visibility,
+    word_puzzles,
 };
 use shared::api::{ApiEndpoint, PathParts};
 use ts_rs::TS;
@@ -653,8 +654,8 @@ pub fn all() -> Vec<Entry> {
         ep!(
             agent::UploadImage,
             [],
-            Flag::RawBody("backend/api/src/http/endpoints/agent.rs:539"),
-            Flag::ReqInQuery("backend/api/src/http/endpoints/agent.rs:543"),
+            Flag::RawBody("backend/api/src/http/endpoints/agent.rs:546"),
+            Flag::ReqInQuery("backend/api/src/http/endpoints/agent.rs:550"),
         ),
         ep!(connected_app::Approve, []),
         ep!(connected_app::Delete, [0]),
@@ -676,6 +677,9 @@ pub fn all() -> Vec<Entry> {
         ep!(html_package::GetSource, [0, 1]),
         ep!(html_package::UpdateLimits, []),
         ep!(html_package::UpdatePrompt, []),
+        ep!(visibility::AdminGet, []),
+        ep!(visibility::AdminUpdate, []),
+        ep!(visibility::GetHidden, []),
         ep!(word_puzzles::SuggestClues, []),
         ep!(word_puzzles::SuggestWords, []),
     ];

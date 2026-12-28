@@ -2,6 +2,7 @@ use actix_web::{
     web::{self, Data, Json, ServiceConfig},
     HttpResponse,
 };
+use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::module, ApiEndpoint, PathParts},
     domain::{
@@ -21,12 +22,17 @@ use crate::{
 /// Create a new Draft module
 async fn create(
     db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
     auth: TokenUser,
     req: Json<<module::Create as ApiEndpoint>::Req>,
-) -> Result<HttpResponse, error::Auth> {
+) -> Result<HttpResponse, error::ModuleCreate> {
     let req = req.into_inner();
     let is_complete = req.body.is_complete();
     let user_id = auth.user_id();
+    let target = settings.remote_target();
+    if !db::visibility::has_module(&db, target, user_id, req.body.kind()).await? {
+        return Err(error::ModuleCreate::Hidden);
+    }
 
     let module = match req.parent_id {
         AssetId::JigId(jig_id) => {
@@ -34,7 +40,7 @@ async fn create(
             // the end of an AI Creator build replaces the JIG's modules, so one added meanwhile
             // (from another tab: the editor shows the build instead of the picker) would be lost
             if db::ai_creator::is_building(&db, jig_id).await? {
-                return Err(error::Auth::Forbidden);
+                return Err(error::Auth::Forbidden.into());
             }
             db::jig::module::create(&*db, jig_id, req.body, is_complete).await?
         }

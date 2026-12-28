@@ -15,6 +15,7 @@ import { rememberPage } from "../../lib/return-page";
 import { routedOnCleanup, routedOnSettled } from "../../lib/routed";
 import { routeToString } from "../../lib/routes";
 import { getLocalStorage } from "../../lib/storage";
+import { isFeatureVisible } from "../../lib/visibility";
 import { ButtonRect } from "../button-rect/button-rect";
 import { FaIcon } from "../fa-icon/fa-icon";
 import { hostAttrs, type HostProps } from "../host";
@@ -236,7 +237,7 @@ function LoggedIn(props: { user: UserProfile; isAdmin: boolean }): JSX.Element {
     );
     analyticsEvent("Header Logout Click");
   };
-  const hasClassmate = (): boolean => props.isAdmin || (props.user.scopes ?? []).includes("ClassMate");
+  const hasClassmate = (): boolean => props.isAdmin || (props.user.scopes ?? []).includes("ClassMate") || isFeatureVisible("classMate");
   const image = (slot: "profile-image" | "overlay-profile-image"): JSX.Element => (
     <ProfileImage
       imageId={props.user.profile_image ?? undefined}

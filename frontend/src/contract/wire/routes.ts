@@ -216,7 +216,8 @@ export type AdminRoute =
   | "Export"
   | "SearchSettings"
   | "ImageGeneration"
-  | "CustomActivities";
+  | "CustomActivities"
+  | "Visibility";
 
 export type JigEditRoute = "Landing" | { Module: ModuleId } | "Publish" | "AiCreator" | "QuestionBank" | "AssessReview";
 export type ResourceEditRoute = "Landing" | { Cover: ModuleId };

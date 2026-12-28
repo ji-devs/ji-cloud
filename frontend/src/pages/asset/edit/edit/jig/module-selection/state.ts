@@ -4,9 +4,9 @@
 // Consumers: module-selection.tsx, item/module-selection-item.tsx. Cases: module-selection.test.ts.
 import type { ModuleKind } from "../../../../../../contract/index";
 import { Drag } from "../../../../../../lib/drag";
-import type { RemoteTarget } from "../../../../../../lib/env";
 import { moduleKindAsStr } from "../../../../../../lib/module-kind";
 import { createMutable, type Mutable } from "../../../../../../lib/mutable";
+import { isModuleVisible } from "../../../../../../lib/visibility";
 import type { AssetEditState } from "../../state";
 
 const MODULE_KINDS: readonly ModuleKind[] = [
@@ -14,12 +14,9 @@ const MODULE_KINDS: readonly ModuleKind[] = [
   "Embed", "FindAnswer", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage",
 ];
 
-/** The kinds not offered in a release build (RemoteTarget::tracing_enabled, word_puzzles_enabled, html_packages_enabled: shared/rust/src/config.rs:55-76). */
-const NOT_RELEASED: readonly ModuleKind[] = ["Tracing", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage"];
-
-/** The cards of the picker. */
-export function offeredKinds(target: RemoteTarget): readonly ModuleKind[] {
-  return MODULE_KINDS.filter((kind) => target !== "release" || !NOT_RELEASED.includes(kind));
+/** The cards of the picker, tracked: without the activities that an admin has hidden. */
+export function offeredKinds(): readonly ModuleKind[] {
+  return MODULE_KINDS.filter(isModuleVisible);
 }
 
 /**

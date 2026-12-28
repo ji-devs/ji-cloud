@@ -1,6 +1,6 @@
 //! Word Puzzles suggestions: words and crossword clues for a topic, from the Claude API.
 //!
-//! - Not configured (no `ANTHROPIC_API_KEY`): 501, and the editor hides its suggestion controls.
+//! - Not configured (no `ANTHROPIC_API_KEY`), or hidden by an admin: 501, and the editor hides its suggestion controls.
 //! - The API fails or times out: 502.
 //! - More than 30 calls by one user in an hour: 429. The counter is in memory, per instance.
 //! - Answers are cleaned up and checked with the shared word rules; when too few words survive,
@@ -18,6 +18,7 @@ use shared::{
             WordLanguage, MAX_CLUE_CHARS, MAX_TOPIC_CHARS, SUGGESTION_LENGTH_LIMITS,
         },
         user::UserId,
+        visibility::SiteFeature,
         word_puzzles::{
             SuggestCluesRequest, SuggestCluesResponse, SuggestWordsRequest, SuggestWordsResponse,
             SuggestedClue, MAX_CLUE_WORDS, MAX_SUGGEST_COUNT, MIN_SUGGEST_COUNT,
@@ -25,6 +26,7 @@ use shared::{
     },
     error::ServiceKindError,
 };
+use sqlx::PgPool;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::Mutex,
@@ -32,6 +34,7 @@ use std::{
 };
 
 use crate::{
+    db,
     error::WordPuzzles as Error,
     extractor::TokenUser,
     service::claude::{extract_json, Claude, ModelError, SuggestionModel},
@@ -411,13 +414,26 @@ fn begin<M>(
     Ok(model)
 }
 
+/// The model, if it's configured and no admin hid the suggestions from this person.
+async fn model_for(
+    db: &PgPool,
+    settings: &RuntimeSettings,
+    user: UserId,
+) -> Result<Option<Claude>, Error> {
+    let target = settings.remote_target();
+    let feature = SiteFeature::AiWordSuggestions;
+    let is_visible = db::visibility::has_feature(db, target, user, feature).await?;
+    Ok(Claude::from_settings(settings).filter(|_| is_visible))
+}
+
 async fn suggest_words_route(
+    db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     claims: TokenUser,
     req: Json<<word_puzzles::SuggestWords as ApiEndpoint>::Req>,
 ) -> Result<Json<<word_puzzles::SuggestWords as ApiEndpoint>::Res>, Error> {
     let model = begin(
-        Claude::from_settings(&settings),
+        model_for(&db, &settings, claims.user_id()).await?,
         validate_words_request(&req),
         &LIMITER,
         claims.user_id(),
@@ -427,12 +443,13 @@ async fn suggest_words_route(
 }
 
 async fn suggest_clues_route(
+    db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     claims: TokenUser,
     req: Json<<word_puzzles::SuggestClues as ApiEndpoint>::Req>,
 ) -> Result<Json<<word_puzzles::SuggestClues as ApiEndpoint>::Res>, Error> {
     let model = begin(
-        Claude::from_settings(&settings),
+        model_for(&db, &settings, claims.user_id()).await?,
         validate_clues_request(&req),
         &LIMITER,
         claims.user_id(),

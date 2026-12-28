@@ -1,16 +1,20 @@
 //! JIGs that students make: one activity each, private to the student until they show it to their
 //! teacher. Who can open one is decided in `db/jig/access.rs`.
 
-use shared::domain::{
-    asset::DraftOrLive,
-    class::{ClassId, StudentId},
-    jig::{JigId, JigPlayerSettings},
-    module::{ModuleBody, ModuleKind},
-    student::{
-        is_finished, FamilyToken, StudentJig, StudentJigListResponse, StudentJigState,
-        StudentJigSummary,
+use shared::{
+    config::RemoteTarget,
+    domain::{
+        asset::DraftOrLive,
+        class::{ClassId, StudentId},
+        jig::{JigId, JigPlayerSettings},
+        module::{ModuleBody, ModuleKind},
+        student::{
+            is_finished, FamilyToken, StudentJig, StudentJigListResponse, StudentJigState,
+            StudentJigSummary,
+        },
+        user::UserId,
+        visibility::SiteFeature,
     },
-    user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -18,7 +22,7 @@ use uuid::Uuid;
 use super::{
     creation,
     jig::{create_jig_data, module, within_jig_limit, CreateJigError},
-    student_media,
+    student_media, visibility,
 };
 use crate::error::StudentJig as Error;
 
@@ -33,9 +37,14 @@ impl From<CreateJigError> for Error {
     }
 }
 
-/// The student's JIGs, and what they can still make.
-pub async fn list(db: &PgPool, student: StudentId) -> Result<StudentJigListResponse, Error> {
-    let mut txn = db.begin().await?;
+/// The student's teacher, and which of the class's activities its students can make now: none while
+/// students can't make JIGs. They have what their teacher has, so an admin can try it with a class
+/// of their own.
+async fn offered(
+    db: &PgPool,
+    target: RemoteTarget,
+    student: StudentId,
+) -> Result<(UserId, Vec<ModuleKind>), Error> {
     let class = sqlx::query!(
         r#"
 select class.teacher_id as "teacher: UserId", class.modules as "modules: Vec<ModuleKind>"
@@ -45,10 +54,27 @@ where student.id = $1
 "#,
         student.0,
     )
-    .fetch_optional(&mut *txn)
+    .fetch_optional(db)
     .await?
     .ok_or(Error::NotFound)?;
-    let can_create = within_jig_limit(&mut txn, class.teacher, None).await?;
+    let hidden = visibility::hidden_from(db, target, Some(class.teacher)).await?;
+    let mut modules = class.modules;
+    if hidden.features.contains(&SiteFeature::KidsCreate) {
+        modules.clear();
+    }
+    modules.retain(|kind| !hidden.modules.contains(kind));
+    Ok((class.teacher, modules))
+}
+
+/// The student's JIGs, and what they can still make.
+pub async fn list(
+    db: &PgPool,
+    target: RemoteTarget,
+    student: StudentId,
+) -> Result<StudentJigListResponse, Error> {
+    let (teacher, modules) = offered(db, target, student).await?;
+    let mut txn = db.begin().await?;
+    let has_room = within_jig_limit(&mut txn, teacher, None).await?;
     txn.commit().await?;
 
     let rows = sqlx::query!(
@@ -89,8 +115,8 @@ order by student_jig.updated_at desc, student_jig.jig_id
         .collect();
     Ok(StudentJigListResponse {
         jigs,
-        modules: class.modules,
-        can_create,
+        can_create: has_room && !modules.is_empty(),
+        modules,
     })
 }
 
@@ -131,28 +157,28 @@ where student_jig.jig_id = $1 and student_jig.student_id = $2
 /// lapsed and they have as many JIGs as the free plan allows.
 pub async fn create(
     db: &PgPool,
+    target: RemoteTarget,
     student: StudentId,
     title: &str,
     body: &ModuleBody,
 ) -> Result<JigId, Error> {
+    let (teacher, modules) = offered(db, target, student).await?;
+    // Nothing at all to make: the student hears the same as when the teacher's plan has no room
+    if modules.is_empty() {
+        return Err(Error::AskTeacher);
+    }
+    if !modules.contains(&body.kind()) {
+        return Err(Error::ModuleOff);
+    }
     let mut txn = db.begin().await?;
-    let class = sqlx::query!(
-        r#"
-select class.teacher_id as "teacher: UserId", class.modules as "modules: Vec<ModuleKind>"
-from class_student student
-join class on class.id = student.class_id
-where student.id = $1
-for key share of student
-"#,
+    sqlx::query!(
+        "select id from class_student where id = $1 for key share",
         student.0,
     )
     .fetch_optional(&mut *txn)
     .await?
     .ok_or(Error::NotFound)?;
-    if !class.modules.contains(&body.kind()) {
-        return Err(Error::ModuleOff);
-    }
-    if !within_jig_limit(&mut txn, class.teacher, None).await? {
+    if !within_jig_limit(&mut txn, teacher, None).await? {
         return Err(Error::AskTeacher);
     }
 
@@ -171,7 +197,7 @@ insert into jig (creator_id, author_id, draft_id, live_id, gated)
 values ($1, $1, $2, $3, true)
 returning id as "id: JigId"
 "#,
-        class.teacher.0,
+        teacher.0,
         draft,
         live,
     )

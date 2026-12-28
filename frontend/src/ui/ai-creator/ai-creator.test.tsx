@@ -3,13 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { component, get, mount, unmountAll } from "../overlay/testing";
 import { AiCreatorHomeButton } from "./ai-creator-home-button";
 
-const mock = vi.hoisted(() => ({ target: "local", user: false, ask: vi.fn(), can: vi.fn(), dialog: vi.fn(), redirect: vi.fn() }));
-vi.mock("../../lib/env", async (original) => ({
-  ...(await original<object>()),
-  get REMOTE_TARGET() {
-    return mock.target;
-  },
-}));
+const mock = vi.hoisted(() => ({ visible: true, user: false, ask: vi.fn(), can: vi.fn(), dialog: vi.fn(), redirect: vi.fn() }));
+vi.mock("../../lib/visibility", () => ({ askFeatureVisible: () => Promise.resolve(mock.visible) }));
 vi.mock("../../lib/api", () => ({ api: { withAuthStatus: mock.ask } }));
 vi.mock("../../lib/auth", () => ({ isUserSet: () => mock.user, getUser: () => (mock.user ? { total_jig_count: 7 } : null) }));
 vi.mock("../../lib/paywall", () => ({ canCreateJig: mock.can }));
@@ -19,7 +14,7 @@ vi.mock("../../lib/routes", () => ({ redirect: mock.redirect }));
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  mock.target = "local";
+  mock.visible = true;
   mock.user = true;
 });
 afterEach(unmountAll);
@@ -50,11 +45,11 @@ it("is hidden until the API has answered", async () => {
   expect(await shown()).toBe(false);
 });
 
-it("asks nothing signed out, where it shows, and on release, where it does not", async () => {
+it("asks nothing signed out, where it shows, nor where an admin has hidden it", async () => {
   mock.user = false;
   expect(await shown()).toBe(true);
   vi.resetModules();
-  mock.target = "release";
+  mock.visible = false;
   expect(await shown()).toBe(false);
   expect(mock.ask).not.toHaveBeenCalled();
 });

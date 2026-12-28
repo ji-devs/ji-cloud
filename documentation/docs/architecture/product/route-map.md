@@ -20,7 +20,7 @@ Related: [Architecture](../index.md) · [Signed iframe](../how-it-runs/signed-if
 | `/community/…` | community | circles, members; shell adds Google Maps |
 | `/classroom/…` | classroom | a teacher's JIG codes and their results, and KidZone classes |
 | `/kids/…` | kids | KidZone: student sign-in, home and studio, family links (`/kids/family`), and play codes |
-| `/admin/…` | admin | curation, images, AI images, categories, locale, search settings, users, schools, export |
+| `/admin/…` | admin | curation, images, AI images, categories, locale, search settings, visibility, users, schools, export |
 | `/asset/edit/…` | `asset/edit` | gallery, studio and the JIG / playlist / course / resource editors; hosts module editor iframes |
 | `/asset/edit/jig/{id}/ai-creator`, `/asset/edit/jig/{id}/question-bank`, `/asset/edit/jig/{id}/assess-review` | `asset/edit` | in the JIG editor: the AI Creator panel (only while the JIG has no modules, or its build is unfinished), and an Assess & Review JIG's question bank and settings |
 | `/asset/edit/ai-creator[/job/{id}\|/debug]` | `asset/edit` | the AI Creator from Home and the Studio: the editor of a JIG that the first answer creates, or "Play and Learn Alef-Bet" (a JIG with the seven Alef-Bet Wheel activities) or "Build it myself" (an empty one); `job` is an old link that goes to the build's JIG, `debug` is a mock chat for development |

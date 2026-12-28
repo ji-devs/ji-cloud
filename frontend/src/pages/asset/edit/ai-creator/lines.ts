@@ -91,9 +91,11 @@ function countLine({ source_ids, sources }: ChatResponse["brief"]): string {
   return `Got it — I read ${lesson}. I'll only ask about what's in it, so the review matches what your class learned. ${STR_COUNT}`;
 }
 
+const NUMBERS = ["none", "one", "two", "three", "four"] as const;
+
 function activitiesLine(count: number, isFirstChoice: boolean): string {
   if (!isFirstChoice) return "Which activities should the questions go into? Your last choice is still ticked — tap to change.";
-  const picked = defaultActivities().length === 4 ? "four" : "three";
+  const picked = NUMBERS[defaultActivities().length] ?? "some";
   return `${count} it is. Which activities should the questions go into? Every question has one answer, so it can work in any of these. I've picked ${picked} to start — tap to change.`;
 }
 
