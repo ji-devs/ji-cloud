@@ -40,7 +40,7 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 - [ ] **`ANTHROPIC_API_KEY`** (script): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
 - [ ] **`RECRAFT_API_KEY`** (script): draws the pictures of "Generate with AI", which answers 501 without it. Teachers see "Generate with AI" even if one of the two keys is missing, so hide "AI pictures" on [Admin → Visibility](../backend/visibility.md) until both are there. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
 - [ ] **`GEMINI_API_KEY`** (script): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
-- [ ] **Spending limits** at Anthropic, Recraft and Google for the keys above (to confirm, in each one's console). Once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set, every signed-in user can generate pictures, as many as they like. When a limit is reached, all the AI features stop for everybody.
+- [ ] **Spending limits** at Anthropic, Recraft and Google for the keys above (to confirm, in each one's console). Once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set, every signed-in user can generate pictures: 100 a day each (25 times 4), unless an admin changes that in **Admin → AI images**. When a limit is reached, all the AI features stop for everybody.
 - [ ] **The API and the pages server may read every secret in the project** (script). The new versions of both ask for all these names when they start. A name that doesn't exist is fine, but one that they aren't allowed to read stops them from starting. Their account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
 
 `ANTHROPIC_MODEL` and `GEMINI_IMAGE_MODEL` are new too, but optional: without them, the defaults in the code count. `AI_CREATOR_MOCK` is for local development only.
@@ -65,7 +65,7 @@ Custom Activities need a setup of their own, but only when they go live: see [be
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 26 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 27 are new. None of them deletes data.
 
 - [ ] **Postgres 13 or newer** (script). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 

@@ -21,9 +21,21 @@ pub async fn model(db: &PgPool) -> sqlx::Result<ImageGenerationModel> {
     Ok(model.unwrap_or_default())
 }
 
+/// How often one user can generate in 24 hours; `None` for no limit.
+pub async fn max_per_day(db: &PgPool) -> sqlx::Result<Option<u32>> {
+    let max =
+        sqlx::query_scalar!("select max_per_day from image_generation_settings where singleton")
+            .fetch_one(db)
+            .await?;
+
+    // The table has no numbers below 0
+    Ok(max.map(i32::unsigned_abs))
+}
+
 /// The settings, and the last 30 days' use.
 pub async fn settings(db: &PgPool) -> sqlx::Result<ImageGenerationSettingsResponse> {
     let model = model(db).await?;
+    let max_per_day = max_per_day(db).await?;
     let recent = sqlx::query!(
         r#"
 select count(*)                               as "count!",
@@ -37,6 +49,7 @@ where created_at > now() - interval '30 days'
 
     Ok(ImageGenerationSettingsResponse {
         model,
+        max_per_day,
         recent_count: recent.count,
         recent_cost_micro_usd: recent.cost_micro_usd,
     })
@@ -50,6 +63,22 @@ values ($1, now())
 on conflict (singleton) do update set model = excluded.model, updated_at = excluded.updated_at
 "#,
         model as i16,
+    )
+    .execute(db)
+    .await?;
+
+    Ok(())
+}
+
+/// Set how often one user can generate in 24 hours, from now on.
+pub async fn set_max_per_day(db: &PgPool, max: Option<u32>) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"
+insert into image_generation_settings (max_per_day, updated_at)
+values ($1, now())
+on conflict (singleton) do update set max_per_day = excluded.max_per_day, updated_at = excluded.updated_at
+"#,
+        max.map(u32::cast_signed),
     )
     .execute(db)
     .await?;

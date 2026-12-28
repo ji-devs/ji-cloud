@@ -130,7 +130,8 @@ async fn generate(
     claude: &ScriptedClaude,
     req: &ImageGenerateRequest,
 ) -> Result<ImageGenerateResponse, Error> {
-    generate_amount(db, recraft, claude, req, service::Amount::EDITOR).await
+    let amount = service::Amount::editor(db, user()).await?;
+    generate_amount(db, recraft, claude, req, amount).await
 }
 
 async fn generate_amount(
@@ -333,7 +334,7 @@ async fn admins_choose_the_model(
     let body: Value = client.get(&url).login().send().await?.json().await?;
     assert_eq!(
         body,
-        json!({ "model": "Standard", "recentCount": 0, "recentCostMicroUsd": 0 })
+        json!({ "model": "Standard", "maxPerDay": 25, "recentCount": 0, "recentCostMicroUsd": 0 })
     );
     let resp = client
         .patch(&url)
@@ -364,8 +365,54 @@ async fn admins_choose_the_model(
     let body: Value = client.get(&url).login().send().await?.json().await?;
     assert_eq!(
         body,
-        json!({ "model": "Fast", "recentCount": 1, "recentCostMicroUsd": 28_000 })
+        json!({ "model": "Fast", "maxPerDay": 25, "recentCount": 1, "recentCostMicroUsd": 28_000 })
     );
+
+    handle.stop(true).await;
+    Ok(())
+}
+
+async fn per_day(db: &PgPool, user: UserId) -> sqlx::Result<Option<i64>> {
+    Ok(service::Amount::editor(db, user).await?.per_day)
+}
+
+/// Admins set how often a day everybody else can generate, and it leaves the model as it is.
+#[sqlx::test]
+async fn admins_set_the_daily_limit(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let handle = app.handle();
+    let url = format!(
+        "http://0.0.0.0:{}/v1/admin/image-generation-settings",
+        app.port()
+    );
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let set = |body: Value| client.patch(&url).json(&body).login().send();
+    let teacher = UserId("7b7a2bd8-5e3b-4a35-a5a0-2a2ea2d1ee9c".parse()?);
+    sqlx::query(r#"insert into "user" (id) values ($1)"#)
+        .bind(teacher.0)
+        .execute(&db)
+        .await?;
+    assert_eq!(per_day(&db, teacher).await?, Some(25));
+    assert_eq!(per_day(&db, user()).await?, None, "an admin has no limit");
+
+    set(json!({ "model": "Pro" })).await?.error_for_status()?;
+    let resp = set(json!({ "maxPerDay": 10_001 })).await?;
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(per_day(&db, teacher).await?, Some(25));
+
+    for max in [Some(0), None] {
+        let resp = set(json!({ "maxPerDay": max })).await?.error_for_status()?;
+        let body: Value = resp.json().await?;
+        assert_eq!(
+            (&body["model"], &body["maxPerDay"]),
+            (&json!("Pro"), &json!(max))
+        );
+        assert_eq!(per_day(&db, teacher).await?, max);
+    }
 
     handle.stop(true).await;
     Ok(())

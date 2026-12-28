@@ -28,7 +28,7 @@ use shared::domain::{
 use sqlx::PgPool;
 
 use crate::{
-    db::image::generation,
+    db::{image::generation, tracing_alphabet::is_admin},
     error::ImageGenerate as Error,
     service::{
         claude::extract_json,
@@ -230,18 +230,25 @@ pub struct Amount {
 }
 
 impl Amount {
-    /// For people, who choose one of a few
-    pub const EDITOR: Self = Self {
-        options: GENERATE_OPTION_COUNT,
-        per_day: None,
-    };
+    /// For people, who choose one of a few. Admins set how often a day, and have no limit.
+    pub async fn editor(db: &PgPool, user: UserId) -> sqlx::Result<Self> {
+        let per_day = if is_admin(db, user).await? {
+            None
+        } else {
+            generation::max_per_day(db).await?.map(i64::from)
+        };
+        Ok(Self {
+            options: GENERATE_OPTION_COUNT,
+            per_day,
+        })
+    }
 
     /// Whether the user may make another. `before` is how many of them have to be free.
     async fn check(&self, db: &PgPool, user: UserId, before: i64) -> Result<(), Error> {
         match self.per_day {
             Some(most) if generation::count_today(db, user).await? + before > most => {
                 Err(Error::TooManyRequests(format!(
-                    "{most} pictures were made today, which is the most for a day. Look for one in the library."
+                    "Pictures were made {most} times today, which is the most for a day. Look for one in the library."
                 )))
             }
             _ => Ok(()),

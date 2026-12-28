@@ -285,17 +285,32 @@ make_path_parts!(AdminImageGenerationSettingsPath => "/v1/admin/image-generation
 pub struct ImageGenerationSettingsResponse {
     /// The model that draws the pictures
     pub model: ImageGenerationModel,
+    /// How often one user can generate in 24 hours; `None` for no limit. Admins have none.
+    pub max_per_day: Option<u32>,
     /// Generations in the last 30 days (each makes a few options)
     pub recent_count: i64,
     /// What they cost, in micro-dollars
     pub recent_cost_micro_usd: i64,
 }
 
-/// Request to change the settings of "Generate with AI".
+/// Highest limit a day that admins can set for "Generate with AI"; for more there is "no limit"
+pub const MAX_IMAGE_GENERATION_LIMIT: u32 = 10_000;
+
+/// Request to change the settings of "Generate with AI". What is left out stays as it is.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateImageGenerationSettingsRequest {
     /// The model that draws the pictures
-    pub model: ImageGenerationModel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub model: Option<ImageGenerationModel>,
+    /// How often one user can generate in 24 hours, up to [`MAX_IMAGE_GENERATION_LIMIT`]. `null` for no limit.
+    #[serde(
+        default,
+        deserialize_with = "super::deserialize_optional_field",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub max_per_day: Option<Option<u32>>,
 }

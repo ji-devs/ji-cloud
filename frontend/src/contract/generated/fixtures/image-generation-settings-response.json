@@ -2,6 +2,7 @@
   "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
   "direction": "wire",
   "value": {
+    "maxPerDay": null,
     "model": "Pro",
     "recentCostMicroUsd": 1680000,
     "recentCount": 12

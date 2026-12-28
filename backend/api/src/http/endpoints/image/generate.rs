@@ -1,6 +1,6 @@
 //! "Generate with AI" in the image picker: thin wrappers over
 //! [`crate::service::image_generate`]. Open to every signed-in user, like web image
-//! search, unless an admin hid it.
+//! search, unless an admin hid it. Admins set how often a day.
 
 use actix_web::{
     web::{Data, Json, Path, Query, ServiceConfig},
@@ -46,7 +46,8 @@ async fn generate(
     }
     let images = ImageDispatch::from_settings(&settings);
     let services = images.services();
-    let made = service::generate(&db, &services, &claude, user, &req, service::Amount::EDITOR);
+    let amount = service::Amount::editor(&db, user).await?;
+    let made = service::generate(&db, &services, &claude, user, &req, amount);
     let made = tokio::time::timeout(DEADLINE, made)
         .await
         .map_err(|_| Error::BadGateway)??;

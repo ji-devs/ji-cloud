@@ -19,7 +19,7 @@ export const MODELS: readonly ModelChoice[] = [
 ];
 
 /** GENERATE_OPTION_COUNT (shared/rust/src/domain/image/generate.rs:16): the pictures made each time. */
-const PICTURES_EACH_TIME = 4;
+export const PICTURES_EACH_TIME = 4;
 
 export function dollars(microUsd: number): string {
   return formatUsd(microUsd / 1_000_000);

@@ -118,6 +118,7 @@ it("sends what was asked for as it was typed, and shows the pictures", async () 
 
 it.each([
   [422, "We can't make that one for a classroom. Try describing something else."],
+  [429, "You've reached the limit for making images with AI today. Try again tomorrow, or search for an image."],
   [501, "Making images with AI isn't available right now."],
   [502, "That didn't work. Please try again."],
 ])("goes back to the description after the answer %i, and says why", async (status, text) => {

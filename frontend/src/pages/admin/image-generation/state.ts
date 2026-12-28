@@ -12,6 +12,8 @@ export interface ImageGenerationState {
   readonly saving: Mutable<boolean>;
   /** The model chosen in the form. */
   readonly model: Mutable<ImageGenerationModel>;
+  /** The daily limit as typed; empty for no limit. */
+  readonly maxPerDay: Mutable<string>;
 }
 
 export function createImageGenerationState(): ImageGenerationState {
@@ -20,5 +22,6 @@ export function createImageGenerationState(): ImageGenerationState {
     error: createMutable<string | null>(null),
     saving: createMutable(false),
     model: createMutable<ImageGenerationModel>("Standard"),
+    maxPerDay: createMutable(""),
   };
 }

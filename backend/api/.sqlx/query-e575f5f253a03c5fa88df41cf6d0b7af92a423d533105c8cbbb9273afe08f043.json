@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select max_per_day from image_generation_settings where singleton",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max_per_day",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "image_generation_settings",
+            "name": "max_per_day"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "e575f5f253a03c5fa88df41cf6d0b7af92a423d533105c8cbbb9273afe08f043"
+}

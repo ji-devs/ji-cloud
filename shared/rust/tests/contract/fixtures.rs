@@ -1808,7 +1808,7 @@ fn image_generate() -> Vec<Fixture> {
         ),
         literal::<ImageGenerationSettingsResponse>(
             "image-generation-settings-response",
-            json!({ "model": "Pro", "recentCount": 12, "recentCostMicroUsd": 1_680_000 }),
+            json!({ "model": "Pro", "maxPerDay": null, "recentCount": 12, "recentCostMicroUsd": 1_680_000 }),
         ),
     ]
 }
