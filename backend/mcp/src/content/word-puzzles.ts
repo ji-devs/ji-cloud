@@ -1,6 +1,6 @@
 // Word searches and crosswords: a list of words, from which the grid is made.
 import * as z from "zod/v4";
-import type { AgeBand, CheckAnswers, WordItem, WordLanguage, WordListShows, WordPuzzlesContent } from "../../../../frontend/src/contract/index";
+import type { AgeBand, CheckAnswers, GridSize, WordItem, WordLanguage, WordListShows, WordPuzzlesContent } from "../../../../frontend/src/contract/index";
 import { isWordPuzzlesContentComplete, wordPuzzlesBodyExt } from "../../../../frontend/src/lib/module-body/word-puzzles";
 import { clueLanguage, MAX_CLUE_CHARS, MAX_COUNTDOWN_SECONDS, MAX_TOPIC_CHARS, MIN_COUNTDOWN_SECONDS, newWordItem, ownInstructions, trimText, wordErrorMessage } from "../../../../frontend/src/lib/module-body/word-puzzles/domain";
 import { gridForm, MAX_WORDS, MIN_WORDS, wordErrors } from "../../../../frontend/src/lib/module-body/word-puzzles/validation";
@@ -52,11 +52,16 @@ function checkWords({ words, topic, mode }: WordPuzzlesContent): void {
   if (mode === "Crossword" && without !== undefined) throw new ToolError(`Each word of a crossword needs a \`clue\` (or an \`image\`). "${without.text}" has none.`);
 }
 
-function makeGrid(content: WordPuzzlesContent): void {
+/** The sizes that the editor offers. */
+const FIXED_SIZES = [8, 10, 12] as const;
+const gridSizeSchema = z.union([z.literal("auto"), ...FIXED_SIZES.map((size) => z.literal(size))], `"auto", ${FIXED_SIZES.join(", ")}`);
+const readGridSize = (size: GridSize): string | number => (size === "Auto" ? "auto" : size.Fixed);
+
+function makeGrid(content: WordPuzzlesContent, gridSize: GridSize): void {
   const { words, topic, play_settings, mode } = content;
   const grid = gridWords(words, topic.language);
   const seed = Math.floor(Math.random() * 1_000_000);
-  if (mode === "WordSearch") content.word_search = generateWordSearch(grid, content.word_search?.grid_size ?? "Auto", play_settings.directions, topic.language, seed) ?? null;
+  if (mode === "WordSearch") content.word_search = generateWordSearch(grid, gridSize, play_settings.directions, topic.language, seed) ?? null;
   else content.crossword = generateCrossword(grid, seed);
   if (!isWordPuzzlesContentComplete(content)) throw new ToolError("These words don't fit together in a puzzle. Use words that share more letters, or shorter ones.");
 }
@@ -74,6 +79,9 @@ export const wordPuzzle = defineKind({
     directions: z.strictObject({ across: z.boolean(), down: z.boolean(), diagonal: z.boolean(), backwards: z.boolean() }).optional(),
     wordListShows: listShows.schema.optional(),
     timer: z.union([z.enum(["off", "count-up"]), z.int().min(MIN_COUNTDOWN_SECONDS).max(MAX_COUNTDOWN_SECONDS)]).optional(),
+    gridSize: gridSizeSchema.optional(),
+    newLayout: z.boolean().optional(),
+    playWordSound: z.boolean().optional(),
     hints: z.boolean().optional(),
     showScore: z.boolean().optional(),
     checkAnswers: checks.schema.optional(),
@@ -93,16 +101,19 @@ export const wordPuzzle = defineKind({
     if (input.directions !== undefined) settings.directions = input.directions;
     if (input.wordListShows !== undefined) settings.word_list_shows = LIST_SHOWS[input.wordListShows];
     if (input.timer !== undefined) settings.timer = typeof input.timer === "number" ? { CountDown: { seconds: input.timer } } : input.timer === "off" ? "Off" : "CountUp";
+    settings.play_word_sound = input.playWordSound ?? settings.play_word_sound;
     settings.hints = input.hints ?? settings.hints;
     settings.show_score = input.showScore ?? settings.show_score;
     if (input.checkAnswers !== undefined) settings.check_answers = CHECKS[input.checkAnswers];
     // The grid is the same until something in it changes
-    if ([input.words, input.puzzle, input.language, input.directions].some((value) => value !== undefined)) {
+    if (input.newLayout === true || [input.words, input.puzzle, input.language, input.directions, input.gridSize].some((value) => value !== undefined)) {
       checkWords(content);
-      makeGrid(content);
+      const { gridSize } = input;
+      if (gridSize !== undefined && content.mode !== "WordSearch") throw new ToolError("Only a word search has a `gridSize`.");
+      makeGrid(content, gridSize === undefined ? (content.word_search?.grid_size ?? "Auto") : gridSize === "auto" ? "Auto" : { Fixed: gridSize });
     }
   },
-  read: async ({ base, mode, topic, words, play_settings }) => ({
+  read: async ({ base, mode, topic, words, play_settings, word_search }) => ({
     ...(await readDesign(base)),
     puzzle: wordPuzzlesBodyExt.modes.asStrId(mode),
     topic: topic.text,
@@ -117,7 +128,9 @@ export const wordPuzzle = defineKind({
       ...(image === null ? {} : { image: imageRef(image) }),
     })),
     directions: play_settings.directions,
+    ...(mode === "WordSearch" ? { gridSize: readGridSize(word_search?.grid_size ?? "Auto") } : {}),
     wordListShows: listShows.name(play_settings.word_list_shows),
+    playWordSound: play_settings.play_word_sound,
     timer: play_settings.timer === "Off" ? "off" : play_settings.timer === "CountUp" ? "count-up" : play_settings.timer.CountDown.seconds,
     hints: play_settings.hints,
     showScore: play_settings.show_score,

@@ -5,7 +5,7 @@
 //! added here is a thing that every connected app may do from then on.
 
 use anyhow::Context;
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 use actix_web::{
     web::{Data, Json, Path, Payload, Query, ServiceConfig},
@@ -17,12 +17,14 @@ use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::agent as api, ApiEndpoint, PathParts},
     domain::{
+        additional_resource::ResourceContent,
         agent::{
             AgentAudio, AgentAudioUploadResponse, AgentHtmlPackageCreateRequest,
             AgentHtmlPackageCreateResponse, AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest,
             AgentImage, AgentImageSearchResponse, AgentImageUploadResponse, AgentJig,
             AgentJigListResponse, AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse,
-            AgentSourceResponse, AGENT_AUDIO_PER_DAY, AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
+            AgentResource, AgentSourceResponse, AGENT_AUDIO_PER_DAY, AGENT_MAX_MODULES,
+            AGENT_MAX_RESOURCES, AGENT_UPLOADS_PER_DAY,
         },
         asset::DraftOrLive,
         html_package::{
@@ -35,6 +37,7 @@ use shared::{
             ImageFileKind, ImageId, ImageMetadata, ImageSize,
         },
         jig::JigId,
+        meta::ResourceTypeId,
         module::{
             body::{Body, Image},
             ModuleId, ModuleKind,
@@ -121,6 +124,9 @@ async fn read_jig(
         categories: jig.jig_data.categories,
         player_settings: jig.jig_data.default_player_settings,
         background_music: jig.jig_data.audio_background,
+        audio_effects: jig.jig_data.audio_effects,
+        privacy_level: jig.jig_data.privacy_level,
+        additional_resources: jig.jig_data.additional_resources,
         published_at: jig.published_at,
         is_assess_review: jig.jig_data.assess_review.is_some(),
         modules: modules
@@ -128,6 +134,7 @@ async fn read_jig(
             .map(|module| AgentModule {
                 preview_url: preview_url(settings, id, Some(module.id)),
                 id: module.id,
+                stable_id: module.stable_id,
                 kind: module.kind,
                 body: module.body,
                 is_complete: module.is_complete,
@@ -210,6 +217,40 @@ async fn get_jig(
     Ok(Json(read_jig(&db, &settings, user, id.into_inner()).await?))
 }
 
+/// Files and links for the teacher that a JIG may have, each with what is saved of it.
+async fn check_resources(
+    db: &PgPool,
+    resources: Vec<AgentResource>,
+) -> Result<Vec<(AgentResource, serde_json::Value)>, Error> {
+    if resources.len() > AGENT_MAX_RESOURCES {
+        return Err(Error::bad(format!(
+            "A JIG can have at most {AGENT_MAX_RESOURCES} files and links for the teacher"
+        )));
+    }
+    let types: HashSet<ResourceTypeId> = db::meta::get_additional_resources(db)
+        .await?
+        .into_iter()
+        .map(|it| it.id)
+        .collect();
+    let mut checked = Vec::with_capacity(resources.len());
+    for resource in resources {
+        // A teacher opens it with a click, so it has to be a page and not a script
+        if matches!(&resource.resource_content, ResourceContent::Link(link) if !matches!(link.scheme(), "http" | "https"))
+        {
+            return Err(Error::bad("A link has to start with https://"));
+        }
+        if !types.contains(&resource.resource_type_id) {
+            return Err(Error::bad("There is no such type of file or link"));
+        }
+        let content = resource.resource_content.clone();
+        let content = db::jig::additional_resource::check_content(db, content)
+            .await
+            .map_err(|_| Error::bad(format!("There is no such file: {}", resource.display_name)))?;
+        checked.push((resource, content));
+    }
+    Ok(checked)
+}
+
 async fn update_jig(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
@@ -217,14 +258,19 @@ async fn update_jig(
     id: Path<JigId>,
     req: Json<<api::UpdateJig as ApiEndpoint>::Req>,
 ) -> Result<Json<AgentJig>, Error> {
-    let id = id.into_inner();
+    let (id, req) = (id.into_inner(), req.into_inner());
     check_can_edit(&db, user, id).await?;
+    // Checked first and replaced last, so that a change which is refused changes nothing
+    let resources = match req.additional_resources {
+        Some(resources) => Some(check_resources(&db, resources).await?),
+        None => None,
+    };
     db::jig::update_draft(
         &db,
         &settings.google_api_key,
         id,
         req.display_name.as_deref(),
-        None,
+        req.categories.as_deref(),
         req.age_ranges.as_deref(),
         req.affiliations.as_deref(),
         req.language.as_deref(),
@@ -232,12 +278,20 @@ async fn update_jig(
         req.player_settings.as_ref(),
         req.theme.as_ref(),
         req.background_music.as_ref(),
-        None,
-        None,
+        req.audio_effects.as_ref(),
+        req.privacy_level,
         None,
     )
     .await
     .map_err(|err: UpdateWithMetadata| Error::other(err))?;
+    if let Some(resources) = resources {
+        let mut txn = db.begin().await?;
+        let draft = db::agent::own_draft(&mut txn, user, id)
+            .await?
+            .ok_or(Error::NotFound)?;
+        db::jig::additional_resource::replace_in(&mut txn, draft, &resources).await?;
+        txn.commit().await?;
+    }
     Ok(Json(read_jig(&db, &settings, user, id).await?))
 }
 
@@ -666,6 +720,8 @@ async fn upload_audio(
         .await?
         .ok_or_else(ticket_ended)?;
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
+    // The ticket may be used for many files, so also once the file is here: others can come at the same time
+    check_audio_uploads(&db, user).await?;
     let file = read_limited_payload(payload, FileKind::AudioMp3)
         .await
         .map_err(Error::other)?;
@@ -675,7 +731,6 @@ async fn upload_audio(
             "This isn't an MP3 file. Convert it to MP3 first.".to_owned(),
         )));
     }
-    // Only now, because the ticket may be used for many files at once
     check_audio_uploads(&db, user).await?;
     let s3 =
         s3.ok_or_else(|| Error::other(ImageGenerate::DisabledService(ServiceKindError::S3)))?;

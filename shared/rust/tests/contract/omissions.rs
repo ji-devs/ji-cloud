@@ -742,7 +742,7 @@ fn base_pairs() -> Vec<Pair> {
         pair::<shared::domain::agent::AgentJigUpdateRequest>(
             "agent-jig-update-request",
             json!({}),
-            json!({"displayName": "text", "description": "text", "language": "text", "theme": "Blank", "ageRanges": ["00000000-0000-4000-8000-000000000001"], "affiliations": ["00000000-0000-4000-8000-000000000001"], "playerSettings": {"direction": "ltr", "scoring": true, "dragAssist": true}, "backgroundMusic": "happyWhistle"}),
+            json!({"displayName": "text", "description": "text", "language": "text", "theme": "Blank", "ageRanges": ["00000000-0000-4000-8000-000000000001"], "affiliations": ["00000000-0000-4000-8000-000000000001"], "categories": ["00000000-0000-4000-8000-000000000001"], "playerSettings": {"direction": "ltr", "scoring": true, "dragAssist": true}, "backgroundMusic": "happyWhistle", "audioEffects": {"feedbackPositive": ["correct"], "feedbackNegative": ["bang"]}, "privacyLevel": "public", "additionalResources": [{"displayName": "text", "resourceTypeId": "00000000-0000-4000-8000-000000000001", "link": "https://example.com/"}]}),
         ),
         pair::<shared::domain::agent::AgentModuleCreateRequest>(
             "agent-module-create-request",

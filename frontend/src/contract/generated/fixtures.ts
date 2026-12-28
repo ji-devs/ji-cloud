@@ -4290,13 +4290,31 @@ export const omitAgentJigListQueryPresent = {
 export const omitAgentJigUpdateRequestAbsent = {} satisfies AgentJigUpdateRequest;
 
 export const omitAgentJigUpdateRequestPresent = {
+  "additionalResources": [
+    {
+      "displayName": "text",
+      "link": "https://example.com/",
+      "resourceTypeId": "00000000-0000-4000-8000-000000000001"
+    }
+  ],
   "affiliations": [
     "00000000-0000-4000-8000-000000000001"
   ],
   "ageRanges": [
     "00000000-0000-4000-8000-000000000001"
   ],
+  "audioEffects": {
+    "feedbackNegative": [
+      "bang"
+    ],
+    "feedbackPositive": [
+      "correct"
+    ]
+  },
   "backgroundMusic": "happyWhistle",
+  "categories": [
+    "00000000-0000-4000-8000-000000000001"
+  ],
   "description": "text",
   "displayName": "text",
   "language": "text",
@@ -4305,6 +4323,7 @@ export const omitAgentJigUpdateRequestPresent = {
     "dragAssist": true,
     "scoring": true
   },
+  "privacyLevel": "public",
   "theme": "Blank"
 } satisfies AgentJigUpdateRequest;
 

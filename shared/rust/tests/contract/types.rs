@@ -61,6 +61,7 @@ pub fn all() -> Vec<TypeEntry> {
         shared::domain::agent::AgentModuleUpdateRequest,
         shared::domain::agent::AgentOwnImagesQuery,
         shared::domain::agent::AgentOwnImagesResponse,
+        shared::domain::agent::AgentResource,
         shared::domain::agent::AgentSourceFileQuery,
         shared::domain::agent::AgentSourceResponse,
         shared::domain::ai_creator::AiCreatorJobId,

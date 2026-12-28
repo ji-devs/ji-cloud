@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, value::Value};
 use shared::domain::{
     additional_resource::{AdditionalResourceId, ResourceContent},
+    agent::AgentResource,
     asset::DraftOrLive,
     audio::AudioId,
     image::ImageId,
@@ -9,8 +10,9 @@ use shared::domain::{
     meta::ResourceTypeId,
     pdf::PdfId,
 };
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use url::Url;
+use uuid::Uuid;
 
 use crate::error;
 
@@ -202,6 +204,43 @@ where (jig_data_id = $1 or jig_data_id = $2)
 
     txn.commit().await?;
 
+    Ok(())
+}
+
+/// Give a draft these resources in place of its own. Those that it has already keep their ids.
+/// The contents come from [`check_content`].
+pub async fn replace_in(
+    txn: &mut PgConnection,
+    draft: Uuid,
+    resources: &[(AgentResource, Value)],
+) -> sqlx::Result<()> {
+    let mut kept = Vec::with_capacity(resources.len());
+    for (resource, content) in resources {
+        let id = sqlx::query_scalar!(
+            //language=SQL
+            r#"
+insert into jig_data_additional_resource (jig_data_id, resource_type_id, resource_content, display_name)
+values ($1, $2, $3, $4)
+on conflict (jig_data_id, resource_content, resource_type_id)
+    do update set display_name = excluded.display_name
+returning id
+"#,
+            draft,
+            resource.resource_type_id.0,
+            content,
+            resource.display_name,
+        )
+        .fetch_one(&mut *txn)
+        .await?;
+        kept.push(id);
+    }
+    sqlx::query!(
+        "delete from jig_data_additional_resource where jig_data_id = $1 and not id = any($2)",
+        draft,
+        &kept,
+    )
+    .execute(&mut *txn)
+    .await?;
     Ok(())
 }
 
