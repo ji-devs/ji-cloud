@@ -132,9 +132,10 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
     On 28 December 2026 all files were new. The workflow ran a second time after "FastlyPurge - Backend", so that the new functions set how long browsers keep the files.
 
-- [ ] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, print cards, and open a student link.
+- [x] **Try the live site**: sign in, play a JIG, make and publish one, add a picture under [My pictures](../backend/uploads.md#my-pictures) and delete it again, search, and print cards.
+- [ ] **Open a student link** on the live site: share a JIG with a code, and play it with that code.
 - [ ] **Open the MCP server and connect its address**: steps 3 to 7 [below](#mcp-server).
-- [ ] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
+- [x] **Try what only the live site has**: the HubSpot chat, which should show on the home page only.
 - [ ] **Follow the search index.** The `update-algolia` job sends 100 images and 100 JIGs per run. Until all are through, search works as before; then English searches leave out matches from other languages. Both numbers should go down to 0:
 
     ```sql
