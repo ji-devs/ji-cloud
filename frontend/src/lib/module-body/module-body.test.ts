@@ -49,6 +49,7 @@ import { htmlPackageBodyExt } from "./html-package";
 import { defaultWordPuzzlesPlaySettings, wordPuzzlesBodyExt } from "./word-puzzles/index";
 import { alefBetWheelBodyExt, defaultAlefBetWheelPlaySettings } from "./alef-bet-wheel";
 import { defaultShoreshWheelPlaySettings, shoreshWheelBodyExt } from "./shoresh-wheel";
+import { defaultDigSitePlaySettings, digSiteBodyExt } from "./dig-site";
 
 const KINDS = Object.keys(MODULE_KIND_STR) as ModuleKind[];
 const sorted = (keys: string[]): string[] => [...keys].sort();
@@ -115,6 +116,7 @@ const SAMPLES: Readonly<Record<ModuleKind, number>> = {
   Memory: 4, Matching: 4, Flashcards: 4, CardQuiz: 4,
   Poster: 2, TappingBoard: 2, DragDrop: 2, Embed: 3, Video: 3, Cover: 2, ResourceCover: 2, Legacy: 2,
   FindAnswer: 5, Tracing: 6, WordPuzzles: 12, HtmlPackage: 3, AlefBetWheel: 8, ShoreshWheel: 5,
+  DigSite: 16,
 };
 
 function describeKind<RawData, Mode, Step>(ext: BodyExt<RawData, Mode, Step>): void {
@@ -248,6 +250,7 @@ describeKind(wordPuzzlesBodyExt);
 describeKind(htmlPackageBodyExt);
 describeKind(alefBetWheelBodyExt);
 describeKind(shoreshWheelBodyExt);
+describeKind(digSiteBodyExt);
 
 describe("module-body.json", () => {
   it("covers exactly the kinds tested here", () => {
@@ -302,6 +305,7 @@ describe("module-body.json", () => {
       WordPuzzles: defaultWordPuzzlesPlaySettings(),
       AlefBetWheel: defaultAlefBetWheelPlaySettings(),
       ShoreshWheel: defaultShoreshWheelPlaySettings(),
+      DigSite: defaultDigSitePlaySettings(),
     }).toStrictEqual(fixture.playerSettingsDefault);
     expect(defaultDragDropContent()).toStrictEqual(fixture.dragDropContentDefault);
     expect(defaultInteractive()).toStrictEqual(fixture.dragDropInteractiveDefault);

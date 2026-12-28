@@ -66,6 +66,7 @@ import type {
   CreateResponse,
   CreateSchoolAccountRequest,
   CreateSessionResponse,
+  DigSiteModuleData,
   DragDropContent,
   DragDropModuleData,
   EmbedModuleData,
@@ -909,6 +910,65 @@ export const bodyCover = {
       "play_settings": {
         "next": "Auto"
       }
+    }
+  }
+} satisfies Body;
+
+export const bodyDigSite = {
+  "digSite": {
+    "content": {
+      "artifacts": [
+        {
+          "audio": null,
+          "id": "00000000-0000-4000-8000-0000000000d1",
+          "image": null,
+          "info": "A scarab is a beetle.",
+          "model": "scarab",
+          "name": "Scarab"
+        },
+        {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "id": "00000000-0000-4000-8000-0000000000d2",
+          "image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "kind": "gif",
+            "lib": "Global"
+          },
+          "info": "",
+          "model": null,
+          "name": "Boat"
+        }
+      ],
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Find everything"
+      },
+      "period": {
+        "dates": "About 3100 to 30 BCE",
+        "landscape": "Desert",
+        "location": "The Nile valley",
+        "name": "Ancient Egypt"
+      },
+      "play_settings": {
+        "artifacts_per_round": 2,
+        "grid_size": 3,
+        "listen_to_end": false,
+        "show_text": false
+      },
+      "starter": "AncientEgypt",
+      "theme": "Chalkboard"
     }
   }
 } satisfies Body;
@@ -3288,6 +3348,28 @@ export const jigPlaySession = {
           }
         ],
         "stable_module_id": "00000000-0000-4000-8000-000000000060"
+      }
+    },
+    {
+      "DigSite": {
+        "empty_squares": 3,
+        "finds": [
+          {
+            "artifact_id": "00000000-0000-4000-8000-0000000000d1",
+            "collected": true,
+            "heard_to_end": null,
+            "name": "Scarab",
+            "uncovered": true
+          },
+          {
+            "artifact_id": "00000000-0000-4000-8000-0000000000d2",
+            "collected": false,
+            "heard_to_end": false,
+            "name": "Boat",
+            "uncovered": true
+          }
+        ],
+        "stable_module_id": "00000000-0000-4000-8000-000000000061"
       }
     }
   ],
@@ -7385,6 +7467,63 @@ export const storedCover = {
     }
   }
 } satisfies CoverModuleData;
+
+export const storedDigSite = {
+  "content": {
+    "artifacts": [
+      {
+        "audio": null,
+        "id": "00000000-0000-4000-8000-0000000000d1",
+        "image": null,
+        "info": "A scarab is a beetle.",
+        "model": "scarab",
+        "name": "Scarab"
+      },
+      {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "id": "00000000-0000-4000-8000-0000000000d2",
+        "image": {
+          "id": "00000000-0000-4000-8000-00000000001a",
+          "kind": "gif",
+          "lib": "Global"
+        },
+        "info": "",
+        "model": null,
+        "name": "Boat"
+      }
+    ],
+    "editor_state": {
+      "step": "One",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "instructions": {
+      "audio": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "lib": "User"
+      },
+      "text": "Find everything"
+    },
+    "period": {
+      "dates": "About 3100 to 30 BCE",
+      "landscape": "Desert",
+      "location": "The Nile valley",
+      "name": "Ancient Egypt"
+    },
+    "play_settings": {
+      "artifacts_per_round": 2,
+      "grid_size": 3,
+      "listen_to_end": false,
+      "show_text": false
+    },
+    "starter": "AncientEgypt",
+    "theme": "Chalkboard"
+  }
+} satisfies DigSiteModuleData;
 
 export const storedDragDrop = {
   "content": {

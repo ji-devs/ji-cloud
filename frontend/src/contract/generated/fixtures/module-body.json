@@ -2690,6 +2690,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -2838,6 +2842,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -4038,6 +4046,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -4183,6 +4195,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -4984,6 +5000,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -5119,6 +5139,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -5292,6 +5316,1497 @@
           }
         ],
         "tryFromError": "cannot convert body to cover!"
+      }
+    },
+    "DigSite": {
+      "complete": [
+        {
+          "body": {
+            "digSite": {
+              "content": null
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": ""
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "First Temple period"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": " "
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 8,
+                  "grid_size": 2,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 12,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 1,
+                  "grid_size": 1,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 1,
+                  "grid_size": 5,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 0,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": " ",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": {
+                      "id": "00000000-0000-0000-0000-000000000003",
+                      "lib": "User"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": " ",
+                    "model": "coin",
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": ""
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": null,
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": null,
+                    "info": "Found in a cave.",
+                    "model": "coin",
+                    "name": "Coin"
+                  },
+                  {
+                    "audio": null,
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "image": {
+                      "id": "00000000-0000-0000-0000-000000000002",
+                      "kind": "png",
+                      "lib": "Global"
+                    },
+                    "info": "Found in a cave.",
+                    "model": null,
+                    "name": "Coin"
+                  }
+                ],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": "a"
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "isComplete": true,
+          "requiresChooseMode": false
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": ""
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Chanukah"
+              }
+            }
+          },
+          "isComplete": false,
+          "requiresChooseMode": false
+        }
+      ],
+      "convert": [
+        {
+          "body": {
+            "digSite": {
+              "content": null
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        },
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": ""
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Blank"
+              }
+            }
+          },
+          "to": {
+            "AlefBetWheel": {
+              "error": "cannot convert to Alef-Bet Wheel!",
+              "ok": false
+            },
+            "CardQuiz": {
+              "error": "cannot convert to quiz game!",
+              "ok": false
+            },
+            "Cover": {
+              "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
+            "DragDrop": {
+              "error": "cannot convert to drag & drop!",
+              "ok": false
+            },
+            "Embed": {
+              "error": "cannot convert to embed!",
+              "ok": false
+            },
+            "FindAnswer": {
+              "error": "cannot convert to answer this!",
+              "ok": false
+            },
+            "Flashcards": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "HtmlPackage": {
+              "error": "cannot convert to custom activity!",
+              "ok": false
+            },
+            "Legacy": {
+              "error": "cannot convert to legacy!",
+              "ok": false
+            },
+            "Matching": {
+              "error": "cannot convert to matching!",
+              "ok": false
+            },
+            "Memory": {
+              "error": "cannot convert to memory game!",
+              "ok": false
+            },
+            "Poster": {
+              "error": "cannot convert to talking poster!",
+              "ok": false
+            },
+            "ResourceCover": {
+              "error": "cannot convert to resource cover!",
+              "ok": false
+            },
+            "ShoreshWheel": {
+              "error": "cannot convert to Shoresh Wheel!",
+              "ok": false
+            },
+            "TappingBoard": {
+              "error": "cannot convert to Listen & Learn!",
+              "ok": false
+            },
+            "Tracing": {
+              "error": "cannot convert to tracing!",
+              "ok": false
+            },
+            "Video": {
+              "error": "cannot convert to video!",
+              "ok": false
+            },
+            "WordPuzzles": {
+              "error": "cannot convert to word puzzles!",
+              "ok": false
+            }
+          }
+        }
+      ],
+      "new": [
+        {
+          "body": {
+            "digSite": {
+              "content": {
+                "artifacts": [],
+                "editor_state": {
+                  "step": "One",
+                  "steps_completed": []
+                },
+                "instructions": {
+                  "audio": null,
+                  "text": null
+                },
+                "period": {
+                  "dates": "",
+                  "landscape": "JerusalemUnderground",
+                  "location": "",
+                  "name": ""
+                },
+                "play_settings": {
+                  "artifacts_per_round": 4,
+                  "grid_size": 4,
+                  "listen_to_end": true,
+                  "show_text": true
+                },
+                "starter": "SecondTemple",
+                "theme": "Chanukah"
+              }
+            }
+          },
+          "mode": null
+        }
+      ],
+      "tables": {
+        "chooseModeHeader": null,
+        "chooseModeList": [],
+        "chooseModeSubtitle": null,
+        "convertableList": [],
+        "hasPreload": false,
+        "isLegacy": false,
+        "modeDefault": null,
+        "modes": [],
+        "stepDefault": "One",
+        "stepPreview": "Four",
+        "steps": [
+          {
+            "asNumber": 1,
+            "isPreview": false,
+            "label": "Period",
+            "next": "Two",
+            "step": "One"
+          },
+          {
+            "asNumber": 2,
+            "isPreview": false,
+            "label": "Artifacts",
+            "next": "Three",
+            "step": "Two"
+          },
+          {
+            "asNumber": 3,
+            "isPreview": false,
+            "label": "Settings",
+            "next": "Four",
+            "step": "Three"
+          },
+          {
+            "asNumber": 4,
+            "isPreview": true,
+            "label": "Preview",
+            "next": null,
+            "step": "Four"
+          }
+        ],
+        "tryFromError": "cannot convert body to dig site!"
       }
     },
     "DragDrop": {
@@ -5870,6 +7385,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -6008,6 +7527,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -7199,6 +8722,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -7331,6 +8858,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -8873,6 +10404,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -9058,6 +10593,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -10319,6 +11858,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -10517,6 +12060,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -11187,6 +12734,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -11278,6 +12829,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -11446,6 +13001,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -11526,6 +13085,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -12124,6 +13687,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -12323,6 +13890,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -13396,6 +14967,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -13593,6 +15168,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -14718,6 +16297,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -14854,6 +16437,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -15670,6 +17257,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -15749,6 +17340,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -16441,6 +18036,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -16581,6 +18180,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -17614,6 +19217,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -17751,6 +19358,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -20273,6 +21884,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -20435,6 +22050,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -21060,6 +22679,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -21192,6 +22815,10 @@
             },
             "Cover": {
               "error": "cannot convert to cover!",
+              "ok": false
+            },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
               "ok": false
             },
             "DragDrop": {
@@ -24220,6 +25847,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -24561,6 +26192,10 @@
               "error": "cannot convert to cover!",
               "ok": false
             },
+            "DigSite": {
+              "error": "cannot convert to dig site!",
+              "ok": false
+            },
             "DragDrop": {
               "error": "cannot convert to drag & drop!",
               "ok": false
@@ -24869,6 +26504,11 @@
       "autogenerated": false,
       "hasScoring": false
     },
+    "DigSite": {
+      "asStr": "dig-site",
+      "autogenerated": false,
+      "hasScoring": true
+    },
     "DragDrop": {
       "asStr": "drag-drop",
       "autogenerated": false,
@@ -24958,6 +26598,11 @@
     },
     "Cover": {
       "cover": {
+        "content": null
+      }
+    },
+    "DigSite": {
+      "digSite": {
         "content": null
       }
     },
@@ -25111,6 +26756,12 @@
     },
     "Cover": {
       "next": "Auto"
+    },
+    "DigSite": {
+      "artifacts_per_round": 4,
+      "grid_size": 4,
+      "listen_to_end": true,
+      "show_text": true
     },
     "DragDrop": {
       "hint": "None",

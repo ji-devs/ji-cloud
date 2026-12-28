@@ -69,13 +69,15 @@ export const SLATE_DIR = 'module/systems/text/slate/';
 export const SLATE_COMPONENT = 'module/systems/text/wysiwyg.tsx';
 const SLATE_PACKAGES = new Set(['react', 'react-dom', 'slate', 'slate-react']);
 // An entry point one file imports (and that file's test, which mocks it): vmsg, the recorder's MP3 encoder; jsQR,
-// the reader of the students' cards; opentype.js, the reader of a teacher's font file; the three parts of Firebase
+// the reader of the students' cards; opentype.js, the reader of a teacher's font file; three, the 3D of the Dig Site,
+// which it loads when a dig opens; the three parts of Firebase
 // behind the live screenshot updates, which only some bundles may carry; and Mixpanel, which only the start of a bundle
 // may give to lib/analytics, after it has ruled out a students' page.
 export const SINGLE_FILE_PACKAGES = new Map([
   ['vmsg', 'module/systems/audio-input/recorder.ts'],
   ['jsqr', 'pages/kids/kidzone/read-qr-code.ts'],
   ['opentype.js', 'module/kinds/tracing/edit/base/overlay/font.ts'],
+  ['three', 'module/kinds/dig-site/play/scene/three.ts'],
   ['firebase/app', 'lib/firebase-sdk.ts'],
   ['firebase/analytics', 'lib/firebase-sdk.ts'],
   ['firebase/firestore', 'lib/firebase-sdk.ts'],

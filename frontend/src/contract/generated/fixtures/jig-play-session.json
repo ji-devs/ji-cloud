@@ -101,6 +101,28 @@
           ],
           "stable_module_id": "00000000-0000-4000-8000-000000000060"
         }
+      },
+      {
+        "DigSite": {
+          "empty_squares": 3,
+          "finds": [
+            {
+              "artifact_id": "00000000-0000-4000-8000-0000000000d1",
+              "collected": true,
+              "heard_to_end": null,
+              "name": "Scarab",
+              "uncovered": true
+            },
+            {
+              "artifact_id": "00000000-0000-4000-8000-0000000000d2",
+              "collected": false,
+              "heard_to_end": false,
+              "name": "Boat",
+              "uncovered": true
+            }
+          ],
+          "stable_module_id": "00000000-0000-4000-8000-000000000061"
+        }
       }
     ],
     "seed": 3735928559,

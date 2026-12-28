@@ -108,6 +108,22 @@ it("shows what a wheel asked, with the points and the mistakes, for both wheels"
   expect(results(wordPuzzlesBody({ content: null }), session)).toEqual([]);
 });
 
+it("shows what became of each artifact of a dig, with the names it had then, and the empty squares", () => {
+  const find = (name: string, uncovered: boolean, collected: boolean, heard_to_end: boolean | null) => ({ artifact_id: name, name, uncovered, collected, heard_to_end });
+  const finds = [find("Scarab", true, true, true), find("חותם", true, false, false), find("Coin", true, true, null), find("Lamp", false, false, false)];
+  const session: JigPlaySessionModule = { DigSite: { stable_module_id, finds, empty_squares: 3 } };
+  const heard = (value: string): object => ({ label: "Heard the recording ", value });
+  const shown = (text: string, ...figures: object[]): object => ({ items: [{ answer: { kind: "label", text }, figures }] });
+  expect(results({ digSite: { content: null } }, session)).toEqual([
+    shown("Scarab", { label: "", value: "Collected" }, heard("Yes")),
+    shown("חותם", { label: "", value: "Dug up, not collected" }, heard("No")),
+    shown("Coin", { label: "", value: "Collected" }),
+    shown("Lamp", { label: "", value: "Not found" }),
+    { items: [{ figures: [{ label: "Empty squares dug ", value: "3" }] }] },
+  ]);
+  expect(results(wordPuzzlesBody({ content: null }), session)).toEqual([]);
+});
+
 it("shows nothing for a session of another kind, and ? without content or without the activity", () => {
   const session: JigPlaySessionModule = { CardQuiz: { stable_module_id, rounds: [] } };
   expect(results(matchingBody({ content: null }), session)).toEqual([]);

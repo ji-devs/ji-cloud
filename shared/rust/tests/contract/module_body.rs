@@ -17,6 +17,7 @@ use serde_json::{json, Map, Value};
 use uuid::Uuid;
 
 use shared::config::{MAX_LIST_WORDS, MIN_LIST_WORDS};
+use shared::domain::audio::AudioId;
 use shared::domain::html_package::HtmlPackageId;
 use shared::domain::image::{ImageFileKind, ImageId};
 use shared::domain::jig::assess_review::bodies::{
@@ -56,10 +57,10 @@ use shared::domain::module::body::word_puzzles::{
     SUGGESTION_LENGTH_LIMITS,
 };
 use shared::domain::module::body::{
-    alef_bet_wheel, card_quiz, cover, drag_drop, embed, find_answer, flashcards, html_package,
-    legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board, tracing, video,
-    word_puzzles, Body, BodyExt, HoverAnimation, Image, ModeExt, ShowHideAnimation, StepExt,
-    ThemeId, Transform,
+    alef_bet_wheel, card_quiz, cover, dig_site, drag_drop, embed, find_answer, flashcards,
+    html_package, legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board,
+    tracing, video, word_puzzles, Audio, Body, BodyExt, HoverAnimation, Image, ModeExt,
+    ShowHideAnimation, StepExt, ThemeId, Transform,
 };
 use shared::domain::module::{ModuleKind, StableModuleId};
 use shared::media::MediaLibrary;
@@ -70,7 +71,7 @@ use super::golden::{pretty, JSON_NOTE};
 const THEME: ThemeId = ThemeId::Chanukah;
 
 /// Every ModuleKind; the TypeScript test compares it with a table typed over the generated union.
-const KINDS: [ModuleKind; 18] = [
+const KINDS: [ModuleKind; 19] = [
     ModuleKind::Cover,
     ModuleKind::Flashcards,
     ModuleKind::Matching,
@@ -89,6 +90,7 @@ const KINDS: [ModuleKind; 18] = [
     ModuleKind::HtmlPackage,
     ModuleKind::AlefBetWheel,
     ModuleKind::ShoreshWheel,
+    ModuleKind::DigSite,
 ];
 
 /// The files, as (path in the generated directory, contents).
@@ -207,6 +209,7 @@ fn kinds() -> Value {
             ModuleKind::ShoreshWheel,
             kind_rows(&shoresh_wheel_samples()),
         ),
+        (ModuleKind::DigSite, kind_rows(&dig_site_samples())),
     ])
 }
 
@@ -329,6 +332,95 @@ fn alef_bet_wheel_samples() -> Vec<alef_bet_wheel::ModuleData> {
         with(Mode::PictureBalloons, vec![word("a", None)]),
         with(Mode::WordBalloons, vec![word("a", None); MAX_ITEMS]),
         with(Mode::WordBalloons, vec![word("a", None); MAX_ITEMS + 1]),
+    ]
+}
+
+fn dig_site_samples() -> Vec<dig_site::ModuleData> {
+    use dig_site::{Content, DigSiteArtifact, DigSitePeriod, PlaySettings, SET_SIZE};
+    let coin = DigSiteArtifact {
+        id: Uuid::from_u128(1),
+        name: "Coin".to_owned(),
+        info: "Found in a cave.".to_owned(),
+        model: Some("coin".to_owned()),
+        ..Default::default()
+    };
+    let with = |artifacts: Vec<DigSiteArtifact>, name: &str, (grid_size, artifacts_per_round)| {
+        dig_site::ModuleData {
+            content: Some(Content {
+                period: DigSitePeriod {
+                    name: name.to_owned(),
+                    ..Default::default()
+                },
+                artifacts,
+                play_settings: PlaySettings {
+                    grid_size,
+                    artifacts_per_round,
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+        }
+    };
+    let pair = |second: DigSiteArtifact| vec![coin.clone(), second];
+    let set = |size: usize| vec![coin.clone(); size];
+    let no_info = DigSiteArtifact {
+        info: " ".to_owned(),
+        ..coin.clone()
+    };
+    let audio = Audio {
+        id: AudioId(Uuid::from_u128(3)),
+        lib: MediaLibrary::User,
+    };
+    vec![
+        dig_site::ModuleData::default(),
+        dig_site::ModuleData::new_with_mode_and_theme((), ThemeId::default()),
+        with(set(2), "First Temple period", (4, 4)),
+        with(set(2), " ", (4, 4)),
+        with(set(1), "a", (4, 4)),
+        with(set(*SET_SIZE.end()), "a", (2, 8)),
+        with(set(*SET_SIZE.end()), "a", (4, 12)),
+        with(set(*SET_SIZE.end() + 1), "a", (4, 4)),
+        with(set(2), "a", (1, 1)),
+        with(set(2), "a", (5, 1)),
+        with(set(2), "a", (4, 0)),
+        with(pair(no_info.clone()), "a", (4, 4)),
+        with(
+            pair(DigSiteArtifact {
+                audio: Some(audio),
+                ..no_info
+            }),
+            "a",
+            (4, 4),
+        ),
+        with(
+            pair(DigSiteArtifact {
+                name: String::new(),
+                ..coin.clone()
+            }),
+            "a",
+            (4, 4),
+        ),
+        with(
+            pair(DigSiteArtifact {
+                model: None,
+                ..coin.clone()
+            }),
+            "a",
+            (4, 4),
+        ),
+        with(
+            pair(DigSiteArtifact {
+                model: None,
+                image: Some(Image {
+                    id: ImageId(Uuid::from_u128(2)),
+                    lib: MediaLibrary::Global,
+                    kind: ImageFileKind::Png,
+                }),
+                ..coin.clone()
+            }),
+            "a",
+            (4, 4),
+        ),
     ]
 }
 
@@ -620,6 +712,7 @@ fn module_body() -> Value {
             "WordPuzzles": word_puzzles::PlaySettings::default(),
             "AlefBetWheel": alef_bet_wheel::PlaySettings::default(),
             "ShoreshWheel": shoresh_wheel::PlaySettings::default(),
+            "DigSite": dig_site::PlaySettings::default(),
         },
         "dragDropContentDefault": drag_drop::Content::default(),
         "dragDropInteractiveDefault": drag_drop::Interactive::default(),

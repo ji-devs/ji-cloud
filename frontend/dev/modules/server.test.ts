@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ModuleUpdateRequest } from "../../src/contract/index.ts";
 import { answer } from "./api.ts";
 import { CATALOG, editorPath, playerPath } from "./catalog.ts";
 import { listHtml } from "./page.ts";
@@ -24,6 +25,16 @@ describe("the developer page's server", () => {
     const next = { memoryGame: { content: null } };
     expect(answer("PATCH", `/v1/module/draft/${entry.moduleId}`, { body: next })).toEqual({ status: 204 });
     expect(moduleOf(entry.moduleId)).toEqual(next);
+  });
+
+  it("can play a new module once its editor saved it as complete", () => {
+    const made = CATALOG.find(({ playable }) => !playable);
+    if (made === undefined) throw new Error("no new module");
+    const isPlayable = (): unknown => answer("GET", `/v1/jig/${made.jigId}/draft`, undefined)?.json;
+    const modules = (is_complete: boolean): object => ({ jigData: { modules: [{ id: made.moduleId, is_complete }] } });
+    expect(isPlayable()).toMatchObject(modules(false));
+    answer("PATCH", `/v1/module/draft/${made.moduleId}`, { body: null, index: null, isComplete: true, jigId: made.jigId } satisfies ModuleUpdateRequest);
+    expect(isPlayable()).toMatchObject(modules(true));
   });
 
   it("knows no other module and no other route", () => {

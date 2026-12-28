@@ -3,6 +3,7 @@
 // Owns: elements/src/module/_common/types.ts, keyed by the kebab-case id of the kind (lib/module-kind.ts). A legacy
 // module has no name there. Consumers: the module editor's choose and post-preview pages, the module picker and
 // sidebar cards, the thumbnails. Cases: choose.test.tsx.
+import { digSiteIcon } from "./dig-site-icon";
 import { htmlPackageIcon } from "./html-package-icon";
 import { alefBetWheelIcon, shoreshWheelIcon } from "./wheel-icons";
 
@@ -23,7 +24,8 @@ export type ModuleKindSlug =
   | "word-puzzles"
   | "html-package"
   | "alef-bet-wheel"
-  | "shoresh-wheel";
+  | "shoresh-wheel"
+  | "dig-site";
 
 export const STR_MODULE_DISPLAY_NAME: Readonly<Record<ModuleKindSlug, string>> = {
   cover: "Cover",
@@ -43,6 +45,7 @@ export const STR_MODULE_DISPLAY_NAME: Readonly<Record<ModuleKindSlug, string>> =
   "html-package": "Custom Activity",
   "alef-bet-wheel": "Alef-Bet Wheel",
   "shoresh-wheel": "Shoresh Wheel",
+  "dig-site": "Dig Site",
 };
 
 /** The covers have no choose page. */
@@ -64,6 +67,7 @@ export const STR_MODULE_CHOOSE_HEADER: Readonly<Record<ModuleKindSlug, string>> 
   "html-package": "Create a Custom Activity",
   "alef-bet-wheel": "Create an Alef-Bet Wheel",
   "shoresh-wheel": "Create a Shoresh Wheel",
+  "dig-site": "Create a Dig Site",
 };
 
 /** The names by any kind id; undefined for "legacy", which the interface showed as nothing. */
@@ -73,11 +77,12 @@ export function moduleKindText(names: Readonly<Record<ModuleKindSlug, string>>, 
 
 /**
  * The icon to show while a module's own picker and sidebar icons are not on the CDN: Word Puzzles uses the icons of
- * Answer This (elements/src/module/_common/types.ts:83-92), and a Custom Activity and the two wheels have their own here.
+ * Answer This (elements/src/module/_common/types.ts:83-92), and a Custom Activity, the two wheels and a Dig Site have their own here.
  */
 export function moduleIconFallback(path: string): string | null {
   if (path.includes("/html-package")) return htmlPackageIcon(path);
   if (path.includes("/alef-bet-wheel")) return alefBetWheelIcon(path);
   if (path.includes("/shoresh-wheel")) return shoreshWheelIcon(path);
+  if (path.includes("/dig-site")) return digSiteIcon(path);
   return path.includes("/word-puzzles") ? path.replace("/word-puzzles", "/find-answer") : null;
 }

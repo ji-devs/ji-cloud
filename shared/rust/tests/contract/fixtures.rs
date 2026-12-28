@@ -23,10 +23,10 @@ use shared::domain::image::{ImageFileKind, ImageId};
 use shared::domain::jig::assess_review::{DealEntry, QuestionId};
 use shared::domain::jig::codes::{
     JigCode, JigCodeResponse, JigPlaySession, JigPlaySessionCardQuiz, JigPlaySessionCardQuizRound,
-    JigPlaySessionDragDrop, JigPlaySessionDragDropItem, JigPlaySessionMatching,
-    JigPlaySessionMatchingCard, JigPlaySessionModule, JigPlaySessionTracing,
-    JigPlaySessionTracingItem, JigPlaySessionWheel, JigPlaySessionWheelItem,
-    JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
+    JigPlaySessionDigSite, JigPlaySessionDigSiteFind, JigPlaySessionDragDrop,
+    JigPlaySessionDragDropItem, JigPlaySessionMatching, JigPlaySessionMatchingCard,
+    JigPlaySessionModule, JigPlaySessionTracing, JigPlaySessionTracingItem, JigPlaySessionWheel,
+    JigPlaySessionWheelItem, JigPlaySessionWordPuzzles, JigPlaySessionWordResult,
 };
 use shared::domain::jig::{
     AudioEffects, AudioFeedbackPositive, JigAdminData, JigData, JigId, JigPlayerSettings,
@@ -38,7 +38,7 @@ use shared::domain::module::body::_groups::design::{
     EmbedHost, Sticker, Text, Trace, TraceKind, TraceShape, YoutubeEmbed, YoutubeUrl,
 };
 use shared::domain::module::body::{
-    self, alef_bet_wheel, card_quiz, cover, drag_drop, embed, find_answer, flashcards,
+    self, alef_bet_wheel, card_quiz, cover, dig_site, drag_drop, embed, find_answer, flashcards,
     html_package, legacy, matching, memory, poster, resource_cover, shoresh_wheel, tapping_board,
     tracing, video, word_puzzles, Audio, Background, Body, BodyExt, HoverAnimation, Image, ModeExt,
     ModuleAssist, ShowHideAnimation, StepExt, StickerHidden, ThemeId, Transform,
@@ -266,6 +266,49 @@ fn alef_bet_wheel_body() -> alef_bet_wheel::ModuleData {
         balloon_speed: BalloonSpeed::Slow,
         ..Default::default()
     };
+    data
+}
+
+/// The teacher changed the starter set: a picture with a recording next to a 3D model with a text.
+fn dig_site_body() -> dig_site::ModuleData {
+    use dig_site::{
+        DigSiteArtifact, DigSiteLandscape, DigSitePeriod, DigSiteStarter, PlaySettings,
+    };
+    let mut data: dig_site::ModuleData = seeded(());
+    let c = data.content.as_mut().expect("content");
+    c.instructions = assist("Find everything");
+    c.starter = DigSiteStarter::AncientEgypt;
+    c.period = DigSitePeriod {
+        name: "Ancient Egypt".to_owned(),
+        dates: "About 3100 to 30 BCE".to_owned(),
+        location: "The Nile valley".to_owned(),
+        landscape: DigSiteLandscape::Desert,
+    };
+    c.artifacts = vec![
+        DigSiteArtifact {
+            id: id(0xd1),
+            name: "Scarab".to_owned(),
+            info: "A scarab is a beetle.".to_owned(),
+            model: Some("scarab".to_owned()),
+            image: None,
+            audio: None,
+        },
+        DigSiteArtifact {
+            id: id(0xd2),
+            name: "Boat".to_owned(),
+            info: String::new(),
+            model: None,
+            image: Some(image()),
+            audio: Some(audio()),
+        },
+    ];
+    c.play_settings = PlaySettings {
+        grid_size: 3,
+        artifacts_per_round: 2,
+        listen_to_end: false,
+        show_text: false,
+    };
+    assert!(data.is_complete(), "a dig that students can play");
     data
 }
 
@@ -497,6 +540,7 @@ fn bodies() -> Vec<(&'static str, Body, &'static str)> {
             Body::ShoreshWheel(shoresh_wheel_body()),
             "shoreshWheel",
         ),
+        ("body-dig-site", Body::DigSite(dig_site_body()), "digSite"),
         ("body-legacy", Body::Legacy(legacy), "legacy"),
     ]
 }
@@ -527,7 +571,7 @@ fn module_fixtures() -> Vec<Fixture> {
         out.push(stored_fixture(&stored_name, &body));
         out.push(f);
     }
-    assert_eq!(kinds.len(), 18, "every Body variant");
+    assert_eq!(kinds.len(), 19, "every Body variant");
     out
 }
 
@@ -551,6 +595,7 @@ fn stored_fixture(name: &str, body: &Body) -> Fixture {
         Body::HtmlPackage(d) => wire(name, d),
         Body::AlefBetWheel(d) => wire(name, d),
         Body::ShoreshWheel(d) => wire(name, d),
+        Body::DigSite(d) => wire(name, d),
         other => panic!("unexpected body {other:?}"),
     }
 }
@@ -1127,6 +1172,26 @@ fn play_session() -> JigPlaySession {
                     max_points: 2,
                     mistakes: 1,
                 }],
+            }),
+            JigPlaySessionModule::DigSite(JigPlaySessionDigSite {
+                stable_module_id: StableModuleId(id(0x61)),
+                finds: vec![
+                    JigPlaySessionDigSiteFind {
+                        artifact_id: id(0xd1),
+                        name: "Scarab".to_owned(),
+                        uncovered: true,
+                        collected: true,
+                        heard_to_end: None,
+                    },
+                    JigPlaySessionDigSiteFind {
+                        artifact_id: id(0xd2),
+                        name: "Boat".to_owned(),
+                        uncovered: true,
+                        collected: false,
+                        heard_to_end: Some(false),
+                    },
+                ],
+                empty_squares: 3,
             }),
         ],
         visited,

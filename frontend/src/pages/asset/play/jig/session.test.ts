@@ -32,6 +32,14 @@ it("keeps only the best report of a wheel", () => {
   expect(session.modules).toEqual([wheel(0, stableId(1)), wheel(2)]);
 });
 
+it("keeps the best report of a dig, and the latest of those", () => {
+  const find = (collected: boolean) => ({ artifact_id: "a", name: "Scarab", uncovered: true, collected, heard_to_end: undefined });
+  const dig = (collected: boolean, empty_squares: number) => ({ DigSite: { stable_module_id: id, finds: [find(collected)], empty_squares } });
+  let session = newJigPlaySession();
+  for (const report of [dig(false, 1), dig(true, 1), dig(true, 2), dig(false, 0)]) session = addReport(session, reportFromFrame(report));
+  expect(session.modules).toEqual([{ DigSite: { stable_module_id: id, finds: [{ ...find(true), heard_to_end: null }], empty_squares: 2 } }]);
+});
+
 it("keeps a visited module once", () => {
   const session = addVisited(addVisited(newJigPlaySession(), id), id);
   expect(session.visited).toEqual([id]);

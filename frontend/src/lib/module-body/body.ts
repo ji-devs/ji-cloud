@@ -137,6 +137,7 @@ const CONVERT_ERRORS: Readonly<Record<ModuleKind, string>> = {
   HtmlPackage: "cannot convert to custom activity!",
   AlefBetWheel: "cannot convert to Alef-Bet Wheel!",
   ShoreshWheel: "cannot convert to Shoresh Wheel!",
+  DigSite: "cannot convert to dig site!",
   Legacy: "cannot convert to legacy!",
 };
 

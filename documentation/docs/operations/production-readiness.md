@@ -159,12 +159,14 @@ These features are on sandbox, and stay hidden on jigzi.org after the merge from
 | Tracing | Admin → Visibility | a decision; the repo names nothing else |
 | Word Puzzles | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
 | Alef-Bet Wheel and Shoresh Wheel | Admin → Visibility | the steps [below](#the-wheels) |
+| Dig Site | Admin → Visibility | the steps [below](#dig-site) |
 | AI Creator | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` |
 | Custom Activities | Admin → Visibility | the steps [below](#custom-activities) |
 
 - [ ] Tracing
 - [ ] Word Puzzles
 - [ ] Alef-Bet Wheel and Shoresh Wheel
+- [ ] Dig Site
 - [ ] AI Creator
 - [ ] Custom Activities
 
@@ -176,6 +178,12 @@ Two other things are off, and can stay so: the [translation of activity text](..
 - [ ] **A Hebrew expert checks the verbs** of the Shoresh Wheel (`frontend/src/module/kinds/shoresh-wheel/verbs`).
 - [ ] **JI staff check the starter words** of the Alef-Bet Wheel (`frontend/src/module/kinds/alef-bet-wheel/common`).
 - [ ] **Try them on a real tablet and phone.** Only Chromium on a computer has been tested.
+
+### Dig Site
+
+- [ ] **Upload its files** to the media bucket, under `ui/module/dig-site/`: `art/` (a 3D file and a picture for each artifact and tool) and `scene/` (the landscapes). They are 16 MB in all; a round loads about 5 MB. The same upload serves sandbox, where the activity has no pictures without it.
+- [ ] **JI staff check the three ready-made sets** (`frontend/src/module/kinds/dig-site/common/starter-sets.ts`): Second Temple, First Temple and Ancient Egypt. Look at the objects too: the writing on the pottery letter, the scrolls and the seal is only decoration.
+- [ ] **Try it on real tablets and phones**, old ones too: it draws in 3D. Where a browser can't, the site is a flat board. Only Chrome on a computer has been tested, with a phone's screen size and touch. On an iPad, play a recording that is longer than 15 seconds too: if "Can't hear the recording?" shows while it plays, Safari doesn't tell its length (`play/game/voice.ts`).
 
 ### Custom Activities
 
@@ -236,7 +244,7 @@ These were compared too, and need nothing new for this release:
 
 - **Fastly:** no new hosts or settings, except the service of [Custom Activities](#custom-activities).
 - **The buckets' CORS rules:** only an old test address was removed.
-- **Media:** sandbox and production share one bucket, so the pictures are already there, except those of [the wheels](#the-wheels).
+- **Media:** sandbox and production share one bucket, so the pictures are already there, except those of [the wheels](#the-wheels) and [Dig Site](#dig-site).
 - **GitHub secrets:** the workflows use no new ones.
 - **Cloud Scheduler:** no new jobs.
 - **Email, Stripe and Google sign-in:** no new variables.

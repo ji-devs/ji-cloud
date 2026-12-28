@@ -31,6 +31,7 @@ import type {
   WordPuzzlesModuleData,
   AlefBetWheelModuleData,
   ShoreshWheelModuleData,
+  DigSiteModuleData,
 } from "./generated/types";
 
 /**
@@ -55,7 +56,8 @@ export type BodyByKind =
   | { kind: "WordPuzzles"; data: WordPuzzlesModuleData }
   | { kind: "HtmlPackage"; data: HtmlPackageModuleData }
   | { kind: "AlefBetWheel"; data: AlefBetWheelModuleData }
-  | { kind: "ShoreshWheel"; data: ShoreshWheelModuleData };
+  | { kind: "ShoreshWheel"; data: ShoreshWheelModuleData }
+  | { kind: "DigSite"; data: DigSiteModuleData };
 
 export function memoryBody(data: MemoryModuleData): Body {
   return { memoryGame: data };
@@ -129,6 +131,10 @@ export function shoreshWheelBody(data: ShoreshWheelModuleData): Body {
   return { shoreshWheel: data };
 }
 
+export function digSiteBody(data: DigSiteModuleData): Body {
+  return { digSite: data };
+}
+
 /** The variant key of each kind. */
 const TAG_OF_KIND = {
   Memory: "memoryGame",
@@ -149,6 +155,7 @@ const TAG_OF_KIND = {
   HtmlPackage: "htmlPackage",
   AlefBetWheel: "alefBetWheel",
   ShoreshWheel: "shoreshWheel",
+  DigSite: "digSite",
 } as const satisfies Record<ModuleKind, string>;
 
 type BodyKind = keyof typeof TAG_OF_KIND;
@@ -207,6 +214,8 @@ export function bodyByKindToBody(value: BodyByKind): Body {
       return alefBetWheelBody(value.data);
     case "ShoreshWheel":
       return shoreshWheelBody(value.data);
+    case "DigSite":
+      return digSiteBody(value.data);
   }
 }
 
