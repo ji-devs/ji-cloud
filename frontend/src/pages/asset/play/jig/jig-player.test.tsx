@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures, type JigPlayerOptions, type JigResponse } from "../../../../contract/index";
+import { shoreshWheelBodyExt } from "../../../../lib/module-body/shoresh-wheel";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
 import { JigPlayer } from "./jig-player";
 import { click, component, createHarness, find, JIG_ID, makeJig, makeModule, moduleId, mount, OPTIONS, settle, signIn, stableId, type Harness } from "./testing";
@@ -421,6 +422,16 @@ describe("the sidebar", () => {
     expect(page.querySelector(component("JigPlayTimerIndicator"))).toBeNull();
     await click(find(sidebar, '[data-slot="close"]'));
     expect(sidebar.hasAttribute("data-open")).toBe(false);
+  });
+
+  it("names the game of a wheel, and the wheel itself until that is known", async () => {
+    const page = await open(makeJig(["Cover", "ShoreshWheel"]), { is_student: false });
+    const name = (): string => page.querySelectorAll(component("SidebarModule"))[1]?.textContent ?? "";
+    expect(name()).toContain("Shoresh Wheel");
+    await harness.answer("module.GetLive", { module: { body: { shoreshWheel: shoreshWheelBodyExt.newWithModeAndTheme("BuildTheShoresh", "Blank") } } });
+    flush();
+    expect(name()).toContain("Build the shoresh");
+    expect(harness.names().filter((key) => key.includes("module.Get"))).toEqual(["noAuth module.GetLive"]);
   });
 
   it("likes at once and takes it back when the request fails", async () => {

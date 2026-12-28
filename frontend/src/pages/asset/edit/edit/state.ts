@@ -46,16 +46,18 @@ export interface SidebarSpot {
   /** The module of a JIG's spot; null for every other spot. */
   readonly module: LiteModule | null;
   readonly isIncomplete: Mutable<boolean>;
+  /** The game of a wheel, once it is known. */
+  readonly game: Mutable<string | undefined>;
 }
 
 /** SidebarSpot::new_jig_module; `null` is also SidebarSpot::new_empty. */
 export function createSpot(module: LiteModule | null): SidebarSpot {
-  return { item: module === null ? null : { module }, module, isIncomplete: createMutable(module !== null && !module.is_complete) };
+  return { item: module === null ? null : { module }, module, isIncomplete: createMutable(module !== null && !module.is_complete), game: createMutable<string | undefined>(undefined) };
 }
 
 /** new_playlist_cover, new_playlist_item, new_course_cover, new_course_unit: such a spot starts as complete, whatever its module says. */
 export function createItemSpot(item: Exclude<SpotItem, { readonly module: LiteModule }>): SidebarSpot {
-  return { item, module: null, isIncomplete: createMutable(false) };
+  return { item, module: null, isIncomplete: createMutable(false), game: createMutable<string | undefined>(undefined) };
 }
 
 /** What the page's requests go through; tests pass doubles. */

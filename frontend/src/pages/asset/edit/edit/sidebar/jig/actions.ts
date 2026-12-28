@@ -2,7 +2,7 @@
 // (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/jig/actions.rs).
 //
 // Consumers: sidebar.tsx (messages of any asset's cover too), menu/jig-menu.tsx (duplicate), header/header.tsx and ../../ai-panel (preview),
-// ../spot/actions.ts. Cases: actions.test.ts.
+// ../spot/actions.ts, ../spot/sidebar-spot.tsx (the game of a wheel). Cases: actions.test.ts.
 import type {
   ApiResult,
   Client,
@@ -18,8 +18,9 @@ import { panic, unwrapOkJi } from "../../../../../../lib/crash";
 import { isDebugLog, REMOTE_TARGET } from "../../../../../../lib/env";
 import type { EditableJig } from "../../../../../../lib/editable-asset/index";
 import { convertToBody } from "../../../../../../lib/module-body/index";
+import { isWheel, wheelGame } from "../../../../../../lib/module-body/wheel-game";
 import { goToRoute, goToRouteJig } from "../../actions";
-import { createSpot, landingRoute, type SidebarSpot } from "../../state";
+import { createSpot, landingRoute, type AssetEditState, type SidebarSpot } from "../../state";
 import type { Sidebar } from "../state";
 import { cloneModule } from "./module-cloner";
 
@@ -85,6 +86,13 @@ function spotModuleId({ item }: SidebarSpot): ModuleId | undefined {
   return "cover" in item ? item.cover.id : undefined;
 }
 
+/** Reads which game a wheel is. It keeps the name it has when that fails. */
+export async function loadGame({ deps }: AssetEditState, { module, game }: SidebarSpot): Promise<void> {
+  if (module === null || !isWheel(module.kind)) return;
+  const answer = await deps.client.withAuth("module.GetDraft", { asset_type: "jig", module_id: module.id });
+  if (answer.ok) game.setNeq(wheelGame(answer.value.module.body));
+}
+
 /** on_iframe_message. The only module of a playlist or a course is its cover, which appends nothing. */
 export function onJigEditorMessage(sidebar: Sidebar, message: ModuleToJigEditorMessage): void {
   if (message === "Next") {
@@ -94,6 +102,9 @@ export function onJigEditorMessage(sidebar: Sidebar, message: ModuleToJigEditorM
   } else {
     const [moduleId, isComplete] = message.Complete;
     const spot = sidebar.editor.spots.get().find((candidate) => spotModuleId(candidate) === moduleId);
-    spot?.isIncomplete.setNeq(!isComplete);
+    if (spot === undefined) return;
+    spot.isIncomplete.setNeq(!isComplete);
+    // Sent after every save, which can be the one that chose the game.
+    void loadGame(sidebar.editor, spot);
   }
 }

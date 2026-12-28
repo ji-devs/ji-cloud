@@ -1,11 +1,10 @@
 // The sessions of a code as an Excel file.
 //
 // Consumers: state, sessions-table (the titles of the activities). Cases: results-file.test.ts.
-import type { Body, JigCodeSessionResponse, ModuleKind, StableModuleId } from "../../../contract/index";
+import type { JigCodeSessionResponse, ModuleKind, StableModuleId } from "../../../contract/index";
 import { excelFile, type ExcelCell } from "../../../lib/excel-file/excel-file";
 import { jigPlaySessionModuleStableId, modulePoints, newJigPlaySession, percentOf, percentText, pointsText, sessionPoints } from "../../../lib/jig-codes";
-import { ALEF_BET_WHEEL_MODES } from "../../../lib/module-body/alef-bet-wheel";
-import { SHORESH_WHEEL_MODES } from "../../../lib/module-body/shoresh-wheel";
+import { wheelGame } from "../../../lib/module-body/wheel-game";
 import { moduleKindAsStr } from "../../../lib/module-kind";
 import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../ui/module-kind/module-kind";
 import type { JigWithModules } from "./state";
@@ -18,13 +17,6 @@ const STR_LEGACY = "Legacy";
 /** ModuleKind::display_name. */
 export function moduleKindName(kind: ModuleKind): string {
   return moduleKindText(STR_MODULE_DISPLAY_NAME, moduleKindAsStr(kind)) ?? STR_LEGACY;
-}
-
-/** The game of a wheel. A JIG often has several of the same wheel. */
-function wheelGame(body: Body): string | undefined {
-  if ("alefBetWheel" in body && body.alefBetWheel.content !== null) return ALEF_BET_WHEEL_MODES.label(body.alefBetWheel.content.mode);
-  if ("shoreshWheel" in body && body.shoreshWheel.content !== null) return SHORESH_WHEEL_MODES.label(body.shoreshWheel.content.mode);
-  return undefined;
 }
 
 /** For each activity of the JIG, its kind, and for a wheel its game too. */

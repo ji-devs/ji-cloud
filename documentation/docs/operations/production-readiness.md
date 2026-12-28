@@ -167,7 +167,7 @@ Two other things are off, and can stay so: the [translation of activity text](..
 
 ### The wheels
 
-- [ ] **Upload the recordings and pictures** to the media bucket, under `audio/module/alef-bet-wheel/` and `module/`. Without the recordings the wheels are silent. The same upload serves sandbox. On 28 December 2026, none of the 182 recordings of the Alef-Bet Wheel was there.
+- [ ] **Upload the pictures** of the wheels to the media bucket, under `module/`. The same upload serves sandbox. The recordings, under `audio/module/alef-bet-wheel/`, are there since 28 December 2026.
 - [ ] **A Hebrew expert checks the verbs** of the Shoresh Wheel (`frontend/src/module/kinds/shoresh-wheel/verbs`).
 - [ ] **JI staff check the starter words** of the Alef-Bet Wheel (`frontend/src/module/kinds/alef-bet-wheel/common`).
 - [ ] **Try them on a real tablet and phone.** Only Chromium on a computer has been tested.

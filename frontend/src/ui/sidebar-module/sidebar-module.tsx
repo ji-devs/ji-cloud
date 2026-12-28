@@ -19,8 +19,8 @@ export interface SidebarModuleProps {
   isLastModule?: boolean | undefined;
   /** The id string of the module's kind; "" (default) for none. */
   module?: string | undefined;
-  /** A course unit's name; it is shown instead of the kind's. */
-  unitName?: string | undefined;
+  /** Shown instead of the kind's name: that of a course's unit, or the game of a wheel. */
+  name?: string | undefined;
   dragging?: boolean | undefined;
   collapsed?: boolean | undefined;
   /** "course" and "playlist": no Jiggling. */
@@ -66,8 +66,8 @@ export function SidebarModule(props: SidebarModuleProps): JSX.Element {
   const dragging = (): boolean => props.dragging === true;
   const iconPath = (): string => `entry/jig/modules/small/${module() === "" ? "empty" : module()}.svg`;
   // A Legacy module has no name: its line is there, but empty.
-  const hasSubtitle = (): boolean => (props.unitName ?? "") !== "" || module() !== "";
-  const subtitle = (): string | undefined => (props.unitName ?? "") !== "" ? props.unitName : DISPLAY_NAMES.get(module());
+  const hasSubtitle = (): boolean => (props.name ?? "") !== "" || module() !== "";
+  const subtitle = (): string | undefined => (props.name ?? "") !== "" ? props.name : DISPLAY_NAMES.get(module());
   return (
     <span {...root} data-selected={props.selected === true ? "" : undefined} data-collapsed={props.collapsed === true ? "" : undefined}>
       <section class={[styles["section"], { [styles["dragging"] ?? ""]: dragging() }]}>

@@ -1,7 +1,9 @@
 // The starter words of Word builder, for an activity without words of its own. JI staff check them before they go live.
 //
+// External contract: the file names under audio/module/alef-bet-wheel/word/ on the media host.
 // Consumers: ../word-builder. Cases: ../word-builder/word-builder.test.tsx.
-import type { Audio, Image, WheelWord, WheelWordPart } from "../../../../contract/index";
+import type { Image, WheelWord, WheelWordPart } from "../../../../contract/index";
+import { audioPathCdn, audioPathLib, type AudioPath } from "../../../../lib/audio";
 import type { Random } from "../../../../lib/random";
 import type { PictureName } from "./pictures";
 import { splitWord } from "./split-word";
@@ -13,29 +15,30 @@ export interface BuildWord {
   readonly meaning: string;
   readonly parts: readonly WheelWordPart[];
   readonly picture: PictureName | Image | null;
-  readonly audio: Audio | null;
+  /** The whole word. */
+  readonly recording: AudioPath | undefined;
   /** Of a starter word. */
   readonly stage: Stage | undefined;
 }
 
-const starter = (stage: Stage, text: string, meaning: string, picture: PictureName): BuildWord => {
+const starter = (stage: Stage, text: string, file: string, meaning: string, picture: PictureName): BuildWord => {
   const split = splitWord(text);
-  return { text, meaning, parts: split.ok ? split.parts : [], picture, audio: null, stage };
+  return { text, meaning, parts: split.ok ? split.parts : [], picture, recording: audioPathCdn(`module/alef-bet-wheel/word/${file}.mp3`), stage };
 };
 
 const BANK: readonly BuildWord[] = [
-  starter(1, "דָּג", "fish", "fish"),
-  starter(1, "יָד", "hand", "hand"),
-  starter(1, "גַּל", "wave", "wave"),
-  starter(1, "בַּת", "daughter", "girl"),
-  starter(2, "לֵב", "heart", "heart"),
-  starter(2, "דֹּב", "bear", "bear"),
-  starter(2, "עֵט", "pen", "pen"),
-  starter(2, "שֵׁשׁ", "six", "six"),
-  starter(3, "גָּמָל", "camel", "camel"),
-  starter(3, "חָלָב", "milk", "milk"),
-  starter(3, "כֶּלֶב", "dog", "dog"),
-  starter(3, "סֵפֶר", "book", "book"),
+  starter(1, "דָּג", "dag", "fish", "fish"),
+  starter(1, "יָד", "yad", "hand", "hand"),
+  starter(1, "גַּל", "gal", "wave", "wave"),
+  starter(1, "בַּת", "bat", "daughter", "girl"),
+  starter(2, "לֵב", "lev", "heart", "heart"),
+  starter(2, "דֹּב", "dov", "bear", "bear"),
+  starter(2, "עֵט", "et", "pen", "pen"),
+  starter(2, "שֵׁשׁ", "shesh", "six", "six"),
+  starter(3, "גָּמָל", "gamal", "camel", "camel"),
+  starter(3, "חָלָב", "chalav", "milk", "milk"),
+  starter(3, "כֶּלֶב", "kelev", "dog", "dog"),
+  starter(3, "סֵפֶר", "sefer", "book", "book"),
 ];
 const STAGES: readonly Stage[] = [1, 2, 3];
 
@@ -56,5 +59,5 @@ export function drawStarterWords(count: number, random: Random): readonly BuildW
 export function ownWords(words: readonly WheelWord[]): readonly BuildWord[] {
   return words
     .filter(({ parts }) => parts.some(({ sound }) => sound !== null))
-    .map(({ text, meaning, parts, image, audio }) => ({ text, meaning, parts, picture: image, audio, stage: undefined }));
+    .map(({ text, meaning, parts, image, audio }) => ({ text, meaning, parts, picture: image, recording: audio === null ? undefined : audioPathLib(audio), stage: undefined }));
 }
