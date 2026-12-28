@@ -742,3 +742,49 @@ select $2::uuid, m.stable_id, package.id from jig_data_module m, package where m
     }
     Ok(())
 }
+
+#[sqlx::test]
+async fn hidden_ai_apps_wait_and_hidden_activities_are_refused(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(&[Fixture::MetaKinds, Fixture::User], pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let hide = |item: &'static str, is_visible: bool| {
+        sqlx::query(
+            "insert into site_visibility values ($1, $2) on conflict (item) do update set is_visible = $2",
+        )
+        .bind(item)
+        .bind(is_visible)
+        .execute(&api.db)
+    };
+    hide("feature/ai-apps", false).await?;
+    // The user of the fixture is an admin, who keeps everything
+    agent.ok(Method::GET, "/jig", Value::Null).await;
+    sqlx::query("update user_scope set scope = 8")
+        .execute(&api.db)
+        .await?;
+    let (status, why) = agent.refused(Method::GET, "/jig", Value::Null).await;
+    assert_eq!((status, why.contains("right now")), (400, true), "{why}");
+    let ask = Api::ask(&api.register().await);
+    for path in ["request", "approve"] {
+        let path = format!("/v1/connected-app/{path}");
+        let (status, _) = answer(api.post(&path).login().json(&ask)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(api.apps().await.len(), 1);
+
+    // It goes on by itself
+    hide("feature/ai-apps", true).await?;
+    let jig = agent.ok(Method::POST, "/jig", json!({})).await;
+    let modules = format!("/jig/{}/module", jig["id"].as_str().unwrap());
+    let cover = json!({ "body": { "cover": { "content": null } } });
+    agent.ok(Method::POST, &modules, cover).await;
+    hide("module/video", false).await?;
+    let video = json!({ "body": { "video": { "content": null } } });
+    let (status, why) = agent.refused(Method::POST, &modules, video.clone()).await;
+    assert_eq!((status, why.contains("available")), (400, true), "{why}");
+    hide("module/video", true).await?;
+    agent.ok(Method::POST, &modules, video).await;
+    Ok(())
+}

@@ -20,11 +20,13 @@ use crate::{
 };
 
 async fn request(
+    db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
-    _auth: TokenUser,
+    auth: TokenUser,
     req: Json<<api::Request as ApiEndpoint>::Req>,
 ) -> Result<Json<ConnectedAppRequestResponse>, Error> {
     let target = settings.remote_target();
+    service::check_visible(&db, target, auth.user_id()).await?;
     let checked = service::check(&settings.token_secret, target, &req).map_err(Error::bad)?;
     Ok(Json(ConnectedAppRequestResponse {
         deny_url: checked.deny_url(target, req.state.as_deref()),
@@ -45,6 +47,7 @@ async fn approve(
         ));
     }
     let target = settings.remote_target();
+    service::check_visible(&db, target, auth.user_id()).await?;
     let checked = service::check(&settings.token_secret, target, &req).map_err(Error::bad)?;
     let url = service::approve(&db, target, auth.user_id(), &req, &checked).await?;
     Ok(Json(ConnectedAppApproveResponse { url }))

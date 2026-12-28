@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ModuleKind } from "../../../../../contract/index";
 import { event as analyticsEvent } from "../../../../../lib/analytics";
 import { memoryBodyExt } from "../../../../../lib/module-body/memory";
 import { canPrint } from "../../../../../lib/paywall";
@@ -16,6 +17,8 @@ vi.mock("./print/cards");
 vi.mock("./print/screenshot");
 vi.mock(import("../../../../../lib/paywall"), async (original) => ({ ...(await original()), canPrint: vi.fn() }));
 vi.mock("../../../../../ui/paywall-dialog/paywall-dialog");
+const page = vi.hoisted((): { hidden: ModuleKind[] } => ({ hidden: [] }));
+vi.mock("../../../../../lib/visibility", () => ({ isModuleVisible: (kind: ModuleKind) => !page.hidden.includes(kind) }));
 
 let dispose: (() => void) | undefined;
 let posted: unknown[] = [];
@@ -65,6 +68,13 @@ it("offers the other card kinds, then continue, print and publish", () => {
   action("Add new activity").click();
   action("Publish JIG").click();
   expect(posted).toEqual(["Next", "Publish"]);
+});
+
+it("does not offer an activity that an admin has hidden", () => {
+  page.hidden = ["Matching"];
+  mount();
+  page.hidden = [];
+  expect(actions()).toHaveLength(memoryBodyExt.convertableList.length + 2);
 });
 
 it.each([

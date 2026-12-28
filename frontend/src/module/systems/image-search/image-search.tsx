@@ -12,6 +12,7 @@ import { onCapture } from "../../../lib/listen";
 import type { MediaLibOptions } from "../../../lib/path";
 import { canUseImage } from "../../../lib/paywall";
 import { emitted, routedMemo, routedOnCleanup, routedOnSettled } from "../../../lib/routed";
+import { isFeatureVisible, isVisibilityKnown } from "../../../lib/visibility";
 import { trim } from "../../../lib/trim";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { ImgJi } from "../../../ui/img-ji/img-ji";
@@ -120,7 +121,7 @@ function LoadedImageSearch(props: Pick<ImageSearchProps, "state" | "action">): J
       noOwn={noOwn(state)}
       onScrollEnd={() => loadNextPage(state)}
       generate={
-        generate === null ? undefined : (
+        generate === null || !isVisibilityKnown() || !isFeatureVisible("aiImages") ? undefined : (
           <ImageGenerateCard mode={generate.mode} query={trim(state.query.signal())} host={{ "data-slot": "generate", ref: onCapture("click", () => openGenerate(generate, state.query.get())) }} />
         )
       }

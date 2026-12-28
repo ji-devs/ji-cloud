@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into site_visibility (item, is_visible) values ($1, $2)\non conflict (item) do update set is_visible = excluded.is_visible, updated_at = now()\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e0ebee904dfb47c0938fa24076bcb2b9f24bd9854b328f4e968ee51e86d1de23"
+}

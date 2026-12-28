@@ -111,6 +111,16 @@ describe("copies", () => {
     expect(spotIds(editor)).toEqual([COVER.id, MEMORY.id, CREATED.id, null]);
   });
 
+  it("a hidden activity is not copied, and the person hears so", async () => {
+    server.on(`GET /v1/jig/module/draft/${MEMORY.id}`, { body: moduleDraft(2) });
+    server.on(CREATE, { status: 409, body: {} });
+    const editor = editorWith([COVER, MEMORY, null]);
+    duplicateModule(createSidebar(editor), MEMORY.id);
+    await settle();
+    expect(spotIds(editor)).toEqual([COVER.id, MEMORY.id, null]);
+    expect(document.body.textContent).toContain("This activity isn't available right now.");
+  });
+
   it("paste: after the last module, and opens it", async () => {
     server.on("GET /v1/jig/module/draft/", { body: moduleDraft(2) });
     server.on(CREATE, { body: CREATED });

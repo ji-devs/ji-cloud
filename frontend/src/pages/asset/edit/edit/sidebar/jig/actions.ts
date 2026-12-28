@@ -39,7 +39,8 @@ export function populateAddedModule(sidebar: Sidebar, module: LiteModule): void 
 
 export function duplicateModule(sidebar: Sidebar, moduleId: ModuleId): void {
   sidebar.loader.load(async (run, client) => {
-    populateAddedModule(sidebar, await cloneModule(run, client, moduleId, sidebar.editor.jigId));
+    const copy = await cloneModule(run, client, moduleId, sidebar.editor.jigId);
+    if (copy !== undefined) populateAddedModule(sidebar, copy);
   });
 }
 

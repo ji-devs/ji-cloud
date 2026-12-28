@@ -5,11 +5,13 @@
 // Consumers: entry/base/preview.tsx. Cases: post-preview.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
+import type { ModuleKind } from "../../../../../contract/index";
 import { event as analyticsEvent } from "../../../../../lib/analytics";
 import { onCapture } from "../../../../../lib/listen";
 import type { BodyExt } from "../../../../../lib/module-body/body";
 import { MODULE_KIND_STR } from "../../../../../lib/module-kind";
 import { canPrint } from "../../../../../lib/paywall";
+import { isModuleVisible } from "../../../../../lib/visibility";
 import { hostAttrs } from "../../../../../ui/host";
 import { moduleKindText, STR_MODULE_DISPLAY_NAME } from "../../../../../ui/module-kind/module-kind";
 import { dialogLimit } from "../../../../../ui/paywall-dialog/paywall-dialog";
@@ -51,9 +53,11 @@ function checkPrint(): boolean {
 
 export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData, Mode, Step>): JSX.Element {
   const { state, body, prints, rawData } = untrack(() => ({ state: props.state, body: props.body, prints: props.prints, rawData: props.rawData }));
-  const { otherModes, ModePicture } = untrack(() => ({ otherModes: props.otherModes?.(rawData) ?? [], ModePicture: props.ModePicture }));
+  const { allModes, ModePicture } = untrack(() => ({ allModes: props.otherModes?.(rawData) ?? [], ModePicture: props.ModePicture }));
   const cards = typeof prints === "object" ? prints : undefined;
-  const convertable = body.convertableList;
+  // What an admin has hidden cannot be made.
+  const convertable = (): readonly ModuleKind[] => body.convertableList.filter(isModuleVisible);
+  const otherModes = (): typeof allModes => (isModuleVisible(body.kind) ? allModes : []);
 
   const actions = (): JSX.Element => (
     <>
@@ -100,7 +104,7 @@ export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData
     <span class={styles["container"]} data-component="PostPreviewContainer">
       <span {...root}>
         <Show
-          when={convertable.length > 0 || otherModes.length > 0}
+          when={convertable().length > 0 || otherModes().length > 0}
           fallback={
             <div class={styles["bottomSectionCentered"]}>
               {heading()}
@@ -114,7 +118,7 @@ export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData
               <div class={[styles["row"], styles["middlePlane"]]}>
                 <h4 class={styles["actionUseInHeader"]}>{STR_USE_IN}</h4>
                 {/* The page has three places (post-preview.ts:180-182). */}
-                <For each={convertable.slice(0, 3)}>
+                <For each={convertable().slice(0, 3)}>
                   {(kind, at) => (
                     <PostPreviewAction
                       kind={MODULE_KIND_STR[kind]}
@@ -122,7 +126,7 @@ export function PostPreview<RawData, Mode, Step>(props: PostPreviewProps<RawData
                     />
                   )}
                 </For>
-                <For each={otherModes}>
+                <For each={otherModes()}>
                   {({ mode, make }) => (
                     <PostPreviewAction
                       kind={MODULE_KIND_STR[body.kind]}

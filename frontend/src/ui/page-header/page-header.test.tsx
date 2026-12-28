@@ -6,7 +6,7 @@ import { initUser, setUser } from "../../lib/auth";
 import { showBetaTooltipOnce } from "./beta-tooltip";
 import { PageHeader, type PageLink } from "./page-header";
 
-const page = vi.hoisted(() => ({ assigned: new Array<string>(), alerts: new Array<string>(), limits: new Array<string>(), soon: new Array<string>() }));
+const page = vi.hoisted(() => ({ assigned: new Array<string>(), alerts: new Array<string>(), limits: new Array<string>(), soon: new Array<string>(), classMate: false }));
 vi.mock("../paywall-dialog/paywall-dialog", () => ({
   dialogLimit: (message: string) => page.limits.push(message),
   dialogComingSoon: (message: string) => page.soon.push(message),
@@ -23,6 +23,8 @@ vi.mock("../../lib/auth", async (original) => {
   };
 });
 
+vi.mock("../../lib/visibility", () => ({ isFeatureVisible: () => page.classMate }));
+
 let dispose: (() => void) | undefined;
 let mediaChanged: (() => void) | undefined;
 let apiStatus = 204;
@@ -33,6 +35,7 @@ beforeEach(async () => {
   page.limits.length = 0;
   page.soon.length = 0;
   apiStatus = 204;
+  page.classMate = false;
   vi.stubGlobal("matchMedia", () => ({
     addEventListener: (_type: string, listener: () => void) => (mediaChanged = listener),
     removeEventListener: () => (mediaChanged = undefined),
@@ -149,6 +152,12 @@ it.each([
   // `click` stops the browser's own step after the page had its say.
   expect(click(link).defaultPrevented && page.soon.length === 0).toBe(isOpen);
   expect(page.soon.map((message) => message.includes("ClassMate is coming soon!"))).toEqual(isOpen ? [] : [true]);
+});
+
+it("every teacher has ClassMate where an admin shows it", () => {
+  page.classMate = true;
+  open({});
+  expect(links("user-links")[4]?.getAttribute("href")).toBe("/classroom");
 });
 
 it("follows a change of the user", () => {

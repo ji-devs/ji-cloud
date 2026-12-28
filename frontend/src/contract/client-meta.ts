@@ -381,6 +381,9 @@ export const resIsUnit: { readonly [K in EndpointKey]: boolean } = {
   "user.public_user.Get": false,
   "user.public_user.SearchPublicUser": false,
   "user.public_user.Unfollow": true,
+  "visibility.AdminGet": false,
+  "visibility.AdminUpdate": false,
+  "visibility.GetHidden": false,
   "word_puzzles.SuggestClues": false,
   "word_puzzles.SuggestWords": false,
 };
@@ -768,6 +771,9 @@ export const errShape: { readonly [K in EndpointKey]: Shape } = {
   "user.public_user.Get": {"k":"ref","name":"EmptyError"},
   "user.public_user.SearchPublicUser": {"k":"ref","name":"EmptyError"},
   "user.public_user.Unfollow": {"k":"ref","name":"EmptyError"},
+  "visibility.AdminGet": {"k":"ref","name":"EmptyError"},
+  "visibility.AdminUpdate": {"k":"ref","name":"EmptyError"},
+  "visibility.GetHidden": {"k":"ref","name":"EmptyError"},
   "word_puzzles.SuggestClues": {"k":"ref","name":"EmptyError"},
   "word_puzzles.SuggestWords": {"k":"ref","name":"EmptyError"},
 };

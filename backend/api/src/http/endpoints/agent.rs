@@ -40,6 +40,7 @@ use shared::{
             ModuleId, ModuleKind,
         },
         user::UserId,
+        visibility::SiteFeature,
     },
     error::ServiceKindError,
     media::{media_key, FileKind, MediaLibrary, PngImageFile},
@@ -310,6 +311,11 @@ async fn create_module(
     if is_retired(req.body.kind()) {
         return Err(Error::bad("This kind of activity can't be made any more"));
     }
+    if !db::visibility::has_module(&db, settings.remote_target(), user, req.body.kind()).await? {
+        return Err(Error::bad(
+            "This kind of activity isn't available right now",
+        ));
+    }
 
     let mut txn = db.begin().await?;
     let draft = db::agent::own_draft(&mut txn, user, id)
@@ -552,6 +558,7 @@ async fn upload_image(
                 "This address doesn't work any more. Ask for a new one.".to_owned(),
             ))
         })?;
+    connected_app::check_visible(&db, settings.remote_target(), user).await?;
     let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
         .await
         .map_err(Error::other)?;
@@ -584,6 +591,10 @@ async fn generate_image(
     let s3 = s3.ok_or_else(|| disabled(ServiceKindError::S3))?;
     let claude = ClaudeTools::new(settings.anthropic_api_key.as_deref(), AI_CREATOR_FAST_MODEL)
         .ok_or_else(|| disabled(ServiceKindError::Claude))?;
+    let target = settings.remote_target();
+    if !db::visibility::has_feature(&db, target, user, SiteFeature::AiImages).await? {
+        return Err(disabled(ServiceKindError::Claude));
+    }
     let req = req.into_inner();
     let name = req.prompt.clone();
     let req = ImageGenerateRequest {

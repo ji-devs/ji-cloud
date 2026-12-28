@@ -24,7 +24,6 @@ use std::collections::HashSet;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 use shared::{
-    config::RemoteTarget,
     domain::{
         ai_creator::{
             AiCreatorJobId, BuildError, BuildRequest, BuildResponse, BuildStatus, ChatMessage,
@@ -172,10 +171,10 @@ pub async fn call_json<M: ChatModel, T: DeserializeOwned>(
 // ---------------------------------------------------------------------------------------------
 
 /// The activities a brief may have
-fn allowed_activities(remote_target: RemoteTarget) -> Vec<ModuleKind> {
+fn allowed_activities(hidden: &[ModuleKind]) -> Vec<ModuleKind> {
     ACTIVITY_KINDS
         .into_iter()
-        .filter(|kind| *kind != ModuleKind::WordPuzzles || remote_target.word_puzzles_enabled())
+        .filter(|kind| !hidden.contains(kind))
         .collect()
 }
 
@@ -190,7 +189,7 @@ fn clean_topic(topic: &str) -> Option<String> {
 pub fn sanitize_brief(
     mut brief: AssessReviewBrief,
     age_range_ids: &[Uuid],
-    remote_target: RemoteTarget,
+    hidden: &[ModuleKind],
 ) -> AssessReviewBrief {
     if brief.jig_type.as_deref() != Some(JIG_TYPE_ASSESS_REVIEW) {
         brief.jig_type = None;
@@ -205,7 +204,7 @@ pub fn sanitize_brief(
     brief.question_count = brief
         .question_count
         .map(|count| count.clamp(MIN_QUESTION_COUNT, MAX_QUESTION_COUNT));
-    let allowed = allowed_activities(remote_target);
+    let allowed = allowed_activities(hidden);
     let mut activities = Vec::new();
     for kind in brief.activities {
         if allowed.contains(&kind) && !activities.contains(&kind) {
@@ -244,7 +243,7 @@ fn apply_updates(
     brief: &mut AssessReviewBrief,
     updates: &Value,
     age_range_ids: &[Uuid],
-    remote_target: RemoteTarget,
+    hidden: &[ModuleKind],
 ) {
     if let Some(topic) = updates["topic"].as_str().and_then(clean_topic) {
         if brief.topic.as_deref() != Some(topic.as_str()) {
@@ -276,7 +275,7 @@ fn apply_updates(
         );
     }
     if let Some(kinds) = updates["activities"].as_array() {
-        let allowed = allowed_activities(remote_target);
+        let allowed = allowed_activities(hidden);
         let mut activities = Vec::new();
         for kind in kinds {
             if let Ok(kind) = serde_json::from_value::<ModuleKind>(kind.clone()) {
@@ -380,7 +379,7 @@ async fn interpret_message<M: ChatModel>(
     age_ranges: &[(Uuid, String)],
     history: &[ChatMessage],
     user_text: &str,
-    remote_target: RemoteTarget,
+    hidden: &[ModuleKind],
     cost: &mut i64,
 ) -> Result<(Option<String>, Vec<String>), Error> {
     let input = json!({
@@ -401,7 +400,7 @@ async fn interpret_message<M: ChatModel>(
     });
     let reply: ChatReply = call_json(&models.fast, prompts::CHAT, &input, &[], cost).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
-    apply_updates(brief, &reply.updates, &age_ids, remote_target);
+    apply_updates(brief, &reply.updates, &age_ids, hidden);
     let assistant_text = reply
         .assistant_text
         .map(|text| text.trim().chars().take(1_000).collect::<String>())
@@ -440,7 +439,7 @@ pub async fn chat<M: ChatModel>(
     db: &PgPool,
     models: &Models<M>,
     user_id: UserId,
-    remote_target: RemoteTarget,
+    hidden: &[ModuleKind],
     req: ChatRequest,
     allow_model: impl FnOnce() -> Result<(), Error>,
 ) -> Result<ChatResponse, Error> {
@@ -464,7 +463,7 @@ pub async fn chat<M: ChatModel>(
 
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
-    let mut brief = sanitize_brief(req.brief, &age_ids, remote_target);
+    let mut brief = sanitize_brief(req.brief, &age_ids, hidden);
     if turn_needs_model(&brief, req.typed, &user_text) {
         allow_model()?;
     }
@@ -477,7 +476,7 @@ pub async fn chat<M: ChatModel>(
             &age_ranges,
             &history,
             &user_text,
-            remote_target,
+            hidden,
             &mut cost,
         )
         .await?
@@ -596,7 +595,7 @@ pub fn jig_name(brief: &AssessReviewBrief) -> String {
 pub async fn build(
     db: &PgPool,
     user_id: UserId,
-    remote_target: RemoteTarget,
+    hidden: &[ModuleKind],
     req: BuildRequest,
 ) -> Result<BuildResponse, Error> {
     let BuildRequest {
@@ -606,7 +605,7 @@ pub async fn build(
     } = req;
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
-    let mut brief = sanitize_brief(brief, &age_ids, remote_target);
+    let mut brief = sanitize_brief(brief, &age_ids, hidden);
     if brief.jig_type.as_deref() != Some(JIG_TYPE_ASSESS_REVIEW) || !brief.missing().is_empty() {
         return Err(Error::BadRequest("The brief isn't complete".into()));
     }
@@ -1772,10 +1771,10 @@ mod tests {
         ];
         brief.language = "fr".into();
         brief.age_ranges.push(AgeRangeId(Uuid::from_u128(77)));
-        let brief = sanitize_brief(brief, &[Uuid::from_u128(1)], RemoteTarget::Release);
+        let brief = sanitize_brief(brief, &[Uuid::from_u128(1)], &[ModuleKind::WordPuzzles]);
         assert_eq!(brief.jig_type, None);
         assert_eq!(brief.question_count, Some(50));
-        // no Drag & Drop ever; no Word Puzzles where it isn't enabled
+        // no Drag & Drop ever; no Word Puzzles where they're hidden
         assert_eq!(brief.activities, vec![ModuleKind::CardQuiz]);
         assert_eq!(brief.language, "en");
         assert_eq!(brief.age_ranges.len(), 1);
@@ -1796,7 +1795,7 @@ mod tests {
                 "age_range_ids": ["00000000-0000-0000-0000-000000000063"],
             }),
             &[Uuid::from_u128(1)],
-            RemoteTarget::Local,
+            &[],
         );
         assert_eq!(brief.topic.as_deref(), Some("Shabbat candles"));
         assert_eq!(brief.theme, None, "a new topic clears the theme");

@@ -15,7 +15,7 @@ The first version compared `sandbox` with `master` on 26 December 2026. It was m
 
 ### Decide
 
-- [ ] **Should the AI Creator's page be closed on the live site until its launch?** It's [open question 2](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md), and has to be answered before the release.
+- [ ] **Should the AI Creator's page be closed on the live site until its launch?** It's [open question 2](https://github.com/ji-devs/ji-cloud/blob/sandbox/bug-tracking/open-questions.md), and has to be answered before the release. While the AI Creator is hidden, the page opens but the API answers nobody except admins there.
 - [ ] **Which switched-off features go live with this release?** See [Switched off on the live site](#switched-off-on-the-live-site). None of them has to.
 
 ### Secrets
@@ -53,7 +53,7 @@ Custom Activities need a setup of their own, but only when they go live: see [be
 
 ### Database
 
-The API runs its migrations by itself when it starts, before it answers any request. 24 are new. None of them deletes data.
+The API runs its migrations by itself when it starts, before it answers any request. 25 are new. None of them deletes data.
 
 - [ ] **Postgres 13 or newer** (to confirm). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
@@ -121,23 +121,20 @@ The API runs its migrations by itself when it starts, before it answers any requ
     where last_synced_at is not null and not has_english_index;
     ```
 
-- [ ] **Give teachers ClassMate**, if wanted: an admin ticks it for each one on the admin's Users page. Everybody else, except admins, sees that it's coming soon.
+- [ ] **Give teachers ClassMate**, if wanted: an admin ticks it for each one on the admin's Users page, or shows it to every teacher on [Admin → Visibility](../backend/visibility.md). Everybody else, except admins, sees that it's coming soon.
 - [ ] **Remove the GitHub secrets that nothing uses any more**: `FONTAWESOME_NPM_AUTH_TOKEN` and `FIREBASE_TOKEN`. Only the old workflows on `master` name them.
 - [ ] **Tick "Printing cards"** under priority 1 in [BUG-TRACKING.md](https://github.com/ji-devs/ji-cloud/blob/sandbox/BUG-TRACKING.md). It's fixed on the live site once the new frontend is there.
 
 ## Switched off on the live site
 
-These features are on sandbox, and stay off on jigzi.org after the merge. To switch one on, change the places below in a pull request into `sandbox`, with the tests that expect it to be off. It then goes live with the next merge into `master`.
-
-- `config.rs` is `shared/rust/src/config.rs`.
-- `NOT_RELEASED` is in `frontend/src/pages/asset/edit/edit/jig/module-selection/state.ts`.
+These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md). Only Custom Activities need a change in the code first.
 
 | Feature | Where to switch it on | What it needs first |
 |---|---|---|
-| Tracing | `tracing_enabled` in `config.rs`, and `NOT_RELEASED` | a decision; the repo names nothing else |
-| Word Puzzles | `word_puzzles_enabled` in `config.rs`, `NOT_RELEASED`, and `offeredActivities` in `frontend/src/pages/asset/edit/ai-creator/brief.ts` | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
-| Alef-Bet Wheel and Shoresh Wheel | `NOT_RELEASED` | the steps [below](#the-wheels) |
-| AI Creator (its buttons) | `ai_creator_enabled` in `config.rs`, and `aiCreatorAvailable` in `frontend/src/ui/ai-creator/ai-creator.ts` | a decision; `ANTHROPIC_API_KEY` |
+| Tracing | Admin → Visibility | a decision; the repo names nothing else |
+| Word Puzzles | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
+| Alef-Bet Wheel and Shoresh Wheel | Admin → Visibility | the steps [below](#the-wheels) |
+| AI Creator | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` |
 | Custom Activities | [Going live](../architecture/how-it-runs/html-packages.md#going-live) | the steps [below](#custom-activities) |
 
 - [ ] Tracing
@@ -190,7 +187,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, and needs nothing inst
 
 **Before the merge**
 
-- [ ] **1. Decide whether AI apps may add what the editor hides.** The server offers Tracing, Word Puzzles and Custom Activities whatever the switches above say. The API refuses Custom Activities while those are off, but not the other two. To hide them, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
+- [ ] **1. Decide whether AI apps may name what is hidden.** The server tells apps about Tracing, Word Puzzles and Custom Activities whatever is hidden. The API refuses to add a hidden activity, and the app passes that on. To not name them at all, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
 - [ ] **2. Make the server's account.** In Cloud Shell:
 
     ```sh

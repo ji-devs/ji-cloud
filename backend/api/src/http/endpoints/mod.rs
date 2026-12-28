@@ -32,6 +32,7 @@ pub mod student_jig;
 pub mod student_picture;
 pub mod tracing_alphabet;
 pub mod user;
+pub mod visibility;
 pub mod word_puzzles;
 
 use actix_web::web::{Bytes, Payload};

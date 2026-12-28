@@ -18,6 +18,7 @@ use shared::{
             GivenJigListResponse, StudentId, MAX_CLASS_STUDENTS,
         },
         user::{UserId, UserScope},
+        visibility::SiteFeature,
     },
 };
 use sqlx::PgPool;
@@ -49,7 +50,10 @@ pub(super) async fn teacher<'a>(
         return Err(Error::Forbidden);
     }
     let user_id = auth.user_id();
-    if !db::user::has_scopes(db, user_id, &[UserScope::Admin, UserScope::ClassMate]).await? {
+    let target = settings.remote_target();
+    if !db::user::has_scopes(db, user_id, &[UserScope::ClassMate]).await?
+        && !db::visibility::has_feature(db, target, user_id, SiteFeature::ClassMate).await?
+    {
         return Err(Error::Forbidden);
     }
     Ok((user_id, key))

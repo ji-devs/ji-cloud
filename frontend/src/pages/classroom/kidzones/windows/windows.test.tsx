@@ -7,7 +7,8 @@ import { KidZones } from "../kidzones";
 import { button, CLASS_ID, DAN, endpointsOf, JIG_ID, makeClass, makeCreation, makeGiven, makeJig, NOA, press, Refused, settle, textOf, type, type FakeApi } from "../testing";
 
 const fake = vi.hoisted((): FakeApi => ({ calls: [], answers: {} }));
-const mock = vi.hoisted(() => ({ confirm: vi.fn(), close: vi.fn(), writeText: vi.fn(() => Promise.resolve(true)), noMicrophone: false }));
+const mock = vi.hoisted(() => ({ confirm: vi.fn(), close: vi.fn(), writeText: vi.fn(() => Promise.resolve(true)), noMicrophone: false, hidden: new Array<string>() }));
+vi.mock("../../../../lib/visibility", () => ({ isModuleVisible: (kind: string) => !mock.hidden.includes(kind), isFeatureVisible: (feature: string) => !mock.hidden.includes(feature) }));
 vi.mock("../../../../lib/async-loader", async () => (await import("../testing")).loaderOf(fake));
 vi.mock("../../../../lib/clipboard", () => ({ writeText: mock.writeText }));
 vi.mock("../../../../ui/confirm/confirm", () => ({ confirm: mock.confirm }));
@@ -64,6 +65,7 @@ async function show(page: "List" | "Class"): Promise<void> {
 }
 
 beforeEach(() => {
+  mock.hidden = [];
   vi.clearAllMocks();
   stubBrowser();
   stubNearness();
@@ -102,6 +104,26 @@ it("the introduction turns in both directions, and Escape closes it", async () =
   expect(cancel.defaultPrevented).toBe(true);
   expect(document.querySelector("dialog")).toBeNull();
   expect(textOf("p")).toBe("No KidZones yet. Press New KidZone to create your first class.");
+});
+
+it("has no switch for a hidden activity, which stays as the age set it, and none where students make nothing", async () => {
+  mock.hidden = ["Tracing"];
+  await show("List");
+  await press("Create new KidZone");
+  type(nameField(), "Class Alef");
+  click(button("Up to 6"));
+  expect(checked()).toEqual(["Matching", "Memory Game", "Talking Poster", "Listen & Learn"]);
+  flip("Matching");
+  type(namesField(), "Noa Example");
+  await submit();
+  expect(fake.calls[0]?.[2]).toMatchObject({ modules: ["Memory", "Poster", "TappingBoard", "Tracing"] });
+  mock.hidden = ["kidsCreate"];
+  unmountAll();
+  await show("List");
+  await press("Create new KidZone");
+  click(button("Up to 6"));
+  expect(checked()).toEqual([]);
+  expect(dialog().textContent).not.toContain("What can they create?");
 });
 
 it("makes a KidZone: the age sets the activities, and the live window follows", async () => {

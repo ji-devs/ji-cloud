@@ -39,6 +39,7 @@ import { AdminShell } from "./shell";
 import { AdminSidebar } from "./sidebar/sidebar";
 import { sidebarItems } from "./sidebar/state";
 import { UsersPage } from "./users/users";
+import { VisibilityPage } from "./visibility/visibility";
 
 const STR_NOT_AUTHORIZED = "Not Authorized";
 const STR_LOGIN = "Log in";
@@ -90,6 +91,8 @@ function pageOf(current: () => AdminRoute): JSX.Element {
       return <ImageGenerationPage />;
     case "CustomActivities":
       return <CustomActivitiesPage />;
+    case "Visibility":
+      return <VisibilityPage />;
   }
   if ("ImageMeta" in route) return <ImageMetaPage id={route.ImageMeta[0]} isNew={route.ImageMeta[1]} />;
   if ("ImageSearch" in route) return <ImageSearchPage query={route.ImageSearch} />;

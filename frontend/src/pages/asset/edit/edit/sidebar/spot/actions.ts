@@ -18,6 +18,7 @@ import { courseEditRoute, createSpot, landingRoute, routeModuleId, type AssetEdi
 import { setHighlight } from "../actions";
 import type { Sidebar } from "../state";
 import { updateModule } from "../jig/actions";
+import { HIDDEN, STR_HIDDEN } from "../jig/module-cloner";
 import { deleteUnit, editUnit, updateUnitIndex } from "./course-actions";
 import { savePlaylist, spotFromAssetJson } from "./playlist-actions";
 import { createSpotState, emptySpotFor, movableEnd, type SpotState } from "./state";
@@ -158,6 +159,11 @@ async function createModuleForSpot({ sidebar }: SpotState, index: number, kind: 
   // Refused while the AI Creator is building this JIG, which another tab may have started: the build then shows here too.
   if (status === 403 && (await loadUnfinishedBuild(sidebar.editor))) {
     notice(STR_BUILDING);
+    return undefined;
+  }
+  // An admin has hidden it since the picker was drawn.
+  if (status === HIDDEN) {
+    notice(STR_HIDDEN);
     return undefined;
   }
   await sideEffectStatusCode(status);

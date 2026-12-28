@@ -30,7 +30,7 @@ Each endpoint declares what it needs through the extractor it takes (`backend/ap
 
 ### ClassMate
 
-The `/v1/class…` routes need the `ClassMate` scope (early access, granted by an admin from the users page), and creating a class or adding students also needs the Pro tier. A class that belongs to another teacher is reported as not found.
+The `/v1/class…` routes need the `ClassMate` scope (early access, granted by an admin from the users page), unless an admin has [shown ClassMate to every teacher](visibility.md), and creating a class or adding students also needs the Pro tier. A class that belongs to another teacher is reported as not found.
 
 Students are not users. Their passwords and card codes are encrypted with `CLASS_PASSWORD_KEY` rather than hashed, because teachers reprint cards.
 

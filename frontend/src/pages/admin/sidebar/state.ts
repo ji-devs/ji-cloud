@@ -29,6 +29,7 @@ const STR_ITEMS: readonly (readonly [string, AdminRoute])[] = [
   ["Search settings", "SearchSettings"],
   ["AI images", "ImageGeneration"],
   ["Custom Activities", "CustomActivities"],
+  ["Visibility", "Visibility"],
 ];
 
 function variantOf(route: AdminRoute): string {

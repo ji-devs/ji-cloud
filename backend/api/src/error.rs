@@ -112,6 +112,38 @@ impl Into<actix_web::Error> for Auth {
     }
 }
 
+/// Errors of adding an activity.
+pub enum ModuleCreate {
+    /// Admins hid this kind of activity: 409. A 403 is for a JIG that the person can't change.
+    Hidden,
+    Auth(Auth),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for ModuleCreate {
+    fn from(e: T) -> Self {
+        Self::Auth(Auth::InternalServerError(e.into()))
+    }
+}
+
+impl From<Auth> for ModuleCreate {
+    fn from(e: Auth) -> Self {
+        Self::Auth(e)
+    }
+}
+
+impl Into<actix_web::Error> for ModuleCreate {
+    fn into(self) -> actix_web::Error {
+        match self {
+            Self::Hidden => BasicError::with_message(
+                http::StatusCode::CONFLICT,
+                "This kind of activity isn't available right now".to_owned(),
+            )
+            .into(),
+            Self::Auth(e) => e.into(),
+        }
+    }
+}
+
 pub fn ise(e: anyhow::Error) -> actix_web::Error {
     let mut resp = HttpResponse::InternalServerError();
     resp.extensions_mut().insert(e);
