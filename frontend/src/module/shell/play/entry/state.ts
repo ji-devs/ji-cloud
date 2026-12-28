@@ -71,6 +71,8 @@ export interface PlayBase {
   readonly feedback?: Mutable<ModuleAssist | ModuleAssistUi | null>;
   /** The student closed the assistance after the PreStart phase. */
   handleModuleAssistEnded?(type: ModuleAssistType): void;
+  /** The student paused the JIG with the pause button, or goes on. It can say the same twice. */
+  handlePause?(isPaused: boolean): void;
   /** The JIG player's navigation messages, for a kind with its own navigation. */
   handleNavigation?(message: JigToModulePlayerMessage): void;
   getModuleConfig?(): ModuleConfig;

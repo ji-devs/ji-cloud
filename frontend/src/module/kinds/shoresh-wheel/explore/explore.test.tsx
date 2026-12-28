@@ -61,3 +61,12 @@ it("does not turn behind the instructions", () => {
   for (const name of ["Spin!", "Next person", "נִפְעַלNif'al"]) press(name);
   expect(verb()).toBe(before);
 });
+
+it("leaves the arrow keys of the list of roots to the list", () => {
+  const shown = show("ExploreVerbs");
+  if (shown.mode !== "ExploreVerbs") throw new Error("another game");
+  const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  document.querySelector("select")?.dispatchEvent(event);
+  flush();
+  expect([event.defaultPrevented, shown.game.wheel.turning.star.get()]).toEqual([false, 0]);
+});

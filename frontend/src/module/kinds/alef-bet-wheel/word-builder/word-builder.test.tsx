@@ -103,5 +103,5 @@ it("draws starter words of every stage, the easy ones first", () => {
   expect([draw(1).length, draw(20).length]).toEqual([1, 12]);
   for (const each of draw(12)) expect(soundsIn(each)).toHaveLength(each.stage === 3 ? 3 : 2);
   open({ settings: { rounds: 4 } });
-  expect(text()).toContain("Stage 1 · Easy 2-letter words");
+  expect(text()).toContain("Easy 2-letter words");
 });

@@ -60,7 +60,7 @@ function tick(game: SayItFast): void {
   stopClock(game);
   game.phase.set("Over");
   const [said, most] = [game.said.get(), fullScore(game)];
-  game.env.onAttempt([{ label: `${said} ${said === 1 ? "sound" : "sounds"} in ${game.timeLimit} seconds`, points: Math.min(said, most), max_points: most, mistakes: 0 }]);
+  game.env.onAttempt([{ label: `${said} ${said === 1 ? "sound" : "sounds"} in ${game.timeLimit} seconds · full score from ${most}`, points: Math.min(said, most), max_points: most, mistakes: 0 }]);
 }
 
 function showNext(game: SayItFast): void {

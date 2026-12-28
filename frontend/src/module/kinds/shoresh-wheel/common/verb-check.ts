@@ -59,9 +59,10 @@ export function createVerbCheck({ first, tenses, showEnglish, start, tries, rand
 
 export const verbOf = ({ root, binyan, person, tense }: VerbQuestion): Verb => conjugate(root, binyan, person, tense);
 
-/** For the teacher's report. */
-export function labelOf(question: VerbQuestion): string {
-  const verb = verbOf(question);
+/** For the teacher's report: the verb the student made, which can be another "you" than the game had in mind, or the one that was shown. */
+export function labelOf({ asked, wheel }: VerbCheck): string {
+  const { question, answer } = asked.get();
+  const verb = verbOf(answer === "Right" ? { ...question, ...placeNow(wheel) } : question);
   return `${textOf(verb)} · ${verb.english}`;
 }
 

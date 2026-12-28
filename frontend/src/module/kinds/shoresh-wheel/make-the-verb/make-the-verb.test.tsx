@@ -60,6 +60,8 @@ it("takes every Hebrew verb with the English that was asked for", () => {
   press("Check");
   expect(text()).toContain("Great!");
   expect(text("shoreshWheel.verb")).toContain("הֵן");
+  // The report has the verb that was made.
+  expect(game.results.at(-1)?.label).toMatch(/^הֵן .* · they closed$/);
 });
 
 it("says what the wheel shows, or why there is no verb, until it turns", () => {

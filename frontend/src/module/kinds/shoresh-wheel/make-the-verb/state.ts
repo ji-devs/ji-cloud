@@ -30,7 +30,7 @@ export function createMakeTheVerb(content: GameContent, env: GameEnv): MakeTheVe
       game.points.set(game.points.get() + points);
       env.onPoints(game.points.get());
     }
-    game.results.push({ label: labelOf(game.check.asked.get().question), points, max_points: MAX_VERB_POINTS, mistakes });
+    game.results.push({ label: labelOf(game.check), points, max_points: MAX_VERB_POINTS, mistakes });
     if (game.results.length === game.questions.get().length) env.onAttempt(game.results);
   };
   const first = firstOf(questions);

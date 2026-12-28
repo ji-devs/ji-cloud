@@ -80,6 +80,8 @@ function answerView(answer: Answer): JSX.Element {
     case "text":
     case "label":
       return answer.text;
+    case "lines":
+      return <For each={answer.lines}>{(line) => <div dir="auto">{line}</div>}</For>;
     case "paragraph":
       return <p class={styles["text"]}>{answer.text}</p>;
     case "image":

@@ -66,8 +66,9 @@
   background: white;
 }
 
+/* Not green: a question that was not answered right is done too. */
 .dot[data-state="done"] {
-  background: #4cd964;
+  background: var(--wheel-purple);
 }
 
 .dot[data-state="now"] {

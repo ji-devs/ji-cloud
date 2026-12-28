@@ -89,7 +89,7 @@ function keepResult(game: BuildTheShoresh, points: number, mistakes: number): vo
   const now = round.get();
   if (now === undefined) return;
   if (points > 0) givePoints(game, points);
-  results.push({ label: labelOf(now.question), points: ROOT_LETTERS + points, max_points: MAX_POINTS, mistakes: now.mistakes + mistakes });
+  results.push({ label: labelOf(game.check), points: ROOT_LETTERS + points, max_points: MAX_POINTS, mistakes: now.mistakes + mistakes });
   if (results.length === questions.get().length) env.onAttempt(results);
 }
 

@@ -126,6 +126,6 @@ export function exportSessions(state: CodeSessionsState): void {
   const code = state.codeResponse.get();
   const sessions = state.sessions.get();
   if (jig === null || code === null || sessions === null) return;
-  const url = URL.createObjectURL(sessionsFile(jig.jig, sessions));
+  const url = URL.createObjectURL(sessionsFile(jig, sessions));
   downloadUrl(qrFileName(jigCodeToString(state.code), jig.jig.jigData.displayName, code.name, "xlsx"), url);
 }

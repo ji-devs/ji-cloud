@@ -12,7 +12,7 @@ import { createMutable } from "../../../lib/mutable";
 import { emitted, routedMemo } from "../../../lib/routed";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
 import { ModuleThumbnail } from "../../../ui/module-thumbnail/module-thumbnail";
-import { moduleKindName } from "./results-file";
+import { moduleTitles } from "./results-file";
 import { sessionResults } from "./results";
 import { SessionDetails } from "./session-details";
 import styles from "./sessions-table.module.css";
@@ -47,6 +47,8 @@ interface SessionRow {
 export interface TableData {
   readonly jigId: JigId;
   readonly modules: readonly LiteModule[];
+  /** One for each of the modules. */
+  readonly titles: readonly string[];
   readonly rows: readonly SessionRow[];
 }
 
@@ -59,7 +61,8 @@ function isLater(time: string, other: string): boolean {
 }
 
 /** What the table shows. A play without a record keeps its row, with empty cells. */
-export function tableData({ jig, modules }: JigWithModules, sessions: readonly JigCodeSessionResponse[]): TableData {
+export function tableData(jigWithModules: JigWithModules, sessions: readonly JigCodeSessionResponse[]): TableData {
+  const { jig, modules } = jigWithModules;
   const rows = sessions.map((session): SessionRow => {
     const info = session.info ?? newJigPlaySession();
     const total = sessionPoints(info);
@@ -79,7 +82,7 @@ export function tableData({ jig, modules }: JigWithModules, sessions: readonly J
       isUpdatedSince: jig.publishedAt !== null && finishedAt !== null && isLater(jig.publishedAt, finishedAt),
     };
   });
-  return { jigId: jig.id, modules: jig.jigData.modules, rows };
+  return { jigId: jig.id, modules: jig.jigData.modules, titles: moduleTitles(jigWithModules), rows };
 }
 
 /** Dragging the head of the table with the mouse scrolls it sideways. The text of the rows can be selected. */
@@ -106,7 +109,7 @@ function createDragScroll(): { table: (element: HTMLElement) => void; handle: (e
 }
 
 export function SessionsTable(props: { data: TableData }): JSX.Element {
-  const { jigId, modules, rows } = props.data;
+  const { jigId, modules, titles, rows } = props.data;
   const drag = createDragScroll();
   return (
     <div class={styles["table"]} data-slot="table" ref={drag.table} style={modules.length === 0 ? {} : { "--module-columns": `repeat(${modules.length}, 1fr)` }}>
@@ -115,7 +118,7 @@ export function SessionsTable(props: { data: TableData }): JSX.Element {
         <div class={styles["cell"]}>{STR_STUDENT_NAME}</div>
         <div class={styles["cell"]}>{STR_STARTED}</div>
         <div class={styles["cell"]}>{STR_ENDED}</div>
-        <For each={modules}>{(module) => <div class={styles["cell"]}>{moduleKindName(module.kind)}</div>}</For>
+        <For each={titles}>{(title) => <div class={styles["cell"]}>{title}</div>}</For>
         <div class={styles["cell"]}>{STR_TOTAL}</div>
       </div>
       <div class={styles["thumbnails"]} data-slot="thumbnails" ref={drag.handle}>

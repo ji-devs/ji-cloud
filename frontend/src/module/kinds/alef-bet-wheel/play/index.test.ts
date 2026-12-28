@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { AlefBetWheelContent } from "../../../../contract/index";
 import * as iframe from "../../../../lib/iframe";
 import { createMutable } from "../../../../lib/mutable";
@@ -21,6 +21,8 @@ function content(): AlefBetWheelContent {
   const word = { id: ID, text: "\u05d3\u05b8\u05d2", meaning: "fish", parts: [{ text: "\u05d3\u05b8", sound }, { text: "\u05d2", sound: null }], image: null, audio: null };
   return { ...made, letters: ["Dalet"], vowels: ["Kamatz"], sounds: [sound, { letter: "Gimel", vowel: null }], words: [word] };
 }
+
+beforeEach(() => vi.mocked(iframe.postToJigPlayer).mockClear());
 
 const isLive = ({ game }: Base): boolean => game.mode === "Explore" && game.game.isLive();
 
@@ -50,6 +52,11 @@ it("plays an untouched activity, once the instructions are out of the way", asyn
   expect(iframe.postToJigPlayer).not.toHaveBeenCalled();
   expect([base.game.game.wheel.letters.length, isLive(base)]).toEqual([27, false]);
   playPhase.set("Playing");
+  expect(isLive(base)).toBe(true);
+  // The JIG's pause button.
+  base.handlePause?.(true);
+  expect(isLive(base)).toBe(false);
+  base.handlePause?.(false);
   expect(isLive(base)).toBe(true);
 });
 
@@ -82,4 +89,29 @@ it("adds the points as they are earned, only better ones when played again, and 
   base.handleModuleAssistEnded?.("Feedback");
   expect(playPhase.get()).toEqual({ Ending: "Next" });
   vi.unstubAllGlobals();
+});
+
+it("sets the points against the most of the same attempt, whatever the most of another", async () => {
+  const raw = alefBetWheelBody.newWithModeAndTheme("SayItFast", "Blank");
+  const playPhase = createMutable<ModulePlayPhase>("Playing");
+  const base = await alefBetWheelPlay.initFromRaw({ assetId: { jigId: ID }, moduleId: ID, stableModuleId: ID, asset: {} as never, raw, source: "Load", themeId: "Blank", playPhase });
+  if (base.game.mode !== "SayItFast") throw new Error("another game");
+  const { env } = base.game.game;
+  const attempt = (points: number, most: number): readonly unknown[] => {
+    vi.mocked(iframe.postToJigPlayer).mockClear();
+    env.onPoints(0);
+    env.onMaxPoints(most);
+    env.onPoints(points);
+    env.onAttempt([{ label: "", points, max_points: most, mistakes: 0 }]);
+    return vi.mocked(iframe.postToJigPlayer).mock.calls.flatMap(([message]) => (typeof message === "object" && "AddCodeSessionInfo" in message ? [] : [message]));
+  };
+  expect(attempt(5, 10)).toEqual([{ SetMaxPoints: 10 }, { AddPoints: 5 }]);
+  // More points, but a smaller part: 5 of 10 stays.
+  expect(attempt(6, 14)).toEqual([]);
+  // 3 of 4 is 8 of 10.
+  expect(attempt(3, 4)).toEqual([{ AddPoints: 3 }]);
+  // Better than 3 of 4, though not than the 8 of 10 it was rounded to.
+  expect(attempt(31, 40)).toEqual([{ SetMaxPoints: 40 }, { AddPoints: 23 }]);
+  expect(attempt(12, 12)).toEqual([{ AddPoints: 9 }]);
+  expect(attempt(20, 20)).toEqual([]);
 });

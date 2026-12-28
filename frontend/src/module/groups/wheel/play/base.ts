@@ -1,10 +1,11 @@
 // The state of a wheel's play: its game, and what the JIG player hears of it.
 //
-// The points count as they are earned. Playing again adds only what is better than the best attempt before. Every finished
-// attempt is reported for the teacher's code report, where the JIG player keeps the best one.
-// Limitation: in the games whose most points differ between attempts (Picture balloons, Word builder with starter words,
-// Say it fast above its full score), the JIG's percentage after Play again sets the best points against the highest most
-// of any attempt, so it can be too low. The teacher's report takes both from one attempt.
+// The points of the first attempt count as they are earned. The most points can differ between attempts (Picture balloons,
+// Word builder with starter words, Say it fast above its full score), so a later attempt counts once it is finished, and
+// only when a larger part of its points was earned than in the best one before. Every finished attempt is reported for the
+// teacher's code report, where the JIG player keeps the best one.
+// Limitation: a student who leaves the activity and opens it again starts a new play, and the JIG player sets the best
+// points of all its plays against the highest most of any of them.
 // Consumers: the wheel kinds' play/base/state.ts. Cases: module/kinds/alef-bet-wheel/play/index.test.ts.
 import type { JigPlaySessionWheelItem, ModuleAssist, ModuleAssistUi } from "../../../../contract/index";
 import { postToJigPlayer } from "../../../../lib/iframe";
@@ -45,17 +46,35 @@ type Assists = { readonly instructions: ModuleAssist; readonly feedback: ModuleA
 export function createWheelPlay<RawData, Game>(args: InitFromRawArgs<RawData>, { instructions, feedback }: Assists, createGame: (env: PlayEnv) => Game): WheelPlay<Game> {
   const { playPhase } = args;
   let [best, most] = [0, 0];
-  const onMaxPoints = (points: number): void => {
+  /** The largest part of its points that a finished attempt earned; `best` is rounded to whole points. */
+  let bestPart = 0;
+  let [isFirstAttempt, isPaused] = [true, false];
+  const raiseMost = (points: number): void => {
     if (points <= most) return;
     postToJigPlayer({ SetMaxPoints: points });
     most = points;
   };
-  const onPoints = (points: number): void => {
+  const raiseBest = (points: number): void => {
     if (points <= best) return;
     postToJigPlayer({ AddPoints: points - best });
     best = points;
   };
+  const countLaterAttempt = (items: readonly JigPlaySessionWheelItem[]): void => {
+    const points = items.reduce((sum, item) => sum + item.points, 0);
+    const mostNow = items.reduce((sum, item) => sum + item.max_points, 0);
+    const part = mostNow === 0 ? 0 : points / mostNow;
+    if (part <= bestPart) return;
+    bestPart = part;
+    raiseMost(mostNow);
+    raiseBest(Math.round(part * most));
+  };
   const onAttempt = (items: readonly JigPlaySessionWheelItem[]): void => {
+    if (!isFirstAttempt) countLaterAttempt(items);
+    else if (most > 0) {
+      // An attempt in which nothing could be earned leaves the next one to be the first.
+      isFirstAttempt = false;
+      bestPart = best / most;
+    }
     if (items.length > 0) postToJigPlayer({ AddCodeSessionInfo: { Wheel: { stable_module_id: args.stableModuleId, items: [...items] } } });
   };
   const goOn = (): void => setPlayPhase(playPhase, { Ending: "Next" });
@@ -72,7 +91,21 @@ export function createWheelPlay<RawData, Game>(args: InitFromRawArgs<RawData>, {
     handleModuleAssistEnded: (type) => {
       if (type === "Feedback") goOn();
     },
-    game: createGame({ isLive: () => !isBehindInstructions(base), random: pageRandom, onMaxPoints, onPoints, onAttempt, onDone }),
+    handlePause: (value) => {
+      isPaused = value;
+    },
+    game: createGame({
+      isLive: () => !isPaused && !isBehindInstructions(base),
+      random: pageRandom,
+      onMaxPoints: (points) => {
+        if (isFirstAttempt) raiseMost(points);
+      },
+      onPoints: (points) => {
+        if (isFirstAttempt) raiseBest(points);
+      },
+      onAttempt,
+      onDone,
+    }),
   };
   return base;
 }
