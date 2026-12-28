@@ -5,7 +5,7 @@
 //! added here is a thing that every connected app may do from then on.
 
 use anyhow::Context;
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 use actix_web::{
     web::{Data, Json, Path, Payload, Query, ServiceConfig},
@@ -17,12 +17,14 @@ use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::agent as api, ApiEndpoint, PathParts},
     domain::{
+        additional_resource::ResourceContent,
         agent::{
-            AgentHtmlPackageCreateRequest, AgentHtmlPackageCreateResponse,
-            AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest, AgentImage,
-            AgentImageSearchResponse, AgentImageUploadResponse, AgentJig, AgentJigListResponse,
-            AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse, AgentSourceResponse,
-            AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
+            AgentAudio, AgentAudioUploadResponse, AgentHtmlPackageCreateRequest,
+            AgentHtmlPackageCreateResponse, AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest,
+            AgentImage, AgentImageSearchResponse, AgentImageUploadResponse, AgentJig,
+            AgentJigListResponse, AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse,
+            AgentResource, AgentSourceResponse, AGENT_AUDIO_PER_DAY, AGENT_MAX_MODULES,
+            AGENT_MAX_RESOURCES, AGENT_UPLOADS_PER_DAY,
         },
         asset::DraftOrLive,
         html_package::{
@@ -35,6 +37,7 @@ use shared::{
             ImageFileKind, ImageId, ImageMetadata, ImageSize,
         },
         jig::JigId,
+        meta::ResourceTypeId,
         module::{
             body::{Body, Image},
             ModuleId, ModuleKind,
@@ -47,7 +50,7 @@ use shared::{
 };
 use sqlx::PgPool;
 
-use super::{html_package as packages, read_limited_payload};
+use super::{html_package as packages, read_limited_payload, student_picture::is_mp3};
 use crate::{
     db::{
         self,
@@ -121,6 +124,9 @@ async fn read_jig(
         categories: jig.jig_data.categories,
         player_settings: jig.jig_data.default_player_settings,
         background_music: jig.jig_data.audio_background,
+        audio_effects: jig.jig_data.audio_effects,
+        privacy_level: jig.jig_data.privacy_level,
+        additional_resources: jig.jig_data.additional_resources,
         published_at: jig.published_at,
         is_assess_review: jig.jig_data.assess_review.is_some(),
         modules: modules
@@ -128,6 +134,7 @@ async fn read_jig(
             .map(|module| AgentModule {
                 preview_url: preview_url(settings, id, Some(module.id)),
                 id: module.id,
+                stable_id: module.stable_id,
                 kind: module.kind,
                 body: module.body,
                 is_complete: module.is_complete,
@@ -210,6 +217,40 @@ async fn get_jig(
     Ok(Json(read_jig(&db, &settings, user, id.into_inner()).await?))
 }
 
+/// Files and links for the teacher that a JIG may have, each with what is saved of it.
+async fn check_resources(
+    db: &PgPool,
+    resources: Vec<AgentResource>,
+) -> Result<Vec<(AgentResource, serde_json::Value)>, Error> {
+    if resources.len() > AGENT_MAX_RESOURCES {
+        return Err(Error::bad(format!(
+            "A JIG can have at most {AGENT_MAX_RESOURCES} files and links for the teacher"
+        )));
+    }
+    let types: HashSet<ResourceTypeId> = db::meta::get_additional_resources(db)
+        .await?
+        .into_iter()
+        .map(|it| it.id)
+        .collect();
+    let mut checked = Vec::with_capacity(resources.len());
+    for resource in resources {
+        // A teacher opens it with a click, so it has to be a page and not a script
+        if matches!(&resource.resource_content, ResourceContent::Link(link) if !matches!(link.scheme(), "http" | "https"))
+        {
+            return Err(Error::bad("A link has to start with https://"));
+        }
+        if !types.contains(&resource.resource_type_id) {
+            return Err(Error::bad("There is no such type of file or link"));
+        }
+        let content = resource.resource_content.clone();
+        let content = db::jig::additional_resource::check_content(db, content)
+            .await
+            .map_err(|_| Error::bad(format!("There is no such file: {}", resource.display_name)))?;
+        checked.push((resource, content));
+    }
+    Ok(checked)
+}
+
 async fn update_jig(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
@@ -217,14 +258,19 @@ async fn update_jig(
     id: Path<JigId>,
     req: Json<<api::UpdateJig as ApiEndpoint>::Req>,
 ) -> Result<Json<AgentJig>, Error> {
-    let id = id.into_inner();
+    let (id, req) = (id.into_inner(), req.into_inner());
     check_can_edit(&db, user, id).await?;
+    // Checked first and replaced last, so that a change which is refused changes nothing
+    let resources = match req.additional_resources {
+        Some(resources) => Some(check_resources(&db, resources).await?),
+        None => None,
+    };
     db::jig::update_draft(
         &db,
         &settings.google_api_key,
         id,
         req.display_name.as_deref(),
-        None,
+        req.categories.as_deref(),
         req.age_ranges.as_deref(),
         req.affiliations.as_deref(),
         req.language.as_deref(),
@@ -232,12 +278,20 @@ async fn update_jig(
         req.player_settings.as_ref(),
         req.theme.as_ref(),
         req.background_music.as_ref(),
-        None,
-        None,
+        req.audio_effects.as_ref(),
+        req.privacy_level,
         None,
     )
     .await
     .map_err(|err: UpdateWithMetadata| Error::other(err))?;
+    if let Some(resources) = resources {
+        let mut txn = db.begin().await?;
+        let draft = db::agent::own_draft(&mut txn, user, id)
+            .await?
+            .ok_or(Error::NotFound)?;
+        db::jig::additional_resource::replace_in(&mut txn, draft, &resources).await?;
+        txn.commit().await?;
+    }
     Ok(Json(read_jig(&db, &settings, user, id).await?))
 }
 
@@ -542,6 +596,13 @@ async fn start_image_upload(
     }))
 }
 
+fn ticket_ended() -> Error {
+    Error::other(BasicError::with_message(
+        StatusCode::UNAUTHORIZED,
+        "This address doesn't work any more. Ask for a new one.".to_owned(),
+    ))
+}
+
 /// Takes the file. The ticket in the address stands in for the app's token.
 async fn upload_image(
     db: Data<PgPool>,
@@ -552,12 +613,7 @@ async fn upload_image(
 ) -> Result<Json<AgentImage>, Error> {
     let (user, asked) = connected_app::upload_user(&db, &settings.token_secret, &query.ticket)
         .await?
-        .ok_or_else(|| {
-            Error::other(BasicError::with_message(
-                StatusCode::UNAUTHORIZED,
-                "This address doesn't work any more. Ask for a new one.".to_owned(),
-            ))
-        })?;
+        .ok_or_else(ticket_ended)?;
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
     let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
         .await
@@ -621,6 +677,75 @@ async fn generate_image(
         ImageFileKind::Png,
         name,
     )))
+}
+
+// ---------- recordings and other sounds ----------
+
+async fn check_audio_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
+    if db::audio::user::count_agent_today(db, user).await? < AGENT_AUDIO_PER_DAY {
+        return Ok(());
+    }
+    Err(Error::other(BasicError::with_message(
+        StatusCode::TOO_MANY_REQUESTS,
+        "That's all the sound files that can be uploaded today. Try again tomorrow.".to_owned(),
+    )))
+}
+
+async fn start_audio_upload(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    TokenAgent(user): TokenAgent,
+    request: HttpRequest,
+) -> Result<Json<AgentAudioUploadResponse>, Error> {
+    check_audio_uploads(&db, user).await?;
+    let agent = token_from_header(request.headers()).unwrap_or_default();
+    let ticket =
+        connected_app::audio_ticket(&settings.token_secret, &agent)?.ok_or(Error::NotFound)?;
+    let api_url = settings.remote_target().api_url();
+    let path = <api::UploadAudio as ApiEndpoint>::Path::PATH;
+    Ok(Json(AgentAudioUploadResponse {
+        upload_url: format!("{api_url}{path}?ticket={ticket}"),
+    }))
+}
+
+/// Takes the file, like [`upload_image`].
+async fn upload_audio(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    query: Query<<api::UploadAudio as ApiEndpoint>::Req>,
+    payload: Payload,
+) -> Result<Json<AgentAudio>, Error> {
+    let user = connected_app::audio_user(&db, &settings.token_secret, &query.ticket)
+        .await?
+        .ok_or_else(ticket_ended)?;
+    connected_app::check_visible(&db, settings.remote_target(), user).await?;
+    // The ticket may be used for many files, so also once the file is here: others can come at the same time
+    check_audio_uploads(&db, user).await?;
+    let file = read_limited_payload(payload, FileKind::AudioMp3)
+        .await
+        .map_err(Error::other)?;
+    if !is_mp3(&file) {
+        return Err(Error::other(BasicError::with_message(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "This isn't an MP3 file. Convert it to MP3 first.".to_owned(),
+        )));
+    }
+    check_audio_uploads(&db, user).await?;
+    let s3 =
+        s3.ok_or_else(|| Error::other(ImageGenerate::DisabledService(ServiceKindError::S3)))?;
+    let id = db::audio::user::create(&db).await?;
+    let mut txn = db.begin().await?;
+    db::audio::user::set_agent_user(&mut txn, id, user).await?;
+    upload::process_user_audio_bytes(&mut txn, &s3, id.0, file)
+        .await
+        .map_err(Error::other)?;
+    txn.commit().await?;
+    let key = media_key(MediaLibrary::User, id.0, FileKind::AudioMp3);
+    Ok(Json(AgentAudio {
+        recording: format!("User/{}.mp3", id.0),
+        url: format!("{}/{key}", settings.remote_target().uploads_url()),
+    }))
 }
 
 // ---------- Custom Activities ----------
@@ -925,6 +1050,14 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <api::UploadImage as ApiEndpoint>::Path::PATH,
         api::UploadImage::METHOD.route().to(upload_image),
+    )
+    .route(
+        <api::StartAudioUpload as ApiEndpoint>::Path::PATH,
+        api::StartAudioUpload::METHOD.route().to(start_audio_upload),
+    )
+    .route(
+        <api::UploadAudio as ApiEndpoint>::Path::PATH,
+        api::UploadAudio::METHOD.route().to(upload_audio),
     )
     .route(
         <api::GenerateImage as ApiEndpoint>::Path::PATH,

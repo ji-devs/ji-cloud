@@ -45,6 +45,8 @@ const CLIENT_FOOTER: &str = "connected-app-client";
 const ACCESS_FOOTER: &str = "connected-app-access";
 const AGENT_FOOTER: &str = "connected-app-agent";
 const UPLOAD_FOOTER: &str = "connected-app-upload";
+/// Of its own, so that an address for pictures takes no sound, and the other way round
+const AUDIO_FOOTER: &str = "connected-app-audio";
 const CLIENT_DAYS: i64 = 3650;
 pub const ACCESS_SECONDS: i64 = 60 * 60;
 pub const AGENT_SECONDS: i64 = 15 * 60;
@@ -408,6 +410,27 @@ pub async fn upload_user(
         return Ok(None);
     };
     Ok(db::user_of(pool, app).await?.map(|user| (user, image)))
+}
+
+/// A ticket to upload sound files with, like [`upload_ticket`].
+pub fn audio_ticket(key: &[u8; 32], agent: &str) -> anyhow::Result<Option<String>> {
+    let Some(app) = app_of(key, AGENT_FOOTER, agent) else {
+        return Ok(None);
+    };
+    let valid = Duration::seconds(UPLOAD_SECONDS);
+    token(key, AUDIO_FOOTER, valid, "app", serde_json::to_value(app)?).map(Some)
+}
+
+/// Whose sound file comes with this ticket; `None` once the ticket or the app's access has ended.
+pub async fn audio_user(
+    pool: &PgPool,
+    key: &[u8; 32],
+    ticket: &str,
+) -> sqlx::Result<Option<UserId>> {
+    match app_of(key, AUDIO_FOOTER, ticket) {
+        Some(app) => db::user_of(pool, app).await,
+        None => Ok(None),
+    }
 }
 
 #[cfg(test)]

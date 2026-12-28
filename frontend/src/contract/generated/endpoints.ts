@@ -13,6 +13,9 @@ import type {
   AdminUpgradeSubscriptionPlanRequest,
   AdminUserExportRequest,
   AdminVisibilityResponse,
+  AgentAudio,
+  AgentAudioUploadQuery,
+  AgentAudioUploadResponse,
   AgentHtmlPackageCreateRequest,
   AgentHtmlPackageCreateResponse,
   AgentHtmlPackageTextFile,
@@ -961,6 +964,17 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "agent.StartAudioUpload": {
+    method: "POST";
+    path: "/v1/agent/audio/upload";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: AgentAudioUploadResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "agent.StartImageUpload": {
     method: "POST";
     path: "/v1/agent/image/upload";
@@ -994,6 +1008,17 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "agent.UploadAudio": {
+    method: "PUT";
+    path: "/v1/agent/audio/upload";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: AgentAudioUploadQuery;
+    reqIn: "query";
+    res: AgentAudio;
+    err: EmptyError;
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:658" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:662" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "agent.UploadImage": {
     method: "PUT";
     path: "/v1/agent/image/upload";
@@ -1003,7 +1028,7 @@ export type Endpoints = {
     reqIn: "query";
     res: AgentImage;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:546" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:550" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:553" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:557" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Advance": {
     method: "POST";
@@ -4507,10 +4532,12 @@ export const endpoints = {
   "agent.ListOwnImages": { method: "GET", path: "/v1/agent/image/own", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.ReadSourceFile": { method: "GET", path: "/v1/agent/jig/{jig_id}/module/{module_id}/source/file", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.SearchImages": { method: "GET", path: "/v1/agent/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.StartAudioUpload": { method: "POST", path: "/v1/agent/audio/upload", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.StartImageUpload": { method: "POST", path: "/v1/agent/image/upload", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateJig": { method: "PATCH", path: "/v1/agent/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateModule": { method: "PATCH", path: "/v1/agent/jig/{jig_id}/module/{module_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "agent.UploadImage": { method: "PUT", path: "/v1/agent/image/upload", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:546" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:550" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.UploadAudio": { method: "PUT", path: "/v1/agent/audio/upload", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:658" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:662" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.UploadImage": { method: "PUT", path: "/v1/agent/image/upload", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:553" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:557" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.Advance": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/advance", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.Approve": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/approve", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.AssessReviewTheme": { method: "PUT", path: "/v1/jig/{jig_id}/assess-review/theme", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4826,7 +4853,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 368 endpoint keys, sorted. */
+/** All 370 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -4879,9 +4906,11 @@ export const endpointKeys = [
   "agent.ListOwnImages",
   "agent.ReadSourceFile",
   "agent.SearchImages",
+  "agent.StartAudioUpload",
   "agent.StartImageUpload",
   "agent.UpdateJig",
   "agent.UpdateModule",
+  "agent.UploadAudio",
   "agent.UploadImage",
   "ai_creator.Advance",
   "ai_creator.Approve",

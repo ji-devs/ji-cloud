@@ -10,17 +10,19 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::endpoints::PathPart,
     domain::{
+        additional_resource::{AdditionalResource, ResourceContent},
+        asset::PrivacyLevel,
         category::CategoryId,
         html_package::{HtmlPackageFile, HtmlPackageId, HtmlPackageResponse, HtmlPackageSource},
         image::{
             generate::{ImageGenerationShape, ImageGenerationStyle},
             ImageId,
         },
-        jig::{AudioBackground, JigId, JigPlayerSettings},
-        meta::{AffiliationId, AgeRangeId},
+        jig::{AudioBackground, AudioEffects, JigId, JigPlayerSettings},
+        meta::{AffiliationId, AgeRangeId, ResourceTypeId},
         module::{
             body::{Image, ThemeId},
-            ModuleBody, ModuleId, ModuleKind,
+            ModuleBody, ModuleId, ModuleKind, StableModuleId,
         },
     },
 };
@@ -29,11 +31,15 @@ use crate::{
 pub const AGENT_JIGS_PER_PAGE: u32 = 20;
 /// Most activities in a JIG that an AI app adds to
 pub const AGENT_MAX_MODULES: usize = 50;
+/// Most files and links for the teacher in a JIG that an AI app changes
+pub const AGENT_MAX_RESOURCES: usize = 30;
 /// Pictures made for a user in a day, after which AI apps can have no more made. Those that the
 /// person made in the editor count too.
 pub const AGENT_IMAGES_PER_DAY: i64 = 40;
 /// New pictures of a user in a day, wherever they came from, after which AI apps can upload no more
 pub const AGENT_UPLOADS_PER_DAY: i64 = 200;
+/// Sound files that AI apps can upload for a user in a day
+pub const AGENT_AUDIO_PER_DAY: i64 = 200;
 
 make_path_parts!(AgentJigListPath => "/v1/agent/jig");
 make_path_parts!(AgentJigPath => "/v1/agent/jig/{}" => JigId);
@@ -106,6 +112,12 @@ pub struct AgentJig {
     pub player_settings: JigPlayerSettings,
     /// The music that plays in the background, on the cover too. `None` for no music.
     pub background_music: Option<AudioBackground>,
+    /// The sounds after a right and a wrong answer. An empty list stands for the usual ones.
+    pub audio_effects: AudioEffects,
+    /// Who can find it once it is published
+    pub privacy_level: PrivacyLevel,
+    /// Files and links for the teacher, next to the activities
+    pub additional_resources: Vec<AdditionalResource>,
     /// When it was first published; `None` if it never was
     pub published_at: Option<DateTime<Utc>>,
     /// Whether it is an Assess & Review JIG, whose questions come from its question bank
@@ -127,6 +139,8 @@ pub struct AgentJig {
 pub struct AgentModule {
     /// Its id
     pub id: ModuleId,
+    /// Its id in the links of texts and pictures. The published JIG and copies have the same one.
+    pub stable_id: StableModuleId,
     /// What kind it is
     pub kind: ModuleKind,
     /// Its content; `None` if it can't be read
@@ -168,6 +182,10 @@ pub struct AgentJigUpdateRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<Vec<AffiliationId>>,
+    /// Its subjects
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub categories: Option<Vec<CategoryId>>,
     /// How it plays
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -180,6 +198,32 @@ pub struct AgentJigUpdateRequest {
     )]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub background_music: Option<Option<AudioBackground>>,
+    /// The sounds after a right and a wrong answer. An empty list stands for the usual ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub audio_effects: Option<AudioEffects>,
+    /// Who can find it once it is published
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub privacy_level: Option<PrivacyLevel>,
+    /// All the files and links for the teacher, in place of those that are there
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub additional_resources: Option<Vec<AgentResource>>,
+}
+
+/// A file or a link for the teacher.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentResource {
+    /// Its name
+    pub display_name: String,
+    /// What it is, such as a lesson plan
+    pub resource_type_id: ResourceTypeId,
+    /// The file or the link
+    #[serde(flatten)]
+    pub resource_content: ResourceContent,
 }
 
 make_path_parts!(AgentModuleCreatePath => "/v1/agent/jig/{}/module" => JigId);
@@ -311,6 +355,38 @@ pub struct AgentImage {
     pub name: String,
     /// A small copy, to look at
     pub thumbnail_url: String,
+}
+
+make_path_parts!(AgentAudioUploadPath => "/v1/agent/audio/upload");
+
+/// What the address that takes a sound file has in it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudioUploadQuery {
+    /// Which app it is for. Encrypted
+    pub ticket: String,
+}
+
+/// Where to put the sound file.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudioUploadResponse {
+    /// An address that takes MP3 files with a `PUT` request each, for an hour, and answers with the
+    /// new [`AgentAudio`]. It needs no token.
+    pub upload_url: String,
+}
+
+/// A sound file that can be used in an activity.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudio {
+    /// Its name in the tools of the MCP server, such as `User/<id>.mp3`
+    pub recording: String,
+    /// Where it can be heard and downloaded
+    pub url: String,
 }
 
 /// Pictures that were found.

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nselect id, kind as \"kind!: ModuleKind\", contents, is_complete, md5(contents::text) as \"version!\"\nfrom jig_data_module\nwhere jig_data_id = $1\norder by index\n",
+  "query": "\nselect id, stable_id, kind as \"kind!: ModuleKind\", contents, is_complete, md5(contents::text) as \"version!\"\nfrom jig_data_module\nwhere jig_data_id = $1\norder by index\n",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "stable_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "stable_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "kind!: ModuleKind",
         "type_info": "Int2",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "contents",
         "type_info": "Jsonb",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "is_complete",
         "type_info": "Bool",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "version!",
         "type_info": "Text",
         "origin": "Expression"
@@ -64,8 +75,9 @@
       false,
       false,
       false,
+      false,
       null
     ]
   },
-  "hash": "b3e525cb31a4bc87bcfe396aab9f1b9c324629566ca60c2c34890e0298c85ca1"
+  "hash": "8f4da1e6a704d49e3c9dd2d80ee68fa4844af82b07cf074aff4c8fd2b044eea7"
 }

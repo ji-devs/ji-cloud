@@ -7,7 +7,7 @@
 use shared::domain::{
     agent::{AgentJigSummary, AGENT_JIGS_PER_PAGE},
     jig::JigId,
-    module::{ModuleBody, ModuleId, ModuleKind},
+    module::{ModuleBody, ModuleId, ModuleKind, StableModuleId},
     user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
@@ -36,6 +36,7 @@ for no key update
 /// An activity of a draft.
 pub struct DraftModule {
     pub id: ModuleId,
+    pub stable_id: StableModuleId,
     pub kind: ModuleKind,
     /// `None` if it can't be read
     pub body: Option<ModuleBody>,
@@ -49,7 +50,7 @@ pub async fn modules(txn: &mut PgConnection, draft: Uuid) -> sqlx::Result<Vec<Dr
     let rows = sqlx::query!(
         //language=SQL
         r#"
-select id, kind as "kind!: ModuleKind", contents, is_complete, md5(contents::text) as "version!"
+select id, stable_id, kind as "kind!: ModuleKind", contents, is_complete, md5(contents::text) as "version!"
 from jig_data_module
 where jig_data_id = $1
 order by index
@@ -62,6 +63,7 @@ order by index
         .into_iter()
         .map(|row| DraftModule {
             id: ModuleId(row.id),
+            stable_id: StableModuleId(row.stable_id),
             kind: row.kind,
             body: ModuleBody::transform_response_kind(row.contents, row.kind).ok(),
             is_complete: row.is_complete,

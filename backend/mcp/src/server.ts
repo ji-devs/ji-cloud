@@ -1,22 +1,20 @@
 // The tools. Each says what it does in words for the AI app; the longer explanations are in guide.ts.
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import type { AgentImage, AgentJig, AgentJigUpdateRequest, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
-import { AUDIO_BACKGROUNDS } from "../../../frontend/src/lib/audio/backgrounds";
-import { JIG_LANGUAGES } from "../../../frontend/src/lib/languages";
-import { themeIdStr } from "../../../frontend/src/lib/themes";
-import { createApi, getMetadata, type Api } from "./api";
+import type { AgentImage, AgentJig, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
+import { createApi, type Api } from "./api";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, typeOfKind } from "./content/index";
 import { parseTheme } from "./content/kind";
+import type { JigAround } from "./content/links";
+import { detailChanges, JIG_FIELDS, MAX_NAME, metadataIds, readDetails, SETTING_FIELDS } from "./details";
 import { logError, ToolError } from "./errors";
 import { guide, GUIDE_TOPICS, INSTRUCTIONS } from "./guide";
 import { imageRef, imageUrl, parseImageRef, thumbnail } from "./images";
+import { recordingUrls } from "./recordings";
 import { requestScreenshot, takeScreenshot } from "./screenshots";
 import { describeSource, SOURCE_GONE, sourceNote, STR_ADD_SOURCE, textPart } from "./source";
 
 const DEFAULT_THEME = "Jigzi";
-const MAX_NAME = 200;
-const MAX_DESCRIPTION = 2_000;
 const RTL_LANGUAGES = ["he", "ar", "yi"];
 const STR_BROKEN = "Something went wrong at Jigzi. Try again, or do it another way.";
 
@@ -49,31 +47,6 @@ const TEXT_FILES = {
   files: z.array(z.object({ path: z.string().describe('Such as "index.html" or "js/game.js"'), text: z.string() })).min(1).max(100),
 };
 
-const JIG_FIELDS = {
-  description: z.string().max(MAX_DESCRIPTION).optional().describe("What the JIG is about and teaches, for teachers who look for one"),
-  language: z.enum(JIG_LANGUAGES.map(({ code }) => code)).optional(),
-  theme: z.string().optional().describe('Such as "jigzi". get_guide("themes") lists them'),
-  ages: z.array(z.string()).optional().describe('By name: see get_guide("ages")'),
-  affiliations: z.array(z.string()).optional().describe('By name: see get_guide("ages")'),
-};
-
-function idsOf<Id>(names: readonly string[], items: readonly { readonly id: Id; readonly display_name: string }[], what: string): Id[] {
-  return names.map((name) => {
-    const found = items.find(({ display_name }) => display_name.toLowerCase() === name.toLowerCase());
-    if (found === undefined) throw new ToolError(`There is no ${what} "${name}". There are: ${items.map(({ display_name }) => display_name).join(", ")}.`);
-    return found.id;
-  });
-}
-
-async function metadataIds(ages: readonly string[] | undefined, affiliations: readonly string[] | undefined) {
-  if (ages === undefined && affiliations === undefined) return {};
-  const metadata = await getMetadata();
-  return {
-    ...(ages === undefined ? {} : { ageRanges: idsOf(ages, metadata.age_ranges, "age") }),
-    ...(affiliations === undefined ? {} : { affiliations: idsOf(affiliations, metadata.affiliations, "affiliation") }),
-  };
-}
-
 const links = ({ editUrl, publishUrl, previewUrl }: AgentJig) => ({ editUrl, publishUrl, previewUrl });
 
 const summary = ({ id, kind, body, version, isComplete, previewUrl }: AgentModule, position: number) => ({
@@ -93,25 +66,17 @@ const find = (jig: AgentJig, id: string): { readonly module: AgentModule; readon
   return { module, position };
 };
 
-async function describeJig(jig: AgentJig) {
-  const { age_ranges, affiliations } = await getMetadata();
-  const named = <Id>(ids: readonly Id[], items: readonly { readonly id: Id; readonly display_name: string }[]) => items.filter(({ id }) => ids.includes(id)).map(({ display_name }) => display_name);
-  return {
-    jigId: jig.id,
-    name: jig.displayName,
-    description: jig.description,
-    language: jig.language,
-    theme: themeIdStr(jig.theme),
-    ages: named(jig.ageRanges, age_ranges),
-    affiliations: named(jig.affiliations, affiliations),
-    direction: jig.playerSettings.direction,
-    backgroundMusic: jig.backgroundMusic ?? "none",
-    publishedAt: jig.publishedAt,
-    ...(jig.isAssessReview ? { isAssessReview: true } : {}),
-    activities: jig.modules.map(summary),
-    ...links(jig),
-  };
-}
+/** For links from one activity to another. */
+const around = ({ modules }: AgentJig, self?: ModuleId): JigAround => ({ self, modules });
+
+const describeJig = async (jig: AgentJig): Promise<object> => ({
+  jigId: jig.id,
+  ...(await readDetails(jig)),
+  publishedAt: jig.publishedAt,
+  ...(jig.isAssessReview ? { isAssessReview: true } : {}),
+  activities: jig.modules.map(summary),
+  ...links(jig),
+});
 
 const STR_INCOMPLETE = "A student can't play this activity yet, and the JIG can't be published until it's complete. Something in its content is missing.";
 
@@ -239,12 +204,12 @@ export function createMcpServer(agentToken: string): McpServer {
       }),
       annotations: ADDS,
     },
-    ({ name, description = "", language, theme, ages, affiliations, cover }) =>
+    ({ name, description = "", language, theme, cover, ...named }) =>
       answer("create_jig", async () => {
         const themeId = theme === undefined ? DEFAULT_THEME : parseTheme(theme);
         // Everything that can be wrong is looked at before there is a JIG
         const body = await ACTIVITY_TYPES.cover.create(cover ?? { elements: [{ text: name, style: "title", x: 960, y: 480, align: "center", maxWidth: 1500 }] }, themeId);
-        const ids = await metadataIds(ages, affiliations);
+        const ids = await metadataIds(named);
         const direction: TextDirection = RTL_LANGUAGES.includes(language) ? "rtl" : "ltr";
         const made = await api.call("agent.CreateJig", {}, { displayName: name, description, language, ...ids, defaultPlayerSettings: { direction, scoring: false, dragAssist: false } });
         try {
@@ -269,22 +234,12 @@ export function createMcpServer(agentToken: string): McpServer {
         jigId,
         name: z.string().min(1).max(MAX_NAME).optional(),
         ...JIG_FIELDS,
-        direction: z.enum(["ltr", "rtl"]).optional().describe("Which way the lesson's buttons go"),
-        backgroundMusic: z.enum([...AUDIO_BACKGROUNDS, "none"]).optional().describe("Music that plays from the cover on, behind all activities. It stops for videos, and for a Custom Activity that says it plays its own. An old JIG can have music that can't be chosen again: leave this out to keep it"),
+        ...SETTING_FIELDS,
       }),
       annotations: CHANGES,
     },
-    ({ jigId, name, description, language, theme, ages, affiliations, direction, backgroundMusic }) =>
-      answer("update_jig", async () => {
-        const changes: AgentJigUpdateRequest = await metadataIds(ages, affiliations);
-        if (name !== undefined) changes.displayName = name;
-        if (description !== undefined) changes.description = description;
-        if (language !== undefined) changes.language = language;
-        if (theme !== undefined) changes.theme = parseTheme(theme);
-        if (direction !== undefined) changes.playerSettings = { ...(await readJig(jigId)).playerSettings, direction };
-        if (backgroundMusic !== undefined) changes.backgroundMusic = backgroundMusic === "none" ? null : backgroundMusic;
-        return text(await describeJig(await api.call("agent.UpdateJig", { jig_id: jigId }, changes)));
-      }),
+    ({ jigId, ...details }) =>
+      answer("update_jig", async () => text(await describeJig(await api.call("agent.UpdateJig", { jig_id: jigId }, await detailChanges(details, () => readJig(jigId)))))),
   );
 
   // ---------- activities ----------
@@ -293,17 +248,21 @@ export function createMcpServer(agentToken: string): McpServer {
     "get_activity",
     {
       title: "Read an activity",
-      description: "Gives an activity's content, as update_activity takes it, and its version. For a Custom Activity, `source` says whether you can change it or make another version of it.",
+      description: "Gives an activity's content, as update_activity takes it, and its version. `recordingUrls` has the address of each recording in it, to download. For a Custom Activity, `source` says whether you can change it or make another version of it.",
       inputSchema: z.object({ jigId, activityId }),
       annotations: READS,
     },
     ({ jigId, activityId }) =>
       answer("get_activity", async () => {
-        const { module, position } = find(await readJig(jigId), activityId);
+        const jig = await readJig(jigId);
+        const { module, position } = find(jig, activityId);
         const isCustom = module.kind === "HtmlPackage";
+        const content = module.body === null ? undefined : await activityTypeOf(module.body).read(module.body, around(jig, activityId));
+        const urls = recordingUrls(content ?? {});
         return text({
           ...summary(module, position),
-          ...(module.body === null ? {} : { content: await activityTypeOf(module.body).read(module.body) }),
+          ...(content === undefined ? {} : { content }),
+          ...(Object.keys(urls).length === 0 ? {} : { recordingUrls: urls }),
           ...(isCustom ? { source: await readSourceNote(api, jigId, activityId) } : {}),
         });
       }),
@@ -325,7 +284,7 @@ export function createMcpServer(agentToken: string): McpServer {
     ({ jigId, type, content, position }) =>
       answer("add_activity", async () => {
         const before = await readJig(jigId);
-        const body = await ACTIVITY_TYPES[type].create(content, before.theme);
+        const body = await ACTIVITY_TYPES[type].create(content, before.theme, around(before));
         const after = await api.call("agent.CreateModule", { jig_id: jigId }, { body, ...(position === undefined ? {} : { index: position }) });
         const known = new Set(before.modules.map(({ id }) => id));
         const added = after.modules.find((module) => !known.has(module.id));
@@ -348,7 +307,7 @@ export function createMcpServer(agentToken: string): McpServer {
         const { module } = find(jig, activityId);
         if (module.version !== version) throw new ToolError("This activity was changed since you read it. Read it again with get_activity, and make your change to what is there now.");
         if (module.body === null) throw new ToolError("This activity is still empty. Remove it, and add a new one.");
-        const body = await activityTypeOf(module.body).update(module.body, content);
+        const body = await activityTypeOf(module.body).update(module.body, content, around(jig, activityId));
         return changed(await api.call("agent.UpdateModule", { jig_id: jigId, module_id: activityId }, { version, body }), activityId, packageIn(body) !== packageIn(module.body));
       }),
   );
@@ -493,6 +452,27 @@ export function createMcpServer(agentToken: string): McpServer {
     (request) =>
       answer("generate_image", async () => {
         return text(describeImage(await api.call("agent.GenerateImage", {}, request)));
+      }),
+  );
+
+  // ---------- recordings ----------
+
+  server.registerTool(
+    "start_audio_upload",
+    {
+      title: "Upload a recording",
+      description:
+        'Gives an address to send sound files to: a voice, music or a sound effect. For an MP3 file that you have or made, and can send with a request. Then use its name as a `recording` in an activity: get_guide("sound") says where activities can have one.',
+      inputSchema: z.object({}),
+      annotations: ADDS,
+    },
+    () =>
+      answer("start_audio_upload", async () => {
+        const { uploadUrl } = await api.call("agent.StartAudioUpload", {});
+        return text({
+          uploadUrl,
+          next: `Send each MP3 file (at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @voice.mp3 "<uploadUrl>". The answer has "recording", such as User/….mp3, to use in activities, and "url", where it can be heard.`,
+        });
       }),
   );
 

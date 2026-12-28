@@ -4,11 +4,13 @@ import { isDeepStrictEqual } from "node:util";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** What `read` only tells: hasRecording, instructionsHasRecording and so on. */
+/** What `read` only tells, such as hasOtherFormatting. Chats from before recordings could be set still have hasRecording. */
 const isNote = (name: string): boolean => /^has[A-Z]|HasRecording$/.test(name);
 
 /** What the rest of a change is read with: a mode says how to understand new pairs of cards. */
 const ALWAYS = ["from", "mode"];
+/** A recording that is sent back beside a new text is meant to stay with it. */
+const isAlways = (name: string): boolean => ALWAYS.includes(name) || /^recording$|Recording$/.test(name);
 
 /** The areas of an item to drag, by number. */
 const isNumbers = (value: unknown): boolean => Array.isArray(value) && value.every((item) => typeof item === "number");
@@ -20,7 +22,7 @@ export function onlyChanges(input: unknown, current: unknown): unknown {
   const isSame = (name: string): boolean => isDeepStrictEqual(input[name], current[name]);
   // The same numbers say something new when the areas get other ones
   const isRenumbered = input["areas"] !== undefined && !isSame("areas");
-  const isUnchanged = (name: string): boolean => isNote(name) || (!ALWAYS.includes(name) && isSame(name) && !(isRenumbered && hasNumbers(input[name])));
+  const isUnchanged = (name: string): boolean => isNote(name) || (!isAlways(name) && isSame(name) && !(isRenumbered && hasNumbers(input[name])));
   return changesOf(input, current, isUnchanged);
 }
 
@@ -36,5 +38,5 @@ function changesOfItem(item: unknown, list: unknown): unknown {
   const { from } = item;
   const saved: unknown = from !== undefined && Array.isArray(list) ? list.find((other) => isRecord(other) && other["from"] === from) : undefined;
   const current = isRecord(saved) ? saved : {};
-  return changesOf(item, current, (name) => isNote(name) || (!ALWAYS.includes(name) && isDeepStrictEqual(item[name], current[name]) && !isNumbers(item[name])));
+  return changesOf(item, current, (name) => isNote(name) || (!isAlways(name) && isDeepStrictEqual(item[name], current[name]) && !isNumbers(item[name])));
 }

@@ -1,6 +1,6 @@
 # Connect Claude to Jigzi
 
-Claude can make JIGs in your own Jigzi account: built-in activities, Custom Activities, and pictures. You look at the draft and publish it yourself. Other AI apps that can add a remote MCP server work too.
+Claude can make JIGs in your own Jigzi account: built-in activities, Custom Activities, pictures and recordings. You look at the draft and publish it yourself. Other AI apps that can add a remote MCP server work too.
 { .lead }
 
 Want to know how it works inside? Read [MCP server](../architecture/how-it-runs/mcp.md) under Architecture, which has diagrams.

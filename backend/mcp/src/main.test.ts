@@ -9,6 +9,8 @@ const [URL_HERE] = MCP_URLS.local;
 const JIG = "0b0de1f0-0000-4000-8000-000000000010";
 const PICTURE = "Global/f2e63cf2-ee11-11eb-9b68-4bf1f063ab1c.png";
 const AGE = "0b0de1f0-0000-4000-8000-000000000020";
+const LESSON_PLAN = "0b0de1f0-0000-4000-8000-000000000030";
+const [HOLIDAYS, PURIM, STORIES, PURIM_STORY] = [1, 2, 3, 4].map((at) => `0b0de1f0-0000-4000-8000-00000000004${at}`) as [string, string, string, string];
 
 interface Asked {
   readonly route: string;
@@ -32,6 +34,9 @@ const jig = (): AgentJig => ({
   categories: [],
   playerSettings: { direction: "ltr", scoring: false, dragAssist: false },
   backgroundMusic: null,
+  audioEffects: { feedbackPositive: [], feedbackNegative: ["bang"] },
+  privacyLevel: "public",
+  additionalResources: [{ id: AGE, displayName: "Plan", resourceTypeId: LESSON_PLAN, link: "https://site/plan" }],
   publishedAt: null,
   isAssessReview: false,
   modules,
@@ -42,8 +47,11 @@ const jig = (): AgentJig => ({
 
 const kindOf = (body: Body): AgentModule["kind"] => ("cover" in body ? "Cover" : "poster" in body ? "Poster" : "htmlPackage" in body ? "HtmlPackage" : "Memory");
 
+/** Another id, that starts with other letters. */
+const stableIdOf = (id: string): string => `ffffffff${id.slice(8)}`;
+
 function saveModule(id: string, body: Body): AgentModule {
-  return { id, kind: kindOf(body), body, isComplete: true, version: `v${asked.length}`, previewUrl: "https://site/preview/1" };
+  return { id, stableId: stableIdOf(id), kind: kindOf(body), body, isComplete: true, version: `v${asked.length}`, previewUrl: "https://site/preview/1" };
 }
 
 function answerOf({ route, token, body }: Asked): Response {
@@ -53,10 +61,15 @@ function answerOf({ route, token, body }: Asked): Response {
   }
   if (route === "GET /v1/metadata") {
     const ages = [{ id: AGE, display_name: "Kindergarten", short_display_name: null, created_at: "", updated_at: null }];
-    return Response.json({ image_styles: [], animation_styles: [], age_ranges: ages, affiliations: [], resource_types: [], subjects: [], image_tags: [] });
+    return Response.json({ image_styles: [], animation_styles: [], age_ranges: ages, affiliations: [], resource_types: [{ id: LESSON_PLAN, display_name: "Lesson plan", created_at: "", updated_at: null }], subjects: [], image_tags: [] });
+  }
+  if (route === "GET /v1/category") {
+    const category = (id: string, name: string, children: object[] = []) => ({ id, name, children, user_scopes: [], created_at: "", updated_at: null });
+    return Response.json({ categories: [category(HOLIDAYS, "Holidays", [category(PURIM, "Purim")]), category(STORIES, "Stories", [category(PURIM_STORY, "Purim")])] });
   }
   if (route === "GET /v1/agent/image/own") return Response.json({ hasMore: true, pageUrl: "https://pages/user/pictures", images: [{ image: { id: PICTURE.slice(7, -4), lib: "User", kind: "png" }, name: "dog.png", thumbnailUrl: "" }] });
   if (route === "POST /v1/agent/image/upload") return Response.json({ uploadUrl: "https://api/upload?ticket=t" });
+  if (route === "POST /v1/agent/audio/upload") return Response.json({ uploadUrl: "https://api/audio?ticket=t" });
   if (token !== "Bearer agent") return new Response(null, { status: 401 });
   if (route.endsWith("/source/file")) return Response.json({ path: "PROMPT.md", text: "x".repeat(70_000) });
   if (route.endsWith("/source/download")) return Response.json({ url: "https://files/source.zip" });
@@ -68,8 +81,10 @@ function answerOf({ route, token, body }: Asked): Response {
   else if (moduleId !== undefined && body["version"] !== modules.find(({ id }) => id === moduleId)?.version) return Response.json({ message: "changed" }, { status: 409 });
   else if (moduleId !== undefined && route.startsWith("PATCH")) modules = modules.map((module) => (module.id === moduleId ? saveModule(moduleId, body["body"] as Body) : module));
   else if (route.includes("/html-package/")) return Response.json({ id: JIG, name: "Ark", status: packageStatuses.shift() ?? "approved", reasons: [] });
-  return Response.json(jig());
+  return Response.json({ ...jig(), ...changesToJig });
 }
+/** For an API that answers something else. */
+let changesToJig: object = {};
 
 const realFetch = globalThis.fetch;
 
@@ -101,6 +116,7 @@ beforeEach(() => {
   modules = [];
   packageStatuses = [];
   sources = [];
+  changesToJig = {};
 });
 after(() => {
   // The server would keep the process alive
@@ -155,7 +171,7 @@ test("an app that starts gets the instructions and the tools, and its token is s
   const start = await result(await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
   assert.match(String(start["instructions"]), /get_guide\("overview"\)/);
   const { tools } = (await result(await post("tools/list", {}))) as { tools: { name: string; annotations?: object }[] };
-  assert.equal(tools.length, 23);
+  assert.equal(tools.length, 24);
   assert.ok(tools.every(({ annotations }) => annotations !== undefined));
   assert.ok(exchanges - before <= 1);
 });
@@ -184,6 +200,65 @@ test("a JIG gets background music, and loses it again", async () => {
   await call("update_jig", { jigId: JIG, backgroundMusic: "none" });
   assert.deepEqual(asked.filter(({ route }) => route.startsWith("PATCH")).map(({ body }) => body), [{ backgroundMusic: "happyWhistle" }, { backgroundMusic: null }]);
   assert.equal((await call("update_jig", { jigId: JIG, backgroundMusic: "legacyJiTap" })).isError, true);
+});
+
+const patches = () => asked.filter(({ route }) => route.startsWith("PATCH")).map(({ body }) => body);
+
+test("a JIG's settings are changed one by one, and the others stay", async () => {
+  await call("update_jig", { jigId: JIG, scoring: true });
+  await call("update_jig", { jigId: JIG, correctSounds: ["magic", "ting"] });
+  await call("update_jig", { jigId: JIG, wrongSounds: [], privacy: "unlisted" });
+  assert.deepEqual(patches(), [
+    { playerSettings: { direction: "ltr", scoring: true, dragAssist: false } },
+    { audioEffects: { feedbackPositive: ["magic", "ting"], feedbackNegative: ["bang"] } },
+    { audioEffects: { feedbackPositive: [], feedbackNegative: [] }, privacyLevel: "unlisted" },
+  ]);
+  const { data } = await call("get_jig", { jigId: JIG });
+  // None saved: the usual ones are heard
+  assert.deepEqual([data["correctSounds"], data["wrongSounds"], data["privacy"], data["scoring"]], [["voiceYippee", "xylophone"], ["bang"], "public", false]);
+});
+
+test("keywords are found by name, and by what they are under when two are called the same", async () => {
+  await call("update_jig", { jigId: JIG, keywords: ["holidays", "Stories > Purim"] });
+  assert.deepEqual(patches(), [{ categories: [HOLIDAYS, PURIM_STORY] }]);
+  assert.match((await call("update_jig", { jigId: JIG, keywords: ["Purim"] })).text, /"Holidays > Purim" or "Stories > Purim"/);
+  assert.match((await call("update_jig", { jigId: JIG, keywords: ["Sports"] })).text, /no keyword/);
+  changesToJig = { categories: [STORIES, PURIM] };
+  assert.deepEqual((await call("get_jig", { jigId: JIG })).data["keywords"], ["Holidays > Purim", "Stories"]);
+  assert.match((await call("get_guide", { topic: "keywords" })).text, /- Holidays\n {2}- Purim/);
+});
+
+test("resources for the teacher are read, sent back and added", async () => {
+  const { data } = await call("get_jig", { jigId: JIG });
+  const plan = { title: "Plan", type: "Lesson plan", link: "https://site/plan" };
+  assert.deepEqual(data["resources"], [plan]);
+  const picture = { title: "Poster", type: "lesson plan", image: PICTURE.replace("Global", "User") };
+  await call("update_jig", { jigId: JIG, resources: [plan, picture] });
+  assert.deepEqual(patches(), [
+    { additionalResources: [{ displayName: "Plan", resourceTypeId: LESSON_PLAN, link: "https://site/plan" }, { displayName: "Poster", resourceTypeId: LESSON_PLAN, imageId: PICTURE.slice(7, -4) }] },
+  ]);
+  const wrong = [{ link: "javascript:alert(1)" }, { image: PICTURE }, {}, { link: "https://a", pdf: AGE }, { link: "https://a", type: "Nothing" }];
+  for (const part of wrong) assert.equal((await call("update_jig", { jigId: JIG, resources: [{ title: "Plan", type: "Lesson plan", ...part }] })).isError, true, JSON.stringify(part));
+  assert.equal(patches().length, 1);
+});
+
+test("an API from before these settings is not told about them", async () => {
+  changesToJig = { audioEffects: undefined, privacyLevel: undefined, additionalResources: undefined };
+  for (const part of [{ privacy: "unlisted" }, { correctSounds: ["ting"] }, { keywords: ["Holidays"] }, { resources: [] }]) assert.match((await call("update_jig", { jigId: JIG, ...part })).text, /few minutes/);
+  assert.equal((await call("update_jig", { jigId: JIG, scoring: true })).isError, false);
+  assert.equal(patches().length, 1);
+  assert.equal("privacy" in (await call("get_jig", { jigId: JIG })).data, false);
+});
+
+test("the cover becomes a menu of the activities", async () => {
+  const cover = await call("add_activity", { jigId: JIG, type: "cover", content: { elements: [{ text: "Play", x: 1, y: 1 }] } });
+  const poster = await call("add_activity", { jigId: JIG, type: "poster", content: { elements: [{ text: "One", x: 1, y: 2 }] } });
+  const ids = { jigId: JIG, activityId: cover.data["activityId"] };
+  const changed = await call("update_activity", { ...ids, version: cover.data["version"], content: { elements: [{ from: 0, link: poster.data["activityId"] }] } });
+  assert.equal(changed.isError, false, changed.text);
+  assert.match(JSON.stringify(asked.at(-1)?.body), new RegExp(`"link":\\{"Module":"${stableIdOf(String(poster.data["activityId"]))}"`));
+  const { data } = await call("get_activity", ids);
+  assert.equal((data["content"] as { elements: { link: string }[] }).elements[0]?.link, poster.data["activityId"]);
 });
 
 test("nothing is made when a part is wrong", async () => {
@@ -319,4 +394,13 @@ test("pictures: the person's own, a look at some, and an address to upload one t
   const upload = await call("start_image_upload", { name: "dog.png" });
   assert.equal(upload.data["uploadUrl"], "https://api/upload?ticket=t");
   assert.deepEqual(asked.at(-1)?.body, { name: "dog.png", background: false });
+});
+
+test("recordings: an address to upload one to, and one in an activity is read with its own address", async () => {
+  assert.equal((await call("start_audio_upload", {})).data["uploadUrl"], "https://api/audio?ticket=t");
+  const recording = PICTURE.replace("Global", "User").replace("png", "mp3");
+  const added = await call("add_activity", { jigId: JIG, type: "poster", content: { recording, next: "after-recording" } });
+  const { data } = await call("get_activity", { jigId: JIG, activityId: added.data["activityId"] });
+  assert.equal((data["content"] as { recording: string }).recording, recording);
+  assert.match((data["recordingUrls"] as Record<string, string>)[recording] ?? "", /\/media\/user\/f2e63cf2-.*\/audio\.mp3$/);
 });
