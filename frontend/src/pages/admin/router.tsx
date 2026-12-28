@@ -30,6 +30,7 @@ import { ImageMetaPage } from "./images/meta/meta";
 import { ImageSearchPage } from "./images/search/search";
 import { ImageTagsPage } from "./images/tags/tags";
 import { JigCurationPage } from "./jig-curation/jig-curation";
+import { LimitsPage } from "./limits/limits";
 import { LocalePage } from "./locale/locale";
 import { PlaylistCurationPage } from "./playlist-curation/playlist-curation";
 import { ResourceCurationPage } from "./resource-curation/resource-curation";
@@ -93,6 +94,8 @@ function pageOf(current: () => AdminRoute): JSX.Element {
       return <CustomActivitiesPage />;
     case "Visibility":
       return <VisibilityPage />;
+    case "Limits":
+      return <LimitsPage />;
   }
   if ("ImageMeta" in route) return <ImageMetaPage id={route.ImageMeta[0]} isNew={route.ImageMeta[1]} />;
   if ("ImageSearch" in route) return <ImageSearchPage query={route.ImageSearch} />;

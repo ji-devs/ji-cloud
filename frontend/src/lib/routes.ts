@@ -1350,6 +1350,8 @@ function adminToString(route: AdminRoute): string {
       return "/admin/custom-activities";
     case "Visibility":
       return "/admin/visibility";
+    case "Limits":
+      return "/admin/limits";
   }
   if ("JigCuration" in route) return route.JigCuration === "Table" ? "/admin/jig-curation" : `/admin/jig-curation/${route.JigCuration.Jig}`;
   if ("ResourceCuration" in route) {
@@ -1608,6 +1610,7 @@ function readRoute(url: URL, env: RouteEnv): Route {
   if (is("admin", "image-generation")) return { Admin: "ImageGeneration" };
   if (is("admin", "custom-activities")) return { Admin: "CustomActivities" };
   if (is("admin", "visibility")) return { Admin: "Visibility" };
+  if (is("admin", "limits")) return { Admin: "Limits" };
   if (is("admin")) return { Admin: "Landing" };
   if (is("asset", "edit", "studio")) return { Asset: "Studio" };
   if (is("asset", "edit", "ai-creator")) return { Asset: { AiCreator: "Landing" } };
@@ -1976,6 +1979,7 @@ export function adminRouteAllowed(route: AdminRoute, scopes: readonly UserScope[
     case "ImageGeneration":
     case "CustomActivities":
     case "Visibility":
+    case "Limits":
       return false;
     case "Categories":
       return scopes.includes("ManageCategory");

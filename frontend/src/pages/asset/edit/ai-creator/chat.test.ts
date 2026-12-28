@@ -2,6 +2,7 @@
 import { File as NodeFile } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures } from "../../../../contract/index";
+import { setLimits } from "../../../../lib/limits";
 import { settle, stubServer, type Server } from "../edit/testing";
 import { EMPTY_BRIEF, parseU8 } from "./brief";
 import { editBrief } from "./brief-edits";
@@ -34,6 +35,7 @@ let state: AiCreatorState;
 beforeEach(async () => {
   for (const list of Object.values(page)) list.length = 0;
   sessionStorage.clear();
+  setLimits({});
   await signIn();
   server = stubServer();
   const stubbed = globalThis.fetch;
@@ -379,7 +381,7 @@ describe("a source", () => {
     expect(server.bodies).toEqual(Array.from({ length: 5 }, () => ({ url: "https://www.example.org/a" })));
     expect(statuses()[0]).toBe("read:example.org:");
     expect(state.brief.get().sources[0]?.name).toBe("A title");
-    expect(said().at(-1)).toBe("Ai: That's the most material I can read for one JIG (5 sources).");
+    expect(said().at(-1)).toBe("Ai: That's the most material I can read for one JIG.");
   });
 
   it.each([["https://www.www.example.org/a", "example.org"], ["https://www./", ""], ["mailto:a@example.org", "mailto:a@example.org"], ["no link", "no link"]])("%s is named %j", (url, name) => {
@@ -471,7 +473,7 @@ describe("the JIG", () => {
     expect(keptChat(JIG)).toBeUndefined();
   });
 
-  it.each([[402, "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs."], [500, UNAVAILABLE]])("a %d sends no turn and says why", async (status, text) => {
+  it.each([[402, "Wanting to create more JIGs? Upgrade to Pro to create unlimited JIGs."], [500, UNAVAILABLE]])("a %d sends no turn and says why", async (status, text) => {
     server.on(CREATE, { status, body: {} });
     pickType(state);
     await settle();
@@ -524,7 +526,7 @@ describe("Build", () => {
     server.on(BUILD, { status: 402, body: {} });
     complete();
     await startBuild(state);
-    expect(page.limits).toEqual(["Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs."]);
+    expect(page.limits).toEqual(["Wanting to create more JIGs? Upgrade to Pro to create unlimited JIGs."]);
     expect([said(), state.building.get(), state.started.get()]).toEqual([[], false, null]);
   });
 

@@ -5,10 +5,9 @@
 // Consumers: pages/classroom/kidzones, pages/kids. Cases: classmate.test.ts.
 import type { ClassAgeRange, FeedbackSticker, ModuleKind } from "../contract/index";
 
-/** Limits in characters (code points), and the students in one class (class.rs:30-34, 334; student.rs:270). */
+/** Limits in characters (code points; class.rs:30-34, student.rs:270). */
 export const MAX_CLASS_NAME_CHARS = 70;
 export const MAX_STUDENT_NAME_CHARS = 60;
-export const MAX_CLASS_STUDENTS = 200;
 export const MAX_INSTRUCTIONS_CHARS = 400;
 export const MAX_FEEDBACK_CHARS = 600;
 

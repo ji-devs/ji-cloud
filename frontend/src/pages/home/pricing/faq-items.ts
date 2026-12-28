@@ -52,7 +52,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: "What happens to my JIGs, playlists, resources, and courses if I downgrade to a FREE account?",
     answer: [
-      "Anything you have created and published will continue to work as before. You will still be able to edit, play, and share your creations, however, you will no longer be able to create playlists, resources, or courses, and if you have already created 3 JIGs you will not be able to create new ones.",
+      "Anything you have created and published will continue to work as before. You will still be able to edit, play, and share your creations, however, you will no longer be able to create playlists, resources, or courses, and if you already have as many JIGs as the free plan allows, you will not be able to create new ones.",
     ],
   },
 ];

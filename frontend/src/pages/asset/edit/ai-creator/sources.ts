@@ -6,6 +6,7 @@
 import type { Result, SourceKind, SourceResponse } from "../../../../contract/index";
 import { api } from "../../../../lib/api";
 import { rethrowIfCrash } from "../../../../lib/crash";
+import { BYTES_IN_MB, limit } from "../../../../lib/limits";
 import { createMutable } from "../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../lib/side-effect-status-code";
 import { STR_UNAVAILABLE } from "../edit/assess-review/requests";
@@ -15,29 +16,26 @@ import { uploadSourceFile } from "./source-file";
 import { pushAi, pushNote, pushUser, readSources, setTag, syncSources, type AiCreatorState, type Source, type SourceProblem, type SourceView, type Widget } from "./state";
 import { choose } from "./turns";
 
-/** The server's limits (shared/rust/src/domain/ai_creator.rs:34-39). */
-const MAX_SOURCES = 5;
-const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
-const MAX_PDF_BYTES_TOGETHER = 10 * 1024 * 1024;
-
 const ACCEPTED_FILES = ".pdf,.txt,application/pdf,text/plain";
 
-const PROBLEM_TEXTS: Readonly<Record<SourceProblem, string>> = {
-  TooLarge: "That file is over 5 MB. Try a smaller copy, or paste a link to the page instead.",
+const PROBLEM_TEXTS: Readonly<Record<Exclude<SourceProblem, "TooLarge">, string>> = {
   Unreadable:
     "I couldn't read this file. It may be a scanned picture or password-protected. Try another copy, or tell me the topic and I'll write the questions myself.",
   UnreadableLink: "I couldn't read that page. Try another link, or tell me the topic and I'll write the questions myself.",
   Unsupported: "I can read PDF and text files, or a link to a web page. Could you send it in one of those?",
 };
-const STR_TOO_LARGE_TOGETHER = "Those PDFs are over 10 MB together. Take one away, try a smaller copy, or paste a link to the page instead.";
-const STR_TOO_MANY = "That's the most material I can read for one JIG (5 sources).";
-const STR_OVER_LIMIT = "Over 5 MB";
-const STR_OVER_LIMIT_TOGETHER = "Over 10 MB together";
+const STR_TOO_LARGE = (mb: number): string => `That file is over ${mb} MB. Try a smaller copy, or paste a link to the page instead.`;
+const STR_TOO_LARGE_TOGETHER = (mb: number): string => `Those PDFs are over ${mb} MB together. Take one away, try a smaller copy, or paste a link to the page instead.`;
+const STR_TOO_MANY = "That's the most material I can read for one JIG.";
+const STR_OVER_LIMIT = (mb: number): string => `Over ${mb} MB`;
+const STR_OVER_LIMIT_TOGETHER = (mb: number): string => `Over ${mb} MB together`;
 const STR_CANNOT_READ = "Can't read";
 const STR_NOT_READ = "Not read";
 
+const problemText = (problem: SourceProblem): string => (problem === "TooLarge" ? STR_TOO_LARGE(limit("creatorSourceMb")) : PROBLEM_TEXTS[problem]);
+
 export function sayProblem(state: AiCreatorState, problem: SourceProblem): void {
-  pushAi(state, PROBLEM_TEXTS[problem], { kind: "SourceProblem", problem });
+  pushAi(state, problemText(problem), { kind: "SourceProblem", problem });
 }
 
 /** What the last message of the AI offers. */
@@ -77,7 +75,7 @@ function notFailed(state: AiCreatorState): readonly Source[] {
 
 /** can_add_source: says so when there are as many as can be read. */
 function hasRoom(state: AiCreatorState): boolean {
-  if (notFailed(state).length < MAX_SOURCES) return true;
+  if (notFailed(state).length < limit("creatorSourcesPerJig")) return true;
   pushAi(state, STR_TOO_MANY, { kind: "Upload" });
   return false;
 }
@@ -118,15 +116,17 @@ export function pickDocument(state: AiCreatorState): void {
 export function addFile(state: AiCreatorState, file: File): void {
   const { name, size } = file;
   const isPdf = name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
-  if (size > MAX_SOURCE_BYTES) {
-    pushUser(state, "", { name, error: STR_OVER_LIMIT });
+  const mostMb = limit("creatorSourceMb");
+  const mostPdfsMb = limit("creatorPdfsMb");
+  if (size > mostMb * BYTES_IN_MB) {
+    pushUser(state, "", { name, error: STR_OVER_LIMIT(mostMb) });
     sayProblem(state, "TooLarge");
     return;
   }
-  if (isPdf && pdfBytesTogether(state) + size > MAX_PDF_BYTES_TOGETHER) {
-    pushUser(state, "", { name, error: STR_OVER_LIMIT_TOGETHER });
+  if (isPdf && pdfBytesTogether(state) + size > mostPdfsMb * BYTES_IN_MB) {
+    pushUser(state, "", { name, error: STR_OVER_LIMIT_TOGETHER(mostPdfsMb) });
     // One of the others can be taken away in the list.
-    pushAi(state, STR_TOO_LARGE_TOGETHER, { kind: "Upload" });
+    pushAi(state, STR_TOO_LARGE_TOGETHER(mostPdfsMb), { kind: "Upload" });
     return;
   }
   if (!hasRoom(state)) return;
@@ -160,8 +160,8 @@ async function readFile(state: AiCreatorState, source: Source, file: File, isPdf
     return;
   }
   const problem: SourceProblem = status === 413 ? "TooLarge" : status === 415 ? "Unsupported" : "Unreadable";
-  fail(source, problem === "TooLarge" ? STR_OVER_LIMIT : STR_CANNOT_READ);
-  sayFailure(state, PROBLEM_TEXTS[problem], { kind: "SourceProblem", problem });
+  fail(source, problem === "TooLarge" ? STR_OVER_LIMIT(limit("creatorSourceMb")) : STR_CANNOT_READ);
+  sayFailure(state, problemText(problem), { kind: "SourceProblem", problem });
 }
 
 /** The host of a link without its "www."; the link itself when it has none. */

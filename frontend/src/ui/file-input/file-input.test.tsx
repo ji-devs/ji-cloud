@@ -1,8 +1,11 @@
 import { flush } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BYTES_IN_MB, setLimits } from "../../lib/limits";
 import { click, component, get, hasComponent, mount, unmountAll } from "../overlay/testing";
-import { FileInput, STR_FILE_TOO_LARGE, STR_WRONG_FILE_TYPE } from "./file-input";
+import { FileInput, STR_WRONG_FILE_TYPE } from "./file-input";
 import { validateAccepts } from "./validate-accepts";
+
+const STR_FILE_TOO_LARGE = "Maximum file size: 2 MB.";
 
 afterEach(unmountAll);
 
@@ -41,8 +44,9 @@ it("reports a valid file, shows its name and removes it", () => {
 
 it("removes the earlier file for one that is too large and of the wrong type, and shows both errors", () => {
   const onChange = vi.fn();
-  mount(() => <FileInput value={new File(["x"], "old.txt")} maxSize={3} accept="image/*" onChange={onChange} />);
-  pick(new File(["long"], "a.txt", { type: "text/plain" }));
+  setLimits({ uploadBoxMb: 2 });
+  mount(() => <FileInput value={new File(["x"], "old.txt")} accept="image/*" onChange={onChange} />);
+  pick(new File([new Uint8Array(2 * BYTES_IN_MB + 1)], "a.txt", { type: "text/plain" }));
   expect(onChange.mock.calls).toEqual([[undefined]]);
   const { textContent } = component("FileInput");
   expect(textContent).toContain(STR_FILE_TOO_LARGE);
@@ -52,4 +56,5 @@ it("removes the earlier file for one that is too large and of the wrong type, an
   expect(field.style.border).toContain("--red-alert");
   click(field);
   expect(component("FileInput").textContent).not.toContain(STR_FILE_TOO_LARGE);
+  expect(component("FileInput").textContent).toContain("Stretches to fit. Max 2 MB.");
 });

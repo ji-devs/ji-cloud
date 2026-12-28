@@ -3,7 +3,8 @@
 //
 // Consumers: the actions and windows of pages/classroom/kidzones. Cases: names.test.ts.
 import type { ClassAgeRange, ModuleKind } from "../../../contract/index";
-import { MAX_CLASS_STUDENTS, MAX_STUDENT_NAME_CHARS, validateStudentName } from "../../../lib/classmate";
+import { MAX_STUDENT_NAME_CHARS, validateStudentName } from "../../../lib/classmate";
+import { limit } from "../../../lib/limits";
 import { trim } from "../../../lib/trim";
 
 export interface Names {
@@ -18,10 +19,10 @@ export interface Names {
 const PROBLEM_LETTERS = 20;
 
 const strTooLong = (start: string): string => `“${start}…” is too long. A name can have up to ${MAX_STUDENT_NAME_CHARS} letters.`;
-const STR_TOO_MANY = `A KidZone can have up to ${MAX_CLASS_STUDENTS} students.`;
+const strTooMany = (most: number): string => `A KidZone can have up to ${most} students.`;
 const strDuplicate = (name: string): string => `Two students are called ${name}. Add something to tell them apart.`;
 
-/** One name per line. `existing` are the names already in the class. */
+/** Tracked. One name per line. `existing` are the names already in the class. */
 export function parseNames(text: string, existing: readonly string[]): Names {
   const names: string[] = [];
   let problem: string | undefined;
@@ -31,7 +32,8 @@ export function parseNames(text: string, existing: readonly string[]): Names {
     if (name === undefined) problem = strTooLong([...line].slice(0, PROBLEM_LETTERS).join(""));
     else names.push(name);
   }
-  if (existing.length + names.length > MAX_CLASS_STUDENTS) problem = STR_TOO_MANY;
+  const most = limit("classStudents");
+  if (existing.length + names.length > most) problem = strTooMany(most);
   return { names, problem, note: noteOf(names, existing) };
 }
 

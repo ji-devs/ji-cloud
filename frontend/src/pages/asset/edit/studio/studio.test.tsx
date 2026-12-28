@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type UserProfile } from "../../../../contract/index";
 import { initUser, setUser } from "../../../../lib/auth";
+import { setLimits } from "../../../../lib/limits";
 import type { Mutable } from "../../../../lib/mutable";
 import { byText, click, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/testing";
 import { Studio } from "./studio";
@@ -37,6 +38,7 @@ function signIn(plan: "Free" | "Pro", counts: Partial<UserProfile>): void {
 
 beforeEach(async () => {
   stubBrowser();
+  setLimits({});
   await initUser({ client: { withAuth: () => Promise.reject(new Error("unused")), withAuthStatus: () => Promise.resolve({ result: { ok: false, error: { kind: "Connection" } }, status: 401 }) } });
   for (const list of Object.values(page)) list.length = 0;
 });
@@ -44,10 +46,11 @@ afterEach(unmountAll);
 
 const CREATE = ["Create a JIG", "Create a Playlist", "Add a Resource"];
 
-it("a card for each type creates one or opens its gallery; the button for a course never shows (PB-AUD-004)", () => {
+it("a card for each type creates one or opens its gallery; the button for a course never shows (PB-AUD-004)", async () => {
   signIn("Pro", { total_jig_count: 100, playlist_count: 100, resource_count: 100 });
   mount(() => <Studio />);
   for (const text of CREATE) click(byText(text));
+  await vi.waitFor(() => expect([page.created.length, page.limits.length]).toContain(CREATE.length));
   expect(page.created).toEqual(["jig", "playlist", "resource"]);
   for (const text of ["My JIGs", "My Playlists", "My Resources"]) click(byText(text));
   expect(page.urls).toEqual(["/asset/edit/jig-gallery", "/asset/edit/playlist-gallery", "/asset/edit/resource-gallery"]);
@@ -55,14 +58,15 @@ it("a card for each type creates one or opens its gallery; the button for a cour
   expect(byText("Help").getAttribute("href")).toBe("/home/help");
 });
 
-it("a plan that allows no more shows the limit instead", () => {
+it("a plan that allows no more shows the limit instead", async () => {
   signIn("Free", { total_jig_count: 3, playlist_count: 0, resource_count: 3 });
   mount(() => <Studio />);
   for (const text of CREATE) click(byText(text));
+  await vi.waitFor(() => expect([page.created.length, page.limits.length]).toContain(CREATE.length));
   expect(page.created).toEqual([]);
-  expect(page.limits.map((text) => text.trim().split("\n")[0])).toEqual([
-    "Wanting to create more than 3 JIGs?",
+  expect(page.limits.map((text) => text.trim().split("\n")[0]).toSorted()).toEqual([
     "Wanting to create a playlist?",
+    "Wanting to create more JIGs?",
     "Wanting to create more resources?",
   ]);
 });

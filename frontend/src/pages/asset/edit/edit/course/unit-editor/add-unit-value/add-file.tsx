@@ -16,7 +16,6 @@ import { error } from "../../../../../../../ui/toasts/toasts";
 import type { UnitEditorState, UnitFile } from "../state";
 
 const STR_ERROR_MSG_TYPE = "Oh no! We don't accept that type of file. We accept all image, audio and PDF files.";
-const STR_ERROR_MSG_SIZE = "Oh no! This file is too heavy. Maximum file size: 5 MB.";
 const STR_UPLOAD_FAILED = "The file couldn’t be uploaded. Please try again.";
 
 const MIME_START_IMAGE = "image/";
@@ -56,7 +55,6 @@ export function AddFile(props: AddFileProps): JSX.Element {
       <FileInput
         accept="image/*,audio/*,application/pdf"
         errorMsgType={STR_ERROR_MSG_TYPE}
-        errorMsgSize={STR_ERROR_MSG_SIZE}
         testId="unitEditor.file"
         onChange={(file) => {
           if (file !== undefined) save(file);

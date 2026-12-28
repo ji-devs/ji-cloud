@@ -204,10 +204,9 @@ export function getLink(content: ResourceContent | CourseUnitValue): string {
 
 // The page's text collapses the line breaks and the indent; the strings keep them because the DOM text has them.
 const STR_LIMIT_JIG = `
-                Wanting to create more than 3 JIGs?
+                Wanting to create more JIGs?
                 Upgrade to Pro to create UNLIMITED JIGs.
             `;
-const STR_LIMIT_JIG_FROM_API = "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.";
 const STR_LIMIT_RESOURCE = `
                 Looking to add your own resources?
                 Upgrade now for UNLIMITED access to Jigzi Studio.
@@ -249,11 +248,11 @@ export const NEW_JIG: JigCreateRequest = {
 
 /** create_jig: creates an empty JIG and opens its editor. */
 export function createJig(dialogLimit: DialogLimit): void {
-  if (!checkLimit(canCreateJig(countOf((user) => user.total_jig_count)), dialogLimit, STR_LIMIT_JIG)) return;
   spawn(async () => {
+    if (!checkLimit(await canCreateJig(countOf((user) => user.total_jig_count)), dialogLimit, STR_LIMIT_JIG)) return;
     const { result, status } = await api.withAuthStatus("jig.Create", {}, NEW_JIG);
     if (status === 402) {
-      dialogLimit(STR_LIMIT_JIG_FROM_API);
+      dialogLimit(STR_LIMIT_JIG);
       return;
     }
     await sideEffectStatusCode(status);
@@ -265,8 +264,8 @@ export function createJig(dialogLimit: DialogLimit): void {
 
 /** create_resource: creates an empty resource with its cover and opens its editor. */
 export function createResource(dialogLimit: DialogLimit): void {
-  if (!checkLimit(canCreateResource(countOf((user) => user.resource_count)), dialogLimit, STR_LIMIT_RESOURCE)) return;
   spawn(async () => {
+    if (!checkLimit(await canCreateResource(countOf((user) => user.resource_count)), dialogLimit, STR_LIMIT_RESOURCE)) return;
     const { id } = unwrapOkJi(await api.withAuth("resource.Create", {}, { displayName: "", description: "", language: "" }));
     await addCover({ resourceId: id });
     goToUrl(routeToString({ Asset: { Edit: { Resource: [id, "Landing"] } } }));
@@ -285,8 +284,8 @@ export function createPlaylist(dialogLimit: DialogLimit): void {
 
 /** create_course: creates an empty, public course with its cover and opens its editor. */
 export function createCourse(dialogLimit: DialogLimit): void {
-  if (!checkLimit(canCreateJig(countOf((user) => user.course_count)), dialogLimit, STR_LIMIT_COURSE)) return;
   spawn(async () => {
+    if (!checkLimit(await canCreateJig(countOf((user) => user.course_count)), dialogLimit, STR_LIMIT_COURSE)) return;
     const { id } = unwrapOkJi(await api.withAuth("course.Create", {}, { displayName: "", description: "", language: "" }));
     unwrapOkJi(await api.withAuth("course.UpdateDraftData", { course_id: id }, { privacyLevel: "public" }));
     await addCover({ courseId: id });

@@ -22,7 +22,7 @@ const STR_CIRCLE_NAME = "Circle name";
 const STR_NAME_PLACEHOLDER = "Type a name";
 const STR_DESCRIPTION = "Description";
 const STR_DESCRIPTION_PLACEHOLDER = "Describe why members would want to join this circle";
-const STR_IMAGE_HINT = "For best results, use a square image. Max 5 MB.";
+const STR_IMAGE_HINT = "For best results, use a square image.";
 const STR_CREATE = "Create";
 const STR_CREATING = "Creating…";
 
@@ -65,7 +65,7 @@ export function CommunityCreateCircle(props: CommunityCreateCircleProps): JSX.El
                   ref={(element) => onCapture("input", () => state.description.set(element.value))(element)}
                 />
               </InputWrapper>
-              <FileInput onChange={(file) => state.image.setNeq(file)} accept="image/*" previewImages labelSecondary={STR_IMAGE_HINT} host={{ class: styles["image"] }} />
+              <FileInput onChange={(file) => state.image.setNeq(file)} accept="image/*" previewImages hint={STR_IMAGE_HINT} host={{ class: styles["image"] }} />
               <ButtonRect disabled={!canSave(state)} host={{ class: styles["submit"], ref: onCapture("click", () => saveCircle(state, (circle) => props.onCreate(circle))) }}>
                 {isSaving() ? STR_CREATING : STR_CREATE}
               </ButtonRect>

@@ -3,6 +3,7 @@
 //
 // Consumers: the screens of pages/kids/kidzone, home-actions. Cases: kidzone.test.tsx.
 import type { StudentAtDoor, StudentMe } from "../../../contract/index";
+import { askLimit } from "../../../lib/limits";
 import { createMutable } from "../../../lib/mutable";
 import { replaceAddress } from "../../../lib/routes";
 import { getLocalStorage } from "../../../lib/storage";
@@ -24,11 +25,6 @@ const STR_STUDENT_WAIT = "Too many tries. Wait one minute, or ask your teacher."
 const STR_NETWORK_WAIT = "Too many wrong tries here. Wait a few minutes, or scan your card.";
 const STR_FAILED = "That didn’t work. Check the internet and try again.";
 
-/**
- * The server signs a student out after an hour without a request. This does the same for a screen that was left open
- * (actions.rs:27-31).
- */
-const IDLE_MS = 60 * 60 * 1000;
 /** How often the server hears that a student is still busy. */
 const TELL_SERVER_MS = 10 * 60 * 1000;
 const LOOK_EVERY_MS = 30_000;
@@ -95,14 +91,18 @@ function showHome(zone: KidZone, me: StudentMe): void {
 }
 
 /**
+ * The server signs a student out after a time without a request (studentIdleMinutes). This does the same for a screen
+ * that was left open.
+ *
  * Touches inside the frame of a player are not seen here, so nobody is signed out while they play a JIG of their own. The
- * server isn't told either: its own hour goes on.
+ * server isn't told either: its own time goes on.
  */
 function watchIdle(zone: KidZone): void {
   if (zone.isWatching) return;
   zone.isWatching = true;
   spawn(async () => {
     let toldServer = Date.now();
+    const idleMs = (await askLimit("studentIdleMinutes")) * 60 * 1000;
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
       if (zone.isGone) return;
@@ -118,10 +118,10 @@ function watchIdle(zone: KidZone): void {
         continue;
       }
       const active = zone.lastActive;
-      if (now - active > IDLE_MS) {
+      if (now - active > idleMs) {
         signOut(zone);
       } else if (active > toldServer && now - toldServer > TELL_SERVER_MS) {
-        // Making a JIG can take longer than an hour without a single request, and then it couldn't be saved.
+        // Making a JIG can take longer than that without a single request, and then it couldn't be saved.
         await getMe();
         toldServer = now;
       }
