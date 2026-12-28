@@ -87,51 +87,49 @@ const LOOK = `
     ua: navigator.userAgent, touch: navigator.maxTouchPoints,
   };`;
 
-const { sessionId, capabilities: got } = await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } });
+/** The first start of Safari on a new simulator can take longer than its driver waits. */
+async function openBrowser(triesLeft = 4) {
+  try {
+    return await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } });
+  } catch (error) {
+    if (triesLeft === 0) throw error;
+    console.log(`the browser did not start, trying again: ${error.message.slice(0, 160)}`);
+    await sleep(10_000);
+    return openBrowser(triesLeft - 1);
+  }
+}
+
+const { sessionId, capabilities: got } = await openBrowser();
 console.log("browser", JSON.stringify({ name: got.browserName, version: got.browserVersion, platform: got.platformName, device: got["safari:deviceName"], os: got["safari:platformVersion"] }));
 const s = `/session/${sessionId}`;
 const look = () => wd("POST", `${s}/execute/sync`, { script: LOOK, args: [] });
 const rows = [];
 let stuck = false;
 
-/** Safari on an iPad can take a click and do nothing, so each of these is tried until it has worked. */
-const TAPS = {
-  click: (element) => wd("POST", `${s}/element/${Object.values(element)[0]}/click`, {}),
-  touch: (element) =>
-    wd("POST", `${s}/actions`, {
-      actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
-        { type: "pointerMove", duration: 0, origin: element, x: 0, y: 0 }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 80 }, { type: "pointerUp", button: 0 },
-      ] }],
-    }),
-  script: (element) => wd("POST", `${s}/execute/sync`, { script: "arguments[0].click()", args: [element] }),
-};
-
-/** Which tap worked; undefined if there is nothing to tap or none did. `hasWorked` runs in the frame that is open. */
-async function tapOn(selector, hasWorked) {
-  for (const [kind, tap] of Object.entries(TAPS)) {
-    const [element] = await wd("POST", `${s}/elements`, { using: "css selector", value: selector });
-    if (element === undefined) return undefined;
-    try {
-      await tap(element);
-    } catch (error) {
-      console.log(`${kind} on ${selector}: ${error.message}`);
-    }
-    for (let i = 0; i < 6; i++) {
-      await sleep(250);
-      if (await hasWorked()) return kind;
-    }
+/**
+ * Clicks an element with a script. Safari on the iPad Simulator does nothing with WebDriver's own clicks and touches,
+ * except to select text. Returns false if there is nothing to click or it had no effect; `hasWorked` runs in the frame
+ * that is open.
+ */
+async function clickOn(selector, hasWorked) {
+  const [element] = await wd("POST", `${s}/elements`, { using: "css selector", value: selector });
+  if (element === undefined) return false;
+  await wd("POST", `${s}/execute/sync`, { script: "arguments[0].click()", args: [element] });
+  for (let i = 0; i < 20; i++) {
+    await sleep(250);
+    if (await hasWorked()) return true;
   }
-  return undefined;
+  return false;
 }
 
 /** An activity waits for a click on its play button. A Custom Activity loads its own files only then. */
 async function startActivity() {
   const [frame] = await wd("POST", `${s}/elements`, { using: "css selector", value: 'iframe[data-slot="iframe"]' });
-  if (frame === undefined) return undefined;
+  if (frame === undefined) return false;
   await wd("POST", `${s}/frame`, { id: frame });
   try {
     const start = '[data-testid="player.start"]';
-    return await tapOn(start, async () => (await wd("POST", `${s}/elements`, { using: "css selector", value: start })).length === 0);
+    return await clickOn(start, async () => (await wd("POST", `${s}/elements`, { using: "css selector", value: start })).length === 0);
   } finally {
     await wd("POST", `${s}/frame`, { id: null });
   }
@@ -176,18 +174,20 @@ try {
     await sleep(SETTLE);
     const before = await check(step, "waiting");
     if (before === undefined || before.done) break;
-    const started = await startActivity();
-    if (started) {
+    if (await startActivity()) {
       await sleep(SETTLE);
       const after = await check(step, "playing");
       if (after === undefined || after.done) break;
     }
-    const moved = await tapOn('[data-testid="player.forward"]', async () => {
+    const hasMoved = await clickOn('[data-testid="player.forward"]', async () => {
       const now = await look();
       return now.done || now.percent !== before.percent;
     });
-    console.log(`   started by ${started}, moved on by ${moved}`);
-    if (moved === undefined) { console.log("stuck"); stuck = true; break; }
+    if (!hasMoved) {
+      console.log("the forward arrow did nothing");
+      stuck = true;
+      break;
+    }
   }
 } finally {
   await wd("DELETE", s).catch(() => {});

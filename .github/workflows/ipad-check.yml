@@ -34,11 +34,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: iPadOS 27, os: 27, runner: xcode-27 }
           - { name: iPadOS 26, os: 26, runner: macos-26 }
           - { name: iPadOS 18, os: 18, runner: macos-15 }
           # Trial
-          - { name: iPadOS 26 with the fix, os: 26, runner: macos-26, fix: true }
-          - { name: iPadOS 18 with the fix, os: 18, runner: macos-15, fix: true }
+          - { name: iPadOS 27 with the fix, os: 27, runner: xcode-27, fix: true }
+          - { name: iPadOS 26 on macOS 15 with the fix, os: 26, runner: macos-15, fix: true }
     env:
       JIG: ${{ inputs.jig || '43dfad30-01e6-11f2-b899-7f430f3d4a8e' }}
       IPADOS: ${{ matrix.os }}
@@ -83,9 +84,9 @@ jobs:
       - name: Play the JIG
         run: |
           xcrun simctl bootstatus "$UDID" -b
-          # The first start of Safari on a new iPad is slow; the driver gives up before it is ready.
-          xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css
-          sleep 20
+          # A new iPad says that it has started long before it can open Safari.
+          for _ in $(seq 15); do xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css && break; sleep 10; done
+          sleep 15
           sudo safaridriver --enable
           nohup safaridriver -p 4444 --diagnose > driver.log 2>&1 &
           sleep 3
