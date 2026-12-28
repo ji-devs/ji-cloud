@@ -96,6 +96,8 @@
   box-sizing: border-box;
   overflow: hidden;
   z-index: 3;
+  /* A drawing layer of its own. Without it, Safari often doesn't draw the controls over the frame of the activity (#4085). */
+  will-change: transform;
   pointer-events: none;
   display: grid;
   grid-template-columns: 0px 1fr auto;

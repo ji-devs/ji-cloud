@@ -1,13 +1,13 @@
 # Bug tracking
 
-**Progress: 1,291/1,603 completed**
+**Progress: 1,293/1,604 completed**
 
 **[Open questions](bug-tracking/open-questions.md)**: what waits for a decision, a test or information from the team.
 
 Everything we know that needs fixing in Jigzi, with a checkbox for each item:
 
 - **1,247 known bugs**, with numbers such as `PB-Q-memory-08`. The new SolidJS frontend copied the old one exactly, bugs included, so that nothing changed for users by surprise. 1,168 are confirmed; the 79 marked *(not checked)* were only read in the code.
-- **335 GitHub issues** that were open after the triage of December 2026.
+- **335 GitHub issues** that were open after the triage of December 2026, and 1 reported since.
 
 This page has the priorities. The checkboxes are in [`bug-tracking/`](bug-tracking), with one file per area. (GitHub can't display it all as one page.)
 
@@ -122,7 +122,7 @@ Each file is in this order: fix first, other GitHub issues, other known bugs, fe
 
 | Area | Known bugs | GitHub issues |
 |---|---|---|
-| [JIG player](bug-tracking/jig-player.md) | 52 | 19 |
+| [JIG player](bug-tracking/jig-player.md) | 52 | 20 |
 | [JIG editor](bug-tracking/jig-editor.md) | 73 | 28 |
 | [Shared board tools](bug-tracking/shared-board-tools.md) | 71 | 26 |
 | [Text editor](bug-tracking/text-editor.md) | 34 | 21 |
