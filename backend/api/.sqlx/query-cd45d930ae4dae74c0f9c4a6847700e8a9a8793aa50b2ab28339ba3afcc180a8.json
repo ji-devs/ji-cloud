@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect exists(\n    select from jig\n    inner join jig_data_module on jig_data_id = jig.draft_id\n    where author_id = $1 and kind = $2\n) as \"has_one!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_one!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "cd45d930ae4dae74c0f9c4a6847700e8a9a8793aa50b2ab28339ba3afcc180a8"
+}

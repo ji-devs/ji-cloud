@@ -152,7 +152,7 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
 ## Switched off on the live site
 
-These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md). 
+These features are on sandbox, and stay hidden on jigzi.org after the merge from everybody but admins. That includes students in KidZone, who can't add Tracing or Word Puzzles there until they're shown. An admin shows one to everybody on **Admin → Visibility** (`/admin/visibility`) of the live site, without a release: see [Visibility](../backend/visibility.md).
 
 | Feature | Where to switch it on | What it needs first |
 |---|---|---|
@@ -197,6 +197,7 @@ Admins of the live site have them once this is done. The first two steps come **
     ```
 
 - [ ] **Merge**, and look at the workflow "Custom Activities - Backend" on `master`.
+- [ ] **Run the setup of Fastly for `sandbox` again.** Its rules changed too: they keep files for an hour, no longer for 30 days, and nothing brings them to Fastly by itself.
 - [ ] **Try one of each on the live site**, as an admin: upload a folder and a `.zip`, add a source and download it, and look at the picture on the JIG's card. Then check that another account can't see the source. Through a connected AI app, ask for a change to an activity that has a source, and to one that has none: it should make the first, and say that it can't do the second. The app's part needs no setup of its own.
 - [ ] **Try them in Safari, Firefox and on iPads**, before teachers get them. Only Chromium has been tested.
 
@@ -226,7 +227,7 @@ It takes an owner of the Google Cloud project `ji-cloud`, in [Cloud Shell](#one-
     ```
 
 - [x] **5. Add the DNS record** where the DNS of jigzi.org is managed. For sandbox it was a `CNAME` with the name `mcp.sandbox` and the value `ghs.googlehosted.com`, so expect the same with the name `mcp`. The certificate follows by itself, within a day. Until then, only the `run.app` address works.
-- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on.
+- [ ] **6. Try it**, from a developer's checkout (or run the workflow "MCP - Backend" again, which does the same): after `task mcp:install`, `task mcp:smoke TARGET=release` should say that both addresses work. Until the certificate is there, it says that the server's own address doesn't work yet, which is fine. Then [connect Claude](../claude/index.md) and make a JIG, with a Custom Activity if those are on. Both addresses work since 28 December 2026; making a JIG with Claude is left.
 - [ ] **7. Tidy up**, when the other steps after the merge are done too: `rm -rf ~/ji-cloud-setup` in Cloud Shell.
 
 ## Nothing to do

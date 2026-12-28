@@ -105,7 +105,7 @@ Packages play from an address of Fastly or Google, not under `jigzi.org`, becaus
 
 ## How files reach the browser
 
-Fastly gives out the files straight from the private bucket, without a function in between. Sandbox and the live site each have a service of their own (`backend/html-packages/cdn/services.json`). Its rules (`backend/html-packages/cdn/vcl.js`) do what the package server does:
+Fastly gives out the files straight from the private bucket, without a function in between. Sandbox and the live site each have a service of their own (`backend/html-packages/cdn/services.json`), under a name that Fastly gives for free. Its rules (`backend/html-packages/cdn/vcl.js`) do what the package server does:
 
 - It gives out only `live/<id>/`. Its key for the bucket can't read anything else, and nobody can read the key back from Fastly.
 - It adds the headers of `policy.js`, and refuses a file that is opened by itself instead of in a JIG.

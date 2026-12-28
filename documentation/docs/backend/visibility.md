@@ -23,6 +23,7 @@ Admins choose what everybody else sees, on **Admin → Visibility** (`/admin/vis
 | What is asked for | The API's answer when it's hidden |
 |---|---|
 | Adding an activity | 409 |
+| Uploading a Custom Activity, by who has none in a JIG | 409 |
 | AI Creator, AI pictures, word suggestions | 501, as without an AI key |
 | Connected AI apps, or adding an activity through one | 400, with a message that the app shows |
 | ClassMate | 403 |

@@ -1,6 +1,6 @@
 //! Custom Activities: uploading a folder of web files, its check, and the admin side.
 //!
-//! - Not configured (no storage, no `ANTHROPIC_API_KEY`, or not switched on for this site): 501.
+//! - Not configured (no storage or no `ANTHROPIC_API_KEY`): 501.
 //! - `/v1/html-package/{id}/run` is for the Cloud Tasks queue. It needs no sign-in, because it only does what the
 //!   package's uploader already asked for, once: it does nothing for any other package.
 //! - The source of an activity is reached only through its JIG, by who can edit that. Its check has a route of its own
@@ -26,7 +26,7 @@ use shared::{
             HtmlPackageStatus, MAX_DOLLAR_LIMIT, MAX_PROMPT_CHARS, MAX_UPLOAD_LIMIT,
         },
         jig::JigId,
-        module::ModuleId,
+        module::{ModuleId, ModuleKind},
         user::UserId,
     },
 };
@@ -40,6 +40,7 @@ use crate::{
             Package, PackageKind,
         },
         tracing_alphabet::is_admin,
+        visibility,
     },
     error::HtmlPackage as Error,
     extractor::{ScopeAdmin, TokenUser, TokenUserWithScope},
@@ -87,6 +88,17 @@ impl Services {
 
     pub(super) fn store(&self) -> &s3::Client {
         &self.s3
+    }
+
+    /// An upload costs money, so hiding Custom Activities stops it too. A source needs no such
+    /// question: it belongs to an activity that is there.
+    pub(super) async fn check_can_upload(&self, db: &PgPool, user: UserId) -> Result<(), Error> {
+        let kind = ModuleKind::HtmlPackage;
+        if visibility::can_make(db, self.remote_target, user, kind).await? {
+            return Ok(());
+        }
+        let message = "Custom Activities aren't available right now";
+        Err(Error::Conflict(message.to_owned()))
     }
 
     async fn run(&self, db: &PgPool, id: HtmlPackageId, kind: PackageKind) -> Result<(), Error> {
@@ -217,6 +229,7 @@ async fn create(
 ) -> Result<Json<HtmlPackageCreateResponse>, Error> {
     let services = Services::new(&settings, s3)?;
     let user = auth.user_id();
+    services.check_can_upload(&db, user).await?;
     let is_admin = is_admin(&db, user).await?;
     let store: &s3::Client = &services.s3;
     let created = service::create(&db, store, user, is_admin, None, req.into_inner()).await?;
