@@ -167,6 +167,11 @@ fn feature_pairs() -> Vec<Pair> {
             poster_settings.clone(),
             plus(&poster_settings, json!({ "after_link": "CarryOn" })),
         ),
+        pair::<shared::domain::admin::UpdateImageGenerationSettingsRequest>(
+            "update-image-generation-settings-request",
+            json!({}),
+            json!({"model": "Fast", "maxPerDay": 2, "maxTotalDollars": 3}),
+        ),
         pair::<shared::domain::admin::UpdateSearchSettingsRequest>(
             "admin-update-search-settings-request",
             json!({}),
