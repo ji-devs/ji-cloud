@@ -92,22 +92,46 @@ console.log("browser", JSON.stringify({ name: got.browserName, version: got.brow
 const s = `/session/${sessionId}`;
 const look = () => wd("POST", `${s}/execute/sync`, { script: LOOK, args: [] });
 const rows = [];
+let stuck = false;
 
-/** A real click or tap, as WebDriver makes it. False if there is nothing to click. */
-async function clickOn(selector) {
-  const [element] = await wd("POST", `${s}/elements`, { using: "css selector", value: selector });
-  if (element === undefined) return false;
-  await wd("POST", `${s}/element/${Object.values(element)[0]}/click`, {});
-  return true;
+/** Safari on an iPad can take a click and do nothing, so each of these is tried until it has worked. */
+const TAPS = {
+  click: (element) => wd("POST", `${s}/element/${Object.values(element)[0]}/click`, {}),
+  touch: (element) =>
+    wd("POST", `${s}/actions`, {
+      actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
+        { type: "pointerMove", duration: 0, origin: element, x: 0, y: 0 }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 80 }, { type: "pointerUp", button: 0 },
+      ] }],
+    }),
+  script: (element) => wd("POST", `${s}/execute/sync`, { script: "arguments[0].click()", args: [element] }),
+};
+
+/** Which tap worked; undefined if there is nothing to tap or none did. `hasWorked` runs in the frame that is open. */
+async function tapOn(selector, hasWorked) {
+  for (const [kind, tap] of Object.entries(TAPS)) {
+    const [element] = await wd("POST", `${s}/elements`, { using: "css selector", value: selector });
+    if (element === undefined) return undefined;
+    try {
+      await tap(element);
+    } catch (error) {
+      console.log(`${kind} on ${selector}: ${error.message}`);
+    }
+    for (let i = 0; i < 6; i++) {
+      await sleep(250);
+      if (await hasWorked()) return kind;
+    }
+  }
+  return undefined;
 }
 
 /** An activity waits for a click on its play button. A Custom Activity loads its own files only then. */
 async function startActivity() {
   const [frame] = await wd("POST", `${s}/elements`, { using: "css selector", value: 'iframe[data-slot="iframe"]' });
-  if (frame === undefined) return false;
+  if (frame === undefined) return undefined;
   await wd("POST", `${s}/frame`, { id: frame });
   try {
-    return await clickOn('[data-testid="player.start"]');
+    const start = '[data-testid="player.start"]';
+    return await tapOn(start, async () => (await wd("POST", `${s}/elements`, { using: "css selector", value: start })).length === 0);
   } finally {
     await wd("POST", `${s}/frame`, { id: null });
   }
@@ -152,12 +176,18 @@ try {
     await sleep(SETTLE);
     const before = await check(step, "waiting");
     if (before === undefined || before.done) break;
-    if (await startActivity()) {
+    const started = await startActivity();
+    if (started) {
       await sleep(SETTLE);
       const after = await check(step, "playing");
       if (after === undefined || after.done) break;
     }
-    await clickOn('[data-testid="player.forward"]');
+    const moved = await tapOn('[data-testid="player.forward"]', async () => {
+      const now = await look();
+      return now.done || now.percent !== before.percent;
+    });
+    console.log(`   started by ${started}, moved on by ${moved}`);
+    if (moved === undefined) { console.log("stuck"); stuck = true; break; }
   }
 } finally {
   await wd("DELETE", s).catch(() => {});
@@ -165,4 +195,4 @@ try {
 fs.writeFileSync(path.join(out, "result.json"), JSON.stringify(rows, null, 2));
 const bad = rows.filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
 console.log(rows.length === 0 ? "nothing was checked" : bad.length ? `MISSING at ${bad.map((row) => `${row.step} (${row.module}, ${row.phase})`).join(", ")}` : `visible in all ${rows.length} checks`);
-process.exitCode = rows.length === 0 || bad.length ? 1 : 0;
+process.exitCode = rows.length === 0 || stuck || bad.length ? 1 : 0;

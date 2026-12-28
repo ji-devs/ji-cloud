@@ -34,11 +34,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iPadOS 26, runner: macos-26 }
-          - { name: iPadOS 18, runner: macos-15 }
+          - { name: iPadOS 26, os: 26, runner: macos-26 }
+          - { name: iPadOS 18, os: 18, runner: macos-15 }
+          # Trial
+          - { name: iPadOS 26 with the fix, os: 26, runner: macos-26, fix: true }
+          - { name: iPadOS 18 with the fix, os: 18, runner: macos-15, fix: true }
     env:
       JIG: ${{ inputs.jig || '43dfad30-01e6-11f2-b899-7f430f3d4a8e' }}
-      IPADOS: ${{ matrix.name }}
+      IPADOS: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -56,11 +59,17 @@ jobs:
       - name: Start the iPad
         run: |
           xcrun simctl list devices available | grep -E '^--|iPad' || true
-          udid=$(xcrun simctl list devices available -j | jq -r --arg os "${IPADOS#iPadOS }" '
+          udid=$(xcrun simctl list devices available -j | jq -r --arg os "$IPADOS" '
             [.devices | to_entries[] | select(.key | test("iOS-" + $os + "-")) | .key as $runtime | .value[]
              | select(.name | startswith("iPad (")) | {runtime: $runtime, udid, name}] | sort_by(.runtime) | last | .udid')
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
+
+      - name: Try the fix
+        if: matrix.fix
+        run: |
+          perl -0pi -e 's/(\.controls \{\n  box-sizing: border-box;\n)/$1  will-change: transform;\n/' frontend/src/pages/asset/play/jig/jig-play-landing.module.css
+          git diff --exit-code && exit 1 || true
 
       - name: Build and serve the player
         run: |
@@ -74,6 +83,9 @@ jobs:
       - name: Play the JIG
         run: |
           xcrun simctl bootstatus "$UDID" -b
+          # The first start of Safari on a new iPad is slow; the driver gives up before it is ready.
+          xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css
+          sleep 20
           sudo safaridriver --enable
           nohup safaridriver -p 4444 --diagnose > driver.log 2>&1 &
           sleep 3
@@ -86,6 +98,15 @@ jobs:
         run: |
           xcrun simctl io "$UDID" screenshot at-the-end.png || true
           tail -20 serve.log driver.log || true
+
+      - name: Print small pictures (trial)
+        if: always()
+        run: |
+          for picture in pictures/*-screen.png at-the-end.png; do
+            [ -f "$picture" ] || continue
+            sips -Z 420 -s format jpeg -s formatOptions 55 "$picture" --out small.jpg > /dev/null
+            echo "PICTURE $(basename "$picture" .png) $(base64 -i small.jpg | tr -d '\n')"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
