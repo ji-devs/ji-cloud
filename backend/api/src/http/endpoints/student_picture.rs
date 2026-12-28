@@ -87,7 +87,7 @@ async fn upload(
 }
 
 /// Whether a file starts the way MP3 files do: with a tag or a frame of sound.
-fn is_mp3(file: &[u8]) -> bool {
+pub(super) fn is_mp3(file: &[u8]) -> bool {
     match file {
         [b'I', b'D', b'3', ..] => true,
         // The start of a frame, then "layer 3"

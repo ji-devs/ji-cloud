@@ -18,11 +18,11 @@ use shared::{
     api::{endpoints::agent as api, ApiEndpoint, PathParts},
     domain::{
         agent::{
-            AgentHtmlPackageCreateRequest, AgentHtmlPackageCreateResponse,
-            AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest, AgentImage,
-            AgentImageSearchResponse, AgentImageUploadResponse, AgentJig, AgentJigListResponse,
-            AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse, AgentSourceResponse,
-            AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
+            AgentAudio, AgentAudioUploadResponse, AgentHtmlPackageCreateRequest,
+            AgentHtmlPackageCreateResponse, AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest,
+            AgentImage, AgentImageSearchResponse, AgentImageUploadResponse, AgentJig,
+            AgentJigListResponse, AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse,
+            AgentSourceResponse, AGENT_AUDIO_PER_DAY, AGENT_MAX_MODULES, AGENT_UPLOADS_PER_DAY,
         },
         asset::DraftOrLive,
         html_package::{
@@ -47,7 +47,7 @@ use shared::{
 };
 use sqlx::PgPool;
 
-use super::{html_package as packages, read_limited_payload};
+use super::{html_package as packages, read_limited_payload, student_picture::is_mp3};
 use crate::{
     db::{
         self,
@@ -542,6 +542,13 @@ async fn start_image_upload(
     }))
 }
 
+fn ticket_ended() -> Error {
+    Error::other(BasicError::with_message(
+        StatusCode::UNAUTHORIZED,
+        "This address doesn't work any more. Ask for a new one.".to_owned(),
+    ))
+}
+
 /// Takes the file. The ticket in the address stands in for the app's token.
 async fn upload_image(
     db: Data<PgPool>,
@@ -552,12 +559,7 @@ async fn upload_image(
 ) -> Result<Json<AgentImage>, Error> {
     let (user, asked) = connected_app::upload_user(&db, &settings.token_secret, &query.ticket)
         .await?
-        .ok_or_else(|| {
-            Error::other(BasicError::with_message(
-                StatusCode::UNAUTHORIZED,
-                "This address doesn't work any more. Ask for a new one.".to_owned(),
-            ))
-        })?;
+        .ok_or_else(ticket_ended)?;
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
     let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
         .await
@@ -621,6 +623,74 @@ async fn generate_image(
         ImageFileKind::Png,
         name,
     )))
+}
+
+// ---------- recordings and other sounds ----------
+
+async fn check_audio_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
+    if db::audio::user::count_agent_today(db, user).await? < AGENT_AUDIO_PER_DAY {
+        return Ok(());
+    }
+    Err(Error::other(BasicError::with_message(
+        StatusCode::TOO_MANY_REQUESTS,
+        "That's all the sound files that can be uploaded today. Try again tomorrow.".to_owned(),
+    )))
+}
+
+async fn start_audio_upload(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    TokenAgent(user): TokenAgent,
+    request: HttpRequest,
+) -> Result<Json<AgentAudioUploadResponse>, Error> {
+    check_audio_uploads(&db, user).await?;
+    let agent = token_from_header(request.headers()).unwrap_or_default();
+    let ticket =
+        connected_app::audio_ticket(&settings.token_secret, &agent)?.ok_or(Error::NotFound)?;
+    let api_url = settings.remote_target().api_url();
+    let path = <api::UploadAudio as ApiEndpoint>::Path::PATH;
+    Ok(Json(AgentAudioUploadResponse {
+        upload_url: format!("{api_url}{path}?ticket={ticket}"),
+    }))
+}
+
+/// Takes the file, like [`upload_image`].
+async fn upload_audio(
+    db: Data<PgPool>,
+    settings: Data<RuntimeSettings>,
+    s3: Option<ServiceData<s3::Client>>,
+    query: Query<<api::UploadAudio as ApiEndpoint>::Req>,
+    payload: Payload,
+) -> Result<Json<AgentAudio>, Error> {
+    let user = connected_app::audio_user(&db, &settings.token_secret, &query.ticket)
+        .await?
+        .ok_or_else(ticket_ended)?;
+    connected_app::check_visible(&db, settings.remote_target(), user).await?;
+    let file = read_limited_payload(payload, FileKind::AudioMp3)
+        .await
+        .map_err(Error::other)?;
+    if !is_mp3(&file) {
+        return Err(Error::other(BasicError::with_message(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "This isn't an MP3 file. Convert it to MP3 first.".to_owned(),
+        )));
+    }
+    // Only now, because the ticket may be used for many files at once
+    check_audio_uploads(&db, user).await?;
+    let s3 =
+        s3.ok_or_else(|| Error::other(ImageGenerate::DisabledService(ServiceKindError::S3)))?;
+    let id = db::audio::user::create(&db).await?;
+    let mut txn = db.begin().await?;
+    db::audio::user::set_agent_user(&mut txn, id, user).await?;
+    upload::process_user_audio_bytes(&mut txn, &s3, id.0, file)
+        .await
+        .map_err(Error::other)?;
+    txn.commit().await?;
+    let key = media_key(MediaLibrary::User, id.0, FileKind::AudioMp3);
+    Ok(Json(AgentAudio {
+        recording: format!("User/{}.mp3", id.0),
+        url: format!("{}/{key}", settings.remote_target().uploads_url()),
+    }))
 }
 
 // ---------- Custom Activities ----------
@@ -925,6 +995,14 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <api::UploadImage as ApiEndpoint>::Path::PATH,
         api::UploadImage::METHOD.route().to(upload_image),
+    )
+    .route(
+        <api::StartAudioUpload as ApiEndpoint>::Path::PATH,
+        api::StartAudioUpload::METHOD.route().to(start_audio_upload),
+    )
+    .route(
+        <api::UploadAudio as ApiEndpoint>::Path::PATH,
+        api::UploadAudio::METHOD.route().to(upload_audio),
     )
     .route(
         <api::GenerateImage as ApiEndpoint>::Path::PATH,

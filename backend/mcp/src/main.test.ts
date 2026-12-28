@@ -57,6 +57,7 @@ function answerOf({ route, token, body }: Asked): Response {
   }
   if (route === "GET /v1/agent/image/own") return Response.json({ hasMore: true, pageUrl: "https://pages/user/pictures", images: [{ image: { id: PICTURE.slice(7, -4), lib: "User", kind: "png" }, name: "dog.png", thumbnailUrl: "" }] });
   if (route === "POST /v1/agent/image/upload") return Response.json({ uploadUrl: "https://api/upload?ticket=t" });
+  if (route === "POST /v1/agent/audio/upload") return Response.json({ uploadUrl: "https://api/audio?ticket=t" });
   if (token !== "Bearer agent") return new Response(null, { status: 401 });
   if (route.endsWith("/source/file")) return Response.json({ path: "PROMPT.md", text: "x".repeat(70_000) });
   if (route.endsWith("/source/download")) return Response.json({ url: "https://files/source.zip" });
@@ -155,7 +156,7 @@ test("an app that starts gets the instructions and the tools, and its token is s
   const start = await result(await post("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
   assert.match(String(start["instructions"]), /get_guide\("overview"\)/);
   const { tools } = (await result(await post("tools/list", {}))) as { tools: { name: string; annotations?: object }[] };
-  assert.equal(tools.length, 23);
+  assert.equal(tools.length, 24);
   assert.ok(tools.every(({ annotations }) => annotations !== undefined));
   assert.ok(exchanges - before <= 1);
 });
@@ -319,4 +320,13 @@ test("pictures: the person's own, a look at some, and an address to upload one t
   const upload = await call("start_image_upload", { name: "dog.png" });
   assert.equal(upload.data["uploadUrl"], "https://api/upload?ticket=t");
   assert.deepEqual(asked.at(-1)?.body, { name: "dog.png", background: false });
+});
+
+test("recordings: an address to upload one to, and one in an activity is read with its own address", async () => {
+  assert.equal((await call("start_audio_upload", {})).data["uploadUrl"], "https://api/audio?ticket=t");
+  const recording = PICTURE.replace("Global", "User").replace("png", "mp3");
+  const added = await call("add_activity", { jigId: JIG, type: "poster", content: { recording, next: "after-recording" } });
+  const { data } = await call("get_activity", { jigId: JIG, activityId: added.data["activityId"] });
+  assert.equal((data["content"] as { recording: string }).recording, recording);
+  assert.match((data["recordingUrls"] as Record<string, string>)[recording] ?? "", /\/media\/user\/f2e63cf2-.*\/audio\.mp3$/);
 });
