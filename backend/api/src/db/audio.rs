@@ -1,7 +1,10 @@
 pub mod user {
     use futures::stream::BoxStream;
-    use shared::domain::audio::{user::UserAudio, AudioId};
-    use sqlx::PgPool;
+    use shared::domain::{
+        audio::{user::UserAudio, AudioId},
+        user::UserId,
+    };
+    use sqlx::{PgConnection, PgPool};
 
     pub async fn create(db: &PgPool) -> sqlx::Result<AudioId> {
         let mut txn = db.begin().await?;
@@ -23,6 +26,35 @@ returning id as "id: AudioId"
         txn.commit().await?;
 
         Ok(id)
+    }
+
+    /// Remember who an AI app uploaded a file for.
+    pub async fn set_agent_user(
+        txn: &mut PgConnection,
+        audio: AudioId,
+        user: UserId,
+    ) -> sqlx::Result<()> {
+        sqlx::query!(
+            "insert into agent_audio (audio_id, user_id) values ($1, $2)",
+            audio.0,
+            user.0
+        )
+        .execute(txn)
+        .await
+        .map(drop)
+    }
+
+    /// How many files AI apps uploaded for the user in the last 24 hours.
+    pub async fn count_agent_today(db: &PgPool, user: UserId) -> sqlx::Result<i64> {
+        sqlx::query_scalar!(
+            r#"
+select count(*) as "count!" from agent_audio
+where user_id = $1 and created_at > now() - interval '1 day'
+"#,
+            user.0
+        )
+        .fetch_one(db)
+        .await
     }
 
     pub async fn delete(db: &PgPool, image: AudioId) -> sqlx::Result<()> {

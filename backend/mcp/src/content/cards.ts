@@ -1,4 +1,5 @@
 // The four games with pairs of cards: memory, matching, flashcards and the quiz game.
+import { isDeepStrictEqual } from "node:util";
 import * as z from "zod/v4";
 import { cardsBaseContentToWire } from "../../../../frontend/src/contract/adapters";
 import type { CardPair, CardsBaseContent, CardsCard, CardsMode, DisplayMode } from "../../../../frontend/src/contract/index";
@@ -10,13 +11,18 @@ import { matchingBodyExt } from "../../../../frontend/src/lib/module-body/matchi
 import { memoryBodyExt } from "../../../../frontend/src/lib/module-body/memory";
 import { ToolError } from "../errors";
 import { imageRef, imageSize, parseImageRef } from "../images";
+import { readRecording, recordingField, writeRecording } from "../recordings";
 import { readLayer, writeLayer } from "./elements";
 import { COMMON_FIELDS, defineKind, modeNames, namesOf, readAssist, seconds, writeAssist } from "./kind";
 import { letterCount } from "./text";
 
 const MAX_CARD_CHARS = 80;
 
-const cardSchema = z.union([z.string().min(1).refine((text) => letterCount(text) <= MAX_CARD_CHARS), z.strictObject({ image: z.string() })], "a text of at most 80 letters, or { image }");
+const cardText = z.string().min(1).refine((text) => letterCount(text) <= MAX_CARD_CHARS);
+const cardSchema = z.union(
+  [cardText, z.strictObject({ text: cardText, recording: recordingField }), z.strictObject({ image: z.string(), recording: recordingField })],
+  "a text of at most 80 letters, { text } or { image }, the last two with a `recording` or without",
+);
 type CardInput = z.infer<typeof cardSchema>;
 /** The same card twice has one side. */
 const pairSchema = z.union([z.tuple([cardSchema, cardSchema]), z.tuple([cardSchema])], "[first card, second card], or [card] for two that are the same");
@@ -32,7 +38,9 @@ const CARDS_FIELDS = {
 };
 type CardsInput = z.infer<z.ZodObject<typeof CARDS_FIELDS>>;
 
-const isPicture = (card: CardInput | undefined): boolean => typeof card === "object";
+const isPicture = (card: CardInput | undefined): boolean => typeof card === "object" && "image" in card;
+const textOf = (card: CardInput): string | undefined => (typeof card === "string" ? card : "text" in card ? card.text : undefined);
+const recordingOf = (card: CardInput): string | null | undefined => (typeof card === "string" ? undefined : card.recording);
 
 /** What the pairs look like, if the app doesn't say. */
 function modeOfPairs(pairs: readonly PairInput[]): CardsMode {
@@ -44,22 +52,28 @@ function modeOfPairs(pairs: readonly PairInput[]): CardsMode {
 
 const isSame = (card: CardsCard, input: CardInput): boolean => {
   const { card_content } = card;
-  if ("Text" in card_content) return card_content.Text === input;
-  return card_content.Image !== null && typeof input === "object" && imageRef(card_content.Image) === input.image;
+  if ("Text" in card_content) return card_content.Text === textOf(input);
+  return card_content.Image !== null && typeof input === "object" && "image" in input && imageRef(card_content.Image) === input.image;
 };
 
-async function writeCard(input: CardInput): Promise<CardsCard> {
-  if (typeof input === "string") return { audio: null, card_content: { Text: input } };
+async function writeContent(input: CardInput): Promise<CardsCard["card_content"]> {
+  if (typeof input === "string") return { Text: input };
+  if ("text" in input) return { Text: input.text };
   const image = parseImageRef(input.image);
   // Fails for one that isn't there
   await imageSize(image);
-  return { audio: null, card_content: { Image: image } };
+  return { Image: image };
 }
 
-/** A pair that is there already keeps its recordings. */
+const writeCard = async (input: CardInput, saved: CardsCard | undefined): Promise<CardsCard> => ({
+  ...(saved ?? { card_content: await writeContent(input) }),
+  audio: await writeRecording(saved?.audio ?? null, recordingOf(input)),
+});
+
+/** A pair that is there already keeps its recordings, but for one that the app names. */
 async function writePair([first, second = first]: PairInput, saved: readonly CardPair[]): Promise<CardPair> {
   const old = saved.find((pair) => isSame(pair[0], first) && isSame(pair[1], second));
-  return old ?? [await writeCard(first), await writeCard(second)];
+  return [await writeCard(first, old?.[0]), await writeCard(second, old?.[1])];
 }
 
 const STR_SIDES: Readonly<Partial<Record<CardsMode, string>>> = {
@@ -68,8 +82,8 @@ const STR_SIDES: Readonly<Partial<Record<CardsMode, string>>> = {
 };
 
 async function writeCards(base: CardsBaseContent, input: CardsInput, isNew: boolean, allowed: readonly CardsMode[]): Promise<void> {
-  base.instructions = writeAssist(base.instructions, input.instructions);
-  base.feedback = writeAssist(base.feedback, input.feedback);
+  base.instructions = await writeAssist(base.instructions, "instructions", input);
+  base.feedback = await writeAssist(base.feedback, "feedback", input);
   if (input.background !== undefined) base.background = writeLayer(input.background);
   if (isNew && input.pairs === undefined) throw new ToolError("`pairs` is missing.");
   if (input.pairs !== undefined) base.pairs = await Promise.all(input.pairs.map((pair) => writePair(pair, base.pairs)));
@@ -81,7 +95,14 @@ async function writeCards(base: CardsBaseContent, input: CardsInput, isNew: bool
   if (!pairsValid(base.mode, base.pairs)) throw new ToolError(`The mode "${CARDS_MODES.asStrId(base.mode)}" needs ${STR_SIDES[base.mode] ?? "a text on both cards"}, in every pair.`);
 }
 
-const readCard = ({ card_content }: CardsCard): CardInput => ("Text" in card_content ? card_content.Text : { image: card_content.Image === null ? "" : imageRef(card_content.Image) });
+function readCard({ card_content, audio }: CardsCard): CardInput {
+  if ("Text" in card_content) return audio === null ? card_content.Text : { text: card_content.Text, ...readRecording(audio) };
+  return { image: card_content.Image === null ? "" : imageRef(card_content.Image), ...readRecording(audio) };
+}
+
+/** The same card twice is read as one, unless its two sides sound different. */
+const readPair = ([first, second]: CardPair, mode: CardsMode): PairInput =>
+  mode === "Duplicate" && isDeepStrictEqual(first.audio, second.audio) ? [readCard(first)] : [readCard(first), readCard(second)];
 
 function readCards({ instructions, feedback, background, mode, pairs }: CardsBaseContent): object {
   return {
@@ -89,8 +110,7 @@ function readCards({ instructions, feedback, background, mode, pairs }: CardsBas
     ...readAssist("feedback", feedback),
     background: readLayer(background),
     mode: CARDS_MODES.asStrId(mode),
-    pairs: pairs.map(([first, second]) => (mode === "Duplicate" ? [readCard(first)] : [readCard(first), readCard(second)])),
-    ...(pairs.flat().some(({ audio }) => audio !== null) ? { hasRecordings: true } : {}),
+    pairs: pairs.map((pair) => readPair(pair, mode)),
   };
 }
 

@@ -9,6 +9,7 @@ import { breakLines, letterCount } from "./text";
 const PICTURE = "Global/f2e63cf2-ee11-11eb-9b68-4bf1f063ab1c.png";
 const OTHER = "User/0b0de1f0-0000-4000-8000-000000000001.png";
 const PACKAGE = "0b0de1f0-0000-4000-8000-000000000002";
+const RECORDING = `User/${PACKAGE}.mp3`;
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
@@ -82,6 +83,9 @@ test("a change leaves what it doesn't name", async () => {
   // A recording says what the text said
   const renamed = dataOf<PosterModuleData>(await poster.update({ poster: saved }, { instructions: "Listen" }));
   assert.deepEqual(renamed.content?.base.instructions, { text: "Listen", audio: null });
+  // Unless it is sent back beside the new text
+  const kept = dataOf<PosterModuleData>(await poster.update({ poster: saved }, { instructions: "Listen!", instructionsRecording: RECORDING }));
+  assert.deepEqual(kept.content?.base.instructions, { text: "Listen!", audio: { id: PACKAGE, lib: "User" } });
 });
 
 test("text with quotes and markup is saved as text", async () => {
@@ -296,4 +300,60 @@ test("a Drag & Drop that a person hasn't finished can be sent back", async () =>
   const read = await ACTIVITY_TYPES["drag-and-drop"].read({ dragDrop: saved });
   const now = dataOf<DragDropModuleData>(await ACTIVITY_TYPES["drag-and-drop"].update({ dragDrop: saved }, { ...read, instructions: "Drag" }));
   assert.equal(now.content?.instructions.text, "Drag");
+});
+
+/** The same content, with a recording wherever an activity can have one. */
+const WITH_RECORDINGS: Readonly<Partial<Record<ActivityTypeName, object>>> = {
+  cover: { elements: [{ ...elements[0], recording: RECORDING }, { ...elements[1], recording: RECORDING }], recording: RECORDING },
+  poster: { elements: [{ ...elements[0], recording: RECORDING }], recording: RECORDING, next: "after-recording" },
+  video: { url: "https://vimeo.com/76979871", elements },
+  "listen-and-learn": { places: [{ ...area, recording: RECORDING }, { ...area, text: "The ark", recording: RECORDING }] },
+  "answer-this": { questions: [{ question: "Where?", recording: RECORDING, correct: [{ ...area, recording: RECORDING }], correctRecording: RECORDING, wrong: [{ ...area, x: 1200, recording: RECORDING }], wrongRecording: RECORDING }] },
+  "drag-and-drop": { areas: [area], items: [{ text: "Meat", x: 500, y: 100 }, { text: "Beef", x: 300, y: 900, areas: [0], recording: RECORDING }] },
+  tracing: { set: "hebrew-print", characters: [{ character: "א", recording: RECORDING }, "ב"] },
+  "word-puzzle": { words: ["rainbow", "raven", "window", "water"].map((word) => ({ word, recording: RECORDING, clue: `A ${word}`, clueRecording: RECORDING })), wordListShows: "sounds" },
+  memory: { pairs: [[{ text: "dog", recording: RECORDING }], ["cat", { text: "cat", recording: RECORDING }]], mode: "duplicate" },
+  matching: { pairs: [[{ text: "dog", recording: RECORDING }, "כלב"], ...pairs.slice(1)] },
+  flashcards: { pairs: pairs.map(([word]) => [word, { image: PICTURE, recording: RECORDING }]) },
+  "quiz-game": { pairs: [["dog", { text: "כלב", recording: RECORDING }], ...pairs.slice(1)] },
+};
+/** How often a recording is named, in what an app reads or in what is saved. */
+const count = (value: unknown, name: string): number => JSON.stringify(value).split(name).length - 1;
+
+for (const [name, given] of Object.entries(WITH_RECORDINGS)) {
+  const type = name as ActivityTypeName;
+  test(`${type}: recordings are saved where the app put them, stay, and can be taken away`, async () => {
+    const content = { ...given, instructionsRecording: RECORDING, feedback: "Well done", feedbackRecording: RECORDING };
+    const activity = ACTIVITY_TYPES[type];
+    const body = await make(type, content);
+    assert.equal(activity.isComplete(body), true);
+    const read = await activity.read(body);
+    assert.equal(count(read, RECORDING), count(content, RECORDING));
+    assert.deepEqual(await activity.update(body, read), body);
+    // Beside another change too, and nothing has to be fetched for one that stays
+    globalThis.fetch = async () => new Response(null, { status: 404 });
+    const changed = await activity.update(body, { ...read, feedback: "Bravo" });
+    assert.equal(count(changed, PACKAGE), count(body, PACKAGE));
+    const without = JSON.parse(JSON.stringify(read).replaceAll(`"${RECORDING}"`, "null")) as object;
+    assert.equal(count(await activity.update(body, without), PACKAGE), 0);
+  });
+}
+
+test("only a recording that exists is taken", async () => {
+  await assert.rejects(make("poster", { recording: "https://site/a.mp3" }), /not a recording/);
+  await assert.rejects(make("poster", { recording: OTHER }), /not a recording/);
+  globalThis.fetch = async () => new Response(null, { status: 404 });
+  await assert.rejects(make("poster", { recording: RECORDING }), /doesn't exist/);
+  await assert.rejects(make("custom-activity", { ...EXAMPLES["custom-activity"], feedbackRecording: RECORDING }), /feedbackRecording/);
+});
+
+test("a recording goes with the text it reads", async () => {
+  const update = async (type: ActivityTypeName, before: object, after: object) => ACTIVITY_TYPES[type].read(await ACTIVITY_TYPES[type].update(await make(type, before), after));
+  const place = { ...area, text: "The ark", recording: RECORDING };
+  const read = (value: object): unknown => (value as { places: { recording?: string }[] }).places[0]?.recording;
+  assert.equal(read(await update("listen-and-learn", { places: [place] }, { places: [{ from: 0, text: "A dove" }] })), undefined);
+  assert.equal(read(await update("listen-and-learn", { places: [place] }, { places: [{ from: 0, text: "A dove", recording: RECORDING }] })), RECORDING);
+  assert.equal(read(await update("listen-and-learn", { places: [place] }, { places: [{ from: 0, x: 700 }] })), RECORDING);
+  // Only one that is dragged can be heard
+  await assert.rejects(make("drag-and-drop", { areas: [area], items: [{ text: "Meat", x: 1, y: 1, recording: RECORDING }, { text: "Beef", x: 1, y: 1, areas: [0] }] }), /students can drag/);
 });

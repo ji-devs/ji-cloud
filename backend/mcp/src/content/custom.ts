@@ -4,14 +4,14 @@ import { htmlPackageBodyExt } from "../../../../frontend/src/lib/module-body/htm
 import { ToolError } from "../errors";
 import { COMMON_FIELDS, defineKind, readAssist, writeAssist } from "./kind";
 
-const { feedback: _feedback, ...FIELDS } = COMMON_FIELDS;
+const { feedback: _feedback, feedbackRecording: _feedbackRecording, ...FIELDS } = COMMON_FIELDS;
 
 export const customActivity = defineKind({
   ext: htmlPackageBodyExt,
   schema: z.strictObject({ ...FIELDS, customActivityId: z.uuid().optional(), name: z.string().min(1).max(100).optional() }),
   modeOf: () => null,
   apply: async (content, input, isNew) => {
-    content.instructions = writeAssist(content.instructions, input.instructions);
+    content.instructions = await writeAssist(content.instructions, "instructions", input);
     if (input.customActivityId !== undefined) {
       content.package = { id: input.customActivityId, name: input.name ?? content.package?.name ?? "Custom Activity" };
       content.upload = null;

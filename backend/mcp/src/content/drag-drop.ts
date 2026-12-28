@@ -13,6 +13,7 @@ import {
 import { dragDropBodyExt, isInteractive } from "../../../../frontend/src/lib/module-body/drag-drop";
 import { stickerTransform } from "../../../../frontend/src/lib/module-body/design";
 import { ToolError } from "../errors";
+import { readRecording, recordingField, writeRecording } from "../recordings";
 import { BACKGROUND_FIELDS, elementSchema, readBackgrounds, readElement, savedAt, writeBackgrounds, writeElement } from "./elements";
 import { COMMON_FIELDS, defineKind, modeNames, namesOf, readAssist, seconds, writeAssist } from "./kind";
 import { areaBox, areaSchema, readArea, writeArea, type AreaInput } from "./stage";
@@ -21,7 +22,7 @@ const HINTS = { none: "None", highlight: "Highlight" } as const satisfies Record
 const hints = namesOf<keyof typeof HINTS, DragDropPlaySettingsHint>(HINTS);
 const modes = modeNames<DragDropMode>(dragDropBodyExt.modes);
 
-const itemSchema = z.strictObject({ ...elementSchema.shape, areas: z.array(z.int().min(0)).max(40).optional() });
+const itemSchema = z.strictObject({ ...elementSchema.shape, areas: z.array(z.int().min(0)).max(40).optional(), recording: recordingField });
 type ItemInput = z.infer<typeof itemSchema>;
 
 const isMoved = ({ x, y, width, height, shape }: AreaInput): boolean => [x, y, width, height, shape].some((value) => value !== undefined);
@@ -78,12 +79,13 @@ async function writeItems(content: DragDropContent, items: readonly ItemInput[],
   const newItems = await Promise.all(
     items.map(async (item, i): Promise<Item> => {
       const saved = savedAt(savedItems, item.from, "item");
-      const { areas: _areas, ...element } = item;
+      const { areas: _areas, recording, ...element } = item;
       const sticker = await writeElement(element, saved?.sticker, content.theme);
       const wasInteractive = saved !== undefined && isInteractive(saved.kind) ? saved.kind.Interactive : undefined;
       const hadNoArea = !savedTargets.some(({ sticker_idx }) => sticker_idx === item.from);
       const isDragged = areasOfItems[i]?.length || (wasInteractive !== undefined && (item.areas === undefined || hadNoArea));
-      return { sticker, kind: isDragged ? { Interactive: { audio: wasInteractive?.audio ?? null, target_transform: null } } : "Static" };
+      if (!isDragged && recording != null) throw new ToolError("Only an item that students can drag has a `recording`. Give it `areas`, or put the recording on another item.");
+      return { sticker, kind: isDragged ? { Interactive: { audio: await writeRecording(wasInteractive?.audio ?? null, recording), target_transform: null } } : "Static" };
     }),
   );
   const targets = newAreas.flatMap((area, trace_idx) => {
@@ -124,8 +126,8 @@ export const dragAndDrop = defineKind({
   modeOf: ({ mode }) => modes.mode(mode, "Sorting"),
   apply: async (content, input, isNew) => {
     content.mode = modes.mode(input.mode, content.mode);
-    content.instructions = writeAssist(content.instructions, input.instructions);
-    content.feedback = writeAssist(content.feedback, input.feedback);
+    content.instructions = await writeAssist(content.instructions, "instructions", input);
+    content.feedback = await writeAssist(content.feedback, "feedback", input);
     content.backgrounds = writeBackgrounds(content.backgrounds, input);
     const { items, areas } = input;
     if (isNew && (items === undefined || areas === undefined)) throw new ToolError("Give both `items` and `areas`: the items name the areas by their numbers.");
@@ -145,7 +147,7 @@ export const dragAndDrop = defineKind({
         items.map(async ({ sticker, kind }, i) => ({
           ...(await readElement(sticker, i)),
           ...(isInteractive(kind) ? { areas: targets.filter(({ sticker_idx }) => sticker_idx === i).map(({ trace_idx }) => trace_idx) } : {}),
-          ...(isInteractive(kind) && kind.Interactive.audio !== null ? { hasRecording: true } : {}),
+          ...(isInteractive(kind) ? readRecording(kind.Interactive.audio) : {}),
         })),
       ),
       areas: target_areas.map(({ trace }, i) => readArea(trace, i)),

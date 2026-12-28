@@ -34,6 +34,8 @@ pub const AGENT_MAX_MODULES: usize = 50;
 pub const AGENT_IMAGES_PER_DAY: i64 = 40;
 /// New pictures of a user in a day, wherever they came from, after which AI apps can upload no more
 pub const AGENT_UPLOADS_PER_DAY: i64 = 200;
+/// Sound files that AI apps can upload for a user in a day
+pub const AGENT_AUDIO_PER_DAY: i64 = 200;
 
 make_path_parts!(AgentJigListPath => "/v1/agent/jig");
 make_path_parts!(AgentJigPath => "/v1/agent/jig/{}" => JigId);
@@ -311,6 +313,38 @@ pub struct AgentImage {
     pub name: String,
     /// A small copy, to look at
     pub thumbnail_url: String,
+}
+
+make_path_parts!(AgentAudioUploadPath => "/v1/agent/audio/upload");
+
+/// What the address that takes a sound file has in it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudioUploadQuery {
+    /// Which app it is for. Encrypted
+    pub ticket: String,
+}
+
+/// Where to put the sound file.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudioUploadResponse {
+    /// An address that takes MP3 files with a `PUT` request each, for an hour, and answers with the
+    /// new [`AgentAudio`]. It needs no token.
+    pub upload_url: String,
+}
+
+/// A sound file that can be used in an activity.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentAudio {
+    /// Its name in the tools of the MCP server, such as `User/<id>.mp3`
+    pub recording: String,
+    /// Where it can be heard and downloaded
+    pub url: String,
 }
 
 /// Pictures that were found.

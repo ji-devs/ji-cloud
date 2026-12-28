@@ -654,6 +654,77 @@ async fn an_app_lists_and_uploads_the_persons_pictures(
     Ok(())
 }
 
+#[sqlx::test]
+async fn an_app_uploads_sound_files(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let api = Api::start(&[Fixture::User], pool_opts, conn_opts).await;
+    let agent = api.connect().await;
+    let ticket_for = |kind: &'static str| {
+        let ask = json!({ "background": false, "name": "dog.png" });
+        let agent = &agent;
+        async move {
+            let path = format!("/{kind}/upload");
+            let address = agent.ok(Method::POST, &path, ask).await;
+            let address = address["uploadUrl"].as_str().unwrap().to_owned();
+            assert!(address.contains(&format!("/v1/agent{path}?ticket=")));
+            address.split_once("?ticket=").unwrap().1.to_owned()
+        }
+    };
+    let ticket = ticket_for("audio").await;
+    let put = |kind: &str, ticket: &str, file: &'static str| {
+        let path = format!("/v1/agent/{kind}/upload?ticket={ticket}");
+        answer(api.request(Method::PUT, &path).body(file))
+    };
+    let (status, said) = put("audio", &ticket, "RIFF").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{said}");
+    assert!(said["message"].as_str().unwrap().contains("MP3"), "{said}");
+    // A ticket is good for one kind of file
+    let for_pictures = ticket_for("image").await;
+    for (kind, wrong) in [
+        ("audio", for_pictures.as_str()),
+        ("image", &ticket),
+        ("audio", &agent.token),
+        ("audio", "x"),
+    ] {
+        let (status, _) = put(kind, wrong, "ID3").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{kind}");
+    }
+
+    sqlx::raw_sql(
+        "with made as (insert into user_audio_library (created_at) select now() from generate_series(1, 200) returning id)
+         insert into agent_audio (audio_id, user_id) select id, (select user_id from connected_app) from made",
+    )
+    .execute(&api.db)
+    .await?;
+    let (status, said) = agent
+        .refused(Method::POST, "/audio/upload", Value::Null)
+        .await;
+    assert_eq!(status, 429, "{said}");
+    assert_eq!(
+        put("audio", &ticket, "ID3").await.0,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    // The next day
+    sqlx::query("update agent_audio set created_at = now() - interval '25 hours'")
+        .execute(&api.db)
+        .await?;
+    ticket_for("audio").await;
+
+    // The person removes the app: the address stops too
+    sqlx::query("delete from connected_app")
+        .execute(&api.db)
+        .await?;
+    assert_eq!(
+        put("audio", &ticket, "ID3").await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    // A person with recordings can still be deleted
+    sqlx::query("delete from \"user\"").execute(&api.db).await?;
+    Ok(())
+}
+
 /// An app gets the source of an activity only through a JIG that is the person's own.
 #[sqlx::test]
 async fn an_app_reads_the_source_of_an_activity(

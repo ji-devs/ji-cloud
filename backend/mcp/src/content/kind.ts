@@ -4,6 +4,7 @@ import type { Body, ModuleAssist, ModuleKind, ThemeId } from "../../../../fronte
 import type { BodyExt } from "../../../../frontend/src/lib/module-body/body";
 import { themeConfig, THEME_ID_STR, THEME_IDS } from "../../../../frontend/src/lib/themes";
 import { ToolError } from "../errors";
+import { readRecording, recordingField, writeRecording } from "../recordings";
 import { onlyChanges } from "./changes";
 
 export interface ActivityType {
@@ -78,8 +79,11 @@ export function defineKind<Raw extends { content: object | null }, Mode, Step, I
 export const COMMON_FIELDS = {
   theme: z.string().optional(),
   instructions: z.string().max(500).optional(),
+  instructionsRecording: recordingField,
   feedback: z.string().max(500).optional(),
+  feedbackRecording: recordingField,
 };
+type AssistInput = z.infer<z.ZodObject<typeof COMMON_FIELDS>>;
 
 export function parseTheme(name: string): ThemeId {
   const found = THEME_IDS.find((id) => THEME_ID_STR[id] === name || id === name || themeConfig(id).label.en.toLowerCase() === name.toLowerCase());
@@ -87,15 +91,17 @@ export function parseTheme(name: string): ThemeId {
   return found;
 }
 
-/** The recording stays as long as its text does. */
-export function writeAssist(saved: ModuleAssist, text: string | undefined): ModuleAssist {
-  if (text === undefined || text === (saved.text ?? "")) return saved;
-  return { ...saved, text: text === "" ? null : text, audio: null };
+/** The instructions, or the feedback, with the recording of them. */
+export async function writeAssist(saved: ModuleAssist, name: "instructions" | "feedback", input: Omit<AssistInput, "theme">): Promise<ModuleAssist> {
+  const [text, recording] = [input[name], input[`${name}Recording`]];
+  const isSameText = text === undefined || text === (saved.text ?? "");
+  if (isSameText && recording === undefined) return saved;
+  return { ...saved, text: isSameText ? saved.text : text === "" ? null : text, audio: await writeRecording(saved.audio ?? null, recording, isSameText) };
 }
 
 /** Names what there is of `assist`. */
 export function readAssist(name: "instructions" | "feedback", { text, audio }: ModuleAssist): object {
-  return { ...(text ? { [name]: text } : {}), ...(audio === null || audio === undefined ? {} : { [`${name}HasRecording`]: true }) };
+  return { ...(text ? { [name]: text } : {}), ...readRecording(audio, `${name}Recording`) };
 }
 
 /** An enum of the app's words for the saved ones. */
