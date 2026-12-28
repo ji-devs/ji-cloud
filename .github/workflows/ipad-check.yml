@@ -37,6 +37,8 @@ jobs:
         include:
           - { name: iPadOS 26, os: 26, runner: macos-26 }
           - { name: iPadOS 18, os: 18, runner: macos-15 }
+          - { name: iPadOS 18 b, os: 18, runner: macos-15 }
+          - { name: iPadOS 18 c, os: 18, runner: macos-15 }
     env:
       JIG: ${{ inputs.jig || '43dfad30-01e6-11f2-b899-7f430f3d4a8e' }}
       IPADOS: ${{ matrix.os }}
@@ -90,6 +92,19 @@ jobs:
         run: |
           xcrun simctl io "$UDID" screenshot at-the-end.png || true
           tail -20 serve.log driver.log || true
+
+      - name: Print small pictures (trial)
+        if: always()
+        run: |
+          for n in 01-opened 02-opened 06-opened 08-opened; do
+            f="pictures/$n-screen.png"; [ -f "$f" ] || continue
+            sips -Z 420 -s format jpeg -s formatOptions 55 "$f" --out small.jpg > /dev/null
+            echo "PICTURE $n-all $(base64 -i small.jpg | tr -d '\n')"
+            height=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
+            sips --cropToHeightWidth 200 1640 --cropOffset $((height - 200)) 0 "$f" --out crop.png > /dev/null
+            sips -Z 1000 -s format jpeg -s formatOptions 70 crop.png --out crop.jpg > /dev/null
+            echo "PICTURE $n-bar $(base64 -i crop.jpg | tr -d '\n')"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
