@@ -666,6 +666,8 @@ async fn upload_audio(
         .await?
         .ok_or_else(ticket_ended)?;
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
+    // The ticket may be used for many files, so also once the file is here: others can come at the same time
+    check_audio_uploads(&db, user).await?;
     let file = read_limited_payload(payload, FileKind::AudioMp3)
         .await
         .map_err(Error::other)?;
@@ -675,7 +677,6 @@ async fn upload_audio(
             "This isn't an MP3 file. Convert it to MP3 first.".to_owned(),
         )));
     }
-    // Only now, because the ticket may be used for many files at once
     check_audio_uploads(&db, user).await?;
     let s3 =
         s3.ok_or_else(|| Error::other(ImageGenerate::DisabledService(ServiceKindError::S3)))?;
