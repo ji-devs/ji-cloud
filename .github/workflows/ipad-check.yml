@@ -12,6 +12,7 @@ on:
       jig:
         description: The id of a published JIG on sandbox
         default: 43dfad30-01e6-11f2-b899-7f430f3d4a8e
+  pull_request: # For one run of the final form, undone by the next commit.
 
 permissions:
   contents: read
