@@ -110,6 +110,8 @@ it("sets the points against the most of the same attempt, whatever the most of a
   expect(attempt(6, 14)).toEqual([]);
   // 3 of 4 is 8 of 10.
   expect(attempt(3, 4)).toEqual([{ AddPoints: 3 }]);
-  expect(attempt(12, 12)).toEqual([{ SetMaxPoints: 12 }, { AddPoints: 4 }]);
+  // Better than 3 of 4, though not than the 8 of 10 it was rounded to.
+  expect(attempt(31, 40)).toEqual([{ SetMaxPoints: 40 }, { AddPoints: 23 }]);
+  expect(attempt(12, 12)).toEqual([{ AddPoints: 9 }]);
   expect(attempt(20, 20)).toEqual([]);
 });

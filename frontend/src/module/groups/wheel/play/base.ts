@@ -46,6 +46,8 @@ type Assists = { readonly instructions: ModuleAssist; readonly feedback: ModuleA
 export function createWheelPlay<RawData, Game>(args: InitFromRawArgs<RawData>, { instructions, feedback }: Assists, createGame: (env: PlayEnv) => Game): WheelPlay<Game> {
   const { playPhase } = args;
   let [best, most] = [0, 0];
+  /** The largest part of its points that a finished attempt earned; `best` is rounded to whole points. */
+  let bestPart = 0;
   let [isFirstAttempt, isPaused] = [true, false];
   const raiseMost = (points: number): void => {
     if (points <= most) return;
@@ -60,14 +62,19 @@ export function createWheelPlay<RawData, Game>(args: InitFromRawArgs<RawData>, {
   const countLaterAttempt = (items: readonly JigPlaySessionWheelItem[]): void => {
     const points = items.reduce((sum, item) => sum + item.points, 0);
     const mostNow = items.reduce((sum, item) => sum + item.max_points, 0);
-    if (mostNow === 0 || points * most <= best * mostNow) return;
+    const part = mostNow === 0 ? 0 : points / mostNow;
+    if (part <= bestPart) return;
+    bestPart = part;
     raiseMost(mostNow);
-    raiseBest(Math.round((points / mostNow) * most));
+    raiseBest(Math.round(part * most));
   };
   const onAttempt = (items: readonly JigPlaySessionWheelItem[]): void => {
     if (!isFirstAttempt) countLaterAttempt(items);
-    // An attempt in which nothing could be earned leaves the next one to be the first.
-    if (most > 0) isFirstAttempt = false;
+    else if (most > 0) {
+      // An attempt in which nothing could be earned leaves the next one to be the first.
+      isFirstAttempt = false;
+      bestPart = best / most;
+    }
     if (items.length > 0) postToJigPlayer({ AddCodeSessionInfo: { Wheel: { stable_module_id: args.stableModuleId, items: [...items] } } });
   };
   const goOn = (): void => setPlayPhase(playPhase, { Ending: "Next" });
