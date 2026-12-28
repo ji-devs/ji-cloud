@@ -34,7 +34,7 @@ it("counts what was said until the time is up, and starts only when asked", () =
   expect(document.querySelector('[role="timer"]')?.textContent).toBe("1seconds");
   wait(1);
   expect(text()).toContain("You said 2 sounds in 30 seconds.");
-  expect(attempts).toEqual([[{ label: "2 sounds in 30 seconds", points: 2, max_points: 8, mistakes: 0 }]]);
+  expect(attempts).toEqual([[{ label: "2 sounds in 30 seconds · full score from 8", points: 2, max_points: 8, mistakes: 0 }]]);
   wait(60);
   press("Play again");
   expect(said()).toBe("0");
@@ -46,7 +46,7 @@ it("counts what is said above the full score as points that could be earned", ()
   for (const _sound of [1, 2, 3]) press("I said it");
   wait(4);
   expect([points.at(-1), maxPoints.at(-1)]).toEqual([3, 3]);
-  expect(attempts).toEqual([[{ label: "3 sounds in 4 seconds", points: 1, max_points: 1, mistakes: 0 }]]);
+  expect(attempts).toEqual([[{ label: "3 sounds in 4 seconds · full score from 1", points: 1, max_points: 1, mistakes: 0 }]]);
 });
 
 it("stops the clock while the student cannot play, and leaves Skip and the sound out", () => {

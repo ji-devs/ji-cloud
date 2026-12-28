@@ -19,7 +19,8 @@ const STR_PREVIOUS = "Previous person";
 export const STR_SHORESH = "שֹׁרֶשׁ";
 
 const BADGE = { width: 152, height: 88 };
-const TWO_WORDS_MAX = 72;
+/** Two words fit between the root and the binyan, with their vowels. */
+const TWO_WORDS_MAX = 60;
 const letterCount = (text: string): number => text.replace(/[^\u05d0-\u05ea]/g, "").length;
 
 /** Smaller for a longer word, so that it stays on the star. */
