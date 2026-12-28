@@ -65,6 +65,13 @@ function changes(state: SearchSettingsState): Result<UpdateSearchSettingsRequest
   return { ok: true, value: Object.keys(request).length === 0 ? null : request };
 }
 
+/** Also for a budget that can't be saved as it is typed. */
+export function hasChanges(state: SearchSettingsState): boolean {
+  if (state.loaded.get() === null) return false;
+  const changed = changes(state);
+  return !changed.ok || changed.value !== null;
+}
+
 export function save(state: SearchSettingsState): void {
   if (state.saving.get()) return;
   const changed = changes(state);

@@ -10,6 +10,7 @@ import { InputWrapper } from "../../../../ui/input-wrapper/input-wrapper";
 import { PageFailed, PageNotFound } from "../../../../ui/page-message/page-message";
 import { WindowLoaderBlock } from "../../../../ui/window-loader-block/window-loader-block";
 import { ask } from "../../ask";
+import { askBeforeLosing, forgetUnsaved } from "../../unsaved";
 import { navigateTo } from "../actions";
 import { STR_UNVERIFY } from "../table/school-table";
 import { loadSchool, saveSchool, setVerified } from "./actions";
@@ -19,7 +20,7 @@ import { SchoolForm } from "./school-form";
 import { saveName } from "./school-name/actions";
 import { SchoolNameEditor } from "./school-name/school-name-editor";
 import { createSchoolNameState, nameChange, type SchoolNameState } from "./school-name/state";
-import { createSchoolDetailsState, isSchoolChanged, type EditableAdminSchool, type SchoolDetailsState } from "./state";
+import { createSchoolDetailsState, isSchoolChanged, isUnsaved, type EditableAdminSchool, type SchoolDetailsState } from "./state";
 
 const STR_DETAILS = "School Details";
 const STR_CANCEL = "Cancel";
@@ -40,6 +41,7 @@ export interface SchoolDetailsProps {
 export function SchoolDetails(props: SchoolDetailsProps): JSX.Element {
   const state = createSchoolDetailsState(props.schoolId);
   loadSchool(state);
+  askBeforeLosing(() => isUnsaved(state));
   return (
     <>
       <WindowLoaderBlock visible={state.loader.isLoading() || state.tasks.isRunning()} />
@@ -119,10 +121,14 @@ function SchoolButtons(props: { details: SchoolDetailsState; school: EditableAdm
       });
     else setVerified(details, true);
   };
+  const cancel = (): void => {
+    forgetUnsaved();
+    navigateTo(null);
+  };
   const editName = (): void => details.editingName.set(createSchoolNameState(details, school.internalSchoolName));
   return (
     <div class={styles["buttons"]}>
-      <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", () => navigateTo(null)) }}>
+      <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", cancel) }}>
         {STR_CANCEL}
       </ButtonRect>
       <ButtonRect kind="outline" color="blue" host={{ ref: onCapture("click", verify) }}>

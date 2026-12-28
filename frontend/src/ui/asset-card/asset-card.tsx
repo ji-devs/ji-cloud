@@ -67,6 +67,11 @@ export interface AssetCardProps {
   readonly host?: HostProps;
 }
 
+/** Whether a click on a card was on its menu or its share button. A link around the card that listens in the capture phase gets it first. */
+export function isOnCardButton(event: Event): boolean {
+  return event.target instanceof Element && event.target.closest('[data-slot="menu"], [data-share]') !== null;
+}
+
 /** The menu's clicks and pointerdowns stay inside it: they reach neither the card nor the link around it. */
 function keepInMenu(event: Event): void {
   event.preventDefault();
@@ -236,7 +241,7 @@ function Status(props: { asset: Asset }): JSX.Element {
         </span>
       </Show>
       {/* A click on the share button does not follow the link around the card. */}
-      <div data-slot="bottom-indicator" class={styles["share"]} ref={onCapture("click", (event) => event.preventDefault(), { passive: false })}>
+      <div data-slot="bottom-indicator" data-share="" class={styles["share"]} ref={onCapture("click", (event) => event.preventDefault(), { passive: false })}>
         <ShareAsset asset={props.asset} anchor={<FaButton icon="fa-regular fa-share-nodes" />} />
       </div>
     </>

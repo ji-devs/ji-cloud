@@ -1740,6 +1740,8 @@ interface RouterUrlState {
   current: string;
   /** pushState has changed the address since: "Back" to `current` then is a change too. */
   isBehind: boolean;
+  /** The last move was the browser's Back or Forward. */
+  isStep: boolean;
   read: Accessor<string>;
   write: Setter<string>;
   readonly readRepeats: Accessor<number>;
@@ -1760,9 +1762,12 @@ function routerUrlOf(): RouterUrlState {
   // go_to_url run anywhere, also while a component or computation runs, where Solid dev otherwise throws.
   const [read, write] = createSignal(initial, { ownedWrite: true, equals: false });
   const [readRepeats, writeRepeats] = createSignal(0, { ownedWrite: true });
-  const state: RouterUrlState = { current: initial, isBehind: false, read, write, readRepeats, repeat: () => writeRepeats((count) => count + 1) };
+  const state: RouterUrlState = { current: initial, isBehind: false, isStep: false, read, write, readRepeats, repeat: () => writeRepeats((count) => count + 1) };
   routerUrlState = state;
-  window.addEventListener("popstate", () => changeUrl(state));
+  window.addEventListener("popstate", () => {
+    state.isStep = true;
+    changeUrl(state);
+  });
   return state;
 }
 
@@ -1783,6 +1788,11 @@ export function routerUrl(): string {
 /** `dominator::routing::url().signal_cloned()`: the router URL for page routers; updates after the flush. */
 export function routerUrlSignal(): Accessor<string> {
   return routerUrlOf().read;
+}
+
+/** Whether the visitor came to the router URL by the browser's Back or Forward, and not by goToUrl. */
+export function cameByBrowserStep(): boolean {
+  return routerUrlOf().isStep;
 }
 
 /** Counts how often goToUrl was asked for the page that is shown, for a page router that then opens it anew. */
@@ -1877,6 +1887,7 @@ export function goToUrl(url: string, target: RemoteTarget = REMOTE_TARGET): void
       return;
     }
     window.history.pushState(null, "", url);
+    state.isStep = false;
   } catch (error) {
     rethrowIfCrash(error);
     // dyn_ref::<js_sys::Error> is `instanceof Error`; a DOMException is one in every browser (WebIDL), but not

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AdminRoute } from "../../../contract/index";
-import { goToUrl, routeFromUrl, routerUrlSignal } from "../../../lib/routes";
+import { goToUrl, routeFromUrl } from "../../../lib/routes";
 import { OverlayContainer } from "../../../ui/overlay-container/overlay-container";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { CourseCurationPage } from "../course-curation/course-curation";
@@ -9,6 +9,7 @@ import { PlaylistCurationPage } from "../playlist-curation/playlist-curation";
 import { ResourceCurationPage } from "../resource-curation/resource-curation";
 import { Answer, buttonOf, choose, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
 import { formatDay } from "../day";
+import { createGuardedUrl, hasUnsaved } from "../unsaved";
 import { makeCourse, makeJig, makePlaylist, makeResource, METADATA, uuid } from "./testing";
 
 const BROWSE = "GET /v1/jig/browse";
@@ -42,7 +43,7 @@ const search = async (text: string): Promise<void> => {
 
 /** The page at the address, as the router gives it. */
 function Jigs() {
-  const url = routerUrlSignal();
+  const url = createGuardedUrl();
   const route = (): AdminRoute => {
     const shown = routeFromUrl(url());
     return typeof shown === "object" && "Admin" in shown ? shown.Admin : "Landing";
@@ -205,7 +206,9 @@ it("opens the draft of a listed JIG, saves its fields only with the button, and 
   await press(buttonOf("Save and republish"));
   expect([server.sent, toastTexts().at(-1)]).toEqual([[], expect.stringContaining("Give it a name first")]);
   await type("Alef");
+  expect(hasUnsaved()).toBe(true);
   await press(buttonOf("Save and republish"));
+  expect(hasUnsaved()).toBe(false);
   const sent = takeSent(server);
   // The stars and the eye did not change, and only an admin may send them
   expect(sent.map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([`PATCH ${JIG}`, `PUT ${JIG}/draft/publish`]);
@@ -222,6 +225,19 @@ it("takes nothing over from details that were not saved", async () => {
   await press(titled("Visible"));
   await press(buttonOf("Cancel"));
   expect([names(), titled("Visible") !== null, calls()]).toEqual([["Alpha", "Beta"], true, [`GET ${JIG}/draft`]]);
+});
+
+it("asks on the way back when something is not saved", async () => {
+  await openJigs();
+  document.body.append(Object.assign(document.createElement("div"), { id: "root" }));
+  answerSaves();
+  await press(cell(1, "Jig Name"));
+  await press(titled("Visible"));
+  await press(buttonOf("Back"));
+  await press(buttonOf("Keep editing"));
+  expect(document.querySelector('[data-component="CurationDetails"]')).not.toBeNull();
+  await press(titled("Blocked"));
+  expect(hasUnsaved()).toBe(false);
 });
 
 it("turns an age around with each choice, and names the chosen ones that it knows", async () => {

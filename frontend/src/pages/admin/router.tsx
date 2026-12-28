@@ -11,7 +11,7 @@ import { useFirebaseScreenshots } from "../../lib/firebase-sdk";
 import { init } from "../../lib/init";
 import { createMutable, type Mutable } from "../../lib/mutable";
 import { emitted, routedEffect, routedMemo } from "../../lib/routed";
-import { adminRouteAllowed, replaceWith, routeFromUrl, routerUrlSignal, routeToString } from "../../lib/routes";
+import { adminRouteAllowed, replaceWith, routeFromUrl, routeToString } from "../../lib/routes";
 import { ButtonRect } from "../../ui/button-rect/button-rect";
 import { CrashBoundary } from "../../ui/crash-boundary";
 import { loadFontAwesome } from "../../ui/fa-icon/fa-icon";
@@ -39,6 +39,7 @@ import { SearchSettingsPage } from "./search-settings/search-settings";
 import { AdminShell } from "./shell";
 import { AdminSidebar } from "./sidebar/sidebar";
 import { sidebarItems } from "./sidebar/state";
+import { createGuardedUrl } from "./unsaved";
 import { UsersPage } from "./users/users";
 import { VisibilityPage } from "./visibility/visibility";
 
@@ -156,7 +157,7 @@ export function AdminRouter(): JSX.Element {
     loadProfile(profile).then(undefined, handleCrash);
   };
   load();
-  const url = routerUrlSignal();
+  const url = createGuardedUrl();
   const route = routedMemo<AdminRoute | null>(() => {
     const shown = routeFromUrl(url());
     return typeof shown === "object" && "Admin" in shown ? shown.Admin : null;

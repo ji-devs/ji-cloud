@@ -5,6 +5,16 @@
   position: relative;
   min-height: 100dvh;
 }
+/* The menu opens in sight, however far down the page is, and scrolls by itself */
+@media (max-width: 1023px) {
+  .open {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
 .closed {
   width: 32px;
   display: flex;
@@ -20,10 +30,29 @@
 .closeButton {
   cursor: pointer;
 }
+.openButton,
+.closeButton {
+  display: grid;
+  place-items: center;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+/* Always in sight, however long the page is */
+.openButton {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  inline-size: 100%;
+}
 .closeButton {
   position: absolute;
-  top: 20px;
-  right: 12px;
+  top: 4px;
+  right: 0;
+  inline-size: 44px;
 }
 .logo {
   margin-left: 40px;

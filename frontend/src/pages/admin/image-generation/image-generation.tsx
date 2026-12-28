@@ -9,6 +9,7 @@ import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { formatCount } from "../search-settings/numbers";
 import page from "../search-settings/search-settings.module.css";
 import { SpentToday } from "../spent-today";
+import { askBeforeLosing } from "../unsaved";
 import { load, save } from "./actions";
 import styles from "./image-generation.module.css";
 import { dollars, hintOf, MODELS } from "./models";
@@ -29,6 +30,10 @@ const STR_LOADING = "Loading…";
 export function ImageGenerationPage(): JSX.Element {
   const state = createImageGenerationState();
   load(state);
+  askBeforeLosing(() => {
+    const loaded = state.loaded.get();
+    return loaded !== null && loaded.model !== state.model.get();
+  });
   return (
     <div data-component="ImageGenerationPage">
       <div class={page["main"]}>
