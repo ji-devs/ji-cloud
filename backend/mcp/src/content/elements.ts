@@ -1,6 +1,6 @@
 // Texts and pictures on the stage, and what stands behind them.
 import * as z from "zod/v4";
-import type { Backgrounds, GroupsDesignSticker, Image, Sprite, ThemeId } from "../../../../frontend/src/contract/index";
+import type { Backgrounds, GroupsDesignSticker, Image, Sprite, Text, ThemeId } from "../../../../frontend/src/contract/index";
 import { hexToRgba8, rgba8ToHex } from "../../../../frontend/src/lib/colors";
 import { identityTransform } from "../../../../frontend/src/lib/module-body/body";
 import { textFromValue } from "../../../../frontend/src/lib/module-body/design";
@@ -42,9 +42,15 @@ async function scaleFor(image: Image, input: Pick<ElementInput, "width" | "heigh
   return Math.min((box.width ?? Infinity) / width, (box.height ?? Infinity) / height);
 }
 
-async function writeSprite(input: ElementInput, saved: Sprite | undefined): Promise<Sprite> {
+/** What stays when a picture takes the place of a text, or a text that of a picture: where it is, how it moves and what a click does. */
+function keptOf({ transform, hover_animation, hidden, link, audio }: Sprite | Text): Omit<Text, "value"> {
+  const { translation, rotation } = transform;
+  return { transform: { ...identityTransform(), translation, rotation }, hover_animation, hidden, ...(link === undefined ? {} : { link }), ...(audio === undefined ? {} : { audio }) };
+}
+
+async function writeSprite(input: ElementInput, saved: Sprite | undefined, text: Text | undefined): Promise<Sprite> {
   const image = input.image === undefined ? undefined : parseImageRef(input.image);
-  const sprite = saved ?? newSprite(image ?? noContent());
+  const sprite = saved ?? { ...newSprite(image ?? noContent()), ...(text === undefined ? {} : keptOf(text)) };
   const isNew = image !== undefined && (saved === undefined || imageRef(image) !== imageRef(saved.image));
   let transform = writePlace(sprite.transform, input);
   if (isNew && saved !== undefined && input.width === undefined && input.height === undefined) {
@@ -80,12 +86,11 @@ export async function writeElement(input: ElementInput, saved: GroupsDesignStick
   const isText = input.text !== undefined || input.parts !== undefined;
   if (isText && input.image !== undefined) throw new ToolError("An element is a text or an image, not both. Use two elements.");
   if (saved !== undefined && "Embed" in saved) return { Embed: { ...saved.Embed, transform: writePlace(saved.Embed.transform, input) } };
-  if (input.image !== undefined || (!isText && saved !== undefined && "Sprite" in saved)) {
-    return { Sprite: await writeSprite(input, saved !== undefined && "Sprite" in saved ? saved.Sprite : undefined) };
-  }
+  const sprite = saved !== undefined && "Sprite" in saved ? saved.Sprite : undefined;
   const old = saved !== undefined && "Text" in saved ? saved.Text : undefined;
+  if (input.image !== undefined || (!isText && sprite !== undefined)) return { Sprite: await writeSprite(input, sprite, old) };
   if (!isText && old === undefined) return noContent();
-  const text = old ?? textFromValue("");
+  const text = old ?? { ...textFromValue(""), ...(sprite === undefined ? {} : keptOf(sprite)) };
   return { Text: { ...text, value: writeText(old?.value ?? null, input, theme), transform: writePlace(text.transform, input) } };
 }
 

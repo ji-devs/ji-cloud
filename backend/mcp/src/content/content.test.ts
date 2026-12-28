@@ -423,6 +423,22 @@ test("a click does one thing", async () => {
   await assert.rejects(click({}, { link: THERE, showOnClick: "appear" }), /Use two elements/);
 });
 
+test("a picture in the place of a text stays where that was, and does the same, and the other way round", async () => {
+  const { poster } = ACTIVITY_TYPES;
+  const [text, picture] = elements;
+  const body = await poster.create({ elements: [{ ...text, x: 300, y: 200, rotate: 10, link: THERE, hover: "tilt" }, { ...picture, x: 1500, y: 800, showOnClick: "appear" }] }, "Jigzi", jig);
+  const read = (await poster.read(body, jig)) as { elements: Record<string, unknown>[] };
+  const [first, second] = read.elements;
+  const swapped = await poster.update(
+    body,
+    { elements: [{ from: 0, image: picture?.image, x: first?.["x"], y: first?.["y"], link: first?.["link"] }, { from: 1, text: "Tap", x: second?.["x"], y: second?.["y"], showOnClick: "appear" }] },
+    jig,
+  );
+  const now = ((await poster.read(swapped, jig)) as typeof read).elements;
+  assert.deepEqual(["x", "y", "rotate", "link", "hover", "image"].map((name) => now[0]?.[name]), [300, 200, 10, THERE, "tilt", picture?.image]);
+  assert.deepEqual(["x", "y", "showOnClick", "text"].map((name) => now[1]?.[name]), [1500, 800, "appear", "Tap"]);
+});
+
 test("a page says where a link goes on, and Tracing can move what is around it", async () => {
   const { poster, tracing } = ACTIVITY_TYPES;
   const body = await poster.create({ elements: [{ ...elements[0], link: THERE }], afterLink: "carry-on" }, "Jigzi", jig);
