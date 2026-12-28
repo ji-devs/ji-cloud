@@ -1,6 +1,6 @@
 // The brief beside the chat: what is known, what is missing, and the button that has the questions written
 // (elements/src/entry/asset/ai-creator/brief.ts and frontend/apps/crates/entry/asset/edit/src/ai_creator/dom.rs:606-673).
-// Consumer: chat-view.tsx. Cases: brief-panel.test.tsx.
+// It shows once the kind of JIG is chosen. Consumer: chat-view.tsx. Cases: brief-panel.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { emitted, routedMemo } from "../../../../lib/routed";
@@ -42,9 +42,6 @@ export function BriefPanel(props: { readonly state: AiCreatorState }): JSX.Eleme
               {banner().text}
             </div>
           )}
-        </Show>
-        <Show when={emitted(view)?.note !== ""}>
-          <div class={styles["note"]}>{emitted(view)?.note}</div>
         </Show>
       </div>
       <div data-shadow class={styles["rows"]}>

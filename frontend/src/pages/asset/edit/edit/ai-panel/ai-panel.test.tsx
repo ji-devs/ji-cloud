@@ -254,15 +254,26 @@ it("Build it myself at the limit of JIGs says so and stays", async () => {
   expect(document.querySelectorAll('[data-testid="aiBoundary.alefBetCard"]')).toHaveLength(1);
 });
 
-it("Play and Learn Alef-Bet makes a JIG with the seven activities of the wheel, in order", async () => {
+it("Alef-Bet Wheel makes a JIG with the seven activities of the wheel, in order", async () => {
   await mount(() => <StartPage debug={false} />);
   server.on(CREATE, { body: { id: JIG } });
   server.on(ADD, { body: module(1, "AlefBetWheel") });
-  await press("Play and Learn Alef-Bet");
-  expect(bodiesOf(CREATE)).toEqual([expect.objectContaining({ displayName: "Play and Learn Alef-Bet" })]);
+  await press("Alef-Bet Wheel");
+  expect(bodiesOf(CREATE)).toEqual([expect.objectContaining({ displayName: "Alef-Bet Wheel" })]);
   expect(bodiesOf(ADD)).toEqual(MODES.map((mode) => ({ jigId: JIG, body: { alefBetWheel: { content: expect.objectContaining({ mode }) } } })));
   expect(count(CHAT)).toBe(0);
   expect(server.sent.filter((sent) => sent.startsWith("SCREENSHOT"))).toHaveLength(7);
+  expect(page.replaced).toEqual(LANDING);
+});
+
+it("Shoresh Wheel makes a JIG with the three activities of the Shoresh Wheel, in order", async () => {
+  await mount(() => <StartPage debug={false} />);
+  server.on(CREATE, { body: { id: JIG } });
+  server.on(ADD, { body: module(1, "ShoreshWheel") });
+  await press("Shoresh Wheel");
+  expect(bodiesOf(CREATE)).toEqual([expect.objectContaining({ displayName: "Shoresh Wheel" })]);
+  const modes = ["ExploreVerbs", "BuildTheShoresh", "MakeTheVerb"];
+  expect(bodiesOf(ADD)).toEqual(modes.map((mode) => ({ jigId: JIG, body: { shoreshWheel: { content: expect.objectContaining({ mode }) } } })));
   expect(page.replaced).toEqual(LANDING);
 });
 
@@ -271,7 +282,7 @@ it("an activity that cannot be made leaves no half JIG behind, and the card can 
   server.on(CREATE, { body: { id: JIG } });
   server.on(ADD, { status: 500, body: {} });
   server.on(`DELETE /v1/jig/${JIG}`, { status: 204, body: {} });
-  await press("Play and Learn Alef-Bet");
+  await press("Alef-Bet Wheel");
   expect(text()).toContain("the JIG wasn't made");
   expect(count(`DELETE /v1/jig/${JIG}`)).toBe(1);
   expect(page.replaced).toEqual([]);
@@ -282,7 +293,7 @@ it("in the editor of an empty JIG, the seven activities go into that JIG", async
   await open("AiCreator");
   server.on(ADD, { body: module(1, "AlefBetWheel") });
   server.on(DRAFT, { body: jigResponse(MODES.map((_, at) => module(at + 1, "AlefBetWheel"))) });
-  await press("Play and Learn Alef-Bet");
+  await press("Alef-Bet Wheel");
   expect([count(CREATE), count(ADD)]).toEqual([0, 7]);
   expect(window.location.pathname).toBe(`/asset/edit/jig/${JIG}`);
   expect(has("AiCreatorChat")).toBe(false);
