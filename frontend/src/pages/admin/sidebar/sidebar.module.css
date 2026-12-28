@@ -20,10 +20,29 @@
 .closeButton {
   cursor: pointer;
 }
+.openButton,
+.closeButton {
+  display: grid;
+  place-items: center;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+/* Always in sight, however long the page is */
+.openButton {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  inline-size: 100%;
+}
 .closeButton {
   position: absolute;
-  top: 20px;
-  right: 12px;
+  top: 4px;
+  right: 0;
+  inline-size: 44px;
 }
 .logo {
   margin-left: 40px;
