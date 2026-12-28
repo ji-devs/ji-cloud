@@ -85,7 +85,6 @@ it("stays after the browser's Back, which asks again the next time", async () =>
 
 it("a step that changes no address does not count for the link after it", async () => {
   window.dispatchEvent(new PopStateEvent("popstate"));
-  await new Promise((resolve) => setTimeout(resolve, 5));
   isUnsaved = true;
   await go("/admin/users");
   await press(buttonOf("Keep editing"));

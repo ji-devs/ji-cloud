@@ -5,7 +5,7 @@ import type { Accessor } from "solid-js";
 import { onWindowCapture } from "../../lib/listen";
 import { createMutable } from "../../lib/mutable";
 import { routedEffect, routedOnCleanup } from "../../lib/routed";
-import { goToUrl, routerUrl, routerUrlSignal } from "../../lib/routes";
+import { cameByBrowserStep, goToUrl, routerUrl, routerUrlSignal } from "../../lib/routes";
 import { ask } from "./ask";
 
 const STR_LEAVE = {
@@ -34,19 +34,12 @@ export function forgetUnsaved(): void {
 export function createGuardedUrl(): Accessor<string> {
   const shown = createMutable(routerUrl());
   let isAsking = false;
-  let isStep = false;
-  let cameByStep = false;
   const stay = (): void => {
     if (routerUrl() === shown.get()) return;
     // A link added a step to the history, which goes again. Where Back or Forward came from is not known, so the page gets a new one.
-    if (cameByStep) goToUrl(shown.get());
+    if (cameByBrowserStep()) goToUrl(shown.get());
     else window.history.back();
   };
-  onWindowCapture("popstate", () => {
-    isStep = true;
-    // A step within the page changes no address, so the effect below doesn't see it
-    setTimeout(() => (isStep = false));
-  });
   onWindowCapture(
     "beforeunload",
     (event) => {
@@ -55,8 +48,6 @@ export function createGuardedUrl(): Accessor<string> {
     { passive: false },
   );
   routedEffect(routerUrlSignal(), (url) => {
-    cameByStep = isStep;
-    isStep = false;
     if (isAsking || url === shown.get()) return;
     if (!hasUnsaved()) {
       shown.set(url);
