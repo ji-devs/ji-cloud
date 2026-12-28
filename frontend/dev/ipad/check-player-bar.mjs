@@ -193,6 +193,7 @@ try {
   await wd("DELETE", s).catch(() => {});
 }
 fs.writeFileSync(path.join(out, "result.json"), JSON.stringify(rows, null, 2));
-const bad = rows.filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
+// At the end of the JIG a popup covers the player and dims the bar on purpose.
+const bad = rows.filter((row) => !row.done).filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
 console.log(rows.length === 0 ? "nothing was checked" : bad.length ? `MISSING at ${bad.map((row) => `${row.step} (${row.module}, ${row.phase})`).join(", ")}` : `visible in all ${rows.length} checks`);
 process.exitCode = rows.length === 0 || stuck || bad.length ? 1 : 0;
